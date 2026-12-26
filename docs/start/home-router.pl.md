@@ -47,6 +47,6 @@ Skorzystaj z poradnika producenta dla swojego modelu. Jeśli brakuje wskazanego 
 
 Przed włączeniem sprawdź DNS, IPv6 i opcję blokowania ruchu po zerwaniu tunelu. Bez niej router może wysyłać ruch bezpośrednio. Jeśli możesz, zacznij od jednego urządzenia. [Sprawdź jego adres](check-connection.pl.md) i upewnij się, że nowa strona przestaje się ładować po rozłączeniu serwera VPN.
 
-Aby cofnąć zmiany, usuń nową regułę urządzenia, wyłącz i usuń nowy profil, a potem przywróć pierwotne trasy, zaporę i DNS. W OpenWrt `ifdown pwhome` zatrzymuje tylko interfejs utworzony pod tą nazwą. W OpenClash zatrzymaj pakiet i przywróć poprzedni plik oraz tryb. Na MikroTik przed wyłączeniem sprawdź nazwę interfejsu. Przywrócenie pełnej kopii zapasowej cofa też późniejsze zmiany i uruchamia router ponownie. Najpierw przeczytaj osobne kroki w `steps.txt`.
+Aby cofnąć zmiany, usuń nową regułę urządzenia, wyłącz i usuń nowy profil, a potem przywróć pierwotne trasy, zaporę i DNS. W OpenWrt `ifdown pwhome` zatrzymuje tylko interfejs utworzony pod tą nazwą. W OpenClash zatrzymaj pakiet i przywróć poprzedni plik oraz tryb. Na MikroTiku przed wyłączeniem sprawdź nazwę interfejsu. Przywrócenie pełnej kopii zapasowej cofa też późniejsze zmiany i uruchamia router ponownie. Najpierw przeczytaj osobne kroki w `steps.txt`.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

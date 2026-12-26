@@ -20,7 +20,7 @@ order: 31
 1. اگر آپ کے آلے پر دستیاب ہو تو پہلے Signal میں موجود سنسرشپ سے بچاؤ کی سہولت آزمائیں (Signal Settings → Privacy → Advanced → Censorship circumvention)۔
 2. کمپیوٹر پر Proxy Workbench کھولیں، **Internet** (انٹرنیٹ) منتخب کریں، **Connect** (کنیکٹ کریں) دبائیں اور **Entire computer** (پورا کمپیوٹر) آن کریں ([منتخب کریں کہ VPN سے کیا گزرے](whole-computer.ur.md)) تاکہ Signal Desktop اور UDP کال ٹریفک VPN سے گزریں۔
 3. فون پر کسی قابل اعتماد شخص کا بھیجا ہوا Signal پراکسی ربط (`https://signal.tube/#...`) کھولیں اور Signal میں اس کی تصدیق کریں ([Signal Proxy Support](https://support.signal.org/hc/articles/360056058012-Proxy-Support))۔
-4. کسی سرور پر اپنا TLS پراکسی چلانے کے لیے سرکاری [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) رہنما پر عمل کریں۔ Proxy Workbench خودکار طور پر Signal TLS پراکسی سیٹ نہیں کرتا۔
+4. کسی سرور پر اپنی TLS پراکسی چلانے کے لیے سرکاری [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) رہنما پر عمل کریں۔ Proxy Workbench خودکار طور پر Signal TLS پراکسی سیٹ نہیں کرتا۔
 
 ## Android فون پر
 

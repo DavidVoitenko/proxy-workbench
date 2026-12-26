@@ -55,7 +55,7 @@ Ba’zi ilovalar Wi-Fi proksisini e’tiborsiz qoldiradi va kompyuterni chetlab 
 
 Android TV, Google TV yoki TV pristavkaga Workbench VPN’ni bevosita televizorga o‘rnating. PlayStation, Switch, proksi menyusi bor boshqa televizor yoki shu Wi-Fi yo telefon ulanish nuqtasidagi planshet uchun telefon o‘z VPN’ini ulasha oladi ([oddiy ulanish nuqtasi nega VPN’ni chetlab o‘tadi](android-hotspot-vpn.uz.md)):
 
-1. Telefonda Workbench VPN’ni server orqali ulang. Serversiz rejim ulasha olmaydi.
+1. Telefonda Workbench VPN’ni server orqali ulang. Serverni chetlab o‘tish rejimida ulashib bo‘lmaydi.
 2. Asosiy sahifada **VPNni televizorga ulashish** (yoki **Yana → VPNni ulashish**)ni bosing va **Ulashishni yoqish**ni bosing. Sahifada **Manzil** va **Port** paydo bo‘ladi (odatda port `8899`).
 3. Televizor, pristavka yoki planshetda tarmoq sozlamalarini oching, shu Wi-Fi yoki ulanish nuqtasiga ulaning, qo‘lda proksini tanlang va shu manzil hamda portni kiriting. Login va parolni bo‘sh qoldiring.
 4. Qurilma ulanganda telefon u siznikimi deb so‘raydi. **Ha, ruxsat berish**ni bosing. Qurilma **Ruxsat berilgan qurilmalar** ostida chiqadi va faqat shu seans uchun ruxsat oladi.
@@ -80,15 +80,15 @@ Televizor yoki pristavkada proksi sozlamasi orqali do‘kon, video va yuklamalar
 - **Xbox (Series X|S, One):** proksi sozlamasi yo‘q. **Entire computer** (Butun kompyuter) yoqilgan Windows mobil ulanish nuqtasi, Windows internetni ulashish bilan Ethernet kabeli yoki routerdan foydalaning. Qarang: [Xbox](xbox.uz.md).
 - **Apple TV (tvOS):** oddiy modellarda Wi-Fi sozlamalarida qo‘lda proksi menyusi yo‘q (faqat MDM orqali konfiguratsiya profillari bor). App Store’dagi bepul ilovalar (tvOS 17+), Linux uy shlyuzi, AirPlay ekranni ko‘rsatish, HDMI yoki router uchun [VPN orqali Apple TV](apple-tv.uz.md) sahifasiga qarang.
 - **Samsung (Tizen) va LG (webOS):** oddiy modellarda odatda proksi menyusi yo‘q (faqat IP va DNS). Kompyuterni HDMI kabeli bilan ulang va butun ekranni ko‘rsating.
-- Video pleyer ichidagi translatsiya yoki AirPlay tugmasi yordam bermaydi: televizor videoni o‘zi, VPN’dan chetda yuklaydi. Buning o‘rniga butun ekranni ko‘rsating (ayrim pullik xizmatlar ekranni ko‘rsatishni taqiqlaydi).
+- Video pleyer ichidagi translatsiya yoki AirPlay tugmasi yordam bermaydi: televizor videoni o‘zi, VPN’dan chetda yuklaydi. Buning o‘rniga butun ekranni ko‘rsating (ayrim pulli xizmatlar ekranni ko‘rsatishni taqiqlaydi).
 
 ## Tajribali foydalanuvchilar uchun: router
 
-Routerning [o‘z serveringiz](i-have-a-key.uz.md) bo‘lishi kerak. Bepul serverlar tez-tez to‘xtab qoladi, shunda butun uy internetsiz qoladi. **All ways and settings → Connect a phone, a TV, a console or a router → Router** (Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash → Router) bo‘limida dastur WireGuard yoki OpenClash uchun fayl tayyorlaydi va uni nima qilish kerakligini tushuntiradi.
+Routerga [o‘z serveringiz](i-have-a-key.uz.md) kerak. Bepul serverlar tez-tez to‘xtab qoladi, shunda butun uy internetsiz qoladi. **All ways and settings → Connect a phone, a TV, a console or a router → Router** (Barcha usullar va sozlamalar → Telefon, televizor, pristavka yoki routerni ulash → Router) bo‘limida dastur WireGuard yoki OpenClash uchun fayl tayyorlaydi va uni nima qilish kerakligini tushuntiradi.
 
 ## Ishlamasa
 
-- **Telefon yoki kompyuter so‘ramayapti.** Pristavka xuddi shu uy tarmog‘ida bo‘lishi kerak. Mehmon tarmog‘i qurilmalarni bir-biridan ajratadi. Kompyuter brandmaueri kiruvchi ulanishlar haqida so‘rasa, ruxsat bering.
+- **Telefon yoki kompyuter so‘ramayapti.** Pristavka xuddi shu uy tarmog‘ida bo‘lishi kerak. Mehmon tarmog‘i qurilmalarni bir-biridan ajratadi. Kompyuter firewall’i kiruvchi ulanishlar haqida so‘rasa, ruxsat bering.
 - **Ishladi va to‘xtab qoldi.** Router kompyuter yoki telefonga boshqa manzil bergan bo‘lishi yoki telefondagi ulashish to‘xtagan bo‘lishi mumkin. Sahifada joriy manzil ko‘rsatiladi: uni pristavkaga qayta kiriting.
 - **To‘xtatgandan keyin internet yo‘q.** Pristavka yoki televizorning tarmoq sozlamalarida proksini o‘chiring.
 

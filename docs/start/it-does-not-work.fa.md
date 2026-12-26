@@ -15,8 +15,9 @@ order: 1
 
 برنامهٔ رایانه هنوز زبان فارسی ندارد و متن را به انگلیسی نشان می‌دهد. نام‌های این راهنما در آن به این شکل دیده می‌شوند:
 
-- خط بزرگ: **Not connected** (وصل نیست)، **Looking for a server** (در حال پیدا کردن سرور)، **You are connected** (وصل هستید)، **On, without a server** (روشن، بدون سرور)، **Weak connection** (اتصال ضعیف است)، **Not yet** (هنوز نه)، **No internet** (اینترنت نیست)
-- دکمه‌ها و واژه‌های دیگر: **Internet** (اینترنت)، **Try again** (تلاش دوباره)، **All ways and settings** (همهٔ روش‌ها و تنظیمات)، **Find out why a site does not open** (پیدا کنید چرا سایت باز نمی‌شود)، **For experienced people** (برای کاربران باتجربه)، **My servers** (سرورهای من)، **Check all** (بررسی همه)، **Does not work** (کار نمی‌کند)، **Connect** (وصل شوید)، **Disconnect** (قطع اتصال)، **Details** (جزئیات)، **Restore the settings** (برگرداندن تنظیمات)، **Advanced mode** (حالت پیشرفته)، **How it works** (روش کار)، **Report a problem** (گزارش مشکل)، **Copy report** (کپی گزارش)
+خط بزرگ: **Not connected** (وصل نیست)، **Looking for a server** (در حال پیدا کردن سرور)، **You are connected** (وصل هستید)، **On, without a server** (روشن، بدون سرور)، **Weak connection** (اتصال ضعیف است)، **Not yet** (هنوز نه)، **No internet** (اینترنت نیست)
+
+دکمه‌ها و واژه‌های دیگر: **Internet** (اینترنت)، **Try again** (تلاش دوباره)، **All ways and settings** (همهٔ روش‌ها و تنظیمات)، **Find out why a site does not open** (پیدا کنید چرا سایت باز نمی‌شود)، **For experienced people** (برای کاربران باتجربه)، **My servers** (سرورهای من)، **Check all** (بررسی همه)، **Does not work** (کار نمی‌کند)، **Connect** (وصل شوید)، **Disconnect** (قطع اتصال)، **Details** (جزئیات)، **Restore the settings** (برگرداندن تنظیمات)، **How it works** (روش کار)، **It did not work? Write to us** (کار نکرد؟ به ما بنویسید)، **Copy and open Telegram** (کپی و باز کردن Telegram)، **Copy and open GitHub** (کپی و باز کردن GitHub)، **Only copy** (فقط کپی)
 
 **دکمه‌ای که باید بزنید: Try again (تلاش دوباره)**
 
@@ -61,14 +62,17 @@ order: 1
 
 ## از دیگران بپرسید
 
-1. در رایانه، **Advanced mode** (حالت پیشرفته) را روشن کنید، **How it works** (روش کار) را باز کنید و **Report a problem** (گزارش مشکل) را بزنید. در گوشی Android گزارش را طبق توضیحات بالا کپی کنید و به مرحلهٔ ۳ بروید.
-2. توضیح دهید چه کار کردید و **Copy report** (کپی گزارش) را بزنید. همه می‌توانند نوشتهٔ شما را بخوانند، پس پیوندها، گذرواژه‌ها و نشانی سرورهایتان را ننویسید.
-3. آن را در [گفت‌وگوهای پروژه](https://github.com/DavidVoitenko/proxy-workbench/discussions) منتشر کنید. می‌توانید به هر زبانی بنویسید. به حساب رایگان GitHub نیاز دارید و آن سایت به زبان انگلیسی است.
+1. در رایانه، روی کارت خطا، در بررسی اتصال یا در **How it works** (روش کار)، روی **It did not work? Write to us** (کار نکرد؟ به ما بنویسید) بزنید. در گوشی Android، در کارت **هنوز اتصال برقرار نشد** یا در **بیشتر**، روی **کار نکرد؟ به ما بنویسید** بزنید.
+2. بنویسید چه چیزی را می‌خواستید باز کنید و چه اتفاقی افتاد. گذرواژه‌ها، کلیدها و نشانی‌های خصوصی را ننویسید. متن آمادهٔ زیر یادداشتتان را بخوانید.
+3. **Copy and open Telegram** / **کپی و باز کردن Telegram** (بدون نیاز به حساب GitHub) یا **Copy and open GitHub** / **کپی و باز کردن GitHub** را انتخاب کنید، سپس متن را در چت یا یک گفت‌وگوی تازه جای‌گذاری کنید. اگر هر دو همین حالا مسدود هستند، **Only copy** / **فقط کپی** را انتخاب کنید و بعداً بفرستید. برنامه خودش چیزی ارسال نمی‌کند.
 
 ## اگر مشکل حل نشد
 
 - **سیستم اجازه نمی‌دهد برنامه را باز کنید.** [روش امن باز کردن آن](../program/download-warnings.md#if-your-system-warns-about-a-download) را ببینید.
+- **وصل است، اما هیچ‌چیز باز نمی‌شود.** [پنج دلیل به ترتیب](connected-but-nothing-opens.fa.md).
+- **VPN دیگری مزاحم می‌شود.** [آن را خاموش یا حذف کنید](turn-off-vpn.fa.md).
+- **بابت VPN پول کسر شده است؟** [روش لغو اشتراک](cancel-vpn-subscription.fa.md).
 - **پروکسی‌ها خیلی کم‌اند.** [پروکسی‌های رایگان و سالم پیدا کنید](find-free-proxies.fa.md) را ببینید.
 - **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.fa.md#if-it-did-not-work) را ببینید.
 
-چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا [برای پروژه بنویسید](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا در [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) برای پروژه بنویسید.

@@ -11,7 +11,7 @@ order: 14.2
 
 [English](iphone-old.md)
 
-iOS versiyangizni **Settings → General → About** ([Apple](https://support.apple.com/109065)) bo‘limida tekshiring. iOS 15 va undan yangi versiyalarda beshta asosiy bepul App Store ilovasining barchasi to‘g‘ridan-to‘g‘ri o‘rnatiladi. iOS 12–14 da [Fair VPN](https://apps.apple.com/app/id1533873488), [OneClick](https://apps.apple.com/app/id1545555197) ilovasidan foydalaning yoki iPhone’ga ilova o‘rnatmasdan uy Wi-Fi tarmog‘idagi kompyuter orqali ulaning.
+iOS versiyangizni **Settings → General → About** ([Apple](https://support.apple.com/109065)) bo‘limida tekshiring. iOS 15 va undan yangi versiyalarda beshta asosiy bepul App Store ilovasining barchasi to‘g‘ridan-to‘g‘ri o‘rnatiladi. iOS 12–14 da [Fair VPN](https://apps.apple.com/app/id1533873488), [OneClick](https://apps.apple.com/app/id1545555197) ilovalaridan foydalaning yoki iPhone’ga ilova o‘rnatmasdan uy Wi-Fi tarmog‘idagi kompyuter orqali ulaning.
 
 | iOS versiyasi | Bepul ilova (ishlab chiquvchi) | Bilish foydali |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ iOS versiyangizni **Settings → General → About** ([Apple](https://support.ap
 | iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | 1.1.1.1 shifrlangan DNS va WARP taklif qiladi, ammo qattiq tarmoqlarda bloklanishi mumkin |
 | iOS 12.0–12.5 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | VLESS, VMess, Trojan va Shadowsocks’ni qo‘llab-quvvatlaydi |
 
-Minimal iOS versiyalari va bepul narxlar App Store orqali tekshirilgan (`itunes.apple.com/lookup`).
+Minimal iOS versiyalari va ilovalarning bepul ekanligi App Store orqali tekshirilgan (`itunes.apple.com/lookup`).
 
 ## iOS 12–14 da nima qilish kerak
 

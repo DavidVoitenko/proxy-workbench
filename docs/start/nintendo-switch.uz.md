@@ -19,11 +19,11 @@ Nintendo Switch yoki Switch 2’ga VPN ilovasini o‘rnatib bo‘lmaydi, lekin t
 
 ## Android telefondan
 
-1. Telefonda **Workbench VPN** ilovasini server orqali ulang. Serverni chetlab o‘tish rejimi ulasha olmaydi. Ilovani qanday o‘rnatish: [Android](phone-android.uz.md).
+1. Telefonda **Workbench VPN** ilovasini server orqali ulang. Serverni chetlab o‘tish rejimida ulashib bo‘lmaydi. Ilovani qanday o‘rnatish: [Android](phone-android.uz.md).
 2. Asosiy sahifada **VPNni televizorga ulashish** tugmasini bosing (yoki **Yana → VPNni ulashish**ni oching) va **Ulashishni yoqish**ni bosing. Bu sahifani ochiq qoldiring: **Manzil** va **Port** qadamlardan darhol pastda ko‘rinadi (port odatda `8899`).
 3. Switch yoki Switch 2’ni ayni Wi-Fi’ga, telefon ulanish nuqtasiga yoki LAN kabeli bilan ayni routerga ulang.
 4. Proksi sozlamalarini oching ([Nintendo qo‘llanmasi](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME Menu → System Settings → Internet → Internet Settings. Wi-Fi uchun Registered Networks bo‘limidan tarmog‘ingizni tanlang; Switch 2’da dok-stansiya orqali LAN bilan ulangan bo‘lsa, Saved Networks bo‘limidan Wired Connection’ni tanlang. Change Settings → Proxy Settings → On ni tanlang.
-5. Server maydoniga telefon manzilini, Port maydoniga esa portni kiriting. Auto-Authentication ni Off holatida qoldiring (login va parolni bo‘sh qoldiring). Save, keyin **OK** ni tanlang.
+5. Server maydoniga telefon manzilini, Port maydoniga esa portni kiriting. Auto-Authentication’ni Off holatida qoldiring (login va parolni bo‘sh qoldiring). Save, keyin **OK** ni tanlang.
 6. Tarmoqqa ulaning yoki Test Connection’ni ishga tushiring. Telefon qurilma siznikimi deb so‘raydi: **Ha, ruxsat berish**ni bosing. Konsolda Test Connection’ni yana bir marta ishga tushiring.
 
 **Ishlayotganini qanday bilish mumkin:** Test Connection muvaffaqiyatli o‘tadi, konsol manzili telefonda **Ruxsat berilgan qurilmalar** ostida chiqadi va Nintendo eShop yoki video VPN mamlakatida ochiladi.

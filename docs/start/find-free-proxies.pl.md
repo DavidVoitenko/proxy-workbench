@@ -48,7 +48,7 @@ Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem)
 - **„Usługa niedostępna”.** Strona nie odpowiada albo prosi o odczekanie. Sprawdź jej adres i spróbuj później.
 - **Godzinę temu działały, a teraz nie.** Darmowe proxy często tak działają. Sprawdź je ponownie tuż przed użyciem.
 - **Chcesz wiedzieć, dlaczego proxy nie działa.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**.
-- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
+- **Nazwy po lewej są inne.** Jest włączony **Zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 - **Podczas wyszukiwania domowy internet działa wolniej.** Wiele połączeń naraz obciąża router. Gdy router odrzuca połączenia, aplikacja zwalnia. Poczekaj na zakończenie wyszukiwania.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

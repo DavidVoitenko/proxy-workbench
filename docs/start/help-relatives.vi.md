@@ -22,7 +22,7 @@ Dành cho người có kinh nghiệm. Bạn sống ở nơi các trang web mở 
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Nhấn **All ways and settings** (Mọi cách và cài đặt), sau đó chọn **For experienced people** (Dành cho người có kinh nghiệm) rồi **Share my internet** (Chia sẻ Internet của tôi).
+2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **For experienced people** (Dành cho người có kinh nghiệm) rồi **Share my internet** (Chia sẻ Internet của tôi).
 3. Xem ba con số: 2000 MB mỗi ngày, 30 ngày, một người. Bạn có thể giữ nguyên.
 4. Nhấn **See what will change** (Xem điều gì sẽ thay đổi). Ứng dụng cho biết sẽ mở những cổng nào trên máy tính này.
 5. Đánh dấu **I trust these people and understand the risk** (Tôi tin cậy những người này và hiểu rủi ro) rồi nhấn **Start sharing** (Bắt đầu chia sẻ).
@@ -35,7 +35,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 
 ## Người kia cần làm gì
 
-1. Chọn **Internet** ở bên trái, nhấn **All ways and settings** (Mọi cách và cài đặt), sau đó chọn **For experienced people** (Dành cho người có kinh nghiệm) rồi **Internet from somebody close** (Internet từ người thân).
+1. Chọn **Internet** ở bên trái, nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **For experienced people** (Dành cho người có kinh nghiệm) rồi **Internet from somebody close** (Internet từ người thân).
 2. Dán toàn bộ lời mời rồi nhấn **Add** (Thêm).
 3. Quay lại trang đầu tiên rồi nhấn **Connect** (Kết nối).
 

@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-在电脑上不需要服务器。应用通过 Telegram 官网使用的地址连接 Telegram，不经过别人的服务器。您的网络服务商能看到这个地址。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。
+在电脑上不需要服务器。应用会在 `127.0.0.1` 启动本地网页代理（MTProto/SOCKS5），并通过 TLS WebSocket 将 Telegram 连接至官方网页入口（`web.telegram.org`，[Telegram MTProto 传输协议](https://core.telegram.org/mtproto/mtproto-transports)），不经过别人的服务器。开启无服务器绕过时，网页入口会经由它路由；如果已连接 VPN 时网页地址无法访问，则会改走当前运行的 VPN。您的网络服务商能看到这个地址。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。需要经过检查的 SOCKS5 代理？请参阅[可用的 Telegram 免费代理](free-telegram-proxy.zh-CN.md)。
 
 **需要的按钮：为 Telegram 开启**
 

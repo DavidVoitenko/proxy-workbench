@@ -21,7 +21,7 @@ O Google Gemini diz que não está disponível no seu país ou não abre mesmo c
 4. Confira o país da sua conta Google, a idade mínima e o perfil de pagamentos. O Google avalia o vínculo da conta e regras de trabalho, escola ou Family Link, não só o seu endereço IP. Se você se mudou de vez e o país listado estiver errado, veja o [formulário de associação de país do Google](https://policies.google.com/country-association-form).
 5. Se você usa o aplicativo móvel do Gemini, saiba que a lista de países compatíveis pode ser diferente da versão na web e também depende do país do Google Play.
 
-Servidores públicos gratuitos costumam ser bloqueados pelo Google ou pedidos para verificação. Não digite sua senha do Google em servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)); para entrar com frequência, use [seu próprio servidor](own-server.pt.md) ou [seu próprio proxy](own-proxy.pt.md).
+Servidores públicos gratuitos costumam ser bloqueados pelo Google ou sinalizados para verificação. Não digite sua senha do Google em servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)); para entrar com frequência, use [seu próprio servidor](own-server.pt.md) ou [seu próprio proxy](own-proxy.pt.md).
 
 ## Se não funcionou
 

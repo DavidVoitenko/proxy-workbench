@@ -15,14 +15,14 @@ Samsung televizyonlar Tizen, LG televizyonlar webOS çalıştırır. Uygulamamı
 
 ## Ev ağ geçidi üzerinden
 
-**Gerekli olan:** her zaman açık ve yönlendiriciye kabloyla bağlı bir Linux bilgisayar. Önce [ağ geçidini kurun](home-gateway.md); TV için gereken dört sayıyı gösterecektir.
+**Gerekli olan:** her zaman açık ve yönlendiriciye kabloyla bağlı bir Linux bilgisayar. Önce [ağ geçidini kurun](home-gateway.tr.md); TV için gereken dört sayıyı gösterecektir.
 
 1. Samsung: Settings → General (veya Connection) → Network → Network Status → IP Settings bölümünü açın. IP ve DNS ayarlarını Enter manually olarak seçin.
 2. webOS 6 veya daha yeni LG: All Settings → General → Network bölümünü açın, kablolu veya Wi-Fi bağlantısını seçin, ardından Edit (Wi-Fi için: Advanced Wi-Fi Settings) seçeneğine basın. Set Automatically ayarını kapatın. Eski modellerde All Settings → Network veya Connection bölümünden başlayın.
 3. Ağ geçidinin gösterdiği IP adresi, alt ağ maskesi, ağ geçidi ve DNS değerlerini girip bağlanın.
 4. Geri dönmek için her şeyi yeniden otomatik yapın.
 
-Yönlendiricide [IPv6’yı da kontrol edin](home-gateway.md#check-ipv6); yoksa trafiğin bir kısmı VPN dışından geçer.
+Yönlendiricide [IPv6’yı da kontrol edin](home-gateway.tr.md#check-ipv6); yoksa trafiğin bir kısmı VPN dışından geçer.
 
 <a id="through-a-windows-computer"></a>
 

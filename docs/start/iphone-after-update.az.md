@@ -29,7 +29,7 @@ Pulsuz serverlər uzun müddət işləmir.
 
 App Store-u açın və [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) və ya [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) üçün mövcud olan yeniləməni quraşdırın. Böyük iOS buraxılışından sonra tərtibatçılar tez-tez tunel düzəlişləri yayımlayırlar.
 
-## 4. İkinci VPN, Wi-Fi proksi, DNS və tarixi yoxlayın
+## 4. İkinci VPN, Wi-Fi proxy, DNS və tarixi yoxlayın
 
 - **Settings → General → VPN & Device Management** bölməsini açın ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Digər VPN-ləri söndürün və **DNS** bəndini yoxlayın: köhnə DNS profili münaqişə yarada bilər.
 - **Settings → Wi-Fi** bölməsini açın, şəbəkənizin yanındakı “i” işarəsinə toxunun və **Configure Proxy** bəndini yoxlayın. Kompüterdən paylaşım etmirsinizsə, onu **Off** vəziyyətinə gətirin.

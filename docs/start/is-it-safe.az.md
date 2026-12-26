@@ -24,10 +24,10 @@ Pulsuz serverləri və proksiləri tanımadığınız şəxslər işlədir. Biz 
 | **Pulsuz server** | Sahibi, yəni tanımadığınız şəxs. Sahib ünvanınızı da görür. | Hesaba girmədən saytlar və videolar | Parollar, bank, iş, sənədlər, torrentlər |
 | **Pulsuz proksi** | Sahibi, yəni tanımadığınız şəxs, ünvanınızı da görür. Provayderiniz də: proksiyə bağlantı adətən şifrələnmir. | Açıq səhifələr və saytın başqa ölkədən necə göründüyünə baxmaq | Parollar, bank, iş, sənədlər, torrentlər |
 | **Ödənişli proksi və ya VPN** | Satıcı, ünvanınızı da görür və adətən kimin ödədiyini bilir. Şifrələnməmiş proksidə provayderiniz də. | Satıcıya etibar etdiyiniz hər şey | Satıcıya əmin deyilsinizsə, bank və sənədlər |
-| [**Öz serveriniz**](own-server.az.md) | Hostinq şirkəti serverin trafikinin hara getdiyini görür və adətən kimin ödədiyini bilir. Tanımadığınız şəxs yoxdur. | Hesablar, poçt və gündəlik işlər. Bank server ünvanını rədd edə bilər. | Tanımadığınız şəxslərlə paylaşmaq: onların etdikləri sizin etmiş kimi görünər |
+| [**Öz serveriniz**](own-server.az.md) | Hostinq şirkəti serverin trafikinin hara getdiyini görür və adətən kimin ödədiyini bilir. Tanımadığınız şəxs yoxdur. | Hesablar, poçt və gündəlik işlər. Bank server ünvanını rədd edə bilər. | Tanımadığınız şəxslərlə paylaşmaq: onların etdikləri sizin etdiyiniz kimi görünər |
 | **Serversiz** | Həmişəki kimi provayderiniz. | Bank daxil olmaqla adi internetdə etdiyiniz hər şey | Ünvanınızı gizlətmək: saytlar onu görür |
 
-Kimin isə çatda və ya kanalda hamı üçün paylaşdığı açar da pulsuz serverdir: onu tanımadığınız şəxs işlədir. Tətbiq belə açarı sizinkindən ayıra bilmir və onu sizinki kimi qəbul edir.
+Kiminsə çatda və ya kanalda hamı üçün paylaşdığı açar da pulsuz serverdir: onu tanımadığınız şəxs işlədir. Tətbiq belə açarı sizinkindən ayıra bilmir və onu sizinki kimi qəbul edir.
 
 Pulsuz WARP açarı fərqlidir: orada sahib yerində Cloudflare şirkəti durur və o da ünvanınızı görür.
 

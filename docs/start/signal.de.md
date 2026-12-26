@@ -25,7 +25,7 @@ Signal sendet keine Nachrichten oder verbindet Sprach- und Videoanrufe in Ihrem 
 1. Öffnen Sie [Workbench VPN](phone-android.de.md), tippen Sie auf **Wofür: alles** und wählen Sie **Anrufe**.
 2. Tippen Sie auf **Verbinden** und prüfen Sie **Mehr** → **Spiele und Anrufe**, falls die Sprachqualität schwankt.
 
-Signal verschlüsselt Nachrichten und Anrufe Ende-zu-Ende. Ein Proxy- oder VPN-Server kann Ihre Nachrichten nicht lesen, sieht aber als Proxy Ihre IP-Adresse. Signal-Anrufe brauchen TCP 443 und laufen am besten, wenn UDP (einschließlich der Ports 3478 und 10000 für Gruppenanrufe) erlaubt ist ([Signal-Hilfe](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
+Signal verschlüsselt Nachrichten und Anrufe Ende-zu-Ende. Ein Proxy- oder VPN-Server kann Ihre Nachrichten nicht lesen, ein Proxy sieht aber Ihre IP-Adresse. Signal-Anrufe brauchen TCP 443 und laufen am besten, wenn UDP (einschließlich der Ports 3478 und 10000 für Gruppenanrufe) erlaubt ist ([Signal-Hilfe](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 
 ## Wenn es nicht geklappt hat
 

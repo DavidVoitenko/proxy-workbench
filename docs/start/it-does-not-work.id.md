@@ -13,10 +13,7 @@ order: 1
 
 Di komputer, pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Di ponsel Android, mulai dari [Apakah semuanya baik-baik saja](#apakah-semuanya-baik-baik-saja). Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://proxyworkbench.com/download.id.html).
 
-Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Nama-nama dalam panduan ini terlihat seperti ini di sana:
-
-- Baris besar: **Not connected** (Tidak terhubung), **Looking for a server** (Mencari server), **You are connected** (Terhubung), **On, without a server** (Aktif, tanpa server), **Weak connection** (Koneksi lemah), **Not yet** (Belum berhasil), **No internet** (Tidak ada koneksi)
-- Tombol dan kata lainnya: **Try again** (Coba lagi), **All ways and settings** (Semua cara dan setelan), **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka), **For experienced people** (Untuk pengguna berpengalaman), **My servers** (Server saya), **Check all** (Periksa semua), **Does not work** (Tidak berfungsi), **Connect** (Hubungkan), **Disconnect** (Putuskan), **Details** (Detail), **Restore the settings** (Pulihkan setelan), **Advanced mode** (Mode lanjutan), **How it works** (Cara kerja), **Report a problem** (Laporkan masalah), **Copy report** (Salin laporan)
+Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Baris besarnya terlihat seperti ini: **Not connected** (Tidak terhubung), **Looking for a server** (Mencari server), **You are connected** (Terhubung), **On, without a server** (Aktif, tanpa server), **Weak connection** (Koneksi lemah), **Not yet** (Belum berhasil), **No internet** (Tidak ada koneksi). Tombol dan teks lainnya: **Try again** (Coba lagi), **All ways and settings** (Semua cara dan setelan), **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka), **For experienced people** (Untuk pengguna berpengalaman), **My servers** (Server saya), **Check all** (Periksa semua), **Does not work** (Tidak berfungsi), **Connect** (Hubungkan), **Disconnect** (Putuskan), **Details** (Detail), **Restore the settings** (Pulihkan setelan), **How it works** (Cara kerja), **It did not work? Write to us** (Tidak berhasil? Hubungi kami), **Copy and open Telegram** (Salin dan buka Telegram), **Copy and open GitHub** (Salin dan buka GitHub), **Only copy** (Salin saja).
 
 **Tombol yang diperlukan: Coba lagi**
 
@@ -61,14 +58,17 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 
 ## Bertanya kepada orang lain
 
-1. Di komputer, aktifkan **Mode lanjutan**, buka **Cara kerja**, lalu tekan **Laporkan masalah**. Di ponsel Android, salin laporan seperti dijelaskan di atas, lalu lanjut ke langkah 3.
-2. Jelaskan tindakan Anda, lalu tekan **Salin laporan**. Semua orang dapat membaca kiriman Anda, jadi jangan sertakan tautan, kata sandi, atau alamat server.
-3. Kirimkan ke [diskusi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions). Anda dapat menulis dalam bahasa apa pun. Anda memerlukan akun GitHub gratis, dan situs itu berbahasa Inggris.
+1. Di komputer, tekan **It did not work? Write to us** (Tidak berhasil? Hubungi kami) pada kartu galat, di pemeriksaan koneksi, atau di **How it works** (Cara kerja). Di ponsel Android, ketuk **Tidak berhasil? Hubungi kami** pada kartu **Belum bisa terhubung** atau di **Lainnya**.
+2. Tulis apa yang ingin Anda buka dan apa yang terjadi. Jangan sertakan kata sandi, kunci, atau alamat pribadi. Baca teks yang sudah disiapkan di bawah catatan Anda.
+3. Pilih **Salin dan buka Telegram** (tidak memerlukan akun GitHub) atau **Salin dan buka GitHub**, lalu tempel teks itu ke obrolan atau diskusi baru. Jika keduanya sedang diblokir, pilih **Salin saja** dan kirim nanti. Aplikasi tidak mengirim apa pun dengan sendirinya.
 
 ## Jika masih belum berfungsi
 
 - **Sistem tidak mengizinkan Anda membuka aplikasi.** Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Terhubung, tetapi tidak ada yang terbuka.** [Lima alasan secara berurutan](connected-but-nothing-opens.id.md).
+- **VPN lain mengganggu.** [Matikan atau hapus VPN itu](turn-off-vpn.id.md).
+- **Tagihan VPN?** [Cara membatalkannya](cancel-vpn-subscription.id.md).
 - **Proxy terlalu sedikit.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.id.md).
 - **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.id.md#if-it-did-not-work).
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau [hubungi pengelola proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

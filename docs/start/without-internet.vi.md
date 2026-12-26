@@ -42,7 +42,7 @@ Từ điện thoại Android thì ngắn hơn: chạm **Thêm**, sau đó chạm
 6. Trong ứng dụng ở đó, mở cùng mục: **Share the app → GitHub does not open? → Give it without internet** (Chia sẻ ứng dụng → Không mở được GitHub? → Đưa khi không có Internet). Nhấn **I was given a file** (Tôi được đưa một tệp), chọn tệp có đuôi `.pwopen` rồi nhập mật khẩu.
 7. Nhấn **Check the file** (Kiểm tra tệp), rồi nhấn **Add the servers and save the files** (Thêm máy chủ và lưu tệp). Giờ nhấn **Connect** (Kết nối).
 
-<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: The file is saved and the app shows its password -->
+<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Tệp đã được lưu và ứng dụng hiển thị mật khẩu của tệp -->
 
 **Điều cần biết.** Ai nhận được máy chủ của bạn sẽ sử dụng chúng giống như bạn. Chỉ đưa cho người bạn tin tưởng.
 

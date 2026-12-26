@@ -124,7 +124,7 @@ Tous les réglages se placent dans le fichier `.env`. Un appareil est désigné 
 PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
 ```
 
-Tant qu’un serveur fonctionne, le téléviseur passe par le VPN comme tout le monde. Quand aucun serveur ne répond, il passe en direct et tous les autres appareils restent coupés. La bascule prend environ une minute, et dès qu’un serveur revient, le téléviseur repasse par lui. Lorsqu’il passe en direct, les sites voient votre vraie adresse et ce qui est bloqué chez vous ne s’ouvre pas.
+Tant qu’un serveur fonctionne, le téléviseur passe par le VPN comme tout le monde. Quand aucun serveur ne répond, il passe en direct et tous les autres appareils restent coupés. La bascule peut prendre jusqu’à environ une minute, et dès qu’un serveur revient, le téléviseur repasse par lui. Lorsqu’il passe en direct, les sites voient votre vraie adresse et ce qui est bloqué chez vous ne s’ouvre pas.
 
 Un appareil qui figure aussi dans `PW_VPN_DEVICES` reste coupé : cette liste signifie « uniquement via le VPN ». Quand le conteneur lui-même est arrêté, aucun appareil qui l’utilise n’a Internet.
 

@@ -172,12 +172,12 @@ Non serve nessuna app sull’iPhone. Il computer resta acceso e condivide la sua
 
 1. Sul computer apri Proxy Workbench, scegli **Internet**, premi **Connetti** e attendi **Sei connesso**.
 2. Premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, **iPhone** e **Senza app, con questo Wi-Fi**. Compare un codice QR.
-3. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina. Su quella pagina tocca **Copia l'indirizzo**.
+3. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina. Su quella pagina tocca **Copia l’indirizzo**.
 4. Sull’iPhone apri **Impostazioni → Wi-Fi** e tocca la “i” accanto alla tua rete.
 5. In fondo apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
-6. Torna alla pagina sul telefono e tocca **Verifica**.
+6. Torna alla pagina sul telefono e tocca **Controlla**.
 
-**Buono a sapersi:** chiamate, giochi, posta e alcune app di messaggistica saltano il computer (Telegram ha il suo pulsante sulla stessa pagina). Possono collegarsi fino a 8 dispositivi insieme. Se il computer si spegne o perde la connessione per circa un minuto e mezzo, l’iPhone torna silenziosamente alla connessione diretta. **Quando hai finito, rimetti Configura proxy su Spento** così i siti non si bloccano mentre il computer è spento.
+**Buono a sapersi:** chiamate, giochi, posta e alcune app di messaggistica saltano il computer (Telegram ha il suo pulsante sulla stessa pagina). Possono collegarsi fino a 8 dispositivi insieme. Se il computer si spegne o perde la connessione per circa un minuto e mezzo, l’iPhone torna silenziosamente alla connessione diretta. **Quando hai finito, rimetti Configura proxy su No** così i siti non si bloccano mentre il computer è spento.
 
 <div class="caution" role="note"><p>Se il computer usa server gratuiti, li gestiscono sconosciuti che vedono quali siti apri. Non inserire password e non aprire la banca tramite questi server.</p></div>
 
@@ -255,7 +255,7 @@ Puoi fare in modo che l’iPhone avvii la VPN quando apri una determinata app us
 4. Tocca **Nuova automazione vuota**, cerca **Karing**, aggiungi la sua azione per l’interruttore VPN e imposta **ON** su attivo.
 5. Tocca **Fine**. Ora aprire quell’app chiede a Karing di connettersi. Per spegnere la VPN quando chiudi l’app, crea una seconda automazione con **Viene chiusa** e lo stesso interruttore spento.
 
-**Tienila sempre connessa (Connessione su richiesta):** Karing supporta anche **Connessione su richiesta** di iOS. Apri **Impostazioni → VPN**, tocca la “i” accanto a **Karing** e attiva **Connessione su richiesta** (oppure **Always keep connected** dentro Karing).
+**Tienila sempre connessa (Connetti su richiesta):** Karing supporta anche **Connetti su richiesta** di iOS. Apri **Impostazioni → VPN**, tocca la “i” accanto a **Karing** e attiva **Connetti su richiesta** (oppure **Always keep connected** dentro Karing).
 
 **Su Hiddify:** Hiddify non offre un’azione di Comandi Rapidi per avviare la VPN quando si apre un’app, perché il suo tunnel iOS parte dall’interno dell’app (nelle impostazioni ha solo **Always-on VPN** per riconnettersi dopo una caduta). Se vuoi che la VPN si avvii all’apertura di una singola app, usa **Karing**. Nota che su alcune versioni di iOS l’interruttore di Karing in Comandi Rapidi può non aggiornare lo stato: se succede, attiva lo scudo dentro Karing.
 

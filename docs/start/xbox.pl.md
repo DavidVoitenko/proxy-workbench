@@ -9,7 +9,7 @@ order: 19
 
 # Xbox przez VPN: hotspot, kabel lub router
 
-[Rosyjski](xbox.ru.md)
+[English](xbox.md)
 
 Xbox Series X|S i Xbox One nie mają ustawienia proxy w menu sieci. W Ustawienia → Ogólne → Ustawienia sieci → Ustawienia zaawansowane są tylko ustawienia IP i DNS, alternatywny adres MAC, alternatywny port i znaczniki QoS. Nie można wpisać adresu i portu z telefonu ani komputera. Użyj komputera z Windows z VPN dla całego komputera albo routera.
 
@@ -43,7 +43,7 @@ Uruchom test połączenia z siecią w ustawieniach sieci Xbox, a potem otwórz s
 ## Co przechodzi przez VPN i jak wrócić do poprzednich ustawień
 
 - Gdy ruch Xbox przechodzi przez tunel Windows lub router, sklep, aplikacje wideo i pobierane pliki korzystają z VPN.
-- Gry online i czat grupowy używają UDP. Na darmowych serwerach UDP może działać wolno lub powodować ścisły NAT. Do gry online przez UDP najpewniejszy jest router z własnym serwerem.
+- Gry online i czat grupowy używają UDP. Na darmowych serwerach UDP może działać wolno lub powodować ograniczony NAT. Do gry online przez UDP najpewniejszy jest router z własnym serwerem.
 - Xbox nie ma ustawienia proxy, które trzeba wyłączyć. Po zakończeniu wyłącz hotspot mobilny lub udostępnianie połączenia internetowego w Windows i połącz Xbox ze zwykłą domową siecią Wi-Fi albo routerem.
 
 ## Jeśli się nie udało

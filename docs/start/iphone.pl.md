@@ -251,7 +251,7 @@ Możesz sprawić, by iPhone sam uruchamiał VPN przy otwieraniu wybranej aplikac
 
 1. Otwórz aplikację **Skróty** na iPhonie i przejdź do karty **Automatyzacja** na dole.
 2. Naciśnij **+**, aby utworzyć nową automatyzację, a potem wybierz **Aplikacja**.
-3. Wybierz potrzebną aplikację, zostaw zaznaczone **Po otwarciu**, wybierz **Natychmiastowe uruchomienie** i naciśnij **Dalej**.
+3. Wybierz potrzebną aplikację, zostaw zaznaczone **Po otwarciu**, wybierz **Uruchamiaj natychmiast** i naciśnij **Dalej**.
 4. Naciśnij **Nowa pusta automatyzacja**, wyszukaj **Karing**, dodaj akcję przełącznika VPN i ustaw przełącznik **ON** na włączony.
 5. Naciśnij **Gotowe**. Teraz otwarcie tej aplikacji poprosi Karing o połączenie. Aby wyłączać VPN przy zamykaniu aplikacji, utwórz drugą automatyzację z opcją **Po zamknięciu** i tym samym przełącznikiem ustawionym na wyłączony.
 

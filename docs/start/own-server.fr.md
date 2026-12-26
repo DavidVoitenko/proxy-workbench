@@ -39,7 +39,7 @@ Pour les utilisateurs avertis. Vous louez un petit serveur dans un autre pays et
 
 ## Si ça n’a pas marché
 
-- **« Impossible de configurer le serveur. »** Vérifiez l’adresse. Certains hébergeurs utilisent un autre nom que `root`, par exemple `ubuntu` : saisissez-le dans **Utilisateur**.
+- **« Impossible de travailler avec le serveur. »** Vérifiez l’adresse. Certains hébergeurs utilisent un autre nom que `root`, par exemple `ubuntu` : saisissez-le dans **Utilisateur**.
 - **Vous n’avez reçu qu’un mot de passe.** Ouvrez la console du serveur sur le site de l’hébergeur et connectez-vous. Exécutez cette commande en remplaçant `LINE` par votre ligne : `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **Le site de l’hébergeur n’affiche pas d’empreinte.** Dans la même console, exécutez `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
 - **« Ce site de couverture ne convient pas. »** Saisissez l’adresse d’un autre grand site.

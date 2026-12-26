@@ -9,9 +9,9 @@ order: 17
 
 # PlayStation: PS5 y PS4 a través de una VPN
 
-[Русский](playstation.ru.md)
+[Русский](playstation.es.md)
 
-No puede instalar una aplicación VPN en PlayStation, pero sus ajustes de red permiten usar un proxy. Un proxy es una dirección de su teléfono o su ordenador que envía el tráfico web de la consola a través de la VPN.
+No puede instalar una aplicación VPN en PlayStation, pero puede configurar un proxy ([guía de Sony](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)). PlayStation no admite redes solo IPv6.
 
 **Qué necesita:** una PS5 o una PS4, y un teléfono Android o un ordenador conectados a la misma red Wi-Fi doméstica o al punto de acceso del teléfono, o al mismo router mediante cable. Una red Wi-Fi de invitados separa los dispositivos y no sirve.
 
@@ -26,7 +26,7 @@ No puede instalar una aplicación VPN en PlayStation, pero sus ajustes de red pe
    - En PS5, vaya a Ajustes → Red → Ajustes → Configurar conexión a Internet. Resalte su red Wi-Fi o LAN, pulse el botón Options del mando DualSense, elija Ajustes avanzados y abra Servidor proxy.
    - En PS4, vaya a Ajustes → Red → Configurar conexión a Internet, elija Usar Wi-Fi o Usar un cable LAN y después Personalizar. Mantenga Ajustes de dirección IP en Automático, Nombre de host DHCP en No especificar, Ajustes de DNS en Automático y Ajustes de MTU en Automático hasta que aparezca Servidor proxy.
    - Si el nombre de una opción cambia tras una actualización del sistema, abra los ajustes de la red guardada y busque Servidor proxy.
-5. Elija Usar e introduzca la dirección y el puerto que aparecen en el teléfono. PlayStation no tiene campos de usuario ni contraseña para el proxy.
+5. Elija Usar e introduzca la dirección y el puerto que aparecen en el teléfono. PlayStation no tiene campos de usuario ni contraseña para el proxy. Seleccione Listo.
 6. Inicie Probar conexión a Internet en la consola. El teléfono le preguntará si el dispositivo es suyo: pulse **Sí, permitir**. Vuelva a iniciar Probar conexión a Internet.
 
 **Cómo comprobar que funciona:** la prueba de conexión de PlayStation se completa, la dirección de la consola aparece en **Dispositivos permitidos** en el teléfono y la tienda o el vídeo se abre en el país de la VPN.
@@ -43,7 +43,7 @@ No puede instalar una aplicación VPN en PlayStation, pero sus ajustes de red pe
 ## Qué pasa por la VPN y cómo volver a la conexión habitual
 
 - PlayStation Store, las aplicaciones de vídeo y las descargas de juegos pasan por la VPN (solo TCP).
-- Los juegos en línea suelen usar UDP y pasan por fuera del proxy. Para jugar en línea necesita un router con [su propio servidor](i-have-a-key.es.md). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
+- Los juegos en línea suelen usar UDP y pasan por fuera del proxy. Para jugar en línea necesita [su propio servidor](i-have-a-key.es.md) en un router o [VPN para toda la casa](home-gateway.es.md) en un ordenador Linux conectado por cable con su propio servidor (los servidores gratuitos sirven para la tienda, los vídeos y las descargas, no para jugar en línea con amigos). Consulte [un televisor, una consola o un router](tv-console-router.es.md).
 - En el teléfono Android, el permiso solo dura durante esta sesión. Si se interrumpe la VPN o el Wi-Fi, el uso compartido se detiene automáticamente. Pulse **Desconectar** junto al dispositivo o **Dejar de compartir** para terminarlo.
 - En el ordenador, el acceso permanece guardado en la misma red doméstica después de reiniciar (hasta 8 dispositivos a la vez). Pulse **Quitar** junto al dispositivo o **Desactivar para todos** para terminarlo.
 - Cuando se detiene el uso compartido o el ordenador está apagado, PlayStation se queda sin internet. Abra el mismo menú Servidor proxy y vuelva a cambiarlo a No usar.

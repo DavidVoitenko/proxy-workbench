@@ -41,6 +41,6 @@ order: 9
 
 - **프로그램이 여전히 VPN을 거쳐요.** 프로그램을 닫고 다시 실행하세요. Linux에서는 보통 `/usr/lib`나 `/opt`에 있는 프로그램 파일 자체를 고르세요. Snap, Flatpak, AppImage는 이 방식으로 작동하지 않아요.
 - **줄에 “not found” (찾을 수 없음)가 표시돼요.** 업데이트로 프로그램 위치가 바뀌었어요. 그 줄을 지우고 다시 선택하세요.
-- **프로그램에 프록시 입력 칸이 없어요.** 그러면 제외 목록을 함께 쓰는 [**Entire computer** (컴퓨터 전체)](whole-computer.ko.md) 방식이 더 쉬워요.
+- **프로그램에 프록시 입력 칸이 없어요.** 그러면 제외 목록을 함께 쓰는 [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md) 방식이 더 쉬워요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

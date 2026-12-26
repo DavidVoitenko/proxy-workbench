@@ -44,4 +44,6 @@ Weitere Details und Fehlerbehebung: [Fernseher, Konsole oder Router: über ein A
 
 Öffnen Sie kein Online-Banking und geben Sie keine Passwörter über kostenlose Server von Fremden ein ([Wie sicher ist das?](is-it-safe.de.md)).
 
+Für ein zweites Handy, einen Computer über ein USB-Kabel, die Nutzung des Handys als Proxy oder drei Wege mit einem iPhone siehe [Handy-VPN mit einem anderen Handy oder Computer teilen](share-from-phone.de.md).
+
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

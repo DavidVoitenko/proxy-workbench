@@ -37,6 +37,6 @@ Kompyuterda **Always hide my address** (Manzilimni doim yashirish) yoqiq bo‘ls
 
 - Server baribir rad etmoqda. Launcher ishlatadigan Java bajariluvchi faylini qo‘shganingizni tekshiring.
 - Minecraft’ning o‘zi tarmog‘ingizda bloklangan. O‘yinni istisno qilmasdan, VPN’ni yoqiq qoldiring, **Entire computer** (Butun kompyuter)ni yoqing va **Another server** (Boshqa server) yoki [o‘z proksingizni](own-proxy.uz.md) sinab ko‘ring.
-- Boshqa ko‘p o‘yinchili xatolar. O‘yin versiyangiz serverga mosligini tekshiring va [Minecraft Help](https://help.minecraft.net/hc/en-us) sahifasida hisob yoki firewall maslahatlariga qarang.
+- Ko‘p o‘yinchili rejimdagi boshqa xatolar. O‘yin versiyangiz serverga mosligini tekshiring va [Minecraft Help](https://help.minecraft.net/hc/en-us) sahifasida hisob yoki firewall maslahatlariga qarang.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

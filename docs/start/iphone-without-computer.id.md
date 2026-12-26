@@ -9,7 +9,9 @@ order: 14
 
 # VPN gratis di iPhone tanpa komputer
 
-Begini cara membuka situs yang diblokir di iPhone atau iPad saat Anda tidak punya komputer. Tidak perlu membayar. Anda memerlukan aplikasi gratis dari App Store dan alamat daftar server terbuka kami yang diperiksa setiap 3 jam. Aplikasi ini dibuat oleh pihak lain, dan proyek ini tidak mengendalikannya.
+[English](iphone-without-computer.md)
+
+Begini cara membuka situs yang diblokir di iPhone atau [iPad](tablet.id.md) saat Anda tidak punya komputer. Belum yakin cara mana yang cocok? [Jawab tiga pertanyaan singkat](iphone.id.md). Tidak perlu membayar. Anda memerlukan aplikasi gratis dari App Store dan alamat daftar server terbuka kami yang diperiksa setiap 3 jam. Aplikasi ini dibuat oleh pihak lain, dan proyek ini tidak mengendalikannya.
 
 Server ini dijalankan oleh orang yang tidak Anda kenal, dan mereka dapat melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank lewat server ini.
 
@@ -47,4 +49,6 @@ Untuk mematikan VPN, ketuk perisai yang sama. Karing memperbarui daftar sendiri 
 - **Baik Hiddify maupun Karing tidak ada di App Store Anda.** Ketersediaan aplikasi bergantung pada negara akun Apple Anda. Jika Anda punya akses ke komputer, coba [tiga cara melalui komputer](phone-iphone.id.md), termasuk cara tanpa aplikasi sama sekali.
 - **Aplikasi meminta uang.** Baik Hiddify Proxy & VPN maupun Karing gratis. Periksa nama pengembang di App Store (Holistic Resilience untuk Hiddify, Supernova Nebula LLC untuk Karing): ada aplikasi tiruan.
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Lihat juga: [tabel lima aplikasi gratis](iphone-apps.id.md) · [panduan iPhone lama](iphone-old.id.md) · [bantuan setelah pembaruan iOS](iphone-after-update.id.md).
+
+Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

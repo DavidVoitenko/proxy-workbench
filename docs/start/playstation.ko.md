@@ -35,7 +35,7 @@ PlayStation에는 VPN 앱을 설치할 수 없지만 프록시는 설정할 수 
 ## 컴퓨터에서
 
 1. 컴퓨터에서 Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (연결)를 누르세요.
-2. **All ways and settings → Connect a phone, a TV, a console or a router** (모든 방법 및 설정 → 휴대전화, 텔레비전, 게임기 또는 공유기 연결)를 누른 다음 **TV and console** (TV 및 콘솔), **Console, or a TV with a proxy setting** (프록시 설정이 있는 콘솔 또는 TV), **Show the address and the port** (주소 및 포트 보기)를 차례로 누르세요. 해당 페이지에 **Address** (주소)와 **Port** (포트)가 표시돼요(보통 포트 `8888`, `8080`, `3128`). 비밀번호 없는 공용 Wi-Fi에서는 모르는 사람이 같은 네트워크를 쓰므로 앱이 먼저 확인해요.
+2. **All ways and settings → Connect a phone, a TV, a console or a router** (모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결)를 누른 다음 **TV and console** (TV 및 콘솔), **Console, or a TV with a proxy setting** (프록시 설정이 있는 콘솔 또는 TV), **Show the address and the port** (주소 및 포트 보기)를 차례로 누르세요. 해당 페이지에 **Address** (주소)와 **Port** (포트)가 표시돼요(보통 포트 `8888`, `8080`, `3128`). 비밀번호 없는 공용 Wi-Fi에서는 모르는 사람이 같은 네트워크를 쓰므로 앱이 먼저 확인해요.
 3. PS5 또는 PS4의 같은 프록시 서버 메뉴에 이 주소와 포트를 입력하고 사용을 선택하세요.
 4. PlayStation에서 인터넷 연결 테스트를 실행하세요. 컴퓨터에서 **Yes, allow** (허용)를 누른 뒤 콘솔에서 인터넷 연결 테스트를 다시 실행하세요.
 

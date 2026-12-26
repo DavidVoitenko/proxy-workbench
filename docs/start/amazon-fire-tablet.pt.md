@@ -15,7 +15,7 @@ Os tablets Amazon Fire não trazem o Google Play, e as versões antigas do Fire 
 
 ## Verifique a versão do Fire OS
 
-Abra **Settings → Device Options → System Updates** para ver a versão do Fire OS (veja a [lista de modelos de tablet da Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)):
+Abra **Configurações → Opções do dispositivo → Atualizações do sistema** para ver a versão do Fire OS (veja a [lista de modelos de tablet da Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (baseado no Android 11, API 30) atende ao requisito de versão do Android. Exemplos incluem Fire 7 (12ª geração, 2022), Fire HD 8 (12ª geração, 2022 e 2024), Fire HD 10 (13ª geração, 2023) e Fire Max 11 (13ª geração, 2023).
 - [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (baseado no Android 9) ou anterior: o Workbench VPN exige Android 10 ou mais recente e não vai instalar. Use um proxy Wi-Fi de um [celular](share-from-phone.pt.md) ou [computador](tv-console-router.pt.md), ou um [roteador](home-router.pt.md).
@@ -23,7 +23,7 @@ Abra **Settings → Device Options → System Updates** para ver a versão do Fi
 ## Instale o aplicativo Android no Fire OS 8
 
 1. Abra o Silk Browser no tablet, acesse a [página de download](https://proxyworkbench.com/download.pt.html#android) e baixe o arquivo `.apk` `ARM64`. Se ele não instalar, tente `ARMv7`.
-2. Abra **Settings → Security & Privacy → Apps from Unknown Sources** (ou Install unknown apps).
+2. Abra **Configurações → Segurança e privacidade → Apps de fontes desconhecidas** (ou Instalar apps desconhecidos).
 3. Permita que o Silk Browser (ou o aplicativo de arquivos com que você vai abrir o `.apk`) instale aplicativos.
 4. Abra o `.apk` baixado e toque em **Instalar**.
 5. Volte à mesma opção do passo 2 e desative a permissão de novo.

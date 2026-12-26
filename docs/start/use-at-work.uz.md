@@ -26,7 +26,7 @@ Ha. Proxy Workbench’ning ochiq kodli litsenziyalari kompaniyada, jumladan tijo
 
 Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
 
-1. **Avval IT administratoringizdan so‘rang.** Kompaniya qoidalari ko‘pincha ilova o‘rnatishni, proksi/DNS sozlamalarini o‘zgartirishni yoki korporativ brandmauerni chetlab o‘tishni taqiqlaydi.
+1. **Avval IT administratoringizdan so‘rang.** Kompaniya qoidalari ko‘pincha ilova o‘rnatishni, proksi/DNS sozlamalarini o‘zgartirishni yoki korporativ firewall’ni chetlab o‘tishni taqiqlaydi.
 2. **Ish ma’lumotlarini hech qachon begonalar serverlari orqali yubormang.** Bepul ommaviy server va proksilar notanish odamlarga tegishli bo‘lib, ular sayt nomlari va shifrlanmagan trafikni ko‘radi ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)). Ish vazifalari uchun faqat kompaniya tasdiqlagan proksilardan yoki [o‘z serveringiz](own-server.uz.md)dan foydalaning.
 3. **Xavfsizlik tekshiruvi uchun.** Har bir manzil xosti va mahalliy fayl [Texnik maxfiylik ma’lumotnomasi](../privacy-technical.md)da hujjatlashtirilgan. Avtomatik yangilanish tekshiruvlarini `PROXY_WORKBENCH_UPDATES=off` bilan o‘chirish mumkin.
 4. **Litsenziyalarni ilova ichida o‘qing.** Kompyuterda **How it works → Licenses** (Qanday ishlaydi → Litsenziyalar) bo‘limini oching. Android’da **Yana → Yordam → Litsenziyalar**ni oching.

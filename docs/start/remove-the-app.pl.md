@@ -24,7 +24,7 @@ Nie potrzebujesz już Proxy Workbench? Najpierw przywróć komputerowi jego usta
 5. Włączono tu Telegrama? W Telegramie wybierz **Ustawienia → Zaawansowane → Typ połączenia** i **Wyłącz proxy**.
 6. Zamknij aplikację i usuń program.
    - **Windows:** otwórz **Ustawienia → Aplikacje → Zainstalowane aplikacje**, znajdź **Proxy Workbench** i naciśnij **Odinstaluj**. Korzystasz z wersji przenośnej? Usuń jej folder.
-   - **Mac:** w folderze **Programy** przeciągnij **Proxy Workbench** do Kosza.
+   - **Mac:** w folderze **Aplikacje** przeciągnij **Proxy Workbench** do Kosza.
    - **Linux:** usuń plik AppImage.
 
 Aplikacja skonfigurowała dla Ciebie serwer? Przed krokiem 1 naciśnij **Usuń z serwera**, zgodnie z [tą instrukcją](own-server.pl.md#jeśli-się-nie-udało). Potem zakończ wynajem na stronie firmy hostingowej, bo inaczej nadal będziesz płacić.
@@ -32,7 +32,7 @@ Aplikacja skonfigurowała dla Ciebie serwer? Przed krokiem 1 naciśnij **Usuń z
 ## Na telefonie
 
 - **Android:** otwórz Workbench VPN i naciśnij **Rozłącz**. Potem usuń aplikację tak jak każdą inną.
-- **iPhone:** usuń aplikację z App Store. Korzystasz ze sposobu bez aplikacji? Otwórz **Ustawienia → Wi-Fi**, naciśnij „i” obok swojej sieci, a potem **Konfiguruj proxy** i **Wyłączona**.
+- **iPhone:** usuń aplikację z App Store. Korzystasz ze sposobu bez aplikacji? Otwórz **Ustawienia → Wi-Fi**, naciśnij „i” obok swojej sieci, a potem **Konfiguruj proxy** i **Wyłącz**.
 
 ## Jeśli się nie udało
 

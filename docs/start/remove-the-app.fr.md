@@ -21,7 +21,7 @@ Vous n’avez plus besoin de Proxy Workbench ? Rendez d’abord à l’ordinateu
 4. Vous n’avez plus besoin de vos serveurs, mots de passe ni résultats ? Cochez **Je comprends que la suppression est définitive** et appuyez sur **Tout supprimer et fermer l’application**. Rien ne pourra être récupéré.
 5. Vous avez activé Telegram ici ? Dans Telegram, choisissez **Réglages → Avancé → Type de connexion**, puis **Désactiver le proxy**.
 6. Quittez l’application et supprimez le programme.
-   - **Windows :** ouvrez **Réglages → Applications → Applications installées**, trouvez **Proxy Workbench** et appuyez sur **Désinstaller**. Version portable ? Supprimez son dossier.
+   - **Windows :** ouvrez **Paramètres → Applications → Applications installées**, trouvez **Proxy Workbench** et appuyez sur **Désinstaller**. Version portable ? Supprimez son dossier.
    - **Mac :** dans **Applications**, faites glisser **Proxy Workbench** vers la Corbeille.
    - **Linux :** supprimez le fichier AppImage.
 

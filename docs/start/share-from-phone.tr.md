@@ -50,6 +50,6 @@ iOS [Kişisel Erişim Noktası](https://support.apple.com/en-us/111785), mobil v
 
 - Android telefon izin sormuyor. **Paylaşımı aç** düğmesine dokunmadan önce USB internet paylaşımını veya erişim noktasını açın ve cihazları yalıtan misafir Wi-Fi ağlarından kaçının.
 - Durdurduktan sonra internet yok. İkinci telefonda veya bilgisayarda proxy’yi yeniden Kapalı yapın.
-- Gizlilik notu. Yabancıların ücretsiz sunucuları üzerinden parola girmeyin veya bankacılık açmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
+- Gizlilik notu. Yabancıların ücretsiz sunucuları üzerinden parola girmeyin veya banka hesabınızı açmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

@@ -22,7 +22,7 @@ order: 18
 1. **Workbench VPN** را در گوشی از راه یک سرور وصل کنید. حالت دور زدن مستقیم امکان اشتراک‌گذاری ندارد. روش نصب برنامه: [Android](phone-android.fa.md).
 2. در صفحهٔ اصلی روی **اشتراک‌گذاری VPN با تلویزیون** بزنید (یا **بیشتر → اشتراک‌گذاری VPN** را باز کنید) و روی **شروع اشتراک‌گذاری** بزنید. این صفحه را باز نگه دارید: **آدرس** و **درگاه** درست زیر مراحل دیده می‌شوند (درگاه معمولاً `8899` است).
 3. Switch یا Switch 2 را به همان Wi-Fi، به نقطهٔ اتصال گوشی یا با کابل LAN به همان روتر وصل کنید.
-4. تنظیمات پروکسی را باز کنید ([راهنمای Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME Menu → System Settings → Internet → Internet Settings. برای Wi-Fi شبکه‌تان را زیر Registered Networks انتخاب کنید؛ در Switch 2 با LAN از راه داک، Wired Connection را زیر Saved Networks بردارید. Change Settings → Proxy Settings → On را انتخاب کنید.
+4. تنظیمات پروکسی را باز کنید ([راهنمای Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME Menu → System Settings → Internet → Internet Settings. برای Wi-Fi شبکه‌تان را زیر Registered Networks انتخاب کنید؛ در Switch 2 با LAN از راه داک، Wired Connection را زیر Saved Networks انتخاب کنید. Change Settings → Proxy Settings → On را انتخاب کنید.
 5. نشانی گوشی را در Server و درگاه را در Port وارد کنید. Auto-Authentication را روی Off بگذارید (نام کاربری و گذرواژه خالی بمانند). Save و سپس **OK** را انتخاب کنید.
 6. به شبکه وصل شوید یا Test Connection را بزنید. گوشی می‌پرسد آیا دستگاه مال شماست: **بله** را بزنید. دوباره Test Connection را روی کنسول اجرا کنید.
 
@@ -33,7 +33,7 @@ order: 18
 برنامهٔ رایانه هنوز به زبان فارسی نیست، بنابراین نام دکمه‌های آن اینجا به انگلیسی و معنایشان داخل پرانتز آمده است.
 
 1. Proxy Workbench را در رایانه باز کنید و سمت چپ **Internet** (اینترنت) را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال آسوده بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (اتصال) را بزنید.
-2. **All ways and settings → Connect a phone, a TV, a console or a router** (همهٔ راه‌ها و تنظیمات ← اتصال گوشی، تلویزیون، کنسول یا روتر) و سپس **TV and console** (تلویزیون و کنسول)، **Console, or a TV with a proxy setting** (کنسول، یا تلویزیونی که تنظیم پروکسی دارد) و **Show the address and the port** (نمایش نشانی و درگاه) را بزنید. **Address** (نشانی) و **Port** (درگاه) در همان صفحه ظاهر می‌شوند (معمولاً درگاه `8888`، `8080` یا `3128`). در Wi-Fi عمومی بدون گذرواژه، برنامه اول می‌پرسد چون غریبه‌ها آن شبکه را مشترک استفاده می‌کنند.
+2. **All ways and settings → Connect a phone, a TV, a console or a router** (همهٔ روش‌ها و تنظیمات ← اتصال گوشی، تلویزیون، کنسول یا روتر) و سپس **TV and console** (تلویزیون و کنسول)، **Console, or a TV with a proxy setting** (کنسول، یا تلویزیونی که تنظیم پروکسی دارد) و **Show the address and the port** (نمایش نشانی و درگاه) را بزنید. **Address** (نشانی) و **Port** (درگاه) در همان صفحه ظاهر می‌شوند (معمولاً درگاه `8888`، `8080` یا `3128`). در Wi-Fi عمومی بدون گذرواژه، برنامه اول می‌پرسد چون غریبه‌ها از آن شبکه به‌طور مشترک استفاده می‌کنند.
 3. آن نشانی و درگاه را روی Switch یا Switch 2 زیر Proxy Settings وارد کنید، Auto-Authentication را Off نگه دارید و Save و سپس **OK** را انتخاب کنید.
 4. Test Connection را روی کنسول اجرا کنید. در رایانه **Yes, allow** (بله، اجازه بده) را بزنید و سپس Test Connection را تکرار کنید.
 

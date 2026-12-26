@@ -22,6 +22,6 @@ Prima parcheggia in sicurezza. Controlla la connessione dopo ogni passo.
 
 ## Se l’auto continua a non trovare il telefono
 
-Riavvia l’iPhone e l’auto. Se sei pronto ad associare di nuovo il dispositivo, apri Impostazioni → Generali → CarPlay, scegli l’auto e tocca Dissocia questa auto. Configura di nuovo CarPlay seguendo le istruzioni del veicolo. Se CarPlay wireless continua a non funzionare con un’app VPN attiva, prova a [disattivare la VPN](turn-off-vpn.it.md) solo mentre sei parcheggiato e solo se accetti che le app possano usare il tuo indirizzo reale. Prova CarPlay e riattiva la VPN.
+Riavvia l’iPhone e l’auto. Se sei pronto ad associare di nuovo il dispositivo, apri Impostazioni → Generali → CarPlay, seleziona l’auto e tocca Dimentica questa auto. Configura di nuovo CarPlay seguendo le istruzioni del veicolo. Se CarPlay wireless continua a non funzionare con un’app VPN attiva, prova a [disattivare la VPN](turn-off-vpn.it.md) solo mentre sei parcheggiato e solo se accetti che le app possano usare il tuo indirizzo reale. Prova CarPlay e riattiva la VPN.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

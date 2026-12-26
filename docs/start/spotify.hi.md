@@ -34,7 +34,7 @@ Android पर Spotify में प्रॉक्सी भरने का �
 
 ## काम न करे तो
 
-- Spotify कहता है कि वह अनुरोध पूरा नहीं कर सकता। **Another server** (दूसरा सर्वर) दबाएँ या अगर साझा पता फ़्लैग हो गया हो तो [अपनी प्रॉक्सी](own-proxy.hi.md) आज़माएँ।
+- Spotify कहता है कि वह अनुरोध पूरा नहीं कर सकता। **Another server** (दूसरा सर्वर) दबाएँ या अगर साझा पता फ़्लैग हो गया हो तो [अपना प्रॉक्सी](own-proxy.hi.md) आज़माएँ।
 - Proxy सेक्शन नहीं है या काम नहीं करता। Spotify प्रॉक्सी को वापस No Proxy या Auto-detect पर करें, फिर Proxy Workbench को वापस **Everything** (सब कुछ) पर सेट करके **Entire computer** (पूरा कंप्यूटर) चालू करें ([चुनें कि VPN से क्या जाए](whole-computer.hi.md))।
 - Proxy Workbench बंद करने के बाद Spotify काम करना बंद कर देता है। जब ऐप न चल रहा हो, तब Spotify प्रॉक्सी सेटिंग को वापस Auto-detect या No Proxy पर कर दें।
 

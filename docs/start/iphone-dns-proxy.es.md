@@ -40,7 +40,7 @@ Esto envía Safari y la mayoría de las aplicaciones del iPhone por la conexión
 4. Abra **Ajustes → Wi-Fi**, pulse la «i» junto a su red, abra **Configurar proxy** abajo del todo, elija **Automático**, pegue la dirección en **URL** y pulse **Guardar**.
 5. Vuelva a la página del teléfono y pulse **Comprobar**.
 
-**Límites:** solo funciona mientras el ordenador sigue encendido en la misma Wi-Fi (no hay un proxy remoto de una línea sin ordenador cerca). Las llamadas, los juegos, el correo y algunos mensajeros pasan fuera del ordenador. Al terminar, vuelva a poner **Configurar proxy** en **Desactivada**, o los sitios tardarán en responder con el ordenador apagado. Más detalles: [Conecte un iPhone: tres maneras](phone-iphone.es.md#2-sin-aplicaciones-con-esta-red-wi-fi).
+**Límites:** solo funciona mientras el ordenador sigue encendido en la misma Wi-Fi (no hay un proxy remoto de una línea sin ordenador cerca). Las llamadas, los juegos, el correo y algunas aplicaciones de mensajería pasan fuera del ordenador. Al terminar, vuelva a poner **Configurar proxy** en **No**, o los sitios tardarán en responder con el ordenador apagado. Más detalles: [Conecte un iPhone: tres maneras](phone-iphone.es.md#2-sin-aplicaciones-con-esta-red-wi-fi).
 
 Si su ordenador usa servidores gratuitos, desconocidos los mantienen y ven qué sitios abre. No escriba contraseñas ni abra su banco a través de ellos.
 

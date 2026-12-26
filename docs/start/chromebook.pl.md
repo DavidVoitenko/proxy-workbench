@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "VPN na Chromebooku: proxy lub aplikacja Android"
-description: "Połącz Chromebooka przez proxy z telefonu lub komputera albo zainstaluj Workbench VPN przez Linuxa i ADB na prywatnym urządzeniu."
+description: "Połącz Chromebooka przez proxy z telefonu lub komputera albo zainstaluj Workbench VPN przez Linuksa i ADB na prywatnym urządzeniu."
 entrance: open
 order: 3.6
 ---
@@ -15,7 +15,7 @@ Chcesz używać VPN na Chromebooku, ale ChromeOS nie instaluje plików `.apk` zw
 
 ## Najprostszy sposób: proxy z telefonu lub komputera
 
-Nie potrzebujesz Linuxa ani ustawień deweloperskich ([ustawienia Wi-Fi w ChromeOS](https://support.google.com/chromebook/answer/1047420)):
+Nie potrzebujesz Linuksa ani ustawień deweloperskich ([ustawienia Wi-Fi w ChromeOS](https://support.google.com/chromebook/answer/1047420)):
 
 1. Włącz udostępnianie z [telefonu z Androidem](share-from-phone.pl.md) albo [komputera](tv-console-router.pl.md) w tej samej sieci Wi-Fi (nie dla gości).
 2. Na Chromebooku kliknij godzinę w prawym dolnym rogu → Ustawienia → Sieć → Wi-Fi → nazwa Twojej sieci.
@@ -25,16 +25,16 @@ Nie potrzebujesz Linuxa ani ustawień deweloperskich ([ustawienia Wi-Fi w Chrome
 
 Gdy skończysz, przestaw Proxy z powrotem na bezpośrednie połączenie z internetem, bo inaczej Chromebook straci sieć. Tylko aplikacje korzystające z proxy wysyłają przez nie ruch.
 
-## Zainstaluj aplikację Android przez Linuxa i ADB
+## Zainstaluj aplikację Android przez Linuksa i ADB
 
-Na prywatnym (niezarządzanym) Chromebooku, który obsługuje [aplikacje na Androida](https://support.google.com/chromebook/answer/7021273) oraz [Linuxa](https://support.google.com/chromebook/answer/9145439), możesz zainstalować Workbench VPN przez [debugowanie ADB](https://chromeos.dev/en/android-environment/deploying-apps):
+Na prywatnym (niezarządzanym) Chromebooku, który obsługuje [aplikacje na Androida](https://support.google.com/chromebook/answer/7021273) oraz [Linuksa](https://support.google.com/chromebook/answer/9145439), możesz zainstalować Workbench VPN przez [debugowanie ADB](https://chromeos.dev/en/android-environment/deploying-apps):
 
 Przed włączeniem ADB zrób kopię zapasową lokalnych plików. Późniejsze wyłączenie tej opcji może wymagać resetu do ustawień fabrycznych (Powerwash).
 
 1. Otwórz Ustawienia → Dla programistów → Środowisko programistyczne Linux i wybierz **Włącz**.
 2. W sekcji Środowisko programistyczne Linux otwórz **Twórz aplikacje na Androida** i włącz **Debugowanie ADB**. Chromebook uruchomi się ponownie.
 3. Pobierz `.apk` ze [strony pobierania](https://proxyworkbench.com/download.pl.html#android): wybierz `x86-64` dla Chromebooków Intel/AMD albo `ARM64` dla Chromebooków ARM. Zapisz plik w folderze **Pliki systemu Linux**.
-4. W terminalu Linuxa zainstaluj pakiet `adb`, jeśli go nie ma. Uruchom `adb connect arc`, potwierdź komunikat i wpisz `adb install filename.apk`.
+4. W terminalu Linuksa zainstaluj pakiet `adb`, jeśli go nie ma. Uruchom `adb connect arc`, potwierdź komunikat i wpisz `adb install filename.apk`.
 5. Otwórz Workbench VPN z menu aplikacji, naciśnij **Zacznij** i **Połącz**.
 
 Szkolne lub firmowe Chromebooki często blokują zarówno zmianę proxy, jak i ADB.

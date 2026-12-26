@@ -36,7 +36,7 @@ Pulsuz serverlər tanımadığınız şəxslərə məxsusdur və onlar hansı sa
 
 ## İşləmədisə
 
-- Fayl açılmır və ya uyğun deyil deyir. Cihazınız HarmonyOS NEXT (5+) və ya EMUI 9 və daha köhnə versiya işlədə bilər. [Kompüterdən](tv-console-router.az.md) və ya [Android telefondan](share-from-phone.az.md) Wi-Fi proxy, ya da [öz serverinizlə yönləndirici](home-router.az.md) istifadə edin.
+- Fayl açılmır və ya uyğun deyil yazır. Cihazınız HarmonyOS NEXT (5+) və ya EMUI 9 və daha köhnə versiya işlədə bilər. [Kompüterdən](tv-console-router.az.md) və ya [Android telefondan](share-from-phone.az.md) Wi-Fi proxy, ya da [öz serverinizlə yönləndirici](home-router.az.md) istifadə edin.
 - Sistem zərərli proqram və ya virus bildirir. Dərhal dayanın və xəbərdarlığı keçməyin; yükləmə səhifəsində faylın SHA-256 dəyərini yoxlayın.
 - Ekran söndükdə VPN kəsilir. 5-ci addımdakı Tətbiq işə salma batareya ayarını yoxlayın.
 

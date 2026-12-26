@@ -30,7 +30,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. 
    curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
    ```
 
-<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: The line API for your programs with the button Copy -->
+<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: Dasturlaringiz uchun API qatori va Copy tugmasi -->
 
 ## Ko‘proq kerak bo‘lsa
 

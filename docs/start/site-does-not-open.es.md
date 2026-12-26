@@ -36,7 +36,7 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 
 ## Si no ha funcionado
 
-- **«Desde aquí sí se abre el sitio».** Su red no lo bloquea. Recargue la página o desactive las extensiones del navegador.
+- **«El sitio se abre desde aquí».** Su red no lo bloquea. Recargue la página o desactive las extensiones del navegador.
 - **La página web se abre, pero la aplicación de mensajería no.** Estas aplicaciones también usan otras direcciones. Pulse [**Conectar**](connect.es.md).
 - **«Es una suposición».** Algunas comprobaciones no recibieron respuesta. Espere un minuto y vuelva a pulsar **Averiguar**.
 - **Solo se abren algunos sitios, como los bancos.** Lea [Solo se abren los sitios permitidos](allowed-sites-only.es.md).

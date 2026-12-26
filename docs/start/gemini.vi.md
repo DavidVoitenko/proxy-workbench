@@ -17,7 +17,7 @@ Google Gemini báo không hỗ trợ tại quốc gia của bạn hoặc từ ch
 
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
-1. Trên máy tính, mở **All ways and settings** (Mọi cách và cài đặt), sau đó mở **For AI services: ChatGPT, Claude, Gemini** (Dành cho dịch vụ AI: ChatGPT, Claude, Gemini), đánh dấu Gemini rồi nhấn **Find a way and connect** (Tìm cách và kết nối) ([ChatGPT và các dịch vụ AI khác](ai-services.vi.md)). Trên Android, mở **Thêm** → **Dành cho dịch vụ AI** rồi chọn Gemini.
+1. Trên máy tính, mở **All ways and settings** (Tất cả cách và cài đặt), sau đó mở **For AI services: ChatGPT, Claude, Gemini** (Dành cho dịch vụ AI: ChatGPT, Claude, Gemini), đánh dấu Gemini rồi nhấn **Find a way and connect** (Tìm cách và kết nối) ([ChatGPT và các dịch vụ AI khác](ai-services.vi.md)). Trên Android, mở **Thêm** → **Dành cho dịch vụ AI** rồi chọn Gemini.
 2. Kiểm tra quốc gia mà các trang web nhìn thấy trên [trang kiểm tra kết nối](https://proxyworkbench.com/vpn-check.vi.html) rồi đối chiếu với [danh sách quốc gia Gemini hỗ trợ của Google](https://support.google.com/gemini/answer/13594961).
 3. Mở `gemini.google.com` trong cửa sổ ẩn danh mới để thử mà không có cookie đã lưu.
 4. Kiểm tra quốc gia tài khoản Google, yêu cầu độ tuổi và hồ sơ thanh toán. Google kiểm tra quốc gia gắn với tài khoản cùng các quy định công việc, trường học hoặc Family Link, không chỉ dựa vào địa chỉ IP. Nếu bạn đã chuyển chỗ ở lâu dài và quốc gia hiển thị bị sai, xem [biểu mẫu thay đổi quốc gia tài khoản của Google](https://policies.google.com/country-association-form).

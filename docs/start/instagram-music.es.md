@@ -32,6 +32,6 @@ No inicie sesión en su cuenta de Instagram a través de servidores gratuitos p�
 
 - Siguen faltando canciones en una cuenta de empresa. Use la biblioteca de audio libre de regalías de Instagram o audio original; cambiar el país de la VPN no levanta los límites de música comercial.
 - Instagram pide verificar su identidad. Las direcciones gratuitas compartidas suelen activar controles de seguridad. Cambie a **Otro servidor** o use [su propio servidor](own-server.es.md).
-- Instagram no abre en absoluto. Consulte [Un sitio o mensajero no se abre](site-does-not-open.es.md).
+- Instagram no abre en absoluto. Consulte [No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -9,7 +9,7 @@ order: 13
 
 # Compruebe la velocidad y la dirección
 
-[Русский](check-connection.ru.md)
+[Русский](check-connection.es.md)
 
 ¿Ya está conectado y quiere saber si el servidor es bueno? Con un botón obtendrá respuesta a tres preguntas: si va rápido, si los sitios aceptan su dirección y si algo se sale de la VPN.
 

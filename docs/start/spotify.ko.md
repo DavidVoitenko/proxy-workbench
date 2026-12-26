@@ -35,7 +35,7 @@ Android용 Spotify에는 프록시 입력 칸이 없어요. [Workbench VPN](phon
 ## 작동하지 않을 때
 
 - Spotify가 요청을 처리할 수 없다고 표시해요. 공유 주소가 차단됐다면 **Another server** (다른 서버)를 누르거나 [내 프록시](own-proxy.ko.md)를 시도해 보세요.
-- 프록시 항목이 없거나 작동하지 않아요. Spotify 프록시를 프록시 없음 또는 자동 감지로 되돌린 다음 Proxy Workbench를 **Everything** (모두)으로 바꾸고 **Entire computer** (컴퓨터 전체)([VPN을 거칠 항목 선택](whole-computer.ko.md))를 켜세요.
+- 프록시 항목이 없거나 작동하지 않아요. Spotify 프록시를 프록시 없음 또는 자동 감지로 되돌린 다음 Proxy Workbench를 **Everything** (모두)으로 바꾸고 **Entire computer** (전체 컴퓨터)([VPN을 거칠 항목 선택](whole-computer.ko.md))를 켜세요.
 - Proxy Workbench를 닫은 뒤 Spotify가 작동하지 않아요. 앱이 실행 중이 아닐 때는 Spotify 프록시 설정을 자동 감지 또는 프록시 없음으로 되돌리세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

@@ -30,7 +30,7 @@ Langkah lengkap dan cara mematikannya nanti: [Kembalikan Telegram](telegram.id.m
 
 - **Dari halaman aktif:** buka [servers.id.html](https://proxyworkbench.com/servers.id.html#links-proxies) dan salin `proxies/socks5.txt` (diperbarui setiap 3 jam oleh pemeriksaan GitHub; gunakan tautan **cermin** jika GitHub tidak terbuka). Tempel alamatnya di setelan proxy Telegram.
 - **Di aplikasi komputer:** pilih **Check → More settings** (Periksa → Setelan lainnya), pilih **Telegram web page** (Halaman web Telegram) di bagian **What do you need?** (Apa yang Anda perlukan?), lalu tekan **Find** (Cari). Tekan **Copy** (Salin) untuk mendapatkan daftar alamat yang berfungsi, atau aktifkan **Gateway** (`127.0.0.1:8899`) lalu tekan **Open in Telegram Desktop** (Buka di Telegram Desktop). Lihat [Cari proxy gratis](find-free-proxies.id.md) dan [Satu alamat untuk program saya](one-address.id.md).
-- **Di ponsel Android:** di **Workbench VPN**, buka **More → Free proxies → Find proxies** (**Lainnya → Proxy gratis → Cari proxy**), saring berdasarkan **SOCKS5**, salin alamatnya lalu tempel di setelan proxy Telegram.
+- **Di ponsel Android:** di **Workbench VPN**, buka **Lainnya → Proxy gratis → Cari proxy**, saring berdasarkan **SOCKS5**, salin alamatnya lalu tempel di setelan proxy Telegram.
 
 ## Fakta jujur tentang proxy gratis untuk Telegram
 

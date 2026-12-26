@@ -21,7 +21,7 @@ order: 20.6
 - **Fire OS 7 أو أقدم:** لن يتثبّت التطبيق، لأن تطبيقنا يحتاج إلى Android 10 و[Fire OS 7 مبني على Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). ويشمل ذلك الجيل الثالث من Stick وStick Lite وأول إصدار من 4K Max.
 - **Vega OS:** لا يتثبّت ملف Android الخاص بنا عليه. ومن هذه الأجهزة مثلًا 4K Select وإصدارات 2026، انظر [القائمة](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
-إذا لم يناسبك، فاستخدم كابل HDMI من كمبيوتر أو [راوتر بخادمك الخاص](tv-console-router.ar.md#for-experienced-people-a-router).
+إذا لم يناسبك، فاستخدم كابل HDMI من كمبيوتر أو [موجّهًا بخادمك الخاص](tv-console-router.ar.md#for-experienced-people-a-router).
 
 ## ثبّت تطبيق Android الخاص بنا
 
@@ -39,7 +39,7 @@ order: 20.6
 - تحرّك الأسهم الإطار المضيء، والزر الأوسط يضغط، وBack يعيدك إلى الصفحة السابقة.
 - اضغط للأسفل تحت آخر صف للوصول إلى **الرئيسية** و**البلدان** و**المزيد**.
 - لا يحتوي التلفاز على كاميرا: لا يمكن مسح رمز QR الخاص بخادمك هناك.
-- إذا قال التطبيق إن Android لم يعرض نافذة الإذن، فلا يمكن تشغيل VPN. أوقف أي VPN آخر مضبوط بوصفه دائمًا. وإذا لم ينجح ذلك، فاستخدم الكابل أو الراوتر.
+- إذا قال التطبيق إن Android لم يعرض نافذة الإذن، فلا يمكن تشغيل VPN. أوقف أي VPN آخر مضبوط بوصفه دائمًا. وإذا لم ينجح ذلك، فاستخدم الكابل أو الموجّه.
 
 ## حذف التطبيق
 

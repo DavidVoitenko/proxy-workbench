@@ -38,6 +38,6 @@ Niektóre darmowe proxy zamiast prawdziwej strony pokazują podrobioną kopię, 
 - **Nic nie znaleziono.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**, aby zobaczyć przyczyny. Jeśli wiersze nie zawierają protokołu, w sekcji **Źródła** otwórz **Więcej ustawień** i zaznacz **Próbuj HTTP, SOCKS4 i SOCKS5 dla adresów bez protokołu**.
 - **Na liście są adresy, które nie należą do Ciebie.** Aplikacja pamięta adresy zebrane wcześniej.
 - **Nie wszystko udało się sprawdzić na czas.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w **Więcej ustawień** na stronie **Test**. Wyjaśnia go [podręcznik](../program/manual.en.md#check) (po angielsku).
-- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
+- **Nazwy po lewej są inne.** Jest włączony **Zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

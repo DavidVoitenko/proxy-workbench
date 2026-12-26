@@ -13,6 +13,8 @@ order: 20
 
 En Android TV, Google TV, TV boxes y Fire TV, donde se pueden instalar archivos APK, la aplicación se instala directamente en el televisor. Para televisores sin Android y Apple TV, use un router, la duplicación de toda la pantalla, un cable HDMI o los ajustes de proxy cuando estén disponibles.
 
+¿No sabe qué sistema tiene su televisor? [Qué opción sirve para mi televisor](tv-brands.es.md). Para un Fire TV Stick consulte [Fire TV](fire-tv.es.md) (necesita Fire OS 8 o posterior). Para Tizen y webOS consulte [Samsung y LG](tv-samsung-lg.es.md).
+
 **El botón que necesita: Conectar**
 
 ## En Android TV, Google TV, un TV box o Fire TV
@@ -46,9 +48,10 @@ Si no quiere instalar la aplicación, Android TV y Google TV también permiten c
 
 La mayoría de los televisores domésticos Samsung (Tizen) y LG (webOS) no tienen ajustes de proxy en el menú de red: solo permiten configurar IP y DNS. El proxy manual solo está disponible en algunos modelos antiguos o comerciales.
 
-- **Apple TV (tvOS).** Los modelos de Apple TV de consumo no tienen un menú de proxy manual en los ajustes de Wi-Fi o Red. En tvOS, los proxies solo se configuran mediante MDM o perfiles de configuración de Apple Configurator. Use un router con [su propio servidor](i-have-a-key.es.md), duplique toda la pantalla desde un ordenador o teléfono conectado a la VPN mediante AirPlay, o conecte un ordenador con un cable HDMI.
+- **Apple TV (tvOS).** Los modelos de Apple TV de consumo no tienen un menú de proxy manual en los ajustes de Wi-Fi o Red. En tvOS, los proxies solo se configuran mediante MDM o perfiles de configuración de Apple Configurator. Use una aplicación VPN gratuita del App Store (tvOS 17 o posterior), la pasarela doméstica, un router, la duplicación de toda la pantalla mediante AirPlay o un cable HDMI. Consulte [Apple TV a través de una VPN](apple-tv.es.md).
 - **Si el televisor tiene ajustes de proxy.** Comparta la VPN desde un teléfono Android (**Más → Compartir la VPN**) o desde un ordenador (**Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router → Televisor y consola**). Escriba la dirección y el puerto en el menú de proxy del televisor, deje vacíos el usuario y la contraseña y pulse **Sí, permitir**. Con el proxy, la tienda, los vídeos y las descargas pasan por la VPN (solo TCP); los juegos en línea por UDP y las aplicaciones que ignoran el proxy del televisor lo evitan. Cuando deje de compartir la conexión, desactive el proxy en el televisor para que vuelva a tener internet.
 - **Cable HDMI o duplicación de toda la pantalla.** Conecte al televisor un ordenador con Proxy Workbench mediante un cable HDMI y reproduzca el vídeo en el ordenador. El botón para enviar el vídeo del reproductor no sirve porque el televisor carga el vídeo por su cuenta, fuera de la VPN. En su lugar, duplique toda la pantalla. Algunos servicios de pago no permiten duplicarla.
+- **Pasarela doméstica en Linux.** Si tiene un ordenador Linux siempre encendido conectado al router con cable Ethernet y Docker, puede ejecutar [VPN para toda la casa](home-gateway.es.md) e introducir solo IP, Puerta de enlace y DNS en un televisor Samsung, LG o Apple TV sin tocar el router.
 - **Un router.** Un router con WireGuard u OpenClash y [su propio servidor](i-have-a-key.es.md) funciona aunque el ordenador esté apagado. Consulte [un televisor, una consola o un router](tv-console-router.es.md).
 
 ## Si no funciona

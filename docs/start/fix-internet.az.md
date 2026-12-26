@@ -34,7 +34,7 @@ Sətrin yanında göstərilən tətbiq adları ipucudur. Əsl səbəb başqa ola
 
 ## 2. Razılıqla düzəltmə və geri qaytarma
 
-Yoxlamadan sonra tətbiq edə biləcəyi təhlükəsiz dəyişikliklərin siyahısını göstərir. Sizin əvəzinizə heç nə seçilmir.
+Yoxlamadan sonra tətbiq həyata keçirə biləcəyi təhlükəsiz dəyişikliklərin siyahısını göstərir. Sizin əvəzinizə heç nə seçilmir.
 
 1. Siyahını oxuyun və yalnız istədiyiniz addımları işarələyin.
 2. **Apply selected** (Seçilənləri tətbiq et) düyməsini basın. Hər addımdan əvvəl tətbiq əvvəlki dəyəri `~/.proxy-workbench/repair/undo.json` faylında saxlayır.
@@ -49,7 +49,7 @@ Yoxlamanı yenidən işə salmaq heç vaxt saxlanmış ehtiyat nüsxələrini po
 ## 3. Proxy öz-özünə yenidən yanır
 
 Bəzi proqramlar giriş zamanı və ya taymerlə sistem proxy-sini yenidən yandırır. Yoxlama bunları işarələyir:
-- **Windows:** adlarında və ya əmrlərində VPN ya da proxy yazan elementi (`ProxyEnable`, `ProxyServer`, `AutoConfigURL`, `winhttp set proxy`, `Set-ItemProperty`, ya da `reg add`) xatırladan avtobaşlatma elementləri və aktiv planlaşdırılmış tapşırıqlar.
+- **Windows:** adlarında və ya əmrlərində VPN ya da proxy ayarlarını dəyişən komandalar (`ProxyEnable`, `ProxyServer`, `AutoConfigURL`, `winhttp set proxy`, `Set-ItemProperty`, ya da `reg add`) olan avtobaşlatma elementləri və aktiv planlaşdırılmış tapşırıqlar.
 - **macOS:** `~/Library/LaunchAgents` qovluğundakı aktiv plist faylları.
 - **Linux:** `~/.config/autostart` qovluğundakı aktiv `.desktop` faylları.
 
@@ -78,6 +78,6 @@ Dəstəklənən kodlar:
 - **789:** L2TP/IPsec təhlükəsizlik razılaşdırması alınmadı. VPN xüsusiyyətlərini açın → **Security** → **Advanced settings**. Administratorunuzla doğrulama üsulunu, sertifikatı və ya paylaşılan açarı yoxlayın.
 - **806:** Server cavab verdi, amma tunel alınmadı. PPTP üçün administratordan GRE-ni (protokol 47) yoxlamasını istəyin. Provayderiniz dəstəkləyirsə, VPN ayarlarında başqa növ seçin.
 - **809:** VPN serveri vaxtında cavab vermədi. VPN → **Advanced options** → **Edit** bölməsini açın və ünvanı yoxlayın. IPsec üçün administratordan 500 və 4500 UDP portlarını yoxlamasını istəyin.
-- **868:** DNS server adını həll edə bilmədi. VPN → **Advanced options** → **Edit** bölməsini açın və adı yoxlayın. Düzgündürsə, təmir kartında **Inspect** (Yoxla) basın və DNS-i yoxlayın.
+- **868:** DNS server adını ünvana çevirə bilmədi. VPN → **Advanced options** → **Edit** bölməsini açın və adı yoxlayın. Düzgündürsə, təmir kartında **Inspect** (Yoxla) basın və DNS-i yoxlayın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

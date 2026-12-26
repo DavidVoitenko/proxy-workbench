@@ -36,9 +36,9 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 
 ## Wenn es nicht funktioniert
 
-- **„Die Webseite lässt sich von hier öffnen.“** Ihr Netzwerk blockiert sie nicht. Laden Sie die Seite neu oder schalten Sie Browser-Erweiterungen aus.
+- **„Die Website lässt sich von hier öffnen.“** Ihr Netzwerk blockiert sie nicht. Laden Sie die Seite neu oder schalten Sie Browser-Erweiterungen aus.
 - **Die Webseite öffnet sich, aber der Messenger nicht.** Ein Messenger nutzt auch andere Adressen. Drücken Sie [**Verbinden**](connect.de.md).
-- **„Das ist nur eine Vermutung.“** Manche Prüfungen haben keine Antwort erhalten. Warten Sie eine Minute und drücken Sie noch einmal **Herausfinden**.
+- **„Das ist eine Vermutung.“** Manche Prüfungen haben keine Antwort erhalten. Warten Sie eine Minute und drücken Sie noch einmal **Herausfinden**.
 - **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Ein KI-Dienst lehnt Sie ab.** Siehe [ChatGPT und andere KI-Dienste](ai-services.de.md).
 - **Etwas anderes funktioniert nicht.** Lesen Sie [Es funktioniert nicht: Was nun?](it-does-not-work.de.md).

@@ -9,7 +9,7 @@ order: 29
 
 # 自己的安全 VPN：买什么、在哪里买
 
-[Русский](buy-own-vpn.ru.md)
+[Русский](buy-own-vpn.zh-CN.md)
 
 <!-- {% comment %} 网站会在此处显示版本提示。 -->
 > <b>需要高于 3.3.3 的应用版本。</b> 版本号在应用页面底部。如果[版本发布列表](https://github.com/DavidVoitenko/proxy-workbench/releases)中没有更新的版本，应用里还没有这些按钮。
@@ -150,7 +150,7 @@ order: 29
 - <b>“服务器不允许应用连接。”</b> 检查用户名和密钥。再次点击 <b>为服务器创建密钥</b>：生成的还是同一把密钥。把命令粘贴到服务器控制台中。应用里填写的用户名必须和登录控制台时使用的一样。
 - <b>控制台要求输入密码。</b> 密码在主机商控制面板或服务器信息邮件中，通常也可以在那里重置。控制台不支持粘贴文字？请手动输入命令。
 - <b>“服务器设置好了，但从这里无法连接。”</b> 主机商网站可能有自己的防火墙。请开放应用提示的端口。Amazon Lightsail 上的 Ubuntu 和 Debian 默认只开放 22 和 80 端口。
-- <b>“这台服务器不合适。请使用安装了 Debian 或 Ubuntu 的普通虚拟服务器。”</b>或<b>“Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more”</b>。请在主机商控制面板中重新安装原版 Ubuntu 或 Debian。服务器上的所有内容都会被清除。
+- <b>“这台服务器不合适。请使用安装了 Debian 或 Ubuntu 的普通虚拟服务器。”</b>或<b>“服务器上已有其他程序占用了 VPN 所需的端口，最常见的是 Web 服务器。请在托管控制面板中重新安装纯净的 Ubuntu 或 Debian（这会清除服务器数据），然后重新配置。”</b>请在主机商控制面板中重新安装原版 Ubuntu 或 Debian。服务器上的所有内容都会被清除。
 - <b>无法访问需要的网站。</b> 试试其他国家或地区的服务器，或选择其他商家。AI 服务可以使用[专门的检查页面](ai-services.zh-CN.md)。
 - <b>不再需要服务器。</b> 请在主机商网站上删除服务器，否则仍会继续收费。
 

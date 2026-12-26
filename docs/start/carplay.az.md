@@ -22,6 +22,6 @@ Avtomobiliniz iPhone-u tanımır və ya ekranda CarPlay görünmür.
 
 ## Avtomobil telefonu hələ də tapa bilmirsə
 
-iPhone-u və avtomobili yenidən başladın. Yenidən qoşulmağa hazırsınızsa, Settings → General → CarPlay bölməsini açın, avtomobili seçin və Forget This Car toxunun. Avtomobilinizin təlimatına əsasən CarPlay-i yenidən qurun. Simsiz CarPlay VPN tətbiqi aktiv olanda hələ də işləmirsə, yalnız tətbiqlərin əsl ünvanınızı istifadə etməsinə razısınızsa, park edilmiş vəziyyətdə [VPN-i söndürməyi](turn-off-vpn.az.md) sınayın. CarPlay-i yoxlayın və VPN-i bərpa edin.
+iPhone-u və avtomobili yenidən başladın. Yenidən qoşulmağa hazırsınızsa, Settings → General → CarPlay bölməsini açın, avtomobili seçin və Forget This Car seçiminə toxunun. Avtomobilinizin təlimatına əsasən CarPlay-i yenidən qurun. Simsiz CarPlay VPN tətbiqi aktiv olanda hələ də işləmirsə, yalnız tətbiqlərin əsl ünvanınızı istifadə etməsinə razısınızsa, park edilmiş vəziyyətdə [VPN-i söndürməyi](turn-off-vpn.az.md) sınayın. CarPlay-i yoxlayın və VPN-i bərpa edin.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

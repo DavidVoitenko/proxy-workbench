@@ -11,7 +11,7 @@ order: 6
 
 [English](turn-off-vpn.md)
 
-Tắt VPN chỉ tạm dừng nó trên thiết bị, còn gỡ bỏ sẽ xóa hẳn. Gói trả phí vẫn tiếp tục gia hạn trong cả hai trường hợp: xem [cách hủy gói](cancel-vpn-subscription.vi.md). Thiết bị này do cơ quan hoặc trường học cấp? Hãy hỏi người phụ trách trước.
+Tắt VPN sẽ giữ nó lại trên thiết bị, còn gỡ bỏ sẽ xóa hẳn. Gói trả phí vẫn tiếp tục gia hạn trong cả hai trường hợp: xem [cách hủy gói](cancel-vpn-subscription.vi.md). Thiết bị này do cơ quan hoặc trường học cấp? Hãy hỏi người phụ trách trước.
 
 ## iPhone và iPad
 
@@ -24,7 +24,7 @@ Tắt VPN chỉ tạm dừng nó trên thiết bị, còn gỡ bỏ sẽ xóa h�
 
 - **Kết nối theo yêu cầu.** Chạm chữ “i” bên cạnh VPN. Nếu thấy **Kết nối theo yêu cầu** (Connect On Demand), hãy tắt nó đi.
 - **Ứng dụng.** Ứng dụng VPN có thể tự thêm lại cấu hình VPN. Hãy tắt tự động kết nối trong ứng dụng, hoặc xóa ứng dụng.
-- **Hồ sơ cấu hình.** Trong **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị**, chạm vào hồ sơ không muốn dùng, chọn **Xóa cấu hình** rồi khởi động lại iPhone. Các cài đặt và ứng dụng đi kèm hồ sơ đó cũng sẽ bị xóa ([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
+- **Hồ sơ cấu hình.** Trong **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị**, chạm vào hồ sơ không muốn dùng, chọn **Xóa hồ sơ** rồi khởi động lại iPhone. Các cài đặt và ứng dụng đi kèm hồ sơ đó cũng sẽ bị xóa ([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
 
 ## Android
 

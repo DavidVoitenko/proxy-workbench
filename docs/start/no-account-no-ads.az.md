@@ -25,7 +25,7 @@ Proxy Workbench və **Workbench VPN** qeydiyyatsız, reklamsız və sənədsiz i
 ## İstənilən pulsuz VPN-də nələrə baxmaq lazımdır
 
 1. **Niyə pulsuzdur?** Serverlərə pul gedir. Tətbiqin reklamdan, baxış məlumatlarının satışından və ya ödənişli planlardan qazanıb-qazanmadığını yoxlayın. Proxy Workbench öz ödənişli serverləri əvəzinə başqalarının server və proxy-lərinin açıq siyahılarından istifadə edir.
-2. **Hesabın olmaması görünməz olmaq demək deyil.** Pulsuz serveri kim işlədirsə, IP ünvanınızı və açdığınız saytların adlarını görür. Tanımadığınız şəxslərin serverlərindən şifrə daxil etməyin, bankı açmayın və sənəd göndərməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
+2. **Hesabın olmaması görünməz olmaq demək deyil.** Pulsuz serveri kim işlədirsə, IP ünvanınızı və açdığınız saytların adlarını görür. Tanımadığınız şəxslərin serverlərindən parol daxil etməyin, bankı açmayın və sənəd göndərməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
 3. **Tətbiq icazələri.** Android-də **Workbench VPN** yalnız VPN icazəsini, yalnız QR kodu skan edəndə kameranı və öz yeniləmələri üçün icazəni istəyir. Kontaktları, məkanı, faylları və ya mesajları istəmir ([Android təlimatı](phone-android.az.md)).
 4. **Açıq kod və rahat çıxış.** Mənbə kodu yoxlanıla bilən, [VPN-i rahat söndürüb silməyə](turn-off-vpn.az.md) və lazım olanda [öz serverinizə](own-server.az.md) keçməyə imkan verən proqramları seçin.
 

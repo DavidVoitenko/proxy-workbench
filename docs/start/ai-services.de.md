@@ -23,6 +23,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 4. Klicken Sie auf **Weg finden und verbinden**. Die App versucht es zuerst mit Ihren eigenen Servern und fragt, bevor sie fremde Server nutzt.
 5. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Öffnen Sie den Dienst und melden Sie sich wie gewohnt an.
 
+Nachdem Sie öffentlichen Servern zugestimmt haben, liest die App auch `opens.json` neben der Serverliste (höchstens einmal alle drei Stunden; älter als 24 Stunden wird ignoriert). Unter ChatGPT, Claude, Gemini und Copilot zeigt sie, in wie vielen Ländern der Dienst funktioniert, zum Beispiel **Öffnet in 53 von 55 Ländern**. Lehnt ein gewähltes Land einen Ihrer Dienste ab, schlägt sie andere Länder vor und bietet einen Knopf zum Wechseln an. Bei der Suche werden Länder, in denen alle gewählten Dienste geöffnet haben, zuerst getestet, unbekannte danach und abgelehnte zuletzt. Jeder Server wird vor der Nutzung trotzdem geprüft, und ein selbst gewähltes Land steht immer an erster Stelle.
 
 <img src="../assets/screenshots/open/ai-services.de.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
 
@@ -47,6 +48,6 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 - **Die App meldet „funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
 - **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Proxy](own-proxy.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.
-- **Sie arbeiten lieber im Terminal.** Mit dem Python-Paket prüft `proxy-workbench unblock check` die Verbindung von hier. `proxy-workbench unblock up --auto --for chatgpt --system-proxy` sucht einen Weg und verbindet den Browser. Für alle Dienste geben Sie `ai` ein. Mit dem Windows-Installer lautet der Befehl `proxy-workbench-cli`.
+- **Sie arbeiten lieber im Terminal.** Mit dem Python-Paket prüft `proxy-workbench unblock check` die Verbindung von hier (und zeigt dieselben Länderzahlen und Vorschläge, wenn eine aktuelle `opens.json` gespeichert ist). `proxy-workbench unblock up --auto --for chatgpt --system-proxy` sucht einen Weg und verbindet den Browser. Für alle Dienste geben Sie `ai` ein. Mit dem Windows-Installer lautet der Befehl `proxy-workbench-cli`.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

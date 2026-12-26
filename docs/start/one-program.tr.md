@@ -38,7 +38,7 @@ Tarayıcı ve diğer programlar her zamanki gibi internete bağlanır.
 ## Çalışmadıysa
 
 - **Program hâlâ VPN üzerinden bağlanıyor.** Programı kapatıp yeniden açın. Linux'ta programın kendisini seçin; genellikle `/usr/lib` veya `/opt` klasöründedir. Snap, Flatpak ve AppImage bu şekilde çalışmaz.
-- **Satırda “Bu depoda sağlayıcı bulunamadı. Listeyi yenileyin” yazıyor.** Güncelleme programın yerini değiştirmiştir. Satırı kaldırıp programı yeniden seçin.
+- **Satırda “bulunamadı” yazıyor.** Güncelleme programın yerini değiştirmiştir. Satırı kaldırıp programı yeniden seçin.
 - **Programda proxy alanı yok.** Bu durumda dışarıda kalacak programların listesini kullanarak [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini ayarlamak daha kolaydır.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).

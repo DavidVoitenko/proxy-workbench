@@ -18,7 +18,7 @@ order: 19.5
 초기 설정 화면에는 프록시 입력 칸이 없고 일반 Android 핫스팟은 VPN을 거치지 않아요. 이미 VPN이 적용된 네트워크에 Steam Deck을 연결하세요.
 
 - [내 서버가 설정된 공유기](home-router.ko.md) 또는 [Linux 홈 게이트웨이](home-gateway.ko.md)
-- **Entire computer** (컴퓨터 전체)를 켜고 핫스팟용 인터넷 공유를 설정한 Windows 컴퓨터의 Proxy Workbench([Xbox](xbox.ko.md) 참고)
+- **Entire computer** (전체 컴퓨터)를 켜고 핫스팟용 인터넷 공유를 설정한 Windows 컴퓨터의 Proxy Workbench([Xbox](xbox.ko.md) 참고)
 
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 

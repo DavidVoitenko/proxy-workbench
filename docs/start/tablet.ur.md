@@ -34,7 +34,7 @@ Android انسٹالیشن کی خرابیوں (بشمول Samsung کے **Auto B
 
 1. [App Store](https://apps.apple.com/app/id6596777532) سے **Hiddify Proxy & VPN** انسٹال کریں (ڈویلپر Holistic Resilience، iPadOS 15.5 یا نیا ورژن)۔ اگر یہ آپ کے علاقے میں دستیاب نہ ہو تو [App Store](https://apps.apple.com/app/id6472431552) سے **Karing** انسٹال کریں (ڈویلپر Supernova Nebula LLC، iPadOS 15.0 یا نیا ورژن)۔
 2. iPad پر [سرور کا صفحہ](https://proxyworkbench.com/servers.ur.html) کھولیں اور نیچے **ملک** تک جائیں۔
-3. Hiddify میں اپنے ملک کے علاوہ کسی بھی ملک کی قطار میں **Hiddify** پر ٹیپ کریں، **پروفائل شامل کریں؟** (Add profile?) → **ٹھیک ہے** (OK) کی تصدیق کریں، اور **کنیکٹ کرنے کے لیے ٹیپ کریں** (Tap to connect) دبائیں۔ Karing میں **ربط نقل کریں** پر ٹیپ کریں اور اسے [iPhone اور iPad رہنما](iphone-without-computer.ur.md#اگر-hiddify-آپ-کے-app-store-میں-نہیں-ہے) کے مطابق شامل کریں۔
+3. Hiddify میں اپنے ملک کے علاوہ کسی بھی ملک کی قطار میں **Hiddify** پر ٹیپ کریں، **پروفائل شامل کریں؟** (Add profile?) → **ٹھیک ہے** (OK) کی تصدیق کریں، اور **کنیکٹ کرنے کے لیے ٹیپ کریں** (Tap to connect) دبائیں۔ Karing میں **ربط کاپی کریں** پر ٹیپ کریں اور اسے [iPhone اور iPad رہنما](iphone-without-computer.ur.md#اگر-hiddify-آپ-کے-app-store-میں-نہیں-ہے) کے مطابق شامل کریں۔
 4. جب iPadOS پوچھے تو VPN کنفیگریشن کی اجازت دیں ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) اور **کنیکٹ ہو گیا** (Connected) آنے کا انتظار کریں۔
 
 آپ iPad کو [کمپیوٹر کے ذریعے](phone-iphone.ur.md) یا [Android فون سے](android-hotspot-vpn.ur.md) بھی کنیکٹ کر سکتے ہیں۔

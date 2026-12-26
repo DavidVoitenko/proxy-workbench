@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı adres üzerinden taşır; başkasının sunucusu kullanılmaz. İnternet sağlayıcınız bu adresi görebilir. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
+Bilgisayarda sunucu gerekmez. Uygulama, `127.0.0.1` üzerinde yerel bir web-proxy (MTProto/SOCKS5) başlatır ve Telegram’ı başkasının sunucusu olmadan TLS WebSocket içinde resmi web girişine (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)) taşır. Sunucusuz engel aşma etkinken web girişini onun üzerinden yönlendirir; VPN bağlıyken web adresleri çalışmazsa çalışan VPN’e geri döner. İnternet sağlayıcınız bu adresi görebilir. Telegram mesajlarınızı her zamanki gibi kendisi şifreler. Bu yöntem mesajlar içindir. Aramalar için [tek düğmeyle bağlanın](connect.tr.md) ve [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın. Bunun yerine denetlenmiş bir SOCKS5 proxy mi gerekiyor? [Telegram için çalışan ücretsiz proxy](free-telegram-proxy.tr.md) sayfasına bakın.
 
 **İhtiyacınız olan düğme: Telegram için aç**
 

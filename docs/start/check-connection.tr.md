@@ -18,7 +18,7 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 ## Bilgisayarda
 
 1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
-2. **Hız ve adres temizliği**'e basın. Üç kart sırayla dolar. Genellikle yarım dakikadan kısa sürer.
+2. **Hız ve adres temizliği**'ne basın. Üç kart sırayla dolar. Genellikle yarım dakikadan kısa sürer.
 3. Bir karttaki sonuç kötü mü? O kartta **Başka sunucu**'ya basın. Uygulama sıradaki sunucuya geçip yeniden kontrol eder.
 
 <img src="../assets/screenshots/open/speed-check.tr.webp" alt="Hız, temiz adres ve sızıntılar için üç kart" width="440">

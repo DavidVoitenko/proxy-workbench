@@ -73,4 +73,4 @@ Biri xaricdə, digəri ölkə daxilində olmaqla iki server icarəyə götürür
 - **Dünən işləyirdi.** Siyahı dəyişir. Başqa şəbəkəni bir də yoxlayın.
 - **Sizə yalnız zəng etmək və ya yazışmaq lazımdır.** Adi telefon zəngləri və SMS üçün internet lazım deyil.
 
-Nəsə alınmadı? Süni intellektdən soruşun və ya [layihəyə yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Nəsə alınmadı? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

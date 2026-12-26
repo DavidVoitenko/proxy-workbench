@@ -17,7 +17,7 @@ Masz włączony VPN na telefonie i chcesz go udostępnić drugiemu telefonowi lu
 
 ## Drugi telefon z Androida
 
-1. Na pierwszym telefonie z Androidem połącz Workbench VPN przez serwer. Tryb bezpośredniego obejścia nie pozwala udostępniać połączenia.
+1. Na pierwszym telefonie z Androidem połącz Workbench VPN przez serwer. Tryb bezpośredni (bez serwera) nie pozwala udostępniać połączenia.
 2. Włącz hotspot w telefonie albo połącz oba telefony z tą samą siecią Wi-Fi (nie gościnną).
 3. Otwórz **Więcej → Udostępnij VPN** i naciśnij **Włącz udostępnianie**. Pojawią się kod QR, **Adres** i **Port** (zwykle `8899`).
 4. Na drugim telefonie zeskanuj kod QR:

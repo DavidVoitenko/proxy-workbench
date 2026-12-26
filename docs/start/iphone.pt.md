@@ -172,7 +172,7 @@ Você não precisa de nenhum app no iPhone. O computador fica ligado e compartil
 
 1. No computador, abra o Proxy Workbench, escolha **Internet**, pressione **Conectar** e espere aparecer **Você está conectado**.
 2. Pressione **Todos os métodos e ajustes**, depois **Conectar um celular, uma TV, um console ou um roteador**, **iPhone** e **Sem aplicativos, por este Wi-Fi**. Aparece um código QR.
-3. Aponte a câmera do iPhone para o código e abra a página. Nessa página, toque em **Copiar endereço**.
+3. Aponte a câmera do iPhone para o código e abra a página. Nessa página, toque em **Copiar o endereço**.
 4. No iPhone, abra **Ajustes → Wi-Fi** e toque no “i” ao lado da sua rede.
 5. Bem embaixo, abra **Configurar Proxy**, escolha **Automático**, cole o endereço em **URL** e toque em **Salvar**.
 6. Volte à página no celular e toque em **Verificar**.
@@ -255,7 +255,7 @@ Você pode deixar o iPhone iniciar a VPN quando abrir um app escolhido usando o 
 4. Toque em **Nova Automação em Branco**, busque **Karing**, adicione a ação de ligar VPN e mude o botão **ON** para ligado.
 5. Toque em **OK**. Agora abrir esse app pede ao Karing para conectar. Para desligar a VPN ao sair do app, crie uma segunda automação com **É Fechado** e o mesmo botão desligado.
 
-**Manter conectado o tempo todo (Conectar Sob Demanda):** o Karing também aceita o recurso **Conectar Sob Demanda** (Connect On Demand) do iOS. Abra **Ajustes → VPN**, toque no “i” ao lado de **Karing** e ative **Conectar Sob Demanda** (ou **Always keep connected** dentro do Karing).
+**Manter conectado o tempo todo (Conectar sob Demanda):** o Karing também aceita o recurso **Conectar sob Demanda** (Connect On Demand) do iOS. Abra **Ajustes → VPN**, toque no “i” ao lado de **Karing** e ative **Conectar sob Demanda** (ou **Always keep connected** dentro do Karing).
 
 **Sobre o Hiddify:** o Hiddify não oferece uma ação no Atalhos do iOS para iniciar a VPN quando um app abre, porque o túnel do iOS começa dentro do próprio app (nos ajustes há apenas **Always-on VPN** para reconectar após uma queda). Se quiser que a VPN inicie ao abrir um app específico, use o **Karing**. Note que em algumas versões do iOS o botão do Karing no Atalhos pode não atualizar o estado: se isso acontecer, ligue o escudo dentro do Karing.
 

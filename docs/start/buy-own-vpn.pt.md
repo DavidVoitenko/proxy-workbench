@@ -68,7 +68,7 @@ Alguns sites, às vezes até um banco, reconhecem os endereços de centros de da
 
 1. Escolha o pagamento por hora. Um servidor para uma noite custa alguns centavos.
 2. Configure-o e abra os sites de que precisa.
-3. Não serviu? **Excluir** o servidor no site da empresa de hospedagem. Um servidor desligado ainda custa dinheiro.
+3. Não serviu? **Exclua** o servidor no site da empresa de hospedagem. Um servidor desligado ainda custa dinheiro.
 
 Não dá para pagar por hora? Confira se devolvem o dinheiro e alugue por um mês.
 

@@ -28,7 +28,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 ## Telefonda VPN’siz xabarlar uchun proksi
 
-1. Docker o‘rnatilgan Linux kompyuterda `proxy-workbench whatsapp-proxy` buyrug‘idan foydalaning. Rejani ko‘rib chiqing (`plan`), obrazni tekshiring, keyin proksini ishga tushiring (`start`) va sozlash ko‘rsatmalarini oling (`guide`) ([WhatsApp proksi qo‘llanmasi](../gateway/whatsapp-proxy.md)).
+1. Docker o‘rnatilgan Linux kompyuterda `proxy-workbench whatsapp-proxy` buyrug‘idan foydalaning. Rejani ko‘rib chiqing (`plan`), tasvirni tekshiring, keyin proksini ishga tushiring (`start`) va sozlash ko‘rsatmalarini oling (`guide`) ([WhatsApp proksi qo‘llanmasi](../gateway/whatsapp-proxy.md)).
 2. Ishonchli tarmoqdan foydalaning. Ochiq portlarga kira oladigan har bir kishi proksidan foydalanishi mumkin. Telefonda WhatsApp Settings → Storage and data → Proxy bo‘limini oching va manzilni kiriting ([WhatsApp proksi FAQ](https://faq.whatsapp.com/520504143274092)).
 
 WhatsApp’ning o‘rnatilgan chat proksisi ovozli va video qo‘ng‘iroqlarni emas, matn va medialarni o‘tkazadi. Xabarlar WhatsApp tomonidan oxiridan-oxirigacha shifrlangan holda qoladi.

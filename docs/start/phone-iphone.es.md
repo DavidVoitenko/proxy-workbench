@@ -13,6 +13,8 @@ order: 3
 
 Así se abren los sitios bloqueados en un iPhone. No tenemos una aplicación propia para iPhone: el ordenador lo prepara todo y el iPhone escanea un código. Ambos deben estar conectados a la misma red Wi-Fi.
 
+¿No tiene ordenador? [Configure una VPN gratis en un iPhone sin ordenador](iphone-without-computer.es.md). ¿No sabe qué opción le sirve? [Responda a tres preguntas breves](iphone.es.md).
+
 **Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Qué necesita | Funciona fuera de casa |
@@ -65,7 +67,7 @@ Después, el teléfono funcionará sin el ordenador. El código da acceso a su p
 - **La aplicación le pide dinero enseguida.** Compare el nombre del desarrollador con el de la página: algunas se hacen pasar por otras. Otras aplicaciones legítimas también son de pago; elija otra.
 - **El teléfono está conectado, pero los sitios no se abren.** Muestre el código de nuevo y pase una lista actualizada, o use la segunda opción.
 - **Su propio proxy no es compatible.** El ordenador se lo indicará y explicará el motivo. Pulse **Elegir otra aplicación**.
-- **No tiene ordenador.** Le basta con el ordenador de alguien cercano para la primera o la tercera opción; el teléfono solo lo necesita una vez.
+- **No tiene ordenador.** Use la [guía para configurar una VPN gratis sin ordenador](iphone-without-computer.es.md). Para la tercera opción con su propio proxy, le basta con usar una vez el ordenador de alguien cercano.
 
 Otras personas crean estas aplicaciones y este proyecto no las controla.
 

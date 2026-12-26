@@ -19,7 +19,7 @@ order: 11
 
 1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar**, ardından **Ücretsiz yollar: sunucusuz, Telegram** seçeneğine basın.
-3. **Ücretsiz proxy’ler: bul, denetle ve bağlan** bölümünü açın.
+3. **Uygulamanın bulup denetlediği ücretsiz proxy’ler** bölümünü açın.
 4. İstediğiniz siteyi yazın veya alanı boş bırakın.
 5. **Riski anlıyorum ve parola girmeyeceğim** kutusunu işaretleyip **Bulun ve bağlanın** düğmesine basın. Uygulama herkese açık listeleri okur ve şu sayım görünür: **Hangilerinin çalıştığı denetleniyor**.
 6. **Bağlandınız** yazısını görünce siteyi açın.

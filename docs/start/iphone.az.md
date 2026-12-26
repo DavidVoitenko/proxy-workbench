@@ -148,9 +148,9 @@ Artıq server linkiniz (`vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2
 4. Böyük qoşulma düyməsinə toxunun (Karing-də dairəvi qalxan). iPhone VPN konfiqurasiyası barədə soruşanda **Allow** düyməsinə toxunun və parol kodunuzu daxil edin.
 5. Lazım olan saytı və ya tətbiqi açın.
 
-**Login və parollu ödənişli proksiniz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **I have my own proxy** (Öz proksim var) basın, sətri yapışdırın və **Check and connect** (Yoxla və qoşul) basın. Sonra **All ways and settings** (Bütün üsullar və ayarlar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone** və **With my server** (Öz serverimlə) basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
+**Login və parollu ödənişli proxy-niz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **I have my own proxy** (Öz proxy-m var) basın, sətri yapışdırın və **Check and connect** (Yoxla və qoşul) basın. Sonra **All ways and settings** (Bütün üsullar və ayarlar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone** və **With my server** (Öz serverimlə) basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
 
-Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə edə bilər. Hostinq şirkəti və ya proksi satıcısı trafikin hara getdiyini görür. Təlimatlar: [Öz serverinizi qoşun](i-have-a-key.az.md) · [Öz proksimlə qoşul](own-proxy.az.md) · [Öz serverinizi qurun](own-server.az.md).
+Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə edə bilər. Hostinq şirkəti və ya proxy satıcısı trafikin hara getdiyini görür. Təlimatlar: [Öz serverinizi qoşun](i-have-a-key.az.md) · [Öz proxy-mlə qoşul](own-proxy.az.md) · [Öz serverinizi qurun](own-server.az.md).
 
 <div class="iphone-fallback" hidden>
   <p class="iphone-fallback-label">İşləmir?</p>
@@ -261,6 +261,6 @@ Apple-ın **Shortcuts** tətbiqi və **Karing** vasitəsilə seçilmiş tətbiqi
 
 </section>
 
-Daha çox iPhone təlimatı: [bütün beş pulsuz tətbiq](iphone-apps.az.md) · [köhnə iPhone (iOS 12–14)](iphone-old.az.md) · [Wi-Fi və ya tətbiqə görə avtomatik başlama](iphone-auto-vpn.az.md) · [bir tətbiq üçün VPN-dən yan keçmək](iphone-exclude-app.az.md) · [iOS yeniləməsindən sonra pozulub](iphone-after-update.az.md) · [şifrələnmiş DNS və Wi-Fi proksi](iphone-dns-proxy.az.md).
+Daha çox iPhone təlimatı: [bütün beş pulsuz tətbiq](iphone-apps.az.md) · [köhnə iPhone (iOS 12–14)](iphone-old.az.md) · [Wi-Fi və ya tətbiqə görə avtomatik başlama](iphone-auto-vpn.az.md) · [bir tətbiq üçün VPN-dən yan keçmək](iphone-exclude-app.az.md) · [iOS yeniləməsindən sonra pozulub](iphone-after-update.az.md) · [şifrələnmiş DNS və Wi-Fi proxy](iphone-dns-proxy.az.md).
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

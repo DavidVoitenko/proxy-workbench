@@ -9,7 +9,7 @@ order: 17
 
 # PlayStation: PS5 i PS4 przez VPN
 
-[Русский](playstation.ru.md)
+[English](playstation.md)
 
 Na PlayStation nie można zainstalować aplikacji VPN, ale w ustawieniach sieci można skonfigurować serwer proxy. Proxy to adres telefonu lub komputera, który przesyła ruch internetowy konsoli przez VPN.
 
@@ -27,7 +27,7 @@ Na PlayStation nie można zainstalować aplikacji VPN, ale w ustawieniach sieci 
    - Na PS4 otwórz Ustawienia → Sieć → Skonfiguruj połączenie internetowe, wybierz Użyj Wi-Fi lub Użyj kabla LAN, a potem Niestandardowe. Pozostaw Ustawienia adresu IP na Automatycznie, Nazwę hosta DHCP na Nie określaj, Ustawienia DNS na Automatycznie i Ustawienia MTU na Automatycznie, aż pojawi się Serwer proxy.
    - Jeśli nazwa opcji zmieni się po aktualizacji systemu, otwórz ustawienia zapisanej sieci i poszukaj Serwera proxy.
 5. Wybierz Użyj i wpisz adres oraz port pokazane na telefonie. PlayStation nie ma pól na login ani hasło do serwera proxy.
-6. Uruchom test połączenia internetowego na konsoli. Telefon zapyta, czy urządzenie należy do Ciebie: naciśnij **Tak, zezwól**. Ponownie uruchom test połączenia internetowego.
+6. Uruchom test połączenia internetowego na konsoli. Telefon zapyta, czy urządzenie należy do Ciebie: naciśnij **Tak**. Ponownie uruchom test połączenia internetowego.
 
 **Jak sprawdzić, czy działa:** test połączenia na PlayStation kończy się powodzeniem, adres konsoli pojawia się na telefonie w sekcji **Dozwolone urządzenia**, a sklep lub film otwiera się tak, jak w kraju VPN.
 

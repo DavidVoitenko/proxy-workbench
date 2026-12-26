@@ -18,7 +18,7 @@ Molti server multiplayer bloccano indirizzi VPN e proxy noti per fermare bot ed 
 ## Su un computer
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutti i metodi e le impostazioni**, poi **Scegli quali siti passano dalla connessione**.
+2. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**.
 3. Su Windows o Linux, sotto **Programmi senza VPN**, premi **Scegli un programma** e aggiungi sia il launcher di Minecraft sia il file di gioco o Java che avvia (vedi [Un programma tramite VPN](one-program.it.md)).
 4. Se sul Mac manca la scelta del programma, scegli **Tutti tranne** e inserisci il nome di dominio del server. Vale anche per i suoi sottodomini.
 5. Premi **Salva**, riavvia Minecraft e rientra nel server.

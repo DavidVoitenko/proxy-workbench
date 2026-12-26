@@ -19,7 +19,7 @@ order: 2
 
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 
-1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). Android 휴대전화에서는 [Workbench VPN](phone-android.ko.md)을 열고 **더보기**를 누른 다음 **사이트가 열리지 않나요?** 를 누르세요. 사이트 주소를 입력하고 **확인**을 누르면 앱이 할 일을 알려 줘요.
+1. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download). Android 휴대전화에서는 [Workbench VPN](phone-android.ko.md)을 열고 **더보기**를 누른 다음 **사이트가 열리지 않나요?**를 누르세요. 사이트 주소를 입력하고 **확인**을 누르면 앱이 할 일을 알려 줘요.
 2. **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 확인)을 누르세요.
 3. `example.org`처럼 사이트 주소를 입력하세요. 메신저라면 웹사이트 주소(`whatsapp.com`, `signal.org`, `discord.com`)를 입력하세요. Telegram에는 [전용 버튼](telegram.ko.md)이 있어요.
 4. **Find out** (확인)을 누르세요. 잠시 기다리면 **Your network blocks this site** (네트워크에서 이 사이트를 차단함)처럼 쉬운 말로 원인이 표시돼요.

@@ -15,7 +15,7 @@ Sul telefono: [Android](phone-android.it.md) · [iPhone](phone-iphone.it.md)
 
 Anche senza server:
 
-- [Ritrova Telegram](telegram.it.md)
+- [Riattiva Telegram](telegram.it.md)
 - [Connettiti tramite proxy gratuiti](free-proxies-vpn.it.md)
 - [Non sai cosa scegliere? Quattro domande](choose.it.md)
 

@@ -66,7 +66,7 @@ Shundan keyin telefon kompyutersiz ishlaydi. Kod proksingizga kirish imkonini be
 
 - **Sahifa telefonda ochilmayapti.** Telefon o‘sha Wi-Fi tarmog‘ida ekanini tekshiring. Mehmon tarmog‘i ko‘pincha qurilmalarni bir-biridan ajratib qo‘yadi.
 - **App Store’da bu ilova yo‘q.** Tanlov hisobingiz mamlakatiga bog‘liq. Kompyuterda **Choose another app** (Boshqa ilova tanlash) tugmasini bosing.
-- **Ilova darhol pul so‘rayapti.** Ishlab chiquvchi nomini sahifadagi nom bilan solishtiring: o‘xshash soxta ilovalar bor. Ba’zi halol ilovalar ham pullik, shuning uchun boshqasini tanlang.
+- **Ilova darhol pul so‘rayapti.** Ishlab chiquvchi nomini sahifadagi nom bilan solishtiring: o‘xshash soxta ilovalar bor. Ba’zi halol ilovalar ham pulli, shuning uchun boshqasini tanlang.
 - **Telefon ulangan, lekin saytlar ochilmayapti.** Kodni qayta ko‘rsatib, yangi ro‘yxatni o‘tkazing yoki ikkinchi usulni tanlang.
 - **O‘z proksingiz mos kelmayapti.** Kompyuter buni aytadi va sababini ko‘rsatadi. **Choose another app** (Boshqa ilova tanlash) tugmasini bosing.
 - **Kompyuteringiz yo‘q.** [Kompyutersiz bepul VPN qo‘llanmasidan](iphone-without-computer.uz.md) foydalaning. O‘z proksingiz bilan uchinchi usul uchun yaqiningizdagi odamning kompyuteri bir marta yetarli.

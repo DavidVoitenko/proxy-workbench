@@ -77,7 +77,7 @@ Sayt manzili to‘g‘ri bo‘lsa va brauzer “Not secure” deb belgilamagan h
 Android’da **Yana → Ko‘zga tashlanmaydigan ilova** bo‘limini oching:
 
 - **Boshqa belgi va nom.** Bosh ekran va Android TV uchun Kalkulyator, Eslatmalar, Ob-havo yoki Soatni tanlang. Bildirishnomalar betaraf bo‘lib qoladi va qulflangan ekranda yashiriladi. Tezkor sozlamalar tugmasi va bosh ekran vidjeti ham betaraf qoladi, ularni olib tashlashingiz ham mumkin. Android haqiqiy nomni Android sozlamalarida, ulanganda holat satrida VPN belgisini va tizim talab qiladigan xabarni baribir ko‘rsatadi.
-- **Ilovani qulflash.** Ilovani ochganda darhol yoki fonda 1 yoxud 5 daqiqa turgandan keyin barmoq izi, yuz, PIN yoki chizmani so‘raydi. Sahifalar yaqinda ishlatilgan ilovalar ro‘yxatida hech qachon ko‘rinmaydi. Ulanish, tezkor sozlamalar tugmasi va bildirishnoma tugmalari ishlashda davom etadi, shuning uchun ulanishni o‘chirishdan qulflanib qolmaysiz.
+- **Ilovani qulflash.** Ilovani ochganda darhol yoki fonda 1 yoxud 5 daqiqa turgandan keyin barmoq izi, yuz, PIN yoki chizmani so‘raydi. Sahifalar yaqinda ishlatilgan ilovalar ro‘yxatida hech qachon ko‘rinmaydi. Ulanish, tezkor sozlamalar tugmasi va bildirishnoma tugmalari ishlashda davom etadi, shuning uchun ulanishni har doim o‘chira olasiz.
 - **Hammasini o‘chirish.** Bitta tasdiqdan keyin telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlarni o‘chiradi va ilovani o‘rnatilgandagi holatidek yopadi.
 
 Nima kerakligiga ishonchingiz komil emasmi? [Proksi, VPN, Tor yoki DNS](vpn-proxy-tor-dns.uz.md). VPN’dan xalos bo‘lmoqchimisiz? [Uni o‘chiring yoki olib tashlang](turn-off-vpn.uz.md) va [to‘lovni bekor qiling](cancel-vpn-subscription.uz.md).

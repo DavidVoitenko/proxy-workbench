@@ -41,7 +41,7 @@ Məktəb və ya iş Chromebook-ları çox vaxt həm proxy dəyişikliklərini, h
 
 ## İşləmirsə
 
-- ADB seçimi yoxdur və ya aktiv deyil. İdarə olunan məktəb və ya iş Chromebook-ları yerli ADB-ni söndürür; icazə varsa proxy yolundan və ya [öz serveriniz olan routerdən](home-router.az.md) istifadə edin.
+- ADB seçimi yoxdur və ya aktiv deyil. İdarə olunan məktəb və ya iş Chromebook-ları yerli ADB-ni söndürür; icazə varsa proxy yolundan və ya [öz serveriniz olan yönləndiricidən](home-router.az.md) istifadə edin.
 - Tətbiq quraşdırılmır. Faylın prosessora uyğun olduğundan əmin olun (`x86-64` və ya `ARM64`).
 - Məxfilik qeydi. Tanımadığınız şəxslərin pulsuz serverləri üzərindən parol daxil etməyin və bank əməliyyatı aparmayın ([Təhlükəsizdirmi?](is-it-safe.az.md)).
 

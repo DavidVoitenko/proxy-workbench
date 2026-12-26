@@ -11,7 +11,7 @@ order: 14.4
 
 [English](iphone-exclude-app.md)
 
-iOS সাধারণত কোনো সাধারণ VPN অ্যাপকে নাম ধরে অন্য অ্যাপ বাদ দিতে দেয় না। Apple প্রতি অ্যাপ আলাদা VPN নিয়ম শুধু MDM-এর মাধ্যমে প্রতিষ্ঠান পরিচালিত যন্ত্রের মধ্যে সীমিত রেখেছে ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web))। তাই [Hiddify](https://apps.apple.com/app/id6596777532) বা [Karing](https://apps.apple.com/app/id6472431552) কোনোটিতেই Android-এর মতো অ্যাপ বাদ দেওয়ার তালিকা নেই।
+iOS সাধারণত কোনো সাধারণ VPN অ্যাপকে নাম ধরে অন্য অ্যাপ বাদ দিতে দেয় না। Apple প্রতি অ্যাপ আলাদা VPN নিয়ম শুধু MDM-এর মাধ্যমে প্রতিষ্ঠান পরিচালিত ডিভাইসের মধ্যে সীমিত রেখেছে ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web))। তাই [Hiddify](https://apps.apple.com/app/id6596777532) বা [Karing](https://apps.apple.com/app/id6472431552) কোনোটিতেই Android-এর মতো অ্যাপ বাদ দেওয়ার তালিকা নেই।
 
 ## এর বদলে যা ব্যবহার করবেন
 

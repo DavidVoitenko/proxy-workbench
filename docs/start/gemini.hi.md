@@ -17,7 +17,7 @@ VPN कनेक्ट होने के बाद भी Google Gemini कह
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. कंप्यूटर पर **All ways and settings** (सभी तरीके और सेटिंग) खोलें, फिर **For AI services: ChatGPT, Claude, Gemini** (AI सेवाओं के लिए: ChatGPT, Claude, Gemini) में Gemini पर टिक करें और **Find a way and connect** (तरीका ढूँढें और कनेक्ट करें) दबाएँ ([ChatGPT और दूसरी AI सेवाएँ](ai-services.hi.md))। Android पर **और** → **AI सेवाओं के लिए** खोलें और Gemini चुनें।
+1. कंप्यूटर पर **All ways and settings** (सभी तरीके और सेटिंग) खोलें, फिर **For AI services: ChatGPT, Claude, Gemini** (AI सेवाओं के लिए: ChatGPT, Claude, Gemini) में Gemini पर टिक करें और **Find a way and connect** (रास्ता ढूँढें और कनेक्ट करें) दबाएँ ([ChatGPT और दूसरी AI सेवाएँ](ai-services.hi.md))। Android पर **और** → **AI सेवाओं के लिए** खोलें और Gemini चुनें।
 2. [कनेक्शन जाँच पेज](https://proxyworkbench.com/vpn-check.html) पर देखें कि वेबसाइटों को कौन-सा देश दिख रहा है और उसकी तुलना Google के [समर्थित Gemini देशों](https://support.google.com/gemini/answer/13594961) से करें।
 3. सेव की गई कुकीज़ के बिना जाँचने के लिए नई प्राइवेट विंडो में `gemini.google.com` खोलें।
 4. अपने Google खाते का देश, उम्र की शर्त और पेमेंट प्रोफ़ाइल जाँचें। Google सिर्फ़ आपका IP पता नहीं, बल्कि खाते से जुड़ा देश और काम, स्कूल या Family Link के नियम भी जाँचता है। अगर आप स्थायी रूप से दूसरी जगह चले गए हैं और दिखने वाला देश गलत है, तो [Google का देश बदलने वाला फ़ॉर्म](https://policies.google.com/country-association-form) देखें।

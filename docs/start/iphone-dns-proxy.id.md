@@ -42,7 +42,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 4. Buka **Pengaturan → Wi-Fi**, ketuk ikon “i” di samping jaringan Anda, buka **Konfigurasi Proxy** di bagian bawah, pilih **Otomatis**, tempel alamatnya ke **URL**, lalu ketuk **Simpan**.
 5. Kembali ke halaman di ponsel, lalu ketuk **Check** (Periksa).
 
-**Batasan:** cara ini hanya berfungsi selama komputer tetap menyala di Wi-Fi yang sama (tidak ada proxy satu baris jarak jauh tanpa komputer di dekat Anda). Panggilan, permainan, surel, dan beberapa aplikasi pesan melewati komputer. Setelah selesai, kembalikan **Konfigurasi Proxy** ke **Mati**; jika tidak, situs akan tersendat saat komputer mati. Info selengkapnya: [Hubungkan iPhone: tiga cara](phone-iphone.id.md#2-tanpa-aplikasi-melalui-wi-fi-ini).
+**Batasan:** cara ini hanya berfungsi selama komputer tetap menyala di Wi-Fi yang sama (tidak ada proxy satu baris jarak jauh tanpa komputer di dekat Anda). Panggilan, permainan, surel, dan beberapa aplikasi pesan berjalan langsung tanpa melalui komputer. Setelah selesai, kembalikan **Konfigurasi Proxy** ke **Mati**; jika tidak, situs akan tersendat saat komputer mati. Info selengkapnya: [Hubungkan iPhone: tiga cara](phone-iphone.id.md#2-tanpa-aplikasi-melalui-wi-fi-ini).
 
 Jika komputer Anda memakai server gratis, server itu dijalankan oleh orang lain dan mereka dapat melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank lewat server ini.
 

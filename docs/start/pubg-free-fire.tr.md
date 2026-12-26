@@ -24,7 +24,7 @@ PUBG Mobile veya Free Fire telefonunuzda maç sunucularına bağlanmıyor ya da 
 
 ## Kurallar ve ping hakkında bilmeniz gerekenler
 
-VPN nadiren ping'i düşürür; oyun veya sunucuları engellendiğinde işe yarar. Hem [PUBG Mobile Hizmet Koşulları](https://www.pubgmobile.com/terms.html) hem de [Garena Hizmet Koşulları](https://content.garena.com/legal/tos/tos_en.html) yetkisiz ağ müdahalesini veya kısıtlamaları aşmayı yasaklar. Paylaşılan VPN adresleri üzerinden sık IP veya bölge değişiklikleri otomatik güvenlik denetimlerini ya da geçici maç sınırlarını tetikleyebilir; bu yüzden maç sırasında sunucu değiştirmeyin ve VPN'i sorumluluk size ait olarak kullanın. Ücretsiz sunucular sık değişir; uzun oturumlar için [kendi sunucunuz](own-server.tr.md) daha kararlıdır. Ücretsiz sunucularda parola veya ödeme bilgisi girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
+VPN nadiren ping'i düşürür; oyun veya sunucuları engellendiğinde işe yarar. Hem [PUBG Mobile Hizmet Koşulları](https://www.pubgmobile.com/terms.html) hem de [Garena Hizmet Koşulları](https://content.garena.com/legal/tos/tos_en.html) yetkisiz ağ müdahalesini veya kısıtlamaları aşmayı yasaklar. Paylaşılan VPN adresleri üzerinden sık IP veya bölge değişiklikleri otomatik güvenlik denetimlerini ya da geçici maç sınırlarını tetikleyebilir; bu yüzden maç sırasında sunucu değiştirmeyin ve VPN'i kendi sorumluluğunuzda kullanın. Ücretsiz sunucular sık değişir; uzun oturumlar için [kendi sunucunuz](own-server.tr.md) daha kararlıdır. Ücretsiz sunucularda parola veya ödeme bilgisi girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 ## İşe yaramadıysa
 

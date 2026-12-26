@@ -37,7 +37,7 @@ iPhone에 앱을 설치하지 않고 Safari와 대부분의 iPhone 앱을 컴퓨
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 여기서는 프로그램 버튼 이름을 영어로 쓰고 뜻을 괄호 안에 적었습니다.
 
 1. 컴퓨터에서 **Internet** (인터넷)을 열고 **Connect** (연결)를 누른 뒤 **You are connected** (연결됨)가 표시될 때까지 기다리세요.
-2. **All ways and settings → Connect a phone, a TV, a console or a router → iPhone → Without apps, over this Wi-Fi** (모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 라우터 연결 → iPhone → 앱 없이 이 Wi-Fi로)를 누르세요. (터미널: `proxy-workbench unblock share --wifi`.)
+2. **All ways and settings → Connect a phone, a TV, a console or a router → iPhone → Without apps, over this Wi-Fi** (모든 방법 및 설정 → 휴대전화, TV, 콘솔 또는 공유기 연결 → iPhone → 앱 없이 이 Wi-Fi로)를 누르세요. (터미널: `proxy-workbench unblock share --wifi`.)
 3. iPhone에서 QR 코드를 스캔하고 **Copy the address** (주소 복사)를 누르세요.
 4. **설정 → Wi-Fi**를 열고 네트워크 옆의 “i”를 누른 다음 맨 아래의 **프록시 구성**을 열고 **자동**을 선택해 **URL**에 주소를 붙여넣고 **저장**을 누르세요.
 5. 휴대전화 페이지로 돌아가 **Check** (확인)를 누르세요.

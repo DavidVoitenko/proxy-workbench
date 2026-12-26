@@ -39,7 +39,7 @@ Dasturingiz ishlab turganda Proxy Workbench ochiq tursin. Brauzerdagi sahifasini
 - **Xatolarda, har bir necha daqiqada yoki siz so‘raganda boshqa manzil.** Qarang: [Chiqish manzilini avtomatik almashtirish](../gateway/exit-rotation.md).
 - **Bir muddat bir xil manzil.** Loginga seans nomini qo‘shing. Qarang: [qo‘llanma](../program/manual.en.md#gateway).
 - **Har bir mamlakat yoki vazifa uchun alohida port.** Qarang: [Guruh portlari](../gateway/group-ports.md).
-- **O‘z proksilaringiz va pullik proksilar ham.** Ularni [Mening proksilarim](../proxies/personal.md) bo‘limiga qo‘shing va [shu sozlamalarning o‘zida](../gateway/exit-rotation.md) yoqing.
+- **O‘z proksilaringiz va pulli proksilar ham.** Ularni [Mening proksilarim](../proxies/personal.md) bo‘limiga qo‘shing va [shu sozlamalarning o‘zida](../gateway/exit-rotation.md) yoqing.
 
 ## Ishlamasa
 

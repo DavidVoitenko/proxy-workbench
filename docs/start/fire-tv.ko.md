@@ -21,7 +21,7 @@ order: 20.6
 - **Fire OS 7 이하:** 앱에 Android 10이 필요하고 [Fire OS 7은 Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)이기 때문에 설치되지 않아요. 3세대 Stick, Stick Lite, 첫 번째 4K Max가 여기에 포함돼요.
 - **Vega OS:** Android 파일은 설치되지 않아요. 예를 들어 4K Select와 2026년형 스틱이 해당하며, [목록](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)에서 확인하세요.
 
-맞지 않는다면 컴퓨터의 HDMI 케이블이나 [내 서버가 있는 라우터](tv-console-router.ko.md#for-experienced-people-a-router)를 사용하세요.
+맞지 않는다면 컴퓨터의 HDMI 케이블이나 [내 서버가 있는 공유기](tv-console-router.ko.md#for-experienced-people-a-router)를 사용하세요.
 
 ## Android 앱 설치하기
 
@@ -39,7 +39,7 @@ order: 20.6
 - 방향키로 밝은 테두리를 옮기고 가운데 버튼으로 누르며, 뒤로 가기 버튼으로 이전 화면으로 돌아가요.
 - 마지막 줄 아래로 내리면 **홈**, **국가**, **더보기**로 갈 수 있어요.
 - TV에는 카메라가 없어서 내 서버의 QR 코드는 스캔할 수 없어요.
-- Android가 권한 창을 표시하지 않았다고 나오면 VPN을 시작할 수 없어요. 항상 켜짐으로 설정된 다른 VPN을 끄세요. 그래도 안 되면 케이블이나 라우터를 사용하세요.
+- Android가 권한 창을 표시하지 않았다고 나오면 VPN을 시작할 수 없어요. 항상 켜짐으로 설정된 다른 VPN을 끄세요. 그래도 안 되면 케이블이나 공유기를 사용하세요.
 
 ## 앱 삭제하기
 

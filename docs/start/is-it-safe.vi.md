@@ -63,7 +63,7 @@ Nếu địa chỉ trang web là đúng và trình duyệt không báo “Không
 
 - **Pháp luật.** Quy định về VPN và proxy khác nhau tùy quốc gia. Hãy tìm hiểu luật nơi bạn ở: bạn chịu trách nhiệm về cách dùng ứng dụng ([VPN có hợp pháp ở nơi bạn sống không?](is-vpn-legal.vi.md)).
 - **Ở nơi làm việc.** Giấy phép của chúng tôi cho phép dùng thương mại và nội bộ; hãy hỏi quản trị viên CNTT trước ([Có thể dùng ở nơi làm việc không?](use-at-work.vi.md)).
-- **Không tài khoản, không quảng cáo.** Ứng dụng không yêu cầu đăng ký, quảng cáo hay giấy tờ ([VPN không cần đăng ký, quảng cáo hay giấy tờ](no-account-no-ads.vi.md)).
+- **Không tài khoản, không quảng cáo.** Ứng dụng không có quảng cáo và không yêu cầu đăng ký hay giấy tờ ([VPN không cần đăng ký, quảng cáo hay giấy tờ](no-account-no-ads.vi.md)).
 - **Máy chủ của người khác.** Không tấn công, gửi rác, xâm nhập hay tải tệp khổng lồ qua chúng. Người khác cũng dùng các máy chủ đó.
 - **Không bảo hành.** Ứng dụng miễn phí và không kèm bảo hành theo giấy phép: [bản cho máy tính](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) và [bản cho Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Trang này không phải tư vấn pháp lý. [Điều khoản sử dụng](../terms.md)
 

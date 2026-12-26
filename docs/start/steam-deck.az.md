@@ -15,9 +15,9 @@ Yeni Steam Deck məhdud şəbəkədə ilk yeniləməsini yükləyə bilmir və y
 
 ## İlk açılış və yeniləmə
 
-İlk quraşdırma ekranında proksi sahəsi yoxdur və adi Android giriş nöqtəsi VPN-i ötürür. Steam Deck-i artıq VPN daşıyan şəbəkəyə qoşun:
+İlk quraşdırma ekranında proksi sahəsi yoxdur və adi Android giriş nöqtəsi VPN-dən yan keçir. Steam Deck-i artıq VPN daşıyan şəbəkəyə qoşun:
 
-- [Öz serveriniz olan router](home-router.az.md) və ya [Linux-da ev şlüzü](home-gateway.az.md).
+- [Öz serveriniz olan yönləndirici](home-router.az.md) və ya [Linux-da ev şlüzü](home-gateway.az.md).
 - **Entire computer** (Bütün kompüter) rejimi açıq olan və giriş nöqtəsi üçün internet paylaşımı qurulmuş Proxy Workbench işləyən Windows kompüteri (bax: [Xbox](xbox.az.md)).
 
 [Valve təlimatına](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28) əsasən, LCD modellər batareya saxlama rejimində göndərilir: Deck-i açmazdan əvvəl enerji adapterini qısa müddət qoşun.
@@ -38,6 +38,6 @@ Masaüstü rejimində WireGuard profili əlavə etdikdə, o, yalnız oxunan Stea
 
 - Yuxu rejimindən və ya yeniləmədən sonra VPN yox oldu. Masaüstü rejiminə keçin və saxlanmış WireGuard profilini yenidən qoşun. `pacman` vasitəsilə VPN alətləri quraşdırmayın, çünki SteamOS yeniləmələri sistem səviyyəsində dəyişiklikləri silir.
 - Paylaşımı dayandırdıqdan sonra internet yoxdur. Masaüstü rejimi şəbəkə ayarlarında əl ilə proksini söndürün.
-- İlk yeniləmə ilişir. VPN-i olan routerə qoşulmuş naqilli Ethernet adapterini və ya daha yaxın serveri sınayın.
+- İlk yeniləmə ilişir. VPN-i olan yönləndiriciyə qoşulmuş naqilli Ethernet adapterini və ya daha yaxın serveri sınayın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

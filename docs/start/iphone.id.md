@@ -179,7 +179,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 5. Di bagian paling bawah, buka **Konfigurasi Proxy**, pilih **Otomatis**, tempel alamat tadi ke **URL**, lalu ketuk **Simpan**.
 6. Kembali ke halaman di ponsel lalu ketuk **Check** (Periksa).
 
-**Perlu diketahui:** panggilan, permainan, surel, dan beberapa aplikasi pesan melewati komputer (Telegram punya tombol sendiri di halaman yang sama). Hingga 8 perangkat dapat terhubung sekaligus. Jika komputer mati atau kehilangan koneksi selama sekitar satu setengah menit, iPhone diam-diam kembali ke internet langsung. **Setelah selesai, kembalikan Konfigurasi Proxy ke Mati** agar situs tidak tersendat saat komputer mati.
+**Perlu diketahui:** panggilan, permainan, surel, dan beberapa aplikasi pesan berjalan langsung tanpa melalui komputer (Telegram punya tombol sendiri di halaman yang sama). Hingga 8 perangkat dapat terhubung sekaligus. Jika komputer mati atau kehilangan koneksi selama sekitar satu setengah menit, iPhone diam-diam kembali ke internet langsung. **Setelah selesai, kembalikan Konfigurasi Proxy ke Mati** agar situs tidak tersendat saat komputer mati.
 
 <div class="caution" role="note"><p>Jika komputer memakai server gratis, server itu dijalankan oleh orang lain dan mereka dapat melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank lewat server ini.</p></div>
 
@@ -201,7 +201,7 @@ Info selengkapnya: [Hubungkan iPhone: tiga cara](phone-iphone.id.md#2-tanpa-apli
 
 ## Gerbang rumah (semua aplikasi, tanpa aplikasi di iPhone)
 
-Cara ini untuk komputer Linux yang terus menyala di rumah dan terhubung ke router lewat kabel Ethernet (NAS, Raspberry Pi, atau komputer mini dengan Docker; lihat [persyaratan](home-gateway.id.md#apakah-ini-cocok-untuk-saya)). Wi-Fi pada komputer Linux tidak berfungsi untuk ini, dan Docker di Windows serta Mac tidak dapat memberi kontainer alamat sendiri di jaringan rumah. Tidak ada yang diinstal di iPhone, dan seluruh lalu lintas IPv4 semua aplikasi melewati gerbang saat Anda memakai Wi-Fi rumah (matikan IPv6 di router agar lalu lintas tidak melewatinya).
+Cara ini untuk komputer Linux yang terus menyala di rumah dan terhubung ke router lewat kabel Ethernet (NAS, Raspberry Pi, atau komputer mini dengan Docker; lihat [persyaratan](home-gateway.id.md#apakah-ini-cocok-untuk-saya)). Wi-Fi pada komputer Linux tidak berfungsi untuk ini, dan Docker di Windows serta Mac tidak dapat memberi kontainer alamat sendiri di jaringan rumah. Tidak ada yang diinstal di iPhone, dan seluruh lalu lintas IPv4 semua aplikasi melewati gerbang saat Anda memakai Wi-Fi rumah (matikan IPv6 di router agar lalu lintas tidak keluar langsung tanpa melaluinya).
 
 1. Unduh [compose.gateway.yml](../../compose.gateway.yml) ke satu folder di mesin Linux Anda.
 2. Buat file `.env` di sebelahnya menggunakan nilai dari `ip route` (apit nilai dengan tanda kutip tunggal):

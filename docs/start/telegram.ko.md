@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-컴퓨터에서는 서버가 필요 없어요. 앱이 `127.0.0.1`에서 로컬 웹 프록시(MTProto/SOCKS5)를 시작해 다른 사람의 서버 없이 TLS WebSocket으로 공식 웹 진입점(`web.telegram.org`, [Telegram MTProto 전송 방식](https://core.telegram.org/mtproto/mtproto-transports))에 연결해요. 서버 없는 우회가 켜져 있으면 웹 진입점을 그 경로로 보내고, VPN이 연결된 상태에서 웹 주소가 실패하면 실행 중인 VPN으로 전환해요. 인터넷 제공업체는 해당 주소를 볼 수 있어요. 메시지는 평소처럼 Telegram이 직접 암호화해요. 이 방법은 메시지용이에요. 통화는 [버튼 하나로 연결](connect.ko.md)하고 [**Entire computer** (컴퓨터 전체)](whole-computer.ko.md)를 켜세요. 확인된 SOCKS5 프록시가 필요하다면 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 확인하세요.
+컴퓨터에서는 서버가 필요 없어요. 앱이 `127.0.0.1`에서 로컬 웹 프록시(MTProto/SOCKS5)를 시작해 다른 사람의 서버 없이 TLS WebSocket으로 공식 웹 진입점(`web.telegram.org`, [Telegram MTProto 전송 방식](https://core.telegram.org/mtproto/mtproto-transports))에 연결해요. 서버 없는 우회가 켜져 있으면 웹 진입점을 그 경로로 보내고, VPN이 연결된 상태에서 웹 주소가 실패하면 실행 중인 VPN으로 전환해요. 인터넷 제공업체는 해당 주소를 볼 수 있어요. 메시지는 평소처럼 Telegram이 직접 암호화해요. 이 방법은 메시지용이에요. 통화는 [버튼 하나로 연결](connect.ko.md)하고 [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md)를 켜세요. 확인된 SOCKS5 프록시가 필요하다면 [작동하는 무료 Telegram 프록시](free-telegram-proxy.ko.md)를 확인하세요.
 
 **필요한 버튼: Turn on for Telegram (Telegram용으로 켜기)**
 

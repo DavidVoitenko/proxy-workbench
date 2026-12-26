@@ -15,8 +15,9 @@ Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda n
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
 
-- Katta satr: **Not connected** (Ulanmagan), **Looking for a server** (Server qidirilmoqda), **You are connected** (Ulandingiz), **On, without a server** (Yoqilgan, serversiz), **Weak connection** (Ulanish sust, qayta ulanmoqda), **Not yet** (Hali emas), **No internet** (Internet yo‘q)
-- Tugmalar va boshqa so‘zlar: **Try again** (Qayta urinib ko‘ring), **All ways and settings** (Barcha usullar va sozlamalar), **Find out why a site does not open** (Sayt nima uchun ochilmayotganini aniqlash), **For experienced people** (Tajribali foydalanuvchilar uchun), **My servers** (Serverlarim), **Check all** (Hammasini tekshirish), **Does not work** (Ishlamayapti), **Connect** (Ulanish), **Disconnect** (Uzish), **Details** (Batafsil), **Restore the settings** (Sozlamalarni tiklash), **Advanced mode** (Kengaytirilgan rejim), **How it works** (Qanday ishlaydi), **Report a problem** (Muammo haqida xabar berish), **Copy report** (Hisobotni nusxalash)
+Katta satr: **Not connected** (Ulanmagan), **Looking for a server** (Server qidirilmoqda), **You are connected** (Ulandingiz), **On, without a server** (Yoqilgan, serversiz), **Weak connection** (Ulanish sust, qayta ulanmoqda), **Not yet** (Hali emas), **No internet** (Internet yo‘q).
+
+Tugmalar va boshqa so‘zlar: **Try again** (Qayta urinib ko‘ring), **All ways and settings** (Barcha usullar va sozlamalar), **Find out why a site does not open** (Sayt nima uchun ochilmayotganini aniqlash), **For experienced people** (Tajribali foydalanuvchilar uchun), **My servers** (Serverlarim), **Check all** (Hammasini tekshirish), **Does not work** (Ishlamayapti), **Connect** (Ulanish), **Disconnect** (Uzish), **Details** (Batafsil), **Restore the settings** (Sozlamalarni tiklash), **How it works** (Qanday ishlaydi), **It did not work? Write to us** (Ishlamadimi? Bizga yozing), **Copy and open Telegram** (Nusxalab Telegram’ni ochish), **Copy and open GitHub** (Nusxalab GitHub’ni ochish), **Only copy** (Faqat nusxa), **Copy report** (Hisobotni nusxalash).
 
 **Sizga kerakli tugma: Qayta urinib ko‘ring**
 
@@ -46,7 +47,7 @@ Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmays
 1. Proxy Workbench’ni ishga tushiring va **Internet** bo‘limini tanlang. Kompyuterning tarmoq sozlamalari tiklanmagan deb turibdimi? **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing. Katta tugmada **Uzish** deb yozilgan bo‘lsa, uni bosing.
 2. Ilova ishga tushmayaptimi? Proksini qo‘lda o‘chiring.
    - **Windows:** **Sozlamalar → Tarmoq va internet → Proksi** bo‘limini ochib, **Proksini qo‘lda sozlash**ni toping. Windows 11’da **Proksi-serverdan foydalanish** yonidagi tugmani bosib, kalitni o‘chiring va **Saqlash**ni bosing. Windows 10’da **Proksi-serverdan foydalanish**ni o‘chiring.
-   - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va <b>Xavfsiz veb-proksi (HTTPS)</b>ni o‘chirib, **Tasdiqlash**ni bosing.
+   - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va **Xavfsiz veb-proksi (HTTPS)**ni o‘chirib, **OK**ni bosing.
 
 ## Hammasi joyidami
 
@@ -61,14 +62,17 @@ Manzilingizni yashirganingizda yoki ikki karra himoyadan foydalanganingizda, roz
 
 ## Boshqalardan so‘rang
 
-1. Kompyuterda **Kengaytirilgan rejim**ni yoqing, **Qanday ishlaydi** bo‘limini oching va **Muammo haqida xabar berish** tugmasini bosing. Android telefonda yuqorida aytilganidek hisobotni nusxalab, 3-bosqichga o‘ting.
-2. Nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing. Yozganlaringizni hamma o‘qiy oladi, shuning uchun havolalar, parollar va server manzillarini kiritmang.
-3. Uni [loyiha muhokamalariga](https://github.com/DavidVoitenko/proxy-workbench/discussions) joylang. Istalgan tilda yozishingiz mumkin. Bepul GitHub hisobi kerak bo‘ladi, sayt esa ingliz tilida.
+1. Kompyuterda xato kartasida, ulanishni tekshirish bo‘limida yoki **Qanday ishlaydi** bo‘limida **Ishlamadimi? Bizga yozing** tugmasini bosing. Android telefonda **Hozircha ulana olmadik** kartasida yoki **Yana** bo‘limida **Ishlamadimi? Bizga yozing**ni bosing.
+2. Nimani ochmoqchi bo‘lganingizni va nima yuz berganini yozing. Parollar, kalitlar va shaxsiy manzillarni qoldirib keting. Yozganingiz ostidagi tayyor matnni o‘qing.
+3. **Nusxalab Telegram’ni ochish** (GitHub hisobi kerak emas) yoki **Nusxalab GitHub’ni ochish**ni tanlang, keyin matnni chatga yoki yangi muhokamaga joylashtiring. Ikkalasi ham hozir bloklangan bo‘lsa, **Faqat nusxa**ni tanlab, keyinroq yuboring. Ilova o‘zi hech narsa yubormaydi.
 
 ## Ish bermasa
 
 - **Tizim ilovani ochishga ruxsat bermayapti.** [Ilovani xavfsiz ochish yo‘li](../program/download-warnings.md#if-your-system-warns-about-a-download) bilan tanishing.
+- **Ulangan, lekin hech narsa ochilmayapti.** [Tartib bo‘yicha beshta sabab](connected-but-nothing-opens.uz.md).
+- **Boshqa VPN xalaqit bermoqda.** [Uni o‘chiring yoki olib tashlang](turn-off-vpn.uz.md).
+- **VPN uchun pul yechib olindimi?** [Qanday bekor qilish kerak](cancel-vpn-subscription.uz.md).
 - **Proksilar juda kam.** [Ishlaydigan bepul proksilarni topish](find-free-proxies.uz.md) qo‘llanmasini ko‘ring.
-- **Telefondagi ilova ishlamayapti.** [Android](phone-android.uz.md) yoki [iPhone](phone-iphone.uz.md#if-it-did-not-work) qo‘llanmasini ko‘ring.
+- **Telefondagi ilova ishlamayapti.** [Android](phone-android.uz.md#ishlamasa) yoki [iPhone](phone-iphone.uz.md#ishlamasa) qo‘llanmasini ko‘ring.
 
-Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha jamoasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

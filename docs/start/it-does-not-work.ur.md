@@ -15,8 +15,9 @@ order: 1
 
 کمپیوٹر پروگرام میں ابھی اردو دستیاب نہیں ہے، اس لیے یہ انگریزی دکھاتا ہے۔ اس رہنما کے نام وہاں اس طرح نظر آتے ہیں:
 
-- بڑی سطر: **Not connected** (کنیکٹ نہیں ہے)، **Looking for a server** (سرور تلاش ہو رہا ہے)، **You are connected** (آپ کنیکٹ ہیں)، **On, without a server** (چالو ہے، سرور کے بغیر)، **Weak connection** (کنکشن کمزور ہے)، **Not yet** (ابھی نہیں)، **No internet** (انٹرنیٹ نہیں ہے)
-- بٹن اور دوسرے الفاظ: **Internet** (انٹرنیٹ)، **Try again** (دوبارہ کوشش کریں)، **All ways and settings** (تمام طریقے اور ترتیبات)، **Find out why a site does not open** (معلوم کریں کہ ویب سائٹ کیوں نہیں کھل رہی)، **For experienced people** (تجربہ کار صارفین کے لیے)، **My servers** (میرے سرور)، **Check all** (سب جانچیں)، **Does not work** (کام نہیں کرتا)، **Connect** (کنیکٹ کریں)، **Disconnect** (کنکشن بند کریں)، **Details** (تفصیل)، **Restore the settings** (ترتیبات بحال کریں)، **Advanced mode** (تجربہ کار صارفین والا طریقہ)، **How it works** (یہ کیسے کام کرتا ہے)، **Report a problem** (مسئلے کی اطلاع دیں)، **Copy report** (رپورٹ کاپی کریں)
+**بڑی سطر:** **Not connected** (کنیکٹ نہیں ہے)، **Looking for a server** (سرور تلاش ہو رہا ہے)، **You are connected** (آپ کنیکٹ ہیں)، **On, without a server** (چالو ہے، سرور کے بغیر)، **Weak connection** (کنکشن کمزور ہے)، **Not yet** (ابھی نہیں)، **No internet** (انٹرنیٹ نہیں ہے)
+
+**بٹن اور دوسرے الفاظ:** **Internet** (انٹرنیٹ)، **Try again** (دوبارہ کوشش کریں)، **All ways and settings** (تمام طریقے اور ترتیبات)، **Find out why a site does not open** (معلوم کریں کہ ویب سائٹ کیوں نہیں کھل رہی)، **For experienced people** (تجربہ کار صارفین کے لیے)، **My servers** (میرے سرور)، **Check all** (سب جانچیں)، **Does not work** (کام نہیں کرتا)، **Connect** (کنیکٹ کریں)، **Disconnect** (کنکشن بند کریں)، **Details** (تفصیل)، **Restore the settings** (ترتیبات بحال کریں)، **How it works** (یہ کیسے کام کرتا ہے)، **It did not work? Write to us** (نہیں چلا؟ ہمیں لکھیں)، **Copy and open Telegram** (کاپی کر کے Telegram کھولیں)، **Copy and open GitHub** (کاپی کر کے GitHub کھولیں)، **Only copy** (صرف کاپی)
 
 **آپ کو یہ بٹن دبانا ہے: دوبارہ کوشش کریں**
 
@@ -62,14 +63,17 @@ Android ایپ میں **مزید** کھولیں، پھر **مدد**، اور پ�
 
 ## لوگوں سے پوچھیں
 
-1. کمپیوٹر پر **تجربہ کار صارفین والا طریقہ** چالو کریں، **یہ کیسے کام کرتا ہے** کھولیں اور **مسئلے کی اطلاع دیں** دبائیں۔ Android فون پر اوپر بتائے طریقے سے رپورٹ کاپی کریں اور مرحلہ 3 پر جائیں۔
-2. بتائیں کہ آپ نے کیا کیا، پھر **رپورٹ کاپی کریں** دبائیں۔
-3. اسے [پروجیکٹ کی گفتگو](https://github.com/DavidVoitenko/proxy-workbench/discussions) میں پوسٹ کریں۔ سب لوگ اسے پڑھ سکتے ہیں، اس لیے اپنے روابط، پاس ورڈ یا سرور کے پتے شامل نہ کریں۔ آپ کسی بھی زبان میں لکھ سکتے ہیں۔ اس کے لیے مفت GitHub اکاؤنٹ درکار ہے اور یہ ویب سائٹ انگریزی میں ہے۔
+1. کمپیوٹر پر غلطی کے کارڈ میں، کنکشن کی جانچ میں یا **How it works** میں **It did not work? Write to us** دبائیں۔ Android فون پر **ابھی کنیکٹ نہیں ہو سکا** کارڈ پر یا **مزید** میں **نہیں چلا؟ ہمیں لکھیں** کو چھوئیں۔
+2. لکھیں کہ آپ کیا کھولنا چاہتے تھے اور کیا ہوا۔ پاس ورڈ، کنجیاں اور نجی پتے شامل نہ کریں۔ اپنے نوٹ کے نیچے تیار شدہ متن پڑھیں۔
+3. **کاپی کر کے Telegram کھولیں** (GitHub اکاؤنٹ ضروری نہیں) یا **کاپی کر کے GitHub کھولیں** منتخب کریں، پھر متن کو چیٹ یا نئی گفتگو میں چسپاں کریں۔ اگر ابھی دونوں بند ہیں تو **صرف کاپی** منتخب کریں اور بعد میں بھیجیں۔ ایپ خود کچھ نہیں بھیجتی۔
 
 ## اگر مسئلہ حل نہیں ہوا
 
 - **سسٹم آپ کو ایپ کھولنے نہیں دیتا۔** [ایپ کو محفوظ طریقے سے کھولنے کا طریقہ](../program/download-warnings.md#if-your-system-warns-about-a-download) دیکھیں۔
+- **کنیکٹ ہو گیا ہے، لیکن کچھ نہیں کھلتا۔** [ترتیب وار پانچ وجوہات](connected-but-nothing-opens.ur.md)۔
+- **کوئی دوسرا VPN رکاوٹ بن رہا ہے۔** [اسے بند کریں یا ہٹائیں](turn-off-vpn.ur.md)۔
+- **VPN کے پیسے کٹ گئے؟** [منسوخ کرنے کا طریقہ](cancel-vpn-subscription.ur.md)۔
 - **پراکسی بہت کم ہیں۔** [کام کرنے والے مفت پراکسی تلاش کریں](find-free-proxies.ur.md) دیکھیں۔
-- **فون کی ایپ کام نہیں کرتی۔** [Android](phone-android.ur.md) یا [iPhone](phone-iphone.ur.md#if-it-did-not-work) دیکھیں۔
+- **فون کی ایپ کام نہیں کرتی۔** [Android](phone-android.ur.md#if-it-did-not-work) یا [iPhone](phone-iphone.ur.md#if-it-did-not-work) دیکھیں۔
 
-کچھ کام نہیں کر رہا؟ کسی مصنوعی ذہانت سے پوچھیں یا [پروجیکٹ کو لکھیں](https://github.com/DavidVoitenko/proxy-workbench/discussions)۔
+کچھ کام نہیں کر رہا؟ کسی مصنوعی ذہانت سے پوچھیں یا منصوبے کو [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر لکھیں۔

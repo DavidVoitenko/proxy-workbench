@@ -15,7 +15,7 @@ Signal nie wysyła wiadomości albo nie łączy rozmów głosowych i wideo w Two
 
 ## Co zrobić
 
-1. Najpierw wypróbuj wbudowane w Signal omijanie blokad (Ustawienia Signal → Prywatność → Zaawansowane → Censorship circumvention), jeśli ta opcja jest dostępna na Twoim urządzeniu.
+1. Najpierw wypróbuj wbudowane w Signal omijanie blokad (Ustawienia Signal → Prywatność → Zaawansowane → Obejście cenzury / Censorship circumvention), jeśli ta opcja jest dostępna na Twoim urządzeniu.
 2. Na komputerze otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Połącz** i włącz **Cały komputer** ([Wybierz, co przechodzi przez VPN](whole-computer.pl.md)), aby aplikacja Signal Desktop i rozmowy przez UDP szły przez VPN.
 3. Na telefonie otwórz link do proxy Signal (`https://signal.tube/#...`) od zaufanej osoby i potwierdź w Signal ([Pomoc Signal](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 4. Aby uruchomić własne proxy TLS na serwerze, skorzystaj z oficjalnego poradnika [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy). Proxy Workbench nie konfiguruje proxy TLS Signal automatycznie.

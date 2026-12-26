@@ -9,7 +9,7 @@ order: 19
 
 # Xbox pela VPN: ponto de acesso, cabo ou roteador
 
-[Русский](xbox.ru.md)
+[English](xbox.md)
 
 O Xbox Series X|S e o Xbox One não têm configuração de proxy no menu de rede. Em Configurações → Geral → Configurações de rede → Configurações avançadas, há apenas IP, DNS, endereço MAC alternativo, porta alternativa e etiquetas de QoS. Não dá para digitar um endereço e uma porta de um celular ou computador. Use um computador com Windows e a VPN para todo o computador, ou um roteador.
 
@@ -35,6 +35,12 @@ Em algumas versões do Windows, o Ponto de acesso móvel compartilha diretamente
 ## Um roteador
 
 Essa é a opção mais confiável para o Xbox, e o computador pode ficar desligado. Você precisa de [seu próprio servidor](i-have-a-key.pt.md). No Proxy Workbench, abra **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador** → **Roteador** e salve um arquivo para WireGuard ou OpenClash. Veja [TV, videogame ou roteador](tv-console-router.pt.md) e [configuração do roteador](../phone/other-devices.md#router).
+
+Se você tiver um computador Linux sempre ligado e conectado ao roteador por cabo Ethernet com Docker, também pode usar a [VPN para toda a casa](home-gateway.pt.md): aponte o IP, o Gateway e o DNS do Xbox para esse contêiner sem mexer no roteador. Para jogos online e bate-papo por voz via UDP, seu próprio servidor continua melhor do que um servidor grátis.
+
+## Xbox Cloud Gaming
+
+De acordo com os [requisitos da Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), o jogo na nuvem precisa de pelo menos 20 Mbps de velocidade de download (até 18 Mbps para 1080p e até 30 Mbps para 1440p), baixa latência e pouca perda de pacotes por cabo Ethernet ou Wi-Fi de 5 GHz. No computador, confira [Velocidade e endereço](check-connection.pt.md); no Android, abra **Mais → Jogos e chamadas** e **Mais → Velocidade e endereço** ([Android](phone-android.pt.md)). Servidores grátis raramente mantêm um fluxo estável; use [seu próprio servidor](i-have-a-key.pt.md).
 
 ## Como verificar se está funcionando
 

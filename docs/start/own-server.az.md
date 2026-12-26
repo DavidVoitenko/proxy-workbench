@@ -19,7 +19,7 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 
 ## Əvvəlcə serveri icarəyə götürün
 
-1. Mac-də Terminal, Windows-da PowerShell açın. `ssh-keygen -t ed25519` yazın və suallar bitənədək Enter düyməsini basın. Bu, şifrə əvəzinə serverinizi açan fayl yaradır. Üzərinə yazmaq barədə soruşsa, `n` yazın: sizdə artıq biri var.
+1. Mac-də Terminal, Windows-da PowerShell açın. `ssh-keygen -t ed25519` yazın və suallar bitənədək Enter düyməsini basın. Bu, parol əvəzinə serverinizi açan fayl yaradır. Üzərinə yazmaq barədə soruşsa, `n` yazın: sizdə artıq biri var.
 2. `cat ~/.ssh/id_ed25519.pub` yazın. `ssh-ed25519` ilə başlayan bir sətir görünür. Onu kopyalayın.
 3. Xaricdə **Debian** və ya **Ubuntu** olan ən kiçik serveri sifariş edin. Əvvəlcə aylıq qiymətə baxın və illik deyil, aylıq ödəyin. Sətri sifarişdə SSH açarı istənilən yerə yapışdırın.
 
@@ -40,7 +40,7 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 ## İşləmədisə
 
 - **“Could not work with the server” (Serverlə işləmək mümkün olmadı).** Ünvanı yoxlayın. Bəzi şirkətlər `root` əvəzinə başqa ad istifadə edir, məsələn `ubuntu`: onu **User** (İstifadəçi) sahəsinə yazın.
-- **Sizə yalnız şifrə veriblər.** Hostinq saytında serverin konsolunu açıb daxil olun. `LINE` əvəzinə öz sətrinizi qoyaraq bu əmri işlədin: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
+- **Sizə yalnız parol veriblər.** Hostinq saytında serverin konsolunu açıb daxil olun. `LINE` əvəzinə öz sətrinizi qoyaraq bu əmri işlədin: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **Hostinq saytı barmaq izini göstərmir.** Eyni konsolda `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` əmrini işlədin.
 - **“This cover site is not suitable” (Bu örtük sayt uyğun deyil).** Başqa böyük sayt yazın.
 - **İşləyirdi və sonra dayandı.** **Check the server** (Serveri yoxla) düyməsinə basın. İşləyirsə, ünvanı bloklanmış ola bilər: hostinq şirkətindən başqa ünvan istəyin.

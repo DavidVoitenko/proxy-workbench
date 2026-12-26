@@ -18,7 +18,7 @@ order: 3.7
 افتح **Settings → Device Options → System Updates** لمعرفة إصدار Fire OS لديك (راجع [قائمة طرازات أجهزة Amazon اللوحية](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (مبني على Android 11، واجهة API 30) يفي بمتطلب إصدار Android. ومن الأمثلة عليه Fire 7 (الجيل 12، 2022) وFire HD 8 (الجيل 12، 2022 و2024) وFire HD 10 (الجيل 13، 2023) وFire Max 11 (الجيل 13، 2023).
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (مبني على Android 9) أو أقدم: يتطلب Workbench VPN نظام Android 10 أو أحدث ولن يتثبت. استخدم بروكسي Wi-Fi من [هاتف](share-from-phone.ar.md) أو [كمبيوتر](tv-console-router.ar.md#old-phone)، أو استخدم [راوتر](home-router.ar.md).
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (مبني على Android 9) أو أقدم: يتطلب Workbench VPN نظام Android 10 أو أحدث ولن يتثبت. استخدم بروكسي Wi-Fi من [هاتف](share-from-phone.ar.md) أو [كمبيوتر](tv-console-router.ar.md#old-phone)، أو استخدم [موجّهًا](home-router.ar.md).
 
 ## ثبّت تطبيق Android على Fire OS 8
 

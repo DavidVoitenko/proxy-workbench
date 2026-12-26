@@ -36,6 +36,12 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 这是 Xbox 最可靠的连接方式，而且电脑可以关机。您需要[自己的服务器](i-have-a-key.zh-CN.md)。在 Proxy Workbench 中打开 **所有方式与设置 → 连接手机、电视、游戏机或路由器 → 路由器**，然后保存 WireGuard 或 OpenClash 配置文件。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)和[路由器设置](../phone/other-devices.md#router)。
 
+如果您有一台常开并通过网线连接路由器、且装有 Docker 的 Linux 电脑，也可以使用[家庭 VPN 网关](home-gateway.zh-CN.md)：无需修改路由器，只需将 Xbox 的 IP、网关和 DNS 指向该容器即可。通过 UDP 进行在线游戏和语音聊天时，使用自己的服务器仍比免费服务器更稳定。
+
+## Xbox 云游戏
+
+根据 [Microsoft 的要求](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming)，云游戏至少需要 20 Mbps 下载速度（1080p 最高需 18 Mbps，1440p 最高需 30 Mbps），并通过以太网或 5 GHz Wi-Fi 保持低延迟和低丢包。在电脑上检查[网速和地址](check-connection.zh-CN.md)；在 Android 上打开 **更多 → 游戏和通话** 和 **更多 → 网速和地址**（[Android](phone-android.zh-CN.md)）。免费服务器很少能维持稳定串流，请使用[自己的服务器](i-have-a-key.zh-CN.md)。
+
 ## 如何确认连接正常
 
 在 Xbox 的网络设置中运行 **测试网络连接**，然后打开商店或视频应用。如果商店或服务显示 VPN 所在国家/地区，而不是您平时的地址，说明流量正在通过 VPN。

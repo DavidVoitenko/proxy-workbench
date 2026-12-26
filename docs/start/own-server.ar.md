@@ -28,7 +28,7 @@ order: 31
 البرنامج على الكمبيوتر غير متاح باللغة العربية بعد، ويعرض الإنجليزية. لذلك ترد أسماء أزراره هنا بالإنجليزية، ومعناها بين قوسين.
 
 1. افتح Proxy Workbench واختر **Internet** (الإنترنت) على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. اضغط **All ways and settings** (كل الطرق والإعدادات)، ثم **For experienced people** (للمتمرسين) و**Set up my own server** (إعداد خادمي الخاص).
+2. اضغط **All ways and settings** (كل الطرق والإعدادات)، ثم **For experienced people** (للمستخدمين ذوي الخبرة) و**Set up my own server** (إعداد خادمي الخاص).
 3. الصق عنوان الخادم الجديد في **Server address** (عنوان الخادم). في **SSH key file on this computer** (ملف مفتاح SSH على هذا الكمبيوتر)، اكتب `~/.ssh/id_ed25519`.
 4. في **Cover site** (موقع التمويه)، اكتب موقعًا أجنبيًا كبيرًا يفتح في مكانك. سيجده الغرباء بدلًا من خادمك.
 5. اضغط **See what will change** (شاهد ما سيتغير). قارن البصمة بتلك الموجودة على موقع الاستضافة. هل هما مختلفتان؟ توقف هنا.

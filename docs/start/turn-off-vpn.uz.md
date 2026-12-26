@@ -11,7 +11,7 @@ order: 6
 
 [English](turn-off-vpn.md)
 
-VPNni o‘chirish uni qurilmada qoldiradi. Olib tashlash esa uni o‘chirib yuboradi. Pullik reja ikkala holda ham davom etadi: [uni qanday bekor qilish](cancel-vpn-subscription.uz.md)ga qarang. Qurilma ishxona yoki o‘qish joyingizdan berilganmi? Avval unga qaraydigan odamlardan so‘rang.
+VPNni o‘chirish uni qurilmada qoldiradi. Olib tashlash esa uni o‘chirib yuboradi. Pulli reja ikkala holda ham davom etadi: [uni qanday bekor qilish](cancel-vpn-subscription.uz.md)ga qarang. Qurilma ishxona yoki o‘qish joyingizdan berilganmi? Avval unga qaraydigan odamlardan so‘rang.
 
 ## iPhone va iPad
 

@@ -45,7 +45,7 @@ Telegram में **Settings → Advanced → Connection type** खोलें
 
 ## काम न करे तो
 
-- **Telegram बार-बार कनेक्ट हो रहा है।** ऐप में **Turn off** (बंद करें) दबाएँ, फिर **Turn on for Telegram** (Telegram के लिए चालू करें) और **Open in Telegram** (Telegram में खोलें) फिर दबाएँ।
+- **Telegram “कनेक्ट हो रहा है” पर अटका है।** ऐप में **Turn off** (बंद करें) दबाएँ, फिर **Turn on for Telegram** (Telegram के लिए चालू करें) और **Open in Telegram** (Telegram में खोलें) फिर दबाएँ।
 - **ऐप बंद करने या कंप्यूटर रीस्टार्ट करने के बाद Telegram रुक गया।** ऐप शुरू करें, वही जगह खोलें और **Turn on for Telegram** (Telegram के लिए चालू करें) फिर दबाएँ। Telegram खुद फिर जुड़ जाएगा। या ऊपर बताए अनुसार प्रॉक्सी बंद कर दें।
 - **कुछ भी काम नहीं कर रहा।** हो सकता है आपका नेटवर्क Telegram वेबसाइट को भी ब्लॉक करता हो। तब [एक बटन से कनेक्ट करें](connect.hi.md)।
 

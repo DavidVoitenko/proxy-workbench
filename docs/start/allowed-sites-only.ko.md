@@ -42,7 +42,7 @@ order: 3
 1. 휴대전화에서 Wi-Fi와 VPN을 끈 다음 핫스팟을 켜세요. iPhone에서는 **개인용 핫스팟**을 켜세요. 컴퓨터를 핫스팟에 연결하세요. 이제 컴퓨터는 모바일 인터넷을 사용해요.
 2. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 앱이 아직 없나요? [다운로드하세요](https://proxyworkbench.com/download.ko.html). 그런 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 알아보기)를 누르세요.
-4. **Check whether only allowed sites open here** (여기서 허용된 사이트만 열리는지 확인해 보세요)을 누르고 결과를 읽어 보세요.
+4. **Check whether only allowed sites open here** (여기서 허용된 사이트만 열리는지 확인해 보세요)를 누르고 결과를 읽어 보세요.
    - **“This network has no allowed list.”** (“이 네트워크에는 허용 목록이 없어요.”) [버튼 하나](connect.ko.md)면 돼요.
    - **“Only sites from an allowed list open on this network now.”** (“현재 이 네트워크에서는 허용 목록에 있는 사이트만 열려요.”) 5단계로 넘어가세요.
    - **결과가 분명하지 않아요.** 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 다른 곳에서는 직접 확인해 보세요. 은행 사이트는 열리지만 `wikipedia.org`와 `github.com`은 열리지 않으면 5단계로 넘어가세요.
@@ -73,4 +73,4 @@ order: 3
 - **어제는 작동했어요.** 목록은 바뀔 수 있어요. 다른 네트워크를 다시 시도해 보세요.
 - **통화나 문자만 필요해요.** 일반 전화 통화와 문자 메시지에는 인터넷이 필요하지 않아요.
 
-문제가 있나요? 인공지능에 물어보거나 [프로젝트에 문의하세요](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

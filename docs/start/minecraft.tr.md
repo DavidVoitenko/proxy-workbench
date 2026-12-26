@@ -13,7 +13,7 @@ order: 23
 
 VPN veya proxy açıkken bir Minecraft çok oyunculu sunucusu bağlantınızı reddediyor.
 
-Birçok çok oyunculu sunucu, botları ve yasak aşmayı önlemek için bilinen VPN ve proxy adreslerini engeller. [Minecraft Yardım](https://help.minecraft.net/hc/en-us) sayfası da çok oyunculu başarısız olduğunda VPN, proxy, güvenlik duvarı, NAT ve bağlantı noktalarını denetlemeyi önerir. Yalnızca IP adresinizi oyun sunucusuna göstermeyi kabul ediyorsanız istisna ekleyin. Aynı Java dosyasını kullanan diğer programlar da VPN dışından çıkabilir.
+Birçok çok oyunculu sunucu, botları ve yasak aşmayı önlemek için bilinen VPN ve proxy adreslerini engeller. [Minecraft Yardım](https://help.minecraft.net/hc/en-us) sayfası da çok oyunculu bağlantı başarısız olduğunda VPN, proxy, güvenlik duvarı, NAT ve bağlantı noktalarını denetlemeyi önerir. Yalnızca IP adresinizi oyun sunucusuna göstermeyi kabul ediyorsanız istisna ekleyin. Aynı Java dosyasını kullanan diğer programlar da VPN dışından çıkabilir.
 
 ## Bilgisayarda
 

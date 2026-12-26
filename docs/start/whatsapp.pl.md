@@ -26,7 +26,7 @@ Wiadomości w WhatsApp nie są wysyłane albo rozmowy głosowe i wideo zawieszaj
 
 ## Proxy do wiadomości bez VPN w telefonie
 
-1. Na komputerze z Linuxem i Dockerem użyj `proxy-workbench whatsapp-proxy`. Przejrzyj plan (`plan`), zweryfikuj obraz, a następnie uruchom proxy (`start`) i wyświetl instrukcję konfiguracji (`guide`) ([poradnik proxy WhatsApp](../gateway/whatsapp-proxy.md)).
+1. Na komputerze z Linuksem i Dockerem użyj `proxy-workbench whatsapp-proxy`. Przejrzyj plan (`plan`), zweryfikuj obraz, a następnie uruchom proxy (`start`) i wyświetl instrukcję konfiguracji (`guide`) ([poradnik proxy WhatsApp](../gateway/whatsapp-proxy.md)).
 2. Korzystaj z zaufanej sieci. Każdy, kto ma dostęp do otwartych portów, może używać proxy. Na telefonie otwórz Ustawienia WhatsApp → Pamięć i dane → Proxy i wpisz adres ([FAQ proxy WhatsApp](https://faq.whatsapp.com/520504143274092)).
 
 Wbudowane proxy czatu WhatsApp przesyła wiadomości tekstowe i multimedia, ale nie rozmowy głosowe ani wideo. Wiadomości nadal są szyfrowane od nadawcy do odbiorcy przez WhatsApp.

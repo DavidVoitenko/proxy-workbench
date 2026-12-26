@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Vérifier la vitesse et l’adresse"
-description: "Un bouton indique la vitesse du serveur, l’adresse que les sites voient et si quelque chose passe en dehors du VPN."
+description: "Un bouton indique la vitesse du serveur, comment les sites perçoivent son adresse et si quelque chose passe en dehors du VPN."
 entrance: open
 order: 13
 ---

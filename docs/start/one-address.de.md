@@ -41,7 +41,7 @@ Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im B
 
 ## Wenn es nicht geklappt hat
 
-- **Die Namen links sind anders.** **Weitere Einstellungen** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht dieser Anleitung zurückzukehren.
+- **Die Namen links sind anders.** **Erweitert** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht dieser Anleitung zurückzukehren.
 - **Bei „Proxys im Pool“ steht 0.** Das sehen Sie unter **Weitere Einstellungen**. Im Moment funktioniert kein Proxy. Suchen oder prüfen Sie noch einmal.
 - **Das Programm kann sich gar nicht verbinden.** Vergleichen Sie Adresse, Port, Benutzername und Passwort mit den Angaben in der App und prüfen Sie, ob **Gateway** eingeschaltet ist. Versuchen Sie den anderen Typ, HTTP oder SOCKS5.
 - **Manche Webseiten öffnen sich, andere nicht.** Ein Proxy, der eine Website öffnet, kann bei einer anderen gesperrt sein. Prüfen Sie die Proxys mit der Website, die Sie brauchen.

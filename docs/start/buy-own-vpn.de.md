@@ -159,7 +159,7 @@ Weitere Fragen: [Eigenen Server einrichten](own-server.de.md).
 ## So bleibt es sicher
 
 - **Aktualisieren Sie das System einmal im Monat.** Die App erledigt das nicht. Geben Sie in der Serverkonsole `sudo -i` und dann `apt update && apt upgrade` ein. Starten Sie den Server anschließend im Hoster-Bedienfeld neu.
-- **Schützen Sie Ihr Hoster-Konto.** Wer Zugriff darauf bekommt, kontrolliert den Server. Verwenden Sie ein eigenes Passwort und schalten Sie die Anmeldung in zwei Schritten ein.
+- **Schützen Sie Ihr Hoster-Konto.** Wer Zugriff darauf bekommt, kontrolliert den Server. Verwenden Sie ein Passwort, das Sie sonst nirgends verwenden, und schalten Sie die Anmeldung in zwei Schritten ein.
 - **Geben Sie niemandem die Schlüsseldatei oder das Serverpasswort.** Für Freunde reicht ein Code oder Link aus der App. Sie sind dafür verantwortlich, was Ihr Freund über Ihren Server tut.
 
 ## Wenn Sie einen Proxy statt eines VPN brauchen
@@ -188,7 +188,7 @@ Die Auswahl ist dieselbe: ein Preis auf der eigenen Website ohne Konto, eine kle
 | [Oxylabs](https://oxylabs.io/pricing/residential-proxy-pool) [2](https://oxylabs.io/pricing/datacenter-proxies) [3](https://oxylabs.io/products/residential-proxy-pool) [4](https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept) [5](https://oxylabs.io/products/mobile-proxies/pricing) [6](https://oxylabs.io/kyc-and-safety) | 1 $ pro Adresse im Monat | 5 $ pro GB | 7,50 $ pro GB | Karten, PayPal, Google Pay, Apple Pay. Keine Kryptowährungen | Alle füllen ein Formular aus: Firmenname, Kontaktangaben und Verwendungszweck. Laut Anbieter wird mindestens ein Viertel abgelehnt | Kleinster Tarif 15 $ im Monat, keine Erstattung. Kostenlose Probe nur auf Anfrage |
 | [Proxy-Seller](https://proxy-seller.com/) [2](https://proxy-seller.com/price/) [3](https://proxy-seller.com/return/) | ab 0,49 $ pro Adresse; die Bestellung nennt die Laufzeit | 3,50 $ pro GB | ab 10 $ pro Adresse; die Bestellung nennt die Laufzeit | Karten, PayPal, Kryptowährungen | Auf den gelesenen Seiten nicht gefunden | Erstattung oder ein anderer Proxy innerhalb von 24 Stunden, falls er nicht funktioniert |
 | [Rayobyte](https://rayobyte.com/pricing/) [2](https://portal.rayobyte.com/en/support/solutions/articles/64000256657-what-payment-methods-do-you-accept-) [3](https://portal.rayobyte.com/en/support/solutions/articles/64000256660-does-rayobyte-process-refunds-) | 2,50 $ pro Adresse in den USA im Monat, ab 5 Adressen | 3,50 $ pro GB | ab 250 $ im Monat | Karten, PayPal. Keine Kryptowährungen | Auf den gelesenen Seiten nicht gefunden | Kostenlose Probe ohne Karte. Rechenzentrum: Erstattung innerhalb von 2 Tagen |
-| [Webshare](https://www.webshare.io/pricing) | 100 geteilte Adressen für 2,99 $ im Monat | 3,50 $ pro GB | nicht gefunden | Karten; Google Pay und Apple Pay auf einem Handy | Auf den gelesenen Seiten nicht gefunden | 10 geteilte Adressen und 1 GB im Monat kostenlos, ohne Karte. Erstattung innerhalb von 2 Tagen |
+| [Webshare](https://www.webshare.io/pricing) | 100 geteilte Adressen für 2,99 $ im Monat | 3,50 $ pro GB | nicht gefunden | Karten; Google Pay und Apple Pay auf einem Handy | Auf den gelesenen Seiten nicht gefunden | 10 geteilte Adressen und 1 GB im Monat kostenlos, ohne Karte. Erstattung innerhalb von 2 Tagen bei wenig Datenverkehr |
 
 <!-- /sellers: proxies -->
 

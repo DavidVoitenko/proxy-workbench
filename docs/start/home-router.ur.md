@@ -16,7 +16,7 @@ order: 34.1
 ## فائل تیار کریں
 
 1. **پہلے اپنے کمپیوٹر پر بیک اپ محفوظ کریں۔** موجودہ DNS، روٹس، آلات کے اصول اور VPN ترتیبات لکھ لیں۔ جانچ کے دوران راؤٹر سے تار کے ذریعے جڑے رہیں۔ ایک نیا پروفائل نام استعمال کریں۔
-2. Linux یا macOS پر جہاں Proxy Workbench انسٹال ہے، اپنی ذاتی پروفائل کو ایک نجی مقامی فولڈر میں `input.conf` کے نام سے محفوظ کریں۔ حد 16 KiB ہے۔ ایک عام فائل استعمال کریں اور چابی کو کمانڈ لائن سے باہر رکھیں۔
+2. Linux یا macOS پر جہاں Proxy Workbench انسٹال ہے، اپنی ذاتی پروفائل کو ایک نجی مقامی فولڈر میں `input.conf` کے نام سے محفوظ کریں۔ حد 16 KiB ہے۔ ایک عام فائل استعمال کریں اور کلید کو کمانڈ لائن سے باہر رکھیں۔
 3. نیچے پہلے کالم سے ایک نام چنیں۔ مثلاً Keenetic کے لیے چلائیں:
 
    ```sh
@@ -36,17 +36,17 @@ VLESS صرف `openwrt` پر [OpenClash](https://github.com/vernesong/OpenClash) 
 
 | نام | امپورٹ اور روٹنگ |
 | --- | --- |
-| `openwrt` | [OpenWrt](https://openwrt.org/docs/guide-user/services/vpn/wireguard/client) ساتھ [LuCI WireGuard](https://github.com/openwrt/luci/blob/master/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js)۔ Network → Interfaces میں `pwhome` نام سے WireGuard VPN انٹرفیس شامل کریں۔ Load configuration استعمال کریں۔ فائر وال زون، فارورڈنگ اور Route Allowed IPs جانچیں۔ ڈیفالٹ روٹ پورے گھر پر اثر ڈال سکتا ہے۔ |
-| `keenetic` | [KeeneticOS](https://support.keenetic.com/peak/kn-2710/en/16937-wireguard-vpn.html) ساتھ WireGuard۔ Other connections → WireGuard میں Import from a file منتخب کریں۔ [ٹنل کے ذریعے انٹرنیٹ رسائی](https://support.keenetic.com/peak/kn-2710/en/21424-internet-access-through-a-wireguard-vpn-tunnel.html) اور کنکشن کی ترجیحات جانچیں۔ |
-| `mikrotik` | [RouterOS](https://manual.mikrotik.com/docs/virtual-private-networks/wireguard/) ساتھ `wg-import config-file`۔ Files میں `home.conf` اپ لوڈ کریں، پھر `steps.txt` میں موجود امپورٹ کمانڈ استعمال کریں۔ امپورٹ کے بعد اپ لوڈ کی گئی فائل ہٹا دیں۔ انٹرفیس کا پتہ، روٹس، فائر وال اور source NAT جانچیں۔ صرف امپورٹ کرنے سے TV کا ٹریفک خود بخود روٹ نہیں ہوتا۔ |
-| `asus-merlin` | [Asuswrt-Merlin](https://www.asuswrt-merlin.net/changelog) ساتھ WireGuard Client۔ VPN → VPN Client میں WireGuard چنیں، فائل امپورٹ کریں اور VPN Director میں آلے کا اصول سیٹ کریں۔ |
+| `openwrt` | [LuCI WireGuard](https://github.com/openwrt/luci/blob/master/protocols/luci-proto-wireguard/htdocs/luci-static/resources/protocol/wireguard.js) کے ساتھ [OpenWrt](https://openwrt.org/docs/guide-user/services/vpn/wireguard/client)۔ Network → Interfaces میں `pwhome` نام سے WireGuard VPN انٹرفیس شامل کریں۔ Load configuration استعمال کریں۔ فائر وال زون، فارورڈنگ اور Route Allowed IPs جانچیں۔ ڈیفالٹ روٹ پورے گھر پر اثر ڈال سکتا ہے۔ |
+| `keenetic` | WireGuard کے ساتھ [KeeneticOS](https://support.keenetic.com/peak/kn-2710/en/16937-wireguard-vpn.html)۔ Other connections → WireGuard میں Import from a file منتخب کریں۔ [ٹنل کے ذریعے انٹرنیٹ رسائی](https://support.keenetic.com/peak/kn-2710/en/21424-internet-access-through-a-wireguard-vpn-tunnel.html) اور کنکشن کی ترجیحات جانچیں۔ |
+| `mikrotik` | `wg-import config-file` کے ساتھ [RouterOS](https://manual.mikrotik.com/docs/virtual-private-networks/wireguard/)۔ Files میں `home.conf` اپ لوڈ کریں، پھر `steps.txt` میں موجود امپورٹ کمانڈ استعمال کریں۔ امپورٹ کے بعد اپ لوڈ کی گئی فائل ہٹا دیں۔ انٹرفیس کا پتہ، روٹس، فائر وال اور source NAT جانچیں۔ صرف امپورٹ کرنے سے TV کا ٹریفک خود بخود روٹ نہیں ہوتا۔ |
+| `asus-merlin` | WireGuard Client کے ساتھ [Asuswrt-Merlin](https://www.asuswrt-merlin.net/changelog)۔ VPN → VPN Client میں WireGuard چنیں، فائل امپورٹ کریں اور VPN Director میں آلے کا اصول سیٹ کریں۔ |
 | `gl-inet` | [GL.iNet فرم ویئر 4](https://docs.gl-inet.com/router/en/4/interface_guide/wireguard_client/)۔ VPN → WireGuard Client میں دستی طور پر ایک پروفائل شامل کریں اور فائل اپ لوڈ کریں۔ VPN Dashboard میں پروفائل اور آلات منتخب کریں۔ |
 | `fritzbox` | [WireGuard فراہم کنندہ امپورٹ کے ساتھ FRITZ!OS](https://fritz.com/en/apps/knowledge-base/FRITZ-Box-7590/3688_Setting-up-a-WireGuard-connection-to-a-VPN-provider-in-the-FRITZ-Box/)۔ Internet → Permit Access → VPN (WireGuard) میں نیٹ ورک کنکشن شامل کریں۔ دور والی طرف کے لیے موجودہ کنفیگریشن منتخب کریں اور فائل امپورٹ کریں۔ جانچیں کہ کون سے آلات اسے استعمال کریں گے۔ |
 
 ## جانچیں اور واپس پہلے جیسا کریں
 
-چالو کرنے سے پہلے DNS، IPv6 اور ٹنل گرنے پر ٹریفک روکنے کا اختیار جانچ لیں، ورنہ راؤٹر ٹریفک براہ راست بھیج سکتا ہے۔ ممکن ہو تو ایک آلے سے شروع کریں۔ [اس کا پتہ جانچیں](check-connection.ur.md) اور تصدیق کریں کہ VPN سرور بند کرنے پر نیا صفحہ لوڈ ہونا بند ہو جاتا ہے۔
+چالو کرنے سے پہلے DNS، IPv6 اور ٹنل منقطع ہونے پر ٹریفک روکنے کا اختیار جانچ لیں، ورنہ راؤٹر ٹریفک براہ راست بھیج سکتا ہے۔ ممکن ہو تو ایک آلے سے شروع کریں۔ [اس کا پتہ جانچیں](check-connection.ur.md) اور تصدیق کریں کہ VPN سرور بند کرنے پر نیا صفحہ لوڈ ہونا بند ہو جاتا ہے۔
 
-واپس پہلے جیسا کرنے کے لیے اپنا نیا آلے کا اصول ہٹائیں، نئی پروفائل بند اور حذف کریں، پھر اصل روٹس، فائر وال اور DNS بحال کریں۔ OpenWrt پر `ifdown pwhome` صرف اسی نام سے بنایا گیا انٹرفیس روکتا ہے۔ OpenClash کے لیے اسے بند کر کے اس کی پچھلی فائل اور موڈ بحال کریں۔ MikroTik پر بند کرنے سے پہلے انٹرفیس کا نام جانچ لیں۔ پورا بیک اپ بحال کرنے سے بعد کی تبدیلیاں بھی ختم ہو جاتی ہیں اور راؤٹر دوبارہ شروع ہوتا ہے۔ پہلے `steps.txt` میں دیے گئے الگ مراحل پڑھیں۔
+واپس پہلے جیسا کرنے کے لیے آلے کا اپنا نیا اصول ہٹائیں، نئی پروفائل بند اور حذف کریں، پھر اصل روٹس، فائر وال اور DNS بحال کریں۔ OpenWrt پر `ifdown pwhome` صرف اسی نام سے بنایا گیا انٹرفیس روکتا ہے۔ OpenClash کے لیے اسے بند کر کے اس کی پچھلی فائل اور موڈ بحال کریں۔ MikroTik پر بند کرنے سے پہلے انٹرفیس کا نام جانچ لیں۔ پورا بیک اپ بحال کرنے سے بعد کی تبدیلیاں بھی ختم ہو جاتی ہیں اور راؤٹر دوبارہ شروع ہوتا ہے۔ پہلے `steps.txt` میں دیے گئے الگ مراحل پڑھیں۔
 
 کچھ کام نہیں کر رہا؟ کسی مصنوعی ذہانت سے پوچھیں یا پروجیکٹ کو [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر لکھیں۔

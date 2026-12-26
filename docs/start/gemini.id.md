@@ -25,7 +25,7 @@ Server publik gratis sering diblokir Google atau ditandai untuk verifikasi. Jang
 
 ## Jika tidak berhasil
 
-- Server ditolak. Coba **Another server** (Server lain) atau pilih negara lain di **For AI services** (**Untuk layanan AI**).
+- Server ditolak. Coba **Another server** (Server lain) atau pilih negara lain di **For AI services** (Untuk layanan AI).
 - Akun kerja, sekolah, atau yang dikelola. Administrator dapat menonaktifkan Gemini tanpa memandang lokasi atau VPN Anda.
 - Google meminta Anda membuktikan bahwa Anda manusia. Selesaikan pemeriksaan itu sendiri di browser. Proxy Workbench tidak pernah menyelesaikannya untuk Anda.
 

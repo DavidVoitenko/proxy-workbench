@@ -9,7 +9,7 @@ order: 17
 
 # PlayStation : PS5 et PS4 avec un VPN
 
-[Русский](playstation.ru.md)
+[English](playstation.md)
 
 Vous ne pouvez pas installer d’application VPN sur une PlayStation, mais ses réglages réseau acceptent un proxy. Un proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web de la console par le VPN.
 

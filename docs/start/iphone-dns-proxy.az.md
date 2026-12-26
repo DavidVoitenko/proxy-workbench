@@ -1,21 +1,21 @@
 ---
 layout: guide
 lang: az
-title: "Bir faylda şifrələnmiş DNS və bir sətirlik Wi-Fi proksi"
-description: "Proxy Workbench-in tətbiqsiz iPhone üçün artıq təklif etdikləri: şifrələnmiş DNS profili və bir sətirlik avtomatik Wi-Fi proksi."
+title: "Bir faylda şifrələnmiş DNS və bir sətirlik Wi-Fi proxy"
+description: "Proxy Workbench-in tətbiqsiz iPhone üçün artıq təklif etdikləri: şifrələnmiş DNS profili və bir sətirlik avtomatik Wi-Fi proxy."
 entrance: open
 order: 14.6
 ---
 
-# Bir faylda şifrələnmiş DNS və bir sətirlik Wi-Fi proksi
+# Bir faylda şifrələnmiş DNS və bir sətirlik Wi-Fi proxy
 
 [English](iphone-dns-proxy.md)
 
-Hər iki seçim Proxy Workbench-də artıq mövcuddur və eyni Wi-Fi şəbəkəsindəki kompüter vasitəsilə işləyir: şifrələnmiş DNS profili terminaldan verilir, bir sətirlik Wi-Fi proksi isə birbaşa kompüter tətbiqinin içindədir. Heç biri ev Wi-Fi şəbəkənizdən kənarda tam VPN-i əvəz etmir.
+Hər iki seçim Proxy Workbench-də artıq mövcuddur və eyni Wi-Fi şəbəkəsindəki kompüter vasitəsilə işləyir: şifrələnmiş DNS profili terminaldan verilir, bir sətirlik Wi-Fi proxy isə birbaşa kompüter tətbiqinin içindədir. Heç biri ev Wi-Fi şəbəkənizdən kənarda tam VPN-i əvəz etmir.
 
 ## Bir faylda şifrələnmiş DNS (iOS 14 və daha yeni)
 
-`.mobileconfig` profili DNS sorğularını Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) və ya AdGuard (`adguard`) vasitəsilə şifrələyir. Bu, VPN deyil: yalnız DNS sorğularını sadə bloklamalardan gizlədir və IP ünvanınızı dəyişmir ([Proksi, VPN, Tor və ya DNS](vpn-proxy-tor-dns.az.md)).
+`.mobileconfig` profili DNS sorğularını Cloudflare (`cloudflare`), Google (`google`), Quad9 (`quad9`) və ya AdGuard (`adguard`) vasitəsilə şifrələyir. Bu, VPN deyil: yalnız DNS sorğularını sadə bloklamalardan gizlədir və IP ünvanınızı dəyişmir ([Proxy, VPN, Tor və ya DNS](vpn-proxy-tor-dns.az.md)).
 
 1. Kompüterdə terminalda bu əmri işlədin:
 
@@ -30,7 +30,7 @@ Hər iki seçim Proxy Workbench-də artıq mövcuddur və eyni Wi-Fi şəbəkəs
 
 Profili sonra silmək üçün **Settings → General → VPN & Device Management** bölməsini açın və **Remove Profile** düyməsinə toxunun ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Saytda hələlik kompüter düyməsi və ya birbaşa `.mobileconfig` yükləməsi yoxdur: indi yalnız terminaldan işləyir. Ətraflı: [Telefonları kompüterdən qoşun](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
 
-## Wi-Fi-də bir sətirlik proksi
+## Wi-Fi-də bir sətirlik proxy
 
 Bu, iPhone-a heç bir tətbiq quraşdırmadan Safari-ni və əksər iPhone tətbiqlərini kompüterinizdəki Proxy Workbench bağlantısından keçirir ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)).
 
@@ -40,7 +40,7 @@ Bu, iPhone-a heç bir tətbiq quraşdırmadan Safari-ni və əksər iPhone tətb
 4. **Settings → Wi-Fi** bölməsini açın, şəbəkənizin yanındakı “i” işarəsinə toxunun, aşağıda **Configure Proxy** bəndini açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.
 5. Telefon səhifəsinə qayıdın və **Check** düyməsinə toxunun.
 
-**Məhdudiyyətlər:** yalnız kompüter eyni Wi-Fi şəbəkəsində açıq qaldığı müddətdə işləyir (yaxınlıqda kompüter olmadan uzaqdan bir sətirlik proksi yoxdur). Zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir. Bitirəndə **Configure Proxy** bəndini yenidən **Off** vəziyyətinə gətirin, əks halda kompüter söndürüləndə saytlar açılmayacaq. Ətraflı: [iPhone-u qoşun: üç üsul](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən).
+**Məhdudiyyətlər:** yalnız kompüter eyni Wi-Fi şəbəkəsində açıq qaldığı müddətdə işləyir (yaxınlıqda kompüter olmadan uzaqdan bir sətirlik proxy yoxdur). Zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir. Bitirəndə **Configure Proxy** bəndini yenidən **Off** vəziyyətinə gətirin, əks halda kompüter söndürüləndə saytlar açılmayacaq. Ətraflı: [iPhone-u qoşun: üç üsul](phone-iphone.az.md#2-tətbiqsiz-bu-wi-fi-üzərindən).
 
 Kompüteriniz pulsuz serverlərdən istifadə edirsə, onları tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlar vasitəsilə parol daxil etməyin və bankınızı açmayın.
 

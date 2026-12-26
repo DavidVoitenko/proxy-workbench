@@ -9,7 +9,7 @@ order: 20
 
 # Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG
 
-[Русский](android-tv.ru.md)
+[Русский](android-tv.tr.md)
 
 Android TV, Google TV, TV kutuları ve Fire TV'de (APK yüklenebilen modellerde) uygulamayı doğrudan TV'ye yükleyebilirsiniz. Android olmayan TV'lerde ve Apple TV'de, varsa yönlendirici, ekranın tamamını yansıtma, HDMI kablosu veya proxy ayarı kullanın.
 
@@ -22,7 +22,7 @@ Android 10 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını i
 ### APK'yı TV'ye nasıl aktarabilirsiniz
 
 - **TV'deki tarayıcı veya Downloader ile.** TV'de tarayıcıyı ya da Downloader uygulamasını açın, [indirme sayfasına](https://proxyworkbench.com/download.tr.html) gidin ve Android APK'sını indirin.
-- **USB belleğiyle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
+- **USB bellekle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
 - **Android telefondan Wi-Fi ile paylaşarak.** Telefonda **Workbench VPN**'i açın, **Daha fazla → Uygulamayı paylaşın → GitHub açılmıyor mu? → Wi-Fi ile paylaş**'a dokunun. Aynı Wi-Fi ağındaki TV tarayıcısında veya Downloader'da telefonda gösterilen adresi açın, kodu girin ve internet bağlantısı olmasa bile APK'yı indirin.
 
 ### Kuruluma izin verin ve uzaktan kumandayla bağlanın

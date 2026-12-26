@@ -15,17 +15,17 @@ No necesita esto para empezar: [un botón](connect.es.md) busca servidores gratu
 
 Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` o `wireguard://`. Un enlace que empieza por `https://` puede incluir varios servidores. ¿Aún no tiene servidor? [La aplicación configura uno](own-server.es.md).
 
-**El botón que necesita: Compruebe y conecte**
+**El botón que necesita: Comprobar y conectar**
 
 ## Qué hacer
 
 1. Copie la línea entera, desde la primera letra hasta la última.
 2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **Tengo mi propio proxy** y pegue la línea. El campo también admite enlaces de servidores y la aplicación le dirá qué ha reconocido.
-4. Pulse **Compruebe y conecte**.
+4. Pulse **Comprobar y conectar**.
 5. Cuando aparezca **Está conectado**, abra el sitio que antes no se abría.
 
-<img src="../assets/screenshots/open/own-server-added.webp" alt="Campo con un enlace pegado y el botón Compruebe y conecte" width="440">
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Campo con un enlace pegado y el botón Comprobar y conectar" width="440">
 
 **Tenga en cuenta.** La empresa de alojamiento de su servidor ve adónde va su tráfico. El enlace abre su servidor: no lo comparta.
 

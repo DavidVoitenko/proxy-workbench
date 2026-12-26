@@ -32,7 +32,7 @@ Hat die App einen Server für Sie eingerichtet? Klicken Sie vor Schritt 1 wie [h
 ## Auf einem Handy
 
 - **Android:** Öffnen Sie Workbench VPN und tippen Sie auf **Trennen**. Löschen Sie die App anschließend wie jede andere App.
-- **iPhone:** Löschen Sie die App auf dem iPhone. Haben Sie die Variante ohne App genutzt? Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf „i“ und dann auf **Proxy konfigurieren** und **Ausgeschaltet**.
+- **iPhone:** Löschen Sie die App auf dem iPhone. Haben Sie die Variante ohne App genutzt? Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf „i“ und dann auf **Proxy konfigurieren** und **Aus**.
 
 ## Wenn es nicht geklappt hat
 

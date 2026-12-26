@@ -15,14 +15,14 @@ Les téléviseurs Samsung utilisent Tizen et ceux de LG utilisent webOS. Notre a
 
 ## Par la passerelle domestique
 
-**Ce qu’il vous faut :** un ordinateur Linux toujours allumé et relié au routeur par câble. [Configurez d’abord la passerelle](home-gateway.md) ; elle affiche les quatre valeurs à saisir sur la télé.
+**Ce qu’il vous faut :** un ordinateur Linux toujours allumé et relié au routeur par câble. [Configurez d’abord la passerelle](home-gateway.fr.md) ; elle affiche les quatre valeurs à saisir sur la télé.
 
 1. Samsung : ouvrez Paramètres → Général (ou Connexion) → Réseau → État du réseau → Paramètres IP. Réglez Paramètre IP et Paramètre DNS sur Saisir manuellement.
 2. LG avec webOS 6 ou plus récent : ouvrez Tous les paramètres → Général → Réseau, choisissez la connexion filaire ou Wi-Fi, puis Modifier (en Wi-Fi : Paramètres Wi-Fi avancés). Désactivez Définir automatiquement. Sur les anciens modèles, partez de Tous les paramètres → Réseau ou Connexion.
 3. Saisissez l’adresse IP, le masque de sous-réseau, la passerelle et le DNS indiqués par la passerelle, puis connectez-vous.
 4. Pour revenir en arrière, remettez tout sur automatique.
 
-[Vérifiez aussi IPv6](home-gateway.md#check-ipv6) dans le routeur, sinon une partie du trafic passe hors du VPN.
+[Vérifiez aussi IPv6](home-gateway.fr.md#check-ipv6) dans le routeur, sinon une partie du trafic passe hors du VPN.
 
 <a id="through-a-windows-computer"></a>
 

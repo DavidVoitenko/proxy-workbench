@@ -41,7 +41,7 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 ## Jeśli się nie udało
 
 - **Wszystko działa wolno, niezależnie od serwera.** Rozłącz się i sprawdź ponownie. Aplikacja zmierzy wtedy szybkość zwykłego internetu.
-- **Strona odmawia dostępu, chociaż adres jest czysty.** Może blokować wszystkie adresy centrów danych. Częściej pomaga [własny proxy](own-proxy.pl.md) z domowym adresem.
+- **Strona odmawia dostępu, chociaż adres jest czysty.** Może blokować wszystkie adresy centrów danych. Częściej pomaga [własne proxy](own-proxy.pl.md) z domowym adresem.
 - **Rozmowy w przeglądarce.** Sprawdzanie na telefonie nie wykryje wycieków wewnątrz przeglądarki. Na komputerze test obejmuje tylko tę przeglądarkę, w której go otworzysz.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

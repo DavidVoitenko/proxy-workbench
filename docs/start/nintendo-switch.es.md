@@ -9,7 +9,7 @@ order: 18
 
 # Nintendo Switch y Switch 2 a través de una VPN
 
-[Русский](nintendo-switch.ru.md)
+[Русский](nintendo-switch.es.md)
 
 No puede instalar una aplicación VPN en Nintendo Switch o Switch 2, pero los ajustes de red incluyen un proxy manual. Un proxy es la dirección de su teléfono o su ordenador, que envía el tráfico web de la consola a través de la VPN.
 
@@ -20,9 +20,9 @@ No puede instalar una aplicación VPN en Nintendo Switch o Switch 2, pero los aj
 ## Desde un teléfono Android
 
 1. Conecte **Workbench VPN** en el teléfono a través de un servidor. No se puede compartir en el modo directo sin servidor. Cómo instalar la aplicación: [Android](phone-android.es.md).
-2. Abra **Más → Compartir la VPN** y pulse **Compartir**. Mantenga esta página abierta: **Dirección** y **Puerto** aparecen justo debajo de los pasos (el puerto suele ser `8899`).
+2. En la pantalla principal pulse **Compartir la VPN con un televisor** (o abra **Más → Compartir la VPN**) y pulse **Compartir**. Mantenga esta página abierta: **Dirección** y **Puerto** aparecen justo debajo de los pasos (el puerto suele ser `8899`).
 3. Conecte Switch o Switch 2 a la misma red Wi-Fi, al punto de acceso del teléfono o al mismo router mediante un cable LAN.
-4. Abra los ajustes del proxy: Menú HOME → Configuración de la consola → Internet → Configuración de internet. En Redes registradas, seleccione la red guardada, elija Cambiar los ajustes, desplácese hasta Ajustes del proxy y cámbielo a Activado. Si el nombre de una opción cambia ligeramente entre las actualizaciones de Switch y Switch 2, abra los ajustes de la red guardada y busque Proxy.
+4. Abra los ajustes del proxy ([guía de Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): Menú HOME → Configuración de la consola → Internet → Configuración de internet. Para Wi-Fi, elija su red en Redes registradas; en Switch 2 con cable LAN a través de la base, elija Conexión por cable en Redes guardadas. Seleccione Cambiar los ajustes → Ajustes del proxy → Activado.
 5. Introduzca la dirección del teléfono en Servidor y el puerto en Puerto. Deje Autenticación automática desactivada (deje vacíos el nombre de usuario y la contraseña). Seleccione Guardar y después **Aceptar**.
 6. Conéctese a la red o inicie Probar conexión. El teléfono le preguntará si el dispositivo es suyo: pulse **Sí, permitir**. Vuelva a ejecutar Probar conexión en la consola.
 

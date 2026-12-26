@@ -9,7 +9,7 @@ order: 9
 
 # Un programa a través de la VPN
 
-[Русский](one-program.ru.md)
+[Русский](one-program.es.md)
 
 ¿Un juego o la aplicación del banco no funciona con la VPN? Permítale conectarse directamente. O al revés: quizá solo un programa necesita la VPN.
 

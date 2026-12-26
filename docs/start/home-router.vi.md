@@ -26,7 +26,7 @@ Bạn cần [máy chủ riêng của bạn](own-server.vi.md) và một cấu h�
 
 4. Mở `router-kit/steps.txt` trước khi nhập. Chương trình kiểm tra cấu hình ngoại tuyến, ghi tệp nhập với quyền `0600` và không thay đổi bộ định tuyến. Mỗi lần hãy chọn một thư mục mới. Giữ kín thư mục và bản sao lưu.
 
-WireGuard cần tệp máy khách chuẩn gồm một interface, một peer, một địa chỉ IPv4 và `AllowedIPs = 0.0.0.0/0`. Nếu bạn thêm địa chỉ IPv6, hãy đi kèm `::/0`. Cấu hình chỉ dùng IPv4 cũng có thể ghi `::/0` để ngăn lưu lượng IPv6 đi vòng qua đường hầm. Kịch bản (scripts), miền tìm kiếm (search domains), AmneziaWG và các tuyến chồng lấn sẽ bị từ chối. Chương trình tạo tệp `home.conf` sạch rồi phân tích lại lần nữa. Hãy kiểm tra mẫu bộ định tuyến có hỗ trợ IPv6, DNS và các trường bổ sung hay không trước khi nhập.
+WireGuard cần tệp máy khách chuẩn gồm một interface, một peer, một địa chỉ IPv4 và `AllowedIPs = 0.0.0.0/0`. Nếu bạn thêm địa chỉ IPv6, hãy đi kèm `::/0`. Cấu hình chỉ dùng IPv4 cũng có thể ghi `::/0` để ngăn lưu lượng IPv6 đi vòng qua đường hầm. Tập lệnh (scripts), miền tìm kiếm (search domains), AmneziaWG và các tuyến chồng lấn sẽ bị từ chối. Chương trình tạo tệp `home.conf` sạch rồi phân tích lại lần nữa. Hãy kiểm tra mẫu bộ định tuyến có hỗ trợ IPv6, DNS và các trường bổ sung hay không trước khi nhập.
 
 VLESS dành cho `openwrt` có [OpenClash](https://github.com/vernesong/OpenClash) và nhân Mihomo tương thích. Lưu một liên kết VLESS duy nhất có kiểm tra chứng chỉ TLS hoặc Reality vào tệp đầu vào. Lệnh tạo ra `home.yaml`. Trong OpenClash, mở **Config Manage → Upload**. Kiểm tra cài đặt định tuyến và DNS trước khi bật. Đây là gói cài riêng cho OpenWrt. Không mục tiêu nào khác trong bảng chấp nhận VLESS với lệnh này.
 

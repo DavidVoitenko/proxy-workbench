@@ -44,7 +44,7 @@ Tính năng [Điểm truy cập cá nhân](https://support.apple.com/en-us/11178
 
 1. Chỉ bật Điểm truy cập cá nhân trên iPhone để lấy Internet, rồi chạy [Proxy Workbench trên máy tính](connect.vi.md) hoặc [Workbench VPN trên Android](phone-android.vi.md).
 2. Chạy [Proxy Workbench trên máy tính](phone-iphone.vi.md) trong cùng mạng Wi-Fi rồi chia sẻ VPN sang iPhone và thiết bị khác (hoặc dùng [cổng mạng gia đình trên Linux](home-gateway.vi.md)).
-3. Thiết lập kết nối tới [máy chủ của riêng bạn](i-have-a-key.vi.md) trên [router](home-router.vi.md), rồi kiểm tra kết nối trên từng thiết bị.
+3. Thiết lập kết nối tới [máy chủ của riêng bạn](i-have-a-key.vi.md) trên [bộ định tuyến](home-router.vi.md), rồi kiểm tra kết nối trên từng thiết bị.
 
 ## Nếu không hoạt động
 

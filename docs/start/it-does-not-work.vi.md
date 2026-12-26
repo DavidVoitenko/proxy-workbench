@@ -15,8 +15,9 @@ Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. 
 
 Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằng tiếng Anh. Các tên trong hướng dẫn này trông như sau:
 
-- Dòng chữ lớn: **Not connected** (Đã ngắt kết nối), **Looking for a server** (Đang tìm máy chủ), **You are connected** (Đã kết nối), **On, without a server** (Đang bật, không dùng máy chủ), **Weak connection** (Kết nối yếu), **Not yet** (Chưa được), **No internet** (Không có Internet)
-- Các nút và từ khác: **Try again** (Thử lại), **All ways and settings** (Tất cả cách và cài đặt), **Find out why a site does not open** (Tìm hiểu vì sao trang web không mở được), **For experienced people** (Dành cho người có kinh nghiệm), **My servers** (Máy chủ của tôi), **Check all** (Kiểm tra tất cả), **Does not work** (Không hoạt động), **Connect** (Kết nối), **Disconnect** (Ngắt kết nối), **Details** (Chi tiết), **Restore the settings** (Khôi phục cài đặt), **Advanced mode** (Chế độ nâng cao), **How it works** (Cách hoạt động), **Report a problem** (Báo cáo sự cố), **Copy report** (Sao chép báo cáo)
+Dòng chữ lớn: **Not connected** (Đã ngắt kết nối), **Looking for a server** (Đang tìm máy chủ), **You are connected** (Đã kết nối), **On, without a server** (Đang bật, không dùng máy chủ), **Weak connection** (Kết nối yếu), **Not yet** (Chưa được), **No internet** (Không có Internet).
+
+Các nút và từ khác: **Try again** (Thử lại), **All ways and settings** (Tất cả cách và cài đặt), **Find out why a site does not open** (Tìm hiểu vì sao trang web không mở được), **For experienced people** (Dành cho người có kinh nghiệm), **My servers** (Máy chủ của tôi), **Check all** (Kiểm tra tất cả), **Does not work** (Không hoạt động), **Connect** (Kết nối), **Disconnect** (Ngắt kết nối), **Details** (Chi tiết), **Restore the settings** (Khôi phục cài đặt), **How it works** (Cách hoạt động), **It did not work? Write to us** (Không được? Nhắn chúng tôi), **Copy and open Telegram** (Sao chép và mở Telegram), **Copy and open GitHub** (Sao chép và mở GitHub), **Only copy** (Chỉ sao chép), **Copy report** (Sao chép báo cáo).
 
 **Nút cần nhấn: Thử lại**
 
@@ -61,15 +62,17 @@ Khi bạn ẩn địa chỉ hoặc dùng bảo vệ hai lớp, ứng dụng sẽ
 
 ## Hỏi mọi người
 
-1. Trên máy tính, bật **Chế độ nâng cao**, mở **Cách hoạt động** và nhấn **Báo cáo sự cố**. Trên điện thoại Android, sao chép báo cáo như hướng dẫn ở trên rồi chuyển đến bước 3.
-2. Mô tả những gì bạn đã làm rồi nhấn **Sao chép báo cáo**. Ai cũng có thể đọc nội dung bạn đăng, vì vậy đừng đưa vào liên kết, mật khẩu và địa chỉ máy chủ.
-3. Đăng nội dung đó lên [trang thảo luận của dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions). Bạn có thể viết bằng bất kỳ ngôn ngữ nào. Bạn cần tài khoản GitHub miễn phí và trang web này dùng tiếng Anh.
-
+1. Trên máy tính, nhấn **It did not work? Write to us** trên thẻ báo lỗi, trong mục kiểm tra kết nối hoặc trong **How it works**. Trên điện thoại Android, chạm **Không được? Nhắn chúng tôi** trên thẻ **Chưa kết nối được** hoặc trong mục **Thêm**.
+2. Viết bạn muốn mở gì và chuyện gì đã xảy ra. Đừng đưa mật khẩu, khóa và địa chỉ riêng tư vào. Đọc lại văn bản đã chuẩn bị ngay bên dưới ghi chú của bạn.
+3. Chọn **Sao chép và mở Telegram** (không cần tài khoản GitHub) hoặc **Sao chép và mở GitHub**, rồi dán văn bản vào cuộc trò chuyện hoặc một cuộc thảo luận mới. Nếu cả hai đều đang bị chặn, hãy chọn **Chỉ sao chép** và gửi sau. Ứng dụng không tự gửi bất cứ thứ gì.
 
 ## Nếu vẫn chưa được
 
 - **Hệ thống không cho mở ứng dụng.** Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Đã kết nối nhưng không mở được gì.** [Năm lý do theo thứ tự](connected-but-nothing-opens.vi.md).
+- **VPN khác đang cản trở.** [Tắt hoặc gỡ bỏ VPN đó](turn-off-vpn.vi.md).
+- **Bị tính phí VPN?** [Cách hủy gói đăng ký](cancel-vpn-subscription.vi.md).
 - **Có quá ít proxy.** Xem [Tìm proxy miễn phí đang hoạt động](find-free-proxies.vi.md).
 - **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.vi.md#if-it-did-not-work).
 
-Có gì đó không hoạt động? Hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

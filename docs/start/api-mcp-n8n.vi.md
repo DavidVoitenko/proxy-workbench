@@ -22,7 +22,7 @@ Trước tiên hãy [tìm proxy miễn phí](find-free-proxies.vi.md) hoặc [ki
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
 1. Mở Proxy Workbench rồi chọn **Gateway** (Cổng kết nối) ở bên trái.
-2. Mở **More settings** (Cài đặt khác). Ở cuối trang, tìm dòng **API for your programs:** (API cho chương trình của bạn:) rồi nhấn **Copy** (Sao chép).
+2. Mở **More settings** (Cài đặt thêm). Ở cuối trang, tìm dòng **API for your programs:** (API cho chương trình của bạn:) rồi nhấn **Copy** (Sao chép).
 3. Dán địa chỉ vừa sao chép vào trình duyệt. Bạn sẽ thấy một proxy đang hoạt động. Tải lại trang để lấy proxy khác.
 4. Dùng cùng địa chỉ đó trong tập lệnh của bạn:
 

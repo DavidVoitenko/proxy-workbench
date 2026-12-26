@@ -48,7 +48,7 @@ Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffne
 
 Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und manche Messenger laufen nicht über den Computer. Für Telegram gibt es auf derselben Seite eine eigene Taste. Diese Verbindung funktioniert, bis Sie die Freigabe am Computer ausschalten, auf bis zu acht Geräten gleichzeitig: Für das nächste Handy drücken Sie **Noch ein Telefon**. Wenn der Computer ausgeschaltet ist oder etwa anderthalb Minuten keine Verbindung hat, sagt das iPhone Ihnen nichts: Es geht direkt ins Internet, und Websites sehen Ihre eigene Adresse. Sobald die Verbindung wieder da ist, funktioniert dieselbe Adresse wieder. Einen neuen Code und eine neue Adresse brauchen Sie nur, wenn der Router dem Computer eine andere Adresse gegeben hat.
 
-**Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Ausgeschaltet**. Sonst öffnen sich Websites langsam, gar nicht oder direkt mit Ihrer eigenen Adresse, sobald der Computer ausgeschaltet ist.
+**Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Aus**. Sonst öffnen sich Websites langsam, gar nicht oder direkt mit Ihrer eigenen Adresse, sobald der Computer ausgeschaltet ist.
 
 ## 3. Mit eigenem Proxy
 

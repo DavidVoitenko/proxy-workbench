@@ -21,7 +21,7 @@ Anda tidak dapat memasang aplikasi VPN di PlayStation, tetapi Anda bisa mengatur
 
 1. Hubungkan **Workbench VPN** di ponsel melalui sebuah server (mode sambungan langsung tidak dapat berbagi; [panduan pemasangan](phone-android.id.md)).
 2. Buka **Lainnya → Bagikan VPN**, lalu ketuk **Bagikan**. **Alamat** dan **Port** Anda akan muncul (biasanya `8899`).
-3. Hubungkan PlayStation ke Wi-Fi, titik akses ponsel, atau router rumah yang sama melalui kabel LAN.
+3. Hubungkan PlayStation ke Wi-Fi, hotspot ponsel, atau router rumah yang sama melalui kabel LAN.
 4. Buka kolom proxy:
    - PS5: Settings → Network → Settings → Set Up Internet Connection. Sorot jaringan Anda, tekan Options di kontroler, pilih Advanced Settings, lalu Proxy Server.
    - PS4: Settings → Network → Set Up Internet Connection → Custom (biarkan IP, DHCP, DNS, dan MTU pada Automatic sampai Proxy Server muncul).

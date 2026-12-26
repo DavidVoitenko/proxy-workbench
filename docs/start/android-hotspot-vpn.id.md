@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Hotspot Android tidak membagikan VPN"
-description: "Mengapa hotspot Android biasa melewati VPN, dan cara membagikan Workbench VPN ke laptop, tablet, TV, atau konsol."
+description: "Mengapa hotspot Android biasa berjalan di luar VPN, dan cara membagikan Workbench VPN ke laptop, tablet, TV, atau konsol."
 entrance: open
 order: 2.2
 ---
@@ -31,8 +31,8 @@ Membuka halaman pengaturan atau `/proxy.pac` tidak memunculkan permintaan izin. 
 
 ## Apa yang melewati VPN
 
-- Melalui pengaturan proxy (komputer, iPhone, iPad, TV, konsol): browser, video, dan unduhan lewat ponsel (hanya TCP). Sebagian besar gim daring melalui UDP dan aplikasi yang mengabaikan pengaturan proxy akan melewatinya.
-- **Di ponsel Android lain dengan Workbench VPN:** semua aplikasi melewati ponsel pertama, termasuk panggilan dan gim melalui UDP jika server yang aktif mendukung UDP.
+- Melalui pengaturan proxy (komputer, iPhone, iPad, TV, konsol): browser, video, dan unduhan lewat ponsel (hanya TCP). Sebagian besar permainan daring melalui UDP dan aplikasi yang mengabaikan pengaturan proxy akan berjalan di luar VPN.
+- **Di ponsel Android lain dengan Workbench VPN:** semua aplikasi melewati ponsel pertama, termasuk panggilan dan permainan melalui UDP jika server yang aktif mendukung UDP.
 - **Android TV atau TV box:** lebih baik pasang [Workbench VPN langsung di TV](android-tv.id.md).
 
 Detail lebih lanjut dan pemecahan masalah: [TV, konsol, atau router: dari ponsel Android](tv-console-router.id.md#dari-ponsel-android).

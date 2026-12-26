@@ -26,7 +26,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 ## Har qanday bepul VPN’da nimalarni tekshirish kerak
 
-1. **Nima uchun bepul?** Server pul turadi. Ilova reklama, foydalanuvchi ma’lumotlarini sotish yoki pullik tariflardan daromad olmasligini tekshiring. Proxy Workbench o‘zining pullik serverlarini yuritish o‘rniga begona serverlar va proksilarning ochiq ro‘yxatlaridan foydalanadi.
+1. **Nima uchun bepul?** Server pul turadi. Ilova reklama, foydalanuvchi ma’lumotlarini sotish yoki pulli tariflardan daromad olish-olmasligini tekshiring. Proxy Workbench o‘zining pulli serverlarini yuritish o‘rniga begona serverlar va proksilarning ochiq ro‘yxatlaridan foydalanadi.
 2. **Hisobsiz ishlash ko‘rinmaslik degani emas.** Bepul serverni kim yuritayotgan bo‘lsa, u sizning IP-manzilingiz va ochgan saytlaringiz nomini ko‘radi. Begonalarning serverlari orqali hech qachon parol kiritmang, bankingizga kirmang va hujjat yubormang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
 3. **Ilova ruxsatlari.** Android’da **Workbench VPN** faqat VPN ruxsatini, QR-kodni skanerlaganingizdagina kamerani va o‘z yangilanishlari uchun ruxsatni so‘raydi. Kontaktlar, joylashuv, fayllar yoki xabarlarni so‘ramaydi ([Android qo‘llanmasi](phone-android.uz.md)).
 4. **Ochiq kod va toza chiqish.** Kodini ko‘rib chiqish mumkin bo‘lgan, VPN’ni osongina [o‘chirish yoki olib tashlash](turn-off-vpn.uz.md) imkonini beradigan va ishonch kerak bo‘lganda [o‘z serveringizga](own-server.uz.md) o‘ta oladigan dasturlarni tanlang.

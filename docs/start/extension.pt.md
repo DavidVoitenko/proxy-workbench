@@ -9,7 +9,7 @@ order: 12
 
 # Extensão de navegador com um botão
 
-[Русский](extension.ru.md)
+[English](extension.md)
 
 A extensão serve para um computador onde não é possível instalar nada. Ela muda o endereço usado somente por este navegador e não precisa de permissões de administrador.
 

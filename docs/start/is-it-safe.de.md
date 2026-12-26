@@ -21,7 +21,7 @@ Die kostenlosen Server und Proxys werden von Fremden betrieben. Wir kennen sie n
 | --- | --- | --- | --- |
 | **Kostenloser Server** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. | Websites und Videos ohne Anmeldung | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
 | **Kostenloser Proxy** | Der Betreiber, ein Fremder, der auch Ihre Adresse sieht. Außerdem Ihr Internetanbieter: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und Einblick darin, wie eine Website in einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
-| **Kostenpflichtiger Proxy oder VPN** | Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, womit Sie dem Anbieter vertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
+| **Kostenpflichtiger Proxy oder VPN** | Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, was Sie dem Anbieter anvertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
 | [**Ihr eigener Server**](own-server.de.md) | Das Hosting-Unternehmen sieht, wohin der Datenverkehr des Servers geht, und weiß meist, wer bezahlt. Keine Fremden. | Konten, E-Mail und alltägliche Dinge. Eine Bank kann die Serveradresse ablehnen. | Mit Fremden teilen: Was sie tun, sieht so aus, als hätten Sie es getan |
 | **Ohne Server** | Wie immer Ihr Internetanbieter. | Alles, was Sie im normalen Internet tun, auch Bankgeschäfte | Ihre Adresse verbergen: Websites sehen sie |
 

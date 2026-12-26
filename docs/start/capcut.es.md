@@ -33,6 +33,6 @@ El acceso por región y la disponibilidad de funciones se rigen por los [términ
 
 - Sigue mostrando un error de red. Pulse **Otro servidor** o pruebe otro país. CapCut bloquea muchas direcciones gratuitas compartidas.
 - Las subidas o exportaciones de vídeo van muy lentas. Para editar a menudo y subir archivos grandes, [su propio servidor](own-server.es.md) o [su propio proxy](own-proxy.es.md) son más estables.
-- La comprobación dice que CapCut se abre directamente. Entonces el límite puede deberse a su cuenta o a la región de la tienda de aplicaciones, y no a su red. Vea [Un sitio o mensajero no se abre](site-does-not-open.es.md).
+- La comprobación dice que CapCut se abre directamente. Entonces el límite puede deberse a su cuenta o a la región de la tienda de aplicaciones, y no a su red. Vea [No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

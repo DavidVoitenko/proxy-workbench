@@ -44,7 +44,7 @@ Ikkita VPN bir-biriga xalaqit beradi. [Boshqasini o‘chiring](turn-off-vpn.uz.m
 
 - Bitta dastur ochilmayapti, brauzer esa ishlayapti: [**Entire computer** (Butun kompyuter)](whole-computer.uz.md)ni yoqing.
 - Bitta sayt ochilmayapti: **All ways and settings** (Barcha usullar va sozlamalar), keyin **Find out why a site does not open** (Sayt nega ochilmayotganini aniqlash)ni bosing. Saytning o‘zi server manzilini rad etayotgan bo‘lishi mumkin.
-- Brauzer ochilmayapti, boshqa dasturlar esa ishlayapti: brauzerdagi proksi yoki VPN kengaytmalarini o‘chiring.
+- Brauzerda ochilmayapti, boshqa dasturlarda esa ishlayapti: brauzerdagi proksi yoki VPN kengaytmalarini o‘chiring.
 
 Android telefonda **Yana → Yordam → Hammasi joyidami**ni oching: u avval nimani tuzatish kerakligini aytadi. Ekranda boshqa xabar chiqdimi? Uni [Ishlamayapti](it-does-not-work.uz.md) sahifasidan qidiring.
 

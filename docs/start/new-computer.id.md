@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Pindah ke komputer baru"
-description: "Satu file berpassword membawa server, proxy, dan setelan Anda ke komputer baru."
+description: "Satu file dengan kata sandi membawa server, proxy, dan setelan Anda ke komputer baru."
 entrance: both
 order: 4
 ---
@@ -11,7 +11,7 @@ order: 4
 
 [English](new-computer.md)
 
-Satu file berpassword membawa server, proxy, setelan, dan daftar situs Anda. Komputer baru akan diatur persis seperti komputer lama.
+Satu file dengan kata sandi membawa server, proxy, setelan, dan daftar situs Anda. Komputer baru akan diatur persis seperti komputer lama.
 
 Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
 

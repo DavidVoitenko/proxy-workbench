@@ -16,7 +16,7 @@ WhatsApp sendet keine Nachrichten, oder Sprach- und Videoanrufe bleiben beim ern
 ## Anrufe und Nachrichten auf einem Android-Handy
 
 1. Öffnen Sie [Workbench VPN](phone-android.de.md), tippen Sie auf **Wofür: alles** und wählen Sie **Anrufe**, damit die App Server wählt, die UDP mit kurzer, gleichmäßiger Verzögerung durchlassen.
-2. Tippen Sie auf **Verbinden** und achten Sie darauf, dass Sie über einen Server verbunden sind und nicht **Ohne Server**.
+2. Tippen Sie auf **Verbinden** und achten Sie darauf, dass Sie über einen Server verbunden sind und nicht **Ohne Server** angezeigt wird.
 3. Wenn Anrufe weiter stocken, öffnen Sie **Mehr** → **Spiele und Anrufe** und tippen Sie auf **Server für Spiele finden**, um die UDP-Antwortzeiten zu vergleichen.
 
 ## Anrufe und Nachrichten am Computer
@@ -27,7 +27,7 @@ WhatsApp sendet keine Nachrichten, oder Sprach- und Videoanrufe bleiben beim ern
 ## Proxy für Nachrichten ohne Handy-VPN
 
 1. Nutzen Sie auf einem Linux-Computer mit Docker `proxy-workbench whatsapp-proxy`. Prüfen Sie den Plan (`plan`), kontrollieren Sie das Image, starten Sie den Proxy (`start`) und holen Sie sich die Anleitung (`guide`) ([WhatsApp-Proxy-Anleitung](../gateway/whatsapp-proxy.md)).
-2. Nutzen Sie ein vertrauenswürdiges Netz. Jeder, der die offenen Ports erreichen kann, darf den Proxy verwenden. Öffnen Sie auf dem Handy WhatsApp-Einstellungen → Speicher und Daten → Proxy und geben Sie die Adresse ein ([WhatsApp-Proxy-FAQ](https://faq.whatsapp.com/520504143274092)).
+2. Nutzen Sie ein vertrauenswürdiges Netz. Jeder, der die offenen Ports erreichen kann, kann den Proxy verwenden. Öffnen Sie auf dem Handy WhatsApp-Einstellungen → Speicher und Daten → Proxy und geben Sie die Adresse ein ([WhatsApp-Proxy-FAQ](https://faq.whatsapp.com/520504143274092)).
 
 Der eingebaute Chat-Proxy von WhatsApp überträgt Text und Medien, aber keine Sprach- oder Videoanrufe. Nachrichten bleiben durch WhatsApp Ende-zu-Ende-verschlüsselt.
 

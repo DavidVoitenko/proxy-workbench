@@ -28,7 +28,7 @@ order: 14.6
 3. روی **Download the setting** (بارگیری تنظیم) و **Allow** (اجازه دادن) بزنید.
 4. ظرف ۸ دقیقه، **Settings → Profile Downloaded** را باز کنید و **Install** را بزنید ([Apple](https://support.apple.com/102400)).
 
-برای حذف پروفایل در آینده، **Settings → General → VPN & Device Management** را باز کنید و **Remove Profile** را بزنید ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). هنوز دکمه‌ای در برنامهٔ رایانه یا فایل دانلود مستقیم `.mobileconfig` در سایت نیست: فعلاً فقط از ترمینال کار می‌کند. جزئیات بیشتر: [اتصال گوشی‌ها از رایانه](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
+برای حذف پروفایل در آینده، **Settings → General → VPN & Device Management** را باز کنید و **Remove Profile** را بزنید ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). هنوز دکمه‌ای در برنامهٔ رایانه یا فایل بارگیری مستقیم `.mobileconfig` در سایت نیست: فعلاً فقط از ترمینال کار می‌کند. جزئیات بیشتر: [اتصال گوشی‌ها از رایانه](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
 
 ## پروکسی یک‌خطی در Wi-Fi
 

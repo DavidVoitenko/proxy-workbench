@@ -73,4 +73,4 @@ Anda menyewa dua server, satu di luar negeri dan satu di dalam negeri. Biaya sew
 - **Kemarin berhasil.** Daftarnya berubah. Coba jaringan lain sekali lagi.
 - **Anda hanya perlu menelepon atau mengirim pesan.** Panggilan telepon biasa dan SMS tidak memerlukan internet.
 
-Ada yang tidak berfungsi? Tanyakan kepada kecerdasan buatan atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

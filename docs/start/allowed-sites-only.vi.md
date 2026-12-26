@@ -46,7 +46,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
    - **“This network has no allowed list.”** (“Mạng này không có danh sách cho phép.”) Chỉ cần [một nút](connect.vi.md).
    - **“Only sites from an allowed list open on this network now.”** (“Hiện mạng này chỉ mở các trang web trong danh sách được phép.”) Tiếp tục từ bước 5.
    - **Không có kết quả rõ ràng.** Hiện ứng dụng biết các trang web được duyệt ở ba quốc gia. Ở nơi khác, hãy tự kiểm tra: nếu trang web ngân hàng mở được nhưng `wikipedia.org` và `github.com` không mở được, tiếp tục từ bước 5.
-5. Kết nối với mạng khác, chẳng hạn Wi-Fi ở nhà, rồi nhấn **Connect** (Kết nối). mạng ở nhà thường không có danh sách như vậy.
+5. Kết nối với mạng khác, chẳng hạn Wi-Fi ở nhà, rồi nhấn **Connect** (Kết nối). Mạng ở nhà thường không có danh sách như vậy.
 6. Không có mạng khác? Nhấn **Connect** (Kết nối) ngay tại đây. Ứng dụng sẽ thử các máy chủ đã lưu trước đó.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Kết quả kiểm tra danh sách trang web được phép" width="440">
@@ -73,4 +73,4 @@ Bạn thuê hai máy chủ, một ở nước ngoài và một trong nước. Vi
 - **Hôm qua vẫn dùng được.** Danh sách thay đổi. Hãy thử lại bằng mạng khác.
 - **Bạn chỉ cần gọi điện hoặc nhắn tin.** Cuộc gọi điện thoại thông thường và SMS không cần mạng.
 
-Có điều gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -44,7 +44,7 @@ Sur un téléviseur Android TV, Google TV ou un boîtier TV, installez Workbench
 1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas le partage.
 2. Ouvrez **Plus → Partager le VPN** et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
 3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez le nom d’utilisateur et le mot de passe vides.
-4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui, autoriser**. L’appareil apparaît sous **Appareils autorisés** et reste autorisé pour cette session seulement.
+4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui**. L’appareil apparaît sous **Appareils autorisés** et reste autorisé pour cette session seulement.
 
 La boutique, les vidéos et les téléchargements passent par le téléphone (TCP uniquement). Les jeux en ligne et les applications qui ignorent le proxy de l’appareil le contournent. Le partage s’arrête automatiquement si le VPN ou le Wi-Fi se coupe. Vous pouvez toucher **Déconnecter** à côté de n’importe quel appareil autorisé ou **Arrêter le partage** à tout moment. Ensuite, désactivez le proxy sur le téléviseur ou la console pour qu’il retrouve Internet.
 
@@ -57,7 +57,7 @@ La boutique, les vidéos et les téléchargements passent par le téléphone (TC
    - **Autre téléphone Android :** téléchargez Workbench VPN directement depuis le premier téléphone si nécessaire, puis touchez **Se connecter via ce téléphone** pour ajouter ce téléphone comme serveur et vous connecter. Les étapes pour configurer manuellement le proxy Wi-Fi sont également affichées.
    - **Windows, macOS et Linux :** utilisez l’adresse du script de configuration automatique (`/proxy.pac`) dans les réglages proxy du système, ou configurez un proxy manuel.
    - **ChromeOS, navigateurs de téléviseur et de console :** saisissez manuellement l’adresse et le port, et laissez le nom d’utilisateur et le mot de passe vides.
-4. Quand l’autre appareil utilise réellement le proxy, le premier téléphone vous demande si cet appareil est à vous. L’ouverture de la page de configuration ou de `/proxy.pac` ne déclenche pas cette question. Touchez **Oui, autoriser** une fois pour cette session.
+4. Quand l’autre appareil utilise réellement le proxy, le premier téléphone vous demande si cet appareil est à vous. L’ouverture de la page de configuration ou de `/proxy.pac` ne déclenche pas cette question. Touchez **Oui** une fois pour cette session.
 
 Le fichier `/proxy.pac` fait passer les sites publics par le téléphone sans basculer sur une connexion directe, et laisse uniquement les adresses du réseau domestique en accès direct. Les navigateurs, les vidéos et les téléchargements passent par le téléphone, tandis que la plupart des jeux en ligne et certaines applications ignorent le proxy et le contournent. À la fin du partage, désactivez le proxy sur l’autre appareil pour qu’il retrouve Internet.
 

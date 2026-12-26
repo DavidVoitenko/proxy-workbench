@@ -22,7 +22,7 @@ Phù hợp nhất để nhắn tin trên máy tính mà không gửi lưu lượ
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
 1. Mở Proxy Workbench rồi chọn **Internet**.
-2. Mở **All ways and settings → Free ways: without a server, Telegram → Telegram** (Mọi cách và cài đặt → Cách miễn phí: không cần máy chủ, Telegram → Telegram).
+2. Mở **All ways and settings → Free ways: without a server, Telegram → Telegram** (Tất cả cách và cài đặt → Cách miễn phí: không cần máy chủ, Telegram → Telegram).
 3. Nhấn **Turn on for Telegram** (Bật cho Telegram), rồi nhấn **Open in Telegram** (Mở trong Telegram).
 4. Trong Telegram, nhấn **Connect Proxy** (Kết nối proxy) (`127.0.0.1`). Giữ Proxy Workbench chạy trong lúc bạn trò chuyện.
 
@@ -31,7 +31,7 @@ Các bước đầy đủ và cách tắt sau đó: [Khôi phục Telegram](tele
 ## 2. Proxy SOCKS5 miễn phí đã kiểm tra
 
 - **Từ trang trực tiếp:** mở [servers.vi.html](https://proxyworkbench.com/servers.vi.html#links-proxies) rồi sao chép `proxies/socks5.txt` (GitHub kiểm tra và cập nhật mỗi 3 giờ; dùng liên kết **bản phản chiếu** nếu GitHub không mở được). Dán một địa chỉ vào cài đặt proxy của Telegram.
-- **Trong ứng dụng trên máy tính:** chọn **Check → More settings** (Kiểm tra → Thêm cài đặt), chọn **Telegram web page** (Trang web Telegram) trong mục **What do you need?** (Bạn cần gì?), rồi nhấn **Find** (Tìm). Nhấn **Copy** (Sao chép) để lấy danh sách địa chỉ hoạt động, hoặc bật **Gateway** (Cổng) (`127.0.0.1:8899`) rồi nhấn **Open in Telegram Desktop** (Mở trong Telegram Desktop). Xem [Tìm proxy miễn phí](find-free-proxies.vi.md) và [Một địa chỉ cho chương trình của tôi](one-address.vi.md).
+- **Trong ứng dụng trên máy tính:** chọn **Check → More settings** (Kiểm tra → Cài đặt thêm), chọn **Telegram web page** (Trang web Telegram) trong mục **What do you need?** (Bạn cần gì?), rồi nhấn **Find** (Tìm). Nhấn **Copy** (Sao chép) để lấy danh sách địa chỉ hoạt động, hoặc bật **Gateway** (Cổng) (`127.0.0.1:8899`) rồi nhấn **Open in Telegram Desktop** (Mở trong Telegram Desktop). Xem [Tìm proxy miễn phí](find-free-proxies.vi.md) và [Một địa chỉ cho chương trình của tôi](one-address.vi.md).
 - **Trên điện thoại Android:** trong **Workbench VPN**, mở **Thêm → Proxy miễn phí → Tìm proxy**, lọc theo **SOCKS5**, sao chép một địa chỉ rồi dán vào cài đặt proxy của Telegram.
 
 ## Thành thật về proxy miễn phí cho Telegram

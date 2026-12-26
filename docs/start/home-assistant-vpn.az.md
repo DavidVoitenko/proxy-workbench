@@ -30,7 +30,7 @@ Bu yerli tətbiq şlüzlə eyni konteyner təsvirindən istifadə edir. Supervis
 
 ## Bir tətbiqi qoşun və yoxlayın
 
-Klientdə HTTP proxy və ya SOCKS5 seçin. Home Assistant-ın yerli ünvanını, seçdiyiniz portu, `workbench` istifadəçi adını və yeni şifrənizi daxil edin. SOCKS5 ilə mümkündürsə uzaq DNS (remote DNS) seçin. Şifrə yerli şəbəkədən şifrələnmədən keçir. Portu internetə bağlı saxlayın. Klientdə birbaşa bağlantıya avtomatik keçidi söndürün.
+Klientdə HTTP proxy və ya SOCKS5 seçin. Home Assistant-ın yerli ünvanını, seçdiyiniz portu, `workbench` istifadəçi adını və yeni şifrənizi daxil edin. SOCKS5 ilə mümkündürsə uzaq DNS (remote DNS) seçin. Şifrə yerli şəbəkədən şifrələnmədən keçir. Portu internet üçün qapalı saxlayın. Klientdə birbaşa bağlantıya avtomatik keçidi söndürün.
 
 Həmin tətbiqdə [ünvanı yoxlayın](check-connection.az.md). Home Assistant tətbiqini dayandırın və yeni səhifə açın. Əgər yüklənirsə, klientin birbaşa bağlantıya keçib-keçmədiyini yoxlayın.
 

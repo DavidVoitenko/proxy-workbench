@@ -15,8 +15,9 @@ order: 1
 
 برنامج الكمبيوتر لا يتوفر باللغة العربية بعد ويعرض النصوص بالإنجليزية. تظهر أسماء هذا الدليل فيه هكذا:
 
-- السطر الكبير: **Not connected** (غير متصل)، **Looking for a server** (جارٍ البحث عن خادم)، **You are connected** (متصل)، **On, without a server** (دون خادم)، **Weak connection** (الاتصال ضعيف)، **Not yet** (لم ينجح بعد)، **No internet** (لا توجد شبكة)
-- الأزرار والكلمات الأخرى: **Internet** (الإنترنت)، **Try again** (حاول مجددًا)، **All ways and settings** (كل الطرق والإعدادات)، **Find out why a site does not open** (اعرف سبب عدم فتح الموقع)، **For experienced people** (للمتمرسين)، **My servers** (خوادمي)، **Check all** (تحقق من الكل)، **Does not work** (لا يعمل)، **Connect** (اتصل)، **Disconnect** (قطع الاتصال)، **Details** (التفاصيل)، **Restore the settings** (استعد الإعدادات)، **Advanced mode** (الوضع المتقدم)، **How it works** (كيف يعمل)، **Report a problem** (أبلغ عن مشكلة)، **Copy report** (نسخ التقرير)
+السطر الكبير: **Not connected** (غير متصل)، **Looking for a server** (جارٍ البحث عن خادم)، **You are connected** (متصل)، **On, without a server** (دون خادم)، **Weak connection** (الاتصال ضعيف)، **Not yet** (لم ينجح بعد)، **No internet** (لا توجد شبكة)
+
+الأزرار والكلمات الأخرى: **Internet** (الإنترنت)، **Try again** (حاول مجددًا)، **All ways and settings** (كل الطرق والإعدادات)، **Find out why a site does not open** (اعرف سبب عدم فتح الموقع)، **For experienced people** (للمتمرسين)، **My servers** (خوادمي)، **Check all** (تحقق من الكل)، **Does not work** (لا يعمل)، **Connect** (اتصل)، **Disconnect** (قطع الاتصال)، **Details** (التفاصيل)، **Restore the settings** (استعد الإعدادات)، **Advanced mode** (الوضع المتقدم)، **How it works** (كيف يعمل)، **Report a problem** (أبلغ عن مشكلة)، **Copy report** (نسخ التقرير)
 
 **الزر المطلوب: حاول مجددًا**
 
@@ -61,14 +62,17 @@ order: 1
 
 ## اسأل الآخرين
 
-1. على الكمبيوتر، فعّل **الوضع المتقدم**، وافتح **كيف يعمل**، ثم اضغط **أبلغ عن مشكلة**. على هاتف Android، انسخ التقرير كما هو موضح أعلاه وانتقل إلى الخطوة 3.
-2. اشرح ما فعلته واضغط **نسخ التقرير**. يمكن للجميع قراءة ما تنشره، لذلك لا تذكر روابطك أو كلمات مرورك أو عناوين الخوادم.
-3. انشره في [نقاشات المشروع](https://github.com/DavidVoitenko/proxy-workbench/discussions). يمكنك الكتابة بأي لغة. يلزمك حساب مجاني في GitHub، والموقع باللغة الإنجليزية.
+1. على الكمبيوتر، اضغط **It did not work? Write to us** (لم ينجح؟ راسلنا) على بطاقة الخطأ أو في فحص الاتصال أو في **How it works** (كيف يعمل). على هاتف Android، اضغط **لم ينجح؟ راسلنا** على بطاقة **تعذر الاتصال حتى الآن** أو في **المزيد**.
+2. اكتب ما كنت تريد فتحه وما حدث. تجنب ذكر كلمات المرور أو المفاتيح أو العناوين الخاصة. اقرأ النص الجاهز أسفل ملاحظتك.
+3. اختر **Copy and open Telegram** (نسخ وفتح Telegram — لا يحتاج إلى حساب GitHub) أو **Copy and open GitHub** (نسخ وفتح GitHub)، ثم الصق النص في المحادثة أو في نقاش جديد. إذا كان الاثنان محجوبين الآن، فاختر **Only copy** (نسخ فقط) وأرسله لاحقًا. لا يرسل التطبيق أي شيء من تلقاء نفسه.
 
 ## إذا لم ينجح الأمر
 
 - **لا يسمح النظام بفتح التطبيق.** راجع [طريقة فتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **متصل، لكن لا شيء يفتح.** [خمسة أسباب بالترتيب](connected-but-nothing-opens.ar.md).
+- **يعيق VPN آخر الاتصال.** [أوقفه أو أزله](turn-off-vpn.ar.md).
+- **خُصمت منك رسوم مقابل VPN؟** [كيف تلغي الاشتراك](cancel-vpn-subscription.ar.md).
 - **عدد البروكسيات قليل.** راجع [اعثر على بروكسيات مجانية تعمل](find-free-proxies.ar.md).
 - **لا يعمل التطبيق على الهاتف.** راجع [Android](phone-android.ar.md#إذا-لم-يعمل) أو [iPhone](phone-iphone.ar.md#if-it-did-not-work).
 
-هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو [اكتب إلى المشروع](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو اكتب إلى المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

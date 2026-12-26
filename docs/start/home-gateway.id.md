@@ -156,7 +156,7 @@ Permainan dan suara memerlukan UDP, dan banyak server gratis tidak meneruskannya
 
 ## Periksa IPv6
 
-Kontainer hanya menangani IPv4. Jika router Anda membagikan IPv6, perangkat tetap memakai alamat IPv6 dan DNS IPv6 dari router, sehingga sebagian lalu lintasnya langsung keluar lewat router melewati VPN, bahkan saat tidak ada server VPN yang berfungsi.
+Kontainer hanya menangani IPv4. Jika router Anda membagikan IPv6, perangkat tetap memakai alamat IPv6 dan DNS IPv6 dari router, sehingga sebagian lalu lintasnya langsung keluar lewat router di luar VPN, bahkan saat tidak ada server VPN yang berfungsi.
 
 - **Cara mengenalinya:** detail jaringan perangkat menampilkan alamat IPv6 atau DNS IPv6 (alamat panjang dengan tanda titik dua `:`), situs pemeriksa IP menampilkan alamat atau negara biasa Anda alih-alih negara VPN, atau situs tetap terbuka saat tidak ada server VPN yang merespons.
 - **Cara mengatasinya:** matikan IPv6 di setelan router terlebih dahulu (sebagian besar TV, konsol, dan ponsel tidak punya sakelar IPv6 sendiri). Di Windows, Anda juga bisa mematikan **Internet Protocol Version 6 (TCP/IPv6)** di properti adaptor jaringan.

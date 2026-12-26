@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Apple TV über ein VPN"
-description: "Richten Sie ein VPN auf Apple TV (tvOS 17 oder neuer) mit einer kostenlosen App Store-App für Ihren eigenen Server ein, oder nutzen Sie das Linux-Heim-Gateway ohne Apps."
+description: "Richten Sie ein VPN auf Apple TV (tvOS 17 oder neuer) mit einer kostenlosen App-Store-App für Ihren eigenen Server ein, oder nutzen Sie das Linux-Heim-Gateway ohne Apps."
 entrance: open
 order: 20.8
 ---
@@ -11,7 +11,7 @@ order: 20.8
 
 [English](apple-tv.md)
 
-Unsere eigene App läuft nicht auf Apple TV. Sie haben zwei Hauptmöglichkeiten: Installieren Sie auf Apple TV (tvOS 17 oder neuer) eine kostenlose Drittanbieter-VPN-App, in der Sie Ihren eigenen Server oder unsere offene Liste eintragen, oder nutzen Sie unser [Heim-Gateway](home-gateway.md) auf einem verkabelten Linux-Computer, ohne etwas auf Apple TV zu installieren.
+Unsere eigene App läuft nicht auf Apple TV. Sie haben zwei Hauptmöglichkeiten: Installieren Sie auf Apple TV (tvOS 17 oder neuer) eine kostenlose Drittanbieter-VPN-App, in der Sie Ihren eigenen Server oder unsere offene Liste eintragen, oder nutzen Sie unser [Heim-Gateway](home-gateway.de.md) auf einem verkabelten Linux-Computer, ohne etwas auf Apple TV zu installieren.
 
 ## 1. Kostenlose App aus dem App Store auf Apple TV (tvOS 17 oder neuer)
 
@@ -31,13 +31,13 @@ Kostenlose Server aus der offenen Liste gehören Fremden, die sehen, welche Webs
 
 ## 2. Heim-Gateway auf Linux (keine App auf Apple TV)
 
-Funktioniert auf jedem Apple-TV-Modell, auch älteren, ohne Ihren Router zu ändern. Sie brauchen einen immer laufenden Linux-Computer, der per Ethernet-Kabel mit dem Router verbunden ist und auf dem Docker läuft. Prüfen Sie zuerst [ob es für mich passt](home-gateway.md#will-it-fit-me).
+Funktioniert auf jedem Apple-TV-Modell, auch älteren, ohne Ihren Router zu ändern. Sie brauchen einen immer laufenden Linux-Computer, der per Ethernet-Kabel mit dem Router verbunden ist und auf dem Docker läuft. Prüfen Sie zuerst [ob es für mich passt](home-gateway.de.md#will-it-fit-me).
 
-1. Starten Sie den Container und führen Sie den Befehl `steps` aus [VPN für das ganze Zuhause](home-gateway.md#setup) aus.
+1. Starten Sie den Container und führen Sie den Befehl `steps` aus [VPN für das ganze Zuhause](home-gateway.de.md#setup) aus.
 2. Öffnen Sie auf Apple TV **Einstellungen → Netzwerk** und wählen Sie Ihre **WLAN**- oder **Ethernet**-Verbindung.
 3. Öffnen Sie **IP konfigurieren**, wählen Sie **Manuell** und geben Sie IP-Adresse des Geräts, Subnetzmaske und Router (Container-Adresse) ein, die `steps` anzeigt.
 4. Öffnen Sie **DNS konfigurieren**, wählen Sie **Manuell** und geben Sie die Container-Adresse ein.
-5. Schalten Sie IPv6 in den Einstellungen Ihres Routers aus, damit kein Datenverkehr am reinen IPv4-Gateway vorbeigeht ([IPv6 prüfen](home-gateway.md#check-ipv6)).
+5. Schalten Sie IPv6 in den Einstellungen Ihres Routers aus, damit kein Datenverkehr am reinen IPv4-Gateway vorbeigeht ([IPv6 prüfen](home-gateway.de.md#check-ipv6)).
 
 Um Apple TV auf normales Internet zurückzustellen, stellen Sie **IP konfigurieren** und **DNS konfigurieren** wieder auf **Automatisch**.
 

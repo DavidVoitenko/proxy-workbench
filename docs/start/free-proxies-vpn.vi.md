@@ -20,7 +20,7 @@ Nút **Connect** (Kết nối) vốn đã thử proxy miễn phí khi không tì
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Nhấn **All ways and settings** (Mọi cách và cài đặt), sau đó chọn **Free ways: without a server, Telegram** (Cách miễn phí: không cần máy chủ, Telegram).
+2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **Free ways: without a server, Telegram** (Cách miễn phí: không cần máy chủ, Telegram).
 3. Mở **Free proxies found and checked by the app** (Proxy miễn phí do ứng dụng tìm và kiểm tra).
 4. Nhập trang web bạn cần hoặc để trống ô này.
 5. Đánh dấu **I understand the risk and will not enter passwords** (Tôi hiểu rủi ro và sẽ không nhập mật khẩu) rồi nhấn **Find and connect** (Tìm và kết nối). Ứng dụng sẽ đọc các danh sách mở và đếm: **Checking which ones work** (Đang kiểm tra proxy nào hoạt động).

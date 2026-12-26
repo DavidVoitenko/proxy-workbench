@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Periksa kecepatan dan alamat"
-description: "Satu tombol menunjukkan seberapa cepat server, bagaimana situs melihat alamatnya, dan apakah ada lalu lintas yang melewati VPN."
+description: "Satu tombol menunjukkan seberapa cepat server, bagaimana situs melihat alamatnya, dan apakah ada lalu lintas yang keluar di luar VPN."
 entrance: open
 order: 13
 ---

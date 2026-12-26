@@ -9,7 +9,7 @@ order: 12
 
 # Tek düğmeli tarayıcı uzantısı
 
-[Русский](extension.ru.md)
+[Русский](extension.tr.md)
 
 Uzantı, bilgisayara hiçbir şey yüklenemeyen durumlar içindir. Yalnızca bu tarayıcının adresini değiştirir ve yönetici izni gerektirmez.
 
@@ -86,7 +86,7 @@ Firefox bu şekilde yüklenen bir eklentiyi yalnızca tarayıcıyı kapatana kad
 
 Önce Omega'yı yedekleyin. Masaüstü uygulamasında çalışan HTTP ağ geçidinizin adresini ve bağlantı noktasını kontrol edin. SwitchyOmega veya ZeroOmega'da bir "Proxy" profili oluşturun, HTTP, `127.0.0.1` ve o bağlantı noktasını girin, değişiklikleri uygulayın ve profili seçin. Proxy'yi yalnızca bir uzantı denetlemelidir.
 
-ZeroOmega için "Ağ geçidi -> Geliştirici araçları -> ZeroOmega" altında bir [ağ geçidi profili indirebilirsiniz](../gateway/omega-profile.md#download-from-desktop). Mevcut ayarları korumayı seçin, değişiklikleri inceleyin ve yeni dosyayı "Import/Export -> Restore from file" ile yükleyin. Geri yüklemek mevcut ayarların yerini alır. Geri dönmek için ilk yedeği geri yükleyin ve önceki profili seçin.
+ZeroOmega için "Geçit -> Geliştirici araçları -> ZeroOmega" altında bir [ağ geçidi profili indirebilirsiniz](../gateway/omega-profile.md#download-from-desktop). Mevcut ayarları korumayı seçin, değişiklikleri inceleyin ve yeni dosyayı "Import/Export -> Restore from file" ile yükleyin. Geri yüklemek mevcut ayarların yerini alır. Geri dönmek için ilk yedeği geri yükleyin ve önceki profili seçin.
 
 ## Chrome'da proxy parolaları
 

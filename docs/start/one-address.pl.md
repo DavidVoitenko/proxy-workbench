@@ -35,7 +35,7 @@ Nie zamykaj Proxy Workbench, gdy korzysta z niego Twój program. Możesz zamkną
 ## Gdy potrzebujesz więcej
 
 - **Innego adresu po błędzie, co kilka minut albo od razu na żądanie.** Zobacz [Automatyczna zmiana wyjścia](../gateway/exit-rotation.md).
-- **Tego samego adresu przez pewien czas.** Wpisz nazwę sesji jako login. Zobacz [podręcznik](../program/manual.en.md#gateway) (po angielsku).
+- **Tego samego adresu przez pewien czas.** Dodaj nazwę sesji do loginu. Zobacz [podręcznik](../program/manual.en.md#gateway) (po angielsku).
 - **Osobnego portu dla każdego kraju lub zadania.** Zobacz [Porty grupowe](../gateway/group-ports.md) (po angielsku).
 - **Własnych i płatnych proxy.** Dodaj je w sekcji [Moje proxy](../proxies/personal.md) (po angielsku) i włącz [w tych samych ustawieniach](../gateway/exit-rotation.md).
 

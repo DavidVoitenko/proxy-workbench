@@ -34,8 +34,8 @@ Manche kostenlosen Proxys zeigen statt der echten Website eine gefälschte Kopie
 ## Wenn es nicht geklappt hat
 
 - **Ihre Proxys brauchen einen Benutzernamen und ein Passwort.** Diese Liste kann sie nicht verwenden. Nutzen Sie [Mein eigener Proxy](own-proxy.de.md), um sich darüber zu verbinden, oder [Meine Proxys](../proxies/personal.md), um viele zu prüfen.
-- **Die App hielt bei 20 an.** Öffnen Sie auf der Seite **Prüfen** die **Weitere Einstellungen** und geben Sie unter **Stoppen nach Funden** ein, wie viele Proxys in Ihrer Liste stehen.
-- **Es wurde nichts gefunden.** Wählen Sie links **Proxys**, öffnen Sie **Weitere Einstellungen** und wählen Sie **Fehlgeschlagen**, um die Gründe zu sehen. Haben die Zeilen kein Protokoll, öffnen Sie unter **Quellen** die **Weitere Einstellungen** und aktivieren Sie **Für Adressen ohne Protokoll HTTP, SOCKS4 und SOCKS5 ausprobieren**.
+- **Die App hielt bei 20 an.** Öffnen Sie auf der Seite **Prüfen** **Weitere Einstellungen** und geben Sie unter **Stoppen nach Funden** ein, wie viele Proxys in Ihrer Liste stehen.
+- **Es wurde nichts gefunden.** Wählen Sie links **Proxys**, öffnen Sie **Weitere Einstellungen** und wählen Sie **Fehlgeschlagen**, um die Gründe zu sehen. Haben die Zeilen kein Protokoll, öffnen Sie unter **Quellen** **Weitere Einstellungen** und aktivieren Sie **Für Adressen ohne Protokoll HTTP, SOCKS4 und SOCKS5 ausprobieren**.
 - **In der Liste stehen Adressen, die nicht von Ihnen sind.** Die App merkt sich, was sie früher gesammelt hat.
 - **Es wurde nicht alles rechtzeitig geprüft.** Diese schnelle Prüfung endet nach drei Minuten. Für eine lange Liste verwenden Sie das vollständige Formular unter **Weitere Einstellungen** auf der Seite **Prüfen**. Das [Handbuch](../program/manual.en.md#check) erklärt es (auf Englisch).
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.

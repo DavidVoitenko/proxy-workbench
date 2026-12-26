@@ -50,7 +50,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 - **“Service unavailable” (Xidmət əlçatan deyil).** Saytın özü cavab vermir və ya gözləməyinizi istəyir. Ünvanını yoxlayın və sonra cəhd edin.
 - **Bir saat əvvəl işləyirdilər, indi işləmirlər.** Pulsuz proxy-lər üçün bu normaldır. İstifadə etməzdən dərhal əvvəl yenidən yoxlayın.
 - **Proxy-nin niyə uğursuz olduğunu bilmək istəyirsiniz.** Soldan **Proxies** (Proxy-lər) seçin, **More settings** (Daha çox ayar) açın və **Failed** (Alınmadı) seçin.
-- **Axtarış zamanı ev interneti yavaşlayır.** Eyni anda çoxlu bağlantı kiçik routeri yükləyir. Router onları rədd edəndə tətbiq sürəti azaldır. Axtarış bitənə qədər gözləyin.
-- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıdakı düyməsinə basın.
+- **Axtarış zamanı ev interneti yavaşlayır.** Eyni anda çoxlu bağlantı kiçik yönləndiricini yükləyir. Yönləndirici onları rədd edəndə tətbiq sürəti azaldır. Axtarış bitənə qədər gözləyin.
+- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıda onu basın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

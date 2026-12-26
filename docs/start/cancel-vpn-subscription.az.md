@@ -11,19 +11,19 @@ order: 7
 
 [English](cancel-vpn-subscription.md)
 
-Tətbiqi silmək abunəliyi ləğv etmir ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Bank çıxarışına və ya e-poçtunuzdakı qəbzə baxın: pulu kimin çıxdığını göstərir.
+Tətbiqi silmək abunəliyi ləğv etmir ([Apple](https://support.apple.com/en-us/102610), [Google](https://support.google.com/googleplay/answer/7018481)). Bank çıxarışına və ya e-poçtunuzdakı qəbzə baxın: pulu kimin tutduğunu göstərir.
 
 ## App Store (iPhone, iPad, Mac)
 
 1. iPhone-da **Settings** bölməsini açın, adınıza, sonra **Subscriptions** bölməsinə toxunun. Mac-da App Store-u açın, adınıza, sonra **Subscriptions** bölməsinə klikləyin.
-2. VPN-i seçin və **Cancel Subscription** basın ([Apple](https://support.apple.com/en-us/118428)).
+2. VPN-i seçin və **Cancel Subscription** düyməsinə basın ([Apple](https://support.apple.com/en-us/118428)).
 
-Siyahıda yoxdur? Qəbzdə hansı Apple Hesabının yazıldığını yoxlayın. Başqa şirkət də çıxış edə bilər.
+Siyahıda yoxdur? Qəbzdə hansı Apple Hesabının yazıldığını yoxlayın. Ödənişi başqa şirkət də tuta bilər.
 
 ## Google Play (Android)
 
 1. Ödəniş etdiyiniz hesabla daxil olub Google Play-də abunəliklərinizi açın.
-2. VPN-i seçin, **Cancel subscription** (Abunəliyi ləğv et) toxunun və addımları izləyin ([Google](https://support.google.com/googleplay/answer/7018481)).
+2. VPN-i seçin, **Cancel subscription** (Abunəliyi ləğv et) düyməsinə toxunun və addımları izləyin ([Google](https://support.google.com/googleplay/answer/7018481)).
 
 ## Saytda kartla
 

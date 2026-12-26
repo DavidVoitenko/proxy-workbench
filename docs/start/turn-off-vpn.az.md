@@ -28,7 +28,7 @@ VPN-i söndürdükdə cihazda qalır, sildikdə isə pozulur. Ödənişli plan h
 
 ## Android
 
-1. **Parametrlər → Şəbəkə və internet → VPN** bölməsini açın. Telefonlarda adlar fərqli ola bilər: tapmasanız, parametrlərdə “VPN” axtarın.
+1. **Ayarlar → Şəbəkə və internet → VPN** bölməsini açın. Telefonlarda adlar fərqli ola bilər: tapmasanız, ayarlarda “VPN” axtarın.
 2. VPN-in yanındakı çarx işarəsinə toxunun. VPN-i söndürün. **Həmişə aktiv VPN** açıqdır? Onu da söndürün.
 3. Silmək üçün **Unut** düyməsinə toxunun ([Google](https://support.google.com/android/answer/9089766)).
 4. Tətbiqlə birlikdə gəlib? **Google Play**-də profil şəklinizə, **Tətbiqləri və cihazı idarə et**, **İdarə et** bölməsinə toxunun, tətbiqi seçin və **Sil** düyməsinə toxunun ([Google](https://support.google.com/googleplay/answer/13627402)).

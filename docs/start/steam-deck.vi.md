@@ -17,7 +17,7 @@ Steam Deck mới không tải được bản cập nhật đầu tiên trên m�
 
 Màn hình thiết lập ban đầu không có ô proxy, còn điểm phát sóng Android thông thường bỏ qua VPN. Hãy kết nối Steam Deck vào mạng đã có sẵn VPN:
 
-- Một [router chạy máy chủ của riêng bạn](home-router.vi.md), hoặc [cổng mạng gia đình trên Linux](home-gateway.vi.md).
+- Một [bộ định tuyến chạy máy chủ của riêng bạn](home-router.vi.md), hoặc [cổng mạng gia đình trên Linux](home-gateway.vi.md).
 - Một máy tính Windows chạy Proxy Workbench ở chế độ **Entire computer** (Toàn bộ máy tính) và đã bật chia sẻ Internet cho điểm phát sóng (xem [Xbox](xbox.vi.md)).
 
 Theo [hướng dẫn của Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28), các mẫu LCD được giao ở chế độ bảo quản pin: hãy cắm sạc trong giây lát trước khi bật Deck.
@@ -38,6 +38,6 @@ Nếu không có máy chủ riêng, bạn có thể đặt proxy HTTP/HTTPS th�
 
 - VPN biến mất sau khi ngủ hoặc cập nhật. Chuyển sang Desktop Mode và kết nối lại hồ sơ WireGuard đã lưu. Đừng cài công cụ VPN bằng `pacman`, vì bản cập nhật SteamOS sẽ xóa các thay đổi cấp hệ thống.
 - Mất Internet sau khi ngừng chia sẻ. Tắt proxy thủ công trong cài đặt mạng ở Desktop Mode.
-- Bản cập nhật đầu tiên bị treo. Hãy thử dùng bộ chuyển đổi Ethernet cắm dây vào router có VPN, hoặc chọn máy chủ gần hơn.
+- Bản cập nhật đầu tiên bị treo. Hãy thử dùng bộ chuyển đổi Ethernet cắm dây vào bộ định tuyến có VPN, hoặc chọn máy chủ gần hơn.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

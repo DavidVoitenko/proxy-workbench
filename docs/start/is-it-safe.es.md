@@ -9,7 +9,7 @@ order: 4
 
 # ¿Es seguro?
 
-[Русский](is-it-safe.ru.md)
+[Русский](is-it-safe.es.md)
 
 Un servidor de otra persona sirve para páginas y vídeos. No lo use para contraseñas, el banco, el trabajo ni documentos.
 
@@ -59,7 +59,9 @@ Si la dirección del sitio era correcta y el navegador no lo marcó como «No es
 
 ## Qué depende de usted
 
-- **La ley.** Las leyes sobre VPN y proxies varían de un país a otro. Infórmese sobre las de su país: usted es responsable del uso que haga de la aplicación.
+- **La ley.** Las leyes sobre VPN y proxies varían de un país a otro. Infórmese sobre las de su país: usted es responsable del uso que haga de la aplicación ([¿Es legal una VPN donde vive?](is-vpn-legal.es.md)).
+- **En el trabajo.** El uso comercial e interno está permitido según nuestras licencias; pregunte primero a su administrador de TI ([¿Puedo usarla en el trabajo?](use-at-work.es.md)).
+- **Sin cuenta ni anuncios.** La aplicación no requiere registro, anuncios ni documentos ([VPN sin registro, sin anuncios y sin documentos](no-account-no-ads.es.md)).
 - **Los servidores de otras personas.** No los use para ataques, correo basura, intrusiones ni descargas enormes. También los usan otras personas.
 - **Sin garantía.** La aplicación es gratuita y no tiene garantía, tal como indican sus licencias: [la del ordenador](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) y [la de Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Esta página no es asesoramiento legal. [Términos de uso](../terms.md)
 
@@ -75,6 +77,8 @@ En Android, abra **Más → Una aplicación discreta**:
 - **Icono y nombre en la pantalla principal.** Elija Calculadora, Notas, Tiempo o Reloj para la pantalla principal y Android TV. Los avisos se vuelven neutros y permanecen ocultos en la pantalla de bloqueo. El botón de ajustes rápidos y el widget de la pantalla principal también quedan neutros, o puede quitarlos. Android sigue mostrando el nombre real en sus ajustes, el icono de VPN en la barra de estado mientras está conectada y el aviso que exige el sistema.
 - **Bloqueo de la aplicación.** Exija la huella, la cara, el PIN o el patrón del teléfono para abrirla, al instante o después de 1 o 5 minutos en segundo plano. Las páginas nunca aparecen en la lista de aplicaciones recientes. La conexión, el botón de ajustes rápidos y los botones del aviso siguen funcionando para que siempre pueda desconectar.
 - **Borrar todo.** Tras una confirmación, elimina del teléfono todas las conexiones, los ajustes, las listas y los informes guardados, y cierra la aplicación como después de instalarla.
+
+¿No sabe qué necesita? [Proxy, VPN, Tor o DNS](vpn-proxy-tor-dns.es.md). ¿Quiere quitar una VPN? [Desactívela o elimínela](turn-off-vpn.es.md) y [cancele el pago](cancel-vpn-subscription.es.md).
 
 ¿Prefiere no usar servidores de desconocidos? Elija [un proxy o una VPN de alguien de confianza](i-have-a-key.es.md), o configure [su propio servidor](own-server.es.md). En [Privacidad](../privacy.md) encontrará las direcciones a las que se conecta la aplicación.
 

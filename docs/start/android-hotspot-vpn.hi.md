@@ -11,7 +11,7 @@ order: 2.2
 
 [अंग्रेज़ी](android-hotspot-vpn.hi.md)
 
-सामान्य Android हॉटस्पॉट का ट्रैफ़िक सीधे आपके मोबाइल ऑपरेटर को भेजता है और किसी भी VPN ऐप को छोड़ देता है ([Android हॉटस्पॉट](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService))। इसीलिए आपके हॉटस्पॉट से जुड़े डिवाइसों को आपका सामान्य पता दिखता है। उन्हें VPN से जोड़ने के लिए **Workbench VPN** में **VPN साझा करें** चालू करें।
+सामान्य Android हॉटस्पॉट ट्रैफ़िक सीधे आपके मोबाइल ऑपरेटर को भेजता है और किसी भी VPN ऐप को छोड़ देता है ([Android हॉटस्पॉट](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService))। इसीलिए आपके हॉटस्पॉट से जुड़े डिवाइसों को आपका सामान्य पता दिखता है। उन्हें VPN से जोड़ने के लिए **Workbench VPN** में **VPN साझा करें** चालू करें।
 
 जब आपका हॉटस्पॉट चालू होता है, तो **Workbench VPN** मुख्य स्क्रीन पर यह पंक्ति दिखाता है: **“आप इंटरनेट साझा कर रहे हैं। उन डिवाइसों का कनेक्शन VPN से बाहर जाता है।”**
 

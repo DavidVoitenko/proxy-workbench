@@ -17,7 +17,7 @@ Yangi Steam Deck cheklangan tarmoqda birinchi yangilanishini yuklay olmayapti yo
 
 Birinchi sozlash ekranida proksi maydoni yo‘q, oddiy Android ulanish nuqtasi esa VPNni chetlab o‘tadi. Steam Deck’ni allaqachon VPN ishlab turgan tarmoqqa ulang:
 
-- [O‘z serveringiz o‘rnatilgan marshrutizator](home-router.uz.md) yoki [Linux’dagi uy shlyuzi](home-gateway.uz.md).
+- [O‘z serveringiz o‘rnatilgan router](home-router.uz.md) yoki [Linux’dagi uy shlyuzi](home-gateway.uz.md).
 - Proxy Workbench’da **Entire computer** (Butun kompyuter) yoqilgan va ulanish nuqtasi uchun internet ulashish sozlangan Windows kompyuter ([Xbox](xbox.uz.md)ga qarang).
 
 [Valve qo‘llanmasi](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28)ga ko‘ra, LCD modellar batareyani saqlash rejimida yetkazib beriladi: Deck’ni yoqishdan oldin quvvat adapterini qisqa muddatga ulang.
@@ -38,6 +38,6 @@ O‘z serveringiz bo‘lmasa, Desktop Mode tarmoq sozlamalarida [Android’dagi 
 
 - Uyqu rejimi yoki yangilanishdan keyin VPN yo‘qoldi. Desktop Mode’ga o‘ting va saqlangan WireGuard profilini qayta ulang. VPN vositalarini `pacman` orqali o‘rnatmang, chunki SteamOS yangilanishlari tizim darajasidagi o‘zgarishlarni o‘chirib tashlaydi.
 - Ulashishni to‘xtatgandan keyin internet yo‘qoldi. Desktop Mode tarmoq sozlamalarida qo‘lda proksini o‘chiring.
-- Birinchi yangilanish to‘xtab qoldi. VPN o‘rnatilgan marshrutizatorga simli Ethernet adapter orqali ulaning yoki yaqinroq serverni tanlang.
+- Birinchi yangilanish to‘xtab qoldi. VPN o‘rnatilgan routerga simli Ethernet adapter orqali ulaning yoki yaqinroq serverni tanlang.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

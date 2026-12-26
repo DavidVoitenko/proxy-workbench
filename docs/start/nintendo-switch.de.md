@@ -9,7 +9,7 @@ order: 18
 
 # Nintendo Switch und Switch 2 über ein VPN
 
-[Русский](nintendo-switch.ru.md)
+[English](nintendo-switch.md)
 
 Auf der Nintendo Switch und Switch 2 lässt sich keine VPN-App installieren, aber in den Netzwerkeinstellungen können Sie einen Proxy einrichten. Ein Proxy ist eine Adresse Ihres Handys oder Computers, über die der Webdatenverkehr der Konsole durch das VPN läuft.
 

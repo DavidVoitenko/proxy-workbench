@@ -28,7 +28,7 @@ Android 版 Spotify にはプロキシ入力欄がありません。[Workbench V
 
 ## Spotify のルールについて
 
-[Spotify Abuse Detection](https://support.spotify.com/us/article/abuse-detection/) では、VPN やプロキシを使うと保護エラーが発生し、無効化を求められる場合があると案内されています。アカウントの国は登録場所と支払い方法にひも付いています（[Spotify の国または地域の設定](https://support.spotify.com/us/article/country-region-settings/)）。無料の公開サーバー経由で Spotify のパスワードや支払いカードを入力しないでください（[どのくらい安全ですか？](is-it-safe.ja.md)）。
+[Spotify Abuse Detection](https://support.spotify.com/us/article/abuse-detection/) では、VPN やプロキシを使うと保護エラーが発生し、無効化を求められる場合があると案内されています。アカウントの国は登録場所と支払い方法にひも付いています（[Spotify の国または地域の設定](https://support.spotify.com/us/article/country-region-settings/)）。無料の公開サーバー経由で Spotify のパスワードや支払いカードを入力しないでください（[安全に使えますか？](is-it-safe.ja.md)）。
 
 ## うまくいかないとき
 

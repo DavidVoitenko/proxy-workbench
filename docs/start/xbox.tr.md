@@ -36,6 +36,12 @@ Bazı Windows sürümlerinde Mobil etkin nokta, VPN tüneli yerine doğrudan fiz
 
 Xbox için en güvenilir yöntem budur ve bilgisayar kapalı kalabilir. [Kendi sunucunuz](i-have-a-key.tr.md) gerekir. Proxy Workbench'te **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın** → **Yönlendirici** bölümünü açıp WireGuard veya OpenClash için bir dosya kaydedin. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) ve [yönlendirici kurulumu](../phone/other-devices.md#router) rehberlerine bakın.
 
+Yönlendiriciye Ethernet kablosuyla bağlı, sürekli açık ve Docker kurulu bir Linux bilgisayarınız varsa [tüm ev için VPN](home-gateway.tr.md) yöntemini de kullanabilirsiniz: yönlendiriciyi değiştirmeden Xbox'ın IP, ağ geçidi ve DNS ayarlarını o kapsayıcıya yönlendirin. UDP üzerinden çevrimiçi oyun ve sesli sohbet için kendi sunucunuz yine de ücretsiz sunucudan daha iyidir.
+
+## Xbox Cloud Gaming
+
+[Microsoft'un gereksinimlerine](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming) göre bulut oyun için Ethernet veya 5 GHz Wi-Fi üzerinden en az 20 Mb/sn indirme hızı (1080p için en fazla 18 Mb/sn, 1440p için en fazla 30 Mb/sn), düşük gecikme ve düşük paket kaybı gerekir. Bilgisayarda [Hızı ve adresi kontrol edin](check-connection.tr.md); Android'de **Daha fazla → Oyunlar ve aramalar** ve **Daha fazla → Hız ve adres** bölümlerini açın ([Android](phone-android.tr.md)). Ücretsiz sunucular nadiren kararlı bir akış sağlar; [kendi sunucunuzu](i-have-a-key.tr.md) kullanın.
+
 ## Çalıştığını nasıl anlarsınız
 
 Xbox Ağ ayarları bölümünde Ağ bağlantısını test et seçeneğini çalıştırın, ardından mağazayı veya bir video uygulamasını açın. Mağaza ya da hizmet normal adresiniz yerine VPN ülkesini görüyorsa trafik VPN'den geçiyor demektir.

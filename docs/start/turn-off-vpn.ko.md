@@ -22,9 +22,9 @@ VPN을 끄면 기기에 남아 있고, 삭제하면 완전히 지워져요. 유�
 
 ## iPhone에서 VPN이 저절로 켜질 때
 
-- **필요 시 연결.** VPN 옆의 “i”를 누르세요. **필요 시 연결**이 보이면 끄세요.
+- **요청 시 연결.** VPN 옆의 “i”를 누르세요. **요청 시 연결**이 보이면 끄세요.
 - **앱.** VPN 앱이 VPN을 다시 추가할 수 있어요. 앱 안에서 자동 연결을 끄거나 앱을 삭제하세요.
-- **프로필.** **설정 → 일반 → VPN 및 기기 관리**에서 원하지 않는 프로필을 누르고 **프로필 삭제**를 누른 다음 iPhone을 다시 시작하세요. 프로필과 함께 설치된 설정과 앱도 삭제돼요([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
+- **프로필.** **설정 → 일반 → VPN 및 기기 관리**에서 원하지 않는 프로필을 누르고 **프로필 제거**를 누른 다음 iPhone을 다시 시작하세요. 프로필과 함께 설치된 설정과 앱도 삭제돼요([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
 
 ## Android
 
@@ -42,7 +42,7 @@ VPN을 끄면 기기에 남아 있고, 삭제하면 완전히 지워져요. 유�
 ## Mac
 
 1. **시스템 설정**을 열고 왼쪽에서 **VPN**을 클릭하세요. 스위치를 끄세요.
-2. 삭제하려면 옆의 “i”를 클릭한 다음 **구성 제거**를 클릭하세요([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). 같은 페이지에 **필요 시 연결**도 있으니 VPN이 다시 켜지면 함께 끄세요.
+2. 삭제하려면 옆의 “i”를 클릭한 다음 **구성 제거**를 클릭하세요([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). 같은 페이지에 **요청 시 연결**도 있으니 VPN이 다시 켜지면 함께 끄세요.
 3. 프로필은 **시스템 설정 → 일반 → 기기 관리**에서 선택해 제거하세요([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
 4. 앱은 자체 제거 프로그램이 있으면 실행하고, 없으면 **응용 프로그램**에서 휴지통으로 드래그하세요([Apple](https://support.apple.com/en-us/102610)).
 

@@ -116,7 +116,7 @@ Konsolun ünvanı onun şəbəkə ayarlarındadır. Orada mağazanı açın və 
 
 ## Fərqli cihazlar üçün fərqli qaydalar
 
-Bütün ayarlar `.env` faylına yazılır. Cihaz ünvanı ilə göstərilir, bir neçəsi vergüllə ayrılır. Buna görə belə cihaza **sabit ünvan** verin: cihazda əllə daxil edin və ya yönləndiricidə ayırın. Dəyişiklikdən sonra `docker compose -f compose.gateway.yml up -d` icra edin.
+Bütün ayarlar `.env` faylına yazılır. Cihaz ünvanı ilə göstərilir, bir neçəsi vergüllə ayrılır. Buna görə belə cihaza **sabit ünvan** verin: cihazda əllə daxil edin və ya yönləndiricidə təhkim edin. Dəyişiklikdən sonra `docker compose -f compose.gateway.yml up -d` icra edin.
 
 ### VPN dayandıqda televizor işləməyə davam edir
 

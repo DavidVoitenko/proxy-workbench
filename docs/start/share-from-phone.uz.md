@@ -11,7 +11,7 @@ order: 2.25
 
 [English](share-from-phone.md)
 
-Telefoningizda VPN ishlab turibdi va uni ikkinchi telefon yoki kompyuterga ulashmoqchisiz, yoxud iPhone’dan ulashishga urinidingiz, lekin ishlamadi.
+Telefoningizda VPN ishlab turibdi va uni ikkinchi telefon yoki kompyuterga ulashmoqchisiz, yoxud iPhone’dan ulashishga urindingiz, lekin ishlamadi.
 
 **VPNni ulashish** (Android’da)
 
@@ -44,7 +44,7 @@ iOS’dagi [Personal Hotspot](https://support.apple.com/en-us/111785) mobil inte
 
 1. iPhone’da Personal Hotspot’ni faqat internet uchun yoqing va [kompyuterda Proxy Workbench](connect.uz.md) yoki [Android’da Workbench VPN](phone-android.uz.md)ni ishga tushiring.
 2. Shu Wi-Fi tarmog‘idagi [kompyuterda Proxy Workbench](phone-iphone.uz.md)ni ishga tushiring va VPNni iPhone hamda boshqa qurilmalarga ulashing (yoki [Linux’dagi uy shlyuzi](home-gateway.uz.md)dan foydalaning).
-3. [Marshrutizator](home-router.uz.md)da [o‘z serveringiz](i-have-a-key.uz.md)ga ulanishni sozlang va har bir qurilmada ulanishni tekshiring.
+3. [Router](home-router.uz.md)da [o‘z serveringiz](i-have-a-key.uz.md)ga ulanishni sozlang va har bir qurilmada ulanishni tekshiring.
 
 ## Ishlamasa
 

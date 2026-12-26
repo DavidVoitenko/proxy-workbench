@@ -16,8 +16,8 @@ CapCut şəbəkə xətası göstərir, regionun əlçatan olmadığını yazır 
 ## Kompüterdə
 
 1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün yollar və ayarlar), sonra **Set which sites must open** (Hansı saytların açılmalı olduğunu seç) və **Which sites must open?** (Hansı saytlar açılmalıdır?) basın. `capcut.com` yazın və axtarış zamanı saytın cavab verdiyini yoxlamaq üçün **Save** (Saxla) basın. Yoxlama şablonları və ya yükləmələri əhatə etmir.
-3. **Country** (Ölkə) basın və CapCut-un əlçatan olduğu ölkəni seçin, sonra **Connect** (Qoşul) basın.
+2. **All ways and settings** (Bütün yollar və ayarlar), sonra **Set which sites must open** (Hansı saytların açılmalı olduğunu seç) və **Which sites must open?** (Hansı saytlar açılmalıdır?) düymələrinə basın. `capcut.com` yazın və axtarış zamanı saytın cavab verdiyini yoxlamaq üçün **Save** (Saxla) düyməsinə basın. Yoxlama şablonları və ya yükləmələri əhatə etmir.
+3. **Country** (Ölkə) düyməsinə basın və CapCut-un əlçatan olduğu ölkəni seçin, sonra **Connect** (Qoşul) düyməsinə basın.
 4. CapCut masaüstü tətbiqindən istifadə edirsinizsə (təkcə brauzer yox), **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 5. CapCut keşini və ya brauzer cookie fayllarını təmizləyin və CapCut-u yenidən başladın.
 
@@ -31,7 +31,7 @@ Regional giriş və funksiyaların əlçatanlığı [CapCut İstifadə Şərtlə
 
 ## İşləmirsə
 
-- Hələ də şəbəkə xətası göstərir. **Another server** (Başqa server) basın və ya başqa ölkə sınayın. CapCut bir çox ortaq pulsuz ünvanı bloklayır.
+- Hələ də şəbəkə xətası göstərir. **Another server** (Başqa server) düyməsinə basın və ya başqa ölkə sınayın. CapCut bir çox ortaq pulsuz ünvanı bloklayır.
 - Video yükləmələri və ya ixrac çox yavaşdır. Müntəzəm montaj və böyük fayllar üçün [öz serveriniz](own-server.az.md) və ya [öz proxy serveriniz](own-proxy.az.md) daha sabitdir.
 - Sayt yoxlaması CapCut-un birbaşa açıldığını yazır. Onda məhdudiyyət şəbəkənizdən yox, hesabınızdan və ya tətbiq mağazasının regionundan gələ bilər. Baxın: [Sayt və ya mesencer açılmır](site-does-not-open.az.md).
 

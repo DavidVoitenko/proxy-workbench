@@ -51,7 +51,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 
 ## Ishlamasa
 
-- **Telefon yoki kompyuter so‘ramayapti.** Konsol mehmon Wi-Fi’da emas, xuddi shu uy tarmog‘ida bo‘lishi kerak. Kompyuter brandmaueri so‘rasa, kiruvchi ulanishlarga ruxsat bering.
+- **Telefon yoki kompyuter so‘ramayapti.** Konsol mehmon Wi-Fi’da emas, xuddi shu uy tarmog‘ida bo‘lishi kerak. Kompyuter firewall’i so‘rasa, kiruvchi ulanishlarga ruxsat bering.
 - **Ishlab turib to‘xtab qoldi.** Router telefon yoki kompyuterga yangi manzil bergan yoki telefonda ulashish to‘xtagan bo‘lishi mumkin. Ekranni qayta tekshiring va konsolga joriy manzil hamda portni kiriting.
 - **Do‘kon ochiladi, onlayn o‘yin esa yo‘q.** UDP bo‘yicha o‘yin trafigi proksidan chetlab o‘tadi. Onlayn o‘yin uchun o‘z serveringiz bilan router kerak.
 - **Ulashishni o‘chirgandan keyin internet yo‘q.** PlayStation’da Proxy Server’ni Do Not Use holatiga qaytaring.

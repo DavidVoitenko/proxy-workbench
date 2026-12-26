@@ -21,7 +21,7 @@ Dla zaawansowanych. Wynajmujesz mały serwer w innym kraju, a aplikacja go konfi
 
 1. Otwórz Terminal na Macu albo PowerShell w Windows. Wpisz `ssh-keygen -t ed25519` i naciskaj Enter, aż program przestanie pytać. W ten sposób utworzysz plik, który umożliwi otwieranie serwera zamiast wpisywania hasła. Jeśli pojawi się pytanie o zastąpienie pliku, wpisz `n`: masz już taki plik.
 2. Wpisz `cat ~/.ssh/id_ed25519.pub`. Zobaczysz jeden wiersz zaczynający się od `ssh-ed25519`. Skopiuj go.
-3. Zamów najmniejszy serwer za granicą z systemem **Debian** lub **Ubuntu**. Najpierw sprawdź cenę miesięczną i płać co miesiąc, nie za cały rok. Wklej skopiowany wiersz w miejscu, w którym zamawiasz klucz SSH.
+3. Zamów najmniejszy serwer za granicą z systemem **Debian** lub **Ubuntu**. Najpierw sprawdź cenę miesięczną i płać co miesiąc, nie za cały rok. Wklej skopiowany wiersz w polu na klucz SSH podczas zamawiania.
 
 ## Potem pozwól aplikacji go skonfigurować
 
@@ -42,7 +42,7 @@ Dla zaawansowanych. Wynajmujesz mały serwer w innym kraju, a aplikacja go konfi
 - **„Nie udało się połączyć z serwerem”.** Sprawdź adres. Niektóre firmy zamiast `root` używają innej nazwy, na przykład `ubuntu`. Wpisz ją w polu **Użytkownik**.
 - **Dostałeś tylko hasło.** Otwórz konsolę serwera na stronie firmy hostingowej i zaloguj się. Uruchom tę komendę, zastępując `LINE` swoim wierszem: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **Strona firmy hostingowej nie pokazuje odcisku palca.** W tej samej konsoli uruchom `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
-- **„Ta strona osłonowa nie jest odpowiednia”.** Wpisz adres innej dużej strony.
+- **„Ta strona maskująca się nie nadaje”.** Wpisz adres innej dużej strony.
 - **Działało, ale przestało.** Naciśnij **Sprawdź serwer**. Jeśli działa, adres mógł zostać zablokowany. Poproś firmę hostingową o inny.
 - **Nie potrzebujesz już serwera.** Naciśnij **Usuń z serwera**. Potem usuń serwer na stronie firmy hostingowej, bo inaczej nadal będziesz za niego płacić.
 

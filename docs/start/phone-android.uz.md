@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hisob ham kerak emas. Android 10 yoki undan yangi versiyali telefonlar uchun.
+Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hisob ham kerak emas. U Android 10 yoki undan yangi versiyali telefonlar va [planshetlar](tablet.uz.md) uchun mo‘ljallangan.
 
 **Kerakli tugma: Ulanish**
 
@@ -37,9 +37,10 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 - **Bu server orqali nimalar ochiladi.** **Yana**, keyin **Ochilgan saytlar**ni bosing. Ilova YouTube, Telegram, Instagram, sun’iy intellekt xizmatlari va boshqalarni tekshiradi. Ochilmaganini bosing, u saytni ochadigan serverni qidiradi.
 - **Himoya.** **Yana**, keyin **Himoya**ni bosing. **Oddiy**ni (bitta server), **Yopiq**ni (ortida Cloudflare WARP turgan server, shunda server egasi saytlaringizni, Cloudflare esa manzilingizni ko‘rmaydi) yoki **Ikki karra**ni (ikki mamlakatda ikkita server) tanlang. [Bu haqda batafsil](../vpn/double-protection.md)
 - **Faqat ruxsat berilgan saytlar ochiladigan tarmoqlar.** **Yana**, keyin **Yopiq tarmoqlar**ni bosing. Shunday tarmoqda ekaningizni va serverlar zaxirasi tayyorligini ko‘rasiz. [Bu haqda batafsil](allowed-sites-only.uz.md)
-- **Televizor yoki konsol bilan ulashing.** PlayStation, Switch yoki proksi menyusi bor televizorga telefon VPNini Wi-Fi yoki ulanish nuqtasi orqali berish uchun **Yana**, keyin **VPNni ulashish**ni bosing. [Bu haqda batafsil](tv-console-router.uz.md)
-- **Bankni VPNdan tashqarida qoldiring.** **Yana**, keyin **VPN’dan foydalanadigan ilovalar**ni bosing va ro‘yxatda bank ilovasini o‘chirib qo‘ying.
-- **O‘yinlar va qo‘ng‘iroqlar.** **Yana**, keyin **O‘yinlar va qo‘ng‘iroqlar**ni bosing. Qo‘ng‘iroq va o‘yinlar uchun server javob vaqtini ko‘rasiz, kechikishi pastroq server qidirishingiz va faqat tanlangan o‘yinga VPNdan foydalanishga ruxsat berishingiz mumkin. VPN kechikishni kamdan-kam kamaytiradi; o‘yin yoki serverlari bloklanganida yordam beradi.
+- **Televizor yoki konsol bilan ulashing.** Server orqali ulangan paytda asosiy sahifadagi **VPNni televizorga ulashish** (yoki **Yana**, keyin **VPNni ulashish**) tugmasini bosib, telefon VPNini Wi-Fi yoki ulanish nuqtasi orqali PlayStation, Switch, noutbuk, planshet yoki proksi menyusi bor televizorga bering. [Nega oddiy ulanish nuqtasi VPNni chetlab o‘tadi](android-hotspot-vpn.uz.md) · [Bu haqda batafsil](tv-console-router.uz.md)
+- **Bankni VPNdan tashqarida qoldiring.** **Yana**, keyin **VPN’dan foydalanadigan ilovalar**ni bosing va ro‘yxatda bank ilovasini o‘chirib qo‘ying. Telefondagi barcha ilovalar shu yerda, qidiruv ularni nomi bo‘yicha topadi.
+- **Android Auto, xabarlar, Wi-Fi qo‘ng‘iroqlar va to‘lovlar.** Ular VPN yoqilganida ko‘pincha buziladi. Ulangandan keyin asosiy sahifa bir marta ularni VPN’dan tashqarida qoldirishni so‘raydi: **VPN’dan tashqariga chiqarish**ni bosing. **Faqat to‘silganlar** rejimida ular o‘zlari VPN’dan tashqarida o‘tadi. [Aynan nima va qachon](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **O‘yinlar va qo‘ng‘iroqlar.** **Yana**, keyin **O‘yinlar va qo‘ng‘iroqlar**ni bosing. Qo‘ng‘iroq va o‘yinlar uchun server javob vaqtini hamda yo‘qolgan paketlarni ko‘rasiz, kechikishi pastroq va yo‘qotishlari kamroq server qidirishingiz, shuningdek faqat tanlangan o‘yinga VPNdan foydalanishga ruxsat berishingiz mumkin. VPN kechikishni kamdan-kam kamaytiradi; o‘yin yoki serverlari bloklanganida yordam beradi.
 - **O‘z proksingiz.** **Yana**, keyin **O‘z serveringiz yoki proksi**ni bosing. Sotuvchi bergan qatorni qo‘ying va **Tekshirib ulanish**ni bosing. [Bu haqda batafsil](own-proxy.uz.md)
 - **ChatGPT va boshqa sun’iy intellekt xizmatlari.** **Yana**, keyin **Sun’iy intellekt xizmatlari**ni bosing. Keraklilarini tanlang, ilova ular qabul qiladigan serverni qidiradi. [Bu haqda batafsil](ai-services.uz.md)
 - **O‘zi yoqilsin.** **Yana**, keyin **Avtomatik yoqish**ni bosing. Sahifada Android sozlamalaridagi uch qadam ko‘rsatiladi.
@@ -82,16 +83,43 @@ Telefonda nima yozilganiga qarang.
 - **“Paket mavjud paket bilan zid kelganligi uchun ilovani o‘rnatib bo‘lmadi”.** Telefonda boshqa joydan olingan Workbench VPN allaqachon bor. Uni o‘chirib, bizning sahifamizdagi faylni o‘rnating.
 - **Samsung telefoni o‘rnatishga yoki yangilashga ruxsat bermayapti.** Auto Blocker himoyasi xalaqit beryapti. **Sozlamalar**, keyin **Xavfsizlik va maxfiylik**, keyin **Auto Blocker** bo‘limini oching. Uni o‘chiring, ilovani o‘rnating va yana yoqib qo‘ying.
 - **Telefon bu manbadan ilova o‘rnatish mumkin emasligini aytmoqda.** Shu xabarda **Sozlamalar** tugmasini bosing va brauzerga o‘rnatishga ruxsat bering. Keyin ruxsatni qaytarib oling.
+- **Telefon kuttiradi yoki do‘kondan tashqari ilovani bloklaydi.** Kompyuterdagi Proxy Workbench’dan USB orqali [telefonga kabel bilan o‘rnatish](#by-cable) mumkin.
 - **Joy yetmayapti.** Kamida 200 MB joy bo‘shating.
 
 Hech narsa yordam bermadimi? [Bizga yozing](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): telefon modeli, Android versiyasi va ekrandagi yozuvlar.
+
+<a id="by-cable"></a>
+
+## Telefonga kabel bilan o‘rnatish
+
+Google [Android Developer Verification](https://developer.android.com/developer-verification) tizimini joriy qildi (dastlab 2026-yilda ayrim hududlarda, 2027-yilda esa butun dunyo bo‘ylab kengaytiriladi). Android Google Play’dan tashqaridagi `.apk` faylni tekshirishni so‘raganda ikkita yo‘lingiz bor:
+
+1. Android tasdiqlanmagan ilovalar uchun kengaytirilgan o‘rnatish jarayonini taklif qilsa, Dasturchi parametrlarida bir martalik sozlashni (kutish muddati bilan birga) bajaring va `.apk` faylni yuklab olish sahifamizdan o‘rnating. U yerda doim SHA-256 ni tekshiring va zararli dastur ogohlantirishlarini hech qachon o‘chirmang.
+2. Kutish muddatisiz kompyuterdan USB kabel orqali o‘rnatish uchun quyidagi qadamlarni bajaring. Google `adb` orqali USB o‘rnatishni avvalgidek ochiq qoldirgan.
+
+Kompyuteringizdagi Proxy Workbench’da **All ways and settings → Phone and other devices → Android phone** (Barcha usullar va sozlamalar → Telefon va boshqa qurilmalar → Android telefon) bo‘limini oching, keyin **Install on the phone by cable** (Telefonga kabel bilan o‘rnatish) tugmasini bosing. Karta telefonni kuzatib, qaysi bosqichda ekaningizni ko‘rsatadi.
+
+1. **Telefonni kabel bilan ulang.** Faqat quvvat emas, ma’lumot uzatadigan USB kabeldan foydalaning.
+2. **USB orqali nosozliklarni tuzatishni yoqing.**
+   - **Android:** **Sozlamalar → Telefon haqida** → **Tuzilish raqami**ga 7 marta bosing → **Sozlamalar → Tizim → Dasturchi parametrlari**ga qayting → **USB orqali nosozliklarni tuzatish**ni yoqing.
+   - **Samsung:** **Sozlamalar → Telefon haqida → Dasturiy ta’minot ma’lumotlari** → **Tuzilish raqami**ga 7 marta bosing, keyin **Dasturchi parametrlari → USB orqali nosozliklarni tuzatish** (Samsung o‘rnatishni bloklasa, **Xavfsizlik va maxfiylik** bo‘limida **Auto Blocker**ni o‘chiring).
+   - **Xiaomi:** **Sozlamalar → Telefon haqida** → **OT versiyasi**ga 7 marta bosing, keyin **Qo‘shimcha sozlamalar → Dasturchi parametrlari** → **USB orqali nosozliklarni tuzatish** va **USB orqali o‘rnatish**ni yoqing.
+3. **Telefonda bu kompyuterga ruxsat bering.** Ekranni qulfdan chiqaring va telefon USB orqali nosozliklarni tuzatish haqida so‘raganda **Ruxsat berish**ni bosing.
+4. **Install (O‘rnatish) tugmasini bosing.** Dastur telefondan protsessor turini so‘raydi, faqat tugmani bosganingizdan keyin mos keladigan APK faylni yuklab oladi hamda SHA-256 ni va loyiha imzolash sertifikatini tekshiradi.
+
+Kompyuterda Android Platform Tools (`adb`) bo‘lmasa, karta rasmiy Google havolasini ko‘rsatadi ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP arxivni yuklab oling, ichida `platform-tools` papkasi bo‘ladigan qilib **Downloads** (Yuklanmalar) papkasiga oching va **Check again** (Qayta tekshirish) tugmasini bosing (yoki `platform-tools` papkasini standart Android SDK papkasiga joylashtiring: Windows’da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’da `~/Library/Android/sdk/`, Linux’da `~/Android/Sdk/`). Dastur `adb` ni hech qachon yashirincha yuklab olmaydi.
+
+Telefonda Android 10 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki undan yangiroq versiya allaqachon o‘rnatilgan bo‘lsa, karta bu haqda aytadi. Boshqa birov imzolagan nusxa hech qachon avtomatik o‘chirilmaydi. Ilova o‘rnatilib, telefonda ochilgach, **Dasturchi parametrlari**da **USB orqali nosozliklarni tuzatish**ni yana o‘chirib qo‘ying.
 
 ## Ishlamasa
 
 - **Telefon fayldan ogohlantiradi.** “Noma’lum dasturchi” ilova do‘kondan tashqaridan olinganida odatiy ogohlantirish. Telefon virus bor desa yoki ilovani zararli deb ko‘rsatsa, to‘xtang va himoyani o‘chirmang.
 - **“Hozircha ulana olmadik”.** **Qayta urinib ko‘ring**ni bosing. **Boshqa tarmoqni tanlang** tugmasi bo‘lsa, uni ham sinab ko‘ring.
-- **Bitta sayt ochilmaydi.** **Yana**, keyin <b>Sayt ochilmayaptimi?</b>ni bosing. Manzilini yozing.
+- **Bitta sayt ochilmaydi.** **Yana**, keyin **Sayt ochilmayaptimi?**ni bosing. Manzilini yozing.
 - **Boshqa VPN yoqilgan.** Android bir vaqtda faqat bittasiga ruxsat beradi. Boshqasini o‘chiring.
+- **Android Auto ishga tushmayapti yoki RCS chatlar va Wi-Fi qo‘ng‘iroqlar kelmayapti.** **Yana**, keyin **VPN’dan foydalanadigan ilovalar**ni bosing va ro‘yxat ustidagi **Android Auto** yoki **SMS, RCS chatlar va Wi-Fi qo‘ng‘iroqlar**ni o‘chiring. [Bu haqda batafsil](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay yoki bank qo‘shimcha tasdiq so‘raydi yoxud hisobni bloklaydi.** Bepul server orqali u yerga kirmang. [**Banklar, to‘lovlar va sotuvchi hisoblari**](../phone/phone-extras.md#banks-payments-and-seller-accounts)ni yoqing, shunda bu saytlar VPN’dan tashqarida o‘tadi.
+- **Ro‘yxatda biror ilova yo‘q.** Ro‘yxat ustidagi **Tizim ilovalarini ko‘rsatish**ni yoqing yoki nomini yozing. [Bu haqda batafsil](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Banklar kabi sanoqli saytlar ochiladi.** [Faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md) maqolasini o‘qing.
 
 ## Tajribali foydalanuvchilar uchun
@@ -100,4 +128,4 @@ Hech narsa yordam bermadimi? [Bizga yozing](https://github.com/DavidVoitenko/pro
 - **O‘z serveringiz.** **Yana → O‘z serveringiz yoki proksi** maydoniga `vless://…` kabi havolalarni ham qo‘ying. [O‘z serveringiz](i-have-a-key.uz.md)
 - **Serverlaringizni kompyuterdan o‘tkazish.** Kompyuterda **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki marshrutizatorni ulash)ni bosing, **Android**ni tanlang va kamerani kodga qarating: ilova ko‘chadi. **The app is installed** (Ilova o‘rnatildi)ni bosing. Serverlaringiz bor keyingi kodni ilovaning o‘zida skanerlang: **Yana → O‘z serveringiz yoki proksi → QR kodni skanerlash**.
 
-Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha muhokamasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

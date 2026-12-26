@@ -41,7 +41,7 @@ Proxy almısınız və kompüterin ya da telefonun VPN kimi onun vasitəsilə in
 
 ## İşləmədisə
 
-- **“Wrong login or password” (Yanlış giriş adı və ya şifrə).** Onları yenidən kopyalayın. Bəzi satıcılar yalnız öz saytlarındakı hesabınızda yazdığınız internet ünvanından girişə icazə verir.
+- **“Wrong login or password” (Yanlış giriş adı və ya parol).** Onları yenidən kopyalayın. Bəzi satıcılar yalnız öz saytlarındakı hesabınızda yazdığınız internet ünvanından girişə icazə verir.
 - **Proxy cavab vermir.** Hesabınızda onun ödənildiyini və aktiv olduğunu yoxlayın.
 - **Tətbiq proxy-nin növünü soruşur.** Satıcının mesajında HTTP, HTTPS və ya SOCKS5 axtarın və onu seçin.
 - **SOCKS4.** VPN bu köhnə növdən istifadə edə bilmir. Satıcıdan SOCKS5 istəyin.

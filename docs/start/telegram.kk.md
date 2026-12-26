@@ -18,7 +18,7 @@ order: 7
 ## Компьютерде
 
 1. Proxy Workbench бағдарламасын ашып, сол жақтан **Internet** (Интернет) бөлімін таңдаңыз. Қолданба әлі жоқ па? [Жүктеп алыңыз](https://proxyworkbench.com/download.kk.html) да, [қауіпсіз ашыңыз](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Барлық жолдар мен баптаулар), содан кейін **Free ways: without a server, Telegram** (Тегін жолдар: серверсіз, Telegram) және **Telegram** түймесін басыңыз.
+2. **All ways and settings** (Барлық тәсілдер мен баптаулар), содан кейін **Free ways: without a server, Telegram** (Тегін жолдар: серверсіз, Telegram) және **Telegram** түймесін басыңыз.
 3. **Turn on for Telegram** (Telegram үшін қосу) түймесін басыңыз. Түйме **Open in Telegram** (Telegram ішінде ашу) болып өзгергенде, оны қайта басыңыз.
 4. Telegram `127.0.0.1` мекенжайы бар прокси сервер туралы кішкентай терезе көрсетеді. Бұл сіздің өз компьютеріңіз. **Connect Proxy** (Проксиді қосу) түймесін басыңыз.
 5. Бірнеше секундта чаттарыңыз жаңара бастайды.

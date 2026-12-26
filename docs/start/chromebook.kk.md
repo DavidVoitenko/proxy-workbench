@@ -34,7 +34,7 @@ ADB қоспас бұрын жергілікті файлдарыңыздың к
 1. Settings → Developers → Linux development environment бөлімін ашып, Turn on таңдаңыз.
 2. Linux development environment ішінде Develop Android apps ашып, ADB debugging қосыңыз. Chromebook қайта іске қосылады.
 3. [Жүктеп алу бетінен](https://proxyworkbench.com/download.kk.html#android) `.apk` файлын жүктеңіз: Intel/AMD Chromebook үшін `x86-64`, ал ARM Chromebook үшін `ARM64` таңдаңыз. Файлды Linux files қалтасына сақтаңыз.
-4. Linux терминалында қажет болса `adb` бумасын орнатыңыз. `adb connect arc` орындап, сұрауды растаңыз да, `adb install filename.apk` орындаңыз.
+4. Linux терминалында қажет болса `adb` пакетін орнатыңыз. `adb connect arc` орындап, сұрауды растаңыз да, `adb install filename.apk` орындаңыз.
 5. Қолданбалар мәзірінен Workbench VPN ашып, **Бастау** және **Қосылу** түймелерін түртіңіз.
 
 Мектеп не жұмыс Chromebook құрылғылары прокси өзгертуді де, ADB-ді де жиі бұғаттайды.

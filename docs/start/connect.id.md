@@ -37,7 +37,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 - **Tidak ada yang membantu.** Coba lagi nanti atau di jaringan lain: server gratis datang dan pergi. Jika Anda sudah membeli proxy, [hubungkan melaluinya](own-proxy.id.md).
 - **Satu situs tetap tidak terbuka.** Tekan **All ways and settings** (Semua cara dan setelan), lalu **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka), kemudian [ketik alamatnya](site-does-not-open.id.md).
 - **Satu program tidak melewati VPN.** Aktifkan [**Entire computer** (Seluruh komputer)](whole-computer.id.md).
-- **Bank menolak berjalan.** Tekan **Disconnect** (Putuskan) selama menggunakannya, atau [biarkan bank melewati VPN](whole-computer.id.md#hanya-beberapa-situs).
+- **Bank menolak berjalan.** Tekan **Disconnect** (Putuskan) selama menggunakannya, atau [biarkan bank berjalan di luar VPN](whole-computer.id.md#hanya-beberapa-situs).
 - **Internet hilang setelah aplikasi berhenti mendadak.** Jalankan ulang aplikasi. [Info selengkapnya](it-does-not-work.id.md#koneksi-internet-benar-benar-terputus)
 
 ## Hal lain yang dapat dilakukan di sini
@@ -47,7 +47,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 - **Tutup halaman.** Koneksi tetap aktif. Untuk memutuskan, buka Proxy Workbench lagi. Di Mac, menu di dekat jam juga bisa melakukannya.
 - **Mulai ulang komputer.** Centang **Connect when the computer starts** (Hubungkan saat komputer menyala) di **All ways and settings → Choose which sites go through the connection** (Semua cara dan setelan → Pilih situs yang melewati koneksi), maka aplikasi akan berjalan dan terhubung lagi. Jika **Entire computer** (Seluruh komputer) aktif, tekan **Connect** (Hubungkan) sendiri: sistem meminta izin setiap kali.
 - **Tentukan situs yang harus terbuka.** Tekan **All ways and settings** (Semua cara dan setelan), lalu **Set which sites must open** (Atur situs yang harus terbuka) dan **Which sites must open?** (Situs mana yang harus terbuka?). Ketik hingga delapan situs, lalu tekan **Save** (Simpan). Aplikasi hanya terhubung melalui cara yang membuka semuanya.
-- **Selalu sembunyikan alamat Anda.** <a id="always-hide"></a>Beberapa cara membuka situs tanpa server, sehingga situs melihat alamat asli Anda. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Choose which sites go through the connection** (Pilih situs yang melewati koneksi), centang **Always hide my address** (Selalu sembunyikan alamat saya), lalu tekan **Save** (Simpan). Aplikasi akan melewati cara tersebut. Panggilan di peramban dan sebagian program masih bisa melewati VPN: aktifkan juga [**Entire computer** (Seluruh komputer)](whole-computer.id.md).
+- **Selalu sembunyikan alamat Anda.** <a id="always-hide"></a>Beberapa cara membuka situs tanpa server, sehingga situs melihat alamat asli Anda. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Choose which sites go through the connection** (Pilih situs yang melewati koneksi), centang **Always hide my address** (Selalu sembunyikan alamat saya), lalu tekan **Save** (Simpan). Aplikasi akan melewati cara tersebut. Panggilan di peramban dan sebagian program masih bisa keluar di luar VPN: aktifkan juga [**Entire computer** (Seluruh komputer)](whole-computer.id.md).
 
 <a id="one-command"></a>
 

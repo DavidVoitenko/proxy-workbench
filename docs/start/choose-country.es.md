@@ -9,7 +9,7 @@ order: 5
 
 # Elija un país
 
-[Русский](choose-country.ru.md)
+[Русский](choose-country.es.md)
 
 Algunos sitios solo se abren para visitantes de ciertos países. Elija uno y la aplicación busca allí un servidor gratuito. Solo se conecta cuando los sitios ven que está en ese país.
 

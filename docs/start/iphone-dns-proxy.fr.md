@@ -40,7 +40,7 @@ Cela fait passer Safari et la plupart des applications de l’iPhone par la conn
 4. Ouvrez **Réglages → Wi-Fi**, touchez le « i » à côté de votre réseau, ouvrez **Configurer le proxy** en bas, choisissez **Automatique**, collez l’adresse dans **URL** et touchez **Enregistrer**.
 5. Revenez sur la page du téléphone et touchez **Vérifier**.
 
-**Limites :** cela ne fonctionne que tant que l’ordinateur reste allumé sur le même Wi-Fi (il n’existe pas de proxy distant en une ligne sans ordinateur à proximité). Les appels, les jeux, la messagerie électronique et certaines applications de messagerie passent en dehors de l’ordinateur. Quand vous avez fini, remettez **Configurer le proxy** sur **Désactivée**, sinon les sites bloquent quand l’ordinateur est éteint. Plus de détails : [Connecter un iPhone : trois méthodes](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi).
+**Limites :** cela ne fonctionne que tant que l’ordinateur reste allumé sur le même Wi-Fi (il n’existe pas de proxy distant en une ligne sans ordinateur à proximité). Les appels, les jeux, la messagerie électronique et certaines applications de messagerie passent en dehors de l’ordinateur. Quand vous avez fini, remettez **Configurer le proxy** sur **Désactivé**, sinon les sites bloquent quand l’ordinateur est éteint. Plus de détails : [Connecter un iPhone : trois méthodes](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi).
 
 Si votre ordinateur utilise des serveurs gratuits, des inconnus les gèrent et voient les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’ouvrez pas votre banque par leur intermédiaire.
 

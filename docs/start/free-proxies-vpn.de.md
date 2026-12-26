@@ -19,7 +19,7 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Drücken Sie **Alle Wege und Einstellungen** und dann **Kostenlose Wege: ohne Server, Telegram**.
-3. Öffnen Sie **Kostenlose Proxys: finden, prüfen und verbinden**.
+3. Öffnen Sie **Von der App gefundene und geprüfte kostenlose Proxys**.
 4. Geben Sie die gewünschte Webseite ein oder lassen Sie das Feld leer.
 5. Aktivieren Sie **Ich verstehe das Risiko und gebe keine Passwörter ein** und drücken Sie **Finden und verbinden**. Die App liest öffentliche Listen ein und zeigt den Fortschritt an: **Es wird geprüft, welche funktionieren**.
 6. Sobald **Sie sind verbunden** angezeigt wird, öffnen Sie die Webseite.

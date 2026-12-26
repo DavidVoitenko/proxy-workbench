@@ -34,7 +34,7 @@ order: 25
 
 ## إذا لم يعمل
 
-- يقول Spotify إنه يتعذر معالجة الطلب. اضغط **Another server** (خادم آخر) أو جرّب [بروكسيك الخاص](own-proxy.ar.md) إذا كان العنوان المشترك مُعلَّمًا.
+- يقول Spotify إنه يتعذر معالجة الطلب. اضغط **Another server** (خادم آخر) أو جرّب [بروكسيك الخاص](own-proxy.ar.md) إذا كان العنوان المشترك مرصودًا.
 - لا يوجد قسم للبروكسي أو لا يعمل. أعد بروكسي Spotify إلى No Proxy أو Auto-detect، ثم أعد Proxy Workbench إلى **Everything** (كل شيء) وشغّل **Entire computer** (الكمبيوتر بالكامل) ([اختر ما يمر عبر VPN](whole-computer.ar.md)).
 - يتوقف Spotify عن العمل بعد إغلاق Proxy Workbench. أعد إعدادات بروكسي Spotify إلى Auto-detect أو No Proxy عندما لا يكون التطبيق قيد التشغيل.
 

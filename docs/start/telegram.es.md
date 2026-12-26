@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-En un ordenador no necesita servidor. La aplicación hace pasar Telegram por la dirección que usa su propio sitio web, sin usar servidores de otras personas. Su proveedor puede ver esa dirección. Telegram cifra sus mensajes por sí mismo, como siempre. Esta opción sirve para los mensajes. Para las llamadas, [conéctese con un botón](connect.es.md) y active [**Todo el ordenador**](whole-computer.es.md).
+En un ordenador no necesita servidor. La aplicación inicia un proxy web local en `127.0.0.1` (MTProto/SOCKS5) y transporta Telegram dentro de TLS WebSocket hasta el acceso web oficial (`web.telegram.org`, [transportes MTProto de Telegram](https://core.telegram.org/mtproto/mtproto-transports)), sin usar servidores de otras personas. Cuando hay un modo de evasión sin servidor activo, envía el acceso web a través de él; y si las direcciones web fallan mientras la VPN está conectada, recurre a la VPN activa. Su proveedor puede ver esa dirección. Telegram cifra sus mensajes por sí mismo, como siempre. Esta opción sirve para los mensajes. Para las llamadas, [conéctese con un botón](connect.es.md) y active [**Todo el ordenador**](whole-computer.es.md). ¿Necesita en su lugar un proxy SOCKS5 comprobado? Consulte [proxies gratuitos que funcionan para Telegram](free-telegram-proxy.es.md).
 
 **El botón que necesita: Activar para Telegram**
 
@@ -20,7 +20,7 @@ En un ordenador no necesita servidor. La aplicación hace pasar Telegram por la 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes**, luego **Opciones gratis: sin servidor, Telegram** y **Telegram**.
 3. Pulse **Activar para Telegram**. Cuando el botón cambie a **Abrir en Telegram**, púlselo otra vez.
-4. Telegram muestra una pequeña ventana sobre un servidor proxy con la dirección `127.0.0.1`. Es su propio ordenador. Pulse **Connect Proxy**.
+4. Telegram muestra una pequeña ventana sobre un servidor proxy con la dirección `127.0.0.1`. Es su propio ordenador. Pulse **Conectar proxy**.
 5. En unos segundos, sus chats empezarán a actualizarse.
 
 <img src="../assets/screenshots/open/telegram-on.es.webp" alt="Telegram está activado y se ve el botón Abrir en Telegram" width="440">

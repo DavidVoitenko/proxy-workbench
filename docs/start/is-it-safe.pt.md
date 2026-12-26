@@ -59,7 +59,9 @@ Se o endereço do site estava correto e o navegador não marcou a página como �
 
 ## O que depende de você
 
-- **A lei.** As leis sobre VPNs e proxies variam de um país para outro. Informe-se sobre as leis locais: você é responsável pelo uso do aplicativo.
+- **A lei.** As leis sobre VPNs e proxies variam de um país para outro. Informe-se sobre as leis locais: você é responsável pelo uso do aplicativo ([VPN é legal onde você mora?](is-vpn-legal.pt.md)).
+- **No trabalho.** O uso comercial e interno é permitido pelas nossas licenças; pergunte antes ao administrador de TI ([Posso usar no trabalho?](use-at-work.pt.md)).
+- **Sem conta ou anúncios.** O aplicativo não exige cadastro, anúncios nem documentos ([VPN sem cadastro, anúncios ou documento](no-account-no-ads.pt.md)).
 - **Servidores de outras pessoas.** Não faça ataques, não envie spam, não tente invadir sistemas nem faça downloads enormes por eles. Outras pessoas também os usam.
 - **Sem garantia.** O aplicativo é gratuito e não tem garantia, conforme suas licenças: [para computador](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) e [para Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Esta página não é uma orientação jurídica. [Termos de uso](../terms.md)
 
@@ -75,6 +77,8 @@ No Android, abra **Mais → Um aplicativo que não chama atenção**:
 - **Outro ícone e nome.** Escolha Calculadora, Notas, Clima ou Relógio para a tela inicial e Android TV. As notificações ficam neutras e ocultas na tela de bloqueio. O botão nas configurações rápidas e o widget da tela inicial também ficam neutros, ou você pode removê-los. O Android ainda mostra o nome real nas configurações do Android, o ícone VPN na barra de status durante a conexão e a notificação exigida pelo sistema.
 - **Bloqueio do aplicativo.** Exija a impressão digital, o rosto, o PIN ou o padrão de desbloqueio do celular ao abrir o aplicativo, imediatamente ou após 1 ou 5 minutos em segundo plano. As páginas nunca aparecem na lista de aplicativos recentes. A conexão, o botão nas configurações rápidas e os botões da notificação continuam funcionando para você nunca ficar sem poder desligar a conexão.
 - **Apagar tudo.** Após uma confirmação, apaga do celular todas as conexões, configurações, listas e registros salvos e fecha o aplicativo como após a instalação.
+
+Não sabe do que precisa? [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md). Quer se livrar de uma VPN? [Desative ou remova](turn-off-vpn.pt.md) e [cancele o pagamento](cancel-vpn-subscription.pt.md).
 
 Prefere não usar servidores de desconhecidos? Use [um proxy ou uma VPN de alguém em quem confia](i-have-a-key.pt.md) ou configure [seu próprio servidor](own-server.pt.md). A página [Privacidade](../privacy.md) informa quais endereços o aplicativo consulta.
 

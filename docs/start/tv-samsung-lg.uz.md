@@ -45,7 +45,7 @@ Shunda video qurilmangizda, uning VPN’i orqali o‘ynaydi, televizor esa faqat
 - Kompyuterdan HDMI kabeli eng oddiy usul.
 - Kabelsiz: Windows’dan [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display) tugmalarini bosing, Mac’dan [ekranni ko‘rsatish](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac)dan foydalaning, telefondan esa [Samsung ekranni ko‘rsatish](https://www.samsung.com/us/support/answer/ANS10001896/) yoki [LG ekranni ko‘rsatish](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809) qo‘llanmasidan foydalaning. Har bir model ularning hammasini ham qo‘llab-quvvatlamaydi.
 - Butun ekranni ko‘rsating. Video ichidagi translatsiya tugmasi televizorni videoni o‘zi, VPN’dan chetda yuklashga majbur qiladi.
-- Samsung ekranni ko‘rsatishda VPN sozlamasi xatosi chiqsa, VPN’ni o‘chirishni maslahat beradi. Bunday holatda kabeldan foydalaning. Ayrim pullik xizmatlar ekranni ko‘rsatishga ruxsat bermaydi.
+- Samsung ekranni ko‘rsatishda VPN sozlamasi xatosi chiqsa, VPN’ni o‘chirishni maslahat beradi. Bunday holatda kabeldan foydalaning. Ayrim pulli xizmatlar ekranni ko‘rsatishga ruxsat bermaydi.
 
 Telefon ulanish nuqtasi yordam bermaydi: telefon ilovamiz VPN’ni manzil va port orqali ulashadi, bu televizorlarda esa ularni kiritish uchun joy yo‘q.
 

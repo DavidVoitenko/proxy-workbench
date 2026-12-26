@@ -21,7 +21,7 @@ Kompüter yoxdur? [iPhone-da kompütersiz pulsuz VPN quraşdırın](iphone-witho
 | --- | --- | --- |
 | [1. Pulsuz serverlərlə](#1-pulsuz-serverlərlə) | Özünüzün heç nə | Bəli, siyahıdakı serverlər hələ işlədiyi müddətdə |
 | [2. Tətbiqsiz](#2-tətbiqsiz-bu-wi-fi-üzərindən) | Açıq qalan kompüter | Xeyr |
-| [3. Öz proksimlə](#3-öz-proksimlə) | Aldığınız proxy | Bəli |
+| [3. Öz proksimlə](#3-öz-proksimlə) | Aldığınız proksi | Bəli |
 
 ## 1. Pulsuz serverlərlə
 
@@ -37,7 +37,7 @@ Kompüter yoxdur? [iPhone-da kompütersiz pulsuz VPN quraşdırın](iphone-witho
 
 Kompüter açıq olduqda və hər ikisi eyni Wi-Fi şəbəkəsində olduqda telefondakı siyahı özü yenilənir. Evdən kənarda telefonda son siyahı qalır, pulsuz serverlər isə tez sıradan çıxır.
 
-Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlarla şifrə daxil etməyin və bankınızı açmayın.
+Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlarla parol daxil etməyin və bankınızı açmayın.
 
 ## 2. Tətbiqsiz, bu Wi-Fi üzərindən
 

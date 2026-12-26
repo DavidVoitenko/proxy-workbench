@@ -19,9 +19,9 @@ O Hiddify não tem ação no Atalhos para iniciar o túnel fora do app, então u
 
 1. Abra **Atalhos** e vá para a aba **Automação**.
 2. Toque em **+** e escolha **App**.
-3. Escolha o app desejado, mantenha **For Aberto**, selecione **Executar Imediatamente** e toque em **Seguinte**.
+3. Escolha o app desejado, mantenha **É Aberto**, selecione **Executar Imediatamente** e toque em **Seguinte**.
 4. Toque em **Nova Automação em Branco**, pesquise por **Karing**, adicione a ação de alternar VPN e deixe **ON** ativado.
-5. Toque em **OK**. Para desligar a VPN ao fechar o app, crie uma segunda automação com **For Fechado** e a chave desligada.
+5. Toque em **OK**. Para desligar a VPN ao fechar o app, crie uma segunda automação com **É Fechado** e a chave desligada.
 
 Em algumas versões do iOS, a ação do Karing nos Atalhos pode não atualizar o estado: se isso acontecer, toque diretamente no escudo dentro do Karing.
 

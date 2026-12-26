@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komputer atau akun. Aplikasi ini dibuat untuk ponsel dengan Android 10 atau versi lebih baru.
+Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komputer atau akun. Aplikasi ini dibuat untuk ponsel dan [tablet](tablet.id.md) dengan Android 10 atau versi lebih baru.
 
 **Tombol yang Anda perlukan: Hubungkan**
 
@@ -37,8 +37,9 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 - **Situs yang bisa dibuka melalui server ini.** Ketuk **Lainnya**, lalu **Yang bisa dibuka**. Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya. Ketuk salah satu yang tidak bisa dibuka, lalu aplikasi akan mencari server yang bisa membukanya.
 - **Perlindungan.** Ketuk **Lainnya**, lalu **Perlindungan**. Pilih **Standar** (satu server), **Tertutup** (server dengan Cloudflare WARP di belakangnya, sehingga pemilik server tidak melihat situs yang Anda buka dan Cloudflare tidak melihat alamat Anda) atau **Ganda** (dua server di dua negara). [Info selengkapnya](../vpn/double-protection.md)
 - **Jaringan yang hanya membuka situs yang disetujui.** Ketuk **Lainnya**, lalu **Jaringan tertutup**. Anda dapat melihat apakah jaringan ini termasuk jenis tersebut dan apakah cadangan server sudah siap. [Info selengkapnya](allowed-sites-only.id.md)
-- **Bagikan ke TV atau konsol.** Ketuk **Lainnya**, lalu **Bagikan VPN** untuk membagikan VPN ponsel melalui Wi-Fi atau hotspot ke PlayStation, Switch, atau TV yang memiliki menu proxy. [Info selengkapnya](tv-console-router.id.md)
-- **Biarkan aplikasi bank terhubung langsung.** Ketuk **Lainnya**, lalu **Aplikasi yang menggunakan VPN**, kemudian nonaktifkan VPN untuk aplikasi bank di daftar.
+- **Bagikan ke TV atau konsol.** Saat terhubung melalui server, ketuk **Bagikan VPN ke TV** di halaman utama (atau **Lainnya**, lalu **Bagikan VPN**) untuk membagikan VPN ponsel melalui Wi-Fi atau hotspot ke PlayStation, Switch, laptop, tablet, atau TV yang memiliki menu proxy. [Mengapa hotspot biasa tidak memakai VPN](android-hotspot-vpn.id.md) · [Info selengkapnya](tv-console-router.id.md)
+- **Biarkan aplikasi bank terhubung langsung.** Ketuk **Lainnya**, lalu **Aplikasi yang menggunakan VPN**, kemudian nonaktifkan VPN untuk aplikasi bank di daftar. Semua aplikasi di ponsel tercantum di sana, dan kotak pencarian menemukannya berdasarkan nama.
+- **Android Auto, pesan, panggilan Wi-Fi, dan pembayaran.** Layanan ini sering bermasalah saat VPN aktif. Setelah terhubung, halaman utama menanyakan sekali apakah akan membiarkannya berjalan di luar VPN: ketuk **Izinkan di luar VPN**. Dengan **Hanya situs yang diblokir**, layanan tersebut langsung berjalan di luar VPN. [Apa saja dan kapan](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Permainan dan panggilan.** Ketuk **Lainnya**, lalu **Permainan dan panggilan**. Anda dapat melihat waktu respons dan paket yang hilang untuk panggilan dan permainan, mencari server dengan jeda lebih singkat dan lebih sedikit paket yang hilang, serta mengizinkan hanya permainan tertentu menggunakan VPN. VPN jarang mengurangi ping, tetapi membantu saat permainan atau servernya diblokir.
 - **Proxy sendiri.** Ketuk **Lainnya**, lalu **Server atau proxy saya**. Tempel baris dari penjual, lalu ketuk **Periksa dan hubungkan**. [Info selengkapnya](own-proxy.id.md)
 - **ChatGPT dan layanan AI lainnya.** Ketuk **Lainnya**, lalu **Untuk layanan AI**. Pilih layanan yang Anda perlukan, lalu aplikasi akan mencari server yang dapat membukanya. [Info selengkapnya](ai-services.id.md)
@@ -82,9 +83,33 @@ Lihat pesan yang muncul di ponsel.
 - **“Aplikasi tidak diinstal karena paket ini bentrok dengan paket yang sudah ada”.** Di ponsel sudah ada Workbench VPN dari tempat lain. Hapus aplikasi itu lalu instal file dari halaman kami.
 - **Ponsel Samsung tidak mengizinkan instalasi atau pembaruan.** Perlindungan Auto Blocker menghalanginya. Buka **Setelan**, lalu **Keamanan dan privasi**, lalu **Auto Blocker**. Matikan, instal aplikasi, lalu nyalakan lagi.
 - **Ponsel mengatakan sumber ini tidak boleh menginstal aplikasi.** Ketuk **Setelan** pada pesan itu lalu izinkan peramban menginstal aplikasi. Setelah selesai, cabut kembali izinnya.
+- **Ponsel membuat Anda menunggu atau memblokir aplikasi dari luar toko.** Anda dapat [memasang di ponsel lewat kabel](#by-cable) dari Proxy Workbench di komputer melalui USB.
 - **Ruang penyimpanan habis.** Kosongkan setidaknya 200 MB.
 
 Tidak ada yang membantu? [Hubungi kami](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): sebutkan model ponsel, versi Android, dan tulisan yang muncul di layar.
+
+<a id="by-cable"></a>
+
+## Pasang di ponsel lewat kabel
+
+Google memperkenalkan [Verifikasi Pengembang Android](https://developer.android.com/developer-verification) (mulai diluncurkan pada 2026 di beberapa wilayah dan diperluas ke seluruh dunia pada 2027). Saat Android meminta verifikasi file `.apk` dari luar Google Play, Anda punya dua pilihan:
+
+1. Jika Android menawarkan alur pemasangan lanjutan untuk aplikasi yang belum terverifikasi, selesaikan penyiapan satu kali di Opsi pengembang (termasuk masa tunggunya) lalu pasang `.apk` dari halaman unduhan kami. Selalu periksa SHA-256 di sana, dan jangan pernah mematikan peringatan malware.
+2. Untuk memasang lewat kabel USB dari komputer tanpa masa tunggu tersebut, ikuti langkah di bawah ini. Google tetap menyediakan pemasangan USB `adb` seperti sebelumnya.
+
+Di Proxy Workbench pada komputer Anda, buka **All ways and settings → Phone and other devices → Android phone** (Semua cara dan setelan → Ponsel dan perangkat lain → Ponsel Android), lalu tekan **Install on the phone by cable** (Pasang di ponsel lewat kabel). Kartu itu memantau ponsel dan menampilkan langkah tempat Anda berada.
+
+1. **Hubungkan ponsel dengan kabel.** Gunakan kabel USB yang mendukung transfer data, bukan hanya pengisian daya.
+2. **Aktifkan USB debugging.**
+   - **Android:** **Setelan → Tentang ponsel** → ketuk **Nomor build** 7 kali → kembali ke **Setelan → Sistem → Opsi pengembang** → aktifkan **Debugging USB**.
+   - **Samsung:** **Setelan → Tentang ponsel → Informasi perangkat lunak** → ketuk **Nomor versi** 7 kali, lalu **Opsi pengembang → Debugging USB** (matikan **Auto Blocker** di **Keamanan dan privasi** jika Samsung memblokir pemasangan).
+   - **Xiaomi:** **Setelan → Tentang ponsel** → ketuk **Versi OS** 7 kali, lalu **Setelan tambahan → Opsi pengembang** → aktifkan **Debugging USB** dan **Instal melalui USB**.
+3. **Izinkan komputer ini di ponsel.** Buka kunci layar, lalu ketuk **Izinkan** saat ponsel menanyakan debugging USB.
+4. **Tekan Install** (Pasang). Program menanyakan jenis prosesor ponsel, mengunduh APK rilis yang sesuai hanya setelah Anda menekan tombol tersebut, lalu memeriksa SHA-256 dan sertifikat penandatanganan proyek.
+
+Jika komputer belum memiliki Android Platform Tools (`adb`), kartu menampilkan tautan resmi Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Unduh ZIP-nya, ekstrak di folder **Downloads** sehingga folder `platform-tools` berada di dalamnya, lalu tekan **Check again** (Periksa lagi) — atau letakkan `platform-tools` di folder Android SDK standar (`%USERPROFILE%\AppData\Local\Android\Sdk\` di Windows, `~/Library/Android/sdk/` di macOS, `~/Android/Sdk/` di Linux). Program tidak pernah mengunduh `adb` secara diam-diam.
+
+Ponsel memerlukan Android 10 atau yang lebih baru. Jika versi yang sama atau lebih baru sudah terpasang, kartu akan memberi tahu. Salinan yang ditandatangani pihak lain tidak pernah dihapus otomatis. Setelah aplikasi terpasang dan terbuka di ponsel, matikan kembali **Debugging USB** di **Opsi pengembang**.
 
 ## Jika tidak berhasil
 
@@ -92,6 +117,9 @@ Tidak ada yang membantu? [Hubungi kami](https://github.com/DavidVoitenko/proxy-w
 - **“Belum bisa terhubung”.** Ketuk **Coba lagi**. Jika ada tombol **Pilih jaringan lain**, coba ketuk tombol itu.
 - **Satu situs tidak bisa dibuka.** Ketuk **Lainnya**, lalu **Situs tidak bisa dibuka?** Ketik alamatnya.
 - **VPN lain sedang aktif.** Android hanya mengizinkan satu VPN. Matikan VPN lainnya.
+- **Android Auto tidak mau berjalan, atau obrolan RCS dan panggilan Wi-Fi tidak masuk.** Ketuk **Lainnya**, lalu **Aplikasi yang menggunakan VPN**, kemudian matikan **Android Auto** atau **SMS, obrolan RCS, dan panggilan Wi-Fi** di atas daftar. [Info selengkapnya](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay, atau bank meminta verifikasi tambahan atau mengunci akun.** Jangan masuk ke sana melalui server gratis. Aktifkan [**Bank, pembayaran, dan akun penjual**](../phone/phone-extras.md#banks-payments-and-seller-accounts), sehingga situs tersebut berjalan di luar VPN.
+- **Aplikasi tidak ada di daftar.** Aktifkan **Tampilkan aplikasi sistem** di atas daftar atau ketik namanya. [Info selengkapnya](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Hanya beberapa situs yang bisa dibuka, misalnya bank.** Baca [Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md).
 
 ## Untuk pengguna berpengalaman
@@ -100,4 +128,4 @@ Tidak ada yang membantu? [Hubungi kami](https://github.com/DavidVoitenko/proxy-w
 - **Server sendiri.** Kolom di **Lainnya → Server atau proxy saya** juga menerima tautannya, misalnya `vless://…`. [Server sendiri](i-have-a-key.id.md)
 - **Server Anda dari komputer.** Di komputer, tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), pilih **Android**, dan arahkan kamera ke kode agar aplikasi dikirimkan. Tekan **The app is installed** (Aplikasi sudah terinstal). Pindai kode berikutnya, yang berisi server Anda, langsung di aplikasi: **Lainnya → Server atau proxy saya → Pindai kode QR**.
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

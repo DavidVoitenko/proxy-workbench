@@ -26,11 +26,11 @@ Secondo la [guida di Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF
 
 Se aggiungi un profilo WireGuard in Desktop Mode, questo resta in NetworkManager senza modificare i file di sistema in sola lettura di SteamOS ([FAQ di Steam Deck Desktop](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
-1. Premi STEAM → Power → Switch to Desktop (il trackpad destro muove il mouse; STEAM + X apre la tastiera).
+1. Premi STEAM → Accensione → Passa al desktop (il trackpad destro muove il mouse; STEAM + X apre la tastiera).
 2. Salva un file `.conf` di WireGuard per [il tuo server](i-have-a-key.it.md) e copialo sullo Steam Deck.
-3. Apri System Settings → Connections (o Network) → + → Import VPN connection, seleziona il file `.conf` e salva.
-4. Fai clic su Connect sulla nuova connessione VPN e controlla che un sito si apra nel browser.
-5. Fai doppio clic su Return to Gaming Mode sul desktop. Controlla che la VPN sia ancora attiva dopo il cambio di modalità. Non dare per scontato che resti attiva dopo la sospensione o il riavvio. Per disattivarla, torna in Desktop Mode e disconnettiti.
+3. Apri Impostazioni di sistema → Connessioni (o Rete) → + → Importa connessione VPN, seleziona il file `.conf` e salva.
+4. Fai clic su Connetti sulla nuova connessione VPN e controlla che un sito si apra nel browser.
+5. Fai doppio clic su Torna alla modalità di gioco sul desktop. Controlla che la VPN sia ancora attiva dopo il cambio di modalità. Non dare per scontato che resti attiva dopo la sospensione o il riavvio. Per disattivarla, torna in Desktop Mode e disconnettiti.
 
 Senza un tuo server, puoi impostare un proxy HTTP/HTTPS manuale nelle impostazioni di rete in Desktop Mode usando **Indirizzo** e **Porta** di [Condividi la VPN su Android](share-from-phone.it.md) o di un computer. Solo le app che usano il proxy inviano il traffico TCP attraverso di esso. I giochi online su UDP possono esporre il tuo indirizzo.
 

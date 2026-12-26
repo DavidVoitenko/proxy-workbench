@@ -11,7 +11,7 @@ order: 20.3
 
 [English](tv-samsung-lg.md)
 
-Samsung ٹی وی Tizen پر اور LG ٹی وی webOS پر چلتے ہیں۔ ہماری ایپ ان پر انسٹال نہیں ہو سکتی۔ ان کی نیٹ ورک ترتیبات میں آپ پتہ، ماسک، گیٹ وے اور DNS لکھ سکتے ہیں ([Samsung](https://www.samsung.com/us/support/troubleshoot/TSG10002209/)، [LG](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174))، لیکن ان میں HTTP پراکسی کا مینو نہیں ہوتا، اس لیے ہمارے پروگرام کا پتہ اور پورٹ درج نہیں کیا جا سکتا۔
+Samsung ٹی وی Tizen پر اور LG ٹی وی webOS پر چلتے ہیں۔ ہماری ایپ ان پر انسٹال نہیں ہو سکتی۔ ان کی نیٹ ورک ترتیبات میں آپ پتہ، ماسک، گیٹ وے اور DNS لکھ سکتے ہیں ([Samsung](https://www.samsung.com/us/support/troubleshoot/TSG10002209/)، [LG](https://www.lg.com/us/support/help-library/lg-tv-how-to-manually-change-the-dns-server-settings--20150576570174))، لیکن ان میں HTTP پراکسی کا مینو نہیں ہوتا، اس لیے ہمارے پروگرام کا پتہ اور پورٹ درج نہیں کیے جا سکتے۔
 
 ## ہوم گیٹ وے کے ذریعے
 

@@ -31,7 +31,7 @@ Tam addımlar və sonra necə söndürmək olar: [Telegram-ı geri qaytarın](te
 ## 2. Yoxlanılmış pulsuz SOCKS5 proxy-lər
 
 - **Canlı səhifədən:** [servers.az.html](https://proxyworkbench.com/servers.az.html#links-proxies) səhifəsini açın və `proxies/socks5.txt` keçidini kopyalayın (GitHub yoxlamaları onu hər 3 saatdan bir yeniləyir; GitHub açılmırsa, **güzgü** keçidindən istifadə edin). Ünvanı Telegram-ın proxy ayarlarına yapışdırın.
-- **Kompüter proqramında:** **Check → More settings** (Yoxlama → Daha çox ayar) seçin, **What do you need?** (Sizə nə lazımdır?) bölməsində **Telegram web page** (Telegram veb-səhifəsi) seçin və **Find** (Tap) düyməsinə basın. İşləyən ünvanların siyahısı üçün **Copy** (Kopyala) düyməsinə basın, ya da **Gateway** (Şlüzdə `127.0.0.1:8899`) seçimini yandırıb **Open in Telegram Desktop** (Telegram Desktop-da aç) düyməsinə basın. Baxın: [İşləyən pulsuz proxy tapın](find-free-proxies.az.md) və [Proqramım üçün bir ünvan](one-address.az.md).
+- **Kompüter proqramında:** **Check → More settings** (Yoxlama → Daha çox ayar) seçin, **What do you need?** (Sizə nə lazımdır?) bölməsində **Telegram web page** (Telegram veb-səhifəsi) seçin və **Find** (Tap) düyməsinə basın. İşləyən ünvanların siyahısı üçün **Copy** (Kopyala) düyməsinə basın, ya da **Gateway** (Şlüz, `127.0.0.1:8899`) seçimini yandırıb **Open in Telegram Desktop** (Telegram Desktop-da aç) düyməsinə basın. Baxın: [İşləyən pulsuz proxy tapın](find-free-proxies.az.md) və [Proqramım üçün bir ünvan](one-address.az.md).
 - **Android telefonda:** **Workbench VPN** tətbiqində **Daha çox → Pulsuz proxy-lər → Proxy tapın** bölməsini açın, **SOCKS5** üzrə süzün, bir ünvanı kopyalayın və Telegram-ın proxy ayarlarına yapışdırın.
 
 ## Telegram üçün pulsuz proxy-lər haqqında açıq şəkildə

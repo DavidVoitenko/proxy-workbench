@@ -22,6 +22,6 @@ Parkirkan mobil dengan aman terlebih dulu. Periksa koneksi setelah setiap langka
 
 ## Jika mobil tetap tidak dapat menemukan ponsel
 
-Mulai ulang iPhone dan mobil. Jika Anda siap memasangkan ulang, buka Pengaturan → Umum → CarPlay, pilih mobil tersebut, lalu ketuk Lupakan Mobil Ini. Atur ulang CarPlay mengikuti petunjuk kendaraan Anda. Jika CarPlay nirkabel masih gagal saat aplikasi VPN aktif, coba [matikan VPN](turn-off-vpn.id.md) saat mobil diparkir hanya jika Anda menerima bahwa aplikasi dapat memakai alamat asli Anda. Uji CarPlay lalu nyalakan kembali VPN.
+Mulai ulang iPhone dan mobil. Jika Anda siap memasangkan ulang, buka Pengaturan → Umum → CarPlay, pilih mobil tersebut, lalu ketuk Lupakan Mobil Ini. Atur kembali CarPlay mengikuti petunjuk kendaraan Anda. Jika CarPlay nirkabel masih gagal saat aplikasi VPN aktif, coba [matikan VPN](turn-off-vpn.id.md) saat mobil diparkir hanya jika Anda menerima bahwa aplikasi dapat memakai alamat asli Anda. Uji CarPlay lalu nyalakan kembali VPN.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

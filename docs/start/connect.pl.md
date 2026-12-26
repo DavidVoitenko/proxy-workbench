@@ -49,6 +49,32 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 - **Wskazać strony, które muszą się otwierać.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Ustaw strony, które muszą się otwierać** i **Które strony muszą się otwierać?** Wpisz maksymalnie osiem adresów i naciśnij **Zapisz**. Aplikacja połączy się tylko przez sposób, który otwiera je wszystkie.
 - **Zawsze ukrywać swój adres.** Niektóre sposoby otwierają stronę bez serwera. Wtedy strona widzi Twój adres. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Wybierz, które strony idą przez połączenie**, zaznacz **Zawsze ukrywaj mój adres** i naciśnij **Zapisz**. Aplikacja pominie wtedy te sposoby. Połączenia w przeglądarce i niektórych programach nadal mogą ominąć VPN: włącz też [**Cały komputer**](whole-computer.pl.md).
 
+<a id="one-command"></a>
+
+## Zainstaluj jednym poleceniem
+
+Najpierw zamknij Proxy Workbench. Aby przeczytać skrypt przed uruchomieniem, uruchom tylko część przed znakiem `|`.
+
+**macOS i Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 lub nowszy**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+Skrypt wybiera najnowsze wydanie dla Twojego komputera i sprawdza jego sumę SHA-256 na GitHubie. Nie weryfikuje to wydawcy. Na Macu poszukaj aplikacji w `~/Applications` i [przeczytaj ostrzeżenie przy pierwszym uruchomieniu](../program/download-warnings.md). Na Linuksie dodaje wpis w menu i `~/.local/bin/proxy-workbench`. W Windows uruchamia instalator dla Twojego konta.
+
+- **Podgląd:** zamień `| sh` na `| PW_DRY_RUN=1 sh`. W PowerShell najpierw uruchom `$env:PW_DRY_RUN='1'`.
+- **Wybór wersji:** w ten sam sposób użyj `PW_VERSION` zamiast `PW_DRY_RUN` oraz numeru, na przykład `4.2.0`, zamiast `1`.
+- **Usunięcie aplikacji z zachowaniem danych:** zamień `| sh` na `| sh -s -- --uninstall`. W nowym oknie PowerShell uruchom `$env:PW_UNINSTALL='1'`, a potem powyższe polecenie dla Windows. Zamknij to okno, aby wyczyścić ustawienie. Aplikacja najpierw przywraca ustawienia systemowe. Jeśli to się nie uda, zostaje na komputerze, a skrypt podaje, [co zrobić](remove-the-app.pl.md).
+
+Na Linuksie i macOS skrypt raz uruchamia nową aplikację, zanim zgłosi powodzenie. Jeśli system nie może jej uruchomić, skrypt podaje przyczynę i rozwiązanie. Polecenie działa nadal po tym, jak aplikacja [sama się zaktualizuje](../program/auto-update.md). Plik, który nie pochodzi ani z tego skryptu, ani z jednego z naszych wydań, zostaje na miejscu.
+
 ## Dla zaawansowanych
 
 - **Tor.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Tor**. Naciśnij **Pobierz Tor**, jeśli aplikacja to oferuje, potem **Włącz**, wróć na pierwszą stronę i naciśnij **Połącz**. Tor działa wolno. Dostawca internetu może widzieć, że z niego korzystasz, ale nie zobaczy, jakie strony otwierasz.

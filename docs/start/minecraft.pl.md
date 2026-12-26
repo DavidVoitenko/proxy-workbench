@@ -19,7 +19,7 @@ Wiele serwerów wieloosobowych blokuje znane adresy VPN i proxy, aby powstrzyma�
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Wybierz, które strony idą przez połączenie**.
-3. Na Windows lub Linuksie w sekcji **Programy bez VPN** naciśnij **Wybierz program** i dodaj zarówno Minecraft Launcher, jak i plik gry lub Java, który uruchamia (zobacz [Jeden program przez VPN](one-program.pl.md)).
+3. Na Windows lub Linuksie w sekcji **Programy bez VPN** naciśnij **Wybierz program** i dodaj zarówno Minecraft Launcher, jak i plik gry lub Javy uruchamiany przez ten launcher (zobacz [Jeden program przez VPN](one-program.pl.md)).
 4. Jeśli na Macu nie ma wyboru programu, wybierz **Wszystkie oprócz** i wpisz nazwę domeny serwera. Obejmuje to również jej subdomeny.
 5. Naciśnij **Zapisz**, uruchom ponownie Minecrafta i dołącz do serwera jeszcze raz.
 

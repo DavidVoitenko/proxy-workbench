@@ -45,7 +45,33 @@ order: 1
 - **Chiudere la pagina.** La connessione resta attiva. Per disconnetterti, riapri Proxy Workbench. Su Mac puoi farlo anche dal menu accanto all’orologio.
 - **Riavviare il computer.** Seleziona **Connetti all’avvio del computer** in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**: l’app si avvia e si riconnette. Se è attivo **Tutto il computer**, premi tu **Connetti**: il sistema chiede il permesso ogni volta.
 - **Indicare i siti che devono aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Impostare quali siti devono aprirsi** e **Quali siti devono aprirsi?**. Scrivine fino a otto e premi **Salva**. L’app si connette solo tramite un modo che li apre tutti.
-- **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono i siti senza un server, che così vedono il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
+- **Nascondere sempre il tuo indirizzo.** Alcuni modi aprono un sito senza un server e in quel caso il sito vede il tuo indirizzo. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**, seleziona **Nascondi sempre il mio indirizzo** e premi **Salva**. L’app salta questi modi. Le chiamate nel browser e alcuni programmi possono comunque aggirare la VPN: attiva anche [**Tutto il computer**](whole-computer.it.md).
+
+<a id="one-command"></a>
+
+## Installazione con un solo comando
+
+Chiudi prima Proxy Workbench. Per leggere lo script prima di eseguirlo, esegui solo la parte prima di `|`.
+
+**macOS e Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 o successivo**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+Lo script sceglie l’ultima versione per il tuo computer e ne verifica lo SHA-256 rispetto a GitHub. Questo non verifica l’autore della pubblicazione. Su Mac cerca in `~/Applications` e [leggi l’avviso del primo avvio](../program/download-warnings.md). Su Linux vengono aggiunti una voce nel menu e `~/.local/bin/proxy-workbench`. Su Windows viene eseguito il programma di installazione per il tuo account.
+
+- **Anteprima:** sostituisci `| sh` con `| PW_DRY_RUN=1 sh`. In PowerShell esegui prima `$env:PW_DRY_RUN='1'`.
+- **Scegliere una versione:** allo stesso modo usa `PW_VERSION` al posto di `PW_DRY_RUN` e un numero come `4.2.0` al posto di `1`.
+- **Rimuovere l’app mantenendo i dati:** sostituisci `| sh` con `| sh -s -- --uninstall`. In una nuova finestra di PowerShell esegui `$env:PW_UNINSTALL='1'` e poi il comando Windows qui sopra. Chiudi quella finestra per azzerare l’impostazione. L’app ripristina prima le impostazioni di sistema. Se non ci riesce, resta installata e lo script spiega [cosa fare](remove-the-app.it.md).
+
+Su Linux e macOS lo script avvia una volta la nuova app prima di confermare che è andato tutto a buon fine. Se il sistema non riesce ad avviarla, lo script indica il motivo e cosa aiuta. Il comando continua a funzionare anche dopo che l’app si è [aggiornata da sola](../program/auto-update.md). Un file che non proviene da questo script né da una nostra versione resta al suo posto.
 
 ## Per chi se ne intende
 

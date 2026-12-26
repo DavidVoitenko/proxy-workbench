@@ -36,6 +36,12 @@ Windowsの一部のバージョンでは、モバイル ホットスポットが
 
 Xboxにはこの方法が最も安定しており、パソコンの電源を切っても使えます。[自分のサーバー](i-have-a-key.ja.md)が必要です。Proxy Workbenchで<b>すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続</b> → <b>ルーター</b>を開き、WireGuardまたはOpenClash用のファイルを保存します。[テレビ、ゲーム機、ルーターで使う](tv-console-router.ja.md)と[ルーターの設定](../phone/other-devices.md#router)もご覧ください。
 
+ルーターにイーサネットケーブルで常時接続された、Docker を実行できる Linux パソコンがある場合は、[家全体の VPN](home-gateway.ja.md)も使えます。ルーターを変更せずに、Xbox の IP、ゲートウェイ、DNS をそのコンテナーに向けてください。UDP を使うオンラインプレイやボイスチャットには、無料サーバーよりも自分のサーバーのほうが引き続き適しています。
+
+## Xbox Cloud Gaming
+
+[Microsoft の要件](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming)によると、クラウドゲーミングにはイーサネットまたは 5 GHz Wi-Fi で 20 Mbps 以上のダウンロード速度（1080p は最大 18 Mbps、1440p は最大 30 Mbps）、低遅延、低パケットロスが必要です。パソコンでは[速度とアドレス](check-connection.ja.md)を確認し、Android では<b>その他 → ゲームと通話</b>と<b>その他 → 速度とアドレス</b>（[Android](phone-android.ja.md)）を開きます。無料サーバーで安定した配信を維持できることはめったにないため、[自分のサーバー](i-have-a-key.ja.md)を使ってください。
+
 ## 動作を確認する
 
 Xboxのネットワーク設定で「ネットワーク接続をテスト」を実行し、ストアか動画アプリを開きます。ストアやサービスに通常のアドレスではなくVPNの接続先の国が表示されれば、通信はVPNを経由しています。

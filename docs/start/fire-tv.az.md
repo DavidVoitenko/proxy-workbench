@@ -21,7 +21,7 @@ Settings → My Fire TV (və ya Device & Software) → About bölməsini açın 
 - **Fire OS 7 və ya daha köhnə:** quraşdırılmayacaq, çünki tətbiqimiz Android 10 tələb edir, [Fire OS 7 isə Android 9-dur](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Buraya 3-cü nəsil Stick, Stick Lite və ilk 4K Max daxildir.
 - **Vega OS:** Android faylımız orada quraşdırılmır. Belə cihazlara, məsələn, 4K Select və 2026-cı il modelləri daxildir, [siyahıya baxın](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
-Uyğun gəlmirsə, kompüterdən HDMI kabel və ya [öz serveriniz olan router](tv-console-router.az.md#təcrübəli-istifadəçilər-üçün-yönləndirici) istifadə edin.
+Uyğun gəlmirsə, kompüterdən HDMI kabel və ya [öz serveriniz olan yönləndirici](tv-console-router.az.md#təcrübəli-istifadəçilər-üçün-yönləndirici) istifadə edin.
 
 ## Android tətbiqimizi quraşdırın
 
@@ -39,7 +39,7 @@ Başqalarının serverləri üzərindən parol daxil etməyin və bank əməliyy
 - Oxlar parlaq çərçivəni hərəkət etdirir, orta düymə seçir, Back əvvəlki səhifəyə qaytarır.
 - **Əsas**, **Ölkələr** və **Daha çox** bölmələrinə keçmək üçün son sətirdən aşağı basın.
 - Televizorda kamera yoxdur: öz serverinizin QR kodunu orada skan etmək olmaz.
-- Tətbiq Android-in icazə pəncərəsini göstərmədiyini yazarsa, VPN başlaya bilmir. Daimi kimi qurulmuş başqa VPN-i söndürün; bu da kömək etməsə, kabel və ya router istifadə edin.
+- Tətbiq Android-in icazə pəncərəsini göstərmədiyini yazarsa, VPN başlaya bilmir. Daimi kimi qurulmuş başqa VPN-i söndürün; bu da kömək etməsə, kabel və ya yönləndirici istifadə edin.
 
 ## Tətbiqi silin
 

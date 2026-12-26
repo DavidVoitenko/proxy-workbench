@@ -30,7 +30,7 @@ Proxy Workbench میں آپ کے پاس تین طریقے ہیں: تیسرے ف�
 
 ## 2. جانچے گئے مفت SOCKS5 پراکسی
 
-- **تازہ صفحے سے:** [servers.ur.html](https://proxyworkbench.com/servers.ur.html#links-proxies) کھولیں اور `proxies/socks5.txt` کاپی کریں (GitHub جانچوں سے ہر 3 گھنٹے بعد اپ ڈیٹ ہوتا ہے؛ اگر GitHub نہ کھلے تو **mirror** (آئینہ) لنک استعمال کریں)۔ ایک پتہ Telegram کی پراکسی ترتیبات میں چسپاں کریں۔
+- **تازہ صفحے سے:** [servers.ur.html](https://proxyworkbench.com/servers.ur.html#links-proxies) کھولیں اور `proxies/socks5.txt` کاپی کریں (GitHub جانچوں سے ہر 3 گھنٹے بعد اپ ڈیٹ ہوتا ہے؛ اگر GitHub نہ کھلے تو **mirror** (متبادل) لنک استعمال کریں)۔ ایک پتہ Telegram کی پراکسی ترتیبات میں چسپاں کریں۔
 - **کمپیوٹر ایپ میں:** **Check → More settings** (جانچ ← مزید ترتیبات) منتخب کریں، **What do you need?** (آپ کو کیا چاہیے؟) کے تحت **Telegram web page** (Telegram ویب صفحہ) چنیں، اور **Find** (تلاش کریں) دبائیں۔ چلتے ہوئے پتوں کی فہرست کے لیے **Copy** (کاپی کریں) دبائیں، یا **Gateway** (گیٹ وے) (`127.0.0.1:8899`) چالو کر کے **Open in Telegram Desktop** (Telegram Desktop میں کھولیں) دبائیں۔ دیکھیں [مفت پراکسی تلاش کریں](find-free-proxies.ur.md) اور [میری ایپ کے لیے ایک پتہ](one-address.ur.md)۔
 - **Android فون پر:** **Workbench VPN** میں **مزید → مفت پراکسی → پراکسی تلاش کریں** کھولیں، **SOCKS5** کے حساب سے چھانٹیں، ایک پتہ کاپی کریں اور اسے Telegram کی پراکسی ترتیبات میں چسپاں کریں۔
 

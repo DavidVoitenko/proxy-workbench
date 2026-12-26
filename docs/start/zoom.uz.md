@@ -33,6 +33,6 @@ Bepul ommaviy serverlar qo‘ng‘iroq o‘rtasida sekinlashishi yoki uzilishi m
 ## Ishlamasa
 
 - Ovoz yoki video uzilib-uzilib chiqadi. Yaqinroq mamlakatni tanlang yoki **Another server** (Boshqa server)ni bosing, qo‘ng‘iroq paytida esa HD videoni o‘chiring.
-- Zoom tarmoq xatosini ko‘rsatyapti. **Entire computer** (Butun kompyuter) yoqilganiga ishonch hosil qiling. Ish yoki maktab tarmoqlarida qattiq brandmauerlar UDP’ni butunlay bloklashi mumkin.
+- Zoom tarmoq xatosini ko‘rsatyapti. **Entire computer** (Butun kompyuter) yoqilganiga ishonch hosil qiling. Ish yoki maktab tarmoqlarida qattiq firewall’lar UDP’ni butunlay bloklashi mumkin.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

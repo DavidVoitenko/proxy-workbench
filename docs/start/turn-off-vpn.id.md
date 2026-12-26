@@ -36,7 +36,7 @@ Mematikan VPN membiarkannya tetap ada di perangkat. Menghapusnya akan membuangny
 ## Windows
 
 1. Untuk mematikannya, pilih ikon jaringan di bilah tugas lalu matikan VPN. VPN yang sama ada di **Setelan → Jaringan & internet → VPN** ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/connect-to-a-vpn-in-windows)).
-2. VPN dengan programnya sendiri: buka **Setelan → Aplikasi → Aplikasi terinstal**, temukan, tekan tiga titik, lalu **Uninstall** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
+2. VPN dengan programnya sendiri: buka **Setelan → Aplikasi → Aplikasi terinstal**, temukan, tekan tiga titik, lalu **Hapus instalan** ([Microsoft](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)).
 3. Koneksi yang ditambahkan ke Windows secara manual dapat dihapus di PowerShell: `Get-VpnConnection` menampilkan namanya, `Remove-VpnConnection -Name "nama"` menghapus salah satunya ([Microsoft](https://learn.microsoft.com/en-us/powershell/module/vpnclient/remove-vpnconnection)).
 
 ## Mac

@@ -25,7 +25,7 @@ Evet. Proxy Workbench’in açık kaynak lisansları, ticari ve kurum içi işle
 ## İş bilgisayarı ve şirket verileri
 
 1. **Önce BT yöneticinize sorun.** Şirket politikaları çoğu zaman uygulama yüklemeyi, proxy/DNS ayarlarını değiştirmeyi veya kurumsal güvenlik duvarını aşmayı kısıtlar.
-2. **İş verilerini asla yabancıların sunucuları üzerinden göndermeyin.** Ücretsiz herkese açık sunucular ve proxy’ler, site adlarını ve şifrelenmemiş trafiği gören bilinmeyen kişilere aittir ([Bu güvenli mi?](is-it-safe.tr.md)). İş görevleri için yalnızca onaylı şirket proxy’lerini veya [kendi sunucunuzu](own-server.tr.md) kullanın.
+2. **İş verilerini asla yabancıların sunucuları üzerinden göndermeyin.** Ücretsiz herkese açık sunucular ve proxy’ler, site adlarını ve şifrelenmemiş trafiği gören bilinmeyen kişilere aittir ([Ne kadar güvenli?](is-it-safe.tr.md)). İş görevleri için yalnızca onaylı şirket proxy’lerini veya [kendi sunucunuzu](own-server.tr.md) kullanın.
 3. **Güvenlik incelemesi için.** Her hedef ana bilgisayar ve yerel dosya [Teknik gizlilik başvurusunda](../privacy-technical.md) belgelenmiştir. Otomatik güncelleme kontrolleri `PROXY_WORKBENCH_UPDATES=off` ile kapatılabilir.
 4. **Lisansları uygulamanın içinde okuyun.** Bilgisayarda **Nasıl çalışır → Lisanslar** bölümünü açın. Android’de **Daha fazla → Yardım → Lisanslar** bölümünü açın.
 

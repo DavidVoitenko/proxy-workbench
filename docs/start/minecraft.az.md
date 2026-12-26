@@ -11,7 +11,7 @@ order: 23
 
 [English](minecraft.md)
 
-VPN və ya proksi yandırılı olanda Minecraft çoxoyunçulu serveri bağlantınızdan imtina edir.
+VPN və ya proksi yanılı olanda Minecraft çoxoyunçulu serveri bağlantınızdan imtina edir.
 
 Bir çox çoxoyunçulu server botların və bloklanmadan yayınmağın qarşısını almaq üçün məlum VPN və proksi ünvanlarını bloklayır. [Minecraft Yardım](https://help.minecraft.net/hc/en-us) da çoxoyunçulu oyun işləməyəndə VPN, proksi, təhlükəsizlik divarı, NAT və portları yoxlamağı tövsiyə edir. İstisnanı yalnız IP ünvanınızı oyun serverinə göstərməyə razısınızsa edin. Eyni Java faylından istifadə edən digər proqramlar da VPN-dən kənara çıxa bilər.
 
@@ -29,12 +29,12 @@ Bir çox çoxoyunçulu server botların və bloklanmadan yayınmağın qarşıs�
 2. Digər tətbiqlər VPN-də qalarkən Minecraft-ın birbaşa getməsi üçün onu söndürün.
 3. Minecraft-ı bağlayın və yenidən açın.
 
-Kompüterdə **Always hide my address** (Ünvanımı həmişə gizlət) yandırılı olduğu müddətdə istisna siyahısı dayandırılır. Həmişə hər serverin VPN və proksi ilə bağlı öz qaydalarına əməl edin.
+Kompüterdə **Always hide my address** (Ünvanımı həmişə gizlət) yanılı olduğu müddətdə istisna siyahısı dayandırılır. Həmişə hər serverin VPN və proksi ilə bağlı öz qaydalarına əməl edin.
 
 ## İşləmədisə
 
 - Server hələ də imtina edir. Başladıcının istifadə etdiyi Java faylını əlavə etdiyinizi yoxlayın.
-- Şəbəkənizdə Minecraft özü bloklanıb. Oyunu istisna etmək əvəzinə VPN-i yandırılı saxlayın, **Entire computer** (Bütün kompüter) aktiv edin və **Another server** (Başqa server) yaxud [öz proksinizi](own-proxy.az.md) sınayın.
+- Şəbəkənizdə Minecraft özü bloklanıb. Oyunu istisna etmək əvəzinə VPN-i yanılı saxlayın, **Entire computer** (Bütün kompüter) aktiv edin və **Another server** (Başqa server) yaxud [öz proksinizi](own-proxy.az.md) sınayın.
 - Digər çoxoyunçulu xətaları. Oyun versiyanızın serverlə uyğun olduğuna əmin olun və [Minecraft Yardım](https://help.minecraft.net/hc/en-us) səhifəsindəki hesab və ya təhlükəsizlik divarı məsləhətlərini yoxlayın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

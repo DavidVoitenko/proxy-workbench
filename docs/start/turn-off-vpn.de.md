@@ -30,7 +30,7 @@ Beim Ausschalten bleibt ein VPN auf dem Gerät. Beim Entfernen wird es gelöscht
 
 1. Öffnen Sie **Einstellungen → Netzwerk & Internet → VPN**. Die Bezeichnungen unterscheiden sich je nach Handy: Wenn Sie es nicht finden, suchen Sie in den Einstellungen nach „VPN“.
 2. Tippen Sie auf das Zahnrad neben dem VPN. Schalten Sie das VPN aus. Ist **Immer aktives VPN** eingeschaltet? Schalten Sie es ebenfalls aus.
-3. Um es zu entfernen, tippen Sie auf **Forget** ([Google](https://support.google.com/android/answer/9089766)).
+3. Um es zu entfernen, tippen Sie auf **Entfernen** ([Google](https://support.google.com/android/answer/9089766)).
 4. Kam es mit einer App? Tippen Sie in **Google Play** auf Ihr Profilbild, dann auf **Apps und Gerät verwalten**, **Verwalten**, wählen Sie die App aus und tippen Sie auf **Deinstallieren** ([Google](https://support.google.com/googleplay/answer/13627402)).
 
 ## Windows

@@ -38,6 +38,6 @@ Algunos proxies gratuitos muestran una copia falsa del sitio en lugar del real, 
 - **No se encontró ninguno.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida** para ver los motivos. Si las líneas no indican el protocolo, abra **Más ajustes** en **Fuentes** y marque **Probar HTTP, SOCKS4 y SOCKS5 en las direcciones sin protocolo**.
 - **Hay direcciones que no son suyas.** La aplicación recuerda lo que recopiló antes.
 - **No se comprobaron todos a tiempo.** Esta comprobación rápida se detiene al cabo de tres minutos. Para una lista larga, use el formulario completo en **Más ajustes**, en la página **Prueba**. [El manual](../program/manual.en.md#check) lo explica.
-- **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+- **Los nombres de la izquierda son distintos.** Está activado **Avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

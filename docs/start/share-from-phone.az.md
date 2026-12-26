@@ -28,12 +28,12 @@ Telefonunuzda VPN işləyir və onu ikinci telefona və ya kompüterə paylaşma
 
 ## Android-dən kompüterə USB kabeli və ya proksi ilə
 
-Adi [Android giriş nöqtəsi və USB modem](https://support.google.com/android/answer/9059108) VPN tətbiqlərini ([VpnService](https://developer.android.com/reference/android/net/VpnService)) ötürür. Bunun əvəzinə **VPN-i paylaş** funksiyasından istifadə edin:
+Adi [Android giriş nöqtəsi və USB modem](https://support.google.com/android/answer/9059108) VPN tətbiqlərindən ([VpnService](https://developer.android.com/reference/android/net/VpnService)) yan keçir. Bunun əvəzinə **VPN-i paylaş** funksiyasından istifadə edin:
 
 1. Android telefonda Workbench VPN-i server vasitəsilə qoşun.
 2. USB kabeli üçün (Windows, Linux və ya USB Ethernet dəstəklənən macOS) əvvəlcə məlumat ötürən kabeli qoşun və Android şəbəkə ayarlarında USB modemi yandırın. Simsiz istifadə üçün giriş nöqtəsini yandırın və ya eyni Wi-Fi şəbəkəsinə qoşulun.
 3. **Daha çox → VPN-i paylaş** bölməsini açın və **Paylaşımı yandırın** düyməsinə toxunun. Tətbiq yerli **Ünvan**, **Port** (adətən `8899`) və `/proxy.pac` keçidini göstərir.
-4. Kompüterdə həmin `/proxy.pac` ünvanını və ya əl ilə HTTP/HTTPS **Ünvan** və **Port** dəyərlərini qurun (istifadəçi adı və parol boş qalsın): Windows (Parametrlər → Şəbəkə və internet → Proksi), macOS (System Settings → Network → Details → Proxies), Linux şəbəkə ayarları və ya ayrıca bir proqram.
+4. Kompüterdə həmin `/proxy.pac` ünvanını və ya əl ilə HTTP/HTTPS **Ünvan** və **Port** dəyərlərini qurun (istifadəçi adı və parol boş qalsın): Windows (Ayarlar → Şəbəkə və internet → Proksi), macOS (System Settings → Network → Details → Proxies), Linux şəbəkə ayarları və ya ayrıca bir proqram.
 5. Kompüterdə istənilən saytı açın və Android telefonda **Bəli, icazə verin** düyməsinə toxunun.
 
 Yalnız proksidən istifadə edən proqramlar TCP trafikini telefon üzərindən göndərir. UDP istifadə edən oyunlar və proksini nəzərə almayan tətbiqlər ünvanınızı göstərə bilər. Bitirdikdə əvvəlki proksi ayarını geri qaytarın. Paylaşım dayansa, VPN qayıdanda telefon onu bərpa etməyə çalışır. Yeni giriş nöqtəsi ünvanı yenidən icazə tələb edə bilər.
@@ -44,7 +44,7 @@ iOS-dakı [Personal Hotspot](https://support.apple.com/en-us/111785) mobil inter
 
 1. iPhone-da Personal Hotspot-u yalnız internet üçün yandırın və [kompüterdə Proxy Workbench](connect.az.md) və ya [Android-də Workbench VPN](phone-android.az.md) işlədin.
 2. Eyni Wi-Fi şəbəkəsində [kompüterdə Proxy Workbench](phone-iphone.az.md) işlədin və VPN-i iPhone-a və digər cihazlara paylaşın (yaxud [Linux-da ev şlüzündən](home-gateway.az.md) istifadə edin).
-3. [Routerdə](home-router.az.md) [öz serverinizə](i-have-a-key.az.md) bağlantı qurun və hər cihazda bağlantını yoxlayın.
+3. [Yönləndiricidə](home-router.az.md) [öz serverinizə](i-have-a-key.az.md) bağlantı qurun və hər cihazda bağlantını yoxlayın.
 
 ## Alınmadısa
 

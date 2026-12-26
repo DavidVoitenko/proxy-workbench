@@ -13,7 +13,7 @@ order: 30
 
 Başlamak için buna ihtiyacınız yok: [tek düğme](connect.tr.md) kendi başına ücretsiz sunucular bulur. VPN mi satın aldınız? O VPN'in uygulamasını kullanın. Bu sayfa kendi sunucusunu işletenler içindir.
 
-A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` veya `wireguard://` ile başlayan bir bağlantı alırsınız. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu getirebilir. Henüz sunucunuz yok mu? [Uygulama sizin için kurar](own-server.tr.md).
+Sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` veya `wireguard://` ile başlayan bir bağlantı alırsınız. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu getirebilir. Henüz sunucunuz yok mu? [Uygulama sizin için kurar](own-server.tr.md).
 
 **Size gereken düğme: Denetleyin ve bağlanın**
 
@@ -21,7 +21,7 @@ A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic:
 
 1. Satırın tamamını, ilk harfinden son harfine kadar kopyalayın.
 2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Kendi proxy’m var** düğmesine basıp satırı yapıştırın. Alana sunucu bağlantıları da yazılabilir; uygulama ne olduğunu anladığını söyler.
+3. **Kendi proxy’m var** düğmesine basıp satırı yapıştırın. Alana sunucu bağlantıları da yazılabilir; uygulama neyi tanıdığını söyler.
 4. **Denetleyin ve bağlanın** düğmesine basın.
 5. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 

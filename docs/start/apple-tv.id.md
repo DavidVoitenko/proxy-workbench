@@ -37,13 +37,13 @@ Berfungsi di semua model Apple TV, termasuk model lama, tanpa mengubah router An
 2. Di Apple TV, buka **Settings → Network** lalu pilih koneksi **Wi-Fi** atau **Ethernet** Anda.
 3. Buka **Configure IP**, pilih **Manual**, lalu masukkan alamat IP perangkat, subnet mask, dan router (alamat kontainer) yang ditampilkan oleh `steps`.
 4. Buka **Configure DNS**, pilih **Manual**, lalu masukkan alamat kontainer.
-5. Matikan IPv6 di pengaturan router agar lalu lintas tidak melewati gateway yang hanya mendukung IPv4 ([periksa IPv6](home-gateway.id.md#periksa-ipv6)).
+5. Matikan IPv6 di pengaturan router agar lalu lintas tidak berjalan langsung di luar gateway yang hanya mendukung IPv4 ([periksa IPv6](home-gateway.id.md#periksa-ipv6)).
 
 Untuk mengembalikan Apple TV ke internet normal, ubah kembali **Configure IP** dan **Configure DNS** ke **Automatic**.
 
 ## Cara lainnya
 
-- **Pencerminan layar penuh AirPlay:** nyalakan VPN di Mac, iPhone, atau iPad lalu cerminkan seluruh layar ke Apple TV ([Apple AirPlay](https://support.apple.com/en-us/102661)). Tombol AirPlay di dalam pemutar video melewati VPN karena Apple TV memuat videonya sendiri.
+- **Pencerminan layar penuh AirPlay:** nyalakan VPN di Mac, iPhone, atau iPad lalu cerminkan seluruh layar ke Apple TV ([Apple AirPlay](https://support.apple.com/en-us/102661)). Tombol AirPlay di dalam pemutar video berjalan langsung tanpa melalui VPN karena Apple TV memuat videonya sendiri.
 - **Kabel HDMI atau router:** hubungkan komputer lewat HDMI, atau atur [router dengan server sendiri](tv-console-router.id.md#untuk-pengguna-berpengalaman-router).
 
 Model Apple TV rumahan tidak memiliki menu proxy manual di pengaturan Wi-Fi; proxy manual di tvOS memerlukan profil konfigurasi MDM.

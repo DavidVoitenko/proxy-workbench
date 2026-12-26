@@ -11,7 +11,7 @@ order: 2.2
 
 [English](android-hotspot-vpn.md)
 
-সাধারণ Android হটস্পটের ট্রাফিক সরাসরি আপনার মোবাইল অপারেটরের কাছে পাঠায় এবং যেকোনো VPN অ্যাপ এড়িয়ে যায় ([Android হটস্পট](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService))। এজন্য আপনার হটস্পটে যুক্ত ডিভাইসগুলো আপনার সাধারণ ঠিকানা দেখে। সেগুলোকে VPN-এর ভেতর দিয়ে নিতে **Workbench VPN**-এ **VPN শেয়ার করুন** চালু করুন।
+সাধারণ Android আপনার হটস্পটের ট্রাফিক সরাসরি মোবাইল অপারেটরের কাছে পাঠায় এবং যেকোনো VPN অ্যাপ এড়িয়ে যায় ([Android হটস্পট](https://support.google.com/android/answer/9059108), [VpnService](https://developer.android.com/reference/android/net/VpnService))। এজন্য আপনার হটস্পটে যুক্ত ডিভাইসগুলো আপনার সাধারণ ঠিকানা দেখে। সেগুলোকে VPN-এর ভেতর দিয়ে নিতে **Workbench VPN**-এ **VPN শেয়ার করুন** চালু করুন।
 
 হটস্পট চালু থাকলে **Workbench VPN** মূল পর্দায় এই লাইনটি দেখায়: **“আপনি ইন্টারনেট শেয়ার করছেন। ওই ডিভাইসগুলো VPN ব্যবহার করছে না।”**
 
@@ -33,7 +33,7 @@ order: 2.2
 
 - প্রক্সি সেটিংয়ের মাধ্যমে (কম্পিউটার, iPhone, iPad, টিভি, গেম কনসোল): ব্রাউজার, ভিডিও ও ডাউনলোড ফোনের ভেতর দিয়ে যায় (শুধু TCP)। UDP-তে চলা বেশির ভাগ অনলাইন গেম এবং প্রক্সি সেটিং উপেক্ষা করা অ্যাপ এটি এড়িয়ে যায়।
 - **Workbench VPN থাকা অন্য Android ফোনে:** সব অ্যাপ প্রথম ফোনের ভেতর দিয়ে যায়; চালু থাকা সার্ভার UDP সমর্থন করলে UDP-তে চলা কল ও গেমও এর মধ্যে পড়ে।
-- **Android টিভি বা টিভি বক্স:** [সরাসরি টিভিতে Workbench VPN](android-tv.bn.md) ইনস্টল করাই ভালো।
+- **Android TV বা টিভি বক্স:** [সরাসরি টিভিতে Workbench VPN](android-tv.bn.md) ইনস্টল করাই ভালো।
 
 আরও বিবরণ ও সমস্যার সমাধান: [টিভি, কনসোল বা রাউটার: Android ফোন থেকে](tv-console-router.bn.md#android-ফোন-থেকে)।
 

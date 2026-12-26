@@ -23,8 +23,8 @@ Se un servizio rifiuta la VPN, aggiungi il suo dominio (per esempio quello della
 
 Con l’app **Comandi Rapidi** di Apple ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) e **Karing**, crea due automazioni:
 
-1. **Automazione → + → App**: scegli l’app, seleziona **È aperta**, scegli **Esegui immediatamente** e aggiungi l’azione di **Karing** per disattivare la VPN.
-2. Crea una seconda automazione con **È chiusa** che riattiva **Karing**.
+1. **Automazione → + → App**: scegli l’app, seleziona **Viene aperta**, scegli **Esegui immediatamente** e aggiungi l’azione di **Karing** per disattivare la VPN.
+2. Crea una seconda automazione con **Viene chiusa** che riattiva **Karing**.
 
 Vedi i passaggi completi in [Avvio automatico VPN su iPhone](iphone-auto-vpn.it.md). Ricorda che mentre quell’app è aperta, tutto il traffico dell’iPhone passa direttamente senza VPN.
 
@@ -34,7 +34,7 @@ Scegli il paese in cui ti trovi durante la configurazione: **Regione** (Region) 
 
 ### 4. Tramite un computer a casa
 
-Quando l’iPhone si collega tramite Proxy Workbench con **Senza app, con questo Wi‑Fi** ([guida](phone-iphone.it.md#2-senza-app-con-questa-rete-wi-fi)), sul computer apri **Tutti i metodi e le impostazioni → Scegli quali siti passano dalla connessione → Tutti tranne**, aggiungi i domini e premi **Salva**.
+Quando l’iPhone si collega tramite Proxy Workbench con **Senza app, con questo Wi‑Fi** ([guida](phone-iphone.it.md#2-senza-app-con-questa-rete-wi-fi)), sul computer apri **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione → Tutti tranne**, aggiungi i domini e premi **Salva**.
 
 Su Android e sui computer desktop, escludere una singola app per nome funziona direttamente ([Fai passare un programma dalla VPN](one-program.it.md)).
 

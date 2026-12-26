@@ -24,7 +24,7 @@ Vous avez un VPN actif sur votre téléphone et vous voulez le partager avec un 
    - Android avec Workbench VPN : touchez **Se connecter via ce téléphone**. Toutes les applications passent par le premier téléphone, y compris les appels et les jeux en UDP quand le serveur prend en charge l’UDP.
    - iPhone : ouvrez la page de configuration, copiez l’adresse `/proxy.pac`, puis ouvrez Réglages → Wi-Fi → i → Configurer le proxy → Automatique et collez-la dans URL (ou saisissez manuellement l’**Adresse** et le **Port**).
    - Android sans l’application : ouvrez les réglages de ce réseau Wi-Fi, choisissez un proxy manuel et saisissez l’**Adresse** et le **Port**.
-5. Quand le second téléphone ouvre un site via le proxy, touchez **Oui, autoriser** sur le premier téléphone Android.
+5. Quand le second téléphone ouvre un site via le proxy, touchez **Oui** sur le premier téléphone Android.
 
 ## Ordinateur par câble USB ou en proxy depuis Android
 
@@ -34,7 +34,7 @@ Le [point d’accès et le partage USB Android](https://support.google.com/andro
 2. Pour un câble USB (Windows, Linux, ou macOS si l’Ethernet USB est pris en charge), branchez un câble de données et activez d’abord le partage de connexion USB dans les paramètres réseau Android. En sans-fil, activez le point d’accès ou utilisez le même Wi-Fi.
 3. Ouvrez **Plus → Partager le VPN** et touchez **Activer le partage**. L’application affiche l’**Adresse** locale, le **Port** (généralement `8899`) et le lien `/proxy.pac`.
 4. Sur l’ordinateur, réglez cette URL `/proxy.pac` ou l’**Adresse** et le **Port** HTTP/HTTPS manuels (identifiant et mot de passe vides) : Windows (Paramètres → Réseau et Internet → Proxy), macOS (Réglages Système → Réseau → Détails → Proxys), les paramètres réseau Linux, ou un seul programme.
-5. Ouvrez n’importe quel site sur l’ordinateur et touchez **Oui, autoriser** sur le téléphone Android.
+5. Ouvrez n’importe quel site sur l’ordinateur et touchez **Oui** sur le téléphone Android.
 
 Seules les applications qui utilisent le proxy envoient leur trafic TCP par le téléphone. Les jeux en UDP et les applications qui ignorent le proxy peuvent exposer votre adresse. Rétablissez l’ancien réglage proxy quand vous avez fini. Si le partage s’arrête, le téléphone essaie de le reprendre dès que le VPN revient. Une nouvelle adresse de point d’accès peut demander une nouvelle autorisation.
 

@@ -15,7 +15,7 @@ Les tablettes Amazon Fire n’ont pas Google Play, et les anciennes versions de 
 
 ## Vérifiez votre version de Fire OS
 
-Ouvrez **Settings → Device Options → System Updates** pour voir votre version de Fire OS (consultez la [liste des modèles de tablettes Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)) :
+Ouvrez **Paramètres → Options de l’appareil → Mises à jour du système** pour voir votre version de Fire OS (consultez la [liste des modèles de tablettes Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)) :
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (basé sur Android 11, API 30) remplit la condition de version Android. Exemples : Fire 7 (12e gén., 2022), Fire HD 8 (12e gén., 2022 et 2024), Fire HD 10 (13e gén., 2023) et Fire Max 11 (13e gén., 2023).
 - [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (basé sur Android 9) ou plus ancien : Workbench VPN nécessite Android 10 ou plus récent et ne s’installera pas. Utilisez un proxy Wi-Fi depuis un [téléphone](share-from-phone.fr.md) ou un [ordinateur](tv-console-router.fr.md), ou un [routeur](home-router.fr.md).
@@ -23,7 +23,7 @@ Ouvrez **Settings → Device Options → System Updates** pour voir votre versio
 ## Installer l’application Android sur Fire OS 8
 
 1. Ouvrez Silk Browser sur la tablette, allez sur la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android) et téléchargez le fichier `.apk` `ARM64`. S’il refuse de s’installer, essayez `ARMv7`.
-2. Ouvrez **Settings → Security & Privacy → Apps from Unknown Sources** (ou Install unknown apps).
+2. Ouvrez **Paramètres → Sécurité et confidentialité → Applications de sources inconnues** (ou Installer des applis inconnues).
 3. Autorisez Silk Browser (ou l’application Fichiers avec laquelle vous ouvrirez le `.apk`) à installer des applications.
 4. Ouvrez le `.apk` téléchargé et touchez **Installer**.
 5. Revenez au même réglage qu’à l’étape 2 et désactivez de nouveau l’autorisation.
@@ -33,7 +33,7 @@ Les serveurs gratuits appartiennent à des inconnus, qui peuvent voir les sites 
 
 ## Si ça n’a pas marché
 
-- **« There was a problem parsing the package. »** Le plus souvent, la tablette tourne sous Fire OS 7 ou plus ancien (Android 9 ou plus ancien), ou le téléchargement est incomplet. Supprimez le fichier et vérifiez d’abord votre version de Fire OS.
+- **« Un problème est survenu lors de l’analyse du package. »** (There was a problem parsing the package.) Le plus souvent, la tablette tourne sous Fire OS 7 ou plus ancien (Android 9 ou plus ancien), ou le téléchargement est incomplet. Supprimez le fichier et vérifiez d’abord votre version de Fire OS.
 - Erreur d’architecture incompatible. Essayez le `.apk` `ARMv7` sur la même page de téléchargement.
 - Avertissement sur un développeur inconnu. C’est normal en dehors de l’Amazon Appstore. Si un avertissement mentionne un logiciel malveillant ou un virus, arrêtez et ne désactivez pas les contrôles de sécurité.
 - Besoin d’une autre option. Partagez un VPN via un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.fr.md).

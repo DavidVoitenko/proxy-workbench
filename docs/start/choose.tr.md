@@ -52,7 +52,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 
 ## Uygulama zaten yüklü
 
-- **Yeni bir bilgisayarım var:** [her şeyi yanıma alın](new-computer.tr.md).
+- **Yeni bir bilgisayarım var:** [her şeyi yanınıza alın](new-computer.tr.md).
 - **Artık ihtiyacım yok:** [uygulamayı kaldırın](remove-the-app.tr.md).
 
 ## Deneyimli kullanıcılar için

@@ -44,7 +44,7 @@ order: 2.25
 
 1. نقطهٔ اتصال شخصی را در iPhone فقط برای اینترنت روشن کنید و [Proxy Workbench را روی رایانه](connect.fa.md) یا [Workbench VPN را روی Android](phone-android.fa.md) اجرا کنید.
 2. [Proxy Workbench را روی رایانه‌ای](phone-iphone.fa.md) در همان Wi-Fi اجرا کنید و VPN را برای iPhone و دستگاه‌های دیگر به اشتراک بگذارید (یا از [دروازهٔ خانگی روی Linux](home-gateway.fa.md) استفاده کنید).
-3. اتصالی به [سرور خودتان](i-have-a-key.fa.md) روی [مسیریاب](home-router.fa.md) تنظیم کنید و اتصال را روی هر دستگاه بررسی کنید.
+3. اتصالی به [سرور خودتان](i-have-a-key.fa.md) روی [روتر](home-router.fa.md) تنظیم کنید و اتصال را روی هر دستگاه بررسی کنید.
 
 ## اگر کار نکرد
 

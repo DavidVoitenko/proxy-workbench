@@ -28,7 +28,7 @@ Darmowe serwery prowadzą obce osoby: nie wpisuj przez nie haseł ani danych kon
 
 ## Jeśli się nie udało
 
-- Kanał nadal wygląda tak samo. Sekcja Dla Ciebie dopasowuje się również do tego, co oglądasz, lubisz i wyszukujesz, nie tylko do Twojego kraju.
+- Strumień filmów nadal wygląda tak samo. Sekcja Dla Ciebie dopasowuje się również do tego, co oglądasz, lubisz i wyszukujesz, nie tylko do Twojego kraju.
 - TikTok nie chce się załadować na tym serwerze. Naciśnij **Inny serwer** albo wybierz inny kraj. Niektóre współdzielone darmowe adresy są blokowane.
 - Nic nie pomaga w aplikacji. Wypróbuj wersję przeglądarkową w nowej prywatnej karcie z włączonym VPN albo sprawdź w [Pomocy TikToka](https://support.tiktok.com/), kiedy można zmienić region konta.
 

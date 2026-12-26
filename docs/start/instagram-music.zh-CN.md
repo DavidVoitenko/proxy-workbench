@@ -31,7 +31,7 @@ order: 27
 ## 如果没有成功
 
 - 商业账户仍缺少曲目。请使用 Instagram 的免版税音频库或原创音频；切换 VPN 国家/地区无法解除商业音乐限制。
-- Instagram 要求验证身份。共享的免费地址常会触发安全检查。请切换至 **另一台服务器**，或使用[自己的服务器](own-server.zh-CN.md)。
+- Instagram 要求验证身份。共享的免费地址常会触发安全检查。请点击 **更换服务器**，或使用[自己的服务器](own-server.zh-CN.md)。
 - Instagram 完全打不开。请参阅[网站或即时通讯应用打不开](site-does-not-open.zh-CN.md)。
 
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

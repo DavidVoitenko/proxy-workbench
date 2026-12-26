@@ -40,7 +40,7 @@ Tabela pokazuje przykłady, a wybór różni się w zależności od kraju i rocz
 - **Google TV albo Android TV:** w wersji 10 lub nowszej [zainstaluj naszą aplikację na telewizorze](android-tv.pl.md).
 - **Fire OS 8 lub nowszy:** [zainstaluj naszą aplikację na Fire TV](fire-tv.pl.md). Fire OS 7 i Vega OS jej nie uruchomią; [na tej stronie](fire-tv.pl.md#czy-zadziała-na-moim-fire-tv) znajdziesz, co zrobić.
 - **Tizen albo webOS:** nie da się zainstalować naszej aplikacji. Zobacz [Samsung i LG](tv-samsung-lg.pl.md).
-- **Titan OS albo VIDAA:** nasza aplikacja powstała na Androida i tu się nie zainstaluje. Użyj kabla HDMI z komputera, [routera z własnym serwerem](tv-console-router.pl.md#dla-zaawansowanych-router) albo [bramy domowej](home-gateway.md), jeśli telewizor pozwala ręcznie wpisać bramę i DNS.
+- **Titan OS albo VIDAA:** nasza aplikacja powstała na Androida i tu się nie zainstaluje. Użyj kabla HDMI z komputera, [routera z własnym serwerem](tv-console-router.pl.md#dla-zaawansowanych-router) albo [bramy domowej](home-gateway.pl.md), jeśli telewizor pozwala ręcznie wpisać bramę i DNS.
 - **Roku:** nasza aplikacja się nie zainstaluje, a [konfiguracja sieci](https://support.roku.com/en-us/article/connect-to-wifi) pyta tylko o typ połączenia, sieć Wi-Fi i hasło, więc nie ma gdzie wpisać bramy ani proxy. Użyj [routera z własnym serwerem](tv-console-router.pl.md#dla-zaawansowanych-router) albo [hotspotu z Windows](tv-samsung-lg.pl.md#through-a-windows-computer).
 - **tvOS (Apple TV):** zobacz [Apple TV przez VPN](apple-tv.pl.md).
 

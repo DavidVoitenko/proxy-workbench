@@ -33,7 +33,7 @@ Der normale [Android-Hotspot und USB-Tethering](https://support.google.com/andro
 1. Verbinden Sie Workbench VPN auf dem Android-Handy über einen Server.
 2. Für ein USB-Kabel (Windows, Linux oder macOS bei unterstütztem USB-Ethernet) verbinden Sie zuerst ein Datenkabel und schalten USB-Tethering in den Android-Netzwerkeinstellungen ein. Ohne Kabel schalten Sie den Hotspot ein oder nutzen dasselbe WLAN.
 3. Öffnen Sie **Mehr → VPN teilen** und tippen Sie auf **Teilen einschalten**. Die App zeigt die lokale **Adresse**, den **Port** (meist `8899`) und den `/proxy.pac`-Link.
-4. Tragen Sie am Computer diese `/proxy.pac`-URL oder manuell HTTP/HTTPS-**Adresse** und **Port** ein (Benutzername und Passwort leer): Windows (Einstellungen → Netzwerk und Internet → Proxy), macOS (Systemeinstellungen → Netzwerk → Details → Proxies), Linux-Netzwerkeinstellungen oder eine einzelne Programmeinstellung.
+4. Tragen Sie am Computer diese `/proxy.pac`-URL oder manuell HTTP/HTTPS-**Adresse** und **Port** ein (Benutzername und Passwort leer): Windows (Einstellungen → Netzwerk und Internet → Proxy), macOS (Systemeinstellungen → Netzwerk → Details → Proxys), Linux-Netzwerkeinstellungen oder eine einzelne Programmeinstellung.
 5. Öffnen Sie am Computer eine beliebige Seite und tippen Sie auf dem Android-Handy auf **Ja, zulassen**.
 
 Nur Apps, die den Proxy nutzen, schicken TCP-Verkehr über das Handy. Spiele per UDP und Apps ohne Proxy können Ihre Adresse zeigen. Stellen Sie danach die vorherige Proxy-Einstellung wieder her. Stoppt das Teilen, versucht das Handy es fortzusetzen, sobald das VPN zurück ist. Eine neue Hotspot-Adresse braucht eventuell eine neue Freigabe.

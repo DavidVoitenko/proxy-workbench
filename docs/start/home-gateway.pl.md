@@ -144,7 +144,7 @@ Dla tych urządzeń kontener blokuje strony dla dorosłych: około 48 000 nazw z
 PW_VPN_BLOCK_ADS='yes'
 ```
 
-Dla wszystkich urządzeń kontener blokuje nazwy reklam i elementów śledzących za pomocą tej samej listy co przełącznik **Blokuj reklamy i elementy śledzące** w aplikacji na komputer. Pomaga to na telewizorach, gdzie nie da się zainstalować blokera reklam. Reklamy pochodzące z tego samego adresu co wideo, na przykład w YouTube, zostają. Jeśli jakaś aplikacja przestanie działać, usuń ten wiersz.
+Dla wszystkich urządzeń kontener blokuje nazwy reklam i elementów śledzących za pomocą tej samej listy co przełącznik **Blokuj reklamy i elementy śledzące** w aplikacji na komputerze. Pomaga to na telewizorach, gdzie nie da się zainstalować blokera reklam. Reklamy pochodzące z tego samego adresu co wideo, na przykład w YouTube, zostają. Jeśli jakaś aplikacja przestanie działać, usuń ten wiersz.
 
 ### Gry
 

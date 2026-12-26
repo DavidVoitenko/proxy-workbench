@@ -59,7 +59,9 @@ Se l’indirizzo del sito era corretto e il browser non lo indicava come “Non 
 
 ## Cosa dipende da te
 
-- **La legge.** Le leggi su VPN e proxy cambiano da un paese all’altro. Informati su quelle del tuo: sei responsabile di come usi l’app.
+- **La legge.** Le leggi su VPN e proxy cambiano da un paese all’altro. Informati su quelle del tuo: sei responsabile di come usi l’app ([Una VPN è legale dove vivi?](is-vpn-legal.it.md)).
+- **Al lavoro.** L’uso commerciale e interno è consentito dalle nostre licenze; chiedi prima al tuo amministratore IT ([Posso usare Proxy Workbench al lavoro?](use-at-work.it.md)).
+- **Nessun account e nessuna pubblicità.** L’app non richiede registrazione, pubblicità o documenti ([VPN senza registrazione, pubblicità o documenti](no-account-no-ads.it.md)).
 - **I server degli altri.** Non usarli per attacchi, spam, intrusioni o download enormi. Li usano anche altre persone.
 - **Nessuna garanzia.** L’app è gratuita e senza garanzia, come indicato nelle licenze: [per computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) e [per Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Questa pagina non è una consulenza legale. [Condizioni d’uso](../terms.md)
 
@@ -76,6 +78,8 @@ Su Android, apri **Altro → Un’app che non attira l’attenzione**:
 - **Blocco dell’app.** Richiedi l’impronta digitale, il viso, il PIN o la sequenza del telefono per aprire l’app, subito oppure dopo 1 o 5 minuti in background. Le pagine non compaiono mai nell’elenco delle app recenti. La connessione, il pulsante nelle impostazioni rapide e i pulsanti delle notifiche continuano a funzionare, così puoi sempre disattivare la connessione.
 - **Cancella tutto.** Dopo una conferma, elimina dal telefono tutte le connessioni, le impostazioni, gli elenchi e i rapporti salvati, poi chiude l’app come dopo l’installazione.
 
+Non sai cosa ti serve? [Proxy, VPN, Tor o DNS](vpn-proxy-tor-dns.it.md). Vuoi liberarti di una VPN? [Disattivala o rimuovila](turn-off-vpn.it.md) e [annulla il pagamento](cancel-vpn-subscription.it.md).
+
 Preferisci evitare del tutto gli sconosciuti? Scegli [un proxy o una VPN di cui ti fidi](i-have-a-key.it.md), oppure configura [un tuo server](own-server.it.md). La pagina [Privacy](../privacy.md) spiega quali indirizzi controlla l’app.
 
-Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

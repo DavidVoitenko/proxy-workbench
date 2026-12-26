@@ -44,4 +44,6 @@ Mais detalhes e solução de problemas: [TV, console ou roteador: pelo celular A
 
 Não abra banco nem digite senhas em servidores gratuitos de desconhecidos ([É seguro?](is-it-safe.pt.md)).
 
+Para um segundo celular, um computador por cabo USB, usar o celular como proxy ou três formas com um iPhone, veja [Compartilhar a VPN do celular com outro celular ou computador](share-from-phone.pt.md).
+
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

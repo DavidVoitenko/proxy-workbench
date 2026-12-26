@@ -34,7 +34,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsat
 ## So‘zlar nimani anglatadi
 
 - **Tezlik.** Eng yaxshi natija 4K video uchun yetarli, **Yaxshi** HD video uchun, **Sekin** esa faqat saytlar va xabarlar uchun.
-- **Manzil holati.** Server manzili qora ro‘yxatlardami va saytlar uni VPN deb taniydimi? Bepul serverda ko‘pincha shunday bo‘ladi: shunda ChatGPT va do‘konlar robot emasligingizni tasdiqlashni so‘rashi mumkin. Qora ro‘yxatdami? Boshqa serverni oling.
+- **Toza manzil.** Server manzili qora ro‘yxatlardami va saytlar uni VPN deb taniydimi? Bepul serverda ko‘pincha shunday bo‘ladi: shunda ChatGPT va do‘konlar robot emasligingizni tasdiqlashni so‘rashi mumkin. Qora ro‘yxatdami? Boshqa serverni oling.
 - **Sizib chiqishlar.** Saytlar VPN’dan tashqarida haqiqiy manzilingizni ko‘rishi mumkinmi? **Ma’lumot sizib chiqmoqda** chiqsa, qayta ulaning. O‘zgarmasa, boshqa serverni oling.
 - **Aniqlanmadi, tushunarsiz, hali tekshirilmagan.** Bu server aybi emas: xizmat javob bermadi yoki ikkita xizmat fikri mos kelmadi. Keyinroq qayta urinib ko‘ring.
 

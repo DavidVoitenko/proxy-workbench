@@ -17,7 +17,7 @@ Nowy Steam Deck nie może pobrać pierwszej aktualizacji w ograniczonej sieci al
 
 Na ekranie wstępnej konfiguracji nie ma pola proxy, a zwykły hotspot Androida omija VPN. Podłącz Steam Decka do sieci, która już kieruje ruch przez VPN:
 
-- [Router z własnym serwerem](home-router.pl.md) albo [domowa brama na Linuxie](home-gateway.pl.md).
+- [Router z własnym serwerem](home-router.pl.md) albo [domowa brama na Linuksie](home-gateway.pl.md).
 - Komputer z Windows z uruchomionym Proxy Workbench, włączoną opcją **Cały komputer** i udostępnianiem internetu dla hotspotu (zobacz [Xbox](xbox.pl.md)).
 
 Zgodnie z [poradnikiem Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28) modele LCD są wysyłane w trybie przechowywania baterii: przed włączeniem Decka podłącz na chwilę ładowarkę.

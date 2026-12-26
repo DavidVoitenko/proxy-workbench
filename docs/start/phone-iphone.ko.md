@@ -17,7 +17,7 @@ iPhone에서 차단된 사이트를 여는 방법이에요. 전용 iPhone 앱은
 
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 
-**먼저 컴퓨터에서:** Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, 텔레비전, 게임기 또는 공유기 연결), **iPhone**을 차례로 누르세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**먼저 컴퓨터에서:** Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**을 차례로 누르세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | 필요한 것 | 집 밖에서도 작동하나요 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Safari와 대부분의 앱에서 작동해요. 통화, 게임, 메일, 일부 �
 ## 3. 내 프록시로
 
 1. 컴퓨터에서 [내 프록시를 추가하고](own-proxy.ko.md) 연결하세요.
-2. **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, 텔레비전, 게임기 또는 공유기 연결), **iPhone**, **With my server** (내 서버로)를 차례로 누르세요. 코드가 표시돼요.
+2. **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**, **With my server** (내 서버로)를 차례로 누르세요. 코드가 표시돼요.
 3. iPhone에서 첫 번째 방법의 2~7단계를 따라 하세요.
 
 그다음부터 휴대전화는 컴퓨터 없이 작동해요. 이 코드는 내 프록시에 접근하게 해 주므로 모르는 사람에게 보여 주지 마세요. [내 서버](i-have-a-key.ko.md) 링크도 같은 방법으로 휴대전화에 넘겨요.

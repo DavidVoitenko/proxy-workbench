@@ -36,6 +36,12 @@ En algunas versiones de Windows, la zona con cobertura inalámbrica móvil compa
 
 Es la opción más fiable para Xbox y permite dejar apagado el ordenador. Necesita [su propio servidor](i-have-a-key.es.md). En Proxy Workbench, abra **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router** → **Router** y guarde un archivo para WireGuard u OpenClash. Consulte [un televisor, una consola o un router](tv-console-router.es.md) y [la configuración del router](../phone/other-devices.md#router).
 
+Si tiene un ordenador Linux siempre encendido conectado al router por cable Ethernet con Docker, también puede usar [VPN para toda la casa](home-gateway.es.md): apunte la IP, la puerta de enlace y el DNS de Xbox a ese contenedor sin cambiar el router. Para juegos en línea y chat de voz por UDP, su propio servidor sigue siendo mejor que uno gratuito.
+
+## Xbox Cloud Gaming
+
+Según los [requisitos de Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), el juego en la nube necesita al menos 20 Mbps de velocidad de descarga (hasta 18 Mbps para 1080p y hasta 30 Mbps para 1440p), baja latencia y poca pérdida de paquetes por Ethernet o Wi-Fi de 5 GHz. En un ordenador compruebe [Velocidad y dirección](check-connection.es.md); en Android abra **Más → Juegos y llamadas** y **Más → Velocidad y dirección** ([Android](phone-android.es.md)). Los servidores gratuitos rara vez mantienen una transmisión estable; use [su propio servidor](i-have-a-key.es.md).
+
 ## Cómo comprobar que funciona
 
 Ejecute Probar conexión de red en Configuración de red de Xbox y abra la tienda o una aplicación de vídeo. Si la tienda o el servicio detecta el país de la VPN y no su dirección habitual, el tráfico pasa por la VPN.

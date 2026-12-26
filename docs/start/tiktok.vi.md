@@ -17,7 +17,7 @@ VPN chỉ đổi địa chỉ mạng của bạn. Theo [Chính sách quyền ri�
 
 ## Cần kiểm tra gì
 
-1. Kết nối qua một máy chủ ở quốc gia bạn muốn (**Country** (Quốc gia) trên máy tính, **Quốc gia** trên Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không kết nối ở chế độ không dùng máy chủ (**On, without a server** (Đang bật, không có máy chủ) trên máy tính hoặc **Đang bật, không dùng máy chủ** trên Android).
+1. Kết nối qua một máy chủ ở quốc gia bạn muốn (**Country** (Quốc gia) trên máy tính, **Quốc gia** trên Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không kết nối ở chế độ không dùng máy chủ (**On, without a server** (Đang bật, không có máy chủ) trên máy tính hoặc **Không dùng máy chủ** trên Android).
 2. Mở [trang kiểm tra kết nối](https://proxyworkbench.com/vpn-check.vi.html) để xác nhận các trang web đang thấy quốc gia nào.
 3. Trên điện thoại, kiểm tra cài đặt vị trí của hệ thống và tắt quyền GPS cho TikTok nếu bạn không cần.
 4. Kiểm tra vùng, ngôn ngữ và múi giờ của thiết bị. Trong TikTok, kiểm tra thêm Vùng tài khoản (Cài đặt và quyền riêng tư → Tài khoản → Thông tin tài khoản) nếu tài khoản có tùy chọn này.

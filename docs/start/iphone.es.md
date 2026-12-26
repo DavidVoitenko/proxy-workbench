@@ -148,7 +148,7 @@ Si ya tiene un enlace de servidor (`vless://`, `vmess://`, `ss://`, `trojan://`,
 4. Pulse el botón grande de conexión (en Karing, el escudo redondo). Cuando el iPhone pregunte por una configuración VPN, pulse **Permitir** e introduzca su código.
 5. Abra el sitio o la aplicación que necesite.
 
-**¿Tiene un proxy de pago con usuario y contraseña o prefiere que el ordenador prepare el código QR?** Abra Proxy Workbench en el ordenador, elija **Internet**, pulse **Tengo mi propio proxy**, pegue la línea y pulse **Compruebe y conecte**. Luego pulse **Todas las opciones y ajustes**, **Conectar un teléfono, televisor, consola o router**, **iPhone** y **Con mi servidor**. Escanee el código con la cámara del iPhone y siga la página.
+**¿Tiene un proxy de pago con usuario y contraseña o prefiere que el ordenador prepare el código QR?** Abra Proxy Workbench en el ordenador, elija **Internet**, pulse **Tengo mi propio proxy**, pegue la línea y pulse **Comprobar y conectar**. Luego pulse **Todas las opciones y ajustes**, **Conectar un teléfono, televisor, consola o router**, **iPhone** y **Con mi servidor**. Escanee el código con la cámara del iPhone y siga la página.
 
 Mantenga su enlace en privado: cualquiera que lo tenga puede usar su servidor. La empresa de hosting o el vendedor del proxy ve adónde va el tráfico. Guías: [Conectar su propio servidor](i-have-a-key.es.md) · [Conectar con mi propio proxy](own-proxy.es.md) · [Configurar su propio servidor](own-server.es.md).
 
@@ -251,11 +251,11 @@ Puede hacer que su iPhone inicie la VPN al abrir una aplicación elegida usando 
 
 1. Abra la aplicación **Atajos** en su iPhone y vaya a la pestaña **Automatización** abajo.
 2. Pulse **+** para crear una nueva automatización y elija **App**.
-3. Elija la aplicación que quiera, deje marcado **Se abre**, seleccione **Ejecutar de inmediato** y pulse **Siguiente**.
+3. Elija la aplicación que quiera, deje marcado **Se abre**, seleccione **Ejecutar inmediatamente** y pulse **Siguiente**.
 4. Pulse **Nueva automatización en blanco**, busque **Karing**, añada su acción para activar la VPN y ponga el interruptor **ON** encendido.
 5. Pulse **OK**. Ahora, al abrir esa aplicación, Karing intentará conectarse. Para apagar la VPN al salir de la aplicación, cree una segunda automatización con **Se cierra** y el mismo interruptor apagado.
 
-**Mantenerla conectada todo el tiempo (Conectar bajo demanda):** Karing también admite **Conectar bajo demanda** (Connect On Demand) de iOS. Abra **Ajustes → VPN**, pulse la “i” junto a **Karing** y active **Conectar bajo demanda** (o **Always keep connected** dentro de Karing).
+**Mantenerla conectada todo el tiempo (Conectar a petición):** Karing también admite **Conectar a petición** (Connect On Demand) de iOS. Abra **Ajustes → VPN**, pulse la “i” junto a **Karing** y active **Conectar a petición** (o **Always keep connected** dentro de Karing).
 
 **Sobre Hiddify:** Hiddify no ofrece una acción de Atajos de iOS para iniciar la VPN al abrir una aplicación, porque su túnel de iOS se inicia desde dentro de la propia aplicación (sus ajustes solo incluyen **Always-on VPN** para reconectar tras un corte). Si quiere que la VPN se inicie al abrir una aplicación concreta, use **Karing**. Tenga en cuenta que en algunas versiones de iOS el interruptor de Karing en Atajos puede no actualizar el estado: si ocurre, active el escudo dentro de Karing.
 

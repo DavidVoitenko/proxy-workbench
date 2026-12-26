@@ -20,7 +20,7 @@ Spotify no se abre en su red o quiere que solo la aplicación de escritorio de S
 3. Elija **Solo los programas que configure yo** y pulse **Guardar** (o deje el modo VPN normal si otras aplicaciones también lo necesitan; consulte [Un programa a través de la VPN](one-program.es.md)).
 4. Elija un **País** si lo necesita. Pulse **Conectar**. Las demás aplicaciones mantendrán su conexión habitual y pueden mostrar su dirección.
 5. Abra **Detalles** y copie la **Dirección local** (`127.0.0.1` y el número de puerto).
-6. En la aplicación de escritorio de Spotify, abra el menú de su perfil → Configuración, desplácese hasta Proxy settings, elija HTTP o SOCKS5, introduzca `127.0.0.1` y ese puerto, y reinicie Spotify.
+6. En la aplicación de escritorio de Spotify, abra el menú de su perfil → Configuración, desplácese hasta Ajustes de proxy, elija HTTP o SOCKS5, introduzca `127.0.0.1` y ese puerto, y reinicie Spotify.
 
 ## En un teléfono Android
 
@@ -33,7 +33,7 @@ Spotify en Android no tiene campo de proxy. Abra [Workbench VPN](phone-android.e
 ## Si no ha funcionado
 
 - Spotify dice que no puede procesar la solicitud. Pulse **Otro servidor** o pruebe [su propio proxy](own-proxy.es.md) si una dirección compartida está marcada.
-- No aparece la sección de proxy o no funciona. Vuelva a poner el proxy de Spotify en No Proxy o Auto-detect, luego cambie Proxy Workbench de nuevo a **Todos** y active **Todo el ordenador** ([Elija qué pasa por la VPN](whole-computer.es.md)).
-- Spotify deja de funcionar al cerrar Proxy Workbench. Vuelva a poner la configuración de proxy de Spotify en Auto-detect o No Proxy cuando la aplicación no esté en ejecución.
+- No aparece la sección de proxy o no funciona. Vuelva a poner el proxy de Spotify en Sin proxy o Detección automática, luego cambie Proxy Workbench de nuevo a **Todos** y active **Todo el ordenador** ([Elija qué pasa por la VPN](whole-computer.es.md)).
+- Spotify deja de funcionar al cerrar Proxy Workbench. Vuelva a poner la configuración de proxy de Spotify en Detección automática o Sin proxy cuando la aplicación no esté en ejecución.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

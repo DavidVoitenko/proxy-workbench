@@ -24,7 +24,7 @@ PUBG Mobile və ya Free Fire matç serverlərinə qoşulmur, yaxud telefonunuzda
 
 ## Qaydalar və pinq haqqında bilməli olduğunuz məqamlar
 
-VPN pinqi nadir hallarda azaldır; oyun və ya onun serverləri bloklananda kömək edir. Həm [PUBG Mobile İstifadə Şərtləri](https://www.pubgmobile.com/terms.html), həm də [Garena İstifadə Şərtləri](https://content.garena.com/legal/tos/tos_en.html) icazəsiz şəbəkə müdaxiləsini və məhdudiyyətlərdən yayınmağı qadağan edir. Paylaşılan VPN ünvanları ilə tez-tez IP və ya bölgə dəyişmək avtomatik təhlükəsizlik yoxlamalarına və ya müvəqqəti matç məhdudiyyətlərinə səbəb ola bilər, ona görə matç zamanı serveri dəyişməyin və VPN-dən öz riskinizlə istifadə edin. Pulsuz serverlər tez-tez dəyişir; uzun sessiyalar üçün [öz serveriniz](own-server.az.md) daha sabitdir. Pulsuz serverlərdə şifrə və ya ödəniş məlumatları daxil etməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
+VPN pinqi nadir hallarda azaldır; oyun və ya onun serverləri bloklananda kömək edir. Həm [PUBG Mobile İstifadə Şərtləri](https://www.pubgmobile.com/terms.html), həm də [Garena İstifadə Şərtləri](https://content.garena.com/legal/tos/tos_en.html) icazəsiz şəbəkə müdaxiləsini və məhdudiyyətlərdən yayınmağı qadağan edir. Paylaşılan VPN ünvanları ilə tez-tez IP və ya bölgə dəyişmək avtomatik təhlükəsizlik yoxlamalarına və ya müvəqqəti matç məhdudiyyətlərinə səbəb ola bilər, ona görə matç zamanı serveri dəyişməyin və VPN-dən öz riskinizlə istifadə edin. Pulsuz serverlər tez-tez dəyişir; uzun sessiyalar üçün [öz serveriniz](own-server.az.md) daha sabitdir. Pulsuz serverlərdə parol və ya ödəniş məlumatları daxil etməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
 
 ## İşləmədisə
 

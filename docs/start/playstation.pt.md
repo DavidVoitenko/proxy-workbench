@@ -9,9 +9,9 @@ order: 17
 
 # PlayStation: PS5 e PS4 pela VPN
 
-[Русский](playstation.ru.md)
+[English](playstation.md)
 
-Não é possível instalar um app de VPN no PlayStation, mas as configurações de rede aceitam um proxy. Um proxy é o endereço do seu celular ou computador, que envia o tráfego da Web do console pela VPN.
+Não é possível instalar um app de VPN no PlayStation, mas as configurações de rede aceitam um proxy ([guia da Sony](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)). O PlayStation não aceita redes somente IPv6. Um proxy é o endereço do seu celular ou computador, que envia o tráfego da Web do console pela VPN.
 
 **O que você precisa:** um PS5 ou PS4 e um celular Android ou computador conectado ao mesmo Wi-Fi doméstico ou ponto de acesso do celular, ou ao mesmo roteador por cabo. Uma rede Wi-Fi para convidados separa os dispositivos e não funciona.
 
@@ -19,7 +19,7 @@ Não é possível instalar um app de VPN no PlayStation, mas as configurações 
 
 ## Com um celular Android
 
-1. Conecte a **Workbench VPN** no celular por um servidor. O modo direto sem servidor não permite compartilhar. Veja como instalar o app: [Android](phone-android.pt.md).
+1. Conecte o **Workbench VPN** no celular por um servidor. O modo direto sem servidor não permite compartilhar. Veja como instalar o app: [Android](phone-android.pt.md).
 2. Abra **Mais → Compartilhar VPN** e toque em **Ativar**. Deixe esta página aberta: **Endereço** e **Porta** aparecem logo abaixo das instruções. A porta geralmente é `8899`.
 3. Conecte o PlayStation ao mesmo Wi-Fi, ao ponto de acesso do celular ou ao mesmo roteador doméstico com um cabo LAN.
 4. Abra as configurações de proxy no console:
@@ -43,7 +43,7 @@ Não é possível instalar um app de VPN no PlayStation, mas as configurações 
 ## O que passa pela VPN e como voltar
 
 - A PlayStation Store, os apps de vídeo e os downloads de jogos passam pela VPN, somente por TCP.
-- Os jogos online usam principalmente UDP, que passa fora do proxy. Para jogar online, você precisa de um roteador com [seu próprio servidor](i-have-a-key.pt.md). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
+- Os jogos online usam principalmente UDP, que passa fora do proxy. Para jogar online, você precisa de [seu próprio servidor](i-have-a-key.pt.md) em um roteador, ou de uma [VPN para toda a casa](home-gateway.pt.md) em um computador Linux ligado por cabo com seu próprio servidor (servidores grátis servem para loja, vídeo e downloads, não para jogar online com amigos). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
 - No celular Android, a autorização vale só para a sessão atual. Se a VPN ou o Wi-Fi cair, o compartilhamento para automaticamente. Toque em **Desconectar** ao lado do dispositivo ou em **Desativar** para encerrar.
 - No computador, o acesso continua salvo na mesma rede doméstica após reiniciar, para até 8 dispositivos ao mesmo tempo. Use **Remover** ao lado do dispositivo ou **Desativar para todos** para encerrar.
 - Quando o compartilhamento parar ou o computador estiver desligado, o PlayStation ficará sem internet. Abra o mesmo menu Servidor proxy e selecione Não usar.

@@ -73,4 +73,4 @@ Bitta serverni chet elda, ikkinchisini mamlakat ichida ijaraga olasiz. Bu pul tu
 - **Kecha ishlagan edi.** Ro‘yxat o‘zgaradi. Boshqa tarmoqni yana bir marta sinab ko‘ring.
 - **Faqat qo‘ng‘iroq qilish yoki yozish kerak.** Oddiy telefon qo‘ng‘iroqlari va SMS uchun internet kerak emas.
 
-Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyihaga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

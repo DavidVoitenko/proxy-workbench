@@ -41,7 +41,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 ## İşləmədisə
 
 - **Proqram sətri tanımır.** Bir hissəsi çatmır. Yenidən kopyalayın.
-- **Bu bir fayl və ya kvadrat kodlu şəkildir.** Android telefonda **Daha çox**, sonra **Öz serveriniz və ya proxy** və **QR kodu skan et** bölməsinə toxunun. Kompüterdə keçidi mətn kimi yapışdırın. Adı `.pwopen` ilə bitən fayl da elə orada açılır: telefonda **Faylı açın** düyməsinə toxunun, kompüterdə **What else fits** (Başqa nə uyğun gəlir), sonra **Open the file** (Faylı aç) düyməsinə basın.
+- **Bu bir fayl və ya kvadrat kodlu şəkildir.** Android telefonda **Daha çox**, sonra **Öz serveriniz və ya proxy** və **QR kodu skan et** bölməsinə toxunun. Kompüterdə keçidi mətn kimi yapışdırın. Adı `.pwopen` ilə bitən fayl da elə orada açılır: telefonda **Faylı aç** düyməsinə toxunun, kompüterdə **What else fits** (Başqa nə uyğun gəlir), sonra **Open the file** (Faylı aç) düyməsinə basın.
 - **Heç bir server cavab vermədi.** Server sönülüdür və ya burada bloklanıb. Hostinq şirkətinin panelində yoxlayın və ya [yenidən qurun](own-server.az.md).
 - **Server sizi rədd etdi.** Keçid köhnəlib. Serverdən yenisini götürün.
 - **İstifadəçi adı və şifrəsi olan proxy-niz var.** Baxın: [Öz proxy-m](own-proxy.az.md).

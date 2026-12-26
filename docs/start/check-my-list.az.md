@@ -27,7 +27,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 6. **Find** (Tap) düyməsini basın. Aşağıdakı sətir işləyən proxy-lərin sayını göstərir.
 7. Onları götürmək üçün **Copy** (Kopyalayın) düyməsini basın və ya hər birinin sürətini görmək üçün soldan **Proxies** (Proxy-lər) bölməsini seçin.
 
-![Mənbələr səhifəsi: qruplara bölünmüş açıq siyahılar, hər birinin öz keçidi](../assets/screenshots/open/sources.webp)
+![Mənbələr səhifəsi: qruplara bölünmüş açıq siyahılar, hər birinin öz açarı](../assets/screenshots/open/sources.webp)
 
 ## Saytları saxtalaşdıran proxy-lər
 
@@ -40,6 +40,6 @@ Bəzi pulsuz proxy-lər yazdığınızı oxumaq üçün əsl saytın yerinə sax
 - **Heç nə tapılmadı.** Soldan **Proxies** (Proxy-lər) bölməsini seçin, **More settings** (Daha çox ayar) açın və səbəbləri görmək üçün **Failed** (Alınmadı) seçin. Sətirlərdə protokol yoxdursa, **Sources** (Mənbələr) bölməsində **More settings** (Daha çox ayar) açın və **Try HTTP, SOCKS4 and SOCKS5 for addresses without a protocol** (Protokolsuz ünvanlar üçün HTTP, SOCKS4 və SOCKS5 sına) seçimini işarələyin.
 - **Sizin olmayan ünvanlar görünür.** Tətbiq əvvəl topladığı ünvanları yadda saxlayır.
 - **Hər şey vaxtında yoxlanmadı.** Bu sürətli yoxlama üç dəqiqədən sonra dayanır. Uzun siyahı üçün **Check** (Yoxlama) səhifəsindəki **More settings** (Daha çox ayar) altında tam formadan istifadə edin. [Təlimat](../program/manual.en.md#check) bunu izah edir.
-- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıdakı düyməsinə basın.
+- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıda onu basın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

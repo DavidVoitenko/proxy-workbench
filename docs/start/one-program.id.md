@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Satu program melalui VPN"
-description: "Arahkan satu program agar melewati VPN, atau hanya satu program yang menggunakannya."
+description: "Arahkan satu program agar tidak melalui VPN, atau hanya satu program yang menggunakannya."
 entrance: open
 order: 9
 ---
@@ -39,7 +39,7 @@ Peramban dan semua program lainnya akan terhubung ke internet seperti biasa.
 
 ## Jika tidak berhasil
 
-- **Program tetap melewati VPN.** Tutup lalu jalankan kembali. Di Linux, pilih file program aslinya, biasanya di `/usr/lib` atau `/opt`. Snap, Flatpak, dan AppImage tidak dapat digunakan dengan cara ini.
+- **Program tetap melalui VPN.** Tutup lalu jalankan kembali. Di Linux, pilih file program aslinya, biasanya di `/usr/lib` atau `/opt`. Snap, Flatpak, dan AppImage tidak dapat digunakan dengan cara ini.
 - **Baris menampilkan “not found” (tidak ditemukan).** Pembaruan telah memindahkan program tersebut. Hapus barisnya, lalu pilih kembali.
 - **Program tidak memiliki kolom untuk proxy.** Jika begitu, [**Entire computer** (Seluruh komputer)](whole-computer.id.md) dengan daftar program yang dikecualikan adalah cara yang lebih mudah.
 

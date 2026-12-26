@@ -48,7 +48,7 @@ Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj 
 
 Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. To działa, dopóki nie wyłączysz udostępniania na komputerze, na maksymalnie ośmiu urządzeniach jednocześnie: aby dodać kolejny telefon, naciśnij **Jeszcze jeden telefon**. Jeśli komputer jest wyłączony albo przez około półtorej minuty nie ma połączenia, iPhone Cię o tym nie powiadomi: połączy się bezpośrednio z internetem, a strony zobaczą Twój prawdziwy adres. Gdy połączenie wróci, ten sam adres znów będzie działać. Nowy kod i nowy adres są potrzebne tylko wtedy, gdy router przydzieli komputerowi inny adres.
 
-**Gdy skończysz,** w tym samym miejscu wybierz **Wyłączona**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
+**Gdy skończysz,** w tym samym miejscu wybierz **Wyłącz**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
 
 ## 3. Z własnym proxy
 

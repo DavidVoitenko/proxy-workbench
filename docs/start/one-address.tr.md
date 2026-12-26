@@ -41,11 +41,11 @@ Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfas�
 
 ## İşe yaramadıysa
 
-- **“Proxy havuzunda” 0 gösteriyor.** Bu bilgiyi **Diğer ayarlar** altında görürsünüz. Şu anda çalışan proxy yok; yeniden arayın veya kontrol edin.
+- **“Havuzdaki proxy'ler” 0 gösteriyor.** Bu bilgiyi **Diğer ayarlar** altında görürsünüz. Şu anda çalışan proxy yok; yeniden arayın veya kontrol edin.
 - **Program hiç bağlanamıyor.** Adres, bağlantı noktası, kullanıcı adı ve parolayı uygulamadakilerle karşılaştırın; **Geçit**'in açık olup olmadığına bakın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
 - **Bazı siteler açılıyor, bazıları açılmıyor.** Bir siteyi açan proxy başka bir site tarafından engellenebilir. Proxy'leri ihtiyacınız olan siteye göre kontrol edin.
 - **Programınız bir betik.** [Birden çok dil için hazır örneklere](../automation/clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
 - **Önceki ayara dönmek istiyorsunuz.** Programınızın ayarlarından proxy'yi kapatın.
-- **Soldaki bölüm adları farklı.** **Gelişmiş mod** açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.
+- **Soldaki bölüm adları farklı.** **Gelişmiş** mod açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -15,7 +15,7 @@ Signal non invia messaggi oppure non riesce a collegare chiamate vocali e video 
 
 ## Cosa fare
 
-1. Prova prima l’aggiramento della censura integrato in Signal (Signal Settings → Privacy → Advanced → Censorship circumvention), se disponibile sul tuo dispositivo.
+1. Prova prima l’aggiramento della censura integrato in Signal (Impostazioni di Signal → Privacy → Avanzate → Aggiramento della censura), se disponibile sul tuo dispositivo.
 2. Sul computer apri Proxy Workbench, scegli **Internet**, premi **Connetti** e attiva **Tutto il computer** ([Scegliere cosa passa dalla VPN](whole-computer.it.md)) così Signal Desktop e le chiamate UDP passano dalla VPN.
 3. Sul telefono apri un link di un proxy Signal (`https://signal.tube/#...`) ricevuto da una persona di fiducia e conferma in Signal ([Supporto proxy Signal](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 4. Per avviare un tuo proxy TLS su un server, segui la guida ufficiale [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy). Proxy Workbench non configura automaticamente un proxy TLS di Signal.

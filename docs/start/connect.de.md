@@ -47,6 +47,32 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 - **Websites angeben, die erreichbar sein müssen.** Drücken Sie **Alle Wege und Einstellungen**, dann **Seiten festlegen, die sich öffnen müssen** und **Welche Webseiten müssen sich öffnen?** Geben Sie bis zu acht ein und drücken Sie **Speichern**. Die App verbindet sich nur über einen Weg, der alle diese Seiten öffnet.
 - **Ihre Adresse immer verbergen.** Manche Wege öffnen eine Website ohne Server. Dann sieht die Website Ihre eigene Adresse. Drücken Sie **Alle Wege und Einstellungen**, dann **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen** und drücken Sie **Speichern**. Die App überspringt diese Wege dann. Anrufe im Browser und manche Programme können trotzdem am VPN vorbeigehen. Schalten Sie zusätzlich [**Ganzer Computer**](whole-computer.de.md) ein.
 
+<a id="one-command"></a>
+
+## Mit einem Befehl installieren
+
+Beenden Sie Proxy Workbench zuerst. Um das Skript vor dem Ausführen zu lesen, führen Sie nur den Teil vor `|` aus.
+
+**macOS und Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 oder neuer**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+Das Skript wählt die neueste Version für Ihren Computer und prüft ihre SHA-256-Prüfsumme gegen GitHub. Den Herausgeber verifiziert dies nicht. Auf einem Mac schauen Sie in `~/Applications` nach und [lesen Sie den Hinweis zum ersten Start](../program/download-warnings.md). Linux erhält einen Menüeintrag und `~/.local/bin/proxy-workbench`. Windows startet den Installer für Ihr Konto.
+
+- **Vorschau:** Ersetzen Sie `| sh` durch `| PW_DRY_RUN=1 sh`. In PowerShell führen Sie zuerst `$env:PW_DRY_RUN='1'` aus.
+- **Bestimmte Version wählen:** Genauso mit `PW_VERSION` statt `PW_DRY_RUN` und einer Versionsnummer wie `4.2.0` statt `1`.
+- **App entfernen und Daten behalten:** Ersetzen Sie `| sh` durch `| sh -s -- --uninstall`. In einem neuen PowerShell-Fenster führen Sie `$env:PW_UNINSTALL='1'` und danach den Windows-Befehl oben aus. Schließen Sie das Fenster, um die Einstellung zu löschen. Die App setzt zuerst die Systemeinstellungen zurück. Klappt das nicht, bleibt sie installiert und das Skript sagt, [was zu tun ist](remove-the-app.de.md).
+
+Auf Linux und macOS startet das Skript die neue App einmal, bevor es Erfolg meldet. Kann Ihr System sie nicht starten, nennt das Skript den Grund und was hilft. Der Befehl funktioniert auch noch, nachdem sich die App [selbst aktualisiert](../program/auto-update.md) hat. Eine Datei, die weder von diesem Skript noch aus einer unserer Veröffentlichungen stammt, bleibt erhalten.
+
 ## Für erfahrene Nutzer
 
 - **Tor.** Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Tor**. Drücken Sie **Tor herunterladen**, falls die App diese Option anbietet, dann **Einschalten**, gehen Sie zurück zur ersten Seite und drücken Sie **Verbinden**. Tor ist langsam. Ihr Anbieter kann sehen, dass Sie Tor nutzen, aber nicht, welche Websites Sie öffnen.

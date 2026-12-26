@@ -2,7 +2,7 @@
 layout: guide
 lang: bn
 title: "iPhone-এ VPN নিজে থেকে চালু: অচেনা Wi-Fi ও বাছাই করা অ্যাপ"
-description: "Shortcuts, Connect On Demand এবং আমাদের কনফিগারেশন প্রোফাইল জেনারেটর ব্যবহার করে iPhone-এ VPN নিজে থেকে চালু করার উপায়।"
+description: "Shortcuts, Connect On Demand এবং আমাদের কনফিগারেশন প্রোফাইল জেনারেটর কী সমর্থন করে তা ব্যবহার করে iPhone-এ VPN নিজে থেকে চালু করার উপায়।"
 entrance: open
 order: 14.1
 ---
