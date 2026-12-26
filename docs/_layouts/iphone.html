@@ -58,6 +58,13 @@ layout: base
             <option value="ALL">{{ p.country_default }}</option>
           </select>
           <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
+          <div class="plate" id="ip-smart-box" hidden>
+            <h3>{{ p.smart_heading }}</h3>
+            <p>{{ p.smart_groups }}</p>
+            <p>{{ p.smart_warning }}</p>
+            <label><input id="ip-smart" type="checkbox" autocomplete="off"> {{ p.smart_choose }}</label>
+            <p class="small iphone-note">{{ p.smart_load }}</p>
+          </div>
           <p class="actions">
             <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
           </p>
@@ -71,6 +78,8 @@ layout: base
         <div class="iphone-step-body">
           <h2>{{ p.step3_title }}</h2>
           <p>{{ p.step3_text }}</p>
+          <p class="actions">{% include link.html path="my" %}<a class="button quiet" id="ip-home" href="{{ url }}">{{ p.home_screen }}</a></p>
+          <p class="small iphone-note">{{ p.home_screen_text }}</p>
           <p class="small iphone-note" id="ip-ondemand"><b>{{ p.step3_ondemand_title }}</b> {{ p.step3_ondemand_text }}</p>
           <p class="small iphone-more">
             {{ p.step3_more_before }}

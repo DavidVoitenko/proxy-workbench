@@ -44,7 +44,7 @@ fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 fresh_opens = _load_sibling('fresh_opens', 'fresh_opens.py')
 fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
 
-from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
+fresh_iphone = _load_sibling('fresh_iphone', 'fresh_iphone.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -716,13 +716,16 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     if opens_doc is not None:
         fresh_servers._atomic_write(out_dir / 'opens.json', fresh_opens.format_opens(opens_doc))
 
-    iphone_info = iphone_profiles.build_branch_profiles(out_dir)
+    # The profiles with switches take only the room that is free: the budget pass below must not cut a country list for them.
+    available = fresh_quality.BRANCH_MAX_BYTES - fresh_quality.branch_size_bytes(out_dir) - 64 * 1024
+    iphone_info = fresh_iphone.build(out_dir, max_total_bytes=max(fresh_iphone.LEGACY_BYTES, available))
     has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
     if has_iphone_profiles:
         summary['iphone_profiles'] = {
             'sing_box': iphone_info['sing_box'],
             'clash': iphone_info['clash'],
             'countries': iphone_info['countries'],
+            'smart': iphone_info['smart'],
         }
         summary_changed = True
         fresh_servers._atomic_write(
@@ -752,6 +755,16 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
     branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
+    # Never trim a full list or evict an iPhone profile to fit a short subscription.
+    if has_reliable:
+        short_lists, _ = split_servers_by_country(reliable_text)
+        for code, lines in short_lists.items():
+            text = '\n'.join(lines) + '\n'
+            size = len(text.encode('utf-8'))
+            if branch_bytes + size <= fresh_quality.BRANCH_MAX_BYTES:
+                (out_dir / 'servers').mkdir(exist_ok=True)
+                fresh_servers._atomic_write(out_dir / 'servers' / f'{code}.reliable.txt', text)
+                branch_bytes += size
     return {
         **merge_info,
         'countries': len(server_files),
