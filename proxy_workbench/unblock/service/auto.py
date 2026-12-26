@@ -169,6 +169,7 @@ class Auto(Double, Steps, FarWays):
         self._before = None                     # The connection that stays until another country is proven.
         self._anew = False                      # The fastest one is wanted, and the saved servers are those of one country.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
+        self._public_write, self._first_picks = asyncio.Lock(), ()
         self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
@@ -634,6 +635,7 @@ class Auto(Double, Steps, FarWays):
             for task in left:                   # Looked at, so that nothing complains about it later.
                 task.cancelled() or task.exception()
             left = {*self._ready.values()}
+        self._first_picks = ()
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -937,6 +939,27 @@ class Auto(Double, Steps, FarWays):
         portal, names = await asyncio.gather(diagnose.portal(witness), diagnose.names_answer(witness))
         self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
+
+    async def _starters(self, nodes, alternates=()):
+        """Probe a small first wave with the usual site and exit checks. Only winners enter the store."""
+        from ..nodes import reliable
+        from .countries import _banned_keys
+        service, generation = self._service, self._generation
+        settings = {**self._settings, 'only': 'public', 'allow_public': True}
+        excluded = _banned_keys(service) | {entry.node.key for entry, _ in service.entries()}
+        candidates = [node for node in (*nodes, *alternates) if node.key not in excluded and node.key[:16] not in service.lists.skip
+                      and not service.guard.bad(node)]
+        wave = reliable.first(allowed(service, candidates, settings), self.home, service.spread_seed(),
+                              preferred={node.key for node in nodes} if alternates else ())
+        if not wave:
+            raise UnblockError('no_nodes')
+        await self._component()
+        chosen = await blocking(service.sites.choose, wave, settings, service.connection.options(settings),
+                                lambda: generation != self._generation, first=True, budget=3.0, want=3)
+        async with self._public_write:
+            await blocking(service.store.save_public, chosen, replace=False)
+            self._first_picks = chosen
+        return dict(only='public', allow_public=True, strategy='fallback')
 
     async def _test(self, only, budget, *, allow_public=False, nameless=False, checked_only=False):
         """The nodes of one group that open every site. Those that worked here before come first.

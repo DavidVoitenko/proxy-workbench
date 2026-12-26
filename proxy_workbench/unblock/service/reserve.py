@@ -199,9 +199,34 @@ class Reserve:
         jitter = spread.jitter_seconds(service.spread_seed(), 'reserve', spread.JITTER_SECONDS)
         return at is None or not 0 <= now - at < DAY + jitter
 
+    def _may_update_seeds(self):
+        service, connection = self._service, self._service.connection
+        if (service._closed or not service.reserve_wanted() or service.restoring or service.coming
+                or service.auto.running or service.limits() or connection.starting or connection.stopping):
+            return False
+        settings = connection.settings if connection.session is not None else service.options()
+        if settings.get('weak_link') or settings.get('strict_network') or not settings.get('allow_public'):
+            return False
+        if connection.session is not None:
+            return connection.steady() and not settings.get('without_server') and connection.view()['phase'] == 'connected'
+        return not service.promise.closed_wish() and service.promise.back()
+
     async def keep(self):
         """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""
+        seeds_due = True
         while True:
+            # One update per launch. Wait for saved consent and a permitted route, even on a first install.
+            if seeds_due and self._may_update_seeds():
+                from ..nodes import reliable
+
+                session = self._service.connection.session
+
+                def permitted():
+                    return self._service.connection.session is session and self._may_update_seeds()
+
+                with suppress(UnblockError, OSError):
+                    await reliable.refresh(self._service.folder, self._service.fetch(strict=True), permitted)
+                seeds_due = False
             await asyncio.sleep(60)
             hidden = self._service.promise.hidden_wish()
             if hidden and self._service.connection.view()['phase'] != 'connected':
