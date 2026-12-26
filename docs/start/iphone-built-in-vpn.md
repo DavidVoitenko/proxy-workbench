@@ -14,7 +14,18 @@ order: 14.9
 You want a VPN on your iPhone using only Apple's built-in **Settings → VPN** or a `.mobileconfig` profile, without installing any app from the App Store.
 
 - **What it can do:** connect to your own IKEv2 server (for example strongSwan) added by hand or via a `.mobileconfig` profile, with modern encryption (such as AES-256-GCM and SHA2-256), username and password (EAP), certificate or shared secret, MOBIKE and On-Demand rules. iPhone also accepts a `.mobileconfig` profile for encrypted DNS (`proxy-workbench unblock share --dns`), though DNS alone is not a VPN.
-- **What it cannot do:** Apple's built-in client does not support `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` or `WireGuard`. Open server lists cannot connect through built-in VPN settings. Proxy Workbench's own-server setup installs Mihomo rather than IKEv2, so the app does not generate a ready `.mobileconfig` VPN profile. IKEv2 also has no traffic disguise and is easily blocked on networks that filter VPN protocols.
+- **What it cannot do:** Apple's built-in client does not support `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` or `WireGuard`. Open server lists cannot connect through built-in VPN settings. This method requires a server that supports IKEv2. IKEv2 also has no traffic disguise and is easily blocked on networks that filter VPN protocols.
+
+## Transfer the profile with a QR code
+
+1. Connect the iPhone and computer to the same home network. In Proxy Workbench open **Phone and other devices → iPhone and Apple TV → Built-in VPN**.
+2. If an IKEv2 server is already set up in the app, select your device. Otherwise choose your existing XML `.mobileconfig` file up to 256 KB. Profiles can contain passwords and certificates. Use only a file from your own server.
+3. Press **Show QR code** and keep the code private. Within five minutes use the camera to open it in Safari. If the browser warns about the certificate, compare the address and SHA-256 fingerprint with the computer screen. Cancel if they differ. The link closes after the first download.
+4. Allow the download, open Settings → Profile Downloaded and check the server address, certificates and on-demand rules. Install the profile within eight minutes and switch on VPN. The computer can now be off.
+
+Press **Cancel download** to withdraw the link. To remove an installed profile open Settings → General → VPN & Device Management, select the profile and tap Remove Profile.
+
+## If you prefer manual setup
 
 1. If you already run your own IKEv2 server, open **Settings → General → VPN & Device Management → VPN → Add VPN Configuration**, choose IKEv2, enter Server, Remote ID, Local ID and your login or certificate, then turn it on.
 2. If your IKEv2 server gives you a `.mobileconfig` file, open it in **Safari** (other browsers only save the file), tap **Allow**, and within 8 minutes open **Settings → Profile Downloaded → Install** ([Apple](https://support.apple.com/102400)).

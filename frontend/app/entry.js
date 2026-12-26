@@ -40,6 +40,8 @@ const messages = {
 
 // @include server-qr.js
 
+// @include apple-home.js
+
 // @include network-ui.js
 
 // @include safe.js

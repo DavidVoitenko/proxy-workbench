@@ -7,6 +7,7 @@ import plistlib
 import re
 import secrets
 from urllib.parse import urlsplit
+from xml.parsers.expat import ExpatError
 
 from ..nodes.model import UnblockError
 from . import ios_profile, share_page
@@ -40,7 +41,7 @@ def wifi_profile(ssid, password, pac_url, *, direct=False):
     identifier = 'org.proxy-workbench.wifi.' + ios_profile._uuid(ssid).lower()
     title = f'Proxy Workbench Wi-Fi ({ssid})'
     payload = ios_profile._payload('com.apple.wifi.managed', identifier + '.network', title,
-                                   SSID_STR=ssid, AutoJoin=True, EncryptionType='WPA2', Password=password,
+                                   SSID_STR=ssid, EncryptionType='WPA2', Password=password,
                                    ProxyType='Auto', ProxyPACURL=pac_url, ProxyPACFallbackAllowed=direct)
     return ios_profile._document(identifier, title, 'Wi-Fi · ' + ('Proxy / DIRECT' if direct else 'Proxy'), [payload])
 
@@ -64,7 +65,12 @@ def ikev2_file(text):
                 or any(item['PayloadType'] not in ('com.apple.vpn.managed', 'com.apple.security.root',
                                                    'com.apple.security.pkcs12') for item in payloads)):
             raise ValueError
-    except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError, plistlib.InvalidFileException):
+        # Send only the tree we inspected. Duplicate keys must not change meaning in Apple's parser.
+        raw = plistlib.dumps(document)
+        if len(raw) > MAX_PROFILE:
+            raise ValueError
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError,
+            ExpatError, plistlib.InvalidFileException):
         raise UnblockError('invalid_profile') from None
     return ios_profile.as_file(raw, 'ikev2')
 
@@ -72,9 +78,9 @@ def ikev2_file(text):
 class ProfilePage(share_page.SharePage):
     """One exact GET consumes the file even if the transfer breaks. HEAD never grants access."""
 
-    def __init__(self, file, *, admit=None, **place):
+    def __init__(self, file, *, prepare=None, **place):
         super().__init__(files=[file], minutes=MINUTES, **place)
-        self._admit = admit
+        self._prepare = prepare
         self._name = file.name
         self.delivery = secrets.token_hex(12)
 
@@ -85,6 +91,12 @@ class ProfilePage(share_page.SharePage):
     def _open(self, code, retry, peer):
         raise UnblockError('denied')   # No second way to obtain this URL through the regular page.
 
+    def _end(self, state):
+        try:
+            super()._end(state)
+        finally:
+            self._prepare = None
+
     def _fetch(self, path, peer, count):
         with self._lock:
             if (self._state != 'waiting' or self._clock() >= self._deadline or not self._allows(peer)
@@ -93,11 +105,10 @@ class ProfilePage(share_page.SharePage):
             if not count:
                 return self._files[0], None
             self._state, self._peer, self._active = 'opened', peer, 1
-            file = self._files.pop()
+            file, prepare = self._files.pop(), self._prepare
+            self._prepare = None
         try:
-            if self._admit:
-                self._admit(peer)
-            return file, None
+            return (prepare(peer, file) if prepare else file), None
         except Exception:
             self._sent(path, False)
             return None, None

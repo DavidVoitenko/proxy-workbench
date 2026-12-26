@@ -763,6 +763,7 @@ function setupNetworkUi() {
 
   function applyState(reply) {
     netView = reply;
+    appleHomeState(reply.tools || {});
     placeInHero();
     if (!heroPlaced) queueMicrotask(placeInHero);
     const session = reply.session || {};

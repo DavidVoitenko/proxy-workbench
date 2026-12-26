@@ -464,8 +464,6 @@ class WifiProxy(_Port):
         if peer not in self.devices:
             self._asks(peer, headers)
             raise _Refused(403)
-        if self._managed(peer) and not (self._upstream() or (None, False))[1]:
-            raise _Refused(503)
         if method == 'CONNECT':
             host, port = self._place('//' + target)
             other = await self._through(host, port, peer)
@@ -555,9 +553,9 @@ class WifiProxy(_Port):
             raise _Refused(403)
         return host, port
 
-    async def _local(self):
+    async def _local(self, peer):
         found = self._upstream()
-        if found is None:
+        if found is None or not found[1] and self._managed(peer):
             raise _Refused(503)
         try:
             async with asyncio.timeout(5):
@@ -567,7 +565,7 @@ class WifiProxy(_Port):
 
     async def _through(self, host, port, peer):
         """A tunnel through the local port of the connection."""
-        reader, writer = await self._local()
+        reader, writer = await self._local(peer)
         try:
             where = f'[{host}]:{port}' if ':' in host else f'{host}:{port}'
             writer.write(f'CONNECT {where} HTTP/1.1\r\nHost: {where}\r\n\r\n'.encode('ascii'))
@@ -598,7 +596,7 @@ class WifiProxy(_Port):
             raise _Refused(411)
         if len(sizes) > 1 or sizes and not re.fullmatch('[0-9]{1,15}', sizes[0]):
             raise _Refused(400)
-        source, sink = await self._local()
+        source, sink = await self._local(peer)
         try:
             rows = [f'{method} {target} HTTP/1.1', *(f'{name}: {value}' for name, value in headers
                                                     if name.lower() not in _HOP), 'Connection: close']
