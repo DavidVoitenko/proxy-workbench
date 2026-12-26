@@ -218,6 +218,8 @@ class Connection:
         session = self.session
         if session is None:
             return ()
+        if hasattr(session, 'live_main'):
+            return session.live_main()
         opts = getattr(session, 'loaded', None) or getattr(session, 'options', None)
         extras = {key[1:] for item in (*getattr(opts, 'country_exits', ()), *getattr(opts, 'pin_exits', ()))
                   if (key := item.partition('>')[2]).startswith('!')}
@@ -252,10 +254,11 @@ class Connection:
                     item for item in pin_opts.get('pin_exits', ())
                     if item.partition('>')[0] not in excluded and item.partition('>')[2].lstrip('!') not in excluded
                 ))
-            return all_nodes, replace(options, **pin_opts)
+            reserved = {item.partition('>')[2].lstrip('!') for item in pin_opts.get('pin_exits', ())}
+            return [node for node in all_nodes if node.key in have or node.key in reserved], replace(options, **pin_opts)
         if options.site_pins or options.pin_exits:
-            return all_nodes, replace(options, site_pins={}, pin_exits=())
-        return all_nodes, options
+            return nodes, replace(options, site_pins={}, pin_exits=())
+        return nodes, options
 
     def _rule_changes(self, wanted):
         return {

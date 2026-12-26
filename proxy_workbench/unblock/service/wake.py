@@ -100,10 +100,10 @@ def on_platform_event(service, kind, *, status='', source='system', online=None,
     """Handle a desktop wake or network event without ever weakening protection."""
     if service is None or getattr(service, '_closed', False):
         return False
-    service._network = (float('-inf'), '')
     session = service.connection.session
     if session is not None and getattr(session, '_handed_over', False):
-        session = None
+        return True
+    service._network = (float('-inf'), '')
 
     if kind == 'network' and (online is False or status in _HOLD_STATUSES):
         # Never drop protection while offline or behind a portal/unsettled link.

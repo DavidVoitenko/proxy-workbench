@@ -1,5 +1,6 @@
 """Require all shipped locale keys, without duplicates or broken placeholders."""
 from contextlib import redirect_stdout
+from functools import partial
 import io
 import json
 from pathlib import Path
@@ -7,13 +8,12 @@ from runpy import run_path
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 
 TOOL = run_path(str(Path(__file__).resolve().parents[2] / 'packaging' / 'locale_coverage.py'))
 SPLIT = run_path(str(Path(__file__).resolve().parents[2] / 'packaging' / 'i18n_split.py'))
-SHIPPED_LANGUAGES = set('en ru uk de es fr pt it pl tr zh ja'.split())
-PREPARED_LANGUAGES = set('fa ar hi id vi ko ur bn uz kk az my'.split())
-LANGUAGES = SHIPPED_LANGUAGES | PREPARED_LANGUAGES
+LANGUAGES = set('en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split())
 
 
 def regressions(row):
@@ -27,15 +27,9 @@ class LocaleCoverageTests(unittest.TestCase):
         self.assertGreaterEqual(report['total'], 2519)
         for code, row in report['locales'].items():
             with self.subTest(language=code):
-                if code in SHIPPED_LANGUAGES:
-                    self.assertEqual(row['status'], 'complete')
-                    self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')
-                else:
-                    self.assertEqual(row['status'], 'partial')
-                    self.assertGreaterEqual(row['present'], 1)
-                    self.assertEqual(row['placeholder_mismatches'], [])
-                    self.assertEqual(row['extra'], [])
-                    self.assertEqual(row['duplicates'], [])
+                self.assertEqual(row['status'], 'complete')
+                self.assertGreaterEqual(row['present'], 1)
+                self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')
 
     def test_removed_blank_and_mismatched_pack_entries_are_not_hidden_by_english_fallback(self):
         ui = TOOL['UI']
@@ -62,7 +56,9 @@ class LocaleCoverageTests(unittest.TestCase):
         ui = TOOL['UI']
         with tempfile.TemporaryDirectory() as folder:
             copy = Path(folder)
-            shutil.copyfile(ui / 'app.js', copy / 'app.js')
+            # Only the two-entry test fixture is registered as partial.
+            script = (ui / 'app.js').read_text(encoding='utf-8')
+            (copy / 'app.js').write_text(script.replace("code: 'fa',", "code: 'fa', partial: true,", 1), encoding='utf-8')
             shutil.copytree(ui / 'i18n', copy / 'i18n')
             packed = SPLIT['render_compressed']('fa', {
                 'lang.currentName': 'فارسی',
@@ -70,6 +66,8 @@ class LocaleCoverageTests(unittest.TestCase):
             })
             (copy / 'i18n' / 'fa.js').write_text(packed, encoding='utf-8')
             report = TOOL['audit'](copy)
+            with mock.patch.dict(TOOL['main'].__globals__, audit=partial(TOOL['audit'], copy)), redirect_stdout(io.StringIO()):
+                self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary']), 1)
         farsi = report['locales']['fa']
         self.assertEqual(farsi['status'], 'partial')
         self.assertEqual(farsi['present'], 2)
@@ -106,7 +104,5 @@ class LocaleCoverageTests(unittest.TestCase):
         with redirect_stdout(global_out):
             global_status = TOOL['main'](['--strict', '--summary'])
         self.assertEqual(global_status, 0)
-        partial_out = io.StringIO()
-        with redirect_stdout(partial_out):
-            partial_status = TOOL['main'](['--language', 'fa', '--strict', '--summary'])
-        self.assertEqual(partial_status, 1)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(TOOL['main'](['--language', 'fa', '--strict', '--summary']), 0)

@@ -368,6 +368,7 @@ def serialize_session(session, *, update_token: str = '') -> dict:
             state=str(session._state),
             current=session._current,
             chosen=session._chosen,
+            game_locked=session._game_locked,
             target=session._target,
             instance=str(session._instance),
             started_at=session._started,
@@ -475,6 +476,7 @@ class Adoption:
     pool: tuple
     live: tuple
     options: object
+    game_locked: str | None = None
 
 
 def _valid_port(value) -> bool:
@@ -606,6 +608,11 @@ def verify_and_adopt_core(offer: dict, keepalive_fd: int | None, *,
     pool = _deserialize_nodes(sess_info.get('pool'))
     live = _deserialize_nodes(sess_info.get('live'))
     options = _deserialize_options(sess_info.get('options'))
+    game_locked = sess_info.get('game_locked')
+    if game_locked is not None and (
+            not options.game_mode or type(game_locked) is not str
+            or not any(node.key == game_locked and node.name in groups['Open'].members for node in live)):
+        raise HandoverError('invalid_ticket')
 
     adopted = AdoptedCore(
         pid=pid,
@@ -628,6 +635,7 @@ def verify_and_adopt_core(offer: dict, keepalive_fd: int | None, *,
         state=state,
         current=sess_info.get('current'),
         chosen=sess_info.get('chosen'),
+        game_locked=game_locked,
         target=sess_info.get('target'),
         instance=str(sess_info.get('instance') or ''),
         started_at=sess_info.get('started_at'),

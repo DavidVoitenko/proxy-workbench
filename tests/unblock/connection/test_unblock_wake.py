@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import os
 import tempfile
 import threading
 import time
@@ -439,11 +440,12 @@ class UnblockSessionWakeTests(unittest.TestCase):
 
         fake_service = SimpleNamespace(
             _closed=False, _network=(0.0, ''), _shield=None, _lists=None, _guard=None, _auto=None,
-            exits=SimpleNamespace(moved=lambda: None),
+            exits=SimpleNamespace(moved=mock.Mock()),
             connection=SimpleNamespace(session=session, _later=0.0, _retry=0.0, _ask_again=0.0),
             finding=None,
         )
         self.assertTrue(service_wake.on_platform_event(fake_service, 'wake'))
+        fake_service.exits.moved.assert_not_called()
         self.assertIsNone(session._signal)
         self.assertFalse(session._kick.is_set())
 
@@ -468,6 +470,58 @@ class UnblockSessionWakeTests(unittest.TestCase):
                 fresh._closer.set()
                 fresh._thread.join(2)
 
+    def test_adopted_site_selector_goes_back_to_open_when_its_path_dies(self):
+        group = 'Site-' + self.b.key[:16]
+        opts = Options(two_paths=True, site_paths=('site.test>' + self.b.key[:16],))
+        _, core, ctrl = make_session(self.tmp.name, [self.a, self.b], {'node-a': 30, 'node-b': 'timeout'})
+        ctrl.group_map[group] = controller.Group(group, 'select', (OPEN, 'node-b'), 'node-b')
+        ctrl.selected[group] = 'node-b'
+        adoption = SimpleNamespace(
+            core=core, port=12345, password=None, kill_switch=True,
+            pool=(self.a, self.b), live=(self.a, self.b), options=opts,
+            groups=ctrl.group_map, current='node-a', chosen=None, target='node-a',
+            state='on', started_at=self.clock.time(), instance='fixture', closes=True,
+        )
+        fresh = runtime.Session(self.tmp.name, cores=lambda: None, device=False)
+        self.addCleanup(fresh.stop)
+        with mock.patch.object(fresh, '_watch'), mock.patch.object(fresh, '_meter'), \
+                mock.patch.object(fresh, '_overhear'):
+            fresh.adopt(adoption)
+            self.assertEqual(fresh.site_paths(), {'site.test': self.b.key[:16]})
+            fresh.notify('network')
+            fresh._step(True)
+        self.assertEqual(ctrl.selected[group], OPEN)
+        self.assertEqual(fresh.site_paths(), {})
+        self.assertEqual(ctrl.current(OPEN), 'node-a')
+
+    @unittest.skipUnless(os.name == 'posix', 'handover uses POSIX process ownership')
+    def test_handover_preserves_a_silent_game_lock_and_rejects_an_unknown_server(self):
+        from proxy_workbench.unblock.connection import handover
+        session, core, ctrl = make_session(
+            self.tmp.name, [self.a, self.b], {'node-b': 20}, initial=REJECT, state='no_node',
+            options=Options(game_mode=True),
+        )
+        session._game_locked = self.a.key
+        session.port = 12346
+        core.pid, core.core_started, core.directory, core.secret = 1234, 'test', self.tmp.name, 'fixture'
+        offer = handover.serialize_session(session)
+        ctrl.settings = lambda: {'mixed-port': session.port}
+        ctrl.version = lambda: 'fixture'
+
+        def verify():
+            return handover.verify_and_adopt_core(
+                offer, None, require_keepalive=False, require_closes=True,
+                verify_process=lambda pid: dict(uid=os.getuid(), started=core.core_started),
+                verify_ports=lambda *args, **kwargs: True,
+            )
+
+        with mock.patch.object(controller, 'Controller', return_value=ctrl), mock.patch.object(handover, 'AdoptedCore'):
+            self.assertEqual(verify().game_locked, self.a.key)
+            offer['session']['game_locked'] = self.c.key
+            with self.assertRaises(handover.HandoverError) as caught:
+                verify()
+            self.assertEqual(caught.exception.code, 'invalid_ticket')
+
     def test_game_mode_locked_server_failure_on_wake_stays_rejected(self):
         session, core, ctrl = make_session(
             self.tmp.name, [self.a, self.b], {'node-a': 'timeout', 'node-b': 20},
@@ -481,6 +535,92 @@ class UnblockSessionWakeTests(unittest.TestCase):
         self.assertEqual(ctrl.current(OPEN), REJECT)
         self.assertEqual(session._state, 'no_node')
         self.assertEqual(session._code, 'no_working_node')
+
+    def test_game_holds_a_selected_server_through_wake_until_switch(self):
+        session, core, ctrl = make_session(
+            self.tmp.name, [self.a, self.b], {'node-a': 'timeout', 'node-b': 20},
+            clock=self.clock, chosen=self.a.key, options=Options(game_mode=True),
+        )
+        session._game_locked = self.a.key
+        session._pool += (self.c,)
+        with mock.patch.object(runtime, 'check', return_value=[]) as refill:
+            session.notify('network')
+            session._step(True)
+            self.assertEqual(ctrl.current(OPEN), REJECT)
+            self.assertEqual(ctrl.delay_calls, ['node-a'])
+            refill.assert_not_called()
+        session.release_game_lock()
+        session._step(True)
+        self.assertEqual(ctrl.current(OPEN), 'node-b')
+
+    def test_adopted_game_keeps_server_and_weak_timing_on_network_change(self):
+        from proxy_workbench.desktop.updates.handover import PendingAdoption
+        from proxy_workbench.unblock.service.service import Service
+        opts = Options(game_mode=True, weak_link=True)
+        _, core, ctrl = make_session(self.tmp.name, [self.a, self.b], {'node-a': 'timeout', 'node-b': 20})
+        adoption = SimpleNamespace(
+            core=core, port=12345, password=None, kill_switch=True,
+            pool=(self.a, self.b), live=(self.a, self.b), options=opts,
+            groups=ctrl.group_map, current='node-a', chosen=None, target='node-a',
+            state='on', started_at=self.clock.time(), instance='fixture', closes=True,
+        )
+        service = Service(self.tmp.name)
+        self.addCleanup(service.close)
+        service.private.set(options=dict(system_proxy=False, strict_network=True))
+        fresh = runtime.Session(self.tmp.name, cores=lambda: None, device=False)
+        with mock.patch.object(fresh, '_watch'), mock.patch.object(fresh, '_meter'), \
+                mock.patch.object(fresh, '_overhear'), mock.patch.object(service, 'wake'):
+            fresh.adopt(adoption)
+            PendingAdoption(None, fresh, adoption).attach_to_service(service)
+            fresh.notify('wake')
+            fresh._step(True)
+            self.assertEqual(ctrl.current(OPEN), REJECT)
+            self.assertEqual(ctrl.delay_calls, ['node-a'])
+            self.assertEqual(fresh.timing, runtime.Timing().for_link(True))
+            self.assertTrue(service.connection.settings['strict_network'])
+            self.assertTrue(service.connection.settings['weak_link'])
+            self.assertTrue(service.connection.settings['game_mode'])
+            service.game.tick()
+            self.assertTrue(service.game.holds)
+            self.assertEqual(service.game.silent['id'], self.a.key[:16])
+
+    def test_network_change_checks_pins_beyond_the_four_country_slots(self):
+        extras = [make_node(f'exit-{i}', server=f'203.0.113.{10+i}') for i in range(6)]
+        codes = ('DE', 'PL', 'FR', 'IT')
+        opts = Options(
+            game_mode=True,
+            site_countries={f'site{i}.test': code for i, code in enumerate(codes)},
+            country_exits=tuple(f'{code}>!{node.key}' for code, node in zip(codes, extras)),
+            site_pins={f'ai{i}.test': node.key[:16] for i, node in enumerate(extras[4:])},
+            pin_exits=tuple(f'{node.key[:16]}>!{node.key}' for node in extras[4:]),
+        )
+        session, core, ctrl = make_session(
+            self.tmp.name, [self.a, *extras], {node.name: 30 for node in [self.a, *extras]},
+            clock=self.clock, options=opts,
+        )
+        session._game_locked = self.a.key
+        session.notify('network')
+        session._step(True)
+        self.assertEqual(ctrl.delay_calls, ['node-a'])
+        session._step(True)
+        session._step(True)
+        self.assertCountEqual(ctrl.delay_calls[1:], [node.name for node in extras])
+        self.assertEqual(ctrl.current(OPEN), 'node-a')
+
+    def test_wake_rechecks_a_failed_pin_without_switching_the_game(self):
+        session, core, ctrl = make_session(
+            self.tmp.name, [self.a, self.b], {'node-a': 30, 'node-b': 20},
+            clock=self.clock, options=Options(game_mode=True, site_pins={'ai.test': self.b.key[:16]}),
+        )
+        session._game_locked = self.a.key
+        session._remember([controller.Result(self.b, code='timeout')])
+        session._country_probe_at = self.clock.monotonic() + 300
+        session.notify('wake')
+        session._step(True)
+        session._step(True)
+        self.assertEqual(ctrl.delay_calls, ['node-a', 'node-b'])
+        self.assertTrue(session._health[self.b.key].ok)
+        self.assertEqual(ctrl.current(OPEN), 'node-a')
 
     def test_country_and_pin_exits_reprobed_promptly_after_wake_step_a(self):
         node_c = make_node('node-c', server='203.0.113.13')

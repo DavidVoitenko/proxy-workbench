@@ -616,7 +616,7 @@ class DesktopHost:
             from proxy_workbench.delivery import handover as delivery_handover
             from .updates import handover as update_handover
             pending = None
-            if os.path.lexists(self.layout.data / delivery_handover.TICKET_NAME):
+            if self.layout is not None and os.path.lexists(self.layout.data / delivery_handover.TICKET_NAME):
                 pending = update_handover.prepare_receive(self.layout.data, version=_product_version())
             if pending is not None:
                 self._pending_adoption = pending
@@ -641,7 +641,7 @@ class DesktopHost:
                 self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
         if self.updater is not None and self.app is not None:
             self.app.version_notice.bind(self.updater)
-        if self._pending_adoption is not None:
+        if getattr(self, '_pending_adoption', None) is not None:
             pending, self._pending_adoption = self._pending_adoption, None
             pending.confirm()
             journal(self.layout, 'update.handover.adopted', pid=pending.core_pid)

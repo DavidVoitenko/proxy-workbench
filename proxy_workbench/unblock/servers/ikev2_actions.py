@@ -8,8 +8,8 @@ from contextlib import suppress
 
 from proxy_workbench.base.i18n import tr
 from ..nodes.model import UnblockError
-from .jobs import action, blocking, job
-from .tools import local_path
+from ..service.jobs import action, blocking, job
+from ..service.tools import local_path
 
 
 PLAN_FILE = 'ikev2.json'
@@ -17,12 +17,12 @@ NEXT_PLAN_FILE = 'ikev2-next.json'
 
 
 def _access(saved):
-    from ..servers.install import Access
+    from .install import Access
     return Access(saved['host'], saved['user'], saved['identity'], saved['host_key'], saved['port'])
 
 
 def _saved(service):
-    from ..servers import ikev2
+    from . import ikev2
     saved = service.private.get('ikev2')
     if not saved:
         raise UnblockError('plan_not_found')
@@ -59,7 +59,7 @@ def _detail(row):
 
 
 def _load_or_create_plan(service, host, domain, cert_mode, device, platform):
-    from ..servers import ikev2
+    from . import ikev2
 
     clean_domain = (domain or '').lower().strip() or None
     for name in (NEXT_PLAN_FILE, PLAN_FILE):
@@ -80,7 +80,7 @@ def _load_or_create_plan(service, host, domain, cert_mode, device, platform):
      device=(str, 'iPhone'), platform=(str, 'iphone'))
 async def ikev2_preview(service, job, host, user, ssh_port, identity, host_key,
                         domain, cert_mode, device, platform):
-    from ..servers import ikev2_install
+    from . import ikev2_install
 
     saved = dict(
         host=host, user=user, port=ssh_port,
@@ -103,7 +103,7 @@ async def ikev2_preview(service, job, host, user, ssh_port, identity, host_key,
 
 @job('ikev2.install', key='ikev2', confirm=(str, None))
 async def ikev2_install_job(service, job, confirm):
-    from ..servers import ikev2, ikev2_install
+    from . import ikev2, ikev2_install
 
     saved, access, plan, digest = service.confirm.take('ikev2', confirm)
     waiting = service.folder / NEXT_PLAN_FILE
@@ -125,7 +125,7 @@ async def ikev2_install_job(service, job, confirm):
 
 @job('ikev2.status', key='ikev2')
 async def ikev2_status(service, job):
-    from ..servers import ikev2_install
+    from . import ikev2_install
 
     access, plan = await blocking(_saved, service)
     result = await ikev2_install.status(access, plan)
@@ -134,7 +134,7 @@ async def ikev2_status(service, job):
 
 @action('ikev2.devices')
 def ikev2_devices(service):
-    from ..servers import ikev2
+    from . import ikev2
 
     plan = ikev2.load_plan(service.folder / PLAN_FILE)
     return dict(plan=plan.public(), devices=[item.public() for item in plan.devices])
@@ -142,7 +142,7 @@ def ikev2_devices(service):
 
 @job('ikev2.add_device', key='ikev2', name=str, platform=(str, 'iphone'))
 async def ikev2_add_device(service, job, name, platform):
-    from ..servers import ikev2, ikev2_install
+    from . import ikev2, ikev2_install
 
     access, plan = await blocking(_saved, service)
     updated = ikev2.add_device(plan, name, platform=platform)
@@ -159,7 +159,7 @@ async def ikev2_add_device(service, job, name, platform):
 
 @job('ikev2.revoke', key='ikev2', name=str)
 async def ikev2_revoke(service, job, name):
-    from ..servers import ikev2, ikev2_install
+    from . import ikev2, ikev2_install
 
     access, plan = await blocking(_saved, service)
     updated, removed = ikev2.revoke_device(plan, name)
@@ -178,7 +178,7 @@ async def ikev2_revoke(service, job, name):
 @action('ikev2.profile', device=(str, None), always=(bool, True), all_traffic=(bool, True),
         except_wifi=(list, []), title=(str, None))
 def ikev2_profile_action(service, device, always, all_traffic, except_wifi, title):
-    from ..servers import ikev2
+    from . import ikev2
     from ..sharing import ikev2_profile
 
     plan = ikev2.load_plan(service.folder / PLAN_FILE)
@@ -206,9 +206,9 @@ def ikev2_profile_action(service, device, always, all_traffic, except_wifi, titl
 @action('ikev2.page', device=(str, None), minutes=(int, 10), always=(bool, True),
         all_traffic=(bool, True), except_wifi=(list, []))
 def ikev2_page(service, device, minutes, always, all_traffic, except_wifi):
-    from ..servers import ikev2
+    from . import ikev2
     from ..sharing import ikev2_profile
-    from .files import _show
+    from ..service.files import _show
 
     plan = ikev2.load_plan(service.folder / PLAN_FILE)
     if device is None:
@@ -229,7 +229,7 @@ def ikev2_page(service, device, minutes, always, all_traffic, except_wifi):
 
 @job('ikev2.remove', key='ikev2')
 async def ikev2_remove(service, job):
-    from ..servers import ikev2_install
+    from . import ikev2_install
 
     access, _ = await blocking(_saved, service)
     result = await ikev2_install.uninstall(access)

@@ -860,10 +860,10 @@ class Service:
         return None
 
     def _session_event(self, row):
-        if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):
+        if row['event'] in ('offline', 'core_stopped', 'core_restarted'):
             if self._shield is not None:
                 self._shield.invalidate()
-            if row['event'] in ('offline', 'network_changed', 'woke'):
+            if row['event'] == 'offline':
                 if self._lists is not None:
                     self._lists._found.clear()
                 if self._auto is not None:

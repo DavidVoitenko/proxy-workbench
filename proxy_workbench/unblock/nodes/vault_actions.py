@@ -4,9 +4,9 @@ from __future__ import annotations
 from contextlib import suppress
 
 from proxy_workbench.base.vault import ProfileVault, VaultError
-from ..nodes.model import UnblockError
-from .jobs import action
-from .tools import agreed
+from .model import UnblockError
+from ..service.jobs import action
+from ..service.tools import agreed
 
 
 def _reset_store_cache(service):

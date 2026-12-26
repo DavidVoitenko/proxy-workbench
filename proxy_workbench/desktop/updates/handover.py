@@ -133,12 +133,26 @@ class PendingAdoption:
 
     def attach_to_service(self, service) -> None:
         """Install the live adopted session onto `service.connection` before `service.open()`."""
+        from proxy_workbench.unblock.service.connection import _extras
+
         connection = service.connection
+        options = self.adoption.options
+        connection.settings = service.options(dict(
+            port=self.adoption.port, strategy=options.strategy, weak_link=options.weak_link,
+            game_mode=options.game_mode, two_paths=options.two_paths, site_countries=options.site_countries,
+            chain=list(options.chain), pairs=list(options.pairs), device=options.tun,
+        ))
+        connection.extras = _extras(options)
         connection.session = self.session
         self.session.rule = service.promise
         self.session._on_event = service._session_event
         connection.holding = False
-        connection.settings = dict(connection.settings, port=self.adoption.port)
+        connection._used = frozenset(node.key for node in connection.live_main())
+        if options.game_mode:
+            locked = next((node for node in self.adoption.live if node.key == self.session._game_locked), None)
+            if locked is not None:
+                service.game._last_server = (locked.key[:16], locked.name)
+            service.game.tick()
         service.wake()
 
     def confirm(self) -> None:

@@ -196,7 +196,7 @@ def _mergeable(document, password, *, local=False):
 
 
 def _apply_views(app, payload, preview):
-    """Reserve the standard atomic writer's temp name, cleaning only our own file on failure."""
+    """Reserve the legacy temp name even when the writer uses a random sibling."""
     confirmed = dict(payload, preview_token=preview['preview_token'])
     if not preview['added']:
         return app.views_import(confirmed, apply=True)
@@ -212,13 +212,12 @@ def _apply_views(app, payload, preview):
         os.close(fd)
     try:
         return app.views_import(confirmed, apply=True)
-    except BaseException:
+    finally:
         try:
             if os.path.samestat(owned, pending.lstat()):
                 pending.unlink()
         except FileNotFoundError:
             pass
-        raise
 
 
 def merge_views(app, encrypted, password, *, selected=None, preview_token=None, confirm=False):

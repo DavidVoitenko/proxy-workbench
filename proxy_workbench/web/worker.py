@@ -5,6 +5,7 @@ Resolve the worker environment, limits and validator when starting a run.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import subprocess
 import time
@@ -278,17 +279,20 @@ class WorkerMixin:
             from proxy_workbench.base import vault as os_vault
             log_path = self.data / 'gui-run.log'
             os_vault.ensure_private_dir(self.data, 0o700)
-            log_flags = (os.O_WRONLY | os.O_CREAT | os.O_TRUNC
-                         | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
-            self.log_handle = os.fdopen(os.open(log_path, log_flags, 0o600), 'wb')
-            os_vault.restrict_path(log_path, 0o600)
+            self.log_handle = None
             try:
+                self.log_handle = open(log_path, 'wb', opener=lambda path, flags: os.open(
+                    path, flags | getattr(os, 'O_NOFOLLOW', 0), 0o600))
+                os_vault.restrict_path(log_path, 0o600)
                 self.process = subprocess.Popen(command, stdout=self.log_handle, stderr=subprocess.STDOUT,
                                                 stdin=subprocess.DEVNULL, cwd=ROOT.parent, env=CHILD_ENV)
-            except OSError:
-                self.log_handle.close()
+            except BaseException as exc:
+                if self.log_handle is not None:
+                    self.log_handle.close()
                 self.log_handle = None
                 selection_path.unlink(missing_ok=True)
+                if not isinstance(exc, OSError):
+                    raise
                 raise ValueError('Не удалось запустить проверку.') from None
             # The worker is already running. A failed metadata write must
             # never prevent reaping it and releasing its log and queue.

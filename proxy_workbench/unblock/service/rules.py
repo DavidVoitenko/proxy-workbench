@@ -213,7 +213,8 @@ def country_candidates(service, settings, code, *, exclude=(), sites=()):
     only_group = settings.get('only') if settings.get('only') in ('found', 'own', 'public', 'keys', 'reserve') else None
     raw = service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
                          only=only_group, country=code)
-    nodes = allowed(service, raw, {**settings, 'country': ''})
+    # Game NAT requirements apply to the main route, not to an explicit website exit.
+    nodes = allowed(service, raw, {**settings, 'country': '', 'game_mode': False})
     excluded = set(exclude)
     seen = service.private.get('seen', {})
     health = service.connection.health()

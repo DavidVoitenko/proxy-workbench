@@ -10,6 +10,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
@@ -205,9 +206,10 @@ class ImportPolicyTests(unittest.TestCase):
     """Defect 10: the same explicit choice on every path, and no secret on disk."""
 
     def setUp(self):
-        self.home = pathlib.Path(tempfile.mkdtemp())
+        self.home = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         store.migrate(self.home)
         self.conn = store.connect(self.home)
+        self.addCleanup(self.conn.close)
         proxytool.ensure_public_collection(self.conn)
         self.conn.execute("INSERT OR IGNORE INTO collections(id, name, kind, created_at)"
                           " VALUES ('mine','Mine','private',0)")
@@ -228,17 +230,21 @@ class ImportPolicyTests(unittest.TestCase):
         self.assertEqual(plan.rows[0].state, 'valid')
 
     def test_credentials_go_to_the_secret_store_and_not_into_the_address(self):
+        from proxy_workbench.base import secrets
+        vault = secrets.SessionVault()
         policy = importer.DestinationPolicy(public_only=False, credentials='store')
         plan = self.preview('http://user:pw@203.0.113.9:3128\n', policy)
         self.assertEqual(plan.rows[0].state, 'valid')
         self.assertNotIn('pw', json.dumps(plan.to_dict()), 'a preview never carries the value')
-        report = importer.commit(self.conn, plan, allow_partial=True)
+        with mock.patch.object(secrets, 'vault_for_database', return_value=vault):
+            report = importer.commit(self.conn, plan, allow_partial=True)
         self.assertEqual(report.to_dict()['counts'].get('credentials_stored'), 1)
         stored = self.conn.execute('SELECT canonical FROM endpoints').fetchall()
         self.assertEqual([row[0] for row in stored], ['http://203.0.113.9:3128'])
         accesses = self.conn.execute('SELECT endpoint_id, mode, secret_ref FROM accesses').fetchall()
         self.assertEqual(len(accesses), 1)
         self.assertTrue(accesses[0][2], 'the access points at a vault reference')
+        self.assertEqual(vault.get(accesses[0][2]).username, 'user')
         on_disk = json.dumps([dict(row) for row in
                               self.conn.execute('SELECT * FROM import_batch')])
         self.assertNotIn('pw', on_disk)

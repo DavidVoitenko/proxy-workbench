@@ -13,14 +13,6 @@ def _has_route(options):
         ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':')))
 
 
-def _exit_keys(options):
-    return {
-        item.partition('>')[2].lstrip('!')
-        for field in ('country_exits', 'pin_exits')
-        for item in getattr(options, field, ())
-    }
-
-
 class Wake:
     """The part of `runtime.Session` that resets backoff pauses and checks the current server first."""
 
@@ -88,7 +80,7 @@ class Wake:
             return self._sweep()
         chosen = next((item for item in self._live if item.key == self._chosen), None)
         locked = (next((item for item in self._live if item.key == self._game_locked), None)
-                  if getattr(self._options, 'game_mode', False) and self._game_locked and not chosen else None)
+                  if getattr(self._options, 'game_mode', False) and self._game_locked else None)
         if chosen is not None and chosen.name in self._named:
             preferred = chosen.name
         elif locked is not None and locked.name in self._named:
@@ -105,7 +97,7 @@ class Wake:
         sealed = self._sealed_keys()
         others = {} if (self._manual() or locked is not None) else self._others(preferred)
         keep = preferred if self._state == 'on' else None
-        extra_keys = _exit_keys(self._loaded)
+        extra_keys = self._site_probe_keys()
         tested_keys = {node.key}
 
         # Step A: probe the current (or last working) server first.

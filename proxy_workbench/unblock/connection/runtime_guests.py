@@ -79,7 +79,8 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
-        strict, closes = self.strict(options), self.closes      # Asked once and remembered as such, see `_load`.
+        strict, closes = self.strict(options, nodes), self.closes
+        nodes, strict = self._document_nodes(nodes, options, strict)
         options = self._hosted(nodes, strict)
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
