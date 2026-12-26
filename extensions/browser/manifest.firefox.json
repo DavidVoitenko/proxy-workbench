@@ -1,5 +1,5 @@
 {
-  "manifest_version": 3,
+  "manifest_version": 2,
   "name": "__MSG_ext_name__",
   "short_name": "Proxy Workbench",
   "version": "4.5.0",
@@ -10,7 +10,12 @@
     "proxy",
     "storage",
     "alarms",
-    "privacy"
+    "privacy",
+    "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*",
+    "https://raw.githack.com/DavidVoitenko/proxy-workbench/*",
+    "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*",
+    "https://www.gstatic.com/generate_204",
+    "<all_urls>"
   ],
   "optional_permissions": [
     "webRequest",
@@ -19,7 +24,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "browser-proxy@proxy-workbench.org",
-      "strict_min_version": "128.0"
+      "strict_min_version": "109.0"
     }
   },
   "icons": {
@@ -40,12 +45,9 @@
       "shared/runtime.js",
       "firefox/background.js"
     ],
-    "persistent": false
+    "persistent": true
   },
-  "host_permissions": [
-    "<all_urls>"
-  ],
-  "action": {
+  "browser_action": {
     "default_popup": "shared/popup.html",
     "default_title": "__MSG_ext_name__",
     "default_icon": {
@@ -54,7 +56,5 @@
       "48": "icons/icon-48.png"
     }
   },
-  "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api64.ipify.org https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test"
-  }
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api64.ipify.org https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test"
 }

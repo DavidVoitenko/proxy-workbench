@@ -1,0 +1,56 @@
+name: Extension browser tests
+
+on:
+  push:
+    branches: [ci/extff]
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install existing browser test dependencies
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: Chromium and current Firefox
+        shell: bash
+        run: |
+          python -m playwright install --no-shell chromium
+          PWB_EXTENSION_CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright
+          with sync_playwright() as p: print(p.chromium.executable_path)')"
+          PWB_EXTENSION_FIREFOX="$(command -v firefox)"
+          test -x "$PWB_EXTENSION_CHROMIUM"
+          test -x "$PWB_EXTENSION_FIREFOX"
+          export PROXY_WORKBENCH_TEST_CHROME=1 PWB_EXTENSION_CHROMIUM PWB_EXTENSION_FIREFOX
+          nice -n 19 python -m unittest -v tests.gateway.test_browser_extension_proxy
+      - name: Firefox 115 ESR and minimum supported Firefox 109
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          for version in 115.0esr 109.0; do
+            base="https://archive.mozilla.org/pub/firefox/releases/$version"
+            archive="linux-x86_64/en-US/firefox-$version.tar.bz2"
+            (
+              mkdir "$RUNNER_TEMP/$version"
+              cd "$RUNNER_TEMP/$version"
+              curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 4194304 "$base/SHA512SUMS" -o SHA512SUMS
+              curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 104857600 "$base/$archive" -o firefox.tar.bz2
+              awk -v file="$archive" '$2 == file {print $1 "  firefox.tar.bz2"}' SHA512SUMS | sha512sum --check -
+              tar -xjf firefox.tar.bz2
+            )
+            export PWB_EXTENSION_FIREFOX="$RUNNER_TEMP/$version/firefox/firefox"
+            nice -n 19 python -m unittest -v tests.gateway.test_browser_extension_proxy.FirefoxExtensionProxyLive
+          done

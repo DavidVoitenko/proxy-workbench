@@ -1,4 +1,4 @@
-"""Opt-in Playwright Chromium test for extensions/browser/ with local fake proxies."""
+"""Opt-in Chromium and Firefox checks with disposable profiles and loopback proxies."""
 from __future__ import annotations
 
 import base64
@@ -13,12 +13,18 @@ import os
 from pathlib import Path
 import queue
 import select
+import shutil
 import socket
 import ssl
+import struct
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
+from urllib.parse import unquote
+
+from tests.gateway.test_browser_extension_live import marionette_message
 
 CHECK_HOST = 'check.workbench.test'
 SITE_HOST = 'site.workbench.test'
@@ -79,7 +85,12 @@ def _make_cert(root: Path):
         ctx.load_cert_chain(fh.name)
     spki = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
     pin = base64.b64encode(hashlib.sha256(spki).digest()).decode('ascii')
-    return ctx, pin
+    # Firefox 109 also expects the certificate database key (module, slot, serial, issuer).
+    serial = cert.serial_number.to_bytes((cert.serial_number.bit_length() + 8) // 8, 'big')
+    issuer = cert.issuer.public_bytes()
+    db_key = struct.pack('>IIII', 0, 0, len(serial), len(issuer)) + serial + issuer
+    override = f"OID.2.16.840.1.101.3.4.2.1\t{cert.fingerprint(hashes.SHA256()).hex(':').upper()}\tU"
+    return ctx, pin, override + '\t' + base64.b64encode(db_key).decode('ascii')
 
 
 def _unused_port() -> int:
@@ -95,7 +106,7 @@ class _CheckOriginHandler(BaseHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            self.server.hits.put(self.path)
+            self.server.hits.put((self.path, self.client_address[1]))
             return
         if self.path.startswith('/echo'):
             body = b'ok-via-proxy'
@@ -106,7 +117,7 @@ class _CheckOriginHandler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            self.server.hits.put(self.path)
+            self.server.hits.put((self.path, self.client_address[1]))
             return
         self.send_error(404)
 
@@ -139,6 +150,8 @@ class _ConnectProxyHandler(BaseHTTPRequestHandler):
             return
         self.server.connects.put(self.server.server_port)
         self.server.targets.put(target)
+        if self.server.via is not None:
+            self.server.via[upstream.getsockname()[1]] = self.server.server_port
         self.send_response_only(200, 'Connection Established')
         self.end_headers()
         self._tunnel(self.connection, upstream)
@@ -180,6 +193,18 @@ class _ConnectProxyHandler(BaseHTTPRequestHandler):
 
 
 class _ListHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        # Test-only milestones from the disposable Firefox background page.
+        if self.path.startswith('/stage/') and len(self.path) <= 1024:
+            phase = self.path[len('/stage/'):]
+            self.server.stages.put_nowait(phase)
+            if phase in self.server.stop_at:
+                self.server.stop_at[phase]()
+            self.send_response(204)
+            self.end_headers()
+        else:
+            self.send_error(404)
+
     def do_GET(self):
         if self.path == '/proxies.txt':
             data = self.server.proxies_txt.encode('utf-8')
@@ -207,8 +232,14 @@ class _TlsServer(ThreadingHTTPServer):
 
     def __init__(self, addr, handler, tls_ctx):
         super().__init__(addr, handler)
-        self.socket = tls_ctx.wrap_socket(self.socket, server_side=True)
+        # A speculative browser connection must not block the next TLS accept.
+        self.socket = tls_ctx.wrap_socket(self.socket, server_side=True, do_handshake_on_connect=False)
         self.hits = queue.Queue()
+
+    def get_request(self):
+        sock, address = super().get_request()
+        sock.settimeout(10)
+        return sock, address
 
 
 @contextmanager
@@ -225,10 +256,11 @@ def _run_origin(tls_ctx):
 
 
 @contextmanager
-def _run_proxy(origin_port, *, gate=None):
+def _run_proxy(origin_port, *, gate=None, via=None):
     srv = ThreadingHTTPServer(('127.0.0.1', 0), _ConnectProxyHandler)
     srv.daemon_threads = True
     srv.origin_port = origin_port
+    srv.via = via
     srv.killed = threading.Event()
     srv.gate = gate
     srv.connects = queue.Queue()
@@ -268,6 +300,8 @@ def _run_list_server(proxies_txt, fresh_json):
     srv.daemon_threads = True
     srv.proxies_txt = proxies_txt
     srv.fresh_json = fresh_json
+    srv.stages = queue.Queue(maxsize=16)
+    srv.stop_at = {}
     th = threading.Thread(target=srv.serve_forever, kwargs={'poll_interval': 0.1}, daemon=True)
     th.start()
     try:
@@ -299,7 +333,7 @@ class BrowserExtensionProxyLive(unittest.TestCase):
             self.assertEqual(builder.main(['--target', 'chrome', '--out', str(out_dir), '--unpack'], stdout=stdout), 0)
             unpacked = Path(json.loads(stdout.getvalue())['artifacts'][0]['unpacked_dir'])
 
-            tls_ctx, pin = _make_cert(root)
+            tls_ctx, pin, _ = _make_cert(root)
             dead_port = _unused_port()
             gate = threading.Event()
 
@@ -327,6 +361,7 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                         context = pw.chromium.launch_persistent_context(
                             profile,
                             executable_path=chrome_path,
+                            ignore_default_args=['--disable-extensions'],
                             chromium_sandbox=True,
                             viewport={'width': 360, 'height': 640},
                             args=[
@@ -341,6 +376,7 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                             ],
                         )
                         try:
+                            print('Chromium', context.browser.version, flush=True)
                             ext_page = context.new_page()
                             ext_page.goto('chrome://extensions/')
                             ext_id = ext_page.locator('extensions-item').filter(has_text='Proxy Workbench').get_attribute('id', timeout=15000)
@@ -525,6 +561,9 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                                 site.kill()
                                 with self.assertRaisesRegex(Error, 'ERR_PROXY_CONNECTION_FAILED|ERR_TUNNEL_CONNECTION_FAILED'):
                                     page.goto(site_url + '?failed', timeout=10000)
+                                # The error document can still be committing in the failed tab.
+                                page.close()
+                                page = context.new_page()
                                 page.goto(f'https://{CHECK_HOST}/echo', timeout=10000)
                                 expect(page.locator('body')).to_have_text('ok-via-proxy')
                                 page.close()
@@ -532,6 +571,135 @@ class BrowserExtensionProxyLive(unittest.TestCase):
                                 expect(popup.locator('#app')).to_have_attribute('data-state', 'off')
                         finally:
                             context.close()
+
+
+@unittest.skipUnless(os.getenv('PWB_EXTENSION_FIREFOX'), 'set PWB_EXTENSION_FIREFOX to a test executable')
+class FirefoxExtensionProxyLive(unittest.TestCase):
+    def test_upgrade_tab_countries_failover_and_disconnect(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        profile = root / 'profile'
+        profile.mkdir()
+        tls, _, override = _make_cert(root)
+        origin = self.enterContext(_run_origin(tls))
+        via = {}
+        first, second = [self.enterContext(_run_proxy(origin.server_port, via=via)) for _ in range(2)]
+        catalog = {
+            'schema': 1, 'checked_at': '2026-12-26T10:00:00Z',
+            'countries': {code: [dict(kind='http', address=f'127.0.0.1:{server.server_port}', ms=ms)]
+                          for code, server, ms in [('NL', first, 10), ('PL', second, 20)]},
+        }
+        control = self.enterContext(_run_list_server('', catalog))
+        control.stop_at = {'rotate': first.kill, 'block': second.kill}
+        config = dict(control=f'http://127.0.0.1:{control.server_port}', site=f'https://{SITE_HOST}:{origin.server_port}',
+                      check=f'https://{CHECK_HOST}/generate_204', first=first.server_port, second=second.server_port)
+        source = builder.DEFAULT_SOURCE_DIR
+        storage = json.loads((source / 'tests/firefox-storage-4.5.json').read_text(encoding='utf-8'))
+        addon_id = 'browser-proxy@proxy-workbench.org'
+        # Seed real storage.local in the same profile, then replace the add-on without uninstalling.
+        old = root / 'previous'
+        old.mkdir()
+        (old / 'manifest.json').write_text(json.dumps({
+            'manifest_version': 2, 'name': 'Storage fixture', 'version': '4.5.0',
+            'browser_specific_settings': {'gecko': {'id': addon_id, 'strict_min_version': '109.0'}},
+            'permissions': ['storage', 'http://127.0.0.1/*'], 'background': {'scripts': ['seed.js']},
+        }), encoding='utf-8')
+        (old / 'seed.js').write_text(
+            f'browser.storage.local.set({json.dumps(storage)}).then(() => '
+            f'fetch("{config["control"]}/stage/seeded", {{method:"POST"}}));', encoding='utf-8')
+
+        # Load the exact source scripts with an extra driver in the disposable copy only.
+        folder = root / 'firefox'
+        for member, rel in builder.TARGET_SPECS['firefox'].items():
+            dest = folder / member
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / rel, dest)
+        shutil.copytree(source / '_locales', folder / '_locales')
+        manifest_path = folder / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        self.assertEqual(manifest['manifest_version'], 2)
+        self.assertEqual(manifest['browser_specific_settings']['gecko']['strict_min_version'], '109.0')
+        manifest['background']['scripts'].append('test.js')
+        manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+        (folder / 'test.js').write_text(
+            f'const testConfig = {json.dumps(config)}, previous = {json.dumps(storage["pwb_ext_settings_v1"])};\n'
+            + (source / 'tests/firefox-live.js').read_text(encoding='utf-8'), encoding='utf-8')
+
+        # Older Firefox uses host:port, newer versions append an origin attributes field.
+        # Both entries pin the same disposable certificate to the same two destinations.
+        (profile / 'cert_override.txt').write_text(''.join(
+            f'{target}{suffix}\t{override}\n'
+            for target in (f'{CHECK_HOST}:443', f'{SITE_HOST}:{origin.server_port}')
+            for suffix in ('', ':')), encoding='ascii')
+        port = _unused_port()
+        prefs = {
+            'marionette.port': port, 'network.dns.forceResolve': '127.0.0.1', 'network.trr.mode': 5,
+            'network.dns.localDomains': SITE_HOST,
+            'browser.aboutwelcome.enabled': False, 'browser.newtabpage.enabled': False,
+            'network.captive-portal-service.enabled': False, 'network.connectivity-service.enabled': False,
+            'network.http.speculative-parallel-limit': 0, 'network.prefetch-next': False,
+            'network.dns.disablePrefetch': True, 'datareporting.healthreport.uploadEnabled': False,
+        }
+        (profile / 'user.js').write_text(''.join(
+            f'user_pref("{name}", {json.dumps(value)});\n' for name, value in prefs.items()), encoding='utf-8')
+
+        def stage(expected):
+            try:
+                actual = unquote(control.stages.get(timeout=35))
+            except queue.Empty:
+                self.fail(f'Firefox did not reach {expected}, origin requests: {list(origin.hits.queue)}')
+            self.assertEqual(actual, expected, f'{actual} instead of {expected}, origin: {list(origin.hits.queue)}')
+            print('Firefox', expected, flush=True)
+
+        with subprocess.Popen([os.environ['PWB_EXTENSION_FIREFOX'], '-no-remote', '-headless',
+                               '-marionette', '-profile', str(profile), 'about:blank']) as firefox:
+            try:
+                deadline = time.monotonic() + 30
+                while True:
+                    try:
+                        conn = socket.create_connection(('127.0.0.1', port), timeout=30)
+                        break
+                    except ConnectionRefusedError:
+                        if firefox.poll() is not None or time.monotonic() >= deadline:
+                            self.fail('Firefox did not start Marionette')
+                        time.sleep(0.1)
+                with conn, conn.makefile('rb') as stream:
+                    self.assertEqual(marionette_message(stream)['applicationType'], 'gecko')
+
+                    def command(number, name, **params):
+                        request = json.dumps([0, number, name, params]).encode()
+                        conn.sendall(str(len(request)).encode() + b':' + request)
+                        kind, reply, error, result = marionette_message(stream)
+                        self.assertEqual((kind, reply, error), (1, number, None))
+                        return result
+
+                    caps = command(1, 'WebDriver:NewSession')['capabilities']
+                    self.assertTrue(profile.samefile(caps['moz:profile']))
+                    self.assertFalse(caps['acceptInsecureCerts'])
+                    print('Firefox', caps['browserVersion'], flush=True)
+                    self.assertEqual(command(2, 'Addon:Install', path=str(old), temporary=True)['value'], addon_id)
+                    stage('seeded')
+                    self.assertEqual(command(3, 'Addon:Install', path=str(folder), temporary=True)['value'], addon_id)
+                    for expected in ('upgraded', 'popup', 'connected', 'tabs', 'rotate', 'block', 'off', 'restored'):
+                        stage(expected)
+                    command(4, 'Marionette:Quit', flags=['eForceQuit'])
+                firefox.wait(timeout=15)
+            finally:
+                if firefox.poll() is None:
+                    firefox.kill()
+
+        # Match the origin's TCP peer to the outgoing socket of the actual proxy.
+        hits = [(path, via.get(peer)) for path, peer in origin.hits.queue]
+        self.assertEqual([(path, port) for path, port in hits if path.startswith('/echo')], [
+            ('/echo?before', None),
+            ('/echo?site', second.server_port), ('/echo?one', first.server_port),
+            ('/echo?two', second.server_port), ('/echo?two-selected', second.server_port),
+            ('/echo?one-again', first.server_port),
+            ('/echo?after-off', None),
+        ])
+        probes = [port for path, port in hits if path.startswith('/generate_204')]
+        self.assertIn(first.server_port, probes)
+        self.assertIn(second.server_port, probes)
+        self.assertNotIn(None, probes)
 
 
 if __name__ == '__main__':

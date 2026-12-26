@@ -18,7 +18,7 @@ The extension is for a computer where nothing can be installed. It changes the a
 ## Download the archive
 
 - For Chrome, Edge, Brave and Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
-- For Firefox 128 or newer: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
+- For Firefox 109 and later, including Firefox 115 ESR, download [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip).
 
 The stores of the browsers do not have the extension yet, so you load it by hand. You need no Python and no other program. If the download does not start, take the same files [from GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -47,11 +47,15 @@ Chrome variants need Manifest V3 and permission to control the proxy. Password l
 
 ## Install in Firefox
 
+The same archive supports Firefox 115 ESR on Windows 7, 8 and 8.1 and older Macs. Firefox grants access to all sites at installation so the extension can route requests. You do not have to enable access for each site. The proxy stays off until you click **Connect**.
+
 1. Unpack the archive into a folder.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on** and choose `manifest.json` from that folder.
 
 Firefox keeps an add-on loaded this way only until you close the browser. After every start load `manifest.json` again. It stays like this until the extension is in the store.
+
+To update, disconnect, replace the files in the same folder and click **Reload** on the extension card in `about:debugging#/runtime/this-firefox`. Keep the same browser profile and leave the add-on installed to keep your settings and site lists.
 
 ## How to use it
 
@@ -118,6 +122,8 @@ Open **What sites can see** for the browser time zone and languages. The extensi
 The WebRTC check looks for local addresses without an external server. The browser may show a `.local` name or hide addresses. An empty result does not guarantee protection. **Limit WebRTC while connected** controls the browser setting for all tabs. Clear the checkbox to remove the extension’s restriction.
 
 Firefox also offers **Turn off WebRTC while connected**. This affects all tabs, including exceptions, and can interrupt calls. It starts unchecked. Clear it or disconnect to restore the previous setting. Chrome and Edge let the extension limit WebRTC traffic over UDP.
+
+If your browser lacks a WebRTC control, the extension replaces that checkbox with a short explanation.
 
 ## What to know
 

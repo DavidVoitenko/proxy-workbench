@@ -4,6 +4,9 @@
 
   const ext = typeof browser !== 'undefined' && browser.runtime ? browser : chrome;
   const firefox = Boolean(ext.proxy?.onRequest);
+  const canChange = (setting) => ['get', 'set', 'clear'].every((name) => typeof setting?.[name] === 'function');
+  const canLimitRTC = canChange(ext.privacy?.network?.webRTCIPHandlingPolicy);
+  const canDisableRTC = firefox && canChange(ext.privacy?.network?.peerConnectionEnabled);
   const C = window.PwbConstants;
   const L = window.PwbList;
 
@@ -456,8 +459,14 @@
 
     el('only-tab').textContent = t('only_tab');
     el('rtc-label').textContent = t('rtc_limit');
-    el('rtc-full').hidden = !firefox;
+    el('rtc-limited').hidden = !canLimitRTC;
+    el('rtc-full').hidden = !canDisableRTC;
     el('rtc-full-label').textContent = t('extplus_rtc');
+    const missing = [];
+    if (!canLimitRTC) missing.push(t('extplus_rtc_limit_unavailable'));
+    if (firefox && !canDisableRTC) missing.push(t('extplus_rtc_full_unavailable'));
+    el('rtc-unavailable').hidden = !missing.length;
+    el('rtc-unavailable').textContent = missing.join(' ');
     el('import-btn').textContent = t('import_rules') + ' · SwitchyOmega / ZeroOmega / AutoProxy';
 
     el('add-rules').textContent = t('add_rules');
@@ -621,7 +630,7 @@
       password: el('own-pass').value,
     };
     draftSettings.gateway = {
-      scheme: 'http',
+      scheme: draftSettings.gateway.scheme,
       host: el('gw-host').value.trim() || '127.0.0.1',
       port: L.validPort(el('gw-port').value) || 8899,
     };
@@ -965,7 +974,8 @@
     el('auth-perm-btn').addEventListener('click', async () => {
       // Permission requests must run within the click's user gesture.
       const permissions = ['webRequest', firefox ? 'webRequestBlocking' : 'webRequestAuthProvider'];
-      const granted = await ext.permissions.request({ permissions, origins: ['<all_urls>'] }).catch(() => false);
+      const request = firefox ? { permissions } : { permissions, origins: ['<all_urls>'] };
+      const granted = await ext.permissions.request(request).catch(() => false);
       el('auth-perm-note').textContent = t(granted ? 'own_auth_granted' : 'err_auth_required');
       el('auth-perm-note').hidden = false;
     });
