@@ -11,6 +11,7 @@ from proxy_workbench.base.file_vault import _sync_directory
 from proxy_workbench.network.dns import system_apply
 from proxy_workbench.unblock.nodes.model import UnblockError
 
+from . import antivirus
 from .findings import ERRORS, Report, digest, local_dns
 from .host import run
 from .profiles import docker
@@ -150,6 +151,9 @@ def review(host, busy=lambda: False):
         if 'change' not in row:
             row.pop('id', None)
     result = dict(rows=report.rows, blocked=report.blocked, conflicts=len(saved.keys() - choices.keys()))
+    brands = report.antivirus if host.platform == 'win32' else antivirus.detect(host)
+    if brands:
+        result['antivirus'] = antivirus.guidance(host.platform, brands)
     return result, (host.port, choices)
 
 
