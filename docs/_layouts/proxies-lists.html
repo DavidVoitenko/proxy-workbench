@@ -1,0 +1,76 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.proxies_lists[lang] | default: site.data.proxies_lists.en -%}
+{%- assign raw_url = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxy-lists.json" -%}
+{%- assign cdn_url = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxy-lists.json" -%}
+<main class="pxlists site-wrap" data-lang="{{ lang }}">
+  <header class="opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+    <p id="pxlists-status" class="pxlists-status" role="status" aria-live="polite" data-updated="{{ p.updated }}" data-error="{{ p.error }}">{{ p.loading }}</p>
+    <noscript>
+      <div class="plate pxlists-noscript" role="note">
+        <p>{{ p.noscript }}</p>
+      </div>
+    </noscript>
+  </header>
+
+  <section id="pxlists-summary" class="plate pxlists-totals" hidden>
+    <div><span class="pxlists-val" id="pxlists-total-lists">0</span><span class="pxlists-lbl">{{ p.summary_lists }}</span></div>
+    <div><span class="pxlists-val" id="pxlists-total-checked">0</span><span class="pxlists-lbl">{{ p.summary_checked }}</span></div>
+    <div><span class="pxlists-val is-alive" id="pxlists-total-alive">0</span><span class="pxlists-lbl">{{ p.summary_alive }}</span></div>
+    <div><span class="pxlists-val is-forged" id="pxlists-total-forged">0</span><span class="pxlists-lbl">{{ p.summary_forged }}</span></div>
+  </section>
+
+  <section id="pxlists-table-wrap" class="plate pxlists-plate" hidden>
+    <div class="pxlists-controls">
+      <label class="pxlists-search-wrap">
+        <span class="site-hidden">{{ p.search_label }}</span>
+        <input type="search" class="slot" id="pxlists-search" placeholder="{{ p.search_placeholder }}" aria-label="{{ p.search_label }}" autocomplete="off">
+      </label>
+      <label class="pxlists-sort-wrap">
+        <span>{{ p.sort_label }}</span>
+        <select id="pxlists-sort" aria-label="{{ p.sort_label }}">
+          <option value="alive">{{ p.sort_alive }}</option>
+          <option value="forged">{{ p.sort_forged }}</option>
+          <option value="checked">{{ p.sort_checked }}</option>
+          <option value="repo">{{ p.sort_repo }}</option>
+        </select>
+      </label>
+    </div>
+    <p class="small pxlists-found" id="pxlists-found" role="status" aria-live="polite"></p>
+    <table class="stacking pxlists-table" id="pxlists-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ p.col_repo }}</th>
+          <th scope="col" class="num">{{ p.col_listed }}</th>
+          <th scope="col" class="num">{{ p.col_checked }}</th>
+          <th scope="col" class="num">{{ p.col_alive }}</th>
+          <th scope="col" class="num">{{ p.col_forged }}</th>
+          <th scope="col">{{ p.col_date }}</th>
+        </tr>
+      </thead>
+      <tbody id="pxlists-rows"></tbody>
+    </table>
+    <p class="small pxlists-empty" id="pxlists-empty" hidden>{{ p.empty }}</p>
+  </section>
+
+  <section class="block pxlists-method">
+    <h2>{{ p.method_heading }}</h2>
+    <p>{{ p.method_counts }}</p>
+    <p>{{ p.method_neutral }}</p>
+    <p>{{ p.method_limits }}</p>
+    <p class="actions">
+      <a class="button" id="pxlists-raw" href="{{ raw_url }}">{{ p.raw_json }}</a>
+      <a class="button quiet" href="{{ cdn_url }}">{{ p.mirror_json }}</a>
+    </p>
+    <p class="small pxlists-links">
+      {% include link.html path="proxies-country" %}<a href="{{ url }}">{{ p.open_countries }}</a>
+      · {% include link.html path="proxies" %}<a href="{{ url }}">{{ p.back_proxies }}</a>
+      · {% include link.html path="servers" %}<a href="{{ url }}">{{ p.open_servers }}</a>
+    </p>
+  </section>
+</main>
+<script id="proxies-lists-i18n" type="application/json">{{ p | jsonify }}</script>
