@@ -753,7 +753,10 @@ class Auto(Double, Steps, FarWays):
         if way in ('public', 'reserve') and (current := service.connection.view()['current']):
             with suppress(UnblockError):        # A full disk or a held file must not end a connection that works.
                 await blocking(service.reserve.mark, current['id'])
-        service.sites.soon(20)                  # More nodes for the day when the first ones stop.
+        # More nodes for the day when the first ones stop. A quick start has one server only, and those of strangers often
+        # die in their first minute, so the search for a second one begins as soon as the first site has had its turn.
+        alone = way in ('public', 'reserve') and len(service.connection.health()) < 2
+        service.sites.soon(2 if alone else 20)
         return None, None
 
     def _late(self):
