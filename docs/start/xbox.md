@@ -19,12 +19,22 @@ Xbox Series X|S and Xbox One have no proxy setting in their network menu. In Set
 
 ## Mobile hotspot on a Windows computer
 
+On **Windows 11 24H2 or later**, Proxy Workbench can start a temporary Wi-Fi network with the VPN in one button:
+
+1. Close Proxy Workbench and run it as administrator.
+2. Connect through a server, turn on **Entire computer** and **Always hide my address**, and remove any app exceptions.
+3. Open **All ways and settings → Connect a phone, a TV, a console or a router → TV and console** and press **Share VPN over Wi-Fi**.
+4. Join the shown Wi-Fi network with the new password on Xbox, and set manual DNS to `1.1.1.1` and `1.0.0.1` in the console network settings.
+5. When you finish, press **Turn off Wi-Fi sharing and restore settings**. If the VPN drops, the console does not fall back to the direct internet.
+
+On older Windows versions, you can try the built-in mobile hotspot manually:
+
 1. Open Proxy Workbench on Windows and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Open **All ways and settings** and turn on **Entire computer**. Press **Yes** when Windows asks for permission, and wait for **All browsers and apps**. See [choose what goes through the VPN](whole-computer.md).
 3. In Windows open Settings → Network & internet → Mobile hotspot. Choose the internet connection to share, pick Wi-Fi, note the network name and password, and turn Mobile hotspot on.
 4. On Xbox press the Xbox button, open Profile & system → Settings → General → Network settings, and connect to that Windows Wi-Fi network.
 
-On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet adapter directly instead of the VPN tunnel. Check whether the Xbox store or apps see the VPN country; if Xbox still shows your regular address or region, use the Ethernet cable method or a router below.
+On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet adapter directly instead of the VPN tunnel. Check whether the Xbox store or apps see the VPN country; if Xbox still shows your regular address or region, use the button above on Windows 11 24H2+, the Ethernet cable method or a router below.
 
 ## Ethernet cable from a Windows computer
 

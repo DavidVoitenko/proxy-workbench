@@ -93,9 +93,9 @@ class Wall:
         self._permit = handle
 
     def close(self):
-        if self._permit is not None:
-            _check(win._dll('fwpuclnt').FwpmEngineClose0(self._permit))
-            self._permit = None
+        handle, self._permit = self._permit, None
+        if handle is not None:
+            _check(win._dll('fwpuclnt').FwpmEngineClose0(handle))
 
     def remove(self, record):
         with _transaction() as (api, handle):

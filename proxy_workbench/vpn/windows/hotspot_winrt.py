@@ -109,9 +109,10 @@ if ($manager.TetheringOperationalState.ToString() -ne 'On' -or
 $shares = @(Sharing)
 $public = @($shares | Where-Object { $_.kind -eq 0 })
 $private = @($shares | Where-Object { $_.kind -eq 1 })
+if ($shares.Count -ne 2 -or $public.Count -ne 1 -or $private.Count -ne 1 -or
+    $public[0].guid -ne $want.guid) { Fail 'changed' }
 $down = @($wifi | Where-Object { (Id $_) -eq $private[0].guid })
-if ($shares.Count -ne 2 -or $public.Count -ne 1 -or $public[0].guid -ne $want.guid -or
-    $private.Count -ne 1 -or $down.Count -ne 1) { Fail 'changed' }
+if ($down.Count -ne 1) { Fail 'changed' }
 Reply @{public=$public[0].guid; private=[uint64]$down[0].NetLuid; owner=$want.owner}
 '''.replace('@DEVICE@', DEVICE).replace('@INSIDE@', INSIDE)
 
@@ -126,7 +127,7 @@ def run(op, **fields):
     if len(data) > 2048:
         raise ValueError
     with subprocess.Popen(command, cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW) as child:
+                          stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         timer = threading.Timer(16, child.kill)
         timer.start()
         try:

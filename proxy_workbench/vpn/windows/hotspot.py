@@ -48,7 +48,7 @@ def _protected(service):
     if (view['phase'] == 'connected' and view['device'] and view['way'] in ('key', 'public', 'chain', 'double', 'sealed')
             and session.closes and session._locked and options and options.tun and options.platform == 'windows'
             and options.mode == 'all' and not (options.direct_apps or options.bypass_addresses or options.fail_open
-                                               or options.desync_port or options.proving)):
+                                               or options.desync_port or options.proving or options.gateway)):
         return session
     return None
 
@@ -137,7 +137,10 @@ class Hotspot:
             return dict(status='busy')
         try:
             if self.status != 'off' or os.path.lexists(self.path):
-                return dict(status='restore' if self.status != 'on' else 'on')
+                if self.status == 'on':
+                    return dict(status='on')
+                self.status = 'restore'
+                return dict(status='restore')
             session = _protected(self.service)
             if session is None:
                 return dict(status='vpn')
@@ -187,7 +190,7 @@ def panel(service):
     with service._life:
         if not hasattr(service, '_winhot'):
             service._winhot = Hotspot(service)
-            if service._winhot.status == 'restore':
+            if service._winhot.status == 'restore' and not service._closed:
                 service.loop.submit(service._winhot.close())
         return service._winhot
 

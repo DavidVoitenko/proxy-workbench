@@ -18,7 +18,7 @@ order: 16
 | [PlayStation (PS5, PS4)](playstation.ru.md), [Nintendo Switch и Switch 2](nintendo-switch.ru.md), телевизор, где можно указать прокси | Адрес и порт от телефона Android или компьютера | Да (или телефон) |
 | [Телефон с Android ниже 10](#old-phone) | Адрес и порт от компьютера | Да |
 | [Android TV, Google TV, приставки, Fire TV](android-tv.ru.md) | Наше приложение прямо на телевизоре | Нет |
-| [Xbox (Series X, Series S, One)](xbox.ru.md) | Точка доступа Windows, кабель Ethernet от Windows, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
+| [Xbox (Series X, Series S, One)](xbox.ru.md) | Временный Wi-Fi одной кнопкой на Windows 11 24H2+, точка доступа или кабель Ethernet от Windows, роутер либо [шлюз на Linux по кабелю](home-gateway.ru.md) | Да, или роутер / Linux |
 | [Apple TV (tvOS)](apple-tv.ru.md) | Бесплатное приложение из App Store (tvOS 17+), [шлюз на Linux по кабелю](home-gateway.ru.md), роутер, AirPlay или HDMI | Нет (приложение/роутер) / Linux |
 | [Телевизоры без Android (Samsung, LG)](tv-samsung-lg.ru.md) | Кабель HDMI, повтор всего экрана, роутер или [шлюз на Linux по кабелю](home-gateway.ru.md) (прокси есть лишь на редких моделях) | Да, или роутер / Linux |
 | Всё дома | Роутер и ваш собственный сервер либо [шлюз на Linux по кабелю](home-gateway.ru.md) | Нет (роутер) / Linux |
@@ -75,7 +75,7 @@ order: 16
 
 ## Apple TV, Samsung, LG или Xbox
 
-- **Xbox (Series X|S, One):** настройки прокси нет. Подойдут мобильный хот-спот Windows с переключателем **Весь компьютер**, кабель Ethernet с общим доступом Windows или роутер. Подробнее: [Xbox](xbox.ru.md).
+- **Xbox (Series X|S, One):** настройки прокси нет. Подойдут кнопка **Раздать VPN по Wi-Fi** в Proxy Workbench на Windows 11 24H2+ (в разделе **Телевизор и приставка**, запуск от имени администратора и ручной DNS `1.1.1.1` / `1.0.0.1` на консоли), мобильный хот-спот Windows с переключателем **Весь компьютер**, кабель Ethernet с общим доступом Windows или роутер. Подробнее: [Xbox](xbox.ru.md).
 - **Apple TV (tvOS):** на обычных моделях нет ручного прокси в настройках Wi-Fi (только профили конфигурации через MDM). Смотрите [Apple TV через VPN](apple-tv.ru.md): бесплатные приложения из App Store (tvOS 17+), домашний шлюз на Linux, AirPlay, HDMI или роутер.
 - **Samsung (Tizen) и LG (webOS):** на домашних моделях обычно нет пункта прокси (только IP и DNS). Подключите компьютер кабелем HDMI или повторите весь экран.
 - Кнопка трансляции или AirPlay внутри видеоплеера не поможет: телевизор загрузит видео сам, мимо VPN. Повторите на телевизоре весь экран (некоторые платные сервисы это запрещают).

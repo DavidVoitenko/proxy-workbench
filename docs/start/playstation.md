@@ -39,10 +39,12 @@ You cannot install a VPN app on PlayStation, but you can set a proxy ([Sony guid
 
 **How to see that it works:** the computer shows **It works through this computer.** next to the console address, and the PlayStation test passes.
 
+On **Windows 11 24H2 or later**, you can also share the VPN itself over a temporary Wi-Fi network without a proxy setting: run Proxy Workbench as administrator, connect through a server with **Entire computer** and **Always hide my address**, press **Share VPN over Wi-Fi** under **TV and console**, join that network on PlayStation, and set manual DNS to `1.1.1.1` and `1.0.0.1`. This also carries UDP (online play and voice chat) and blocks direct internet if the VPN drops. To stop, press **Turn off Wi-Fi sharing and restore settings**.
+
 ## What goes through and how to switch back
 
 - PlayStation Store, video apps and game downloads go through the VPN (TCP only).
-- Online play mostly uses UDP and goes past a proxy. For online play you need [your own server](i-have-a-key.md) on a router, or [VPN for the whole home](home-gateway.md) on a wired Linux computer with your own server (free servers fit the store, video and downloads, not online play with friends). See [a TV, a console or a router](tv-console-router.md).
+- Online play mostly uses UDP and goes past a proxy. For online play you need [your own server](i-have-a-key.md) on a router, the temporary Wi-Fi network on Windows 11 24H2+ (described above), or [VPN for the whole home](home-gateway.md) on a wired Linux computer with your own server (free servers fit the store, video and downloads, not online play with friends). See [a TV, a console or a router](tv-console-router.md).
 - On the Android phone, approval lasts only for this session. If the VPN or Wi-Fi drops, sharing stops automatically. Tap **Disconnect** beside the device or **Turn off sharing** to end it.
 - On the computer, access stays saved on the same home network after a restart (up to 8 devices at once). Use **Remove** beside the device or **Turn off for all** to end it.
 - When sharing stops or the computer is off, the PlayStation has no internet. Open the same Proxy Server menu and set it back to Do Not Use.

@@ -27,6 +27,7 @@
       el('winhot').hidden = !state || host.road() !== 'tv';
       if (state !== 'on' || el('winhot').hidden) forgetHotspot();
       if (el('winhot').hidden) return;
+      if (state !== 'off' && hotMessage && hotMessage !== 'wait') hotMessage = '';
       const action = state === 'off' ? 'start' : 'stop';
       write(el('winhot-toggle'), label('winhot.' + action));
       el('winhot-toggle').disabled = host.busy();
@@ -36,10 +37,12 @@
       write(el('winhot-state'), label('winhot.' + (hotMessage || note)));
     }
     el('winhot-toggle').addEventListener('click', () => {
-      const page = hotPage, operation = host.winhot()?.status === 'off' ? 'start' : 'stop';
-      forgetHotspot();
-      hotMessage = 'wait';
+      const page = hotPage;
       work(async () => {
+        const operation = host.winhot()?.status === 'off' ? 'start' : 'stop';
+        forgetHotspot();
+        hotMessage = 'wait';
+        renderHotspot();
         try {
           const reply = await act('winhot', {operation});
           if (page !== hotPage || host.road() !== 'tv') return;
