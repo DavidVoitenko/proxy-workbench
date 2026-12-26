@@ -16,7 +16,7 @@
 
 <b>ခလုတ်တစ်ချက်နှိပ်ပြီး ပိတ်ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ</b><br>အက်ပ်တစ်ခုတည်းနဲ့ အလုပ်လုပ်တဲ့ ဆာဗာနဲ့ ပရောက်စီတွေကို ရှာပြီး သင့်စက်ပေါ်မှာ စစ်ဆေးပေးပါတယ်။ အကောင့်မလိုပါဘူး၊ အရင်းအမြစ်ကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။<br>Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone အတွက် လမ်းညွှန်ရှိပါတယ်။
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac အတွက် ဖိုင်ရွေးရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone ချိတ်ဆက်နည်း အဆင့်ဆင့်" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV နှင့် Google TV အတွက် ကျွန်ုပ်တို့၏ အက်ပ်" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac အတွက် ဖိုင်ရွေးရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone ချိတ်ဆက်နည်း အဆင့်ဆင့်" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV နှင့် Google TV အတွက် ကျွန်ုပ်တို့၏ အက်ပ်" width="16.2%"></picture></a>
 
 <sub>Windows နဲ့ Mac က ဖိုင်အကြောင်း သတိပေးနိုင်ပါတယ်၊ ဖိုင်မှာ ထုတ်ဝေသူရဲ့ လက်မှတ် မရှိသေးပါ- [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file)။<br>Android: [တပ်ဆင်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/phone-android.my.html)</sub>
 
@@ -42,7 +42,7 @@
 2. <b>Connect</b> ကိုနှိပ်ပါ (ဖုန်းတွင် <b>စတင်ရန်</b> ကို အရင်နှိပ်ပါ)၊ အခမဲ့ဆာဗာများကို သဘောတူပြီး VPN ခွင့်ပြုချက် ပေးပါ။
 3. <b>ချိတ်ဆက်ပြီးပြီ</b> (ကွန်ပျူတာတွင် <b>You are connected</b>) ဟု ပြသည်အထိ စောင့်ပြီး ဝဘ်ဆိုက်ကို ဖွင့်ပါ။
 
-<b>[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/connect.html)</b><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။ Android ပေါ်ရှိ ဗားရှင်း 4.1.1 ရဲ့ တကယ့်မှတ်တမ်းဗီဒီယို၊ ရှာဖွေမှုကို အတိုချုံ့ထားပါတယ်.</sub>
+<b>[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/connect.my.html)</b><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။ Android ပေါ်ရှိ ဗားရှင်း 4.1.1 ရဲ့ တကယ့်မှတ်တမ်းဗီဒီယို၊ ရှာဖွေမှုကို အတိုချုံ့ထားပါတယ်.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,13 +50,13 @@
 
 <b>ကိုယ့်ပရိုဂရမ် ဒါမှမဟုတ် စခရစ်အတွက် ပရောက်စီလိုပါသလား။</b> ဝဘ်ဆိုက်ကို ရိုက်ထည့်ပြီး <b>Find</b> ကိုနှိပ်ပါ။ အဲဒီဆိုက်ကို ဖွင့်ပေးနိုင်တဲ့ ပရောက်စီတွေကို ရပြီး ခလုတ်တစ်ချက်နှိပ်ရုံနဲ့ ကူးယူနိုင်ပါတယ်။
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="အက်ပ်က အလုပ်လုပ်သော ပရောက်စီများကို ရှာတွေ့ပြီး Copy all ခလုတ်ကို ပြထားသည်" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="အက်ပ်က အလုပ်လုပ်သော ပရောက်စီများကို ရှာတွေ့ပြီး Copy all ခလုတ်ကို ပြထားသည်" width="100%"></picture></a>
 
 1. <b>Check</b> ကိုရွေးပြီး ပရောက်စီများ ဖွင့်ပေးရမည့် ဝဘ်ဆိုက်ကို ရေးပါ၊ သို့မဟုတ် ကွက်လပ်ထားပါ။
 2. <b>Find</b> ကိုနှိပ်ပြီး ပထမဆုံးတွေ့သည်အထိ စောင့်ပါ။
 3. <b>Copy all</b> ကိုနှိပ်ပြီး သင့်ပရိုဂရမ်ထဲသို့ ကူးထည့်ပါ။
 
-<b>[ပရောက်စီရှာနည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/find-free-proxies.html)</b><br><sub>နမူနာဒေတာပါသော အက်ပ်။</sub>
+<b>[ပရောက်စီရှာနည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/find-free-proxies.my.html)</b><br><sub>နမူနာဒေတာပါသော အက်ပ်။</sub>
 
 အိမ်သုံးအင်တာနက်နဲ့ အက်ပ်က အလုပ်လုပ်တဲ့ ပရောက်စီ ၂၀ ခုကို ၄ မှ ၅ စက္ကန့်အတွင်း ရှာတွေ့ခဲ့ပါတယ် (ကျွန်ုပ်တို့ တိုင်းတာထားတာပါ)။<br>Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမဲ့ ပရောက်စီများ → ပရောက်စီရှာရန်</b>။
 
@@ -74,7 +74,7 @@
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>သင်ဝယ်ထားတဲ့ ပရောက်စီ</b><br><sub>ငွေပေးရသည်၊ ရောင်းသူက ဈေးသတ်မှတ်သည်</sub> | နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> စာဝှက်မထားသော (HTTPS မသုံးသည့်) ဝဘ်ဆိုက်များတွင် စကားဝှက်ထည့်ခြင်း<br><sub>သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ: ရောင်းသူနဲ့ သင့်အင်တာနက်ဝန်ဆောင်မှုပေးသူ</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>သင်ငှားထားတဲ့ ဆာဗာ</b><br><sub>ငွေပေးရသည်၊ ဆာဗာငှားခ</sub> | အီးမေးလ်၊ ဝဘ်ဆိုက်တွေကို ဝင်ခြင်း၊ နေ့စဉ်သုံးခြင်း<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> ဆာဗာသော့ကို သူစိမ်းများထံ မျှဝေခြင်း<br><sub>သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ: သင့်ကို ငှားပေးတဲ့ ကုမ္ပဏီသာ</sub> |
 
-သင့်လိပ်စာကို အမြဲဖျောက်ထားနိုင်မည် မဟုတ်ပါ။ ကွန်ပျူတာတွင် <b>On, without a server</b> သို့မဟုတ် ဖုန်းတွင် <b>ဆာဗာမပါဘဲ ဖွင့်ထားသည်</b> ဟုပြပါက ဝဘ်ဆိုက်များက သင့်လိပ်စာအစစ်ကို မြင်နိုင်သည်။ [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> (ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်) ကိုရွေးပါက ထိုအခြေအနေ မဖြစ်နိုင်ပါ။ [ဘယ်သူက ဘာကိုမြင်နိုင်သည် အသေးစိတ်](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
+သင့်လိပ်စာကို အမြဲဖျောက်ထားနိုင်မည် မဟုတ်ပါ။ ကွန်ပျူတာတွင် <b>On, without a server</b> သို့မဟုတ် ဖုန်းတွင် <b>ဆာဗာမပါဘဲ ဖွင့်ထားသည်</b> ဟုပြပါက ဝဘ်ဆိုက်များက သင့်လိပ်စာအစစ်ကို မြင်နိုင်သည်။ [Always hide my address](https://proxyworkbench.com/start/connect.my.html) (ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်) ကိုရွေးပါက ထိုအခြေအနေ မဖြစ်နိုင်ပါ။ [ဘယ်သူက ဘာကိုမြင်နိုင်သည် အသေးစိတ်](https://proxyworkbench.com/start/is-it-safe.my.html)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>သိထားသင့်သည့် အခြားအချက်များ</b></summary>
@@ -92,7 +92,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကျွန်ုပ်တို့ကို စစ်ဆေးနည်း</b></summary>
 
 - GitHub က ဒီကုဒ်မှ ဖိုင်များကို တည်ဆောက်ပြီး မှတ်တမ်းကို လက်မှတ်ထိုးပေးသည်: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`။
-- Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 19 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 20 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - လုံခြုံရေးပြဿနာ တွေ့ပါသလား။ အများမြင် issue မှာ မတင်ဘဲ [သီးသန့်အသိပေးပါ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)။
 
 အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၀ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | စနစ် | ဒေါင်းလုဒ်လုပ်ရန် |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 နှင့်အထက်<br><sub>ARM64၊ ဖုန်းအများစု</sub> | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [ကွန်ပျူတာဖြင့် သို့မဟုတ် ကွန်ပျူတာမပါဘဲ၊ အဆင့်ဆင့်](https://proxyworkbench.com/start/iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [ကွန်ပျူတာဖြင့် သို့မဟုတ် ကွန်ပျူတာမပါဘဲ၊ အဆင့်ဆင့်](https://proxyworkbench.com/start/iphone.my.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64၊ ကွန်ပျူတာအများစု</sub> | [တပ်ဆင်ပရိုဂရမ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [တပ်ဆင်စရာမလိုသော ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple ချစ်ပ်<br><sub>M1 နှင့် နောက်ပိုင်း</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel ပရိုဆက်ဆာ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip) |
@@ -134,7 +134,7 @@ Linux · `sha256sum 'FILE'`
 
 [ဒေါင်းလုဒ်အားလုံး](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS) · [မူရင်းကုဒ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; အသုံးဝင်ခဲ့ပါသလား။ [ပရောဂျက်စာမျက်နှာ](https://github.com/DavidVoitenko/proxy-workbench) တွင် ကြယ်ပွင့်ပေးပါက အက်ပ်ကို ရှာရလွယ်မည်။ ဘယ်သူပေးသည်ကို လူတိုင်းမြင်နိုင်သည်။<br>တစ်ယောက်ယောက်က အက်ပ်တောင်းလျှင် ဖိုင်မပို့ဘဲ ဤစာမျက်နှာလင့်ခ်ကို ပို့ပါ။ [ထိုနေရာတွင် GitHub မဖွင့်ပါက](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; အသုံးဝင်ခဲ့ပါသလား။ [ပရောဂျက်စာမျက်နှာ](https://github.com/DavidVoitenko/proxy-workbench) တွင် ကြယ်ပွင့်ပေးပါက အက်ပ်ကို ရှာရလွယ်မည်။ ဘယ်သူပေးသည်ကို လူတိုင်းမြင်နိုင်သည်။<br>တစ်ယောက်ယောက်က အက်ပ်တောင်းလျှင် ဖိုင်မပို့ဘဲ ဤစာမျက်နှာလင့်ခ်ကို ပို့ပါ။ [ထိုနေရာတွင် GitHub မဖွင့်ပါက](https://proxyworkbench.com/start/without-internet.my.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -177,42 +177,42 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကွန်ပျူတာတွင် VPN</b>&nbsp;·&nbsp;23</summary>
 
-- [ခလုတ်တစ်ချက်](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. အက်ပ်က ဆာဗာမပါဘဲ၊ အခမဲ့ဆာဗာများမှတစ်ဆင့် သို့မဟုတ် စစ်ဆေးပြီးသော အခမဲ့ပရောက်စီများမှတစ်ဆင့် နည်းလမ်းကို ကိုယ်တိုင်ရှာသည်။
+- [ခလုတ်တစ်ချက်](https://proxyworkbench.com/start/connect.my.html). အက်ပ်က ဆာဗာမပါဘဲ၊ အခမဲ့ဆာဗာများမှတစ်ဆင့် သို့မဟုတ် စစ်ဆေးပြီးသော အခမဲ့ပရောက်စီများမှတစ်ဆင့် နည်းလမ်းကို ကိုယ်တိုင်ရှာသည်။
 - [နိုင်ငံ](https://proxyworkbench.com/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ အက်ပ်က ထိုနိုင်ငံရှိ ဆာဗာကို ရှာပြီး ဝဘ်ဆိုက်များက ထိုနိုင်ငံဟု အမှန်တကယ် မြင်ရမရ စစ်ဆေးသည်။
 - [နိုင်ငံများကို ဖယ်ထုတ်ပါ](../vpn/internet-connection.md)<sup>EN</sup>. သင့်လိပ်စာ မပေါ်စေလိုသော နိုင်ငံများကို ရွေးထားနိုင်သည်၊ ဥပမာ ကိုယ့်နိုင်ငံ။
-- [အမြန်နှုန်းနှင့် လိပ်စာလုံခြုံမှု](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. ခလုတ်တစ်ချက်ဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များမြင်ရသော လိပ်စာနှင့် VPN ကို ကျော်ပြီး တစ်ခုခုသွားနေခြင်းရှိမရှိ ပြသည်။
-- [ကိုယ်ပိုင် ပရောက်စီ](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. ရောင်းသူပေးသော စာကြောင်းကို ကူးထည့်ပြီး <b>Check and connect</b> ကို နှိပ်ပါ။
-- [ဆာဗာတစ်ခု အလုပ်မလုပ်တော့လျှင်](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, အက်ပ်က အလုပ်လုပ်နေသော နောက်ဆာဗာသို့ ပြောင်းပေးသည်။ သင့်ကိုယ်ပိုင်ဆာဗာများထဲမှ တစ်ခုမျှ အကြောင်းမပြန်ပါက သူစိမ်း၏ဆာဗာကို အသုံးမပြုမီ မေးမြန်းမည်။
-- [ကွန်ပျူတာတစ်ခုလုံး သို့မဟုတ် ဘရောက်ဇာ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. ခလုတ်တစ်ခုဖြင့် အက်ပ်အားလုံးကို VPN မှတစ်ဆင့် သုံးနိုင်သည်။ ၎င်းကို မဖွင့်လျှင် ဘရောက်ဇာနှင့် အက်ပ်အများစုသာ VPN ကို သုံးမည်။
-- [ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI။
-- [အိမ်တစ်ခုလုံး](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Linux ကွန်ပျူတာအသေးလေးတစ်လုံးက ဂိမ်းစက်၊ တီဗီနှင့် iPhone သို့ VPN မျှဝေပေးသည်- စက်ပေါ်တွင် လိပ်စာနှစ်ခုသာ ပြောင်းရသည်။
-- [ဘယ်ဝဘ်ဆိုက်များ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. အားလုံး၊ သင့်စာရင်းထဲက ဝဘ်ဆိုက်များသာ သို့မဟုတ် ဘဏ်ကဲ့သို့ ထိုစာရင်းထဲက ဝဘ်ဆိုက်များမှလွဲ၍ အားလုံး။
-- [VPN မသုံးသော ပရိုဂရမ်များ](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. ပရိုဂရမ်ဖိုင်ကို ရွေးပါ (Linux တွင် Snap၊ Flatpak နှင့် AppImage ကို မပံ့ပိုးပါ။ macOS 27 တွင် ၎င်းတို့၏ ဝဘ်ဆိုက်များကို ဖော်ပြပါ)။
-- [ဤပရိုဂရမ်များသာ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Windows နှင့် Linux တွင် သင်ရွေးမှတ်ထားသော ပရိုဂရမ်များကိုသာ VPN မှတစ်ဆင့် သွားစေနိုင်သည်၊ ဥပမာ ဘရောက်ဇာ။
+- [အမြန်နှုန်းနှင့် လိပ်စာလုံခြုံမှု](https://proxyworkbench.com/start/check-connection.my.html). ခလုတ်တစ်ချက်ဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များမြင်ရသော လိပ်စာနှင့် VPN ကို ကျော်ပြီး တစ်ခုခုသွားနေခြင်းရှိမရှိ ပြသည်။
+- [ကိုယ်ပိုင် ပရောက်စီ](https://proxyworkbench.com/start/own-proxy.my.html). ရောင်းသူပေးသော စာကြောင်းကို ကူးထည့်ပြီး <b>Check and connect</b> ကို နှိပ်ပါ။
+- [ဆာဗာတစ်ခု အလုပ်မလုပ်တော့လျှင်](https://proxyworkbench.com/start/connect.my.html), အက်ပ်က အလုပ်လုပ်နေသော နောက်ဆာဗာသို့ ပြောင်းပေးသည်။ သင့်ကိုယ်ပိုင်ဆာဗာများထဲမှ တစ်ခုမျှ အကြောင်းမပြန်ပါက သူစိမ်း၏ဆာဗာကို အသုံးမပြုမီ မေးမြန်းမည်။
+- [ကွန်ပျူတာတစ်ခုလုံး သို့မဟုတ် ဘရောက်ဇာ](https://proxyworkbench.com/start/whole-computer.my.html). ခလုတ်တစ်ခုဖြင့် အက်ပ်အားလုံးကို VPN မှတစ်ဆင့် သုံးနိုင်သည်။ ၎င်းကို မဖွင့်လျှင် ဘရောက်ဇာနှင့် အက်ပ်အများစုသာ VPN ကို သုံးမည်။
+- [ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.my.html). PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI။
+- [အိမ်တစ်ခုလုံး](https://proxyworkbench.com/start/home-gateway.my.html). Linux ကွန်ပျူတာအသေးလေးတစ်လုံးက ဂိမ်းစက်၊ တီဗီနှင့် iPhone သို့ VPN မျှဝေပေးသည်- စက်ပေါ်တွင် လိပ်စာနှစ်ခုသာ ပြောင်းရသည်။
+- [ဘယ်ဝဘ်ဆိုက်များ](https://proxyworkbench.com/start/whole-computer.my.html). အားလုံး၊ သင့်စာရင်းထဲက ဝဘ်ဆိုက်များသာ သို့မဟုတ် ဘဏ်ကဲ့သို့ ထိုစာရင်းထဲက ဝဘ်ဆိုက်များမှလွဲ၍ အားလုံး။
+- [VPN မသုံးသော ပရိုဂရမ်များ](https://proxyworkbench.com/start/one-program.my.html). ပရိုဂရမ်ဖိုင်ကို ရွေးပါ (Linux တွင် Snap၊ Flatpak နှင့် AppImage ကို မပံ့ပိုးပါ။ macOS 27 တွင် ၎င်းတို့၏ ဝဘ်ဆိုက်များကို ဖော်ပြပါ)။
+- [ဤပရိုဂရမ်များသာ](https://proxyworkbench.com/start/whole-computer.my.html). Windows နှင့် Linux တွင် သင်ရွေးမှတ်ထားသော ပရိုဂရမ်များကိုသာ VPN မှတစ်ဆင့် သွားစေနိုင်သည်၊ ဥပမာ ဘရောက်ဇာ။
 - [ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ](../vpn/internet-connection.md)<sup>EN</sup>. အစကတည်းက ပိတ်ထားသည်။ ဗီဒီယိုအတွင်းရှိ ကြော်ငြာများ ကျန်ရှိနိုင်သည်။
-- [ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ထားပါ](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. ထိုအခါ အက်ပ်က ဆာဗာမပါသော နည်းလမ်းများကို ကျော်သွားသည်။ <b>Entire computer</b> ကို မဖွင့်ထားလျှင် ဘရောက်ဇာမှ ဖုန်းခေါ်ဆိုမှုများနှင့် အက်ပ်အချို့သည် VPN ကို ကျော်သွားနိုင်သည်။
+- [ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ထားပါ](https://proxyworkbench.com/start/connect.my.html). ထိုအခါ အက်ပ်က ဆာဗာမပါသော နည်းလမ်းများကို ကျော်သွားသည်။ <b>Entire computer</b> ကို မဖွင့်ထားလျှင် ဘရောက်ဇာမှ ဖုန်းခေါ်ဆိုမှုများနှင့် အက်ပ်အချို့သည် VPN ကို ကျော်သွားနိုင်သည်။
 - [သူစိမ်းဆာဗာများမှ ကာကွယ်မှု](../vpn/strangers-servers.md)<sup>EN</sup>. လက်မှတ် သို့မဟုတ် စာမျက်နှာကို အစားထိုးသည့် အခမဲ့ VPN ဆာဗာကို ဖြတ်တောက်ပြီး ပုံမှန်စာဝှက်မထားသော (`http://`) ပို့တ်များကို မူလအတိုင်း ပိတ်ထားသည်။
 - [အလုံပိတ်ကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. ဆာဗာတစ်ခုနှင့် ၎င်းနောက်ရှိ Cloudflare WARP (Cloudflare ၏ အခမဲ့ VPN အလွှာ)- ဆာဗာပိုင်ရှင်က သင့်ဝဘ်ဆိုက်များကို မမြင်နိုင်သလို Cloudflare ကလည်း သင့်လိပ်စာကို မမြင်နိုင်ပါ။
 - [နှစ်ဆကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. နိုင်ငံနှစ်ခုရှိ ဆာဗာနှစ်ခုကို ဆက်တိုက်သုံးသည်။ လမ်းကြောင်းတစ်လျှောက်ရှိ မည်သူမျှ သင်နှင့် သင်ဝင်ကြည့်သော ဝဘ်ဆိုက်များကို တစ်ပြိုင်တည်း မသိနိုင်ပါ။ အမြန်နှုန်းနှေးမည်။
-- [ချိတ်ဆက်မှုပြတ်လျှင် အင်တာနက်မသုံးပါ](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. အစကတည်းက ပိတ်ထားသည်။ ချိတ်ဆက်မှုပြတ်လျှင် ဘရောက်ဇာရှိ ဝဘ်ဆိုက်များက VPN ကို ကျော်ဖွင့်မည့်အစား ပြန်ချိတ်ဆက်သည်အထိ စောင့်နေမည်။ အက်ပ်အားလုံးအတွက် <b>Entire computer</b> ကိုပါ ဖွင့်ပါ။
+- [ချိတ်ဆက်မှုပြတ်လျှင် အင်တာနက်မသုံးပါ](https://proxyworkbench.com/start/whole-computer.my.html). အစကတည်းက ပိတ်ထားသည်။ ချိတ်ဆက်မှုပြတ်လျှင် ဘရောက်ဇာရှိ ဝဘ်ဆိုက်များက VPN ကို ကျော်ဖွင့်မည့်အစား ပြန်ချိတ်ဆက်သည်အထိ စောင့်နေမည်။ အက်ပ်အားလုံးအတွက် <b>Entire computer</b> ကိုပါ ဖွင့်ပါ။
 - [ချိတ်ဆက်မှုပြတ်သည့်အခါ အသိပေးချက်](../vpn/internet-connection.md)<sup>EN</sup>, စာမျက်နှာပိတ်ထားချိန်တွင်လည်း ရမည်။
-- [ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> ကို <b>Connect when the computer starts</b> ကို ရွေးထားလျှင် အလိုအလျောက် လုပ်ဆောင်မည်။ <b>Entire computer</b> ဖွင့်ထားလျှင် <b>Connect</b> ကို ကိုယ်တိုင်နှိပ်ပါ။ စနစ်က အကြိမ်တိုင်း ခွင့်ပြုချက်တောင်းမည်။
-- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>. ဆာဗာမပါဘဲ၊ မည်သည့်နေရာတွင်မျှ အကောင့်ဖွင့်စရာမလိုဘဲ စာများပြန်ပေါ်လာမည်။
-- [ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့်မဖွင့်ရသလဲ](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. လိပ်စာကို ရိုက်ထည့်ပါ။ အကြောင်းရင်းကို ရိုးရိုးစကားဖြင့် ပြပြီး ကူညီနိုင်မည့် ခလုတ်ကို ပေးမည်။
-- [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. အက်ပ်ထည့်သွင်း၍မရသည့်အခါ Chrome၊ Edge၊ Brave၊ Opera သို့မဟုတ် Firefox အတွက် ခလုတ်တစ်ချက်။ ZIP ဖိုင်ကို ဝဘ်ဆိုက်တွင် ရနိုင်သည် (Firefox တွင် ပြန်ဖွင့်တိုင်း ပြန်တင်ရသည်)။
+- [ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/connect.my.html) ကို <b>Connect when the computer starts</b> ကို ရွေးထားလျှင် အလိုအလျောက် လုပ်ဆောင်မည်။ <b>Entire computer</b> ဖွင့်ထားလျှင် <b>Connect</b> ကို ကိုယ်တိုင်နှိပ်ပါ။ စနစ်က အကြိမ်တိုင်း ခွင့်ပြုချက်တောင်းမည်။
+- [Telegram](https://proxyworkbench.com/start/telegram.my.html). ဆာဗာမပါဘဲ၊ မည်သည့်နေရာတွင်မျှ အကောင့်ဖွင့်စရာမလိုဘဲ စာများပြန်ပေါ်လာမည်။
+- [ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့်မဖွင့်ရသလဲ](https://proxyworkbench.com/start/site-does-not-open.my.html). လိပ်စာကို ရိုက်ထည့်ပါ။ အကြောင်းရင်းကို ရိုးရိုးစကားဖြင့် ပြပြီး ကူညီနိုင်မည့် ခလုတ်ကို ပေးမည်။
+- [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](https://proxyworkbench.com/start/extension.my.html). အက်ပ်ထည့်သွင်း၍မရသည့်အခါ Chrome၊ Edge၊ Brave၊ Opera သို့မဟုတ် Firefox အတွက် ခလုတ်တစ်ချက်။ ZIP ဖိုင်ကို ဝဘ်ဆိုက်တွင် ရနိုင်သည် (Firefox တွင် ပြန်ဖွင့်တိုင်း ပြန်တင်ရသည်)။
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများ</b>&nbsp;·&nbsp;8</summary>
 
-- [အခမဲ့စာရင်းများ](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b> က အမြန်စတင်စာရင်း 14 ခုကို ဖတ်သည်။ 113 ခုလုံးကို စစ်ရန် <b>More settings</b> ကိုဖွင့်ပြီး <b>All enabled sources</b> ကို အမှတ်ခြစ်ပါ။ ကိုယ်ပိုင်စာရင်းများလည်း ထည့်နိုင်သည်။
-- [မည်သည့်ပုံစံဖြင့်မဆို ကိုယ်ပိုင် ပရောက်စီများ](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. စာကြောင်း၊ ဇယား၊ ရောင်းသူထံမှ စာ သို့မဟုတ် လင့်ခ်ကို ကူးထည့်ပါ။
-- [အခမဲ့ ပရောက်စီများမှတစ်ဆင့် VPN](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. သင့်ဝဘ်ဆိုက်များကို ပရောက်စီမှတစ်ဆင့် ဖွင့်နိုင်မှသာ အက်ပ်က ချိတ်ဆက်သည်။
-- [သင့်ဝဘ်ဆိုက်များကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>. အမှန်တကယ် တောင်းဆိုမှုများကို လိုသလောက် ထပ်ခါတလဲလဲ ပြုလုပ်ပြီး မျှော်လင့်ထားသော အဖြေကို စစ်ဆေးသည်။
+- [အခမဲ့စာရင်းများ](https://proxyworkbench.com/start/find-free-proxies.my.html). <b>Find</b> က အမြန်စတင်စာရင်း 14 ခုကို ဖတ်သည်။ 113 ခုလုံးကို စစ်ရန် <b>More settings</b> ကိုဖွင့်ပြီး <b>All enabled sources</b> ကို အမှတ်ခြစ်ပါ။ ကိုယ်ပိုင်စာရင်းများလည်း ထည့်နိုင်သည်။
+- [မည်သည့်ပုံစံဖြင့်မဆို ကိုယ်ပိုင် ပရောက်စီများ](https://proxyworkbench.com/start/own-proxy.my.html). စာကြောင်း၊ ဇယား၊ ရောင်းသူထံမှ စာ သို့မဟုတ် လင့်ခ်ကို ကူးထည့်ပါ။
+- [အခမဲ့ ပရောက်စီများမှတစ်ဆင့် VPN](https://proxyworkbench.com/start/free-proxies-vpn.my.html). သင့်ဝဘ်ဆိုက်များကို ပရောက်စီမှတစ်ဆင့် ဖွင့်နိုင်မှသာ အက်ပ်က ချိတ်ဆက်သည်။
+- [သင့်ဝဘ်ဆိုက်များကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-my-list.my.html). အမှန်တကယ် တောင်းဆိုမှုများကို လိုသလောက် ထပ်ခါတလဲလဲ ပြုလုပ်ပြီး မျှော်လင့်ထားသော အဖြေကို စစ်ဆေးသည်။
 - ရှာဖွေမှုတစ်ကြိမ်စီတွင် အလုပ်လုပ်သော ပရောက်စီတိုင်း၏ [တုံ့ပြန်ချိန်](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> ကို ပြသည်။
 - [နိုင်ငံ](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> ကို <b>Sources</b> စာမျက်နှာရှိ နိုင်ငံဒေတာဘေ့စ်ကို တစ်ကြိမ် အခမဲ့ရယူပြီးနောက် ပြသည်။
-- [အမြန်နှုန်းနှင့် အမည်ပျက်စာရင်းများ](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> ကို <b>Check speed and cleanliness</b> ခလုတ်ဖြင့် စစ်ပါ။ သို့မဟုတ် ရှာဖွေမီ <b>Only fast</b> သို့မဟုတ် <b>Only clean</b> ကို အမှတ်ခြစ်ပါ။
+- [အမြန်နှုန်းနှင့် အမည်ပျက်စာရင်းများ](https://proxyworkbench.com/start/check-connection.my.html) ကို <b>Check speed and cleanliness</b> ခလုတ်ဖြင့် စစ်ပါ။ သို့မဟုတ် ရှာဖွေမီ <b>Only fast</b> သို့မဟုတ် <b>Only clean</b> ကို အမှတ်ခြစ်ပါ။
 - [အကြောင်းရင်းများ](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. အဖြေမရခြင်း၊ စကားဝှက်မှားခြင်း၊ ဝဘ်ဆိုက်က ငြင်းပယ်ခြင်း စသည်တို့ကို ရှင်းပြပေးသည်။
 
 </details>
@@ -223,23 +223,23 @@ Linux · `sha256sum 'FILE'`
 - [ဖုန်းတွင်လည်း ခလုတ်တစ်ချက်](https://proxyworkbench.com/start/phone-android.my.html). ကွန်ပျူတာ၊ အကောင့်မလိုဘဲ ကိုယ်ပိုင်အက်ပ်ကို ဘာသာစကား ၂၄ မျိုးဖြင့် သုံးနိုင်သည်။
 - [ကေဘယ်ကြိုးဖြင့် တပ်ဆင်ရန်](https://proxyworkbench.com/start/phone-android.my.html). ကွန်ပျူတာအက်ပ်က မှန်ကန်သောဖိုင်ကို ရွေးပြီး စစ်ဆေးကာ USB ဖြင့် ဖုန်းပေါ်သို့ တပ်ဆင်ပေးသည်။
 - [နိုင်ငံများ](https://proxyworkbench.com/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် မည်သည့်နိုင်ငံကိုမဆို ရွေးနိုင်ပြီး စီစဉ်ကြည့်နိုင်သည်။ နိုင်ငံတစ်ခုစီတွင် အလုပ်လုပ်သော ဆာဗာ ၂၀ ခုအထိ ရှိသည်။
-- [ချိတ်ဆက်မှုကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. အမြန်နှုန်း၊ လိပ်စာလုံခြုံမှုနှင့် ပေါက်ကြားမှုများ။
+- [ချိတ်ဆက်မှုကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-connection.my.html). အမြန်နှုန်း၊ လိပ်စာလုံခြုံမှုနှင့် ပေါက်ကြားမှုများ။
 - [ဘာတွေဖွင့်ရသလဲ](https://proxyworkbench.com/start/phone-android.my.html). YouTube, Telegram, Instagram, AI ဝန်ဆောင်မှုများနှင့် အခြားအရာများကို စစ်ဆေးပြီး မဖွင့်နိုင်သည့်အရာများကို ဖွင့်ပေးမည့် ဆာဗာကို ရှာသည်။
-- [AI ဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini နှင့် အခြားဝန်ဆောင်မှုများ လက်ခံသော ဆာဗာကို အက်ပ်က ရှာသည်။
-- [အခမဲ့ ပရောက်စီများ](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. နိုင်ငံအလိုက် ယခုအလုပ်လုပ်နေသော ပရောက်စီ ၃၀ အထိ ရနိုင်သည်။ ကူးယူနိုင်သည် သို့မဟုတ် တစ်ခုမှတစ်ဆင့် ချိတ်ဆက်နိုင်သည်။
+- [AI ဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/ai-services.my.html). ChatGPT, Claude, Gemini နှင့် အခြားဝန်ဆောင်မှုများ လက်ခံသော ဆာဗာကို အက်ပ်က ရှာသည်။
+- [အခမဲ့ ပရောက်စီများ](https://proxyworkbench.com/start/find-free-proxies.my.html). နိုင်ငံအလိုက် ယခုအလုပ်လုပ်နေသော ပရောက်စီ ၃၀ အထိ ရနိုင်သည်။ ကူးယူနိုင်သည် သို့မဟုတ် တစ်ခုမှတစ်ဆင့် ချိတ်ဆက်နိုင်သည်။
 - [ဘယ်အက်ပ်တွေ VPN သုံးမလဲ](https://proxyworkbench.com/start/phone-android.my.html). ရွေးထားသည့်အက်ပ်များ၊ ဥပမာ ဘဏ်အက်ပ်မှလွဲ၍ အားလုံးကို သုံးနိုင်သည်၊ သို့မဟုတ် ရွေးထားသည့်အက်ပ်များသာ သုံးနိုင်သည်။
-- [ကိုယ်ပိုင် ပရောက်စီ](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. ရောင်းသူပေးသော စာကြောင်းကို ကူးထည့်ပါ သို့မဟုတ် ကုဒ်ကို စကင်ဖတ်ပါ။
+- [ကိုယ်ပိုင် ပရောက်စီ](https://proxyworkbench.com/start/own-proxy.my.html). ရောင်းသူပေးသော စာကြောင်းကို ကူးထည့်ပါ သို့မဟုတ် ကုဒ်ကို စကင်ဖတ်ပါ။
 - [အလုံပိတ်ကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. ဆာဗာတစ်ခုနှင့် ၎င်းနောက်ရှိ Cloudflare WARP (Cloudflare ၏ အခမဲ့ VPN အလွှာ)- ဆာဗာပိုင်ရှင်က သင့်ဝဘ်ဆိုက်များကို မမြင်နိုင်သလို Cloudflare ကလည်း သင့်လိပ်စာကို မမြင်နိုင်ပါ။
 - [နှစ်ဆကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. နိုင်ငံနှစ်ခုရှိ ဆာဗာနှစ်ခုကို သုံးသည်။ ပထမဆာဗာက သင့်ကိုသိသော်လည်း ဝဘ်ဆိုက်များကို မသိပါ။ ဒုတိယဆာဗာကတော့ ပြောင်းပြန်ဖြစ်သည်။
 - [မသိသူ၏ ဆာဗာများမှ ကာကွယ်မှု](../vpn/strangers-servers.md)<sup>EN</sup>. ချိတ်ဆက်ထားစဉ် အက်ပ်က လူသိများသော ဝဘ်ဆိုက်များ၏ လက်မှတ်များကို ဆက်စစ်ပြီး ၎င်းတို့ကို အတုလုပ်သော ဆာဗာကို ဖြတ်တောက်သည်။
-- [ဝဘ်ဆိုက် မဖွင့်ဘူးလား?](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup> ဖုန်းက အကြောင်းရင်းကို ကိုယ်တိုင်ရှာပေးသည်။
+- [ဝဘ်ဆိုက် မဖွင့်ဘူးလား?](https://proxyworkbench.com/start/site-does-not-open.my.html) ဖုန်းက အကြောင်းရင်းကို ကိုယ်တိုင်ရှာပေးသည်။
 - [အားလုံး အဆင်ပြေရဲ့လား](https://proxyworkbench.com/start/it-does-not-work.my.html). တစ်ချက်နှိပ်ရုံဖြင့် ဖုန်း၊ ကွန်ရက်နှင့် အက်ပ်ကို စစ်ဆေးပြီး ဦးစွာပြင်ဆင်ရမည့်အရာကို ပြကာ ကိုယ်ရေးကိုယ်တာအချက်အလက်မပါသော အစီရင်ခံစာကို ကူးပေးသည်။
 - [ကန့်သတ်ကွန်ရက်များ](https://proxyworkbench.com/start/allowed-sites-only.my.html). ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့်အခါ သိရှိပြီး ထိုအချိန်အတွက် ဆာဗာ ၁၀၀ အထိ အရန်ထားပေးသည်။
 - [မဖြစ်မနေ ဖွင့်ရမည့် ဝဘ်ဆိုက်များ](../phone/phone-extras.md)<sup>EN</sup>. လေးခုအထိ ဖော်ပြပါ။ အက်ပ်က ၎င်းတို့အားလုံးကို ဖွင့်ပေးနိုင်သော ဆာဗာကိုသာ ရွေးမည်။
 - [ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ](../phone/phone-extras.md)<sup>EN</sup>. စာရင်းကို အက်ပ်ထဲတွင် ထည့်ထားသည်။ ဗီဒီယိုအတွင်းရှိ ကြော်ငြာများ ကျန်ရှိနိုင်သည်။
 - [ဂိမ်းများနှင့် ဖုန်းခေါ်ဆိုမှုများ](../phone/phone-extras.md)<sup>EN</sup>. ဖုန်းခေါ်ဆိုမှုများနှင့် ဂိမ်းများအတွက် ဆာဗာတုံ့ပြန်ချိန်ကို စစ်ဆေးပြီး ပိုမြန်သော ဆာဗာကို ရှာသည်။ ရွေးထားသော ဂိမ်းတစ်ခုကိုသာ VPN မှတစ်ဆင့် သုံးစေသည်။
 - [လုပ်ဆောင်ရမည့်အရာအလိုက်](https://proxyworkbench.com/start/phone-android.my.html). ဗီဒီယို၊ ဖုန်းခေါ်ဆိုမှု၊ ဂိမ်း သို့မဟုတ် AI အတွက် အက်ပ်က ဆာဗာအချို့ကို စစ်ပြီး သင့်တော်သည့်တစ်ခုကို ရွေးသည်။
-- [VPN မျှဝေရန်](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. အခြားဖုန်း သို့မဟုတ် တက်ဘလက်က QR ကုဒ်ကို စကင်ဖတ်ပြီး မိမိအတွက် အဆင့်များကို ကြည့်နိုင်သည်။ တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် ကွန်ပျူတာတွင် လိပ်စာနှင့် ပို့တ်ကို ရိုက်ထည့်ပါ။
+- [VPN မျှဝေရန်](https://proxyworkbench.com/start/tv-console-router.my.html). အခြားဖုန်း သို့မဟုတ် တက်ဘလက်က QR ကုဒ်ကို စကင်ဖတ်ပြီး မိမိအတွက် အဆင့်များကို ကြည့်နိုင်သည်။ တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် ကွန်ပျူတာတွင် လိပ်စာနှင့် ပို့တ်ကို ရိုက်ထည့်ပါ။
 - [ခဏရပ်ရန်နှင့် အမြန်ထိန်းချုပ်မှုများ](https://proxyworkbench.com/start/phone-android.my.html). ၅၊ ၁၅ သို့မဟုတ် ၆၀ မိနစ် ခဏရပ်နိုင်သည်။ တစ်နာရီအကြာ ပိတ်ရန်၊ အသိပေးချက်ရှိ ခလုတ်များနှင့် ပင်မမျက်နှာပြင် ဝစ်ဂျက်လည်း ပါသည်။
 - [အချိန်အလိုက် လိပ်စာအသစ်](https://proxyworkbench.com/start/phone-android.my.html). ချိတ်ဆက်မှုပြတ်တောက်ခြင်းမရှိဘဲ ၁၀၊ ၃၀ သို့မဟုတ် ၆၀ မိနစ်တိုင်း အလုပ်လုပ်သော အခြားဆာဗာသို့ ပြောင်းသည်။
 - [မသိသော Wi-Fi တွင် အလိုအလျောက်](https://proxyworkbench.com/start/phone-android.my.html). မသိသော ကွန်ရက်များတွင် VPN ကို ဖွင့်ပြီး အိမ်ရောက်လျှင် ပိတ်ပေးနိုင်သည်။
@@ -247,16 +247,16 @@ Linux · `sha256sum 'FILE'`
 - [အခြားဖုန်းသို့ ပြောင်းရွှေ့ပါ](https://proxyworkbench.com/start/phone-android.my.html). ကိုယ်ပိုင်ဆာဗာများ၊ ကြယ်မှတ်များနှင့် ဆက်တင်များကို ကုဒ်တစ်ခုဖြင့် ပြောင်းရွှေ့နိုင်သည်။
 - [အမြန်ဆက်တင်များထဲရှိ ခလုတ်](../phone/phone-extras.md)<sup>EN</sup>. တစ်ချက်နှိပ်ပြီး VPN ကို ဖွင့်နိုင်၊ ပိတ်နိုင်သည်။
 - [Android TV နှင့် Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. အဝေးထိန်းခလုတ်ဖြင့် သုံးနိုင်သော အလားတူအက်ပ်။
-- [အနီးရှိသူနှင့် မျှဝေပါ](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. အင်တာနက်မရှိဘဲလည်း ဖုန်းတစ်လုံးမှ တစ်လုံးသို့ အက်ပ်ကို ပေးနိုင်သည်။
+- [အနီးရှိသူနှင့် မျှဝေပါ](https://proxyworkbench.com/start/without-internet.my.html). အင်တာနက်မရှိဘဲလည်း ဖုန်းတစ်လုံးမှ တစ်လုံးသို့ အက်ပ်ကို ပေးနိုင်သည်။
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone အတွက် နည်းလမ်းသုံးမျိုး</b>&nbsp;·&nbsp;3</summary>
 
-- [ကိုယ်ပိုင်ဘာမှမရှိလျှင်](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. ကွန်ပျူတာက အခမဲ့ဆာဗာများကို ရှာပြီး ဖုန်းသို့ စာရင်းပေးသည်။ ကွန်ပျူတာဖွင့်ထားပြီး နှစ်ခုစလုံး Wi-Fi တစ်ခုတည်းတွင် ရှိနေသရွေ့ စာရင်းက အလိုအလျောက် အသစ်ဖြစ်နေမည်။
-- [အက်ပ်မလိုဘဲ](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone သည် တူညီသော Wi-Fi မှတစ်ဆင့် ကွန်ပျူတာကို အသုံးပြုပြီး အင်တာနက်ချိတ်ဆက်သည်။
-- [ကိုယ်ပိုင် ပရောက်စီဖြင့်](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. ကွန်ပျူတာမှ ကုဒ်တစ်ခုရပြီးနောက် ဖုန်းကို ကွန်ပျူတာမပါဘဲ သုံးနိုင်သည်။
+- [ကိုယ်ပိုင်ဘာမှမရှိလျှင်](https://proxyworkbench.com/start/phone-iphone.my.html). ကွန်ပျူတာက အခမဲ့ဆာဗာများကို ရှာပြီး ဖုန်းသို့ စာရင်းပေးသည်။ ကွန်ပျူတာဖွင့်ထားပြီး နှစ်ခုစလုံး Wi-Fi တစ်ခုတည်းတွင် ရှိနေသရွေ့ စာရင်းက အလိုအလျောက် အသစ်ဖြစ်နေမည်။
+- [အက်ပ်မလိုဘဲ](https://proxyworkbench.com/start/phone-iphone.my.html). iPhone သည် တူညီသော Wi-Fi မှတစ်ဆင့် ကွန်ပျူတာကို အသုံးပြုပြီး အင်တာနက်ချိတ်ဆက်သည်။
+- [ကိုယ်ပိုင် ပရောက်စီဖြင့်](https://proxyworkbench.com/start/phone-iphone.my.html). ကွန်ပျူတာမှ ကုဒ်တစ်ခုရပြီးနောက် ဖုန်းကို ကွန်ပျူတာမပါဘဲ သုံးနိုင်သည်။
 
 ကွန်ပျူတာ မရှိဘူးလား။ [ကျွန်ုပ်တို့၏ ဆာဗာစာရင်းလိပ်စာ](https://proxyworkbench.com/start/iphone-without-computer.my.html)ကို App Store မှ အခမဲ့အက်ပ်တစ်ခုတွင် ကူးထည့်ပါ။
 
@@ -265,9 +265,9 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI ဝန်ဆောင်မှုများ</b>&nbsp;·&nbsp;3</summary>
 
-- [အမှန်တကယ် စစ်ဆေးမှု](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney နှင့် Mistral တို့က သင့်လိပ်စာနှင့် နိုင်ငံကို လက်ခံမလား စစ်ဆေးသည်။
+- [အမှန်တကယ် စစ်ဆေးမှု](https://proxyworkbench.com/start/ai-services.my.html). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney နှင့် Mistral တို့က သင့်လိပ်စာနှင့် နိုင်ငံကို လက်ခံမလား စစ်ဆေးသည်။
 - [ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ](https://proxyworkbench.com/servers.my.html). စက်ရုပ်တစ်ခုက သုံးနာရီတစ်ကြိမ် ChatGPT, Claude, Gemini နှင့် Copilot ဘယ်နိုင်ငံတွေမှာ ဖွင့်ရသလဲ မေးမြန်းသည်။ အက်ပ်က ထိုနိုင်ငံများဖြင့် စတင်သည်။
-- [နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. လိုအပ်သော ဝန်ဆောင်မှုများကို ရွေးပါ။ ၎င်းတို့အားလုံး လက်ခံသည့် လိပ်စာကို အက်ပ်က ရှာပေးမည်။
+- [နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/ai-services.my.html). လိုအပ်သော ဝန်ဆောင်မှုများကို ရွေးပါ။ ၎င်းတို့အားလုံး လက်ခံသည့် လိပ်စာကို အက်ပ်က ရှာပေးမည်။
 
 </details>
 
@@ -284,9 +284,9 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အခြားသူများအတွက်</b>&nbsp;·&nbsp;3</summary>
 
-- [အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးပါ](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. USB မှတ်ဉာဏ်ချောင်း၊ Wi-Fi သို့မဟုတ် မျက်နှာပြင်ပေါ်ရှိ ကုဒ်များကို အသုံးပြုနိုင်သည်။
-- [စကားဝှက်ဖြင့် ကာကွယ်ထားသည်](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. အလုပ်လုပ်သော ဆာဗာများကို ကာကွယ်ထားသည့် ဖိုင်တစ်ခုတည်းဖြင့် အတူပေးနိုင်သည်။
-- [ဖုန်းချိတ်ဆက်ပါ](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup> QR ကုဒ်ဖြင့်။
+- [အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးပါ](https://proxyworkbench.com/start/without-internet.my.html). USB မှတ်ဉာဏ်ချောင်း၊ Wi-Fi သို့မဟုတ် မျက်နှာပြင်ပေါ်ရှိ ကုဒ်များကို အသုံးပြုနိုင်သည်။
+- [စကားဝှက်ဖြင့် ကာကွယ်ထားသည်](https://proxyworkbench.com/start/without-internet.my.html). အလုပ်လုပ်သော ဆာဗာများကို ကာကွယ်ထားသည့် ဖိုင်တစ်ခုတည်းဖြင့် အတူပေးနိုင်သည်။
+- [ဖုန်းချိတ်ဆက်ပါ](https://proxyworkbench.com/start/iphone.my.html) QR ကုဒ်ဖြင့်။
 
 </details>
 
@@ -299,8 +299,8 @@ Linux · `sha256sum 'FILE'`
 - အကောင့်မလိုပါ၊ အသုံးပြုမှုစာရင်းဇယားလည်း မကောက်ယူပါ။
 - [အဆင်မပြေဘူးလား? ကျွန်ုပ်တို့ထံ ရေးပို့ပါ](https://proxyworkbench.com/start/it-does-not-work.my.html). အက်ပ်နှင့် ဖုန်းပေါ်တွင် ခလုတ်တစ်ခု ရှိသည်။ တစ်စုံတစ်ခု မပို့မီ စာသားတစ်ခုလုံးကို မြင်ရသည်။
 - [သင့်လင့်ခ်များနှင့် ရလဒ်များကို ကွန်ပျူတာတွင် သိမ်းထားသည်](../privacy.md)<sup>EN</sup>၊ ဆက်တင်များနှင့်အတူ ဖိုင်တွဲတစ်ခုတည်းတွင်။
-- [အခြားကွန်ပျူတာသို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. စကားဝှက်ပါသော ဖိုင်တစ်ခုဖြင့် ဆာဗာများ၊ ဆက်တင်များနှင့် စာရင်းများကို ယူသွားနိုင်သည်။
-- [အားလုံးဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် ကွန်ပျူတာ၏ မူလဆက်တင်များကို ပြန်ထားပြီး မှန်မမှန်စစ်ဆေးပေးသည်။
+- [အခြားကွန်ပျူတာသို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.my.html). စကားဝှက်ပါသော ဖိုင်တစ်ခုဖြင့် ဆာဗာများ၊ ဆက်တင်များနှင့် စာရင်းများကို ယူသွားနိုင်သည်။
+- [အားလုံးဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.my.html). ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် ကွန်ပျူတာ၏ မူလဆက်တင်များကို ပြန်ထားပြီး မှန်မမှန်စစ်ဆေးပေးသည်။
 
 </details>
 
@@ -313,11 +313,11 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကိုယ်ပိုင်ဆာဗာ၊ Tor နှင့် အခြားနည်းလမ်းများ</b>&nbsp;·&nbsp;11</summary>
 
-- [ကိုယ်ပိုင်ဆာဗာ ချိတ်ဆက်ရန်](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>. လင့်ခ်များနှင့် စာရင်းသွင်းမှုများ: VLESS၊ VMess၊ Trojan၊ Shadowsocks၊ Hysteria 2၊ TUIC၊ AnyTLS၊ WireGuard နှင့် AmneziaWG။
-- [ကိုယ်ပိုင်လုံခြုံသော VPN](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>. ဘယ်ဆာဗာကို ဘယ်မှာငှားရမည်၊ ဘယ်လောက်ကျမည်၊ ပြီးရင် ဘာကိုနှိပ်ရမည်။
-- [ဆာဗာအသစ်ကို တစ်ခါတည်းတည်ဆောက်ရန်](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>. Debian သို့မဟုတ် Ubuntu ပါသော ဆာဗာတစ်ခု ငှားပါ။ အက်ပ်က ပြောင်းလဲမှုတိုင်းကို ပြပြီး စနစ်တင်ပေးမည်။
-- [သင့်အင်တာနက်ကို မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>. သင်သတ်မှတ်ထားသော တစ်ရက်တာကန့်သတ်ချက်ဖြင့် နီးစပ်သူတစ်ဦးက သင့်ကွန်ပျူတာမှတစ်ဆင့် အင်တာနက်သုံးနိုင်သည်။
-- [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>. အဆင့်ခုနစ်ဆင့်ဖြင့် လုပ်ဆောင်ပြီး ထပ်မံငွေမပေးမီ လိပ်စာကို စစ်ဆေးပေးသည်။
+- [ကိုယ်ပိုင်ဆာဗာ ချိတ်ဆက်ရန်](https://proxyworkbench.com/start/i-have-a-key.my.html). လင့်ခ်များနှင့် စာရင်းသွင်းမှုများ: VLESS၊ VMess၊ Trojan၊ Shadowsocks၊ Hysteria 2၊ TUIC၊ AnyTLS၊ WireGuard နှင့် AmneziaWG။
+- [ကိုယ်ပိုင်လုံခြုံသော VPN](https://proxyworkbench.com/start/buy-own-vpn.my.html). ဘယ်ဆာဗာကို ဘယ်မှာငှားရမည်၊ ဘယ်လောက်ကျမည်၊ ပြီးရင် ဘာကိုနှိပ်ရမည်။
+- [ဆာဗာအသစ်ကို တစ်ခါတည်းတည်ဆောက်ရန်](https://proxyworkbench.com/start/own-server.my.html). Debian သို့မဟုတ် Ubuntu ပါသော ဆာဗာတစ်ခု ငှားပါ။ အက်ပ်က ပြောင်းလဲမှုတိုင်းကို ပြပြီး စနစ်တင်ပေးမည်။
+- [သင့်အင်တာနက်ကို မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.my.html). သင်သတ်မှတ်ထားသော တစ်ရက်တာကန့်သတ်ချက်ဖြင့် နီးစပ်သူတစ်ဦးက သင့်ကွန်ပျူတာမှတစ်ဆင့် အင်တာနက်သုံးနိုင်သည်။
+- [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://proxyworkbench.com/start/own-entry-server.my.html). အဆင့်ခုနစ်ဆင့်ဖြင့် လုပ်ဆောင်ပြီး ထပ်မံငွေမပေးမီ လိပ်စာကို စစ်ဆေးပေးသည်။
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. သဘောတူပြီးနောက် အက်ပ်က ကွန်ပျူတာတွင် Tor ကို ဒေါင်းလုဒ်လုပ်သည် (19–34 MB)၊ Android တွင်တော့ အက်ပ်ထဲ၌ ပါပြီးသားဖြစ်သည်။ Tor ကို ပိတ်ထားသော ကွန်ရက်များအတွက် တံတားများရှိသည်။
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> ကို Cloudflare ၏ စည်းကမ်းချက်များကို လက်ခံပြီးနောက် ကွန်ပျူတာနှင့် Android တွင် သုံးနိုင်သည်။
 - [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. သင်ကိုယ်တိုင် ယူဆောင်လာသော Psiphon ကွန်ဆိုးလ်ပရိုဂရမ်နှင့် ၎င်း၏ဆက်တင်ဖိုင်ကို အသုံးပြုသည်။
@@ -330,9 +330,9 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN အကြောင်း အသေးစိတ်</b>&nbsp;·&nbsp;5</summary>
 
-- [မဖြစ်မနေ ဖွင့်ရမည့် ဝဘ်ဆိုက်များ](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. ရှစ်ခုအထိ အမည်ပေးပါ။ အားလုံးဖွင့်နိုင်သော နည်းလမ်းတစ်ခုဖြင့်သာ အက်ပ်က ချိတ်ဆက်မည်။
+- [မဖြစ်မနေ ဖွင့်ရမည့် ဝဘ်ဆိုက်များ](https://proxyworkbench.com/start/connect.my.html). ရှစ်ခုအထိ အမည်ပေးပါ။ အားလုံးဖွင့်နိုင်သော နည်းလမ်းတစ်ခုဖြင့်သာ အက်ပ်က ချိတ်ဆက်မည်။
 - [နာရီဘေးရှိ မီနူး](../program/platform-tray.md)<sup>EN</sup>. Mac တွင် ပါပြီးသားဖြစ်သည်။ Windows တွင် <b>Interface → Advanced</b> သို့ပြောင်းပြီး <b>How it works → The background layer → Show the system tray icon</b> ကိုဖွင့်ကာ <b>Apply</b> ကိုနှိပ်ပါ။
-- [ဆာဗာမသုံးဘဲ ဝဘ်ဆိုက်ဖွင့်ခြင်း](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. အက်ပ်က ဝဘ်ဆိုက်အမည်ကို အပိုင်းပိုင်းခွဲပို့သဖြင့် ပိတ်ဆို့မှုအချို့က မသိလိုက်ပါ။
+- [ဆာဗာမသုံးဘဲ ဝဘ်ဆိုက်ဖွင့်ခြင်း](https://proxyworkbench.com/start/site-does-not-open.my.html). အက်ပ်က ဝဘ်ဆိုက်အမည်ကို အပိုင်းပိုင်းခွဲပို့သဖြင့် ပိတ်ဆို့မှုအချို့က မသိလိုက်ပါ။
 - [စာဝှက်ထားသော DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. အက်ပ်က ကာကွယ်ထားသော ချန်နယ်မှတစ်ဆင့် ဝဘ်ဆိုက်လိပ်စာများကို မေးမြန်းသည်။ အဲဒီဘက်က မဖြေပါက မူလအတိုင်း သင့်ကွန်ရက်ကို မေးမြန်းမည်။
 - [အခြားလိပ်စာ](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. အခြားဆာဗာကို သုံးပါ၊ သို့မဟုတ် ကိုယ်ပိုင်မိုဒမ်၊ မိုဘိုင်းပရောက်စီ သို့မဟုတ် ကလောက်ဆာဗာအတွက် လိပ်စာအသစ်ရယူပါ။
 
@@ -343,18 +343,18 @@ Linux · `sha256sum 'FILE'`
 
 - [ကိုယ်ပိုင်ပရောက်စီများစွာ](../proxies/own-proxies.md)<sup>EN</sup>. ရောင်းသူပေးထားသော စာရင်းတစ်ခုလုံးကို ကူးထည့်ပါ။ လိပ်စာက မိနစ်အနည်းငယ်တိုင်း ပြောင်းနိုင်ပြီး ဘရောက်ဇာပရိုဖိုင်တစ်ခုစီမှာ ကိုယ်ပိုင်တစ်ခုစီ သုံးနိုင်သည်။
 - [ပရောက်စီက သင့်ကို ဖော်ထုတ်နိုင်သလား](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. ပရောက်စီက သင့်တကယ့်လိပ်စာကို ဝဘ်ဆိုက်များထံ ပို့မပို့ ကြည့်ရန် <b>Interface → Advanced</b> သို့ ပြောင်းပါ။
-- [လက်မှတ်အတုများ](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. စစ်ဆေးထားသော ဝဘ်ဆိုက်၏ လက်မှတ်ကို အစားထိုးကြောင်း တွေ့ရှိသည့် ပရောက်စီကို ဖယ်ရှားမည်။
+- [လက်မှတ်အတုများ](https://proxyworkbench.com/start/free-proxies-vpn.my.html). စစ်ဆေးထားသော ဝဘ်ဆိုက်၏ လက်မှတ်ကို အစားထိုးကြောင်း တွေ့ရှိသည့် ပရောက်စီကို ဖယ်ရှားမည်။
 - [မှတ်တမ်း](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. ယခင်စစ်ဆေးမှုများကို သိမ်းထားသဖြင့် ဘယ်ပရောက်စီတွေ ကြာကြာအလုပ်လုပ်သည်ကို မြင်နိုင်သည်။
 - [အချိန်ဇယား](../automation/schedule-cli.md)<sup>EN</sup>. သတ်မှတ်ထားသော အချိန်များတွင် အက်ပ်က ထပ်စစ်မည်။ အိမ်သုံးဆာဗာတွင်လည်း စစ်နိုင်သည်။
 - [အခပေးအကောင့်များ](../proxies/provider-adapters.md)<sup>EN</sup>. ဝန်ဆောင်မှုပေးသူထံမှ စာရင်းကို တင်သွင်းပြီး ကိုယ်ပိုင်ဝဘ်ဆိုက်များတွင် ဝန်ဆောင်မှုပေးသူများကို နှိုင်းယှဉ်ပါ။
-- [အိမ်သုံးရောက်တာကို မနှောင့်ယှက်ဘဲ](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. ရောက်တာက ချိတ်ဆက်မှုအသစ်များကို ငြင်းပါက ရှာဖွေမှုကို နှေးစေပြီး ထပ်ကြိုးစားမည်။
+- [အိမ်သုံးရောက်တာကို မနှောင့်ယှက်ဘဲ](https://proxyworkbench.com/start/find-free-proxies.my.html). ရောက်တာက ချိတ်ဆက်မှုအသစ်များကို ငြင်းပါက ရှာဖွေမှုကို နှေးစေပြီး ထပ်ကြိုးစားမည်။
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>သင့်ပရိုဂရမ်များအတွက် လိပ်စာတစ်ခု</b>&nbsp;·&nbsp;7</summary>
 
-- [လိပ်စာတစ်ခု](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup> `127.0.0.1:8899` သည် အသုံးပြုသူအမည်နှင့် စကားဝှက်ဖြင့် HTTP နှင့် SOCKS5 ကို လက်ခံပြီး ချိတ်ဆက်မှုတိုင်းအတွက် အလုပ်လုပ်သော ပရောက်စီတစ်ခုကို အလိုအလျောက် သုံးပေးသည်။
+- [လိပ်စာတစ်ခု](https://proxyworkbench.com/start/one-address.my.html) `127.0.0.1:8899` သည် အသုံးပြုသူအမည်နှင့် စကားဝှက်ဖြင့် HTTP နှင့် SOCKS5 ကို လက်ခံပြီး ချိတ်ဆက်မှုတိုင်းအတွက် အလုပ်လုပ်သော ပရောက်စီတစ်ခုကို အလိုအလျောက် သုံးပေးသည်။
 - [အလိုအလျောက်ပြောင်းခြင်း](../gateway/exit-rotation.md)<sup>EN</sup> ကို ဖွင့်ထားလျှင် ချိတ်ဆက်မှုမအောင်မြင်သည့်အခါ သို့မဟုတ် မိနစ်အနည်းငယ်ကြာတိုင်း ပြောင်းမည်။ https:// ဝဘ်ဆိုက်က ငြင်းပယ်ပါက <b>Change now</b> ကိုနှိပ်ပါ၊ သို့မဟုတ် သင့်စခရစ်က တောင်းဆိုစေပါ။
 - [ကိုယ်ပိုင်နှင့် အခပေးပရောက်စီများ](../gateway/exit-rotation.md)<sup>EN</sup> ကိုလည်း သုံးနိုင်သည်။ အခပေးပရောက်စီများအတွက် တစ်ရက်တာ ကန့်သတ်ချက်ရှိသည်။
 - [မိုဘိုင်းပရောက်စီများ](../gateway/exit-rotation.md)<sup>EN</sup>. အက်ပ်က ဝန်ဆောင်မှုပေးသူ၏ လင့်ခ်ကို ခေါ်ပြီး လိပ်စာအသစ်ကို စောင့်သည်။
@@ -380,7 +380,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. စစ်ဆေးမှုများ စတင်ပြီး ရလဒ်များကို ဒေသတွင်း HTTP မှ ဖတ်ပါ။
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI အေးဂျင့်များအတွက် ဒေသတွင်းဆာဗာ။ သင်ထပ်ခွင့်မပြုမချင်း အချက်အလက်ကို ဖတ်ရုံသာလုပ်သည်။
 - [n8n](../automation/n8n.md)<sup>EN</sup>. အသိုင်းအဝိုင်းဖန်တီးထားသော node များ `n8n-nodes-proxy-workbench`။
-- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။
+- [Docker](https://proxyworkbench.com/start/home-gateway.my.html). ဆာဗာ သို့မဟုတ် NAS တွင် စစ်ဆေးမှုများ၊ API နှင့် ဂိတ်ဝေး။
 - [မျက်နှာပြင်မပါသော Linux ဆာဗာ](../vpn/linux-server.md)<sup>EN</sup>. SSH မှတစ်ဆင့် ဆာဗာတစ်ခုလုံးအတွက် VPN သုံးပြီး စနစ်စတင်ချိန်တွင် အလိုအလျောက်စတင်ပါ။
 - [ချိတ်ဆက်မှုများ](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant၊ [Grafana](../gateway/group-metrics.md)<sup>EN</sup>၊ [Crawlee](../automation/crawlee.md)<sup>EN</sup> နှင့် [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](../automation/browser-extension.md)<sup>EN</sup> အတွက် အသင့်သုံးဖိုင်များ။
 - [အမိန့်ပေးလိုင်း](../program/guide.md)<sup>EN</sup>. Terminal တွင်လည်း အများစုကို သုံးနိုင်သည်။ Python ပက်ကေ့ချ်အတွက် `proxy-workbench --help`၊ Windows ထည့်သွင်းပရိုဂရမ်အတွက် `proxy-workbench-cli --help`။
@@ -421,7 +421,7 @@ curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
-သို့မဟုတ် တစ်ခုတည်းသော လိပ်စာ `127.0.0.1:8899` ကို ထည့်ပါ၊ ထို့နောက် အက်ပ်က ၎င်းနောက်က ပရောက်စီများကို အလိုအလျောက် ပြောင်းပေးမည်။ [လုပ်နည်း](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup> · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
+သို့မဟုတ် တစ်ခုတည်းသော လိပ်စာ `127.0.0.1:8899` ကို ထည့်ပါ၊ ထို့နောက် အက်ပ်က ၎င်းနောက်က ပရောက်စီများကို အလိုအလျောက် ပြောင်းပေးမည်။ [လုပ်နည်း](https://proxyworkbench.com/start/one-address.my.html) · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.my.html)
 
 </details>
 
@@ -431,76 +431,88 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ</h2>
 
-ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](https://proxyworkbench.com/start/choose.html)<sup>EN</sup>.
+ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](https://proxyworkbench.com/start/choose.my.html).
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ဝဘ်ဆိုက်များဖွင့်ရန်</b></summary>
 
-- [ဒီကွန်ပျူတာတွင်](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>
+- [ဒီကွန်ပျူတာတွင်](https://proxyworkbench.com/start/connect.my.html)
 - [Android တွင်](https://proxyworkbench.com/start/phone-android.my.html)
-- [iPhone တွင်](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>
+- [iPhone တွင်](https://proxyworkbench.com/start/iphone.my.html)
 - [နိုင်ငံရွေးရန်](https://proxyworkbench.com/start/choose-country.my.html)
-- [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
-- [AI ဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
-- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
-- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
-- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
-- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
-- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
-- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
-- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
-- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
-- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
-- [Instagram သီချင်းများ](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
-- [ဗီဒီယိုဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
-- [ကွန်ပျူတာတစ်ခုလုံးအတွက်](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
-- [ပရိုဂရမ်တစ်ခုအတွက်](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
-- [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
-- [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
-- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
-- [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
-- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
-- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
-- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
-- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
-- [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
-- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
-- [တက်ဘလက်](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
-- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
-- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
-- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
-- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
-- [Android မှ မျှဝေရန်](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
-- [ဖုန်းမှ မျှဝေရန်](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
-- [နိုင်ငံတစ်ခုမှ ဆာဗာ](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
-- [Telegram အတွက် ပရောက်စီ](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
-- [iPhone အက်ပ် ၅ ခု](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
-- [iPhone အဟောင်း](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
-- [iPhone အလိုအလျောက်စတင်ရန်](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
-- [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
-- [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](https://proxyworkbench.com/start/own-proxy.my.html)
+- [AI ဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/ai-services.my.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.my.html)
+- [Telegram](https://proxyworkbench.com/start/telegram.my.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.my.html)
+- [Signal](https://proxyworkbench.com/start/signal.my.html)
+- [Zoom](https://proxyworkbench.com/start/zoom.my.html)
+- [Discord](https://proxyworkbench.com/start/discord.my.html)
+- [TikTok](https://proxyworkbench.com/start/tiktok.my.html)
+- [Spotify](https://proxyworkbench.com/start/spotify.my.html)
+- [CapCut](https://proxyworkbench.com/start/capcut.my.html)
+- [Instagram သီချင်းများ](https://proxyworkbench.com/start/instagram-music.my.html)
+- [ဗီဒီယိုဝန်ဆောင်မှုများ](https://proxyworkbench.com/start/video-services.my.html)
+- [ကွန်ပျူတာတစ်ခုလုံးအတွက်](https://proxyworkbench.com/start/whole-computer.my.html)
+- [ပရိုဂရမ်တစ်ခုအတွက်](https://proxyworkbench.com/start/one-program.my.html)
+- [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.my.html)
+- [PlayStation](https://proxyworkbench.com/start/playstation.my.html)
+- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.my.html)
+- [Xbox](https://proxyworkbench.com/start/xbox.my.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.my.html)
+- [Roblox](https://proxyworkbench.com/start/roblox.my.html)
+- [Minecraft](https://proxyworkbench.com/start/minecraft.my.html)
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.my.html)
+- [Android TV](https://proxyworkbench.com/start/android-tv.my.html)
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.my.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.my.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.my.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.my.html)
+- [တက်ဘလက်](https://proxyworkbench.com/start/tablet.my.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.my.html)
+- [Huawei](https://proxyworkbench.com/start/huawei.my.html)
+- [Chromebook](https://proxyworkbench.com/start/chromebook.my.html)
+- [CarPlay](https://proxyworkbench.com/start/carplay.my.html)
+- [Android မှ မျှဝေရန်](https://proxyworkbench.com/start/android-hotspot-vpn.my.html)
+- [ဖုန်းမှ မျှဝေရန်](https://proxyworkbench.com/start/share-from-phone.my.html)
+- [နိုင်ငံတစ်ခုမှ ဆာဗာ](https://proxyworkbench.com/start/free-vpn-by-country.my.html)
+- [Telegram အတွက် ပရောက်စီ](https://proxyworkbench.com/start/free-telegram-proxy.my.html)
+- [iPhone အက်ပ် ၅ ခု](https://proxyworkbench.com/start/iphone-apps.my.html)
+- [iPhone အဟောင်း](https://proxyworkbench.com/start/iphone-old.my.html)
+- [iPhone အလိုအလျောက်စတင်ရန်](https://proxyworkbench.com/start/iphone-auto-vpn.my.html)
+- [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](https://proxyworkbench.com/start/iphone-exclude-app.my.html)
+- [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.my.html)
+- [Telegram မှ iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone ပါ VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)<sup>EN</sup>
+- [Mac ပေါ်ရှိ Safari](https://proxyworkbench.com/start/safari-mac.html)<sup>EN</sup>
+- [Windows 7](https://proxyworkbench.com/start/windows-7.html)<sup>EN</sup>
+- [ခရီးမထွက်မီ ပြင်ဆင်ရန်](https://proxyworkbench.com/start/before-a-trip.html)<sup>EN</sup>
+- [ဟိုတယ် Wi-Fi](https://proxyworkbench.com/start/hotel-wifi.html)<sup>EN</sup>
+- [အပျော်စီးသင်္ဘော](https://proxyworkbench.com/start/cruise-wifi.html)<sup>EN</sup>
+- [တက္ကသိုလ် VPN](https://proxyworkbench.com/start/university-vpn.html)<sup>EN</sup>
+- [ကျောင်းနှင့် တက္ကသိုလ် ပိတ်ဆို့မှု](https://proxyworkbench.com/start/school-or-university-block.html)<sup>EN</sup>
+- [Janitor AI ပရောက်စီ](https://proxyworkbench.com/start/janitor-ai-proxy.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများ</b></summary>
 
-- [အခမဲ့ရှာရန်](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>
-- [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>
-- [စာရင်းတစ်ခု စစ်ရန်](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>
-- [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup>
-- [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
+- [အခမဲ့ရှာရန်](https://proxyworkbench.com/start/find-free-proxies.my.html)
+- [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](https://proxyworkbench.com/start/free-proxies-vpn.my.html)
+- [စာရင်းတစ်ခု စစ်ရန်](https://proxyworkbench.com/start/check-my-list.my.html)
+- [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](https://proxyworkbench.com/start/one-address.my.html)
+- [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](https://proxyworkbench.com/start/api-mcp-n8n.my.html)
+- [အခမဲ့ အိမ်သုံးပရောက်စီများ](https://proxyworkbench.com/start/free-residential-proxies.html)<sup>EN</sup>
+- [နိုင်ငံအလိုက် ဈေးနှုန်းများ](https://proxyworkbench.com/start/prices-across-countries.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်</b></summary>
 
-- [အင်တာနက်မပါဘဲ](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
-- [အခြားသူများ Tor သို့ ချိတ်ဆက်နိုင်အောင် ကူညီရန်](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
+- [အင်တာနက်မပါဘဲ](https://proxyworkbench.com/start/without-internet.my.html)
+- [အခြားသူများ Tor သို့ ချိတ်ဆက်နိုင်အောင် ကူညီရန်](https://proxyworkbench.com/start/help-others-connect.my.html)
 
 </details>
 
@@ -508,39 +520,44 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပြဿနာ</b></summary>
 
 - [အလုပ်မလုပ်ပါ](https://proxyworkbench.com/start/it-does-not-work.my.html)
-- [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [VPN ကို ပိတ်ရန်](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
-- [ဝဘ်ဆိုက်မဖွင့်ပါ](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
-- [လက်မှတ် အမှား](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
-- [ဒီဆာဗာကောင်းသလား](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
+- [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](https://proxyworkbench.com/start/connected-but-nothing-opens.my.html)
+- [VPN ကို ပိတ်ရန်](https://proxyworkbench.com/start/turn-off-vpn.my.html)
+- [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](https://proxyworkbench.com/start/cancel-vpn-subscription.my.html)
+- [ပရောက်စီ၊ VPN၊ Tor သို့မဟုတ် DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.my.html)
+- [ဝဘ်ဆိုက်မဖွင့်ပါ](https://proxyworkbench.com/start/site-does-not-open.my.html)
+- [လက်မှတ် အမှား](https://proxyworkbench.com/start/certificate-error.my.html)
+- [ဒီဆာဗာကောင်းသလား](https://proxyworkbench.com/start/check-connection.my.html)
 - [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://proxyworkbench.com/start/allowed-sites-only.my.html)
-- [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
-- [အက်ပ်ဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
-- [အကောင့်မလို၊ ကြော်ငြာမရှိ](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
-- [ကျွန်ုပ်တို့အကြောင်း](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
-- [Android ခွင့်ပြုချက်များ](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
-- [တရားဝင်သလား](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
-- [အလုပ်တွင်](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
-- [VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
-- [အပ်ဒိတ်ပြီးနောက် iPhone](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
+- [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://proxyworkbench.com/start/new-computer.my.html)
+- [အက်ပ်ဖယ်ရှားရန်](https://proxyworkbench.com/start/remove-the-app.my.html)
+- [အကောင့်မလို၊ ကြော်ငြာမရှိ](https://proxyworkbench.com/start/no-account-no-ads.my.html)
+- [ကျွန်ုပ်တို့အကြောင်း](https://proxyworkbench.com/start/who-we-are.my.html)
+- [Android ခွင့်ပြုချက်များ](https://proxyworkbench.com/start/android-permissions.my.html)
+- [တရားဝင်သလား](https://proxyworkbench.com/start/is-vpn-legal.my.html)
+- [အလုပ်တွင်](https://proxyworkbench.com/start/use-at-work.my.html)
+- [VPN ပြီးနောက် အင်တာနက်ပြင်ရန်](https://proxyworkbench.com/start/fix-internet.my.html)
+- [အပ်ဒိတ်ပြီးနောက် iPhone](https://proxyworkbench.com/start/iphone-after-update.my.html)
+- [အခြားအက်ပ်မှ ပြောင်းရန်](https://proxyworkbench.com/start/move-from-another-app.html)<sup>EN</sup>
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အတွေ့အကြုံရှိသူများအတွက်</b></summary>
 
-- [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>
-- [ကိုယ်ပိုင်ဆာဗာ](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>
-- [ဆာဗာအသစ်](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
-- [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
-- [သင့်အင်တာနက်မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
-- [ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
-- [Home Assistant ပရောက်စီ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
-- [သတင်းထောက်များအတွက်](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
-- [ဆရာများနှင့် စာကြည့်တိုက်များအတွက်](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
-- [အဖွဲ့ငယ်များ](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
+- [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](https://proxyworkbench.com/start/buy-own-vpn.my.html)
+- [ကိုယ်ပိုင်ဆာဗာ](https://proxyworkbench.com/start/i-have-a-key.my.html)
+- [ဆာဗာအသစ်](https://proxyworkbench.com/start/own-server.my.html)
+- [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://proxyworkbench.com/start/own-entry-server.my.html)
+- [သင့်အင်တာနက်မျှဝေရန်](https://proxyworkbench.com/start/help-relatives.my.html)
+- [ကိုယ်ပိုင်ဆာဗာအတွက် ရောက်တာဖိုင်](https://proxyworkbench.com/start/home-router.my.html)
+- [Home Assistant ပရောက်စီ](https://proxyworkbench.com/start/home-assistant-vpn.my.html)
+- [သတင်းထောက်များအတွက်](https://proxyworkbench.com/start/for-journalists.my.html)
+- [ဆရာများနှင့် စာကြည့်တိုက်များအတွက်](https://proxyworkbench.com/start/teachers-and-libraries.my.html)
+- [အဖွဲ့ငယ်များ](https://proxyworkbench.com/start/small-team.my.html)
+- [terminal မှ ထိန်းချုပ်ရန်](https://proxyworkbench.com/start/terminal-control.html)<sup>EN</sup>
+- [Linux တစ်ခုလုံး](https://proxyworkbench.com/start/linux-whole-system.html)<sup>EN</sup>
+- [Linux ပေါ်ရှိ WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.html)<sup>EN</sup>
 
 </details>
 

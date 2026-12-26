@@ -239,7 +239,7 @@ The app tries the ways in this order: your own servers, public servers if you al
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
-See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report).
+See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report). You can also test your browser on [Is VPN on?](https://proxyworkbench.com/vpn-check.html) (including Check deeper for DNS leaks and WebRTC in EN and RU without installing the app) and see voluntary operator reports on [What works by operator](https://proxyworkbench.com/networks.html).
 
 | You want | Where |
 | --- | --- |
@@ -273,7 +273,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 - Under On the road, review the listed map and music apps before allowing them to bypass the VPN and see your address. Stronger protection takes priority.
 - To use Tasker, approve the VPN on Android, allow control in Phone settings and copy the code into Tasker before leaving the screen. Tasker cannot disconnect the VPN while stronger protection is active.
 - When [sharing from a phone](../start/share-from-phone.md), the app tries to restore sharing after an interruption. Approve guests again if the hotspot address changes.
-- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
+- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [iPhone page and Telegram Mini App](../start/iphone-telegram.md), [built-in iPhone VPN](../start/iphone-built-in-vpn.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
 - **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
 
 ### With other people
@@ -289,7 +289,7 @@ Give each person in a [small team](../start/small-team.md) a separate invitation
 Open **All ways and settings** for these.
 
 - In [site rules](../start/whole-computer.md), open **Ready-made site rules**. Review which sites will see your address and confirm any direct access. Rules include subdomains. Your own rules take priority and stay in place when you clear all sets.
-- In a site rule, choose a country or clear the field to restore the usual route. If no suitable server is available, the app will not open the site directly or through another country.
+- In a site rule, choose a country or clear the field to restore the usual route. If no suitable server is available, the app will not open the site directly or through another country. [Open a site from a country](../vpn/site-country.md)
 - You can choose up to four countries for up to 20 sites. A pinned server, Tor and stronger protection take priority.
 - Under **Which sites go through the connection → More settings**, select a [network mode](../vpn/network-modes.md) and reconnect. Weak connection reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for required sites.
 - All three modes start off. If the app suggests a change, you can decline and it will remember your choice.
@@ -308,9 +308,9 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 - **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
 - **Tunnels for strictly closed networks.** Two slow ways: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
 - **Help people you do not know.** Your computer becomes a small bridge to Tor. It is off until you turn it on, and you set the hours and the traffic. You need the program `snowflake-proxy`. The traffic is encrypted, you cannot read it.
-- **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself.
+- **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself. Accepted public reports appear on [What works by operator](https://proxyworkbench.com/networks.html).
 
-In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
+In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`. Guides: [terminal control](../start/terminal-control.md), [all of Linux](../start/linux-whole-system.md), and [WireGuard on Linux with a window](../start/wireguard-linux-window.md).
 
 If something fails, see [It does not work](../start/it-does-not-work.md).
 
@@ -1414,7 +1414,7 @@ When something fails, on the connection check and in the help menu, **It did not
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases) and [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
-During a [staged desktop update](auto-update.md), most people get the release after 48 hours. In Updates, choose Check now to get it earlier unless the release is on hold.
+During a [staged desktop update](auto-update.md), most people get the release after 48 hours. In Updates, choose Check now to get it earlier unless the release is on hold. Once the app learns a release has been withdrawn, it hides it in the cached signed catalog too and blocks previously approved installs (`update-preflight` and `pipx-update` check the same data folder).
 
 <details markdown="1">
 <summary>Additional settings</summary>
@@ -1449,7 +1449,7 @@ Before connecting, the app can flag another VPN or proxy. [Review your settings]
 
 Keep passwords off pages with a [certificate warning](../start/certificate-error.md). When a site fails, you can [compare public OONI results](../vpn/certificate-errors.md). OONI receives the domain only when you open the link.
 
-[`proxy-workbench where`](../vpn/trust-and-checks.md) lists built-in destinations and their purpose offline. If antivirus software interferes, choose Inspect in Fix internet after a VPN and check the file with protection still on.
+[`proxy-workbench where`](../vpn/trust-and-checks.md) lists built-in destinations and their purpose offline. If antivirus software interferes, choose Inspect in Fix internet after a VPN and check the file with protection still on. For keyboard navigation, skip link to main content, screen reader labels, reduced motion and forced colors, see [Look and reading](look-and-reading.md).
 
 <details markdown="1">
 <summary>Diagnosis and recovery</summary>

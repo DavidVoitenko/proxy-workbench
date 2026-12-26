@@ -3197,10 +3197,10 @@
   "level": "simple",
   "ru": "Назначить сайтам разные страны выхода",
   "en": "Assign different exit countries to websites",
-  "what_ru": "Выберите страну в правиле сайта. Если подходящего сервера нет, программа не отправит сайт напрямую или через другую страну.",
-  "what_en": "Choose a country in a site rule. If no suitable server is available, the app will not open the site directly or through another country.",
-  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Страна сайта / Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Назначать сайты по стране выхода → Страна и сайт",
-  "guide": "docs/program/manual.ru.md",
+  "what_ru": "Направляет до 20 выбранных сайтов и их поддоменов через проверенные серверы до 4 стран. Если сервера нужной страны нет, сайт закрывается; усиленная защита и закреплённый сервер главнее.",
+  "what_en": "Routes up to 20 chosen sites and their subdomains through verified servers in up to 4 countries. If no server is available, the site stays closed; stronger protection and a pinned server take priority.",
+  "where": "Интернет → Все способы и настройки → Какие сайты идут через подключение → Открывать сайт из страны",
+  "guide": "docs/vpn/site-country.ru.md",
   "guide_ok": true
  },
  {
@@ -4809,6 +4809,18 @@
   "what_en": "Open public measurements from the site check result. OONI receives the domain only if you open the link.",
   "where": "Интернет → Почему не открывается сайт? → OONI",
   "guide": "docs/vpn/certificate-errors.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-45-iphone-page",
+  "group": "Телефоны",
+  "level": "simple",
+  "ru": "Открыть страницу для iPhone и Telegram Mini App",
+  "en": "Open the iPhone page and Telegram Mini App",
+  "what_ru": "Выбор страны и бесплатного приложения (Karing, Hiddify, Happ) для добавления списка серверов в одно нажатие, без сервера и чтения данных аккаунта Telegram.",
+  "what_en": "Pick a country and free app (Karing, Hiddify, Happ) to add the open server list in one tap, serverless and without reading Telegram account data.",
+  "where": "Сайт → Бесплатный VPN на iPhone (iphone.html)",
+  "guide": "docs/start/iphone-telegram.ru.md",
   "guide_ok": true
  }
 ]

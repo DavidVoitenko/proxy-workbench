@@ -1,5 +1,5 @@
 ---
-title: "All 1,321 functions"
+title: "All 1,325 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,321 functions"
 
 [Русский](functions.ru.md)
 
-1321 functions of version 4.4.0, taken from its code. First those for everybody, then those for experienced people.
+1325 functions of version 4.4.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -164,7 +164,7 @@ title: "All 1,321 functions"
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
-- [Assign different exit countries to websites](manual.en.md). Choose a country in a site rule. If no suitable server is available, the app will not open the site directly or through another country.
+- [Assign different exit countries to websites](../vpn/site-country.md). Routes up to 20 chosen sites and their subdomains through verified servers in up to 4 countries. If no server is available, the site stays closed; stronger protection and a pinned server take priority.
 - [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
 - [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
 - [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
@@ -246,6 +246,7 @@ title: "All 1,321 functions"
 - [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
 - [Install the Android app by cable](../start/phone-android.md). A card leads through four steps, picks the file for the processor of the phone and installs the app.
 - [Check the file before the installation by cable](../start/phone-android.md). The app compares the SHA-256 and the signature of the project. It does not install a file signed by somebody else.
+- [Open the iPhone page and Telegram Mini App](../start/iphone-telegram.md). Pick a country and free app (Karing, Hiddify, Happ) to add the open server list in one tap, serverless and without reading Telegram account data.
 
 **Trusted networks**
 
@@ -804,6 +805,7 @@ title: "All 1,321 functions"
 - [Disable animations using your system setting](look-and-reading.md). Turns off transitions, smooth scrolling, number motion, and chart animations when reduced motion is enabled.
 - [Use the app with screen readers](look-and-reading.md). Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.
 - [Tell connection state by icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states with distinct tray icon shapes rather than color alone.
+- [Use the app and website with a keyboard and screen reader](look-and-reading.md). Skip link to main content, clear button labels, accessible world map popups with Escape handling, and support for reduced motion and forced colors.
 
 **The icon next to the clock**
 
@@ -829,7 +831,7 @@ title: "All 1,321 functions"
 
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
-- [Check for a staged update early](manual.en.md). Choose Check now to get an available update before the two-day wait ends. Releases on hold stay hidden.
+- [Check for a staged update early](manual.en.md). Choose Check now to get an available update before the two-day wait ends. Once a release is withdrawn, the app hides it in the cached catalog, update-preflight and pipx-update and blocks previously approved installs.
 
 **Finding a fault**
 
@@ -934,6 +936,8 @@ title: "All 1,321 functions"
 **Help**
 
 - [Check on the website whether VPN is on](../start/check-connection.md). On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.
+- [Check DNS leaks and WebRTC on the website](../start/check-connection.md). The Check deeper block (EN and RU) tests DNS via bash.ws and WebRTC via stun.cloudflare.com on click, with no install and nothing stored.
+- [See what works by operator](manual.en.md). Open table by country, operator, network type and way built from voluntary GitHub reports without addresses or names (groups below 5 hidden).
 
 ## For experienced people
 

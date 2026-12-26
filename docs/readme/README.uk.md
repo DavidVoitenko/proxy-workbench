@@ -16,7 +16,7 @@
 
 **Відкривати заблоковані сайти однією кнопкою**<br>Один застосунок сам знаходить робочі сервери й проксі та перевіряє їх на вашому пристрої. Без облікового запису, з відкритим кодом.<br>Windows, macOS, Linux і Android. Для iPhone є інструкція.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Завантажити для Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Завантажити для Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Виберіть файл для Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Завантажити для Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Підключити iPhone: крок за кроком" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.uk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Наш застосунок для Android TV і Google TV" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Завантажити для Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Завантажити для Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Виберіть файл для Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Завантажити для Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.uk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Підключити iPhone: крок за кроком" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.uk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Наш застосунок для Android TV і Google TV" width="16.2%"></picture></a>
 
 <sub>Windows і Mac можуть попередити про файл, бо в нього ще немає підпису видавця: [як перевірити й відкрити](#check-the-file).<br>Android: [Як установити: крок за кроком](https://proxyworkbench.com/start/phone-android.uk.html)</sub>
 
@@ -92,7 +92,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Як нас перевірити</b></summary>
 
 - GitHub збирає файли з цього коду й підписує запис про це: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Понад 19 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Понад 20 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Знайшли проблему з безпекою? Повідомте нам [приватно](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в публічному обговоренні.
 
 Усередині — [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), програма з відкритим кодом, яка забезпечує роботу VPN. Якщо встановити через pip або Docker, вона завантажиться під час першого підключення. Розмір — близько 20 МБ.
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | Система | Заван&shy;тажити |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 або новіший<br><sub>ARM64, більшість телефонів</sub> | [Завантажити Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [Як установити: крок за кроком](https://proxyworkbench.com/start/phone-android.uk.html) · [Телевізор, старий телефон, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [З комп’ютером або без нього, крок за кроком](https://proxyworkbench.com/start/iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [З комп’ютером або без нього, крок за кроком](https://proxyworkbench.com/start/iphone.uk.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, майже будь-який комп’ютер</sub> | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, чип Apple<br><sub>M1 і новіші</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, процесор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip) |
@@ -185,7 +185,7 @@ Linux · `sha256sum 'FILE'`
 - [Сервер перестав відповідати](https://proxyworkbench.com/start/connect.uk.html)? Застосунок перейде на наступний робочий. Якщо не відповідає жоден ваш сервер, він запитає, перш ніж під’єднатися до чужого.
 - [Увесь комп’ютер чи браузер](https://proxyworkbench.com/start/whole-computer.uk.html). Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.
 - [Приставка, телевізор або роутер](https://proxyworkbench.com/start/tv-console-router.uk.html). Телефон або комп’ютер роздає VPN на PlayStation і Switch; Xbox — через точку доступу Windows або кабель; Apple TV, Samsung і LG — через роутер, повтор екрана або HDMI.
-- [Увесь дім](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Маленький комп’ютер із Linux роздає VPN на приставку, телевізор і iPhone: на пристрої змінюються лише дві адреси.
+- [Увесь дім](https://proxyworkbench.com/start/home-gateway.uk.html). Маленький комп’ютер із Linux роздає VPN на приставку, телевізор і iPhone: на пристрої змінюються лише дві адреси.
 - [Які сайти](https://proxyworkbench.com/start/whole-computer.uk.html). Усі, лише зі списку або всі, крім них, наприклад банку.
 - [Програми без VPN](https://proxyworkbench.com/start/one-program.uk.html). Виберіть файл програми (у Linux пакети Snap, Flatpak і AppImage так не підтримуються; на macOS 27 система не розрізняє застосунки, тому вкажіть сайти).
 - [Лише ці програми](https://proxyworkbench.com/start/whole-computer.uk.html). У Windows і Linux через VPN можна пустити лише позначені вами програми, наприклад браузер.
@@ -286,7 +286,7 @@ Linux · `sha256sum 'FILE'`
 
 - [Передати застосунок без інтернету](https://proxyworkbench.com/start/without-internet.uk.html). На флешці, через Wi-Fi або кодами на екрані.
 - [Під паролем](https://proxyworkbench.com/start/without-internet.uk.html). Робочі сервери можна передати в одному захищеному файлі.
-- [Підключити телефон](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup> за QR-кодом.
+- [Підключити телефон](https://proxyworkbench.com/start/iphone.uk.html) за QR-кодом.
 
 </details>
 
@@ -380,7 +380,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. Запускайте перевірки й читайте результати через локальний HTTP.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Вузли спільноти `n8n-nodes-proxy-workbench`.
-- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Перевірки, API і шлюз на сервері або NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.uk.html). Перевірки, API і шлюз на сервері або NAS.
 - [Сервер Linux без екрана](../vpn/linux-server.md)<sup>EN</sup>. VPN для всього сервера через SSH і запуск разом із системою.
 - [Інтеграції](../automation/home-assistant.md)<sup>EN</sup>. Готові файли для Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> та [розширення для браузера](../automation/browser-extension.md)<sup>EN</sup>.
 - [Командний рядок](../program/guide.md)<sup>EN</sup>. Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.
@@ -438,43 +438,43 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 - [на цьому комп’ютері](https://proxyworkbench.com/start/connect.uk.html)
 - [на Android](https://proxyworkbench.com/start/phone-android.uk.html)
-- [на iPhone](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>
+- [на iPhone](https://proxyworkbench.com/start/iphone.uk.html)
 - [вибрати країну](https://proxyworkbench.com/start/choose-country.uk.html)
 - [через власний проксі](https://proxyworkbench.com/start/own-proxy.uk.html)
 - [сервіси ШІ](https://proxyworkbench.com/start/ai-services.uk.html)
-- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.uk.html)
 - [Telegram](https://proxyworkbench.com/start/telegram.uk.html)
-- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
-- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
-- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
-- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
-- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
-- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
-- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
-- [музика в Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
-- [відеосервіси](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.uk.html)
+- [Signal](https://proxyworkbench.com/start/signal.uk.html)
+- [Zoom](https://proxyworkbench.com/start/zoom.uk.html)
+- [Discord](https://proxyworkbench.com/start/discord.uk.html)
+- [TikTok](https://proxyworkbench.com/start/tiktok.uk.html)
+- [Spotify](https://proxyworkbench.com/start/spotify.uk.html)
+- [CapCut](https://proxyworkbench.com/start/capcut.uk.html)
+- [музика в Instagram](https://proxyworkbench.com/start/instagram-music.uk.html)
+- [відеосервіси](https://proxyworkbench.com/start/video-services.uk.html)
 - [на всьому комп’ютері](https://proxyworkbench.com/start/whole-computer.uk.html)
 - [в одній програмі](https://proxyworkbench.com/start/one-program.uk.html)
 - [на телевізорі, приставці або роутері](https://proxyworkbench.com/start/tv-console-router.uk.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.uk.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.uk.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.uk.html)
-- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
-- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
-- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
-- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.uk.html)
+- [Roblox](https://proxyworkbench.com/start/roblox.uk.html)
+- [Minecraft](https://proxyworkbench.com/start/minecraft.uk.html)
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.uk.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.uk.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.uk.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.uk.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.uk.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.uk.html)
 - [планшет](https://proxyworkbench.com/start/tablet.uk.html)
-- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
-- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
-- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
-- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.uk.html)
+- [Huawei](https://proxyworkbench.com/start/huawei.uk.html)
+- [Chromebook](https://proxyworkbench.com/start/chromebook.uk.html)
+- [CarPlay](https://proxyworkbench.com/start/carplay.uk.html)
 - [роздати з Android](https://proxyworkbench.com/start/android-hotspot-vpn.uk.html)
-- [роздати з телефона](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
+- [роздати з телефона](https://proxyworkbench.com/start/share-from-phone.uk.html)
 - [сервер у потрібній країні](https://proxyworkbench.com/start/free-vpn-by-country.uk.html)
 - [проксі для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
 - [п’ять додатків для iPhone](https://proxyworkbench.com/start/iphone-apps.uk.html)
@@ -482,6 +482,16 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.uk.html)
 - [без VPN для однієї програми на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
 - [DNS і проксі у Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.uk.html)
+- [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [вбудований VPN на iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.html)<sup>EN</sup>
+- [Safari на Mac](https://proxyworkbench.com/start/safari-mac.html)<sup>EN</sup>
+- [Windows 7](https://proxyworkbench.com/start/windows-7.html)<sup>EN</sup>
+- [підготовка до поїздки](https://proxyworkbench.com/start/before-a-trip.html)<sup>EN</sup>
+- [Wi-Fi в готелі](https://proxyworkbench.com/start/hotel-wifi.html)<sup>EN</sup>
+- [круїз](https://proxyworkbench.com/start/cruise-wifi.html)<sup>EN</sup>
+- [мережа університету](https://proxyworkbench.com/start/university-vpn.html)<sup>EN</sup>
+- [блокування у виші чи школі](https://proxyworkbench.com/start/school-or-university-block.html)<sup>EN</sup>
+- [проксі для Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -493,6 +503,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [перевірити список](https://proxyworkbench.com/start/check-my-list.uk.html)
 - [одна адреса для програми](https://proxyworkbench.com/start/one-address.uk.html)
 - [скрипти, ШІ-агенти, n8n](https://proxyworkbench.com/start/api-mcp-n8n.uk.html)
+- [безкоштовні домашні проксі](https://proxyworkbench.com/start/free-residential-proxies.html)<sup>EN</sup>
+- [ціни по країнах](https://proxyworkbench.com/start/prices-across-countries.html)<sup>EN</sup>
 
 </details>
 
@@ -500,7 +512,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Передати застосунок</b></summary>
 
 - [без інтернету](https://proxyworkbench.com/start/without-internet.uk.html)
-- [допомогти іншим підключитися до Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
+- [допомогти іншим підключитися до Tor](https://proxyworkbench.com/start/help-others-connect.uk.html)
 
 </details>
 
@@ -513,18 +525,20 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [скасувати підписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.uk.html)
 - [проксі, VPN, Tor чи DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.uk.html)
 - [сайт не відкривається](https://proxyworkbench.com/start/site-does-not-open.uk.html)
-- [помилка сертифіката](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
+- [помилка сертифіката](https://proxyworkbench.com/start/certificate-error.uk.html)
 - [чи годиться цей сервер?](https://proxyworkbench.com/start/check-connection.uk.html)
 - [відкриваються лише деякі сайти](https://proxyworkbench.com/start/allowed-sites-only.uk.html)
 - [перехід на новий комп’ютер](https://proxyworkbench.com/start/new-computer.uk.html)
 - [видалення застосунку](https://proxyworkbench.com/start/remove-the-app.uk.html)
 - [без реєстрації та реклами](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
-- [хто ми](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
-- [дозволи Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
+- [хто ми](https://proxyworkbench.com/start/who-we-are.uk.html)
+- [дозволи Android](https://proxyworkbench.com/start/android-permissions.uk.html)
 - [чи це законно](https://proxyworkbench.com/start/is-vpn-legal.uk.html)
 - [у компанії](https://proxyworkbench.com/start/use-at-work.uk.html)
 - [відновити інтернет після VPN](https://proxyworkbench.com/start/fix-internet.uk.html)
 - [iPhone після оновлення](https://proxyworkbench.com/start/iphone-after-update.uk.html)
+- [переїзд з іншого застосунку](https://proxyworkbench.com/start/move-from-another-app.html)<sup>EN</sup>
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.html)<sup>EN</sup>
 
 </details>
 
@@ -536,11 +550,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [новий сервер](https://proxyworkbench.com/start/own-server.uk.html)
 - [власний вхідний сервер](https://proxyworkbench.com/start/own-entry-server.uk.html)
 - [поділіться інтернетом](https://proxyworkbench.com/start/help-relatives.uk.html)
-- [файл для роутера](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
-- [проксі в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
-- [журналістам](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
-- [учителям і бібліотекам](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
-- [невелика команда](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
+- [файл для роутера](https://proxyworkbench.com/start/home-router.uk.html)
+- [проксі в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.uk.html)
+- [журналістам](https://proxyworkbench.com/start/for-journalists.uk.html)
+- [учителям і бібліотекам](https://proxyworkbench.com/start/teachers-and-libraries.uk.html)
+- [невелика команда](https://proxyworkbench.com/start/small-team.uk.html)
+- [керування з терміналу](https://proxyworkbench.com/start/terminal-control.html)<sup>EN</sup>
+- [весь Linux](https://proxyworkbench.com/start/linux-whole-system.html)<sup>EN</sup>
+- [WireGuard на Linux](https://proxyworkbench.com/start/wireguard-linux-window.html)<sup>EN</sup>
 
 </details>
 

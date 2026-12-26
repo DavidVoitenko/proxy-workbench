@@ -17,17 +17,17 @@ Proxy Workbench does not run on Windows 7, so an older Windows 7 computer can in
 2. Open **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Console, or a TV with a proxy setting**, then press **Show the address and the port**. Note the **Address** and **Port** (usually `8888`, `8080` or `3128`).
 3. Connect the Windows 7 PC to the same home router (Wi-Fi or cable, not a guest network).
 4. On Windows 7, open **Control Panel → Network and Internet → Internet Options → Connections → LAN settings**.
-5. Tick **Use a proxy server for your LAN**, type the **Address** and **Port** from the newer computer, tick **Bypass proxy server for local addresses**, and click **OK** twice.
+5. Tick “Use a proxy server for your LAN”, type the **Address** and **Port** from the newer computer, tick “Bypass proxy server for local addresses”, and click **OK** twice.
 6. Open a web page on Windows 7 (it may fail the first time), press **Yes, allow** on the newer computer, and reload the page.
 
 [Microsoft ended security updates for Windows 7](https://learn.microsoft.com/en-us/lifecycle/products/windows-7) in January 2020. Do not use Windows 7 for online banking, email passwords or sensitive accounts, and do not send logins through strangers’ free servers ([How safe is it?](is-it-safe.md)).
 
-Some programs ignore Windows LAN proxy settings. In Firefox, select **Use system proxy settings** or enter the same address and port. When the newer computer is turned off or sharing stops, untick **Use a proxy server for your LAN** on Windows 7 so it can reach the internet again.
+Some programs ignore Windows LAN proxy settings. In Firefox, select “Use system proxy settings” or enter the same address and port. When the newer computer is turned off or sharing stops, untick “Use a proxy server for your LAN” on Windows 7 so it can reach the internet again.
 
 ## If it did not work
 
 - **The newer computer does not ask to allow.** Make sure both PCs share the same non-guest network. If the newer PC’s firewall asks about incoming connections, allow them.
 - **It worked and stopped after a restart.** Your router may have given the newer computer a new address. Check the page and update the address on Windows 7.
-- **No internet after stopping.** Untick **Use a proxy server for your LAN** in Windows 7 **LAN settings**.
+- **No internet after stopping.** Untick “Use a proxy server for your LAN” in Windows 7 “LAN settings”.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

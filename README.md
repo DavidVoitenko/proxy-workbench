@@ -92,7 +92,7 @@ No account, no usage statistics, no crash reports. [What the app contacts and wh
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/checks-dark.svg"><img src="docs/assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>How to check us</b></summary>
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- More than 19 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- More than 20 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Found a security problem? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
 Inside is [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 20 MB.
@@ -482,6 +482,16 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [auto-start on iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)
 - [exclude one app on iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)
 - [DNS and Wi-Fi proxy on iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)
+- [iPhone via Telegram](https://proxyworkbench.com/start/iphone-telegram.html)
+- [built-in iPhone VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)
+- [Safari on Mac](https://proxyworkbench.com/start/safari-mac.html)
+- [Windows 7](https://proxyworkbench.com/start/windows-7.html)
+- [prepare before a trip](https://proxyworkbench.com/start/before-a-trip.html)
+- [hotel Wi-Fi](https://proxyworkbench.com/start/hotel-wifi.html)
+- [cruise ship](https://proxyworkbench.com/start/cruise-wifi.html)
+- [university VPN](https://proxyworkbench.com/start/university-vpn.html)
+- [school or university block](https://proxyworkbench.com/start/school-or-university-block.html)
+- [Janitor AI proxy](https://proxyworkbench.com/start/janitor-ai-proxy.html)
 
 </details>
 
@@ -493,6 +503,8 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [check a list](https://proxyworkbench.com/start/check-my-list.html)
 - [one address for a program](https://proxyworkbench.com/start/one-address.html)
 - [scripts, AI agents, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)
+- [free residential proxies](https://proxyworkbench.com/start/free-residential-proxies.html)
+- [prices across countries](https://proxyworkbench.com/start/prices-across-countries.html)
 
 </details>
 
@@ -525,6 +537,8 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [at work](https://proxyworkbench.com/start/use-at-work.html)
 - [fix internet after a VPN](https://proxyworkbench.com/start/fix-internet.html)
 - [iPhone after an update](https://proxyworkbench.com/start/iphone-after-update.html)
+- [move from another app](https://proxyworkbench.com/start/move-from-another-app.html)
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.html)
 
 </details>
 
@@ -541,6 +555,9 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [journalists](https://proxyworkbench.com/start/for-journalists.html)
 - [teachers and libraries](https://proxyworkbench.com/start/teachers-and-libraries.html)
 - [small teams](https://proxyworkbench.com/start/small-team.html)
+- [terminal control](https://proxyworkbench.com/start/terminal-control.html)
+- [all of Linux](https://proxyworkbench.com/start/linux-whole-system.html)
+- [WireGuard on Linux](https://proxyworkbench.com/start/wireguard-linux-window.html)
 
 </details>
 

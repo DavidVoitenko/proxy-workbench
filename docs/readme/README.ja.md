@@ -16,7 +16,7 @@
 
 <b>ボタンひとつでブロックされたサイトを開く</b><br>動作するサーバーとプロキシをアプリが見つけ、あなたの端末で確かめます。 アカウント不要、オープンソースです。<br>Windows、macOS、Linux、Android に対応。 iPhone にはガイドがあります。
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android 版をダウンロード" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows 版をダウンロード" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac 用のファイルを選ぶ" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux 版をダウンロード" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone の接続方法を順番に見る" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV と Google TV でアプリを使う" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android 版をダウンロード" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows 版をダウンロード" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac 用のファイルを選ぶ" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux 版をダウンロード" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone の接続方法を順番に見る" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV と Google TV でアプリを使う" width="16.2%"></picture></a>
 
 <sub>発行元の署名がまだないため、Windows や Mac で警告が出ることがあります：[確認して開く方法](#check-the-file)。<br>Android: [インストール方法を順番に見る](https://proxyworkbench.com/start/phone-android.ja.html)</sub>
 
@@ -92,7 +92,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>安全性の確認方法</b></summary>
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- Windows、macOS、Linux で 19 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows、macOS、Linux で 20 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - セキュリティ上の問題を見つけましたか？公開の課題に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
 
 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 20 MB をダウンロードします。
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | システム | ダウンロード |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 以降<br><sub>ARM64、ほとんどのスマホ</sub> | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [インストール方法を順番に見る](https://proxyworkbench.com/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [パソコンありでもなしでも、手順に沿って紹介](https://proxyworkbench.com/start/iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [パソコンありでもなしでも、手順に沿って紹介](https://proxyworkbench.com/start/iphone.ja.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64、ほとんどのパソコン</sub> | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Apple チップ<br><sub>M1 以降</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip) |
@@ -185,7 +185,7 @@ Linux · `sha256sum 'FILE'`
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。
 - [パソコン全体かブラウザーか](https://proxyworkbench.com/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
 - [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。
-- [家全体](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 小さな Linux のパソコンが、ゲーム機、テレビ、iPhone に VPN を共有します。端末側で変えるのは 2 つのアドレスだけです。
+- [家全体](https://proxyworkbench.com/start/home-gateway.ja.html)。 小さな Linux のパソコンが、ゲーム機、テレビ、iPhone に VPN を共有します。端末側で変えるのは 2 つのアドレスだけです。
 - [接続するサイト](https://proxyworkbench.com/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
 - [VPN を使わないプログラム](https://proxyworkbench.com/start/one-program.ja.html)。 プログラムのファイルを選んでください（Linux の Snap、Flatpak、AppImage は非対応。macOS 27 ではアプリを見分けられないため、代わりにサイトを指定してください）。
 - [このプログラムだけ](https://proxyworkbench.com/start/whole-computer.ja.html)。 Windows と Linux では、チェックを入れたプログラム（たとえばブラウザー）だけを VPN に通せます。
@@ -286,7 +286,7 @@ Linux · `sha256sum 'FILE'`
 
 - [インターネットなしでアプリを渡す](https://proxyworkbench.com/start/without-internet.ja.html)。 USB メモリ、Wi-Fi、画面のコードを使えます。
 - [パスワードで保護](https://proxyworkbench.com/start/without-internet.ja.html)。 使えるサーバーを保護されたファイルひとつにまとめて渡せます。
-- [スマホを接続](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>するには QR コードを使います。
+- [スマホを接続](https://proxyworkbench.com/start/iphone.ja.html)するには QR コードを使います。
 
 </details>
 
@@ -380,7 +380,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>。 ローカル HTTP 経由でチェックを開始し、結果を取得できます。
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>。 AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
 - [n8n](../automation/n8n.md)<sup>EN</sup>。 コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
-- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- [Docker](https://proxyworkbench.com/start/home-gateway.ja.html)。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
 - [画面のない Linux サーバー](../vpn/linux-server.md)<sup>EN</sup>。 SSH 経由でサーバー全体を VPN に接続し、システム起動時にアプリを開始します。
 - [連携](../automation/home-assistant.md)<sup>EN</sup>。 Home Assistant、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup>、[ブラウザー拡張機能](../automation/browser-extension.md)<sup>EN</sup>用のすぐ使えるファイルを用意しています。
 - [コマンドライン](../program/guide.md)<sup>EN</sup>。 ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
@@ -438,43 +438,43 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 - [パソコン](https://proxyworkbench.com/start/connect.ja.html)
 - [Android](https://proxyworkbench.com/start/phone-android.ja.html)
-- [iPhone](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>
+- [iPhone](https://proxyworkbench.com/start/iphone.ja.html)
 - [国を選ぶ](https://proxyworkbench.com/start/choose-country.ja.html)
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)
 - [AI サービス](https://proxyworkbench.com/start/ai-services.ja.html)
-- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
+- [Gemini](https://proxyworkbench.com/start/gemini.ja.html)
 - [Telegram](https://proxyworkbench.com/start/telegram.ja.html)
-- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
-- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
-- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
-- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
-- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
-- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
-- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
-- [Instagramの音楽](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
-- [動画配信サービス](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.ja.html)
+- [Signal](https://proxyworkbench.com/start/signal.ja.html)
+- [Zoom](https://proxyworkbench.com/start/zoom.ja.html)
+- [Discord](https://proxyworkbench.com/start/discord.ja.html)
+- [TikTok](https://proxyworkbench.com/start/tiktok.ja.html)
+- [Spotify](https://proxyworkbench.com/start/spotify.ja.html)
+- [CapCut](https://proxyworkbench.com/start/capcut.ja.html)
+- [Instagramの音楽](https://proxyworkbench.com/start/instagram-music.ja.html)
+- [動画配信サービス](https://proxyworkbench.com/start/video-services.ja.html)
 - [パソコン全体](https://proxyworkbench.com/start/whole-computer.ja.html)
 - [ひとつのプログラム](https://proxyworkbench.com/start/one-program.ja.html)
 - [テレビ、ゲーム機、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.ja.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.ja.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.ja.html)
-- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
-- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
-- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
-- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.ja.html)
+- [Roblox](https://proxyworkbench.com/start/roblox.ja.html)
+- [Minecraft](https://proxyworkbench.com/start/minecraft.ja.html)
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.ja.html)
 - [Android TV](https://proxyworkbench.com/start/android-tv.ja.html)
 - [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.ja.html)
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.ja.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ja.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.ja.html)
 - [タブレット](https://proxyworkbench.com/start/tablet.ja.html)
-- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
-- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
-- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
-- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.ja.html)
+- [Huawei](https://proxyworkbench.com/start/huawei.ja.html)
+- [Chromebook](https://proxyworkbench.com/start/chromebook.ja.html)
+- [CarPlay](https://proxyworkbench.com/start/carplay.ja.html)
 - [Android から共有](https://proxyworkbench.com/start/android-hotspot-vpn.ja.html)
-- [スマホから共有](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
+- [スマホから共有](https://proxyworkbench.com/start/share-from-phone.ja.html)
 - [指定した国のサーバー](https://proxyworkbench.com/start/free-vpn-by-country.ja.html)
 - [Telegram 用プロキシ](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
 - [iPhone向け無料アプリ5つ](https://proxyworkbench.com/start/iphone-apps.ja.html)
@@ -482,6 +482,16 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhoneの自動起動](https://proxyworkbench.com/start/iphone-auto-vpn.ja.html)
 - [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
 - [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
+- [TelegramでiPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone標準VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)<sup>EN</sup>
+- [MacのSafari](https://proxyworkbench.com/start/safari-mac.html)<sup>EN</sup>
+- [Windows 7](https://proxyworkbench.com/start/windows-7.html)<sup>EN</sup>
+- [旅行前の準備](https://proxyworkbench.com/start/before-a-trip.html)<sup>EN</sup>
+- [ホテルのWi-Fi](https://proxyworkbench.com/start/hotel-wifi.html)<sup>EN</sup>
+- [クルーズ船](https://proxyworkbench.com/start/cruise-wifi.html)<sup>EN</sup>
+- [大学のVPN](https://proxyworkbench.com/start/university-vpn.html)<sup>EN</sup>
+- [学校や大学の制限](https://proxyworkbench.com/start/school-or-university-block.html)<sup>EN</sup>
+- [Janitor AIのプロキシ](https://proxyworkbench.com/start/janitor-ai-proxy.html)<sup>EN</sup>
 
 </details>
 
@@ -493,6 +503,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [リストをチェック](https://proxyworkbench.com/start/check-my-list.ja.html)
 - [プログラム用のひとつのアドレス](https://proxyworkbench.com/start/one-address.ja.html)
 - [スクリプト、AI エージェント、n8n](https://proxyworkbench.com/start/api-mcp-n8n.ja.html)
+- [無料の家庭用プロキシ](https://proxyworkbench.com/start/free-residential-proxies.html)<sup>EN</sup>
+- [国別の価格比較](https://proxyworkbench.com/start/prices-across-countries.html)<sup>EN</sup>
 
 </details>
 
@@ -500,7 +512,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>アプリを人に渡す</b></summary>
 
 - [インターネットなしで](https://proxyworkbench.com/start/without-internet.ja.html)
-- [ほかの人のTor接続を支援](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
+- [ほかの人のTor接続を支援](https://proxyworkbench.com/start/help-others-connect.ja.html)
 
 </details>
 
@@ -513,18 +525,20 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.ja.html)
 - [プロキシ、VPN、Tor、DNSのどれ？](https://proxyworkbench.com/start/vpn-proxy-tor-dns.ja.html)
 - [サイトが開かない](https://proxyworkbench.com/start/site-does-not-open.ja.html)
-- [証明書エラー](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
+- [証明書エラー](https://proxyworkbench.com/start/certificate-error.ja.html)
 - [このサーバーは使える？](https://proxyworkbench.com/start/check-connection.ja.html)
 - [一部のサイトしか開かない](https://proxyworkbench.com/start/allowed-sites-only.ja.html)
 - [新しいパソコンへ移す](https://proxyworkbench.com/start/new-computer.ja.html)
 - [アプリを削除](https://proxyworkbench.com/start/remove-the-app.ja.html)
 - [アカウントも広告もなし](https://proxyworkbench.com/start/no-account-no-ads.ja.html)
-- [私たちについて](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
-- [Androidの権限](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
+- [私たちについて](https://proxyworkbench.com/start/who-we-are.ja.html)
+- [Androidの権限](https://proxyworkbench.com/start/android-permissions.ja.html)
 - [合法かどうか](https://proxyworkbench.com/start/is-vpn-legal.ja.html)
 - [職場で](https://proxyworkbench.com/start/use-at-work.ja.html)
 - [VPN後のネットを復旧](https://proxyworkbench.com/start/fix-internet.ja.html)
 - [アップデート後のiPhone](https://proxyworkbench.com/start/iphone-after-update.ja.html)
+- [別アプリからの移行](https://proxyworkbench.com/start/move-from-another-app.html)<sup>EN</sup>
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.html)<sup>EN</sup>
 
 </details>
 
@@ -536,11 +550,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [新しいサーバー](https://proxyworkbench.com/start/own-server.ja.html)
 - [自分の入口サーバー](https://proxyworkbench.com/start/own-entry-server.ja.html)
 - [インターネットを共有](https://proxyworkbench.com/start/help-relatives.ja.html)
-- [自前サーバー用ルーター設定](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
-- [Home Assistantプロキシ](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
-- [記者向け](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
-- [教員・図書館向け](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
-- [少人数のチーム](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
+- [自前サーバー用ルーター設定](https://proxyworkbench.com/start/home-router.ja.html)
+- [Home Assistantプロキシ](https://proxyworkbench.com/start/home-assistant-vpn.ja.html)
+- [記者向け](https://proxyworkbench.com/start/for-journalists.ja.html)
+- [教員・図書館向け](https://proxyworkbench.com/start/teachers-and-libraries.ja.html)
+- [少人数のチーム](https://proxyworkbench.com/start/small-team.ja.html)
+- [端末からの操作](https://proxyworkbench.com/start/terminal-control.html)<sup>EN</sup>
+- [Linux全体](https://proxyworkbench.com/start/linux-whole-system.html)<sup>EN</sup>
+- [LinuxのWireGuard](https://proxyworkbench.com/start/wireguard-linux-window.html)<sup>EN</sup>
 
 </details>
 

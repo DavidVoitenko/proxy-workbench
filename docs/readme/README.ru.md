@@ -92,7 +92,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Как нас проверить</b></summary>
 
 - Файлы собирает GitHub из этого кода и подписывает запись об этом: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Больше 19 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Больше 20 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом обсуждении.
 
 Внутри уже лежит [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), открытая программа, через которую работает VPN. При установке через pip и в Docker она скачается при первом подключении, около 20 МБ.
@@ -482,6 +482,16 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.ru.html)
 - [без VPN для одной программы на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.ru.html)
 - [DNS и прокси в Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.ru.html)
+- [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.ru.html)
+- [встроенный VPN на iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.ru.html)
+- [Safari на Mac](https://proxyworkbench.com/start/safari-mac.ru.html)
+- [Windows 7](https://proxyworkbench.com/start/windows-7.ru.html)
+- [подготовка к поездке](https://proxyworkbench.com/start/before-a-trip.ru.html)
+- [Wi-Fi в отеле](https://proxyworkbench.com/start/hotel-wifi.ru.html)
+- [круиз](https://proxyworkbench.com/start/cruise-wifi.ru.html)
+- [сеть университета](https://proxyworkbench.com/start/university-vpn.ru.html)
+- [блокировка в вузе или школе](https://proxyworkbench.com/start/school-or-university-block.ru.html)
+- [прокси для Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.ru.html)
 
 </details>
 
@@ -493,6 +503,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [проверить список](https://proxyworkbench.com/start/check-my-list.ru.html)
 - [один адрес для программы](https://proxyworkbench.com/start/one-address.ru.html)
 - [скрипты, ИИ-агенты, n8n](https://proxyworkbench.com/start/api-mcp-n8n.ru.html)
+- [бесплатные домашние прокси](https://proxyworkbench.com/start/free-residential-proxies.ru.html)
+- [цены по странам](https://proxyworkbench.com/start/prices-across-countries.ru.html)
 
 </details>
 
@@ -525,6 +537,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [в компании](https://proxyworkbench.com/start/use-at-work.ru.html)
 - [вернуть интернет после VPN](https://proxyworkbench.com/start/fix-internet.ru.html)
 - [iPhone после обновления](https://proxyworkbench.com/start/iphone-after-update.ru.html)
+- [переезд с другого приложения](https://proxyworkbench.com/start/move-from-another-app.ru.html)
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.ru.html)
 
 </details>
 
@@ -541,6 +555,9 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [журналистам](https://proxyworkbench.com/start/for-journalists.ru.html)
 - [учителям и библиотекам](https://proxyworkbench.com/start/teachers-and-libraries.ru.html)
 - [небольшая команда](https://proxyworkbench.com/start/small-team.ru.html)
+- [управление из терминала](https://proxyworkbench.com/start/terminal-control.ru.html)
+- [весь Linux](https://proxyworkbench.com/start/linux-whole-system.ru.html)
+- [WireGuard на Linux](https://proxyworkbench.com/start/wireguard-linux-window.ru.html)
 
 </details>
 

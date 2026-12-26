@@ -23,7 +23,7 @@ Proxy Workbench already supports two ways to use a `.conf` file on Linux: pastin
 
 ## Native NetworkManager mode (without pasting keys)
 
-If you want Linux NetworkManager to handle the tunnel without pasting keys into a text box, start Desktop with `PROXY_WORKBENCH_HOST_VPN=1` (needs NetworkManager, `nmcli`, `busctl` with JSON and PyGObject). Turn off LAN access to the gateway, open **Gateway → Temporary WireGuard**, enter the full path to your `.conf` file (permissions `0400` or `0600`), then press **Review registration → Register profile** and **Preview connect → Connect VPN**. Full requirements: [WireGuard profile guide](../vpn/wireguard-profile.md) (in Russian).
+If you want Linux NetworkManager to handle the tunnel without pasting keys into a text box, start Desktop with `PROXY_WORKBENCH_HOST_VPN=1` (needs NetworkManager, `nmcli`, `busctl` with JSON and PyGObject). Turn off LAN access to the gateway, open **Gateway → Temporary WireGuard**, enter the full path to your `.conf` file (permissions `0400` or `0600`), then press **Review registration → Register profile** and **Review connection → Connect VPN**. Full requirements: [WireGuard profile guide](../vpn/wireguard-profile.md) (in Russian).
 
 ## If it did not work
 

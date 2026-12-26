@@ -16,7 +16,7 @@
 
 **Buka situs yang diblokir dengan satu tombol**<br>Satu aplikasi menemukan server dan proxy yang berfungsi lalu memeriksanya di perangkat Anda. Tanpa akun, dengan kode sumber terbuka.<br>Windows, macOS, Linux, dan Android. Untuk iPhone tersedia panduan.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Unduh untuk Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Unduh untuk Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Pilih file untuk Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Unduh untuk Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Hubungkan iPhone, langkah demi langkah" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Aplikasi kami untuk Android TV dan Google TV" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Unduh untuk Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Unduh untuk Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Pilih file untuk Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Unduh untuk Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.id.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Hubungkan iPhone, langkah demi langkah" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.id.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Aplikasi kami untuk Android TV dan Google TV" width="16.2%"></picture></a>
 
 <sub>Windows dan Mac mungkin memperingatkan soal file ini karena belum memiliki tanda tangan penerbit: [cara memeriksa dan membukanya](#check-the-file).<br>Android: [Cara memasang, langkah demi langkah](https://proxyworkbench.com/start/phone-android.id.html)</sub>
 
@@ -42,7 +42,7 @@
 2. Tekan **Connect** (di ponsel ketuk **Mulai** dulu, lalu Hubungkan), setujui server gratis, dan izinkan VPN.
 3. Tunggu sampai tertulis **Terhubung** (di komputer, **You are connected**), lalu buka situs Anda.
 
-**[Cara menghubungkan, langkah demi langkah](https://proxyworkbench.com/start/connect.html)**<br><sub>Tombol yang sama di ponsel Android. Rekaman asli versi 4.1.1 di Android, pencarian dipersingkat.</sub>
+**[Cara menghubungkan, langkah demi langkah](https://proxyworkbench.com/start/connect.id.html)**<br><sub>Tombol yang sama di ponsel Android. Rekaman asli versi 4.1.1 di Android, pencarian dipersingkat.</sub>
 
 <a id="free-proxies"></a>
 
@@ -50,13 +50,13 @@
 
 **Butuh proxy untuk program atau skrip Anda sendiri?** Masukkan situs Anda lalu tekan **Find**. Anda mendapatkan proxy yang bisa membukanya, lalu menyalinnya dengan satu tombol.
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="Aplikasi menemukan proxy yang berfungsi dan menampilkan tombol Copy all" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.id.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="Aplikasi menemukan proxy yang berfungsi dan menampilkan tombol Copy all" width="100%"></picture></a>
 
 1. Pilih **Check**, lalu masukkan situs yang harus bisa dibuka oleh proxy, atau biarkan kolom kosong.
 2. Tekan **Find** dan tunggu sampai hasil pertama muncul.
 3. Tekan **Copy all**, lalu tempelkan ke program Anda.
 
-**[Cara mencari proxy, langkah demi langkah](https://proxyworkbench.com/start/find-free-proxies.html)**<br><sub>Aplikasi dengan data contoh.</sub>
+**[Cara mencari proxy, langkah demi langkah](https://proxyworkbench.com/start/find-free-proxies.id.html)**<br><sub>Aplikasi dengan data contoh.</sub>
 
 Dengan koneksi rumah, aplikasi menemukan 20 proxy yang berfungsi dalam 4 sampai 5 detik (hasil pengukuran kami).<br>Di ponsel Android: **Lainnya → Proxy gratis → Cari proxy**.
 
@@ -74,7 +74,7 @@ Dengan koneksi rumah, aplikasi menemukan 20 proxy yang berfungsi dalam 4 sampai 
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Proxy yang Anda beli**<br><sub>Berbayar, harga ditentukan penjual</sub> | Pemakaian sehari-hari<br>**Jangan pernah:** Kata sandi di situs tanpa enkripsi (HTTPS)<br><sub>Siapa yang melihat situs Anda: penjual dan penyedia internet Anda</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Server yang Anda sewa**<br><sub>Berbayar, biaya sewa server</sub> | Email, masuk ke situs, pemakaian sehari-hari<br>**Jangan pernah:** Membagikan kunci server kepada orang asing<br><sub>Siapa yang melihat situs Anda: hanya perusahaan tempat Anda menyewanya</sub> |
 
-Alamat Anda tidak selalu tersembunyi. Jika layar komputer menampilkan **On, without a server** atau layar ponsel menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Always hide my address](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> (Selalu sembunyikan alamat saya) mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://proxyworkbench.com/start/is-it-safe.html)<sup>EN</sup>
+Alamat Anda tidak selalu tersembunyi. Jika layar komputer menampilkan **On, without a server** atau layar ponsel menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Always hide my address](https://proxyworkbench.com/start/connect.id.html) (Selalu sembunyikan alamat saya) mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://proxyworkbench.com/start/is-it-safe.id.html)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Hal lain yang perlu diketahui</b></summary>
@@ -92,7 +92,7 @@ Tanpa akun, statistik penggunaan, atau laporan kerusakan. [Kontak aplikasi dan d
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Cara memeriksa kami</b></summary>
 
 - GitHub membuat file dari kode ini dan menandatangani catatannya: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Lebih dari 19 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Lebih dari 20 000 pengujian otomatis dijalankan di Windows, macOS, dan Linux. [Lihat prosesnya](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Menemukan masalah keamanan? Beri tahu kami [secara pribadi](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), bukan lewat laporan publik.
 
 Di dalamnya sudah ada [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), program sumber terbuka yang menjalankan VPN. Jika dipasang dengan pip atau Docker, program ini akan diunduh saat koneksi pertama, ukurannya sekitar 20 MB.
@@ -125,7 +125,7 @@ Linux · `sha256sum 'FILE'`
 | Sistem | Unduh |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 atau yang lebih baru<br><sub>ARM64, sebagian besar ponsel</sub> | [Unduh Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [Cara memasang, langkah demi langkah](https://proxyworkbench.com/start/phone-android.id.html) · [TV, ponsel lama, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Dengan atau tanpa komputer, langkah demi langkah](https://proxyworkbench.com/start/iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Dengan atau tanpa komputer, langkah demi langkah](https://proxyworkbench.com/start/iphone.id.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, hampir semua PC</sub> | [Pemasang](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [ZIP portabel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, chip Apple<br><sub>M1 dan yang lebih baru</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, prosesor Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip) |
@@ -134,7 +134,7 @@ Linux · `sha256sum 'FILE'`
 
 [Semua unduhan](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS) · [Kode sumber](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Membantu? Beri bintang di [halaman proyek](https://github.com/DavidVoitenko/proxy-workbench) agar aplikasi lebih mudah ditemukan. Semua orang dapat melihat siapa yang memberi bintang.<br>Ada yang meminta aplikasinya? Kirim tautan halaman ini, bukan filenya. [Jika GitHub tidak bisa dibuka di sana](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Membantu? Beri bintang di [halaman proyek](https://github.com/DavidVoitenko/proxy-workbench) agar aplikasi lebih mudah ditemukan. Semua orang dapat melihat siapa yang memberi bintang.<br>Ada yang meminta aplikasinya? Kirim tautan halaman ini, bukan filenya. [Jika GitHub tidak bisa dibuka di sana](https://proxyworkbench.com/start/without-internet.id.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -177,42 +177,42 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN di komputer Anda</b>&nbsp;·&nbsp;23</summary>
 
-- [Satu tombol](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Aplikasi mencari cara untuk terhubung: tanpa server, lewat server gratis, atau lewat proxy gratis yang sudah diperiksa.
+- [Satu tombol](https://proxyworkbench.com/start/connect.id.html). Aplikasi mencari cara untuk terhubung: tanpa server, lewat server gratis, atau lewat proxy gratis yang sudah diperiksa.
 - [Negara](https://proxyworkbench.com/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis. Aplikasi mencari server di sana dan memeriksa apakah situs benar-benar melihat negara tersebut.
 - [Kecualikan negara](../vpn/internet-connection.md)<sup>EN</sup>. Pilih negara yang tidak ingin Anda gunakan, misalnya negara Anda sendiri.
-- [Kecepatan dan kebersihan alamat](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Satu tombol menampilkan kecepatan, bagaimana situs melihat alamat Anda, dan apakah ada koneksi yang melewati VPN.
-- [Proxy Anda sendiri](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris dari penjual, lalu tekan **Check and connect**.
-- [Jika server berhenti berfungsi](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>, aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.
-- [Seluruh komputer atau browser](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
-- [Konsol, TV, dan router](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI.
-- [Seluruh rumah](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Komputer Linux kecil membagikan VPN ke konsol, TV, dan iPhone: di perangkat itu hanya dua alamat yang berubah.
-- [Situs yang menggunakan VPN](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.
-- [Aplikasi tanpa VPN](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>. Pilih file aplikasinya (di Linux, Snap, Flatpak, dan AppImage tidak didukung; di macOS 27, masukkan alamat situsnya sebagai gantinya).
-- [Hanya program ini](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Di Windows dan Linux, VPN dapat hanya membawa program yang Anda tandai, misalnya browser.
+- [Kecepatan dan kebersihan alamat](https://proxyworkbench.com/start/check-connection.id.html). Satu tombol menampilkan kecepatan, bagaimana situs melihat alamat Anda, dan apakah ada koneksi yang melewati VPN.
+- [Proxy Anda sendiri](https://proxyworkbench.com/start/own-proxy.id.html). Tempelkan baris dari penjual, lalu tekan **Check and connect**.
+- [Jika server berhenti berfungsi](https://proxyworkbench.com/start/connect.id.html), aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.
+- [Seluruh komputer atau browser](https://proxyworkbench.com/start/whole-computer.id.html). Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
+- [Konsol, TV, dan router](https://proxyworkbench.com/start/tv-console-router.id.html). Bagikan dari ponsel atau komputer ke PlayStation dan Switch; Xbox lewat hotspot Windows atau kabel; Apple TV, Samsung, dan LG lewat router, pencerminan layar, atau HDMI.
+- [Seluruh rumah](https://proxyworkbench.com/start/home-gateway.id.html). Komputer Linux kecil membagikan VPN ke konsol, TV, dan iPhone: di perangkat itu hanya dua alamat yang berubah.
+- [Situs yang menggunakan VPN](https://proxyworkbench.com/start/whole-computer.id.html). Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.
+- [Aplikasi tanpa VPN](https://proxyworkbench.com/start/one-program.id.html). Pilih file aplikasinya (di Linux, Snap, Flatpak, dan AppImage tidak didukung; di macOS 27, masukkan alamat situsnya sebagai gantinya).
+- [Hanya program ini](https://proxyworkbench.com/start/whole-computer.id.html). Di Windows dan Linux, VPN dapat hanya membawa program yang Anda tandai, misalnya browser.
 - [Blokir iklan dan pelacak](../vpn/internet-connection.md)<sup>EN</sup>. Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.
-- [Selalu sembunyikan alamat saya](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN.
+- [Selalu sembunyikan alamat saya](https://proxyworkbench.com/start/connect.id.html). Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Server VPN gratis yang mengganti sertifikat atau mengubah halaman akan diputus, dan port standar tanpa enkripsi (`http://`) diblokir secara bawaan.
 - [Perlindungan tertutup](../vpn/double-protection.md)<sup>EN</sup>. Server orang lain diikuti Cloudflare WARP (lapisan VPN gratis dari Cloudflare): pemilik server tidak melihat situs Anda, dan Cloudflare tidak melihat alamat Anda.
 - [Perlindungan ganda](../vpn/double-protection.md)<sup>EN</sup>. Koneksi melewati dua server di dua negara: tidak ada pihak di antaranya yang tahu alamat Anda sekaligus situs yang Anda buka. Koneksi menjadi lebih lambat.
-- [Tetap offline jika koneksi terputus](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>. Awalnya nonaktif. Jika diaktifkan, situs di browser menunggu VPN tersambung dan tidak terbuka tanpa perlindungan. Untuk semua aplikasi, aktifkan juga **Entire computer**.
+- [Tetap offline jika koneksi terputus](https://proxyworkbench.com/start/whole-computer.id.html). Awalnya nonaktif. Jika diaktifkan, situs di browser menunggu VPN tersambung dan tidak terbuka tanpa perlindungan. Untuk semua aplikasi, aktifkan juga **Entire computer**.
 - [Pemberitahuan saat koneksi terputus](../vpn/internet-connection.md)<sup>EN</sup>, termasuk ketika halaman ditutup.
-- [Terhubung kembali setelah komputer dinyalakan ulang](https://proxyworkbench.com/start/connect.html)<sup>EN</sup> jika Anda mencentang **Connect when the computer starts**. Jika **Entire computer** aktif, tekan **Connect** sendiri: sistem akan meminta izin setiap kali.
-- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>. Pesan dapat digunakan lagi tanpa server dan tanpa akun di layanan lain.
-- [Mengapa situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. Masukkan alamatnya untuk mengetahui penyebabnya dengan kata-kata sederhana dan melihat tombol yang dapat membantu.
-- [Ekstensi browser](https://proxyworkbench.com/start/extension.html)<sup>EN</sup>. Satu tombol untuk Chrome, Edge, Brave, Opera, atau Firefox tanpa memasang aplikasi. Arsipnya ada di situs (di Firefox, muat ulang setiap kali browser dimulai ulang).
+- [Terhubung kembali setelah komputer dinyalakan ulang](https://proxyworkbench.com/start/connect.id.html) jika Anda mencentang **Connect when the computer starts**. Jika **Entire computer** aktif, tekan **Connect** sendiri: sistem akan meminta izin setiap kali.
+- [Telegram](https://proxyworkbench.com/start/telegram.id.html). Pesan dapat digunakan lagi tanpa server dan tanpa akun di layanan lain.
+- [Mengapa situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.id.html). Masukkan alamatnya untuk mengetahui penyebabnya dengan kata-kata sederhana dan melihat tombol yang dapat membantu.
+- [Ekstensi browser](https://proxyworkbench.com/start/extension.id.html). Satu tombol untuk Chrome, Edge, Brave, Opera, atau Firefox tanpa memasang aplikasi. Arsipnya ada di situs (di Firefox, muat ulang setiap kali browser dimulai ulang).
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Daftar gratis](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. **Find** memeriksa 14 daftar cepat. Buka **More settings** lalu centang **All enabled sources** untuk memeriksa semua 113. Anda juga bisa menambahkan daftar sendiri.
-- [Proxy Anda sendiri dalam format apa pun](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris, tabel, pesan dari penjual, atau tautan.
-- [VPN lewat proxy gratis](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. Aplikasi hanya terhubung jika situs Anda dapat dibuka lewat proxy.
-- [Periksa situs Anda](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>. Kirim permintaan sungguhan sesering yang Anda perlukan dan cocokkan dengan jawaban yang diharapkan.
+- [Daftar gratis](https://proxyworkbench.com/start/find-free-proxies.id.html). **Find** memeriksa 14 daftar cepat. Buka **More settings** lalu centang **All enabled sources** untuk memeriksa semua 113. Anda juga bisa menambahkan daftar sendiri.
+- [Proxy Anda sendiri dalam format apa pun](https://proxyworkbench.com/start/own-proxy.id.html). Tempelkan baris, tabel, pesan dari penjual, atau tautan.
+- [VPN lewat proxy gratis](https://proxyworkbench.com/start/free-proxies-vpn.id.html). Aplikasi hanya terhubung jika situs Anda dapat dibuka lewat proxy.
+- [Periksa situs Anda](https://proxyworkbench.com/start/check-my-list.id.html). Kirim permintaan sungguhan sesering yang Anda perlukan dan cocokkan dengan jawaban yang diharapkan.
 - [Waktu respons](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> setiap proxy yang berfungsi, pada setiap pencarian.
 - [Negara](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> tersedia setelah Anda mengunduh basis data negara secara gratis satu kali di halaman **Sources**.
-- [Kecepatan dan daftar hitam](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup> lewat tombol **Check speed and cleanliness**. Atau centang **Only fast** atau **Only clean** sebelum mencari.
+- [Kecepatan dan daftar hitam](https://proxyworkbench.com/start/check-connection.id.html) lewat tombol **Check speed and cleanliness**. Atau centang **Only fast** atau **Only clean** sebelum mencari.
 - [Penyebab](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Setiap kegagalan disertai penjelasan: tidak ada respons, kata sandi salah, situs menolak, dan lainnya.
 
 </details>
@@ -223,23 +223,23 @@ Linux · `sha256sum 'FILE'`
 - [Tombol yang sama di ponsel](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa.
 - [Pasang lewat kabel](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi komputer memilih file yang tepat, memeriksanya, dan memasangnya di ponsel lewat USB.
 - [Negara](https://proxyworkbench.com/start/choose-country.id.html). Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.
-- [Periksa koneksi](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>. Kecepatan, kebersihan alamat, dan kebocoran.
+- [Periksa koneksi](https://proxyworkbench.com/start/check-connection.id.html). Kecepatan, kebersihan alamat, dan kebocoran.
 - [Situs yang bisa dibuka](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.
-- [Layanan AI](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.
-- [Proxy gratis](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
+- [Layanan AI](https://proxyworkbench.com/start/ai-services.id.html). Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.
+- [Proxy gratis](https://proxyworkbench.com/start/find-free-proxies.id.html). Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
 - [Aplikasi yang menggunakan VPN](https://proxyworkbench.com/start/phone-android.id.html). Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.
-- [Proxy Anda sendiri](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris dari penjual atau pindai kode.
+- [Proxy Anda sendiri](https://proxyworkbench.com/start/own-proxy.id.html). Tempelkan baris dari penjual atau pindai kode.
 - [Perlindungan tertutup](../vpn/double-protection.md)<sup>EN</sup>. Server orang lain diikuti Cloudflare WARP (lapisan VPN gratis dari Cloudflare): pemilik server tidak melihat situs Anda, dan Cloudflare tidak melihat alamat Anda.
 - [Perlindungan ganda](../vpn/double-protection.md)<sup>EN</sup>. Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
-- [Situs tidak terbuka?](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup> Ponsel akan mencari penyebabnya sendiri.
+- [Situs tidak terbuka?](https://proxyworkbench.com/start/site-does-not-open.id.html) Ponsel akan mencari penyebabnya sendiri.
 - [Periksa apakah semuanya beres](https://proxyworkbench.com/start/it-does-not-work.id.html). Sekali tekan, aplikasi memeriksa ponsel, jaringan, dan aplikasi, menunjukkan apa yang perlu diperbaiki lebih dulu, lalu menyalin laporan tanpa data pribadi.
 - [Jaringan tertutup](https://proxyworkbench.com/start/allowed-sites-only.id.html). Aplikasi mengetahui saat jaringan hanya membuka situs yang disetujui dan menyimpan hingga 100 server sebagai cadangan untuk hari itu.
 - [Situs yang harus terbuka](../phone/phone-extras.md)<sup>EN</sup>. Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.
 - [Blokir iklan dan pelacak](../phone/phone-extras.md)<sup>EN</sup>. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
 - [Gim dan panggilan](../phone/phone-extras.md)<sup>EN</sup>. Aplikasi memeriksa waktu respons server untuk panggilan dan gim, mencari server yang lebih cepat, dan hanya mengarahkan gim pilihan Anda lewat VPN.
 - [Pilih sesuai kebutuhan](https://proxyworkbench.com/start/phone-android.id.html). Video, panggilan, gim, atau layanan AI: aplikasi memeriksa beberapa server dan memilih yang sesuai.
-- [Bagikan VPN](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>. Ponsel atau tablet lain memindai kode QR dan melihat langkah untuk perangkatnya sendiri. Di TV, konsol, atau komputer, masukkan alamat dan port.
+- [Bagikan VPN](https://proxyworkbench.com/start/tv-console-router.id.html). Ponsel atau tablet lain memindai kode QR dan melihat langkah untuk perangkatnya sendiri. Di TV, konsol, atau komputer, masukkan alamat dan port.
 - [Jeda dan kontrol cepat](https://proxyworkbench.com/start/phone-android.id.html). Jeda selama 5, 15, atau 60 menit, matikan otomatis setelah satu jam, gunakan tombol di notifikasi atau widget layar utama.
 - [Ganti alamat sesuai jadwal](https://proxyworkbench.com/start/phone-android.id.html). Aplikasi beralih ke server lain yang berfungsi setiap 10, 30, atau 60 menit tanpa memutus koneksi.
 - [Otomatis di Wi-Fi yang tidak dikenal](https://proxyworkbench.com/start/phone-android.id.html). VPN menyala saat tersambung ke jaringan yang tidak dikenal dan, jika Anda mau, mati saat di rumah.
@@ -247,16 +247,16 @@ Linux · `sha256sum 'FILE'`
 - [Pindah ke ponsel lain](https://proxyworkbench.com/start/phone-android.id.html). Server sendiri, favorit, dan setelan ikut berpindah dengan satu kode.
 - [Tombol di setelan cepat](../phone/phone-extras.md)<sup>EN</sup>. Ketuk sekali untuk menyalakan atau mematikan VPN.
 - [Android TV dan Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Aplikasi yang sama, dengan kendali jarak jauh.
-- [Bagikan kepada orang di dekat Anda](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.
+- [Bagikan kepada orang di dekat Anda](https://proxyworkbench.com/start/without-internet.id.html). Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone, tiga cara</b>&nbsp;·&nbsp;3</summary>
 
-- [Tanpa apa pun milik Anda](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Komputer mencari server gratis dan memberi ponsel daftar. Daftar diperbarui otomatis selama komputer menyala dan keduanya berada di Wi-Fi yang sama.
-- [Tanpa aplikasi apa pun](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. iPhone terhubung ke internet lewat komputer Anda melalui Wi-Fi yang sama.
-- [Dengan proxy sendiri](https://proxyworkbench.com/start/phone-iphone.html)<sup>EN</sup>. Setelah satu kali memasukkan kode dari komputer, ponsel dapat berfungsi tanpa komputer.
+- [Tanpa apa pun milik Anda](https://proxyworkbench.com/start/phone-iphone.id.html). Komputer mencari server gratis dan memberi ponsel daftar. Daftar diperbarui otomatis selama komputer menyala dan keduanya berada di Wi-Fi yang sama.
+- [Tanpa aplikasi apa pun](https://proxyworkbench.com/start/phone-iphone.id.html). iPhone terhubung ke internet lewat komputer Anda melalui Wi-Fi yang sama.
+- [Dengan proxy sendiri](https://proxyworkbench.com/start/phone-iphone.id.html). Setelah satu kali memasukkan kode dari komputer, ponsel dapat berfungsi tanpa komputer.
 
 Tidak punya komputer? [Tempelkan alamat daftar server kami](https://proxyworkbench.com/start/iphone-without-computer.id.html) ke aplikasi gratis dari App Store.
 
@@ -265,9 +265,9 @@ Tidak punya komputer? [Tempelkan alamat daftar server kami](https://proxyworkben
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Layanan AI</b>&nbsp;·&nbsp;3</summary>
 
-- [Pemeriksaan langsung](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, dan Mistral: apakah masing-masing menerima alamat dan negara Anda?
+- [Pemeriksaan langsung](https://proxyworkbench.com/start/ai-services.id.html). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, dan Mistral: apakah masing-masing menerima alamat dan negara Anda?
 - [Di mana layanan itu terbuka](https://proxyworkbench.com/servers.id.html). Sebuah robot menanyakan setiap tiga jam di negara mana ChatGPT, Claude, Gemini, dan Copilot terbuka. Aplikasi memulainya dari negara-negara ini.
-- [Cari cara untuk terhubung](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>. Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu.
+- [Cari cara untuk terhubung](https://proxyworkbench.com/start/ai-services.id.html). Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu.
 
 </details>
 
@@ -284,9 +284,9 @@ Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringa
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Untuk orang lain</b>&nbsp;·&nbsp;3</summary>
 
-- [Bagikan aplikasi tanpa internet](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. Lewat USB, Wi-Fi, atau kode di layar.
-- [Dengan kata sandi](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>. Server yang berfungsi dapat disertakan bersama aplikasi dalam satu file yang dilindungi.
-- [Hubungkan ponsel](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup> dengan kode QR.
+- [Bagikan aplikasi tanpa internet](https://proxyworkbench.com/start/without-internet.id.html). Lewat USB, Wi-Fi, atau kode di layar.
+- [Dengan kata sandi](https://proxyworkbench.com/start/without-internet.id.html). Server yang berfungsi dapat disertakan bersama aplikasi dalam satu file yang dilindungi.
+- [Hubungkan ponsel](https://proxyworkbench.com/start/iphone.id.html) dengan kode QR.
 
 </details>
 
@@ -299,8 +299,8 @@ Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringa
 - Tanpa akun dan tanpa statistik penggunaan.
 - [Tidak berhasil? Tulis kepada kami](https://proxyworkbench.com/start/it-does-not-work.id.html). Satu tombol di aplikasi dan di ponsel. Anda melihat seluruh teks sebelum ada yang dikirim.
 - [Tautan dan hasil tetap tersimpan di komputer Anda](../privacy.md)<sup>EN</sup>, dalam satu folder bersama setelan.
-- [Pindah ke komputer lain](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>. Satu file dengan kata sandi membawa server, setelan, dan daftar Anda.
-- [Hapus semuanya](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>. Satu tombol mengembalikan setelan komputer ke kondisi semula dan memeriksanya.
+- [Pindah ke komputer lain](https://proxyworkbench.com/start/new-computer.id.html). Satu file dengan kata sandi membawa server, setelan, dan daftar Anda.
+- [Hapus semuanya](https://proxyworkbench.com/start/remove-the-app.id.html). Satu tombol mengembalikan setelan komputer ke kondisi semula dan memeriksanya.
 
 </details>
 
@@ -313,11 +313,11 @@ Anda tidak perlu ini untuk memulai.
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Server sendiri, Tor, dan cara lainnya</b>&nbsp;·&nbsp;11</summary>
 
-- [Hubungkan server sendiri](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>. Tautan dan langganan: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, dan AmneziaWG.
-- [VPN sendiri yang aman](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>. Server apa yang perlu disewa, di mana, berapa biayanya, dan apa yang perlu dilakukan setelah itu.
-- [Siapkan server baru sekaligus](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>. Sewa server dengan Debian atau Ubuntu. Aplikasi menunjukkan setiap perubahan lalu menyiapkannya.
-- [Bagikan internet Anda](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>. Orang terdekat bisa terhubung ke internet melalui komputer Anda, dengan batas harian yang Anda tentukan.
-- [Server pintu masuk sendiri](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>. Tujuh langkah, dan alamatnya diperiksa sebelum Anda membayar lebih.
+- [Hubungkan server sendiri](https://proxyworkbench.com/start/i-have-a-key.id.html). Tautan dan langganan: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, dan AmneziaWG.
+- [VPN sendiri yang aman](https://proxyworkbench.com/start/buy-own-vpn.id.html). Server apa yang perlu disewa, di mana, berapa biayanya, dan apa yang perlu dilakukan setelah itu.
+- [Siapkan server baru sekaligus](https://proxyworkbench.com/start/own-server.id.html). Sewa server dengan Debian atau Ubuntu. Aplikasi menunjukkan setiap perubahan lalu menyiapkannya.
+- [Bagikan internet Anda](https://proxyworkbench.com/start/help-relatives.id.html). Orang terdekat bisa terhubung ke internet melalui komputer Anda, dengan batas harian yang Anda tentukan.
+- [Server pintu masuk sendiri](https://proxyworkbench.com/start/own-entry-server.id.html). Tujuh langkah, dan alamatnya diperiksa sebelum Anda membayar lebih.
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Di komputer aplikasi mengunduhnya setelah Anda menyetujui (19–34 MB), sedangkan di Android sudah ada di dalam aplikasi. Tersedia jembatan untuk jaringan yang memblokir Tor.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, di komputer dan Android, setelah Anda menyetujui ketentuan Cloudflare.
 - [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Berfungsi dengan klien konsol Psiphon dan file setelannya, yang perlu Anda siapkan sendiri.
@@ -330,9 +330,9 @@ Anda tidak perlu ini untuk memulai.
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN secara terperinci</b>&nbsp;·&nbsp;5</summary>
 
-- [Situs yang harus terbuka](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>. Sebutkan hingga delapan situs. Aplikasi hanya terhubung lewat cara yang dapat membuka semuanya.
+- [Situs yang harus terbuka](https://proxyworkbench.com/start/connect.id.html). Sebutkan hingga delapan situs. Aplikasi hanya terhubung lewat cara yang dapat membuka semuanya.
 - [Menu di samping jam](../program/platform-tray.md)<sup>EN</sup>. Bawaan di Mac. Di Windows, ubah **Interface → Advanced**, buka **How it works → The background layer → Show the system tray icon**, lalu tekan **Apply**.
-- [Buka situs tanpa server](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>. Aplikasi mengirim nama situs dalam beberapa bagian sehingga beberapa pemblokiran tidak mengenalinya.
+- [Buka situs tanpa server](https://proxyworkbench.com/start/site-does-not-open.id.html). Aplikasi mengirim nama situs dalam beberapa bagian sehingga beberapa pemblokiran tidak mengenalinya.
 - [DNS terenkripsi](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Aplikasi meminta alamat situs melalui saluran yang dilindungi. Jika tidak ada respons, aplikasi akan bertanya ke jaringan Anda seperti sebelumnya.
 - [Alamat lain](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Pilih server lain, atau dapatkan alamat baru untuk modem, proxy seluler, atau server cloud Anda.
 
@@ -343,18 +343,18 @@ Anda tidak perlu ini untuk memulai.
 
 - [Banyak proxy milik Anda](../proxies/own-proxies.md)<sup>EN</sup>. Tempel seluruh daftar dari penjual. Alamatnya dapat berubah setiap beberapa menit, dan tiap profil browser bisa memakai proxy sendiri.
 - [Apakah proxy membocorkan alamat Anda](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Ubah **Interface → Advanced** untuk melihat apakah proxy menampilkan alamat asli Anda ke situs.
-- [Sertifikat palsu](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>. Proxy yang ketahuan mengganti sertifikat situs yang diperiksa akan dihapus.
+- [Sertifikat palsu](https://proxyworkbench.com/start/free-proxies-vpn.id.html). Proxy yang ketahuan mengganti sertifikat situs yang diperiksa akan dihapus.
 - [Riwayat](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Hasil pemeriksaan sebelumnya tetap tersimpan, jadi Anda bisa melihat proxy mana yang bertahan lama.
 - [Jadwal](../automation/schedule-cli.md)<sup>EN</sup>. Aplikasi memeriksa ulang pada waktu yang Anda tentukan, termasuk di server rumah.
 - [Akun berbayar](../proxies/provider-adapters.md)<sup>EN</sup>. Muat daftar dari penyedia, lalu bandingkan penyedia di situs Anda sendiri.
-- [Tidak membebani router rumah](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>. Jika router menolak koneksi baru, pencarian akan melambat lalu mencoba lagi.
+- [Tidak membebani router rumah](https://proxyworkbench.com/start/find-free-proxies.id.html). Jika router menolak koneksi baru, pencarian akan melambat lalu mencoba lagi.
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Satu alamat untuk program Anda</b>&nbsp;·&nbsp;7</summary>
 
-- [Satu alamat](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` dengan nama pengguna dan kata sandi, menerima HTTP dan SOCKS5 lalu memakai proxy yang berfungsi untuk setiap koneksi.
+- [Satu alamat](https://proxyworkbench.com/start/one-address.id.html), `127.0.0.1:8899` dengan nama pengguna dan kata sandi, menerima HTTP dan SOCKS5 lalu memakai proxy yang berfungsi untuk setiap koneksi.
 - [Berganti otomatis](../gateway/exit-rotation.md)<sup>EN</sup> saat koneksi gagal atau setiap beberapa menit, setelah Anda mengaktifkannya. Jika situs https:// menolak koneksi, tekan **Change now** atau minta pergantian dari skrip Anda.
 - [Proxy sendiri dan berbayar](../gateway/exit-rotation.md)<sup>EN</sup> juga digunakan, dengan batas harian untuk proxy berbayar.
 - [Proxy seluler](../gateway/exit-rotation.md)<sup>EN</sup>. Aplikasi membuka tautan penyedia dan menunggu alamat baru.
@@ -380,7 +380,7 @@ Anda tidak perlu ini untuk memulai.
 - [API](../automation/api.md)<sup>EN</sup>. Mulai pemeriksaan dan baca hasil melalui HTTP lokal.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Server lokal untuk agen AI. Server ini hanya bisa membaca sampai Anda mengizinkan tindakan lain.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Node komunitas `n8n-nodes-proxy-workbench`.
-- [Docker](https://proxyworkbench.com/start/home-gateway.html)<sup>EN</sup>. Pemeriksaan, API, dan gateway di server atau NAS.
+- [Docker](https://proxyworkbench.com/start/home-gateway.id.html). Pemeriksaan, API, dan gateway di server atau NAS.
 - [Server Linux tanpa layar](../vpn/linux-server.md)<sup>EN</sup>. VPN untuk seluruh server melalui SSH, dan mulai otomatis bersama sistem.
 - [Integrasi](../automation/home-assistant.md)<sup>EN</sup>. File siap pakai untuk Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>, dan [ekstensi browser](../automation/browser-extension.md)<sup>EN</sup>.
 - [Baris perintah](../program/guide.md)<sup>EN</sup>. Hampir semua fitur juga tersedia di terminal: `proxy-workbench --help` dengan paket Python, `proxy-workbench-cli --help` dengan installer Windows.
@@ -421,7 +421,7 @@ curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
-Atau masukkan satu alamat, `127.0.0.1:8899`, lalu aplikasi akan mengganti proxy di belakangnya. [Caranya](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup> · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
+Atau masukkan satu alamat, `127.0.0.1:8899`, lalu aplikasi akan mengganti proxy di belakangnya. [Caranya](https://proxyworkbench.com/start/one-address.id.html) · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.id.html)
 
 </details>
 
@@ -431,76 +431,88 @@ Atau masukkan satu alamat, `127.0.0.1:8899`, lalu aplikasi akan mengganti proxy 
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>Panduan sesuai kebutuhan</h2>
 
-Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke halaman yang tepat](https://proxyworkbench.com/start/choose.html)<sup>EN</sup>.
+Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke halaman yang tepat](https://proxyworkbench.com/start/choose.id.html).
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Buka situs</b></summary>
 
-- [di komputer ini](https://proxyworkbench.com/start/connect.html)<sup>EN</sup>
+- [di komputer ini](https://proxyworkbench.com/start/connect.id.html)
 - [di Android](https://proxyworkbench.com/start/phone-android.id.html)
-- [di iPhone](https://proxyworkbench.com/start/iphone.html)<sup>EN</sup>
+- [di iPhone](https://proxyworkbench.com/start/iphone.id.html)
 - [pilih negara](https://proxyworkbench.com/start/choose-country.id.html)
-- [melalui proxy sendiri](https://proxyworkbench.com/start/own-proxy.html)<sup>EN</sup>
-- [layanan AI](https://proxyworkbench.com/start/ai-services.html)<sup>EN</sup>
-- [Gemini](https://proxyworkbench.com/start/gemini.html)<sup>EN</sup>
-- [Telegram](https://proxyworkbench.com/start/telegram.html)<sup>EN</sup>
-- [WhatsApp](https://proxyworkbench.com/start/whatsapp.html)<sup>EN</sup>
-- [Signal](https://proxyworkbench.com/start/signal.html)<sup>EN</sup>
-- [Zoom](https://proxyworkbench.com/start/zoom.html)<sup>EN</sup>
-- [Discord](https://proxyworkbench.com/start/discord.html)<sup>EN</sup>
-- [TikTok](https://proxyworkbench.com/start/tiktok.html)<sup>EN</sup>
-- [Spotify](https://proxyworkbench.com/start/spotify.html)<sup>EN</sup>
-- [CapCut](https://proxyworkbench.com/start/capcut.html)<sup>EN</sup>
-- [musik di Instagram](https://proxyworkbench.com/start/instagram-music.html)<sup>EN</sup>
-- [layanan video](https://proxyworkbench.com/start/video-services.html)<sup>EN</sup>
-- [untuk seluruh komputer](https://proxyworkbench.com/start/whole-computer.html)<sup>EN</sup>
-- [satu program](https://proxyworkbench.com/start/one-program.html)<sup>EN</sup>
-- [TV, konsol, atau router](https://proxyworkbench.com/start/tv-console-router.html)<sup>EN</sup>
-- [PlayStation](https://proxyworkbench.com/start/playstation.html)<sup>EN</sup>
-- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.html)<sup>EN</sup>
-- [Xbox](https://proxyworkbench.com/start/xbox.html)<sup>EN</sup>
-- [Steam Deck](https://proxyworkbench.com/start/steam-deck.html)<sup>EN</sup>
-- [Roblox](https://proxyworkbench.com/start/roblox.html)<sup>EN</sup>
-- [Minecraft](https://proxyworkbench.com/start/minecraft.html)<sup>EN</sup>
-- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.html)<sup>EN</sup>
-- [Android TV](https://proxyworkbench.com/start/android-tv.html)<sup>EN</sup>
-- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.html)<sup>EN</sup>
-- [Fire TV](https://proxyworkbench.com/start/fire-tv.html)<sup>EN</sup>
-- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)<sup>EN</sup>
-- [Apple TV](https://proxyworkbench.com/start/apple-tv.html)<sup>EN</sup>
-- [tablet](https://proxyworkbench.com/start/tablet.html)<sup>EN</sup>
-- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)<sup>EN</sup>
-- [Huawei](https://proxyworkbench.com/start/huawei.html)<sup>EN</sup>
-- [Chromebook](https://proxyworkbench.com/start/chromebook.html)<sup>EN</sup>
-- [CarPlay](https://proxyworkbench.com/start/carplay.html)<sup>EN</sup>
-- [berbagi dari Android](https://proxyworkbench.com/start/android-hotspot-vpn.html)<sup>EN</sup>
-- [berbagi dari ponsel](https://proxyworkbench.com/start/share-from-phone.html)<sup>EN</sup>
-- [server di satu negara](https://proxyworkbench.com/start/free-vpn-by-country.html)<sup>EN</sup>
-- [proxy untuk Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)<sup>EN</sup>
-- [lima aplikasi untuk iPhone](https://proxyworkbench.com/start/iphone-apps.html)<sup>EN</sup>
-- [iPhone lama](https://proxyworkbench.com/start/iphone-old.html)<sup>EN</sup>
-- [mulai otomatis di iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
-- [kecualikan satu aplikasi di iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
-- [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [melalui proxy sendiri](https://proxyworkbench.com/start/own-proxy.id.html)
+- [layanan AI](https://proxyworkbench.com/start/ai-services.id.html)
+- [Gemini](https://proxyworkbench.com/start/gemini.id.html)
+- [Telegram](https://proxyworkbench.com/start/telegram.id.html)
+- [WhatsApp](https://proxyworkbench.com/start/whatsapp.id.html)
+- [Signal](https://proxyworkbench.com/start/signal.id.html)
+- [Zoom](https://proxyworkbench.com/start/zoom.id.html)
+- [Discord](https://proxyworkbench.com/start/discord.id.html)
+- [TikTok](https://proxyworkbench.com/start/tiktok.id.html)
+- [Spotify](https://proxyworkbench.com/start/spotify.id.html)
+- [CapCut](https://proxyworkbench.com/start/capcut.id.html)
+- [musik di Instagram](https://proxyworkbench.com/start/instagram-music.id.html)
+- [layanan video](https://proxyworkbench.com/start/video-services.id.html)
+- [untuk seluruh komputer](https://proxyworkbench.com/start/whole-computer.id.html)
+- [satu program](https://proxyworkbench.com/start/one-program.id.html)
+- [TV, konsol, atau router](https://proxyworkbench.com/start/tv-console-router.id.html)
+- [PlayStation](https://proxyworkbench.com/start/playstation.id.html)
+- [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.id.html)
+- [Xbox](https://proxyworkbench.com/start/xbox.id.html)
+- [Steam Deck](https://proxyworkbench.com/start/steam-deck.id.html)
+- [Roblox](https://proxyworkbench.com/start/roblox.id.html)
+- [Minecraft](https://proxyworkbench.com/start/minecraft.id.html)
+- [PUBG Mobile / Free Fire](https://proxyworkbench.com/start/pubg-free-fire.id.html)
+- [Android TV](https://proxyworkbench.com/start/android-tv.id.html)
+- [Samsung, LG](https://proxyworkbench.com/start/tv-samsung-lg.id.html)
+- [Fire TV](https://proxyworkbench.com/start/fire-tv.id.html)
+- [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.id.html)
+- [Apple TV](https://proxyworkbench.com/start/apple-tv.id.html)
+- [tablet](https://proxyworkbench.com/start/tablet.id.html)
+- [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.id.html)
+- [Huawei](https://proxyworkbench.com/start/huawei.id.html)
+- [Chromebook](https://proxyworkbench.com/start/chromebook.id.html)
+- [CarPlay](https://proxyworkbench.com/start/carplay.id.html)
+- [berbagi dari Android](https://proxyworkbench.com/start/android-hotspot-vpn.id.html)
+- [berbagi dari ponsel](https://proxyworkbench.com/start/share-from-phone.id.html)
+- [server di satu negara](https://proxyworkbench.com/start/free-vpn-by-country.id.html)
+- [proxy untuk Telegram](https://proxyworkbench.com/start/free-telegram-proxy.id.html)
+- [lima aplikasi untuk iPhone](https://proxyworkbench.com/start/iphone-apps.id.html)
+- [iPhone lama](https://proxyworkbench.com/start/iphone-old.id.html)
+- [mulai otomatis di iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.id.html)
+- [kecualikan satu aplikasi di iPhone](https://proxyworkbench.com/start/iphone-exclude-app.id.html)
+- [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.id.html)
+- [iPhone lewat Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [VPN bawaan iPhone](https://proxyworkbench.com/start/iphone-built-in-vpn.html)<sup>EN</sup>
+- [Safari di Mac](https://proxyworkbench.com/start/safari-mac.html)<sup>EN</sup>
+- [Windows 7](https://proxyworkbench.com/start/windows-7.html)<sup>EN</sup>
+- [persiapan sebelum bepergian](https://proxyworkbench.com/start/before-a-trip.html)<sup>EN</sup>
+- [Wi-Fi hotel](https://proxyworkbench.com/start/hotel-wifi.html)<sup>EN</sup>
+- [kapal pesiar](https://proxyworkbench.com/start/cruise-wifi.html)<sup>EN</sup>
+- [VPN kampus](https://proxyworkbench.com/start/university-vpn.html)<sup>EN</sup>
+- [blokir sekolah atau kampus](https://proxyworkbench.com/start/school-or-university-block.html)<sup>EN</sup>
+- [proxy Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b></summary>
 
-- [cari yang gratis](https://proxyworkbench.com/start/find-free-proxies.html)<sup>EN</sup>
-- [hubungkan melalui proxy](https://proxyworkbench.com/start/free-proxies-vpn.html)<sup>EN</sup>
-- [periksa daftar](https://proxyworkbench.com/start/check-my-list.html)<sup>EN</sup>
-- [satu alamat untuk program](https://proxyworkbench.com/start/one-address.html)<sup>EN</sup>
-- [skrip, agen AI, n8n](https://proxyworkbench.com/start/api-mcp-n8n.html)<sup>EN</sup>
+- [cari yang gratis](https://proxyworkbench.com/start/find-free-proxies.id.html)
+- [hubungkan melalui proxy](https://proxyworkbench.com/start/free-proxies-vpn.id.html)
+- [periksa daftar](https://proxyworkbench.com/start/check-my-list.id.html)
+- [satu alamat untuk program](https://proxyworkbench.com/start/one-address.id.html)
+- [skrip, agen AI, n8n](https://proxyworkbench.com/start/api-mcp-n8n.id.html)
+- [proxy rumahan gratis](https://proxyworkbench.com/start/free-residential-proxies.html)<sup>EN</sup>
+- [harga antar negara](https://proxyworkbench.com/start/prices-across-countries.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Berikan aplikasi kepada orang lain</b></summary>
 
-- [tanpa internet](https://proxyworkbench.com/start/without-internet.html)<sup>EN</sup>
-- [bantu orang lain terhubung ke Tor](https://proxyworkbench.com/start/help-others-connect.html)<sup>EN</sup>
+- [tanpa internet](https://proxyworkbench.com/start/without-internet.id.html)
+- [bantu orang lain terhubung ke Tor](https://proxyworkbench.com/start/help-others-connect.id.html)
 
 </details>
 
@@ -508,39 +520,44 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Masalah</b></summary>
 
 - [aplikasi tidak berfungsi](https://proxyworkbench.com/start/it-does-not-work.id.html)
-- [tersambung, tetapi tidak ada yang terbuka](https://proxyworkbench.com/start/connected-but-nothing-opens.html)<sup>EN</sup>
-- [mematikan VPN](https://proxyworkbench.com/start/turn-off-vpn.html)<sup>EN</sup>
-- [membatalkan langganan VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.html)<sup>EN</sup>
-- [proxy, VPN, Tor, atau DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.html)<sup>EN</sup>
-- [situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.html)<sup>EN</sup>
-- [kesalahan sertifikat](https://proxyworkbench.com/start/certificate-error.html)<sup>EN</sup>
-- [apakah server ini bagus?](https://proxyworkbench.com/start/check-connection.html)<sup>EN</sup>
+- [tersambung, tetapi tidak ada yang terbuka](https://proxyworkbench.com/start/connected-but-nothing-opens.id.html)
+- [mematikan VPN](https://proxyworkbench.com/start/turn-off-vpn.id.html)
+- [membatalkan langganan VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.id.html)
+- [proxy, VPN, Tor, atau DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.id.html)
+- [situs tidak terbuka](https://proxyworkbench.com/start/site-does-not-open.id.html)
+- [kesalahan sertifikat](https://proxyworkbench.com/start/certificate-error.id.html)
+- [apakah server ini bagus?](https://proxyworkbench.com/start/check-connection.id.html)
 - [hanya beberapa situs yang terbuka](https://proxyworkbench.com/start/allowed-sites-only.id.html)
-- [pindah ke komputer baru](https://proxyworkbench.com/start/new-computer.html)<sup>EN</sup>
-- [hapus aplikasi](https://proxyworkbench.com/start/remove-the-app.html)<sup>EN</sup>
-- [tanpa akun dan iklan](https://proxyworkbench.com/start/no-account-no-ads.html)<sup>EN</sup>
-- [tentang kami](https://proxyworkbench.com/start/who-we-are.html)<sup>EN</sup>
-- [izin Android](https://proxyworkbench.com/start/android-permissions.html)<sup>EN</sup>
-- [apakah legal?](https://proxyworkbench.com/start/is-vpn-legal.html)<sup>EN</sup>
-- [di tempat kerja](https://proxyworkbench.com/start/use-at-work.html)<sup>EN</sup>
-- [perbaiki internet setelah VPN](https://proxyworkbench.com/start/fix-internet.html)<sup>EN</sup>
-- [iPhone setelah pembaruan](https://proxyworkbench.com/start/iphone-after-update.html)<sup>EN</sup>
+- [pindah ke komputer baru](https://proxyworkbench.com/start/new-computer.id.html)
+- [hapus aplikasi](https://proxyworkbench.com/start/remove-the-app.id.html)
+- [tanpa akun dan iklan](https://proxyworkbench.com/start/no-account-no-ads.id.html)
+- [tentang kami](https://proxyworkbench.com/start/who-we-are.id.html)
+- [izin Android](https://proxyworkbench.com/start/android-permissions.id.html)
+- [apakah legal?](https://proxyworkbench.com/start/is-vpn-legal.id.html)
+- [di tempat kerja](https://proxyworkbench.com/start/use-at-work.id.html)
+- [perbaiki internet setelah VPN](https://proxyworkbench.com/start/fix-internet.id.html)
+- [iPhone setelah pembaruan](https://proxyworkbench.com/start/iphone-after-update.id.html)
+- [pindah dari aplikasi lain](https://proxyworkbench.com/start/move-from-another-app.html)<sup>EN</sup>
+- [VPN Gate](https://proxyworkbench.com/start/vpn-gate.html)<sup>EN</sup>
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Untuk pengguna berpengalaman</b></summary>
 
-- [VPN sendiri: apa yang perlu dibeli](https://proxyworkbench.com/start/buy-own-vpn.html)<sup>EN</sup>
-- [server sendiri](https://proxyworkbench.com/start/i-have-a-key.html)<sup>EN</sup>
-- [server baru](https://proxyworkbench.com/start/own-server.html)<sup>EN</sup>
-- [server pintu masuk sendiri](https://proxyworkbench.com/start/own-entry-server.html)<sup>EN</sup>
-- [bagikan internet Anda](https://proxyworkbench.com/start/help-relatives.html)<sup>EN</sup>
-- [berkas router untuk server sendiri](https://proxyworkbench.com/start/home-router.html)<sup>EN</sup>
-- [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.html)<sup>EN</sup>
-- [untuk jurnalis](https://proxyworkbench.com/start/for-journalists.html)<sup>EN</sup>
-- [untuk guru dan perpustakaan](https://proxyworkbench.com/start/teachers-and-libraries.html)<sup>EN</sup>
-- [tim kecil](https://proxyworkbench.com/start/small-team.html)<sup>EN</sup>
+- [VPN sendiri: apa yang perlu dibeli](https://proxyworkbench.com/start/buy-own-vpn.id.html)
+- [server sendiri](https://proxyworkbench.com/start/i-have-a-key.id.html)
+- [server baru](https://proxyworkbench.com/start/own-server.id.html)
+- [server pintu masuk sendiri](https://proxyworkbench.com/start/own-entry-server.id.html)
+- [bagikan internet Anda](https://proxyworkbench.com/start/help-relatives.id.html)
+- [berkas router untuk server sendiri](https://proxyworkbench.com/start/home-router.id.html)
+- [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.id.html)
+- [untuk jurnalis](https://proxyworkbench.com/start/for-journalists.id.html)
+- [untuk guru dan perpustakaan](https://proxyworkbench.com/start/teachers-and-libraries.id.html)
+- [tim kecil](https://proxyworkbench.com/start/small-team.id.html)
+- [kontrol dari terminal](https://proxyworkbench.com/start/terminal-control.html)<sup>EN</sup>
+- [seluruh Linux](https://proxyworkbench.com/start/linux-whole-system.html)<sup>EN</sup>
+- [WireGuard di Linux](https://proxyworkbench.com/start/wireguard-linux-window.html)<sup>EN</sup>
 
 </details>
 
