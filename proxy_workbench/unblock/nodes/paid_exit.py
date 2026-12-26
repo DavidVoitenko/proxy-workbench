@@ -30,6 +30,7 @@ def build(nodes, options, *, proxy=None, **ports):
             or options.lan or options.desync_port or options.fail_open or options.mode != 'all'
             or options.apps or options.direct_apps or options.direct_when_down or options.bypass_addresses
             or options.local_apps or options.direct_countries or options.site_countries or options.country_exits
+            or options.site_pins or options.pin_exits or options.nearby or options.two_paths
             or options.domains or options.direct_domains):
         raise UnblockError('no_pair')
     # Keep the pair checks, including consent, encryption of the second hop and UDP compatibility.

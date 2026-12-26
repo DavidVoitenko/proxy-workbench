@@ -59,7 +59,7 @@ class _Download(public_nodes._Fetcher):
                          public_nodes.FETCH_TIMEOUT, verify, public_nodes.USER_AGENT)
         self.url, self.accepted, self.wanted = url, accepted, None
 
-    async def _request(self, client, url, headers, extensions, body):
+    async def _request(self, client, url, headers, extensions, body, timeout=None):
         if str(url) != self.url:
             raise UnblockError('source_redirects')
         if self.accepted:
@@ -83,7 +83,7 @@ class _Download(public_nodes._Fetcher):
 
         client.event_hooks['response'].append(challenge)
         try:
-            raw = await super()._request(client, url, headers, extensions, body)
+            raw = await super()._request(client, url, headers, extensions, body, timeout)
         finally:
             client.event_hooks['response'].remove(challenge)
         if not isinstance(raw, public_nodes.Fetched):

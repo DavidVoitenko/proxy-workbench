@@ -81,8 +81,10 @@ class Document(unittest.TestCase):
     def test_extra_credential_and_case_insensitive_host_checks(self):
         with self.assertRaisesRegex(UnblockError, 'invalid_credentials'):
             self.build(self.proxy.replace(type='http', username='bad:user'))
+        with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+            self.proxy.replace(password='bad\nword')
         with self.assertRaisesRegex(UnblockError, 'invalid_credentials'):
-            self.build(self.proxy.replace(password='bad\nword'))
+            self.build(replace(self.proxy, options={**self.proxy.options, 'password': 'bad\nword'}))
         with self.assertRaisesRegex(UnblockError, 'invalid_proxy'):
             self.build(self.proxy.replace(type='http', headers={'X-Test': '1'}))
         with self.assertRaisesRegex(UnblockError, 'chain_repeats'):
