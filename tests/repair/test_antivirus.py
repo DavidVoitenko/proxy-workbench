@@ -17,6 +17,15 @@ from .test_plan import Fixture, Windows
 
 
 class ProductsAndGuidanceTests(unittest.TestCase):
+    def test_guidance_does_not_create_persistent_exceptions(self):
+        for lang in ('ru', 'en'):
+            with patch.object(i18n, 'LANG', lang):
+                result = antivirus.guidance('win32', [*antivirus._NAMES, 'ClamAV'])
+                steps = ' '.join(row['steps'] for row in result['products']).lower()
+                for phrase in ('add exception', 'добавить исключение', 'allow on device', 'разрешить на устройстве',
+                               '.fp', '→ restore', '→ восстановить'):
+                    self.assertNotIn(phrase, steps)
+
     def test_products_matches_brands_and_rejects_hostile_inputs(self):
         self.assertEqual(
             antivirus.products(['Windows Defender', 'Защитник Windows', 'ESET NOD32 Antivirus', 'Dr.Web Security Space']),
@@ -57,6 +66,9 @@ class DetectTests(Fixture):
         self.assertIn('SecurityCenter2', antivirus.WINDOWS)
         self.assertIn('Uninstall\\*', antivirus.WINDOWS)
         self.assertNotIn('Win32_Product', antivirus.WINDOWS)
+
+    def test_both_windows_queries_bound_names_before_serializing_the_shared_scan(self):
+        self.assertEqual(antivirus.WINDOWS.count('.Length -le 160'), 2)
 
     def test_windows_detect_parses_output_and_handles_errors_and_cancel(self):
         def ok(argv, timeout):
@@ -124,6 +136,7 @@ class PlanAndCliTests(Windows):
             status = entry.main(['diagnose', 'antivirus', '--data', str(self.home)])
         self.assertEqual(status, 0, err.getvalue())
         self.assertIn('Kaspersky:', out.getvalue())
+        self.assertLess(out.getvalue().index('SHA-256'), out.getvalue().index('Kaspersky:'))
 
         out, err = io.StringIO(), io.StringIO()
         with (patch.object(project_sign, 'use'),

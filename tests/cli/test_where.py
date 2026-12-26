@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -43,6 +44,52 @@ class WhereInventoryTests(unittest.TestCase):
         (tmp / 'sample.py').write_text("URL = 'https://new-host.where-test.net/api'\n", encoding='utf-8')
         data = where.inventory(package=tmp)
         self.assertIn('new-host.where-test.net', data['unexplained'])
+
+    def test_frozen_inventory_includes_compiled_destinations_and_background_downloads(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (tmp / 'sources.json').write_text('["https://github.com/list"]')
+        with patch.object(sys, 'frozen', True, create=True):
+            data = where.inventory(package=tmp)
+        hosts = {row['host']: row for row in data['entries']}
+        for name in ('api.github.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'):
+            self.assertEqual(hosts[name]['when'], 'background')
+        self.assertIn('bash.ws', hosts)
+        self.assertIn('explorer.ooni.org', {row['host'] for row in data['not_contacted']})
+
+    def test_a_list_cannot_hide_automatic_update_requests(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (tmp / 'sources.json').write_text('["https://github.com/list"]')
+        (tmp / 'source.py').write_text("URL = 'https://github.com/releases/latest'")
+        data = where.inventory(package=tmp)
+        row, = data['entries']
+        self.assertEqual(row['when'], 'background')
+        self.assertEqual(set(row['sources']), {'source.py', 'sources.json'})
+
+    def test_untrusted_files_cannot_inject_terminal_controls(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        data = tmp / 'data'
+        data.mkdir()
+        (data / 'dns-regions.json').write_text(json.dumps({'resolvers': [{'dot': 'dns.example.org\x1b[2J'}]}))
+        with self.assertRaises(ValueError):
+            where.inventory(package=tmp)
+
+    def test_package_file_size_is_bounded(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        big = tmp / 'large.py'
+        big.write_text('#' * (3 * 1024 * 1024))
+        with self.assertRaises(ValueError):
+            where.inventory(package=tmp)
+
+    @unittest.skipUnless(sys.platform != 'win32', 'creating symbolic links may require Windows developer mode')
+    def test_symlink_is_not_read_as_package_source(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        package = tmp / 'folder'
+        package.mkdir()
+        target = tmp / 'outside.py'
+        target.write_text("URL = 'https://outside.example.org/list'")
+        (package / 'sample.py').symlink_to(target)
+        with self.assertRaises(ValueError):
+            where.inventory(package=package)
 
     def test_cli_where_text_and_json_in_both_languages(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))

@@ -295,6 +295,7 @@ def _switch(entry, expected, target, *, restoring=False):
 
 @contextmanager
 def _staging(entry, active):
+    original = entry.readlink()
     release = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=entry.parent))
     before = release.lstat()
     try:
@@ -302,7 +303,7 @@ def _staging(entry, active):
     except BaseException:
         # Keep the new venv if another writer took over or the rollback did not finish.
         with suppress(OSError, RuntimeError):
-            if (entry.is_symlink() and entry.resolve(strict=True) == active
+            if (entry.is_symlink() and entry.readlink() in (original, active) and entry.resolve(strict=True) == active
                     and os.path.samestat(before, release.lstat())):
                 shutil.rmtree(release)
         raise

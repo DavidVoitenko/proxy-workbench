@@ -262,10 +262,12 @@ def _release_digests(tag, release, *, preparing=False, for_update=True):
         raise VerificationError('incomplete')
     if not preparing and hashlib.sha256(checksum_bytes(digests)).hexdigest() != digests[INDEX]:
         raise VerificationError('mismatch', INDEX)
-    if for_update and newer and catalog:
+    if for_update and not preparing and catalog:
+        from proxy_workbench.desktop.host import compare_versions
         from . import rollout
 
-        if not rollout.allowed(rollout.policy(release), tag[1:]):
+        # A stable release also supersedes a preview with the same three numbers.
+        if compare_versions(tag[1:], PRODUCT_VERSION) > 0 and not rollout.allowed(rollout.policy(release), tag[1:]):
             catalog = None
     return digests, catalog
 

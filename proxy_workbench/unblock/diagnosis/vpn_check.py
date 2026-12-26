@@ -3,14 +3,20 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import json
+from pathlib import Path
 import ssl
+import stat
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 from urllib.request import getproxies
 
 import httpx
 
+from proxy_workbench.base import local_files, maintenance
+from proxy_workbench.base.route_policy import unique_fields
 from proxy_workbench.network import line_check
+from proxy_workbench.network.corporate.pac import _read_local_bytes
 from proxy_workbench.proxies.checks.probe_http import _read_probe_body
 from ..nodes.model import UnblockError
 from . import trust
@@ -44,6 +50,50 @@ def baseline(data):
         if None in result[channel]:
             raise UnblockError('invalid_request')
     return result
+
+
+def read_json(path, limit):
+    raw = _read_local_bytes(Path(path).absolute(), 'diagnosis', limit=limit)
+    return json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+
+
+def _saved(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return {}
+    value = read_json(path, 1024 * 1024)
+    if type(value) is not dict:
+        raise ValueError
+    return value
+
+
+def check_system(data, *, before, show):
+    """Keep the CLI on an idle profile. Opening the service could start network recovery."""
+    from ..service.promise import Promise, WISHES
+
+    try:
+        folder = Path(data).absolute() / 'unblock'
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        lock = local_files.local_path(folder / 'service.lock')
+        try:
+            if not stat.S_ISREG(lock.lstat().st_mode):
+                raise ValueError
+        except FileNotFoundError:
+            pass
+        with maintenance.exclusive_lock(lock):
+            saved = _saved(folder / 'service.json')
+            options = saved.get('options', {})
+            if type(options) is not dict or any(type(options.get(k, v)) is not type(v) for k, v in WISHES.items()):
+                raise ValueError
+            promise = Promise(SimpleNamespace(private=saved))
+            if promise.closed_wish():
+                raise UnblockError('address_visible')
+            if not promise.disconnected or saved.get('resume') or _saved(folder / 'running.json').get('system_proxy'):
+                raise UnblockError('busy')
+            return asyncio.run(check(agree=True, before=before, show=show))
+    except (maintenance.DataBusy, OSError, ValueError, RecursionError):
+        raise UnblockError('busy') from None
 
 
 def _verification(error):
@@ -100,6 +150,8 @@ class _Questions:
                     raise ValueError
                 body = await _read_probe_body(response, dict(max_bytes=allowance), chunks=response.aiter_raw())
                 self.bytes += len(body)
+                # The ID response can trigger system DNS without another call to get().
+                self._guard()
                 return SimpleNamespace(status_code=200, text=body.decode('utf-8'))
         except httpx.ConnectError as error:
             if not lookup and system is None and (issue := _verification(error)):
@@ -164,11 +216,12 @@ async def check(*, agree=False, before=None, show=False, proxy=None, guard=lambd
     for channel, (address, _) in zip(_CHANNELS, (four, six)):
         if address and not address.warp and (ip := _public(str(address), channel)):
             found[channel].append(ip)
-    found['dns'] = sorted({ip for row in (rows or []) if (ip := _public(row['address'], 'dns'))})[:32]
+    found['dns'] = sorted({ip for row in (rows or []) if (ip := _public(row['address'], 'dns'))})
     report = dict(certificate=certificate, route='workbench' if proxy else 'system')
     for channel, values in found.items():
         report[channel] = ('unknown' if not values else 'observed' if not prior[channel] else
                            'same' if prior[channel].intersection(values) else 'different')
     if show:
+        found['dns'] = found['dns'][:32]
         report['observed'] = found
     return report

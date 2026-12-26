@@ -157,7 +157,7 @@ class ReleaseWorkflow(unittest.TestCase):
                 'android-apk': origin.asset_names(tag, ['android-arm64', 'android-armv7', 'android-x86_64'])}[job]
 
     def test_jobs_upload_exactly_the_inventory_of_the_tag(self):
-        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0'):
+        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0', 'v4.4.0', 'v4.5.0'):
             total = []
             for job in BUILDERS:
                 made = self.made_by(job, tag)
@@ -173,6 +173,8 @@ class ReleaseWorkflow(unittest.TestCase):
                     self.assertTrue([name for name in made if fnmatchcase(name, pattern)], f'{tag} {job}: {pattern}')
                 self.assertEqual({name for name in made if any(fnmatchcase(name, p) for p in attached)}, made)
             self.assertEqual(sorted(total), sorted(origin.asset_names(tag)))
+        self.assertEqual({name.replace('4.4.0', '4.5.0') for name in origin.asset_names('v4.4.0')},
+                         origin.asset_names('v4.5.0'))
 
     def test_every_kind_of_android_package_is_built_and_missed_when_it_is_not(self):
         job = JOBS['android-apk']
