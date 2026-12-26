@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Pass the app on without internet"
-description: "Give the app and your servers to someone near you: over Wi-Fi, with codes or on a USB stick."
+description: "Pass the app and servers on a USB stick, over Bluetooth or on the same Wi-Fi. Check a signed file for four systems."
 entrance: open
 order: 15
 ---
@@ -16,6 +16,48 @@ The other person cannot open the download page. Give them the app and working se
 > **Somebody gives the app to you?** Take it only from a person you know. A program from a stranger can do anything on your device.
 
 **The button you need: Share the app**
+
+## One file for four systems
+
+A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. Anyone can copy it by USB, Bluetooth or over a local network. You can check it without internet. A VPN still needs a working internet connection.
+
+Use a computer with a trusted Python installation of Proxy Workbench that includes `offline_pack`. You need the publisher's **public** key from a separate trusted source, saved as `publisher.pub`. If your copy has the key built in, leave out `--public-key-file publisher.pub`. Never use a key or a checking program supplied with an unknown file.
+
+1. Copy the file to the computer. These commands use the name `one.pwpack`. Check the signatures, expiry and SHA-256 sums before passing it on.
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. Look for `"ok": true`. The `bytes` field gives the full size. Check the names in `files` for the right processor. To save the installers in a new folder called `apps`, run
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   Nothing starts automatically. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file). For Android, copy the matching APK to the phone.
+
+3. When internet returns, you can test the servers on the receiving computer. This needs the Workbench network component. The checks run **outside the Workbench VPN**. Public servers can see your address. Only if you agree, run
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   Only servers that answer here can join the public reserve. The command stops if the app is using the profile or protection rules prevent the checks. Keep your protection on.
+
+The file expires three days after the project signed the server list. If the check fails, check your clock and ask for a fresh file. Use the same Workbench profile each time so it remembers newer versions and lists.
+
+### If you prepare the file or GitHub is unavailable
+
+The publisher puts the installers from one release, its `SHA256SUMS` and the signed `fresh.txt` in one folder. In the source tree, run `python packaging/offline_pack.py --help` for the options. Supply the release version and a separately verified SHA-256 of `SHA256SUMS`. Omit `--output` to see the exact size before signing. Only the publisher needs to sign. Everyone else can pass on the same file.
+
+The optional commands `fetch-list` and `fetch-update` need `--allow-network` for downloads outside the Workbench VPN. For example, to get a new signed list in the current folder, run
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+With `--allow-backup`, the command tries GitHub first, then any backup addresses configured by the project. It keeps a successful switch for an hour. Omit the option for GitHub alone. If no backup address is configured, only GitHub is available. A bad signature stops the download. For Windows and Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` lists the options for saving a signed update. You need the version and a separately verified SHA-256 of `updates.json`.
 
 ## You are in one room: over Wi-Fi
 
