@@ -708,13 +708,13 @@ def visitors(options):
     return frozenset(item[1:] for row in options.guests for item in row.split('>')[1:] if item.startswith('!'))
 
 
-def guests(nodes, options):
+def guests(nodes, options, *, taken=()):
     """(outbounds, rules) of candidates that are measured beside the route.
 
     None of them is in a group, so no program can reach one. The only way to a guest is the login of the measurement,
     which is random and of one use.
     """
-    known, rows, rules = {node.key: node for node in nodes}, [], []
+    known, rows, rules, used = {node.key: node for node in nodes}, [], [], set(taken)
     for number, row in enumerate(options.guests):
         login, *keys = row.split('>')
         way = [known.get(key.lstrip('!')) for key in keys]
@@ -728,6 +728,9 @@ def guests(nodes, options):
         via = None
         for place, node in enumerate(way):
             name = f'Guest-{number}-{place}'
+            while name in used:
+                name += '+'
+            used.add(name)
             rows.append(with_own_dns(node.outbound(name, via), _numeric(map(resolver, options.dns))))
             via = name
         rules.append(f'IN-USER,{login},{via}')
@@ -798,10 +801,14 @@ def _site_groups(route, options):
     """Only named sites that have already opened on both paths. All other traffic follows Open."""
     if not options.site_paths or options.mode != 'all' or options.gateway or len(route.exits) != 2:
         return
+    taken = {link.name for link in route.links}
     for link in route.links:
         group = 'Site-' + link.node.key[:16]
         names = [item.partition('>')[0] for item in options.site_paths if item.endswith('>' + link.node.key[:16])]
-        if names and group not in route.exits:
+        if names:
+            while group in taken:
+                group += '+'
+            taken.add(group)
             yield group, link.name, names
 
 
@@ -1161,7 +1168,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # `desync_port` binds its connections to the network card itself, see `elevated.outside`.
         raise UnblockError('local_helper_needs_bypass')
     config = _listeners(route, options, mixed_port, control_port, secret, password)
-    rules, (more, first) = _rules(route, options), guests(nodes, options)
+    rules, (more, first) = _rules(route, options), guests(nodes, options, taken={link.name for link in route.links})
     if more and password is not None:
         config['authentication'] += [f'{login}:{login}' for login in (row.partition('>')[0] for row in options.guests)]
     if options.proving:

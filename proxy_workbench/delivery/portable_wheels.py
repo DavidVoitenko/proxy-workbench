@@ -81,6 +81,18 @@ def _read(path, limit):
         return raw
 
 
+def _read_member(archive, entry, limit):
+    """Read a ZIP member bounded by both its declared size and `limit`."""
+    bound = min(entry.file_size, limit)
+    with archive.open(entry) as stream:
+        data = stream.read(bound + 1)
+    if len(data) > limit:
+        raise WheelError('wheel_kit_size')
+    if len(data) != entry.file_size:
+        raise WheelError('invalid_wheel')
+    return data
+
+
 def _wheel_metadata(content):
     """Check all ordinary files against the wheel's own RECORD, including metadata."""
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
@@ -105,17 +117,32 @@ def _wheel_metadata(content):
         record = records[0]
         prefix = record.rpartition('/')[0] + '/'
         checked = set()
-        for row in csv.reader(io.StringIO(archive.read(record).decode('utf-8'))):
+        total_unpacked = 0
+        record_text = _read_member(archive, files[record], 2 << 20).decode('utf-8')
+        for row in csv.reader(io.StringIO(record_text)):
             if len(row) != 3 or row[0] not in files or row[0] in checked:
                 raise WheelError('invalid_wheel_record')
             name, digest, size = row
             checked.add(name)
             if name == record and not digest and not size:
                 continue
-            with archive.open(files[name]) as stream:
-                actual = hashlib.file_digest(stream, 'sha256').digest()
+            entry = files[name]
+            hasher = hashlib.sha256()
+            actual_size = 0
+            with archive.open(entry) as stream:
+                while chunk := stream.read(65536):
+                    actual_size += len(chunk)
+                    total_unpacked += len(chunk)
+                    if actual_size > MAX_WHEEL or total_unpacked > MAX_TOTAL:
+                        raise WheelError('wheel_kit_size')
+                    if actual_size > entry.file_size:
+                        raise WheelError('invalid_wheel')
+                    hasher.update(chunk)
+            if actual_size != entry.file_size:
+                raise WheelError('invalid_wheel')
+            actual = hasher.digest()
             encoded = base64.urlsafe_b64encode(actual).decode().rstrip('=')
-            if digest != 'sha256=' + encoded or size != str(files[name].file_size):
+            if digest != 'sha256=' + encoded or size != str(entry.file_size):
                 raise WheelError('wheel_record_mismatch')
         if checked != files.keys():
             raise WheelError('invalid_wheel_record')
@@ -124,7 +151,7 @@ def _wheel_metadata(content):
             name = prefix + suffix
             if name not in files or files[name].file_size > 1 << 20:
                 raise WheelError('invalid_wheel')
-            result.append(BytesParser().parsebytes(archive.read(name), headersonly=True))
+            result.append(BytesParser().parsebytes(_read_member(archive, files[name], 1 << 20), headersonly=True))
         return result
 
 

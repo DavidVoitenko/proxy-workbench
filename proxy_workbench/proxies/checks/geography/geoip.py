@@ -236,16 +236,61 @@ def candidate_months(today=None):
     return [today.strftime('%Y-%m'), previous.strftime('%Y-%m')]
 
 
+def _head_lines(body, max_lines=50, max_bytes=256 * 1024, max_line_bytes=4096):
+    """Stream up to `max_lines` UTF-8 lines from a bounded gzip prefix."""
+    if not body:
+        raise ValueError('GEOIP_INVALID')
+    decoder = zlib.decompressobj(31)
+    total = 0
+    tail = b''
+    lines = []
+    try:
+        for index in range(0, len(body), 65536):
+            block = body[index:index + 65536]
+            while block:
+                limit = max_bytes - total + 1
+                if limit <= 0:
+                    raise ValueError('GEOIP_INVALID')
+                chunk = decoder.decompress(block, min(65536, limit))
+                block = decoder.unconsumed_tail
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ValueError('GEOIP_INVALID')
+                *parts, tail = (tail + chunk).split(b'\n')
+                for raw in parts:
+                    raw = raw.removesuffix(b'\r')
+                    if len(raw) > max_line_bytes:
+                        raise ValueError('GEOIP_INVALID')
+                    lines.append(raw.decode('utf-8'))
+                    if len(lines) >= max_lines:
+                        return lines[:max_lines]
+                if len(tail) > max_line_bytes:
+                    raise ValueError('GEOIP_INVALID')
+    except (zlib.error, UnicodeDecodeError) as exc:
+        raise ValueError('GEOIP_INVALID') from exc
+    if not decoder.eof:
+        raise ValueError('GEOIP_INVALID')
+    if tail:
+        raw = tail.removesuffix(b'\r')
+        if len(raw) > max_line_bytes:
+            raise ValueError('GEOIP_INVALID')
+        try:
+            lines.append(raw.decode('utf-8'))
+        except UnicodeDecodeError as exc:
+            raise ValueError('GEOIP_INVALID') from exc
+    return lines[:max_lines]
+
+
 def validate_download(body):
     """Check that a downloaded body is a gzip CSV with country ranges."""
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_TOO_LARGE')
+    head = _head_lines(body)
     try:
-        with gzip.open(io.BytesIO(body), 'rt', encoding='utf-8', newline='') as handle:
-            head = [line for _, line in zip(range(50), handle)]
-    except (OSError, EOFError, UnicodeDecodeError) as exc:
+        found = any(True for _ in _parse_rows(head))
+    except csv.Error as exc:
         raise ValueError('GEOIP_INVALID') from exc
-    if not any(True for _ in _parse_rows(head)):
+    if not found:
         raise ValueError('GEOIP_INVALID')
 
 
@@ -399,10 +444,10 @@ def validate_asn_download(body):
     """Check that a downloaded body is a gzip CSV with provider ranges."""
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_TOO_LARGE')
+    head = _head_lines(body)
     try:
-        with gzip.open(io.BytesIO(body), 'rt', encoding='utf-8', newline='') as handle:
-            head = [line for _, line in zip(range(50), handle)]
-    except (OSError, EOFError, UnicodeDecodeError) as exc:
+        found = any(True for _ in _parse_asn_rows(head))
+    except csv.Error as exc:
         raise ValueError('GEOIP_INVALID') from exc
-    if not any(True for _ in _parse_asn_rows(head)):
+    if not found:
         raise ValueError('GEOIP_INVALID')
