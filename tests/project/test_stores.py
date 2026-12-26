@@ -84,8 +84,11 @@ class StoreExtensionBuildTests(unittest.TestCase):
         ff_manifest = json.loads(
             dict(build_extension.collect_target_payloads('firefox', store=True))['manifest.json']
         )
-        self.assertEqual(ff_manifest['manifest_version'], 3)
-        ff_csp = ff_manifest['content_security_policy']['extension_pages']
+        self.assertEqual(ff_manifest['manifest_version'], 2)
+        ff_csp = ff_manifest['content_security_policy']
+        self.assertIsInstance(ff_csp, str)
+        self.assertIn('https://api64.ipify.org', ff_csp)
+        self.assertIn('https://www.gstatic.com', ff_csp)
         for tok in build_extension.STORE_CSP_STRIP_TOKENS:
             self.assertNotIn(tok, ff_csp)
         self.assertEqual(
@@ -98,7 +101,7 @@ class StoreExtensionBuildTests(unittest.TestCase):
             dict(build_extension.collect_target_payloads('firefox'))['manifest.json']
         )
         self.assertNotIn('data_collection_permissions', ff_default['browser_specific_settings']['gecko'])
-        self.assertIn('https://*.test', ff_default['content_security_policy']['extension_pages'])
+        self.assertIn('https://*.test', ff_default['content_security_policy'])
 
     def test_linter_rejects_remote_code_bad_permissions_and_bad_assets(self):
         chrome_zip = PACKAGES / 'proxy-workbench-extension-chrome-store.zip'

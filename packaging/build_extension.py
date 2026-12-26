@@ -1,4 +1,4 @@
-"""Build reproducible Manifest V3 ZIP packages for Chrome, Edge and Firefox.
+"""Build reproducible ZIP packages for Chrome and Edge (MV3) and Firefox (MV2).
 
     python3 packaging/build_extension.py --target all --out dist/extension --unpack
 
@@ -132,11 +132,15 @@ def _prepare_manifest(raw: bytes, target: str, version: str, *, store: bool = Fa
     doc = json.loads(raw.decode('utf-8'))
     if not isinstance(doc, dict):
         raise ValueError(f'Invalid manifest object for {target}')
-    if doc.get('manifest_version') != 3:
-        raise ValueError(f'{target} manifest must be manifest_version 3')
+    required = 2 if target == 'firefox' else 3
+    if doc.get('manifest_version') != required:
+        raise ValueError(f'{target} manifest must be manifest_version {required}')
     if store:
-        csp_obj = doc['content_security_policy']
-        csp_obj['extension_pages'] = _strip_test_csp(csp_obj['extension_pages'])
+        csp = doc['content_security_policy']
+        if target == 'firefox':
+            doc['content_security_policy'] = _strip_test_csp(csp)
+        else:
+            csp['extension_pages'] = _strip_test_csp(csp['extension_pages'])
     if target == 'chrome':
         doc['version'] = chrome_numeric_version(version)
         doc['version_name'] = version
@@ -228,7 +232,7 @@ def _validate_manifest_locales(manifest_bytes: bytes, target: str, en_doc: dict)
     doc = json.loads(manifest_bytes.decode('utf-8'))
     if doc.get('default_locale') != 'en':
         raise ValueError(f'{target} manifest default_locale must be "en"')
-    action = doc.get('action')
+    action = doc.get('browser_action' if target == 'firefox' else 'action')
     candidates = [doc.get('name'), doc.get('description')]
     if isinstance(action, dict):
         candidates.append(action.get('default_title'))
