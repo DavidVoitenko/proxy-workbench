@@ -937,6 +937,24 @@ class Auto(Double, Steps, FarWays):
         self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
 
+    async def _starters(self, nodes):
+        """Probe a small first wave with the usual site and exit checks. Only winners enter the store."""
+        from ..nodes import reliable
+        from .countries import _banned_keys
+        service, generation = self._service, self._generation
+        settings = {**self._settings, 'only': 'public', 'allow_public': True}
+        excluded = _banned_keys(service) | {entry.node.key for entry, _ in service.entries()}
+        candidates = [node for node in nodes if node.key not in excluded and node.key[:16] not in service.lists.skip
+                      and not service.guard.bad(node)]
+        wave = reliable.first(allowed(service, candidates, settings), self.home, service.spread_seed())
+        if not wave:
+            raise UnblockError('no_nodes')
+        await self._component()
+        chosen = await blocking(service.sites.choose, wave, settings, service.connection.options(settings),
+                                lambda: generation != self._generation, first=True, budget=3.0, want=3)
+        await blocking(service.store.save_public, chosen, replace=False)
+        return dict(only='public', allow_public=True, strategy='fallback')
+
     async def _test(self, only, budget, *, allow_public=False, nameless=False, checked_only=False):
         """The nodes of one group that open every site. Those that worked here before come first.
 

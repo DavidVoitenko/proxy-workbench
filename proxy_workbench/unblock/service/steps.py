@@ -24,8 +24,8 @@ COUNTRY = 60.0
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
 LIMITED = 20.0
-#: Seconds for the first public lists. After that the servers that came with the application are tried meanwhile.
-LISTS = 5.0
+#: A list already arriving can win. A silent mirror must not hold up the packed servers.
+LISTS = .15
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -210,6 +210,14 @@ class Steps:
         if self._anew and lists is not None:
             ready = False                       # Those of one country alone cannot show which is the fastest of all.
         if not ready and lists is not None:
+            if (not self.limits and not self._settings['country'] and not self._anew
+                    and self._settings['strategy'] == 'auto' and not self._settings.get('two_paths')
+                    and self._service.connection.session is None and not self._service.private.get('selected')):
+                from ..nodes import reliable
+                snapshot = await blocking(reliable.current, self._service.folder)
+                if snapshot and not self._early.is_set() and (not lists.done() or lists.exception()):
+                    with suppress(UnblockError):
+                        return await self._starters(snapshot.nodes)
             # Under limits the reserve has just tried them.
             ready = not lists.done() if await self._first(lists) else not self.limits and await self._packed()
         if ready:
