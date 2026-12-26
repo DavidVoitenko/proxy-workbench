@@ -394,25 +394,30 @@ class MacWall:
         self._tell = tell
         self.dns_guard = False
 
-    def rules(self, outside, lan, link=None, *, everything=True):
+    def rules(self, outside, lan, link=None, *, everything=True, dns_only=False):
+        everything = everything and not dns_only
+        dns_only = not everything and not self.dns_guard
         four = [item for item in outside if ':' not in item]
         six = [item for item in outside if ':' in item]
-        rows = [f'pass out quick proto {{ tcp, udp }} all user root group {GROUP} keep state']
+        scope = 'to any port 53' if dns_only else 'all'
+        rows = [f'pass out quick proto {{ tcp, udp }} {scope} user root group {GROUP} keep state']
         if link:
-            rows.append(f'pass out quick on {link} all no state')
+            traffic = 'proto { tcp, udp } to any port 53' if dns_only else 'all'
+            rows.append(f'pass out quick on {link} {traffic} no state')
         if self.dns_guard:
             rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to any port {port}'
                         for port in guard.PORTS)
             rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to {ip} port 443'
                         for ip in guard.BROWSER_IPS)
-            if not everything:
-                return '\n'.join([*rows, ''])
+        else:
+            # Even a resolver on the LAN must wait for the adapter.
+            rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
+        if not everything:
+            return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
                  'pass out quick inet6 proto icmp6 all icmp6-type { routersol, neighbrsol, neighbradv } no state']
         rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
             ('inet', four), ('inet6', six)) if items]
-        if not self.dns_guard:
-            rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
         if lan:
             rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
                 ('inet', [item for item in profile.PRIVATE_NETWORKS if ':' not in item]),
@@ -433,11 +438,7 @@ class MacWall:
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
         previous, self._now = self._now, wanted
         if not self._load():
-            # A refused PF transaction leaves the previous anchor intact.
-            if previous and previous[-1]:
-                self._now = previous
-            else:
-                self.clear(self._token)
+            self._now = previous
             raise UnblockError('kill_switch_unavailable', 'pf refused the rules')
         if self._token is None:
             token = re.search(r'Token : (\d{1,30})', _run([self._TOOL, '-E'])[1])
@@ -465,9 +466,9 @@ class MacWall:
         raise UnblockError('tun_failed')
 
     def open(self, _outside):
-        if self.dns_guard:
-            return self.build((), False, None, everything=False)
-        self.clear()
+        # The local bypass can send its own traffic. mDNSResponder must still wait for the adapter.
+        self.build((), False, None, everything=False)
+        return True
 
     def drop(self):
         self.clear()
@@ -821,7 +822,7 @@ class Server:
             core = self._running(message)
             config, options = configuration(message)
             wall = self._host.wall
-            # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
+            # The local bypass needs a way out, but system DNS still belongs to the adapter.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
             closed = message.get('kill_switch') is True and not past
             self._closed = closed or options.dns_guard
@@ -830,17 +831,18 @@ class Server:
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
                 wall.multicast = bool(options.nearby and options.direct_private)
+            needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:
-                wall.open(outside)
+                needs_link = wall.open(outside)
             if PLATFORM == 'linux':
                 config['routing-mark'] = MARK
             status, raw = core.call('PUT', '/configs?force=true',
                                     dict(path='', payload=profile.encode(config).decode()), timeout=60)
             if status == 204:
                 self._port = message['port']
-                if self._closed:
+                if needs_link:
                     wall.opened()
             return dict(status=status, body=raw.decode('utf-8', 'replace'))
 

@@ -495,11 +495,12 @@ class Wall:
             self._call('FwpmTransactionBegin0', engine, 0)
             layer = _Sublayer(key=self._layer, name='Proxy Workbench kill switch', weight=0xFFF0)
             self._call('FwpmSubLayerAdd0', engine, c.byref(layer), None)
+            scope = [self._condition(_PORT, 0, 2, 53)] if not everything and not self.dns_guard else []
             for family in _LAYERS:
                 if everything:
                     self._add(_BLOCK, 0, family)
-                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value))
-                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1))                # Loopback.
+                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value), *scope)
+                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1), *scope)        # Loopback.
                 for protocol in (6, 17):
                     for port in guard.PORTS if self.dns_guard else (53,):
                         self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
@@ -543,14 +544,15 @@ class Wall:
                 raise UnblockError('tun_failed')
             time.sleep(.1)
         if luid.value != self._link:
+            scope = [self._condition(_PORT, 0, 2, 53)] if not self._now[2] and not self._now[3] else []
             for family in _LAYERS:
-                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)))
+                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)), *scope)
             self._link = luid.value
 
     def open(self, _outside):
-        if self.dns_guard:
-            return self.build((), False, None, everything=False)
-        self.clear()
+        # Cover the time before the core installs DNS hijacking, including on an adapter change.
+        self.build((), False, None, everything=False)
+        return True
 
     def drop(self):
         self.clear()
