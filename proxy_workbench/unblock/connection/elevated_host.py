@@ -810,6 +810,7 @@ class Server:
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
+                wall.multicast = bool(options.nearby and options.direct_private)
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:

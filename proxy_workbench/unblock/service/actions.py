@@ -41,6 +41,24 @@ def state(service):
     return service.state()
 
 
+@action('nearby.status')
+def nearby_status(service):
+    from ..connection import nearby
+    return dict(mode=nearby.mode(service))
+
+
+@job('nearby.check', key='nearby', wait=True, agree=bool)
+async def nearby_check(service, job, agree):
+    from ..connection import nearby
+    return await nearby.check(service, job, agree)
+
+
+@job('nearby.change', key='nearby', wait=True, choice=str, agree=bool, confirm=(str, None))
+async def nearby_change(service, job, choice, agree, confirm):
+    from ..connection import nearby
+    return await nearby.change(service, choice, agree, confirm)
+
+
 @action('add', local=True, text=str, kind=(str, None))
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.

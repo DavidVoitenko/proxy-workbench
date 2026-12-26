@@ -540,6 +540,8 @@ def _names(values):
 
 async def follow(service):
     """Once a second: a changed choice reaches a running connection, and an old list is renewed."""
+    from ..connection import nearby
+    await nearby.watch(service)
     connection, wanted = service.connection, [service.names] if _no_ads(service) else []
     await connection.follow(given)              # First: it reads the lists in a thread of its own.
     if service.home is not None and service.home.kids:

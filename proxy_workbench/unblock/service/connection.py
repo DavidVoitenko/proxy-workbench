@@ -15,6 +15,7 @@ import sys
 import time
 
 from ..nodes.model import UnblockError
+from ..connection import nearby
 from .jobs import Reported, blocking, code_of
 from .promise import CLOSED, hidden
 
@@ -179,6 +180,10 @@ class Connection:
         domains = rules.pop('domains', settings['domains'])
         direct_domains = rules.pop('direct_domains', settings['direct_domains'])
         extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
+        if nearby_opts := nearby.option_updates(self._service, settings):
+            if extras.get('direct_private') is False and nearby_opts.get('direct_private'):
+                nearby_opts = {**nearby_opts, 'direct_private': False}
+            extras.update(nearby_opts)
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and self._two_paths(settings, nodes):
@@ -603,8 +608,10 @@ class Connection:
         """
         return not self._service._closed and not self._service.promise.back()
 
-    def _card_closes(self):
+    def _card_closes(self, ordinary=False):
         """The lock that comes with the card for the whole computer when the person has said nothing about it."""
+        if not ordinary and self.settings['device'] and nearby.mode(self._service) != 'normal':
+            return True
         return bool(self.settings['device'] and self.settings['kill_switch'] and
                     'kill_switch' not in self._service.private.get('options', {}))
 
