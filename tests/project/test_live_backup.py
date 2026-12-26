@@ -99,11 +99,45 @@ class SignedBackup(unittest.TestCase):
             self.assertEqual(nodes._expanded_mirrors(urls)[:3], urls)
             self.assertFalse(any(url.startswith(ROOT_URL) for url in opens._urls_for('opens.json')))
             self.assertEqual(backup.main(['--nightly']), 0)
+            self.assertEqual(backup.main(['--nightly', '--version', '', '--sha256', '']), 0)
+            plan_out = self.folder / 'empty-plan.json'
+            self.assertEqual(backup.main(['--plan', str(plan_out), '--version', VERSION, '--sha256', sha(b'cat')]), 1)
+            self.assertFalse(plan_out.exists())
             request.assert_not_awaited()
         for bad in ('http://mirror.example', 'https://127.0.0.1', 'https://raw.githubusercontent.com',
+                    'https://github.com', 'https://mirror.alt',
                     ROOT_URL + '/../other', ROOT_URL + '?q', 'https://user@mirror.example/files', 1):
             with patch.object(nodes, 'BACKUP_ROOTS', (bad,)), self.assertRaises(nodes.UnblockError):
                 nodes.backup_roots()
+
+    def test_second_backup_key_is_accepted_and_unknown_key_rejected(self):
+        primary_key = Ed25519PrivateKey.generate().public_key().public_bytes_raw().hex()
+        unknown_key = Ed25519PrivateKey.generate().public_key().public_bytes_raw().hex()
+        rotated = (primary_key, self.keys[0])
+        rejected = (primary_key, unknown_key)
+
+        async def fetch_node(url):
+            if url.startswith(BASE):
+                return self.files[url]
+            raise nodes.UnblockError('source_timeout')
+
+        async def fetch_backup(url, *, limit):
+            return self.files.get(url)
+
+        async def exercise():
+            with patch.object(signed_list.proved, '__defaults__', (rotated,)):
+                result = await nodes.collect(fetch_node, consent=True, sources=(nodes.FRESH,))
+                self.assertEqual([node.server for node in result.nodes], ['server.example'])
+                self.assertEqual(await opens.fetch_opens(fetch_node, consent=True, keys=rotated), self.doc)
+            with patch.object(signed_list.proved, '__defaults__', (rejected,)):
+                with self.assertRaises(nodes.UnblockError):
+                    await nodes.collect(fetch_node, consent=True, sources=(nodes.FRESH,))
+                self.assertIsNone(await opens.fetch_opens(fetch_node, consent=True, keys=rejected))
+
+        asyncio.run(exercise())
+        with patch.object(backup, 'get_bytes', fetch_backup):
+            self.assertTrue(asyncio.run(backup.check_root(ROOT_URL, keys=rotated)))
+            self.assertFalse(asyncio.run(backup.check_root(ROOT_URL, keys=rejected)))
 
     def test_nightly_rejects_missing_or_corrupt_files(self):
         async def fetch(url, *, limit):
@@ -184,6 +218,16 @@ class UpdateTrust(unittest.TestCase):
             rotate.verify(self.current, cert, self.signed)
         with patch.object(check, 'PRODUCT_VERSION', VERSION), self.assertRaises(check.Refusal):
             rotate.verify(self.current, cert, self.signed)
+        old_entry, _ = sign_update.describe(self.artifact, min_data_schema=1, max_data_schema=db.SCHEMA_VERSION,
+                                            target_data_schema=db.SCHEMA_VERSION, public_key=self.current.hex())
+        old_fields = dict(format=check.CATALOG, version=VERSION, entries={self.artifact.name: old_entry},
+                          key_id=sha(self.current))
+        old_signed = sign_update.sign(old_fields, seed, self.current.hex())
+        with self.assertRaises(check.Refusal):
+            rotate.verify(self.current, cert, old_signed)
+        for bad_pair in ((b'short', self.successor), (self.current, b'short'), (self.current.hex(), self.successor)):
+            with self.assertRaises(ValueError):
+                rotate.message(*bad_pair)
 
     def test_desktop_plan_download_without_github_and_refusal_on_changed_installer(self):
         data = self.home / 'data'

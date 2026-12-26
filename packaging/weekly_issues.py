@@ -7,7 +7,11 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
+import sys
 
+_PACKAGING = str(Path(__file__).resolve().parent)
+if _PACKAGING not in sys.path:
+    sys.path.insert(0, _PACKAGING)
 from public_stats import get_json
 
 PROJECTS = ('hiddify/hiddify-app', 'clash-verge-rev/clash-verge-rev', '2dust/v2rayNG')

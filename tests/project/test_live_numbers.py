@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 
 from proxy_workbench.proxies.checks import ai_services
-from proxy_workbench.unblock.nodes import opens, spread
+from proxy_workbench.unblock.nodes import opens, public_nodes, spread
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'packaging'))
@@ -61,18 +61,42 @@ class PublishedSites(unittest.TestCase):
         return (tmp / 'opens.json').read_bytes()
 
     def test_desktop_reads_new_file_and_keeps_ai_counts(self):
-        doc = opens.parse_opens(self.generate())
+        raw = self.generate()
+        doc = opens.parse_opens(raw)
         self.assertEqual([s['id'] for s in doc['services']], list(IDS))
         values = doc['countries']['NL']
         self.assertEqual(values['instagram'], dict(asked=3, opened=1, refused=2))
         self.assertEqual(values['google_search'], dict(asked=3, opened=0, refused=3))
         self.assertEqual(values['reddit'], values['chatgpt'])
         self.assertEqual(opens.service_state(doc, 'google_search', 'NL'), 'refused')
+        self.assertEqual(opens.suggest_countries(doc, ['chatgpt', 'instagram']), ['NL'])
+        view = opens.build_view(doc)
+        self.assertEqual(set(view['services']), set(IDS))
+        self.assertEqual(view['services']['google_search']['refused'], ['NL'])
+        self.assertEqual(view['services']['instagram']['good'], ['NL'])
+        self.assertEqual(ai_services.country_place(ai_services.services(), 'NL', doc), 0)
         self.assertEqual(report.countries(doc, datetime.now(timezone.utc))['reddit'], 1)
+        # Mirror Json.java strict limits: UTF-8, unique keys, integer numbers, depth <= 12.
+        parsed = json.loads(raw.decode('utf-8'), object_pairs_hook=public_stats.unique)
+
+        def check_json(node, depth):
+            self.assertLessEqual(depth, 12)
+            if isinstance(node, dict):
+                for key, val in node.items():
+                    self.assertIsInstance(key, str)
+                    check_json(val, depth + 1)
+            elif isinstance(node, list):
+                for val in node:
+                    check_json(val, depth + 1)
+            elif isinstance(node, (int, float)) and not isinstance(node, bool):
+                self.assertIs(type(node), int)
+
+        check_json(parsed, 0)
 
     def test_engine_contract_rejects_challenges_before_success(self):
         _, rules, _ = probe.load_service_rules(IDS)
         self.assertEqual([r['ID'] for r in probe.load_service_rules()[1]], list(IDS[:4]))
+        self.assertTrue(all(word == word.lower() for word in probe.CHALLENGES))
         for rule, brand in zip(rules[4:], ('Instagram', 'Reddit', '<title>Weather'), strict=True):
             page, = rule['Probes']
             self.assertEqual(page['Statuses'], [200])
@@ -97,6 +121,8 @@ class PublishedSites(unittest.TestCase):
             for challenge in ('Verify you are human', 'Verify that you are human', 'unusual traffic',
                               '/sorry/index', '<form id="captcha-form">', 'Докажите, что вы человек'):
                 self.assertEqual(verdict(200, brand + ' ' + challenge), 'site_captcha')
+            # services.go passes Location + "\n" + body to need.found().
+            self.assertEqual(verdict(302, 'https://www.google.com/sorry/index?continue=x\n'), 'site_captcha')
         self.assertIn('/search?', page['URL'])
         workflow = (ROOT / '.github/workflows/fresh-servers.yml').read_text('utf-8')
         self.assertIn('fresh_opens.py --sites', workflow)
@@ -173,6 +199,13 @@ class DailyCounts(unittest.TestCase):
         self.assertFalse(report.downloads(stats * 2, NOW))
         for bad in (True, 0.0, '3', -1, 2**63, None):
             self.assertFalse(report.downloads([{'name': '/fresh.txt', 'hits': {'dates': {day: bad}}}], NOW))
+        # 31 finished days plus the partial current UTC day (32 keys) must be accepted.
+        month_dates = {(NOW.date() - timedelta(days=i)).isoformat(): 10 + i for i in range(32)}
+        self.assertEqual(len(month_dates), 32)
+        parsed_month = report.downloads([{'name': '/fresh.txt', 'hits': {'dates': month_dates}}], NOW)
+        self.assertEqual(len(parsed_month), 31)
+        self.assertNotIn(NOW.date().isoformat(), parsed_month)
+        self.assertEqual(parsed_month[(NOW.date() - timedelta(days=31)).isoformat()], 41)
 
     def test_optional_service_fails_without_losing_report(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -195,6 +228,46 @@ class DailyCounts(unittest.TestCase):
         self.assertEqual(mean, 512)
         self.assertTrue(all(abs(picks[node] - mean) < mean * 0.2 for node in nodes), picks)
 
+    def test_seeded_collect_and_order_by_speed_spread_newcomers(self):
+        src = public_nodes.Source(
+            id='test-spread',
+            url='https://example.org/list.txt',
+            format='links',
+            homepage='https://example.org/',
+            checked='2026-12-25',
+        )
+        raw = ''.join(f'trojan://pw@45.2.{i}.1:443?sni=a.example#Node{i}\n' for i in range(8)).encode('utf-8')
+
+        async def fetch(_url):
+            return raw
+
+        async def exercise():
+            unseeded = Counter()
+            for _ in range(16):
+                found = await public_nodes.collect(fetch, consent=True, sources=(src,), limit=8)
+                unseeded[found.nodes[0].server] += 1
+            self.assertEqual(unseeded, {'45.2.0.1': 16})
+
+            seeded_picks = Counter()
+            for seed in range(1, 513):
+                with public_nodes.seeded(seed):
+                    found = await public_nodes.collect(fetch, consent=True, sources=(src,), limit=8)
+                    seeded_picks[found.nodes[0].server] += 1
+            self.assertEqual(len(seeded_picks), 8)
+            self.assertTrue(all(32 <= count <= 96 for count in seeded_picks.values()), seeded_picks)
+
+        asyncio.run(exercise())
+
+        good = [(f'good-{i}', 90 + i * 5) for i in range(8)]
+        slow = [(f'slow-{i}', 400 + i * 20) for i in range(4)]
+        items = good + slow
+        band_picks = Counter()
+        for seed in range(1, 2049):
+            ordered = spread.order_by_speed(items, lambda row: row[1], lambda row: row[0], seed)
+            band_picks[ordered[0][0]] += 1
+        self.assertEqual(set(band_picks), {name for name, _ in good})
+        self.assertTrue(all(180 <= count <= 332 for count in band_picks.values()), band_picks)
+
 
 class PublicSample(unittest.TestCase):
     def test_untrusted_api_never_leaves_raw_text_or_names(self):
@@ -215,6 +288,11 @@ class PublicSample(unittest.TestCase):
         self.assertTrue(second['available'])
         self.assertFalse(third['available'])
         self.assertFalse(weekly.sample([issue] * (weekly.PAGE + 1), NOW - timedelta(days=7), NOW)['available'])
+        future = dict(issue, number=40, created_at=(NOW + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))
+        self.assertEqual(weekly.sample([future], NOW - timedelta(days=7), NOW)['issues'], [])
+        with patch.object(weekly, 'get_json', AsyncMock(return_value=[])):
+            with self.assertRaises(FileExistsError):
+                weekly.main(['--output', str(out)])
         workflow = (ROOT / '.github/workflows/weekly-issues.yml').read_text('utf-8')
         self.assertIn('actions/upload-artifact@', workflow)
         self.assertNotIn(': write', workflow)
@@ -222,12 +300,21 @@ class PublicSample(unittest.TestCase):
 
     def test_size_encoding_status_duplicate_and_malformed_limits(self):
         client = httpx.AsyncClient
+        seen_headers = []
         for status, headers, body, expected in (
-                (200, {}, b'{"n":1}', {'n': 1}), (200, {}, b'{"n":1,"n":2}', None),
+                (200, {}, b'{"n":1}', {'n': 1}),
+                (200, {'content-encoding': ' IDENTITY '}, b'{"n":2}', {'n': 2}),
+                (200, {'content-encoding': 'gzip'}, b'{}', None),
+                (200, {}, b'{"n":1,"n":2}', None),
                 (200, {}, b' ' * 32 + b'{}', None), (302, {'location': 'https://invalid.example'}, b'{}', None),
                 (429, {}, b'{}', None), (200, {'content-encoding': 'br'}, b'{}', None), (200, {}, b'\xff', None)):
             def respond(request):
+                seen_headers.append(dict(request.headers))
                 return httpx.Response(status, headers=headers, stream=httpx.ByteStream(body))
             with patch.object(public_stats.httpx, 'AsyncClient',
                               side_effect=lambda **kw: client(transport=httpx.MockTransport(respond), **kw)):
                 self.assertEqual(asyncio.run(public_stats.get_json('https://test.example', limit=32)), expected)
+        self.assertTrue(all(h.get('user-agent') == 'proxy-workbench' and h.get('accept-encoding') == 'identity'
+                            for h in seen_headers))
+        for bad_limit in (0, -1):
+            self.assertIsNone(asyncio.run(public_stats.get_bytes('https://test.example', limit=bad_limit)))

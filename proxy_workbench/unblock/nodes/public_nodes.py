@@ -481,7 +481,8 @@ def backup_roots():
         if type(root) is not str or not re.fullmatch(r'https://[a-z0-9.-]{1,253}', root):
             raise UnblockError('invalid_source')
         host = root.split('/')[2]
-        if (not public_host(host) or host in ('raw.githubusercontent.com', 'cdn.jsdelivr.net')
+        if (not public_host(host) or host in ('raw.githubusercontent.com', 'cdn.jsdelivr.net', 'github.com')
+                or host.endswith('.alt')
                 or not host.split('.')[-1][:1].isalpha()
                 or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', part)
                        for part in host.split('.'))):

@@ -17,11 +17,15 @@ def unique(pairs):
 
 
 async def get_bytes(url, *, limit):
+    if limit <= 0:
+        return None
     try:
-        async with asyncio.timeout(12), httpx.AsyncClient(timeout=8) as client:
+        async with asyncio.timeout(12), httpx.AsyncClient(timeout=8, follow_redirects=False) as client:
             async with client.stream('GET', url, headers={'Accept-Encoding': 'identity',
-                                                         'Accept': '*/*'}) as response:
-                if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
+                                                         'Accept': '*/*',
+                                                         'User-Agent': 'proxy-workbench'}) as response:
+                encoding = response.headers.get('content-encoding', '').strip().lower()
+                if response.status_code != 200 or encoding not in ('', 'identity'):
                     return None
                 raw = bytearray()
                 async for chunk in response.aiter_raw():
@@ -29,7 +33,7 @@ async def get_bytes(url, *, limit):
                         return None
                     raw.extend(chunk)
                 return bytes(raw)
-    except (OSError, httpx.HTTPError, ValueError):
+    except (OSError, TimeoutError, httpx.HTTPError, ValueError):
         return None
 
 

@@ -10,7 +10,9 @@ from pathlib import Path
 import statistics
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_PACKAGING = str(Path(__file__).resolve().parent)
+if _PACKAGING not in sys.path:
+    sys.path.insert(0, _PACKAGING)
 from fresh_opens import SERVICE_IDS, fresh_history, fresh_servers, sanitize_opens  # noqa: E402
 from public_stats import get_json  # noqa: E402
 
@@ -102,7 +104,8 @@ def downloads(stats, now: datetime, totals=None) -> dict:
     if len(files) != 1 or not isinstance(files[0].get('hits'), dict):
         return {}
     dates = files[0]['hits'].get('dates')
-    if not isinstance(dates, dict) or len(dates) > 31:
+    # period=month may include 31 finished days plus the partial current UTC day.
+    if not isinstance(dates, dict) or len(dates) > 40:
         return {}
     valid = {(now.date() - timedelta(days=i)).isoformat() for i in range(1, 33)}
     return {day: n for day, n in dates.items() if day in valid and count(n, MAX_DOWNLOADS)

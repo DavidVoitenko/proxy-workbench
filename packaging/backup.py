@@ -9,7 +9,10 @@ from pathlib import Path
 import re
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_HERE = Path(__file__).resolve()
+for _entry in (str(_HERE.parents[1]), str(_HERE.parent)):
+    if _entry not in sys.path:
+        sys.path.insert(0, _entry)
 from public_stats import get_bytes
 from proxy_workbench.delivery import update_preflight as check
 from proxy_workbench.delivery.catalog import mirrors

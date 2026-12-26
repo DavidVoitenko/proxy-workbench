@@ -11,6 +11,11 @@ import sys
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+_HERE = Path(__file__).resolve()
+for _entry in (str(_HERE.parents[1]), str(_HERE.parent)):
+    if _entry not in sys.path:
+        sys.path.insert(0, _entry)
+
 import sign_update as signer
 from build_asset_wheel import read_publisher
 from proxy_workbench.delivery import update_preflight as check
@@ -20,6 +25,9 @@ FORMAT = 'proxy-workbench-desktop-key-v1'
 
 
 def message(current, successor):
+    if (type(current) is not bytes or len(current) != 32
+            or type(successor) is not bytes or len(successor) != 32):
+        raise ValueError('bad publisher key')
     if current == successor:
         raise ValueError('unchanged publisher')
     return FORMAT.encode('ascii') + b'\0' + current + successor
