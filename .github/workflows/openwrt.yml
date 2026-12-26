@@ -1,0 +1,132 @@
+name: OpenWrt LuCI package
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/openwrt/luci-app-proxy-workbench/**'
+      - 'tests/project/test_openwrt_package.py'
+      - '.github/workflows/openwrt.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'packaging/openwrt/luci-app-proxy-workbench/**'
+      - 'tests/project/test_openwrt_package.py'
+      - '.github/workflows/openwrt.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENWRT_VERSION: '24.10.1'
+  OPENWRT_TARGET: 'x86'
+  OPENWRT_SUBTARGET: '64'
+  OPENWRT_SDK_NAME: 'openwrt-sdk-24.10.1-x86-64_gcc-13.3.0_musl.Linux-x86_64'
+  OPENWRT_ROOTFS_NAME: 'openwrt-24.10.1-x86-64-rootfs.tar.gz'
+
+jobs:
+  lint-and-unit:
+    name: Shell, LuCI JS and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install Python test dependencies
+        run: python -m pip install --requirement requirements.txt
+      - name: Check POSIX shell syntax and shellcheck
+        run: |
+          set -eu
+          for script in \
+            packaging/openwrt/luci-app-proxy-workbench/files/usr/bin/proxy-workbench-vpn \
+            packaging/openwrt/luci-app-proxy-workbench/files/etc/init.d/proxy-workbench-vpn \
+            packaging/openwrt/luci-app-proxy-workbench/files/usr/libexec/proxy-workbench-vpn/*.sh; do
+            sh -n "$script"
+          done
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck -s sh -e SC3043 \
+              packaging/openwrt/luci-app-proxy-workbench/files/usr/bin/proxy-workbench-vpn \
+              packaging/openwrt/luci-app-proxy-workbench/files/usr/libexec/proxy-workbench-vpn/*.sh
+          fi
+      - name: Check LuCI JavaScript syntax
+        run: node --check packaging/openwrt/luci-app-proxy-workbench/htdocs/luci-static/resources/view/proxy-workbench/vpn.js
+      - name: Run OpenWrt package and workflow pin tests
+        run: python -m unittest -v tests.project.test_openwrt_package tests.project.test_workflow_pins
+
+  sdk-build-and-rootfs-smoke:
+    name: OpenWrt SDK build and Docker rootfs smoke test
+    needs: lint-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify OpenWrt SDK
+        run: |
+          set -eu
+          BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}"
+          mkdir -p "$RUNNER_TEMP/openwrt"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 -o "$RUNNER_TEMP/openwrt/sha256sums" "${BASE}/sha256sums"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 300 -o "$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}.tar.zst" "${BASE}/${OPENWRT_SDK_NAME}.tar.zst"
+          (
+            cd "$RUNNER_TEMP/openwrt"
+            grep " \*${OPENWRT_SDK_NAME}.tar.zst$" sha256sums | sha256sum -c -
+          )
+          tar --zstd -xf "$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}.tar.zst" -C "$RUNNER_TEMP/openwrt"
+      - name: Build luci-app-proxy-workbench IPK
+        run: |
+          set -eu
+          SDK="$RUNNER_TEMP/openwrt/${OPENWRT_SDK_NAME}"
+          rm -rf "$SDK/package/luci-app-proxy-workbench"
+          cp -r packaging/openwrt/luci-app-proxy-workbench "$SDK/package/luci-app-proxy-workbench"
+          echo "CONFIG_PACKAGE_luci-app-proxy-workbench=m" >> "$SDK/.config"
+          make -C "$SDK" defconfig
+          make -C "$SDK" package/luci-app-proxy-workbench/compile V=s
+          mkdir -p "$RUNNER_TEMP/ipk"
+          IPK=$(find "$SDK/bin/packages" -name 'luci-app-proxy-workbench_*.ipk' -print -quit)
+          test -n "$IPK"
+          cp "$IPK" "$RUNNER_TEMP/ipk/"
+          ls -la "$RUNNER_TEMP/ipk"
+      - name: Smoke test inside OpenWrt rootfs container
+        run: |
+          set -eu
+          BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 -o "$RUNNER_TEMP/openwrt/${OPENWRT_ROOTFS_NAME}" "${BASE}/${OPENWRT_ROOTFS_NAME}"
+          (
+            cd "$RUNNER_TEMP/openwrt"
+            grep " \*${OPENWRT_ROOTFS_NAME}$" sha256sums | sha256sum -c -
+          )
+          docker import "$RUNNER_TEMP/openwrt/${OPENWRT_ROOTFS_NAME}" openwrt-smoke:ci
+          IPK_FILE=$(ls "$RUNNER_TEMP/ipk"/luci-app-proxy-workbench_*.ipk)
+          IPK_NAME=$(basename "$IPK_FILE")
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/ipk:/mnt/ipk:ro" \
+            -v "$PWD/native/android-vpn/engine/testdata/signed_list.txt:/mnt/signed_list.txt:ro" \
+            openwrt-smoke:ci /bin/sh -ec "
+              mkdir -p /var/lock /tmp
+              opkg install --nodeps /mnt/ipk/${IPK_NAME}
+              sh -n /usr/bin/proxy-workbench-vpn
+              sh -n /usr/libexec/proxy-workbench-vpn/verify-list.sh
+              sh -n /usr/libexec/proxy-workbench-vpn/config-gen.sh
+              sh -n /usr/libexec/proxy-workbench-vpn/firewall.sh
+              sh -n /usr/libexec/proxy-workbench-vpn/cleanup.sh
+              grep -q \"option enabled '0'\" /etc/config/proxy_workbench_vpn
+              test -f /usr/share/rpcd/ucode/proxy_workbench.uc
+              test -f /www/luci-static/resources/view/proxy-workbench/vpn.js
+              /usr/bin/proxy-workbench-vpn status || true
+              /usr/libexec/proxy-workbench-vpn/cleanup.sh prerm
+              /usr/libexec/proxy-workbench-vpn/cleanup.sh postrm
+              test ! -d /var/run/proxy-workbench-vpn
+            "
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: luci-app-proxy-workbench-ipk
+          path: ${{ runner.temp }}/ipk/*.ipk
+          retention-days: 7
+          if-no-files-found: error

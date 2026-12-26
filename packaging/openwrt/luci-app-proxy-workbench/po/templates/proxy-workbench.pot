@@ -1,0 +1,90 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Action failed: %s"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Auto (fastest verified)"
+msgstr ""
+
+msgid "Block traffic if the VPN drops"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Connecting"
+msgstr ""
+
+msgid "Core"
+msgstr ""
+
+msgid "Could not apply firewall protection."
+msgstr ""
+
+msgid "Could not start the VPN core."
+msgstr ""
+
+msgid "Country"
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "Disconnected"
+msgstr ""
+
+msgid "Drop protection"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Inactive"
+msgstr ""
+
+msgid "Install sing-box or mihomo first."
+msgstr ""
+
+msgid "Last error"
+msgstr ""
+
+msgid "No working server responded."
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Not checked"
+msgstr ""
+
+msgid "One-button VPN using verified server lists. Traffic stops if the tunnel drops while protection is on."
+msgstr ""
+
+msgid "Server"
+msgstr ""
+
+msgid "Server list"
+msgstr ""
+
+msgid "Server list signature check failed."
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Verified signature"
+msgstr ""
+
+msgid "Warning"
+msgstr ""

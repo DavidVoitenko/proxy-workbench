@@ -1,0 +1,14 @@
+{
+	"admin/services/proxy-workbench": {
+		"title": "Proxy Workbench VPN",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "proxy-workbench/vpn"
+		},
+		"depends": {
+			"acl": [ "luci-app-proxy-workbench" ],
+			"uci": { "proxy_workbench_vpn": true }
+		}
+	}
+}
