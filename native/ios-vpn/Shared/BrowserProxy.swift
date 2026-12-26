@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import Foundation
 import Network
+#if BROWSER || os(macOS)
+import WebKit
+#endif
 
 public struct BrowserProxy: Sendable, Equatable {
     let port: UInt16
@@ -19,6 +22,16 @@ public struct BrowserProxy: Sendable, Equatable {
         proxy.allowFailover = false
         return proxy
     }
+
+    #if BROWSER || os(macOS)
+    @available(iOS 17, macOS 14, *)
+    @MainActor
+    func install(in store: WKWebsiteDataStore) -> Bool {
+        store.proxyConfigurations = [configuration]
+        let installed = store.proxyConfigurations
+        return installed.count == 1 && !installed[0].allowFailover
+    }
+    #endif
 
     @available(iOS 17, macOS 14, *)
     func session(timeout: TimeInterval) -> URLSession {

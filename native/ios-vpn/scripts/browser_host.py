@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from browser_probe import serve
+from browser_probe import DirectTrap, serve
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,11 +27,7 @@ async def expect_signal(reader: asyncio.StreamReader, expected: bytes) -> None:
 
 async def check(executable: Path) -> None:
     visited: set[str] = set()
-    direct = asyncio.Event()
-
-    def trap(_reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        direct.set()
-        writer.close()
+    trap = DirectTrap()
 
     async def proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -39,7 +35,7 @@ async def check(executable: Path) -> None:
         except (ConnectionError, asyncio.IncompleteReadError):
             pass
 
-    async with await asyncio.start_server(trap, "127.0.0.1", 0) as listener:
+    async with await asyncio.start_server(trap, "127.0.0.1", 0, limit=16384) as listener:
         async with await asyncio.start_server(proxy, "127.0.0.1", 0, limit=16384) as server:
             child = await asyncio.create_subprocess_exec(
                 str(executable), str(server.sockets[0].getsockname()[1]), str(listener.sockets[0].getsockname()[1]),
@@ -55,8 +51,8 @@ async def check(executable: Path) -> None:
                 child.stdin.close()
                 await asyncio.wait_for(expect_signal(child.stdout, b"blocked\n"), timeout=20)
                 await asyncio.wait_for(child.wait(), timeout=10)
-                if direct.is_set() or child.returncode != 0:
-                    raise RuntimeError(f"Direct={direct.is_set()}, exit={child.returncode}")
+                if trap.connections or child.returncode != 0:
+                    raise RuntimeError(f"Direct={trap.connections}, exit={child.returncode}")
             finally:
                 if child.returncode is None:
                     child.kill()

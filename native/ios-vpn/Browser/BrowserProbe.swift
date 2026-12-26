@@ -42,6 +42,14 @@ final class BrowserProbe {
         try? Data("ok".utf8).write(to: folder.appendingPathComponent(name), options: .atomic)
     }
 
+    private func blocksLoopback(_ view: WKWebView) async -> Bool {
+        let trap = "http://127.0.0.1:\(trapPort)/direct"
+        guard BrowserAddress.parse(trap) == nil else { return false }
+        // A CORS error must not be mistaken for a blocked network request.
+        let fetch = "return await fetch('\(trap)', {mode: 'no-cors', cache: 'no-store'}).then(() => false, () => true)"
+        return (try? await view.callAsyncJavaScript(fetch, arguments: [:], in: nil, contentWorld: .page) as? Bool) == true
+    }
+
     func finished(_ view: WKWebView) {
         guard step != .stopped else { signal("probe-failure"); return }
         Task {
@@ -53,12 +61,15 @@ final class BrowserProbe {
             """
             guard let ok = try? await view.evaluateJavaScript(code) as? Bool, ok,
                   let session, view === session.web, let url = view.url, url == session.tab.url,
+                  view.configuration.websiteDataStore.proxyConfigurations.count == 1,
+                  view.configuration.websiteDataStore.proxyConfigurations.first?.allowFailover == false,
                   view.configuration.websiteDataStore.isPersistent != session.tab.isPrivate else {
                 signal("probe-failure-content-\(step)")
                 return
             }
             switch step {
             case .initial:
+                guard await blocksLoopback(view) else { failed("direct-while-connected"); return }
                 step = .restored
                 session.suspend()
                 guard !session.ready, session.web == nil, session.tab.url == url else {
@@ -101,11 +112,7 @@ final class BrowserProbe {
             let deadline = ContinuousClock.now + .seconds(60)
             while ContinuousClock.now < deadline {
                 if FileManager.default.fileExists(atPath: folder.appendingPathComponent("probe-stop").path) {
-                    let trap = "http://127.0.0.1:\(trapPort)/direct"
-                    guard BrowserAddress.parse(trap) == nil else { signal("probe-failure"); return }
-                    let fetch = "return await fetch('\(trap)').then(() => false, () => true)"
-                    guard let blocked = try? await view.callAsyncJavaScript(fetch, arguments: [:], in: nil, contentWorld: .page) as? Bool,
-                          blocked else { signal("probe-failure"); return }
+                    guard await blocksLoopback(view) else { failed("direct-after-stop"); return }
                     step = .stopped
                     session.visit(URL(string: "http://probe.invalid/after-stop")!)
                     return

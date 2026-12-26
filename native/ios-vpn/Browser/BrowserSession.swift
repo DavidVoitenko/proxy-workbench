@@ -177,7 +177,13 @@ final class BrowserSession: NSObject, ObservableObject {
             } else {
                 store = .default()
             }
-            store.proxyConfigurations = [endpoint.configuration]
+            guard endpoint.install(in: store) else {
+                error = L10n.t("error_no_network")
+                #if DEBUG && targetEnvironment(simulator)
+                probe?.failed("proxy-configuration")
+                #endif
+                return
+            }
             let config = WKWebViewConfiguration()
             config.websiteDataStore = store
             config.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -218,14 +224,13 @@ final class BrowserSession: NSObject, ObservableObject {
 
     private func compileRules() {
         ruleList = nil
-        let ads = preferences.blockAds
-        let patterns = preferences.filters
+        let settings = preferences
         ruleTask = Task { [weak self] in
-            let filters = patterns.map { ["trigger": ["url-filter": $0], "action": ["type": "block"]] }
             do {
-                let rules = String(decoding: try JSONSerialization.data(withJSONObject: filters), as: UTF8.self)
-                let list = try await WKContentRuleListStore.default().compileContentRuleList(
-                    forIdentifier: ads ? "browser-ads-v2" : "browser-safe-v2", encodedContentRuleList: rules)
+                guard let list = try await WKContentRuleListStore.default().compileContentRuleList(
+                    forIdentifier: settings.blockAds ? "browser-ads-v2" : "browser-safe-v2",
+                    encodedContentRuleList: settings.encodedFilters()
+                ) else { throw URLError(.cannotLoadFromNetwork) }
                 guard !Task.isCancelled, let self else { return }
                 self.ruleTask = nil
                 self.ruleList = list

@@ -20,6 +20,25 @@ def simctl(*args: str) -> str:
     return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=40).strip()
 
 
+class DirectTrap:
+    """Count any direct TCP connection, even if the page cannot read its response."""
+
+    def __init__(self):
+        self.connections = 0
+
+    async def __call__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        self.connections += 1
+        try:
+            await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=5)
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\ndirect")
+            await writer.drain()
+        except (ConnectionError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
+            pass
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+
 async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, visited: set[str]) -> None:
     read = reader.readexactly
     try:
@@ -61,7 +80,7 @@ async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, visi
 
 async def run(device: str, folder: Path) -> None:
     visited: set[str] = set()
-    direct = asyncio.Event()
+    trap = DirectTrap()
     failures: list[str] = []
 
     async def proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -72,16 +91,12 @@ async def run(device: str, folder: Path) -> None:
         except (ConnectionError, asyncio.IncompleteReadError):
             pass  # WebKit can abandon speculative sockets.
 
-    def trap(_reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        direct.set()
-        writer.close()
-
     async def wait_for(name: str) -> None:
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
             failure = next(documents.glob("probe-failure*"), None)
-            if direct.is_set() or failures or failure:
-                raise RuntimeError(f"WebKit probe failed: {failure}, direct={direct.is_set()}, "
+            if trap.connections or failures or failure:
+                raise RuntimeError(f"WebKit probe failed: {failure}, direct={trap.connections}, "
                                    f"visited={visited}, errors={failures[:3]}")
             if (documents / name).exists():
                 return
@@ -91,7 +106,7 @@ async def run(device: str, folder: Path) -> None:
     documents = Path(simctl("get_app_container", device, BUNDLE, "data")) / "Documents"
     if any(documents.glob("probe-*")):
         raise RuntimeError("Probe requires a fresh simulator")
-    async with await asyncio.start_server(trap, "127.0.0.1", 0) as listener:
+    async with await asyncio.start_server(trap, "127.0.0.1", 0, limit=16384) as listener:
         async with await asyncio.start_server(proxy, "127.0.0.1", 0, limit=16384) as server:
             simctl("launch", "--terminate-running-process", device, BUNDLE, "--screen", "browser",
                    "--probe", str(server.sockets[0].getsockname()[1]), str(listener.sockets[0].getsockname()[1]),
@@ -103,7 +118,7 @@ async def run(device: str, folder: Path) -> None:
         (documents / "probe-stop").touch()
         await wait_for("probe-blocked")
         simctl("io", device, "screenshot", str(folder / "browser-no-proxy.png"))
-        if direct.is_set():
+        if trap.connections:
             raise RuntimeError("Direct TCP connection after proxy shutdown")
         print("PASS: waiting, restore, filter toggle, private tab, bookmark, authenticated SOCKS names, "
               "subresource, WebRTC in two frames, no direct fallback")

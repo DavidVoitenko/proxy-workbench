@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only WITH App-Store-exception
 import Foundation
+import WebKit
 import XCTest
 @testable import WorkbenchVPN
 
@@ -14,6 +15,46 @@ final class BrowserPolicyTests: XCTestCase {
         for value in ["javascript:alert(1)", "file:///tmp/x", "data:text/html,test", "tel:123",
                       "https://user@example.com", "http://", "https://one.invalid:65536/", String(repeating: "a", count: 8193)] {
             XCTAssertNil(BrowserAddress.parse(value))
+        }
+    }
+
+    func testPlusInSearchAndNestedURLsArePreserved() throws {
+        let search = try XCTUnwrap(BrowserAddress.parse("C++ & C#"))
+        let form = try XCTUnwrap(URLComponents(url: search, resolvingAgainstBaseURL: false)?.percentEncodedQuery)
+        XCTAssertEqual(form.replacingOccurrences(of: "+", with: " ").removingPercentEncoding, "q=C++ & C#")
+        XCTAssertEqual(BrowserAddress.parse("one.invalid/?next=https://two.invalid/")?.absoluteString,
+                       "https://one.invalid/?next=https://two.invalid/")
+    }
+
+    // The device test bundle uses the tunnel app. BrowserProbe checks the browser on iOS.
+    #if os(macOS)
+    @MainActor
+    func testWebKitReceivesOneProxyWithoutDirectFallback() {
+        if #available(macOS 14, iOS 17, *) {
+            let store = WKWebsiteDataStore.nonPersistent()
+            XCTAssertTrue(store.proxyConfigurations.isEmpty)
+            for endpoint in [BrowserProxy(), BrowserProxy()] {
+                XCTAssertTrue(endpoint.install(in: store))
+                XCTAssertEqual(store.proxyConfigurations.count, 1)
+                XCTAssertEqual(store.proxyConfigurations.first?.allowFailover, false)
+                XCTAssertFalse(store.isPersistent)
+            }
+        }
+    }
+    #endif
+
+    @MainActor
+    func testWebKitCompilesBothFilterSettings() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try XCTUnwrap(WKContentRuleListStore(url: dir))
+        for enabled in [false, true] {
+            var preferences = BrowserPreferences()
+            preferences.blockAds = enabled
+            let list = try await store.compileContentRuleList(forIdentifier: enabled ? "ads" : "default",
+                                                             encodedContentRuleList: preferences.encodedFilters())
+            XCTAssertNotNil(list)
         }
     }
 

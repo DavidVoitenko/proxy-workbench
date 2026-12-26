@@ -68,6 +68,16 @@ class BrowserTests(unittest.TestCase):
         self.assertIn("browser_probe.py", simulator)
         self.assertIn("WorkbenchBrowser.app", simulator)
 
+    def test_system_qr_prompt_uses_the_android_translations(self):
+        sync = script("sync_l10n")
+        for directory, locale in sync.LOCALE_MAP.items():
+            with self.subTest(locale=locale):
+                translations = sync.load_locale_strings(sync.ANDROID_RES / directory)
+                camera = translations["scan_hint"] + " " + translations["scan_permission"]
+                path = IOS / "Resources" / (locale + ".lproj") / "InfoPlist.strings"
+                self.assertIn(f'"NSCameraUsageDescription" = "{sync.escape_apple_strings(camera)}";',
+                              path.read_text())
+
     def test_unsigned_ipa_source_rejects_extension_or_signature(self):
         source = script("browser_source")
         info = plistlib.loads((IOS / "Config/Browser.plist").read_bytes())
@@ -164,3 +174,24 @@ class BrowserTests(unittest.TestCase):
         for data in (warning, warning + b"blocked\n", b"failure\nloaded\n", warning * 32 + b"loaded\n"):
             with self.assertRaises(RuntimeError):
                 asyncio.run(check(data))
+
+    def test_direct_trap_is_reachable_and_counts_a_real_request(self):
+        probe = script("browser_probe")
+
+        async def check():
+            trap = probe.DirectTrap()
+            async with await asyncio.start_server(trap, "127.0.0.1", 0) as server:
+                self.assertEqual(trap.connections, 0)
+                reader, writer = await asyncio.open_connection("127.0.0.1", server.sockets[0].getsockname()[1])
+                try:
+                    writer.write(b"GET /direct HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                    await writer.drain()
+                    reply = await asyncio.wait_for(reader.read(), timeout=10)
+                    self.assertTrue(reply.startswith(b"HTTP/1.1 200 OK"))
+                    self.assertTrue(reply.endswith(b"\r\n\r\ndirect"))
+                    self.assertEqual(trap.connections, 1)
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
+
+        asyncio.run(check())

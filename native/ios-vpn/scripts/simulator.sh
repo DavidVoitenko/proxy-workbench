@@ -15,6 +15,13 @@ available=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") a
 print(max(available, key=lambda r: (r["version"] == sdk, tuple(map(int,r["version"].split(".")))))["identifier"])
 ' "$SDK_VERSION")"
 echo "Simulator SDK $SDK_VERSION, runtime $RUNTIME"
+# iOS 18.4 moved the Swift overlay into WebKit. New simulators lack the old dylib.
+# Only set the deployment target for these simulator builds, never for the IPA.
+sim_target=""
+case "$RUNTIME" in
+  *iOS-17-*|*iOS-18-[0-3]) ;;
+  *) sim_target=IPHONEOS_DEPLOYMENT_TARGET=18.4 ;;
+esac
 UDID=""
 test_result=0
 bounded() {
@@ -23,7 +30,8 @@ bounded() {
 cleanup() {
   if [[ -n "$UDID" ]]; then
     if [[ "${GITHUB_ACTIONS:-}" == true && ("$test_result" != 0 || "$1" != 0) ]]; then
-      xcrun simctl spawn "$UDID" log show --last 5m --style compact \
+      python3 -I -c 'import subprocess,sys; subprocess.run(sys.argv[1:], timeout=35, check=True)' \
+        xcrun simctl spawn "$UDID" log show --last 5m --style compact \
         --predicate 'process == "WorkbenchBrowser" OR eventMessage CONTAINS "org.proxyworkbench.browser"' \
         | grep -Ei 'fatal|crash|termination|error|exited|exception|denied|abort|dyld|signal' | tail -24 || true
       python3 -I - <<'PY' || true
@@ -71,7 +79,11 @@ capture() {
     if [[ -f "$marker" ]] && grep -Fqx "$nonce" "$marker"; then break; fi
     sleep 0.25
   done
-  grep -Fqx "$nonce" "$marker" || return 1
+  if ! grep -Fqx "$nonce" "$marker"; then
+    echo "$bundle failed to show $screen"
+    tail -40 "$RUNNER_TEMP/launch.log" || true
+    return 1
+  fi
   for attempt in {1..10}; do
     sleep 2
     xcrun simctl io "$UDID" screenshot "$file"
@@ -101,7 +113,12 @@ for device in iphone ipad se; do
     xcodebuild build -jobs 2 \
       -project native/ios-vpn/WorkbenchVPN.xcodeproj \
       -scheme WorkbenchBrowser -configuration Debug \
-      -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-browser" CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO
+      -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-browser" CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO \
+      ${sim_target:+"$sim_target"}
+    if [[ -n "$sim_target" ]]; then
+      xcrun otool -L "$RUNNER_TEMP/dd-browser/Build/Products/Debug-iphonesimulator/WorkbenchBrowser.app/WorkbenchBrowser" > "$RUNNER_TEMP/linked.txt"
+      if grep -F 'libswiftWebKit.dylib' "$RUNNER_TEMP/linked.txt"; then exit 1; fi
+    fi
   fi
   xcrun simctl install "$UDID" "$RUNNER_TEMP/dd-browser/Build/Products/Debug-iphonesimulator/WorkbenchBrowser.app"
   if [[ "$device" == iphone ]]; then
@@ -118,7 +135,8 @@ for device in iphone ipad se; do
       -project native/ios-vpn/WorkbenchVPN.xcodeproj \
       -scheme WorkbenchVPN -configuration Debug \
       -destination "id=$UDID" -parallel-testing-enabled NO \
-      -derivedDataPath "$RUNNER_TEMP/dd-sim" CODE_SIGNING_ALLOWED=NO || test_result=$?
+      -derivedDataPath "$RUNNER_TEMP/dd-sim" CODE_SIGNING_ALLOWED=NO \
+      ${sim_target:+"$sim_target"} || test_result=$?
   fi
   xcrun simctl install "$UDID" "$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator/WorkbenchVPN.app"
   for screen in home-off home-on countries own more; do

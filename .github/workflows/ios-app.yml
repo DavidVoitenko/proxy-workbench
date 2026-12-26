@@ -19,7 +19,7 @@ permissions:
 jobs:
   simulator-tests:
     name: iOS / simulator tests & screenshots
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - name: Check out source
@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest tests.project.test_ios_app tests.project.test_ios_browser
           python3 native/ios-vpn/scripts/browser_host.py
-          plutil -lint native/ios-vpn/Resources/*.lproj/Localizable.strings
+          plutil -lint native/ios-vpn/Resources/*.lproj/*.strings
           plutil -lint native/ios-vpn/App/Info.plist native/ios-vpn/TunnelExtension/Info.plist native/ios-vpn/Config/Browser.plist
 
       - name: Run XCTest suite in disposable pw-ios simulator
@@ -116,6 +116,9 @@ jobs:
           APP="$RUNNER_TEMP/WorkbenchBrowser.xcarchive/Products/Applications/WorkbenchBrowser.app"
           grep -F '_LibXrayInvoke' "$RUNNER_TEMP/browser.map"
           test ! -e "$APP/PlugIns"
+          for locale in native/ios-vpn/Resources/*.lproj; do
+            test -s "$APP/$(basename "$locale")/InfoPlist.strings"
+          done
           otool -L "$APP/WorkbenchBrowser" > "$RUNNER_TEMP/browser-libs.txt"
           otool -l "$APP/WorkbenchBrowser" > "$RUNNER_TEMP/browser-commands.txt"
           if grep -E 'NetworkExtension|HevSocks5Tunnel' "$RUNNER_TEMP/browser-libs.txt" ||

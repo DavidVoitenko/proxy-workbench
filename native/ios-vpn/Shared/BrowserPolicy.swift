@@ -53,15 +53,18 @@ enum BrowserAddress {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return nil }
         let authority = input.prefix { !"/?#".contains($0) }
-        if input.contains("://") || (!input.contains(where: \.isWhitespace) && (authority.contains(".") || authority.hasPrefix("["))) {
-            let value = input.contains("://") ? input : "https://" + input
+        let hasScheme = authority.hasSuffix(":") && input.hasPrefix(authority + "//")
+        if hasScheme || (!input.contains(where: \.isWhitespace) && (authority.contains(".") || authority.hasPrefix("["))) {
+            let value = hasScheme ? input : "https://" + input
             guard let url = URL(string: value), allowed(url) else { return nil }
             return url
         }
         guard !authority.contains(":"), !authority.contains("@") else { return nil }
-        var search = URLComponents(string: "https://duckduckgo.com/")
-        search?.queryItems = [URLQueryItem(name: "q", value: input)]
-        guard let url = search?.url, allowed(url) else { return nil }
+        guard var search = URLComponents(string: "https://duckduckgo.com/") else { return nil }
+        search.queryItems = [URLQueryItem(name: "q", value: input)]
+        // Search forms decode a literal plus as a space.
+        search.percentEncodedQuery = search.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        guard let url = search.url, allowed(url) else { return nil }
         return url
     }
 }
@@ -81,6 +84,11 @@ struct BrowserPreferences: Codable, Equatable {
         return BrowserAddress.deviceFilters + hosts.map {
             "^https?://([^/]+\\.)?" + $0.replacingOccurrences(of: ".", with: "\\.") + "[:/]"
         }
+    }
+
+    func encodedFilters() throws -> String {
+        let rules = filters.map { ["trigger": ["url-filter": $0], "action": ["type": "block"]] }
+        return String(decoding: try JSONSerialization.data(withJSONObject: rules), as: UTF8.self)
     }
 
     static func load(_ store: any SecureKeyValueStore) -> Self {

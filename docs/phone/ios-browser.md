@@ -31,13 +31,22 @@ Once the project publishes both files in a release, open **AltStore → Sources 
 
 ## Browse
 
-- Tap **Connect**. Choose whether to use public servers or add your own in **More** by link, file or QR code. Public lists load directly only with your permission. Refreshing a subscription contacts its provider directly. The provider can see your IP address.
+- Tap **Connect** and choose whether to use public servers. With your permission the app loads the list directly. Its provider sees your IP address. To withdraw permission, turn off **More → Servers of other people**.
 - Choose a country on the home screen. In **Browser**, enter a web address or a search. Searches go to DuckDuckGo through the selected server. Pages wait if the server is unavailable. Tap **Disconnect** to stop automatic retries.
-- Tap the globe to set a country for the current host. The active tab determines the connection. Other tabs can reload when you return to them. **Use the main setting** clears the rule. A pinned server stays pinned, so a different country may be unavailable.
-- Use the arrow to go back, **+** for a tab, the number to switch or close tabs, and the ribbon to save or remove a bookmark. The menu contains **Bookmarks**, **Private tab**, **Download** and **Block ads and trackers**. The filter starts off and covers a short list of ad networks. Switch it off in the same menu to reload without it.
+- Tap the globe to set a country for the exact host in the address bar. Images and other parts of the page use the same server. If a site redirects you to another address, the first request there may use the previous server. **Use the main setting** clears the rule. A pinned server stays pinned, so a different country may be unavailable.
+- Use the arrow to go back, **+** for a tab, the number to switch or close tabs, and the ribbon to save or remove a bookmark. The active tab determines the connection. Other tabs can reload when you return to them.
+- The menu contains **Bookmarks**, **Private tab**, **Download** and **Block ads and trackers**. The filter starts off and covers a short list of ad networks. Switch it off in the same menu to reload without it.
 - A private tab keeps site data and country choices in memory until you close that tab. Bookmarks you explicitly add and files you export stay saved. Downloads use a separate request through the server, up to 64 MiB. Links that require a login or redirect may fail.
 - While paused, pages wait for the server. Use **Connect** to resume early. Web addresses that point back to this device cannot use the proxy. On public servers, the app also stops unencrypted traffic on common ports such as HTTP port 80. Try the HTTPS address.
 - iOS may suspend the app in the background. When you return it checks the connection, tries another server if necessary and keeps the address. A reload can lose unsent text. Closing the app completely clears open tabs.
+
+## Add your own server
+
+Open **More → My own server or proxy**. Paste a link and tap **Check and connect**. The app pins that server. Tap the pin next to it to restore automatic selection.
+
+For a QR code, tap the scanner icon. Point the camera at the code or tap **Choose from Photos**. For a list in a text file, tap **Open the file**. Scanning a code and opening a file add servers to your list. Pin the server you want and tap **Connect** on the home screen.
+
+For a subscription link, tap the refresh arrow next to the saved subscription. Confirm the download if you agree to share your IP address with the provider. The app contacts them directly.
 
 ## What the server can see
 

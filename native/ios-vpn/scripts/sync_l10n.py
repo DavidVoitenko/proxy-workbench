@@ -472,6 +472,10 @@ def main() -> int:
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / "Localizable.strings"
         out_file.write_text(render_strings_file(pairs, ios_lang), encoding="utf-8", newline="\n")
+        # iOS reads the permission prompt from InfoPlist.strings, not Localizable.strings.
+        camera = localized["scan_hint"] + " " + localized["scan_permission"]
+        info = render_strings_file([("NSCameraUsageDescription", camera)], ios_lang)
+        (out_dir / "InfoPlist.strings").write_text(info, encoding="utf-8", newline="\n")
 
     print(f"Generated {len(LOCALE_MAP)} .lproj bundles with {len(pairs)} keys each.")
     return 0
