@@ -42,6 +42,7 @@ import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.session.PowerBudget;
 import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
@@ -114,7 +115,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private static final int WAVE = 256, SMALL = 64; // servers of one test. More would only wait in it, and with a data limit fewer go first
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
-    private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
+    private static final long PEEK_MS = PowerBudget.PEEK_AWAKE_MS, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = PowerBudget.PEEK_ASLEEP_MS;
     private static final long AGAIN_MS = 90 * 60_000L; // covers an hourly shutdown plus margin before stopping automatic retries
     private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
     private final Runnable peek = this::peek;
@@ -1066,6 +1067,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
         if (looking != null || network == null || !TunnelService.health.good()) watchLimits(PEEK_MS);
         else ask(network, this::peeked);
+    }
+
+    /** Stops background limit peeks immediately when the screen goes off. */
+    public static void screenOff() {
+        RUN.main.post(() -> {
+            RUN.awake = SystemClock.elapsedRealtime();
+            RUN.main.removeCallbacks(RUN.peek);
+        });
     }
 
     /** Resumes limit checks once the screen wakes up. */

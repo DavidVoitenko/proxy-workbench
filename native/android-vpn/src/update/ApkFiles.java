@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.os.Build;
 import java.io.File;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -24,9 +25,11 @@ public final class ApkFiles implements Updates.Inspector {
     public ApkFiles(Context context) { this.context = context.getApplicationContext(); }
 
     /** The installed app itself, whose certificate every new version must have. */
+    @SuppressWarnings("deprecation")
     public Updates.Apk own() {
         try {
-            return read(context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES), file());
+            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            return read(context.getPackageManager().getPackageInfo(context.getPackageName(), flags), file());
         } catch (PackageManager.NameNotFoundException | IOException impossible) {
             throw new IllegalStateException();
         }
@@ -39,8 +42,10 @@ public final class ApkFiles implements Updates.Inspector {
     @Override public Updates.Apk inspect(File file) {
         try {
             // Android 10 collects the certificates of a file only with the older flag.
-            PackageInfo found = context.getPackageManager().getPackageArchiveInfo(file.getPath(),
-                PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES);
+            int flags = Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES
+                : PackageManager.GET_SIGNATURES;
+            PackageInfo found = context.getPackageManager().getPackageArchiveInfo(file.getPath(), flags);
             return found == null ? null : read(found, file);
         } catch (IOException | RuntimeException broken) {
             return null;
@@ -49,7 +54,8 @@ public final class ApkFiles implements Updates.Inspector {
 
     @SuppressWarnings("deprecation")
     private static Updates.Apk read(PackageInfo info, File file) throws IOException {
-        Signature[] signers = info.signingInfo != null ? info.signingInfo.getApkContentsSigners() : info.signatures;
+        Signature[] signers = Build.VERSION.SDK_INT >= 28 && info.signingInfo != null
+            ? info.signingInfo.getApkContentsSigners() : info.signatures;
         Set<String> digests = new HashSet<>();
         try {
             if (signers != null) for (Signature signer : signers) {
@@ -61,7 +67,8 @@ public final class ApkFiles implements Updates.Inspector {
             throw new AssertionError(impossible);
         }
         boolean test = info.applicationInfo != null && (info.applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
-        return new Updates.Apk(info.packageName, info.getLongVersionCode(), info.versionName == null ? "" : info.versionName, digests, test, processors(file));
+        long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+        return new Updates.Apk(info.packageName, code, info.versionName == null ? "" : info.versionName, digests, test, processors(file));
     }
 
     /** For which processors a package has a core. Android would also install one that this device only imitates. */

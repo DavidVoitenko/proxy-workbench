@@ -10,6 +10,7 @@ PORTABLE_README = 'portable-README.txt'
 CORE_FILE = re.compile(r'mihomo-(?:windows-amd64-v(?:0|[1-9][0-9]{0,7})(?:\.(?:0|[1-9][0-9]{0,7})){2}\.zip|'
                        r'LICENSE\.txt|SOURCE\.txt)')
 PE_MACHINE_AMD64 = 0x8664
+PE_MACHINE_ARM64 = 0xAA64
 PE_SUBSYSTEMS = {2: 'windows-gui', 3: 'windows-console'}
 VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})')
 SHA256_RE = re.compile(r'[0-9a-f]{64}')
@@ -33,6 +34,6 @@ def pe_info(head):
         return None
     machine = struct.unpack_from('<H', rest, 4)[0]
     magic = struct.unpack_from('<H', rest, 0x18)[0]
-    if magic not in (0x10B, 0x20B) or (machine == PE_MACHINE_AMD64 and magic != 0x20B):
+    if magic not in (0x10B, 0x20B) or (machine in (PE_MACHINE_AMD64, PE_MACHINE_ARM64) and magic != 0x20B):
         return None
     return machine, PE_SUBSYSTEMS.get(struct.unpack_from('<H', rest, 0x18 + 68)[0])

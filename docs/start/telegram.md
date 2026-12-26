@@ -11,7 +11,11 @@ order: 7
 
 [Русский](telegram.ru.md)
 
-On a computer you need no server. The app starts a local web-proxy on `127.0.0.1` (MTProto/SOCKS5) and carries Telegram inside TLS WebSocket to the official web entry (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)), without a server of other people. When a no-server bypass is active it routes the web entry through it, and if the web addresses fail while the VPN is connected it falls back to the running VPN. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md). Need a checked SOCKS5 proxy instead? See [working free proxies for Telegram](free-telegram-proxy.md).
+Proxy Workbench starts a local web proxy on `127.0.0.1` for MTProto and SOCKS5. You need no server of your own. The proxy uses a TLS WebSocket to the official web entry at `web.telegram.org` ([Telegram transports](https://core.telegram.org/mtproto/mtproto-transports)). If a no-server bypass is running, the web connection goes through it.
+
+**Who sees your address?** This mode can connect directly to Telegram. If a web address fails, the proxy tries other Telegram addresses. It can try a direct connection to a Telegram data center before using a connected VPN. Your provider can see the destination and Telegram can see your IP address. If you need to hide your address or make calls, leave this proxy off, [connect the VPN](connect.md) and turn on [**Entire computer**](whole-computer.md).
+
+For a checked SOCKS5 address, see [free proxies for Telegram](free-telegram-proxy.md). For a server proxy for another app, see [WhatsApp](whatsapp.md) or [Signal](signal.md).
 
 **The button you need: Turn on for Telegram**
 
@@ -43,6 +47,7 @@ In Telegram, open **Settings → Advanced → Connection type** and choose **Dis
 
 ## If it did not work
 
+- **One chat opens while another keeps connecting.** Telegram uses several addresses. Wait for the next attempt and check whether new messages arrive. If they do not, disable the proxy in Telegram and try the VPN.
 - **Telegram keeps connecting.** In the app, press **Turn off**, then **Turn on for Telegram** and **Open in Telegram** again.
 - **Telegram stopped after you closed the app or restarted the computer.** Start the app, open the same place and press **Turn on for Telegram** again. Telegram reconnects by itself. Or turn the proxy off as described above.
 - **Nothing helps.** Your network may block the Telegram website too. Then [connect with one button](connect.md).

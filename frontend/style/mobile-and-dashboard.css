@@ -4,7 +4,7 @@
     position: static;
     width: 100%;
     height: auto;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid var(--line);
     padding: 10px 14px;
     flex-direction: row;
@@ -48,7 +48,7 @@
   }
 
   main {
-    margin-left: 0;
+    margin-inline-start: 0;
     padding: 14px 16px;
   }
 
@@ -404,7 +404,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
-  padding-right: 2px;
+  padding-inline-end: 2px;
   margin-bottom: 6px;
 }
 .target {
@@ -491,7 +491,7 @@
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   border: none !important;
-  border-right: 1px solid var(--line) !important;
+  border-inline-end: 1px solid var(--line) !important;
   outline: none !important;
   box-shadow: none !important;
   background: var(--bg-surface) !important;
@@ -566,7 +566,7 @@
   height: 100%;
   display: flex;
   align-items: center;
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   user-select: none;
 }
 .target-status-input {
@@ -619,7 +619,7 @@
   content: '';
   position: absolute;
   top: 3px;
-  right: 3px;
+  inset-inline-end: 3px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -817,11 +817,11 @@
 }
 .input-unit-wrap input {
   width: 100% !important;
-  padding-right: 58px !important;
+  padding-inline-end: 58px !important;
   box-sizing: border-box !important;
 }
 .input-unit-wrap input#workers {
-  padding-right: 74px !important;
+  padding-inline-end: 74px !important;
 }
 .select-unit-wrap {
   position: relative;
@@ -833,7 +833,7 @@
 }
 .unit-badge {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 50%;
   transform: translateY(-50%);
   font-family: var(--font-mono);

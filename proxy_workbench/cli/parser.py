@@ -47,6 +47,7 @@ Additional commands (use COMMAND --help)
   mcp-status                                    run an MCP monitor or create a shared budget
   owner-har                                    record an approved signed GET and compare a private HAR
   redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
+  chat-proxy                                   preview, start or remove a WhatsApp or Signal proxy on Linux
   whatsapp-proxy                               manage an official chat proxy on a private Linux host
   proxybroker                                  read saved results or serve one private account
   source-sample                                resume a saved sample
@@ -131,6 +132,7 @@ EPILOG_RU = """примеры:
   mcp-status                                    запуск MCP и общий лимит для процессов агента
   owner-har                                    запись согласованного подписанного GET и сравнение с HAR
   redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
+  chat-proxy                                   план, запуск и удаление прокси WhatsApp или Signal на Linux
   whatsapp-proxy                               официальный прокси WhatsApp на своём сервере Linux
   proxybroker                                  сохранённые результаты или порт личной записи
   source-sample                                продолжение сохранённой выборки

@@ -1263,7 +1263,7 @@
               </button>
               <button type="button" class="ob-choice-card" id="ob-tv-app" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8"/></svg></span>
-                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv1">Android TV or Google TV</b><small data-i18n="workspace.unblock.devices.tv1Hint">Install our app on it. The computer is not needed then</small></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.tvinstall.title">Android TV, Google TV or Fire TV</b><small data-i18n="workspace.unblock.devices.tv1Hint">Install our app on it. The computer is not needed then</small></span>
               </button>
               <button type="button" class="ob-choice-card" id="ob-tv-screen" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h11v8H3zM6 18h5m7-9.5v7a3 3 0 0 1-3 3m1.5-13h3v3h-3z"/></svg></span>
@@ -1290,6 +1290,32 @@
                 <button type="button" class="ob-link" id="ob-tv-router" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
               </div>
               <div class="ob-step" id="ob-tv-app-step" hidden>
+                <h3 data-i18n="workspace.unblock.tvinstall.home">Install over your home network</h3>
+                <p data-i18n="workspace.unblock.tvinstall.notice">Connect both devices to the same trusted network. Search and transfer go directly to local devices, outside the VPN.</p>
+                <details>
+                  <summary data-i18n="workspace.unblock.tvinstall.how">How to turn on debugging on the TV</summary>
+                  <p data-i18n="workspace.unblock.tvinstall.android">Android TV or Google TV. Open Settings → System → About. Press OK on Build 7 times. Go back to Developer options and turn on network or wireless debugging.</p>
+                  <p data-i18n="workspace.unblock.tvinstall.fire">Fire TV with Fire OS 8 or later. Open Settings → My Fire TV → About. Press Select on the device name 7 times. Go back to Developer Options and turn on ADB Debugging.</p>
+                </details>
+                <div class="ob-actions">
+                  <button type="button" class="button light" id="ob-tvinstall-find" data-i18n="workspace.unblock.tvinstall.find">Find a TV</button>
+                </div>
+                <div class="ob-cable-card" id="ob-tvinstall-target" hidden>
+                  <label><span data-i18n="workspace.unblock.tvinstall.choose">Check the address against the TV network settings</span><select id="ob-tvinstall-list" dir="ltr"></select></label>
+                  <label id="ob-tvinstall-address"><span data-i18n="workspace.unblock.tvinstall.ip">TV IPv4 address for network debugging on port 5555</span><input id="ob-tvinstall-ip" dir="ltr" maxlength="15" autocomplete="off" spellcheck="false"></label>
+                  <div id="ob-tvinstall-pair" class="ob-path" hidden>
+                    <p data-i18n="workspace.unblock.tvinstall.wireless">On the TV, choose Wireless debugging → Pair device with pairing code. Enter the port and code from that window. This requires Android Platform Tools (adb) on the computer.</p>
+                    <label><span data-i18n="workspace.unblock.tvinstall.port">Pairing port</span><input id="ob-tvinstall-port" dir="ltr" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+                    <label><span data-i18n="workspace.unblock.tvinstall.code">Six-digit code</span><input id="ob-tvinstall-code" dir="ltr" inputmode="numeric" maxlength="6" type="password" autocomplete="off"></label>
+                  </div>
+                  <p class="hint" data-i18n="workspace.unblock.tvinstall.download">After you approve on the TV, the computer downloads Workbench VPN from GitHub and checks its SHA-256 and signature. Without a VPN, the download goes directly to GitHub.</p>
+                  <div class="ob-actions"><button type="button" class="button primary" id="ob-tvinstall-install" disabled data-i18n="workspace.unblock.tvinstall.install">Install on the TV</button></div>
+                </div>
+                <p id="ob-tvinstall-state" role="status"></p>
+                <div class="ob-job" data-ob-job="tvinstall.find tvinstall.install" hidden></div>
+                <a class="ob-link" id="ob-tvinstall-tools" href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.cable.adbLink">Download Android Platform Tools from Google</a>
+                <p class="hint" data-i18n="workspace.unblock.tvinstall.off">When you finish, turn debugging off and forget this computer on the TV.</p>
+                <h3 data-i18n="workspace.unblock.tvinstall.usb">Install with a USB stick</h3>
                 <ol class="ob-plain-steps">
                   <li data-i18n="workspace.unblock.devices.a1">Download the app to this computer and put it on a USB stick. The TV needs Android 10 or newer.</li>
                   <li data-i18n="workspace.unblock.devices.a2">Plug the stick into the TV, open the file and allow the installation.</li>

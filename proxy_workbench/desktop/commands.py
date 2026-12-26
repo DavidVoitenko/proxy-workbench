@@ -85,8 +85,8 @@ def main(argv=None):
             return deferred
         # A first launch after handoff must see the exact stopped workspace.
         # The common GUI entry checks it before starting any workspace services.
-        from .updates import desktop_receipt as desktop_updates_receipt
-        if not desktop_updates_receipt.pending(layout.data):
+        from .artifacts import first_launch_pending
+        if not first_launch_pending(layout.data):
             host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()

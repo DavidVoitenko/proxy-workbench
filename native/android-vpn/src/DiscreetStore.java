@@ -114,9 +114,14 @@ public final class DiscreetStore {
     }
 
     /** The list of recent apps shows this name and sign. A window opened by a notice or a tile would have the real ones there. */
+    @SuppressWarnings("deprecation")
     public static void nameTask(android.app.Activity window) {
         int icon = window.getResources().getIdentifier(appearance(window).iconName(), "mipmap", window.getPackageName());
-        window.setTaskDescription(new android.app.ActivityManager.TaskDescription(appLabel(window), icon, 0xFF080C12));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.setTaskDescription(new android.app.ActivityManager.TaskDescription(appLabel(window), icon, 0xFF080C12));
+        } else {
+            window.setTaskDescription(new android.app.ActivityManager.TaskDescription(appLabel(window), (Bitmap) null, 0xFF080C12));
+        }
     }
 
     public static void reconcile(Context context) {

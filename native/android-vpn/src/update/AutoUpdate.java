@@ -92,13 +92,23 @@ public final class AutoUpdate {
         } else {
             boolean wifi = PhoneOptions.saving(context);
             JobInfo old = jobs.getPendingJob(DAILY);
-            if (old != null && old.getRequiredNetwork() != null
-                    && old.getRequiredNetwork().hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == wifi) return;
+            if (old != null) {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    if (old.getRequiredNetwork() != null
+                            && old.getRequiredNetwork().hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == wifi) return;
+                } else {
+                    int wanted = wifi ? JobInfo.NETWORK_TYPE_UNMETERED : JobInfo.NETWORK_TYPE_ANY;
+                    if (old.getNetworkType() == wanted) return;
+                }
+            }
             JobInfo.Builder job = new JobInfo.Builder(DAILY, new ComponentName(context, UpdateJob.class))
                 .setPeriodic(DAY_MS).setPersisted(true);
-            if (wifi) job.setRequiredNetwork(new NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build());
+            if (wifi) {
+                if (Build.VERSION.SDK_INT >= 28) job.setRequiredNetwork(new NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build());
+                else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED);
+            }
             else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
             jobs.schedule(job.build());
         }

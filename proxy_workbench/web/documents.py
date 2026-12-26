@@ -6,12 +6,43 @@ import dataclasses
 import hashlib
 import json
 import math
+import os
+import stat
+import sys
 import threading
 from contextlib import suppress
 from pathlib import Path
 
 from proxy_workbench.base.held import patiently
-from proxy_workbench.proxies.checks import engine as core
+
+
+def atomic_write(path, content):
+    """Write text atomically, reusing engine.atomic when the engine is loaded."""
+    engine = sys.modules.get('proxy_workbench.proxies.checks.engine')
+    if engine is not None:
+        return engine.atomic(path, content)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + '.tmp')
+    patiently(lambda: temp.write_text(content, encoding='utf-8'))
+    patiently(lambda: temp.replace(path))
+
+
+def loaded_errors(*specs):
+    """Return exception classes from already-loaded modules (empty tuple otherwise)."""
+    found = []
+    for module_name, attr in specs:
+        module = sys.modules.get(module_name)
+        error = getattr(module, attr, None) if module is not None else None
+        if isinstance(error, type) and issubclass(error, BaseException):
+            found.append(error)
+    return tuple(found)
+
+
+def _file_stamp(info):
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def dataclass_as_dict(value):
@@ -48,14 +79,33 @@ class Sidecar:
         self.path = Path(path)
         self.fallback = {} if fallback is None else fallback
         self.lock = threading.RLock()
+        self._cache = None
 
     def read(self):
         with self.lock:
-            return read_json(self.path, copy.deepcopy(self.fallback))
+            try:
+                stamp = _file_stamp(self.path.stat())
+            except OSError:
+                self._cache = None
+                return copy.deepcopy(self.fallback)
+            cached = self._cache
+            if stamp is not None and cached is not None and cached[0] == stamp:
+                return copy.deepcopy(cached[1])
+            value = read_json(self.path, copy.deepcopy(self.fallback))
+            if stamp is not None:
+                try:
+                    after = _file_stamp(self.path.stat())
+                except OSError:
+                    after = None
+                self._cache = (stamp, copy.deepcopy(value)) if after == stamp else None
+            else:
+                self._cache = None
+            return value
 
     def write(self, payload):
         with self.lock:
-            core.atomic(self.path, json.dumps(payload, ensure_ascii=False))
+            self._cache = None
+            atomic_write(self.path, json.dumps(payload, ensure_ascii=False))
         return payload
 
 

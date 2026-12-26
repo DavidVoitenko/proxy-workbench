@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Install runtime and offline wheel build dependencies
         run: python -m pip install --requirement requirements.txt setuptools==84.0.0
       - name: Run local mock tests
@@ -73,6 +75,7 @@ jobs:
       source: ${{ steps.review.outputs.source }}
       android: ${{ steps.android.outputs.required }}
       portable: ${{ steps.packages.outputs.portable }}
+      windows_arm64: ${{ steps.packages.outputs.windows_arm64 }}
       pinned: ${{ steps.publishers.outputs.pinned }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -85,6 +88,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Check tag matches product version
         run: |
           version=$(python -c 'from proxy_workbench.base import branding; print(branding.PRODUCT_VERSION)')
@@ -129,6 +134,7 @@ jobs:
       - name: Select the packages of this version
         id: packages
         run: |
+          python packaging/build_windows_arm64.py --included "$TAG" >> "$GITHUB_OUTPUT"
           python -c 'import os; from proxy_workbench.delivery import release_provenance as rp; print("portable=" + str(rp.includes_portable(os.environ["TAG"])).lower())' >> "$GITHUB_OUTPUT"
       # Four repository variables turn the public update keys on for every
       # official build. They hold no secret: the fingerprints catch a signing
@@ -249,6 +255,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Build and smoke test the wheel
         env:
           PINNED: ${{ needs.source-archive.outputs.pinned }}
@@ -319,6 +327,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  windows-arm:
+    needs: source-archive
+    if: needs.source-archive.outputs.windows_arm64 == 'true'
+    uses: ./.github/workflows/windows-arm64.yml
+    permissions:
+      contents: read
+    with:
+      pinned: ${{ needs.source-archive.outputs.pinned == 'true' }}
+
   # GitHub-hosted build jobs have no access to the SignPath environment.
   windows-apps:
     needs: source-archive
@@ -346,6 +363,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
       - name: Fetch the sources with the public update keys
         if: needs.source-archive.outputs.pinned == 'true'
@@ -393,6 +412,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - run: python -m pip install --requirement requirements.txt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -462,9 +483,11 @@ jobs:
   # Only an owner-pushed release tag may reach the isolated signing runner.
   # A partial configuration fails on the hosted runner, never as an unsigned fallback.
   windows-desktop:
-    needs: [source-archive, windows-apps, signpath-apps, windows-setup, signpath-setup]
+    needs: [source-archive, windows-apps, signpath-apps, windows-setup, signpath-setup, windows-arm]
     if: >-
       needs.source-archive.result == 'success' && !cancelled() &&
+      (needs.source-archive.outputs.windows_arm64 == 'false' ||
+       needs.windows-arm.result == 'success' && vars.PWB_WINDOWS_SIGNING == '') &&
       (vars.PWB_WINDOWS_SIGNING != 'signpath' || needs.signpath-setup.result == 'success')
     permissions:
       contents: write
@@ -505,6 +528,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Fetch the submitted files and raw signed archives by immutable ID
         if: vars.PWB_WINDOWS_SIGNING == 'signpath'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -559,6 +584,18 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
+      - name: Fetch only the ARM64 artifact built and launched in this run
+        if: needs.source-archive.outputs.windows_arm64 == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.windows-arm.outputs.artifact }}
+          merge-multiple: true
+          path: arm64
+      - name: Verify the ARM64 pair before the common Windows review and attestation
+        if: needs.source-archive.outputs.windows_arm64 == 'true'
+        env:
+          ARM64_SHA256: ${{ needs.windows-arm.outputs.sha256 }}
+        run: python ./packaging/build_windows_arm64.py --stage arm64
       - name: Review existing VirusTotal reports by digest
         id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
@@ -578,6 +615,8 @@ jobs:
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-setup.exe' || '' }}
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-portable.zip' || '' }}
       - name: Stage reviewed files for the common release
         if: vars.PWB_VT_REVIEW == 'enabled'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -593,6 +632,8 @@ jobs:
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-setup.exe' || '' }}
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-portable.zip' || '' }}
       - name: Attach the artifacts to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
@@ -607,6 +648,8 @@ jobs:
             dist/proxy-workbench-*-windows-x64-setup.exe
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-setup.exe' || '' }}
+            ${{ needs.source-archive.outputs.windows_arm64 == 'true' && 'dist/proxy-workbench-*-windows-arm64-portable.zip' || '' }}
 
   # No credentials means an unsigned build. Any signing configuration requires
   # a complete identity and an App Store Connect API key (docs/development/signing.md).
@@ -640,6 +683,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Build the encryption library for every macOS that the app promises
         if: matrix.arch == 'x86_64'
         run: python packaging/intel_cryptography.py
@@ -777,6 +822,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Install the packaging tools
         run: |
           sudo apt-get update --quiet
@@ -888,6 +935,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
           go-version: '1.27.5'

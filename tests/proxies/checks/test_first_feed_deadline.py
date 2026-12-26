@@ -33,14 +33,14 @@ class FirstFeedDeadline(unittest.TestCase):
         async def stalled(client, url, *args, **kwargs):
             self.feeds.append(url)
             try:
-                await asyncio.sleep(.8)
+                await asyncio.sleep(.5)
             except asyncio.CancelledError:
                 cancelled.append(url)
                 raise
             yield httpx.Response(200, content=(resume.A + '\n').encode(), request=httpx.Request('GET', url))
 
         with patch.object(engine, '_source_stream', stalled):
-            progress = self.cli(*mode, '--deadline', '0.25')
+            progress = self.cli(*mode, '--deadline', '0.05')
         self.assertEqual(self.hits, [])
         self.assertCountEqual(cancelled, self.feeds)
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
@@ -57,12 +57,12 @@ class FirstFeedDeadline(unittest.TestCase):
         async def two_lists(client, url, *args, **kwargs):
             self.feeds.append(url)
             if url == resume.SLOW:
-                await asyncio.sleep(.8)
+                await asyncio.sleep(.5)
             body = (self.rows[url][0] + '\n').encode()
             yield httpx.Response(200, content=body, request=httpx.Request('GET', url))
 
         with patch.object(engine, '_source_stream', two_lists):
-            progress = self.cli('--deadline', '0.4')
+            progress = self.cli('--deadline', '0.08')
         self.assertEqual(self.hits, [])
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
         self.assertEqual((progress['checked'], progress['pending'], progress['scope_candidates']), (0, 1, 1))
@@ -89,16 +89,23 @@ class FirstFeedDeadline(unittest.TestCase):
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
         self.assertEqual((progress['checked'], progress['pending']), (0, 0))
 
+    def _offset_clock(self):
+        real = time.monotonic
+        offset = [0.0]
+        return offset, patch.object(time, 'monotonic', lambda: real() + offset[0])
+
     def test_interruption_before_first_row_does_not_refund_elapsed_time(self):
+        offset, clock = self._offset_clock()
+
         @asynccontextmanager
         async def hold(client, url, *args, **kwargs):
             self.feeds.append(url)
-            await asyncio.sleep(.2)
+            offset[0] += .25
             self.stop.touch()
             await asyncio.sleep(2)
             yield httpx.Response(200, content=(resume.A + '\n').encode(), request=httpx.Request('GET', url))
 
-        with patch.object(engine, '_source_stream', hold):
+        with clock, patch.object(engine, '_source_stream', hold):
             self.cli('--check-as-collected', '--deadline', '1', interrupt='collect')
         store = jobs.JobStore(self.conn)
         original, = store.jobs()
@@ -129,13 +136,14 @@ class FirstFeedDeadline(unittest.TestCase):
 
     def test_expiry_during_synchronous_preparation_does_not_spend_transport(self):
         original = engine.country_resolver
+        offset, clock = self._offset_clock()
 
         def delayed(*args, **kwargs):
             if 'job_id' in kwargs:
-                time.sleep(.65)
+                offset[0] += .65
             return original(*args, **kwargs)
 
-        with patch.object(engine, 'country_resolver', delayed):
+        with clock, patch.object(engine, 'country_resolver', delayed):
             progress = self.cli('--deadline', '.5')
         self.assertEqual(self.hits, [])
         self.assertEqual((progress['requests'], progress['checked'], progress['pending']), (0, 0, 2))
@@ -150,12 +158,13 @@ class FirstFeedDeadline(unittest.TestCase):
 
     def test_slow_source_setup_does_not_count_unsent_requests_as_failures(self):
         original = engine.record_source_identity
+        offset, clock = self._offset_clock()
 
         def delayed(*args, **kwargs):
-            time.sleep(.35)
+            offset[0] += .35
             return original(*args, **kwargs)
 
-        with patch.object(engine, 'record_source_identity', delayed):
+        with clock, patch.object(engine, 'record_source_identity', delayed):
             progress = self.cli('--check-as-collected', '--deadline', '.25')
         self.assertEqual((self.feeds, self.hits), ([], []))
         self.assertEqual(progress['stop_reason'], 'DEADLINE_EXCEEDED')
@@ -195,12 +204,15 @@ class FirstFeedApiDeadline(unittest.TestCase):
         self.job = data['job_id']
         self.path = '/v1/jobs/' + self.job
         execute = run_stream.RunStream.execute
+        real = time.monotonic
+        offset = [0.0]
 
         def delayed(stream):
-            time.sleep(1.05)
+            offset[0] += 1.05
             return execute(stream)
 
-        with patch.object(run_stream.RunStream, 'execute', delayed):
+        with patch.object(time, 'monotonic', lambda: real() + offset[0]), \
+                patch.object(run_stream.RunStream, 'execute', delayed):
             report = self.execute('partial')
         self.assertEqual((self.reads, self.checks), ([], []))
         self.assertEqual(report['collect']['requests'], 0)

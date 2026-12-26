@@ -164,5 +164,8 @@ proxy_workbench = [
   "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/desktop-updates.js", "ui/vpn-preview.js", "ui/vpn-trust.js", "ui/device-invite.js", "ui/device-bundle.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
   "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
+  "ui/i18n/ar.js", "ui/i18n/az.js", "ui/i18n/bn.js", "ui/i18n/fa.js", "ui/i18n/hi.js",
+  "ui/i18n/id.js", "ui/i18n/kk.js", "ui/i18n/ko.js", "ui/i18n/my.js", "ui/i18n/ur.js",
+  "ui/i18n/uz.js", "ui/i18n/vi.js",
   "ui/project-sign.js",
 ]

@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import time
 
-from proxy_workbench.proxies.checks import engine as core
-
 
 # When a schedule became active.  `schedules` (migration 7) has no
 # `activated_at` column and `SqliteScheduleStore` cannot persist one, so the
@@ -48,14 +46,15 @@ class SchedulesMixin:
         from proxy_workbench.proxies.jobs.schedule_runtime import runtime_for
         enabled = getattr(self, 'eco_enabled', False) is True
         runtime_for(self.data).eco = enabled
-        if getattr(self, 'personal', None) is not None:
-            self.personal.schedule.eco = enabled
+        if getattr(self, '_personal', None) is not None:
+            self._personal.schedule.eco = enabled
         return enabled
 
     def schedules_view(self, query=None):
         """Every schedule with its next run, its state and its counters."""
         query = query or {}
         wanted = str((query.get('id') or [''])[0] or '')
+        from proxy_workbench.proxies.checks import engine as core
         from proxy_workbench.proxies.jobs import schedule as scheduler_module
         with core.Workbench(self.data) as workbench:
             engine = scheduler_module.Scheduler(workbench.schedules(), clock=time.time)
@@ -95,6 +94,7 @@ class SchedulesMixin:
         action = str(payload.get('action') or '').strip()
         if action == 'add' and not schedule_id:
             raise ValueError('Укажите имя расписания.')
+        from proxy_workbench.proxies.checks import engine as core
         with core.Workbench(self.data) as workbench:
             engine = scheduler_module.Scheduler(workbench.schedules(), clock=time.time)
             store = workbench.schedules()

@@ -6817,7 +6817,7 @@
     }
     renderPhoneRoad();
   }
-  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
+  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys, task, jobs,
     winhot: () => tools().winhot,
     work: run => work('phone', run), notice: content => notice('phone', content), act, inThisNetwork, render: () => render(), busy: () => working.has('phone'),
     wifi: () => tools().wifi, road: () => road, iosWay: () => iosWay, connected: () => session().phase === 'connected', connectFirst,

@@ -20,8 +20,8 @@ import threading
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
     files as service_files, fit as service_fit, fit_more as service_fit_more, game as service_game,
-    guard as service_guard, many as service_many, moving as service_moving, network as service_network,
-    programs as service_programs, proxies as service_proxies, servers as service_servers,
+    guard as service_guard, ikev2 as service_ikev2, many as service_many, moving as service_moving,
+    network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair,
 )
@@ -70,6 +70,18 @@ async def nearby_check(service, job, agree):
 async def nearby_change(service, job, choice, agree, confirm):
     from ..connection import nearby
     return await nearby.change(service, choice, agree, confirm)
+
+
+@job('tvinstall.find', wait=True, key='tvinstall', consent=(bool, False))
+async def find_tv(service, job, consent):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.find(service, job, consent)
+
+
+@job('tvinstall.install', key='tvinstall', address=str, confirm=str, pair_port=(int, 0), code=(str, ''))
+async def install_tv(service, job, address, confirm, pair_port, code):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.install(service, job, address, confirm, pair_port, code)
 
 
 @action('add', local=True, text=str, kind=(str, None))

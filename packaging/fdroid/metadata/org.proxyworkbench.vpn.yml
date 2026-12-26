@@ -1,0 +1,39 @@
+Categories:
+  - Connectivity
+  - Internet
+License: GPL-3.0-only
+AuthorName: Proxy Workbench contributors
+WebSite: https://proxyworkbench.com
+SourceCode: https://github.com/DavidVoitenko/proxy-workbench
+IssueTracker: https://github.com/DavidVoitenko/proxy-workbench/issues
+Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md
+
+AutoName: Workbench VPN
+Summary: One-button free VPN and proxy client without an account
+Description: |-
+  Workbench VPN is a free open-source VPN and proxy client for Android.
+  Connect with one tap using community proxy lists or your own server keys
+  (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, WireGuard).
+
+  This F-Droid build is compiled completely from source without proprietary
+  components or prebuilt third-party binaries.
+
+RepoType: git
+Repo: https://github.com/DavidVoitenko/proxy-workbench.git
+
+Builds:
+  - versionName: 4.5.0
+    versionCode: 4005000
+    commit: v4.5.0
+    output: build/fdroid/workbench-vpn-arm64-unsigned.apk
+    prebuild: |
+      cd native/android-vpn/engine
+      go mod download
+      go mod verify
+    build: |
+      WITHOUT_TOR=1 OUT_DIR="$PWD/build/fdroid" bash packaging/fdroid/build.sh v4.5.0
+
+AutoUpdateMode: None
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 4.5.0
+CurrentVersionCode: 4005000

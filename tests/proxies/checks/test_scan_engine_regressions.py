@@ -62,7 +62,7 @@ class _BlackholeAfterConnect(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        time.sleep(6)
+        self.server.stop_event.wait(6)
 
 
 def _closed_port():
@@ -77,10 +77,12 @@ class CliScanJobTests(unittest.TestCase):
         for index in range(8):
             server = ThreadingHTTPServer(('127.0.0.1', 0), _BlackholeAfterConnect)
             server.basic_works = index == 0
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            server.stop_event = threading.Event()
+            threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
             servers.append(server)
             self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
+            self.addCleanup(server.stop_event.set)
 
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
@@ -95,11 +97,11 @@ class CliScanJobTests(unittest.TestCase):
                                  out.getvalue())
                 code = proxytool.main(['scan', '--data', str(data),
                                        '--url', 'http://service.invalid/health', '--attempts', '1',
-                                       '--timeout', '2', '--connect-timeout', '1',
+                                       '--timeout', '0.5', '--connect-timeout', '0.5',
                                        '--workers', '8', '--max-per-host', '8', '--rate', '0',
-                                       '--prefilter', '8', '--prefilter-timeout', '1',
+                                       '--prefilter', '8', '--prefilter-timeout', '0.5',
                                        '--speedtest-url', 'http://speed.invalid/file',
-                                       '--speedtest-bytes', '2000000', '--deadline', '15'])
+                                       '--speedtest-bytes', '2000000', '--deadline', '10'])
             self.assertEqual(code, 0, out.getvalue())
             self.assertIn('Checked 8/8', out.getvalue())
             with contextlib.closing(sqlite3.connect(data / 'proxies.sqlite3')) as conn:
@@ -117,7 +119,7 @@ class CliScanJobTests(unittest.TestCase):
 
     def test_a_cli_scan_finishes_every_job_item_without_waiting_on_itself(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), _Healthy)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         with tempfile.TemporaryDirectory() as tmp:
@@ -232,7 +234,7 @@ class _World:
             server = ThreadingHTTPServer(('127.0.0.1', 0), _Counting)
             server.daemon_threads = True
             server.world = self
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
             test.addCleanup(server.server_close)
             test.addCleanup(server.shutdown)
             self.servers.append(server)
@@ -271,7 +273,7 @@ class StopAndContinueTests(unittest.TestCase):
     def test_the_same_command_continues_a_stopped_scan(self):
         # A stopped run left its job ``running``; every later run was refused
         # with E_CONFLICT_BUSY ("Error: Busy") and nothing could continue it.
-        world = _World(self, 10, delay=0.3)
+        world = _World(self, 10, delay=0.04)
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
             dead = sorted({_closed_port() for _ in range(4)})
@@ -338,7 +340,7 @@ class WatchRoundTests(unittest.TestCase):
             safety = threading.Timer(20, lambda: world.stop_file.write_text('stop'))
             safety.start()
             self.addCleanup(safety.cancel)
-            code, out = _cli(_scan_args(data, '--max-per-host', '4', '--watch', '0.01',
+            code, out = _cli(_scan_args(data, '--max-per-host', '4', '--watch', '0.002',
                                         '--stop-file', str(world.stop_file)))
             self.assertEqual(code, 130, out)
             with contextlib.closing(sqlite3.connect(data / 'proxies.sqlite3')) as conn:

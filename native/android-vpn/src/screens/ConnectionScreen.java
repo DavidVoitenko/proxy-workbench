@@ -53,7 +53,7 @@ final class ConnectionScreen extends Screen {
             LinearLayout.LayoutParams place = Ui.share();
             place.setMarginStart(p.dp(12));
             TextView name = p.words(text, title, 15, 500, ui.muted());
-            name.setAccessibilityHeading(true);
+            Ui.heading(name);
             word = p.words(text, "", p.narrow() ? 18 : 20, 700, ui.text());
             word.setFontFeatureSettings("tnum");
             word.setPadding(0, p.dp(4), 0, 0);

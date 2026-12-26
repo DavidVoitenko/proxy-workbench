@@ -10738,6 +10738,43 @@ const messages = {
     'workspace.unblock.cable.err.confirm_expired': "The check expired. Press Check again.",
     'workspace.unblock.cable.err.cancelled': "Installation cancelled.",
     'workspace.unblock.cable.err.fallback': "Unexpected error. Reconnect the cable and check again.",
+    'workspace.unblock.tvinstall.title': "Android TV, Google TV or Fire TV",
+    'workspace.unblock.tvinstall.home': "Install over your home network",
+    'workspace.unblock.tvinstall.notice': "Connect both devices to the same trusted network. Search and transfer go directly to local devices, outside the VPN.",
+    'workspace.unblock.tvinstall.how': "How to turn on debugging on the TV",
+    'workspace.unblock.tvinstall.android': "Android TV or Google TV. Open Settings → System → About. Press OK on Build 7 times. Go back to Developer options and turn on network or wireless debugging.",
+    'workspace.unblock.tvinstall.fire': "Fire TV with Fire OS 8 or later. Open Settings → My Fire TV → About. Press Select on the device name 7 times. Go back to Developer Options and turn on ADB Debugging.",
+    'workspace.unblock.tvinstall.find': "Find a TV",
+    'workspace.unblock.tvinstall.choose': "Check the address against the TV network settings",
+    'workspace.unblock.tvinstall.ip': "TV IPv4 address for network debugging on port 5555",
+    'workspace.unblock.tvinstall.wireless': "On the TV, choose Wireless debugging → Pair device with pairing code. Enter the port and code from that window. This requires Android Platform Tools (adb) on the computer.",
+    'workspace.unblock.tvinstall.port': "Pairing port",
+    'workspace.unblock.tvinstall.code': "Six-digit code",
+    'workspace.unblock.tvinstall.download': "After you approve on the TV, the computer downloads Workbench VPN from GitHub and checks its SHA-256 and signature. Without a VPN, the download goes directly to GitHub.",
+    'workspace.unblock.tvinstall.install': "Install on the TV",
+    'workspace.unblock.tvinstall.off': "When you finish, turn debugging off and forget this computer on the TV.",
+    'workspace.unblock.tvinstall.usb': "Install with a USB stick",
+    'workspace.unblock.tvinstall.manual': "Enter the address from the TV",
+    'workspace.unblock.tvinstall.looking': "Looking for devices on your home network…",
+    'workspace.unblock.tvinstall.found': "Choose your TV. Phones with wireless debugging may appear here too.",
+    'workspace.unblock.tvinstall.empty': "No TV answered. Check debugging, search again or enter the address for port 5555.",
+    'workspace.unblock.tvinstall.allow': "On your TV, allow debugging just this once. Leave “Always allow” off.",
+    'workspace.unblock.tvinstall.pairing': "Checking the pairing code with the TV…",
+    'workspace.unblock.tvinstall.checking': "Downloading and checking Workbench VPN…",
+    'workspace.unblock.tvinstall.sending': "Installing Workbench VPN on the TV…",
+    'workspace.unblock.tvinstall.done': "Workbench VPN is installed. Turn off debugging and open the app on the TV.",
+    'workspace.unblock.tvinstall.tools': "Get the latest Android Platform Tools from Google, unpack the archive in Downloads and search again.",
+    'workspace.unblock.tvinstall.refused': "The TV did not confirm. Check the prompt or get a new pairing code and search again.",
+    'workspace.unblock.tvinstall.protected': "Your protection settings prevent a direct connection. You can use a USB stick.",
+    'workspace.unblock.tvinstall.network': "Check the TV address and make sure both devices are on the same private home network.",
+    'workspace.unblock.tvinstall.unsupported': "Choose a supported TV with Android 10 or later, or Fire OS 8 or later.",
+    'workspace.unblock.tvinstall.owner': "Switch to the main user on the TV and search again.",
+    'workspace.unblock.tvinstall.present': "Workbench VPN or its saved data is already on the TV. Existing copies are kept.",
+    'workspace.unblock.tvinstall.unsafe': "The download or verification failed. No file was sent to the TV.",
+    'workspace.unblock.tvinstall.unknown': "Check the app list on the TV before trying again. The result could not be confirmed.",
+    'workspace.unblock.tvinstall.failed': "Check debugging and the address on the TV, then search again. You can also use a USB stick.",
+    'workspace.unblock.tvinstall.cancelled': "Stopped. If the transfer had begun, check the app list on the TV.",
+    'workspace.unblock.tvinstall.expired': "Search again to choose the TV.",
     'workspace.unblock.devices.title': "Phone and other devices",
     'workspace.unblock.devices.sub': "TV, console",
     'workspace.unblock.devices.ways': "Connect a phone, a TV, a console or a router",
@@ -11644,6 +11681,7 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Check the server domain format.",
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
+    'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
   },
   ru: {
     // The page with all tools
@@ -13397,7 +13435,7 @@ const messages = {
     'gateway.copyCode': 'Скопировать код',
     'gateway.copy': 'Скопировать адрес',
     'mobile.heading': 'Мобильные профили и клиенты',
-    'mobile.lead': 'Конфигурации клиентов закрыты при пустом или просроченном пуле: трафик блокируется, а не уходитDIRECT. Локальный шлюз поддерживает TCP, но не UDP-звонки.',
+    'mobile.lead': 'Конфигурации клиентов закрыты при пустом или просроченном пуле: трафик блокируется, а не уходит в DIRECT. Локальный шлюз поддерживает TCP, но не UDP-звонки.',
     'mobile.singboxTitle': 'sing-box (iOS и Android)',
     'mobile.singboxDesc': 'Конфигурация с автоматической группой прокси; перед TUN проверьте версию клиента и правила маршрутизации.',
     'mobile.clashTitle': 'Clash / Mihomo',
@@ -22364,6 +22402,43 @@ const messages = {
     'workspace.unblock.cable.err.confirm_expired': "Проверка устарела. Нажмите «Проверить снова».",
     'workspace.unblock.cable.err.cancelled': "Установка отменена.",
     'workspace.unblock.cable.err.fallback': "Неожиданная ошибка. Переподключите кабель и проверьте снова.",
+    'workspace.unblock.tvinstall.title': "Android TV, Google TV или Fire TV",
+    'workspace.unblock.tvinstall.home': "Установить по домашней сети",
+    'workspace.unblock.tvinstall.notice': "Подключите оба устройства к одной доверенной сети. Поиск и передача на телевизор идут напрямую по этой сети, мимо VPN.",
+    'workspace.unblock.tvinstall.how': "Как включить отладку на телевизоре",
+    'workspace.unblock.tvinstall.android': "Android TV или Google TV. Откройте Настройки → Система → Об устройстве. Нажмите ОК на строке «Сборка» 7 раз. Вернитесь в раздел «Для разработчиков» и включите сетевую или беспроводную отладку.",
+    'workspace.unblock.tvinstall.fire': "Fire TV с Fire OS 8 или новее. Откройте Settings → My Fire TV → About. Нажмите кнопку выбора на названии устройства 7 раз. Вернитесь в Developer Options и включите ADB Debugging.",
+    'workspace.unblock.tvinstall.find': "Найти телевизор",
+    'workspace.unblock.tvinstall.choose': "Сверьте адрес с настройками сети на телевизоре",
+    'workspace.unblock.tvinstall.ip': "IPv4-адрес телевизора для сетевой отладки на порту 5555",
+    'workspace.unblock.tvinstall.wireless': "На телевизоре откройте Беспроводная отладка → Сопряжение с помощью кода. Введите порт и код из этого окна. На компьютере нужны Android Platform Tools (adb).",
+    'workspace.unblock.tvinstall.port': "Порт сопряжения",
+    'workspace.unblock.tvinstall.code': "Код из шести цифр",
+    'workspace.unblock.tvinstall.download': "После подтверждения на телевизоре компьютер скачает Workbench VPN с GitHub, проверит SHA-256 и подпись. Без VPN загрузка идёт напрямую с GitHub.",
+    'workspace.unblock.tvinstall.install': "Установить на телевизор",
+    'workspace.unblock.tvinstall.off': "Когда закончите, выключите отладку и удалите этот компьютер из списка сопряжённых устройств на телевизоре.",
+    'workspace.unblock.tvinstall.usb': "Установить с флешки",
+    'workspace.unblock.tvinstall.manual': "Ввести адрес с телевизора",
+    'workspace.unblock.tvinstall.looking': "Ищем устройства в домашней сети…",
+    'workspace.unblock.tvinstall.found': "Выберите свой телевизор. В списке могут быть и телефоны с беспроводной отладкой.",
+    'workspace.unblock.tvinstall.empty': "Телевизор не ответил. Проверьте отладку, повторите поиск или введите адрес для порта 5555.",
+    'workspace.unblock.tvinstall.allow': "Разрешите отладку на своём телевизоре только на этот раз. Оставьте «Всегда разрешать» выключенным.",
+    'workspace.unblock.tvinstall.pairing': "Проверяем код сопряжения на телевизоре…",
+    'workspace.unblock.tvinstall.checking': "Скачиваем и проверяем Workbench VPN…",
+    'workspace.unblock.tvinstall.sending': "Устанавливаем Workbench VPN на телевизор…",
+    'workspace.unblock.tvinstall.done': "Workbench VPN установлен. Выключите отладку и откройте приложение на телевизоре.",
+    'workspace.unblock.tvinstall.tools': "Скачайте свежие Android Platform Tools с сайта Google, распакуйте архив в «Загрузки» и повторите поиск.",
+    'workspace.unblock.tvinstall.refused': "Телевизор не подтвердил доступ. Проверьте запрос на экране или получите новый код и повторите поиск.",
+    'workspace.unblock.tvinstall.protected': "Защита не разрешает прямое соединение. Можно воспользоваться флешкой.",
+    'workspace.unblock.tvinstall.network': "Проверьте адрес телевизора. Оба устройства должны быть в одной домашней сети с паролем.",
+    'workspace.unblock.tvinstall.unsupported': "Выберите совместимый телевизор с Android 10 или новее либо Fire OS 8 или новее.",
+    'workspace.unblock.tvinstall.owner': "Выберите основной профиль на телевизоре и повторите поиск.",
+    'workspace.unblock.tvinstall.present': "На телевизоре уже есть Workbench VPN или его данные. Существующую копию оставили как есть.",
+    'workspace.unblock.tvinstall.unsafe': "Не удалось скачать или проверить приложение. Файл на телевизор не отправлен.",
+    'workspace.unblock.tvinstall.unknown': "Не удалось подтвердить результат. Перед повтором проверьте список приложений на телевизоре.",
+    'workspace.unblock.tvinstall.failed': "Проверьте отладку и адрес на телевизоре, затем повторите поиск. Можно также воспользоваться флешкой.",
+    'workspace.unblock.tvinstall.cancelled': "Остановлено. Если передача уже началась, проверьте список приложений на телевизоре.",
+    'workspace.unblock.tvinstall.expired': "Повторите поиск и выберите телевизор.",
     'workspace.unblock.devices.title': "Телефон и другие устройства",
     'workspace.unblock.devices.sub': "Телевизор, приставка",
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
@@ -23270,6 +23345,7 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Проверьте домен сервера.",
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
+    'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
   }
 };
 
@@ -23289,6 +23365,18 @@ const LANGS = [
   {code: 'tr', name: 'Türkçe'},
   {code: 'zh', name: '中文'},
   {code: 'ja', name: '日本語'},
+  {code: 'fa', name: 'فارسی', dir: 'rtl'},
+  {code: 'ar', name: 'العربية', dir: 'rtl'},
+  {code: 'hi', name: 'हिन्दी'},
+  {code: 'id', name: 'Bahasa Indonesia'},
+  {code: 'vi', name: 'Tiếng Việt'},
+  {code: 'ko', name: '한국어'},
+  {code: 'ur', name: 'اردو', dir: 'rtl'},
+  {code: 'bn', name: 'বাংলা'},
+  {code: 'uz', name: 'Oʻzbekcha'},
+  {code: 'kk', name: 'Қазақша'},
+  {code: 'az', name: 'Azərbaycanca'},
+  {code: 'my', name: 'မြန်မာ'},
 ];
 
 function langDict(code) {
@@ -23298,11 +23386,12 @@ function langDict(code) {
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}
-  if (saved && LANGS.some(l => l.code === saved)) return saved;
+  const resolvedSaved = resolveLangCode(saved);
+  if (resolvedSaved) return resolvedSaved;
   const prefs = navigator.languages || [navigator.language || 'en'];
   for (const pref of prefs) {
-    const code = String(pref || '').toLowerCase().split('-')[0];
-    if (LANGS.some(l => l.code === code)) return code;
+    const code = resolveLangCode(pref);
+    if (code) return code;
   }
   return 'en';
 }
@@ -23372,7 +23461,8 @@ function t(key, values={}) {
   }
   const dict = messages[lang] || (window.__PW_LANGS && window.__PW_LANGS[lang]) || messages.en || {};
   const fallback = messages.en || {};
-  const text = dict[key] ?? fallback[key] ?? String(key);
+  const raw = Object.hasOwn(dict, key) ? dict[key] : undefined;
+  const text = (typeof raw === 'string' && raw.trim() ? raw : fallback[key]) ?? String(key);
   if (typeof text !== 'string') return String(text ?? key ?? '');
   return text.replace(/\{(\w+)\}/g, (match, name) => name in values ? String(values[name]) : match);
 }
@@ -23531,7 +23621,8 @@ function failureText(code, part='title') {
   const key = 'workspace.failure.' + code + '.' + part;
   if (!Object.hasOwn(messages.en, key)) return '';
   const dict = messages[lang] || window.__PW_LANGS?.[lang];
-  return typeof dict?.[key] === 'string' ? dict[key] : '';
+  const raw = dict && Object.hasOwn(dict, key) ? dict[key] : undefined;
+  return typeof raw === 'string' && raw.trim() ? raw : messages.en[key];
 }
 
 function failureDescription(code, action=false) {
@@ -23951,6 +24042,39 @@ async function requestApi(path, body, opts) {
     globalThis.pwbErrorHelp?.record(path, value.code || value.error?.code || value.error, 0, value.retry_at);
   }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
+}
+
+// Helpers for the 24-language registry, script aliases, and RTL direction.
+const RTL_LANGS = new Set(['fa', 'ar', 'ur']);
+const LANG_ALIASES = Object.freeze({in: 'id', prs: 'fa', pes: 'fa', azb: 'az'});
+
+// Function declarations are hoisted across the classic bundle, so keep alias
+// lookup self-contained in case initialLang() runs before this section.
+function resolveLangCode(raw) {
+  if (raw === null || raw === undefined) return '';
+  const primary = String(raw).trim().toLowerCase().split(/[-_]/)[0];
+  if (!primary) return '';
+  const aliases = {in: 'id', prs: 'fa', pes: 'fa', azb: 'az'};
+  const code = Object.hasOwn(aliases, primary) ? aliases[primary] : primary;
+  return LANGS.some(item => item.code === code) ? code : '';
+}
+
+function isRtlLang(code) {
+  return RTL_LANGS.has(code);
+}
+
+function langDisplayName(code) {
+  const dict = langDict(code);
+  const translated = dict && typeof dict['lang.currentName'] === 'string' ? dict['lang.currentName'].trim() : '';
+  if (translated) return translated;
+  const entry = LANGS.find(item => item.code === code);
+  return entry ? entry.name : String(code || 'en').toUpperCase();
+}
+
+function applyLangDirection(code) {
+  if (!document.documentElement) return;
+  document.documentElement.lang = code;
+  document.documentElement.dir = isRtlLang(code) ? 'rtl' : 'ltr';
 }
 
 /* Proxy Workbench — Micro-Interaction Kit (classic script build) */
@@ -37756,7 +37880,7 @@ function renderConnectPath(value) {
   if (poolBox) {
     poolBox.textContent = online
       ? `${gateway.address} · ${fmt(gateway.proxies || 0)}`
-      : (lang === 'ru' ? 'ротирующий прокси выключен' : 'rotating proxy is off');
+      : t('gateway.offline');
   }
   // Step 3 states the fields this listener really has.  A hard-coded port is a
   // promise the run may not keep (--gateway-port can pick another one), and
@@ -37988,21 +38112,22 @@ if (themeBtn) {
 }
 
 function renderLang() {
-  document.documentElement.lang = lang;
+  applyLangDirection(lang);
   applyI18n();
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
   $('tool-finder-shortcut').textContent = shortcut;
   $('open-tool-finder').title = t('finder.shortcut', {shortcut});
   renderLocalBackups();
+  const currentLangName = langDisplayName(lang);
   const langBtn = $('lang-toggle');
   if (langBtn) {
     langBtn.textContent = String(lang).toUpperCase();
-    langBtn.setAttribute('aria-label', langBtn.textContent + ' · ' + t('lang.currentName'));
-    langBtn.title = t('lang.currentName');
+    langBtn.setAttribute('aria-label', langBtn.textContent + ' · ' + currentLangName);
+    langBtn.title = currentLangName;
   }
   const sidebarLabel = $('sidebar-lang-label');
   if (sidebarLabel) {
-    sidebarLabel.textContent = t('lang.currentName');
+    sidebarLabel.textContent = currentLangName;
   }
   const pageLabel = $('page-label');
   if (pageLabel) {
@@ -41467,6 +41592,85 @@ function setupDiagnosticsListeners() {
   setupConnectButtonState();
   setupDialogFocusReturn();
 })();
+// UX audit helpers: localize backend bootstrap notice and hide redundant empty-search hint.
+(() => {
+  'use strict';
+
+  const ENGLISH_BOOTSTRAP_PREFIX = 'There is no administrator key yet.';
+
+  function syncBootstrapNotice() {
+    const note = $('keys-bootstrap-note');
+    if (!note) return;
+    const text = (note.textContent || '').trim();
+    if (text.startsWith(ENGLISH_BOOTSTRAP_PREFIX)) {
+      note.dataset.uxauditBootstrap = '1';
+    }
+    if (note.dataset.uxauditBootstrap !== '1') return;
+    if (lang === 'en') {
+      const enText = t('uxaudit.keysBootstrapNotice');
+      if (note.textContent !== enText) note.textContent = enText;
+      return;
+    }
+    const translated = t('uxaudit.keysBootstrapNotice');
+    if (note.textContent !== translated) note.textContent = translated;
+  }
+
+  function setupBootstrapNoticeTranslation() {
+    const note = $('keys-bootstrap-note');
+    if (!note) return;
+    let busy = false;
+    const run = () => {
+      if (busy) return;
+      busy = true;
+      try { syncBootstrapNotice(); } finally { busy = false; }
+    };
+    run();
+    new MutationObserver(run).observe(note, { childList: true, characterData: true, subtree: true });
+    document.addEventListener('pwb:language', run);
+  }
+
+  function syncCountryEmptyNotice() {
+    const list = $('ob-country-lists');
+    const search = $('ob-country-find');
+    const hint = $('ob-country-hint');
+    if (!list || !search) return;
+    const hasQuery = search.value.trim().length > 0;
+    const hasHint = Boolean(hint && hint.textContent.trim().length > 0);
+    const emptyText = t('workspace.unblock.countries.none');
+    for (const p of list.querySelectorAll('p.hint')) {
+      const matches = p.textContent.trim() === emptyText;
+      if (matches || p.dataset.uxauditHiddenEmpty === '1') {
+        const shouldHide = !hasQuery && hasHint;
+        p.hidden = shouldHide;
+        if (shouldHide) p.dataset.uxauditHiddenEmpty = '1';
+        else delete p.dataset.uxauditHiddenEmpty;
+      }
+    }
+  }
+
+  function setupCountryEmptyNotice() {
+    const list = $('ob-country-lists');
+    const search = $('ob-country-find');
+    const hint = $('ob-country-hint');
+    if (!list || !search) return;
+    let busy = false;
+    const run = () => {
+      if (busy) return;
+      busy = true;
+      try { syncCountryEmptyNotice(); } finally { busy = false; }
+    };
+    run();
+    new MutationObserver(run).observe(list, { childList: true, subtree: true });
+    if (hint) {
+      new MutationObserver(run).observe(hint, { childList: true, characterData: true, subtree: true });
+    }
+    search.addEventListener('input', run);
+    document.addEventListener('pwb:language', run);
+  }
+
+  setupBootstrapNoticeTranslation();
+  setupCountryEmptyNotice();
+})();
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -42462,7 +42666,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
           title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
+          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
           actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();

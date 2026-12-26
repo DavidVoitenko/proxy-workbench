@@ -57,16 +57,16 @@
 
 /* Header title block */
 .live-ticker-header {
-  text-align: left !important;
+  text-align: start !important;
 }
 
 .ticker-title-left {
-  text-align: left !important;
+  text-align: start !important;
 }
 
 .ticker-title-left strong {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -78,7 +78,7 @@
 #live-feed-source {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
   font-size: 11px !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   white-space: normal !important;
@@ -91,7 +91,7 @@
    and status labels to inherit awkward monospace stretching */
 .live-ticker-stream,
 #live-ticker-list {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
 }
@@ -100,7 +100,7 @@
    Fixes style.css:7214-7220 (text-align: center, font-family: inherit [mono], line-height: 1.4) */
 .ticker-empty {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   white-space: normal !important;
@@ -111,7 +111,7 @@
 
 /* Stream items row */
 .ticker-item {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   align-items: center !important;
@@ -129,7 +129,7 @@
 /* Stream data payload: IP:port, ping, reliability -> strictly mono */
 .ticker-text {
   font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: var(--pw-ls-mono, 0em) !important;
   font-variant-numeric: tabular-nums !important;
@@ -139,7 +139,7 @@
 /* Stream status description label (e.g., "Connection timeout" / "Таймаут подключения") */
 .ticker-code {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -151,19 +151,19 @@
 /* Monitor card container */
 .monitor,
 .card.monitor {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
 }
 
 /* Eyebrow & phase */
 .monitor-title {
-  text-align: left !important;
+  text-align: start !important;
 }
 
 .monitor .eyebrow {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -171,7 +171,7 @@
 
 .monitor .phase {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -211,14 +211,14 @@
 
 /* Progress meta description paragraph */
 .progress-meta {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
 }
 
 #progress-text {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-normal, 1.45) !important;
@@ -234,14 +234,14 @@
 
 /* Metric mini-cards */
 .monitor .metric-header {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
 }
 
 .monitor .metric-header small {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -256,7 +256,7 @@
 
 /* Source summaries */
 .source-summary {
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
 }
@@ -265,7 +265,7 @@
 .live-passed-info span,
 .sources-summary span {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -285,7 +285,7 @@
 #job-detail,
 #job-detail.hint {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   white-space: normal !important;
@@ -312,7 +312,7 @@
 /* Summary disclosure title */
 .mac-terminal-card > summary {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-normal, 1.35) !important;
@@ -320,12 +320,12 @@
 
 /* Mac terminal top title bar */
 .mac-terminal-bar {
-  text-align: left !important;
+  text-align: start !important;
 }
 
 .mac-terminal-title {
   font-family: var(--pw-font-mono, var(--font-mono, ui-monospace, monospace)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -344,7 +344,7 @@
 /* LIVE badge */
 .mac-terminal-badge {
   font-family: var(--pw-font-sans, var(--font, system-ui, sans-serif)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: var(--pw-ls-eyebrow, 0.06em) !important;
   line-height: var(--pw-lh-tight, 1.2) !important;
@@ -354,7 +354,7 @@
 pre#log,
 #log {
   font-family: var(--pw-font-mono, var(--font-mono, "SF Mono", Menlo, Consolas, monospace)) !important;
-  text-align: left !important;
+  text-align: start !important;
   word-spacing: normal !important;
   letter-spacing: 0 !important;
   line-height: var(--pw-lh-relaxed, 1.55) !important;
@@ -678,7 +678,7 @@ pre#log,
   white-space: pre-wrap !important;
   word-break: break-all !important;
   tab-size: 2 !important;
-  text-align: left !important;
+  text-align: start !important;
 }
 
 
@@ -715,11 +715,11 @@ pre#log,
   }
   #job-detail,
   #job-detail.hint {
-    text-align: left !important;
+    text-align: start !important;
     line-height: var(--pw-lh-normal, 1.45) !important;
   }
   .ticker-empty {
-    text-align: left !important;
+    text-align: start !important;
   }
 }
 
@@ -753,7 +753,7 @@ pre#log,
   font-family: var(--font, system-ui) !important;
   word-spacing: normal !important;
   letter-spacing: normal !important;
-  text-align: left !important;
+  text-align: start !important;
 }
 .ticker-badge { font-weight: 700 !important; }
 .ticker-code { font-variant-numeric: tabular-nums !important; }
@@ -877,7 +877,7 @@ body .scan-timeouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; m
 body .scan-fail-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 body .scan-fast-fail { margin: 0; padding: 6px 10px; }
 body .scan-profile-picker { height: 28px; font-size: 11px; }
-body .result-actions-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+body .result-actions-end { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
 body .result-export-caption { margin-bottom: 6px; font-size: 11px; }
 body .gateway-heading-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 body .gateway-status-dot { width: 10px; height: 10px; display: none; }

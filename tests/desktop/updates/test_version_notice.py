@@ -181,7 +181,7 @@ class VersionNoticeTests(unittest.TestCase):
                         {'action': 'refresh', 'url': 'https://other.invalid/'}):
             with self.assertRaises(ValueError):
                 service.action(payload)
-        with patch.object(vn.desktop, '_write_json', side_effect=OSError('full')):
+        with patch.object(vn.profile, '_write_json', side_effect=OSError('full')):
             with self.assertRaises(ValueError):
                 service.action({'action': 'configure', 'enabled': True})
         self.assertFalse(service.status()['enabled'])
@@ -190,7 +190,7 @@ class VersionNoticeTests(unittest.TestCase):
     def test_unwritable_opt_out_still_stops_the_running_process(self):
         service = self.service()
         service.action({'action': 'configure', 'enabled': True})
-        with patch.object(vn.desktop, '_write_json', side_effect=OSError('full')):
+        with patch.object(vn.profile, '_write_json', side_effect=OSError('full')):
             with self.assertRaises(ValueError):
                 service.action({'action': 'configure', 'enabled': False})
         service.start()
@@ -200,11 +200,12 @@ class VersionNoticeTests(unittest.TestCase):
 
     def test_tray_reads_only_the_local_number_and_opens_local_settings(self):
         from types import SimpleNamespace
-        layout = vn.desktop.resolve_layout({vn.desktop.DATA_ENV: str(self.home)})
-        with patch.object(vn.desktop, 'network_fingerprint', return_value=()):
-            host = vn.desktop.DesktopHost(layout, platform='darwin', tray=False)
+        from proxy_workbench.desktop import host as desktop
+        layout = desktop.resolve_layout({desktop.DATA_ENV: str(self.home)})
+        with patch.object(desktop, 'network_fingerprint', return_value=()):
+            host = desktop.DesktopHost(layout, platform='darwin', tray=False)
         self.enterContext(patch.object(host, 'describe_vault', return_value={}))
-        self.enterContext(patch.object(vn.desktop, 'autostart_status')).return_value.as_dict.return_value = {}
+        self.enterContext(patch.object(desktop, 'autostart_status')).return_value.as_dict.return_value = {}
         browser = self.enterContext(patch.object(host, 'open_interface'))
         self.assertNotIn('available_version', host.handle({'action': 'version'}))
         browser.assert_not_called()
@@ -225,14 +226,14 @@ class VersionNoticeTests(unittest.TestCase):
         del host.app.version_notice
         self.assertNotIn('available_version', host.status())
         self.assertEqual(len(self.requests), 1)
-        self.assertIn('case "version": return #selector(showVersion)', vn.desktop.TRAY_HELPER_SOURCE)
-        self.assertIn('func showVersion() { send("version") }', vn.desktop.TRAY_HELPER_SOURCE)
+        self.assertIn('case "version": return #selector(showVersion)', desktop.TRAY_HELPER_SOURCE)
+        self.assertIn('func showVersion() { send("version") }', desktop.TRAY_HELPER_SOURCE)
         # On macOS 15 the helper crashed at every start when its item came before the application.
-        source = vn.desktop.TRAY_HELPER_SOURCE
+        source = desktop.TRAY_HELPER_SOURCE
         self.assertLess(source.index('NSApplication.shared\n'), source.index('let tray = Tray('))
         # One click installs a version that is ready. On a Mac that line did nothing.
-        self.assertIn('case "update": return #selector(installUpdate)', vn.desktop.TRAY_HELPER_SOURCE)
-        self.assertIn('func installUpdate() { send("update") }', vn.desktop.TRAY_HELPER_SOURCE)
+        self.assertIn('case "update": return #selector(installUpdate)', desktop.TRAY_HELPER_SOURCE)
+        self.assertIn('func installUpdate() { send("update") }', desktop.TRAY_HELPER_SOURCE)
 
     def test_local_ui_shows_plain_notes_and_skip_through_the_authenticated_gui_api(self):
         from tests.support.web_support import node_ok, panel_script

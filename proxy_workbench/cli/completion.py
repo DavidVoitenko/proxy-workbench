@@ -279,6 +279,8 @@ def _grammar(names):
     from proxy_workbench.proxies.providers import allowlist as provider_allowlist
     from proxy_workbench.proxies.sources import sample as source_sample
     flags(omega_profile._parser(), 'omega-profile')
+    from proxy_workbench.gateway import chat_proxy
+    flags(chat_proxy._parser(), 'chat-proxy')
     from proxy_workbench.integrations import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     from proxy_workbench.vpn.wireguard import port as wireguard_port

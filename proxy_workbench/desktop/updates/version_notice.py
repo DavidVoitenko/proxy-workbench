@@ -7,12 +7,9 @@ import re
 import threading
 import time
 
-import httpx
-
-from .. import host as desktop
+from .. import artifacts, profile
 from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
-from proxy_workbench.delivery import rollout
 
 
 LATEST_URL = 'https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/latest'
@@ -36,6 +33,7 @@ def _latest_release(transport, *, tag=None):
     """Read only the fixed GitHub metadata resource, never URLs from its body."""
     if tag is not None and tag not in ('v3.1.0', 'v3.2.0'):
         raise ValueError('unknown release snapshot')
+    import httpx
     url = LATEST_URL if tag is None else LATEST_URL.removesuffix('latest') + 'tags/' + tag
     headers = {'User-Agent': PRODUCT_ID, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
     deadline = time.monotonic() + 12
@@ -52,8 +50,8 @@ def _latest_release(transport, *, tag=None):
                     raise ValueError('release limit exceeded')
                 raw.extend(chunk)
     try:
-        release = json.loads(raw.decode('utf-8'), object_pairs_hook=desktop._update_fields)
-    except desktop.UpdateError:
+        release = json.loads(raw.decode('utf-8'), object_pairs_hook=artifacts._update_fields)
+    except artifacts.UpdateError:
         raise ValueError('duplicate release field') from None
     if (not isinstance(release, dict) or release.get('draft') is not False
             or release.get('prerelease') is not False):
@@ -122,12 +120,14 @@ class VersionNotice:
         with self._condition:
             state = self._state
             version = state['version']
-            if rollout.stopped(self._path.parent, version):
-                version = self._current
+            if version:
+                from proxy_workbench.delivery import rollout
+                if rollout.stopped(self._path.parent, version):
+                    version = self._current
             skipped = state['skipped_version']
             available = bool(version and self._remaining()
-                             and desktop.compare_versions(version, self._current) > 0
-                             and (not skipped or desktop.compare_versions(version, skipped) > 0))
+                             and artifacts.compare_versions(version, self._current) > 0
+                             and (not skipped or artifacts.compare_versions(version, skipped) > 0))
             return dict(enabled=state['enabled'], current_version=self._current,
                         checked_at=state['checked_at'], checking=self._checking,
                         available=available, skipped_version=skipped, version=version,
@@ -171,6 +171,8 @@ class VersionNotice:
             worker.join(timeout=0.25)
 
     def _fetch(self, generation):
+        import httpx
+        from proxy_workbench.delivery import rollout
         prior = rollout.known_stops(self._path.parent)
         try:
             release, notes = _latest(self._transport)
@@ -189,7 +191,7 @@ class VersionNotice:
                 # even if the data directory became read-only during the request.
                 self._state.update(version=version, notes=notes, checked_at=int(self._clock()))
                 try:
-                    desktop._write_json(self._path, self._state)
+                    profile._write_json(self._path, self._state)
                 except OSError:
                     pass
             return self.status()
@@ -226,7 +228,7 @@ class VersionNotice:
         else:
             raise ValueError('invalid version notice action')
         try:
-            desktop._write_json(self._path, state)
+            profile._write_json(self._path, state)
         except OSError:
             raise ValueError('cannot save version notice preferences') from None
         self._state = state

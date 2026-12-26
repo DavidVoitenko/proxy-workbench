@@ -49,7 +49,14 @@ DefaultDirName={localappdata}\Programs\Proxy Workbench
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir="{#OutDir}"
+#ifdef NativeArm64
+#include "windows-arm64.iss"
+#else
 OutputBaseFilename=proxy-workbench-{#ProductVersion}-windows-x64-setup
+; The payload is x64 even on Windows 11 Arm64 (x64 emulation).
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -59,9 +66,6 @@ WizardSmallImageFile=icon\wizard-small.bmp
 ; Per-user install: no elevation prompt, no machine-wide writes.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
-; The payload is x64 even on Windows 11 Arm64 (x64 emulation).
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
 #ifdef CiFilesOnly
 ; A second, temporary CI build exercises the same [Files] installation
 ; without modifying the runner's registry, shortcuts or running apps.

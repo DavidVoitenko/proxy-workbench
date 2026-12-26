@@ -1,0 +1,33 @@
+name: F-Droid recipe lint
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packaging/fdroid/**'
+      - 'native/android-vpn/AndroidManifest.xml'
+      - 'native/android-vpn/release/release.py'
+      - '.github/workflows/fdroid-lint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install fdroidserver
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends fdroidserver
+      - name: Validate build script syntax and F-Droid recipe
+        run: |
+          bash -n packaging/fdroid/build.sh
+          python3 packaging/fdroid/check_recipe.py --run-lint
