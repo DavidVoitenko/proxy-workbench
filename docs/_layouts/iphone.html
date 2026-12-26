@@ -116,12 +116,12 @@ layout: base
     {% if lang == "ru" %}
     <summary>Без приложений и App Store</summary>
     <p>Если можно установить приложение, начните со способа выше. Встроенный VPN использует более старое шифрование L2TP/IPsec и общий ключ. Серверы <a href="https://www.vpngate.net/en/">VPN Gate</a> держат незнакомые люди. Они могут видеть адреса сайтов и вести журналы.</p>
-    <p>В Safari скачайте профиль, откройте его и нажмите «Разрешить». В настройках откройте «Профиль загружен». Перед установкой проверьте, что в нём только записи VPN Gate.</p>
+    <p>Сначала посмотрите дату проверки. Серверы могут отключиться, а список на телефоне сам не обновится. В Safari скачайте профиль, откройте его и нажмите «Разрешить». В настройках откройте «Профиль загружен». Профиль без подписи. Перед установкой проверьте, что в нём только подключения VPN Gate, без сертификатов и управления устройством.</p>
     <p>В разделе «Основные → VPN и управление устройством → VPN» выберите сервер и включите VPN. Если связь оборвётся, интернет может пойти без VPN. Выберите другой сервер вручную. Чтобы удалить все записи, откройте «VPN и управление устройством → Proxy Workbench · VPN Gate → Удалить профиль».</p>
     {% else %}
     <summary>Without apps or the App Store</summary>
     <p>If you can install an app, start with the method above. Built-in L2TP/IPsec uses older encryption and a public shared key. Strangers run the <a href="https://www.vpngate.net/en/">VPN Gate</a> servers. They can see site addresses and keep logs.</p>
-    <p>In Safari, download the profile, open it and tap Allow. Open Profile Downloaded in Settings. Check that it contains only VPN Gate connections before installing.</p>
+    <p>Check the date first. Servers can go offline and the list on your phone does not update itself. In Safari, download the profile, open it and tap Allow. Open Profile Downloaded in Settings. The profile is unsigned. Before installing, check that it contains only VPN Gate connections, with no certificates or device management.</p>
     <p>Under General → VPN &amp; Device Management → VPN, choose a server and turn VPN on. If the connection drops, traffic may go outside the VPN. Choose another server by hand. To remove all entries, open VPN &amp; Device Management → Proxy Workbench · VPN Gate → Remove Profile.</p>
     {% endif %}
     <p class="actions">
@@ -148,6 +148,62 @@ layout: base
   const base = document.querySelector('.iphone-page').dataset.rawBase.replace(/servers\/$/, 'builtin/');
   const {createObjectURL: makeLink, revokeObjectURL: releaseLink} = URL;
   let request;
+  const publicAddress = value => {
+    if (typeof value !== 'string' || value.length > 15) return false;
+    const parts = value.split('.');
+    if (parts.length !== 4 || parts.some(p => !/^(0|[1-9]\d{0,2})$/.test(p) || +p > 255)) return false;
+    const [a, b, c] = parts.map(Number);
+    return a > 0 && a < 224 && a !== 10 && a !== 127 && !(a === 100 && b >= 64 && b < 128) &&
+      !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b < 32) &&
+      !(a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) &&
+      !(a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) && !(a === 203 && b === 0 && c === 113);
+  };
+  // Both files come from the same host. Check the unsigned profile itself before offering it.
+  const onlyVPN = (body, servers) => {
+    const xml = new TextDecoder('utf-8', {fatal:true}).decode(body);
+    const lines = xml.split('\n').map(line => line.trim());
+    let pos = 0;
+    const take = (...values) => {
+      for (const value of values) if (lines[pos++] !== value) throw Error();
+    };
+    const field = (name, value) => take('<key>' + name + '</key>', '<string>' + value + '</string>');
+    const uuids = new Set();
+    const payload = (title, id, type) => {
+      field('PayloadDisplayName', title);
+      field('PayloadIdentifier', 'org.proxyworkbench.vpngate.l2tp' + id);
+      if (type === 'Configuration') field('PayloadOrganization', 'Proxy Workbench');
+      field('PayloadType', type);
+      take('<key>PayloadUUID</key>');
+      const uuid = lines[pos++];
+      if (uuids.has(uuid) || !/^<string>[A-F0-9]{8}(?:-[A-F0-9]{4}){3}-[A-F0-9]{12}<\/string>$/.test(uuid)) throw Error();
+      uuids.add(uuid);
+      take('<key>PayloadVersion</key>', '<integer>1</integer>');
+    };
+    take('<?xml version="1.0" encoding="UTF-8"?>',
+      '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+      '<plist version="1.0">', '<dict>', '<key>PayloadContent</key>', '<array>');
+    servers.forEach(({country, address}, i) => {
+      const title = 'VPN Gate ' + String(i + 1).padStart(2, '0') + ' · ' + country;
+      take('<dict>', '<key>IPSec</key>', '<dict>');
+      field('AuthenticationMethod', 'SharedSecret');
+      take('<key>SharedSecret</key>', '<data>', 'dnBu', '</data>', '</dict>',
+        '<key>IPv4</key>', '<dict>', '<key>OverridePrimary</key>', '<integer>1</integer>', '</dict>',
+        '<key>PPP</key>', '<dict>');
+      field('AuthName', 'vpn');
+      field('AuthPassword', 'vpn');
+      field('CommRemoteAddress', address);
+      take('</dict>');
+      payload(title, '.' + address, 'com.apple.vpn.managed');
+      field('UserDefinedName', title);
+      field('VPNType', 'L2TP');
+      take('</dict>');
+    });
+    take('</array>');
+    field('PayloadDescription', 'Public volunteer servers · www.vpngate.net · L2TP/IPsec');
+    payload('Proxy Workbench · VPN Gate', '', 'Configuration');
+    take('</dict>', '</plist>', '');
+    if (pos !== lines.length) throw Error();
+  };
   const read = async (name, signal) => {
     const response = await fetch(base + name, {
       signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store'
@@ -177,11 +233,16 @@ layout: base
       const info = JSON.parse(new TextDecoder().decode(await read('builtin.json', request.signal)));
       const date = new Date(info.checked_at);
       if (!Number.isFinite(date.getTime()) || typeof info.checked_at !== 'string' ||
+          date.toISOString().replace('.000Z', 'Z') !== info.checked_at ||
+          info.source !== 'https://www.vpngate.net/api/iphone/' || info.pause_seconds !== 60 ||
+          typeof info.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(info.sha256) ||
           info.checks !== 2 || !Array.isArray(info.servers) || info.servers.length < 3 || info.servers.length > 10 ||
-          !info.servers.every(s => typeof s.country === 'string' && /^[A-Z]{2}$/.test(s.country))) throw Error();
+          !info.servers.every(s => publicAddress(s.address) && typeof s.country === 'string' && /^[A-Z]{2}$/.test(s.country)) ||
+          new Set(info.servers.map(s => s.address)).size !== info.servers.length) throw Error();
       const body = await read(file.download, request.signal);
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
       if (!body.length || Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== info.sha256) throw Error();
+      onlyVPN(body, info.servers);
       // Safari needs a profile MIME type. The raw file host may serve plain text.
       if (request.signal.aborted) throw Error();
       file.href = makeLink(new Blob([body], {type: 'application/x-apple-aspen-config'}));

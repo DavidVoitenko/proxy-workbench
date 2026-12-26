@@ -83,6 +83,111 @@ class BuiltinProfile(unittest.TestCase):
 
 
 class BuiltinCollector(unittest.TestCase):
+    def test_waits_for_ipsec_policy_before_starting_l2tp(self):
+        begin = robot.TUNNEL.index('}', robot.TUNNEL.index('timeout 12 ipsec up gate')) + 1
+        setup = robot.TUNNEL[begin:robot.TUNNEL.index('xl2tpd -D')]
+        # A local stub changes state on the second status read. No timer or VPN.
+        commands = """
+sleep() { :; }
+ipsec() {
+    echo poll >&2
+    if [ "$ready" = yes ] && [ -f flag ]; then echo INSTALLED; fi
+    : >flag
+}
+"""
+        for ready, code in [('yes', 0), ('no', 15)]:
+            with tempfile.TemporaryDirectory() as folder:
+                status = subprocess.run(['sh', '-eu'], input=commands + setup, cwd=folder, env=dict(ready=ready),
+                                        text=True, capture_output=True, timeout=5)
+                self.assertEqual(status.returncode, code)
+                self.assertGreaterEqual(status.stderr.count('poll'), 2)
+                self.assertLessEqual(status.stderr.count('poll'), 21)
+
+    def test_source_must_be_a_single_successful_bounded_download(self):
+        body = source(line('8.8.8.8'))
+        for status in (200, 206, 301):
+            reply = subprocess.CompletedProcess([], 0, stdout=body + str(status).encode())
+            with patch.object(robot.subprocess, 'run', return_value=reply) as get:
+                if status == 200:
+                    self.assertEqual(robot.fetch(robot.SOURCE, robot.MAX_SOURCE), body)
+                else:
+                    with self.assertRaises(ValueError):
+                        robot.fetch(robot.SOURCE, robot.MAX_SOURCE)
+            get.assert_called_once()
+            command = get.call_args.args[0]
+            self.assertEqual(command[-1], robot.SOURCE)
+            self.assertIn('--max-filesize', command)
+            self.assertNotIn('--location', command)
+            self.assertNotIn('--retry', command)
+
+    def test_fatal_error_stops_submitting_candidates(self):
+        addresses = [f'8.8.8.{i}' for i in range(1, 101)]
+        called = []
+
+        def broken(ip):
+            called.append(ip)
+            raise RuntimeError('client broken')
+
+        with self.assertRaises(RuntimeError):
+            robot.check_round(addresses, broken)
+        self.assertLessEqual(len(called), 4)
+
+    def test_short_speed_sample_uses_bounded_alternate_or_rejects(self):
+        # Exercise only the actual sample block with a dummy curl wrapper.
+        sample = robot.TUNNEL.split('# Match the seed engine', 1)[1].split('\n', 1)[1].split('cat /tmp/trace')[0]
+        stubs = """
+get() {
+    if [ "$3" = primary ]; then
+        echo "$first"
+        return "$status"
+    fi
+    [ "$1 $3 $4 $5" = "512000 backup --range 0-511999" ] || exit 99
+    echo "$backup"
+}
+"""
+        good = '206 512000 1.2 400000'
+        for first, code, alternate, expected in [
+                ('200 150 0.1 1500', 0, good, good),
+                ('200 12000 6 2000', 28, good, good),
+                ('302 100 0.1 1000', 0, good, good),
+                ('200 48000 6 8000', 28, '', '200 48000 6 8000'),
+                ('200 40000 1 40000', 0, '', '200 40000 1 40000'),
+                ('200 200 1 200', 0, '206 300 1 300', None)]:
+            with self.subTest(first=first):
+                result = subprocess.run(['sh', '-eu', '-s', '--', 'peer', 'site', 'trace', 'primary', 'backup'],
+                                        env=dict(first=first, status=str(code), backup=alternate),
+                                        input=stubs + sample, text=True, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 21 if expected is None else 0)
+                self.assertEqual(result.stdout.strip(), expected or '')
+
+    def test_trace_alternate_is_for_connectivity_failures_only(self):
+        start = robot.TUNNEL.index('get 1024 /tmp/test')
+        trace = robot.TUNNEL[start:robot.TUNNEL.index('# Match the seed engine')]
+        stubs = """
+get() {
+    if [ "$3" = site ]; then echo site; return 0; fi
+    if [ "$3" = trace ]; then echo primary; return "$failure"; fi
+    echo "$3"
+}
+"""
+        for failure, expected, code in [(0, 'primary', 0), (28, 'backup', 0), (7, 'backup', 0),
+                                        (60, '', 20), (63, '', 20)]:
+            with self.subTest(failure=failure):
+                result = subprocess.run(['sh', '-eu', '-s', '--', 'peer', 'site', 'trace', 'speed', 'range', 'backup'],
+                                        env=dict(failure=str(failure)), input=stubs + trace,
+                                        text=True, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, code)
+                self.assertEqual(result.stdout.strip(), ('site\n' + expected).strip())
+
+    def test_restrictions_apply_to_all_listings_for_the_same_address(self):
+        public = line('8.8.8.8')
+        restricted = line('8.8.8.8', message='Academic use only')
+        other = line('1.1.1.1')
+        for rows in [(public, restricted), (restricted, public)]:
+            self.assertEqual(robot.candidates(source(*rows, other), frozenset()), ['1.1.1.1'])
+        with self.assertRaises(ValueError):
+            robot.candidates(source(public, '\r' * 2000, other), frozenset())
+
     def test_strict_feed_real_columns_opt_out_and_fair_order(self):
         excluded = frozenset([hashlib.sha256(b'8.8.4.4/32').hexdigest()])
         data = source(line('127.0.0.1'), line('10.0.0.1'), line('169.254.169.254'), line('224.1.1.1'),
@@ -157,3 +262,5 @@ class BuiltinCollector(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], ['docker', 'rm', '-f', cmd[cmd.index('--name') + 1]])
         self.assertIn("if!ppp0", robot.TUNNEL)
         self.assertIn('--pol none -j DROP', robot.TUNNEL)
+        self.assertIn('-o eth0 -j DROP', robot.TUNNEL)
+        self.assertIn('https://www.cloudflare.com/cdn-cgi/trace', cmd)

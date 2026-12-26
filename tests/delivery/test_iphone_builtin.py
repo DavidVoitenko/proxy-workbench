@@ -24,13 +24,17 @@ class IphoneBuiltin(unittest.TestCase):
             for word in (*words, 'L2TP/IPsec', 'VPN Gate', 'IKEv2', '8'):
                 self.assertIn(word, guide)
             self.assertIn('vpngate.net/en/about_abuse.aspx', guide)
+            for word in ('MS-CHAPv2', 'com.apple.vpn.managed', 'AES-128', 'AES-256', 'SHA-1',
+                         'depae3d361d0', 'iphone-own-server' + language + '.md'):
+                self.assertIn(word, guide)
 
     def test_download_needs_click_matching_files_and_bounded_metadata(self):
         layout = (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8')
         run = layout.split('<script id="builtin-script">', 1)[1].split('</script>', 1)[0]
         servers = [('8.8.8.8', 'US'), ('1.1.1.1', 'AU'), ('9.9.9.9', 'CH')]
         body = builtin_profile.build_profile(servers)
-        data = dict(checked_at='2026-12-26T14:00:00Z', checks=2, sha256=hashlib.sha256(body).hexdigest(),
+        data = dict(checked_at='2026-12-26T14:00:00Z', checks=2, pause_seconds=60, sha256=hashlib.sha256(body).hexdigest(),
+                    source='https://www.vpngate.net/api/iphone/',
                     servers=[dict(address=ip, country=code) for ip, code in servers])
         web.node_ok('const info = ' + json.dumps(data) + ';\n' +
                     'const body = Buffer.from("' + base64.b64encode(body).decode() + '","base64");\n' + """
@@ -61,6 +65,10 @@ const fetch = async (url, opts) => {
   assert.equal(calls.length,0);
   assert.equal(file.hidden,true);
   for (const bad of [null,{...info,checks:1},{...info,servers:[]},{...info,checked_at:'never'},
+                     {...info,checked_at:'2026-02-31T14:00:00Z'}, {...info,checked_at:'2026'},
+                     {...info,source:'https://test.invalid/'}, {...info,pause_seconds:0}, {...info,sha256:[]},
+                     {...info,servers:[info.servers[0],...info.servers]},
+                     {...info,servers:[{address:'127.0.0.1',country:'AA'},...info.servers]},
                      {...info,servers:[{country:'<img>'},...info.servers]}, {...info,extra:'a'.repeat(32769)}]) {
     meta = bad;
     await check.onclick();
@@ -74,6 +82,14 @@ const fetch = async (url, opts) => {
     await check.onclick();
     assert.equal(file.hidden,true);
   }
+  for (const [from,to] of [['com.apple.vpn.managed','com.apple.security.root'],
+                           ['OverridePrimary','OnDemandEnabled'], ['8.8.8.8','1.2.3.4'], ['01 · US','01 · FR']]) {
+    bytes=Buffer.from(body.toString().replace(from,to));
+    meta={...info,sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+    await check.onclick();
+    assert.equal(file.hidden,true);
+  }
+  meta=info;
   bytes=body;
   await check.onclick();
   assert.equal(calls.at(-1),'https://test.invalid/builtin/iphone-builtin.mobileconfig');

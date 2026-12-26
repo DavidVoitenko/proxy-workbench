@@ -36,28 +36,13 @@ jobs:
       - name: Prepare isolated L2TP/IPsec client
         run: |
           python -m pip install -q -r requirements.txt
-          python -m unittest tests.unblock.sharing.test_builtin_profile
+          python -m unittest -b tests.unblock.sharing.test_builtin_profile tests.delivery.test_iphone_builtin
           test -c /dev/ppp
           docker build -t pwb-builtin - <<'DOCKER'
           FROM ubuntu:24.04
           RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               strongswan xl2tpd ppp iproute2 iptables curl ca-certificates
           DOCKER
-      - name: Verify documented L2TP settings on the test branch
-        if: github.event_name == 'push'
-        run: |
-          python - <<'PY'
-          import html, re, urllib.request
-          for name in ['dep73d1b38bc', 'depae3d361d0']:
-              try:
-                  with urllib.request.urlopen(f'https://support.apple.com/guide/deployment/{name}/web', timeout=15) as page:
-                      raw = page.read(900000).decode()
-                  plain = ' '.join(html.unescape(re.sub('<[^>]+>', ' ', raw)).split())
-                  print('Guide',plain.split('VPN On Demand On devices')[-1][:550] if name.startswith('depa') else plain.split('L2TP settings')[-1][:1550])
-                  print('Details',re.findall(r'.{0,55}(?:cipher|3DES|AES-|MS-CHAP|on demand|shared secret|encryption).{0,100}',plain,re.I)[-12:])
-              except OSError as exc:
-                  print(type(exc).__name__, getattr(exc,'code',None))
-          PY
       - name: Verify the exit twice
         id: probe
         run: |
