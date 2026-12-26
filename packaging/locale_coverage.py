@@ -50,7 +50,7 @@ def _decode_packed(block, code, filename):
     if fields.get('v') != 1 or fields.get('enc') != 'deflate-raw+base64' or not isinstance(fields.get('data'), str):
         raise ValueError(f'{filename}: unsupported packed dictionary format for {code}')
     fmt = fields.get('format', 'grouped')
-    if fmt not in ('grouped', 'flat'):
+    if fmt not in ('grouped', 'flat', 'columns'):
         raise ValueError(f'{filename}: unknown packed layout {fmt!r} for {code}')
     try:
         compressed = base64.b64decode(fields['data'], validate=True)
@@ -64,6 +64,29 @@ def _decode_packed(block, code, filename):
         data = json.loads(raw.decode('utf-8'))
     except (ValueError, zlib.error, UnicodeDecodeError) as error:
         raise ValueError(f'{filename}: invalid packed dictionary for {code}: {error}') from error
+    if fmt == 'columns':
+        if not isinstance(data, list) or len(data) != 2 or not all(isinstance(part, list) for part in data):
+            raise ValueError(f'{filename}: invalid columns for {code}')
+        groups, texts = data
+        if len(texts) > 65536:
+            raise ValueError(f'{filename}: too many translations for {code}')
+        values, duplicates = {}, set()
+        at = 0
+        for group in groups:
+            if not isinstance(group, str) or len(group) > 65536 or ' ' not in group:
+                raise ValueError(f'{filename}: invalid key group for {code}')
+            prefix, *leaves = group.split(' ')
+            for leaf in leaves:
+                if not leaf or len(prefix) + len(leaf) > 256 or at >= len(texts) or not isinstance(texts[at], str):
+                    raise ValueError(f'{filename}: invalid column entry for {code}')
+                key = f'{prefix}.{leaf}' if prefix else leaf
+                if key in values:
+                    duplicates.add(key)
+                values[key] = texts[at]
+                at += 1
+        if at != len(texts):
+            raise ValueError(f'{filename}: mismatched column lengths for {code}')
+        return values, sorted(duplicates)
     if not isinstance(data, dict):
         raise ValueError(f'{filename}: expected object inside packed dictionary for {code}')
     if fmt == 'flat':

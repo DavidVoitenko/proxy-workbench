@@ -1320,6 +1320,23 @@ async function loadExportReports() {
 
 function flattenLangPack(raw, format) {
   const dict = Object.create(null);
+  if (format === 'columns') {
+    if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(Array.isArray)) return null;
+    const [groups, texts] = raw;
+    if (texts.length > 65536) return null;
+    let at = 0;
+    for (const group of groups) {
+      if (typeof group !== 'string' || group.length > 65536 || !group.includes(' ')) return null;
+      const [prefix, ...leaves] = group.split(' ');
+      for (const leaf of leaves) {
+        if (!leaf || prefix.length + leaf.length > 256) return null;
+        const key = prefix ? prefix + '.' + leaf : leaf;
+        if (key in dict || typeof texts[at] !== 'string') return null;
+        dict[key] = texts[at++];
+      }
+    }
+    return at === texts.length ? dict : null;
+  }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (format === 'flat') {
     for (const [key, value] of Object.entries(raw)) {

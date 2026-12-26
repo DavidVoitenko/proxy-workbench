@@ -152,7 +152,10 @@ def render_compressed(code, entries):
         prefix = '.'.join(parts[:-1]) if len(parts) > 1 else ''
         leaf = parts[-1]
         grouped.setdefault(prefix, {})[leaf] = entries[key]
-    raw = json.dumps(grouped, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    # Keep keys and translations in separate columns so DEFLATE can reuse nearby words.
+    groups = [' '.join((prefix, *group)) for prefix, group in grouped.items()]
+    values = [value for group in grouped.values() for value in group.values()]
+    raw = json.dumps([groups, values], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     deflated = zlib.compress(raw, 9)[2:-4]
     encoded = base64.b64encode(deflated).decode('ascii')
     return (
@@ -160,7 +163,7 @@ def render_compressed(code, entries):
         '  const packed = {\n'
         "    v: 1,\n"
         "    enc: 'deflate-raw+base64',\n"
-        "    format: 'grouped',\n"
+        "    format: 'columns',\n"
         f"    data: '{encoded}',\n"
         '  };\n'
         f'  (window.__PW_LANGS_PACKED = window.__PW_LANGS_PACKED || {{}}).{code} = packed;\n'

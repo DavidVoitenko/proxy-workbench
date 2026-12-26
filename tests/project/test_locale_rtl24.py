@@ -147,6 +147,13 @@ assert.equal(edge, null);
             + menu_js + '\n'
             + packed_fa + '\n'
             + r"""
+for (const [format, input] of [['grouped', {nav: {scan:'Scan'}}], ['flat', {'nav.scan':'Scan'}],
+                               ['columns', [['nav scan'], ['Scan']]]]) {
+  assert.equal(flattenLangPack(input, format)['nav.scan'], 'Scan');
+}
+for (const bad of [[['a b'], []], [['a b'], ['x','y']], [['a b b'], ['x','y']], [['x'], ['v']], [['a b'], [5]]]) {
+  assert.equal(flattenLangPack(bad, 'columns'), null);
+}
 assert.equal(resolveLangCode('fa-IR'), 'fa');
 assert.equal(resolveLangCode('ar_SA'), 'ar');
 assert.equal(resolveLangCode('hi-IN'), 'hi');

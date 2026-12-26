@@ -75,6 +75,24 @@ class LocaleCoverageTests(unittest.TestCase):
         self.assertEqual(farsi['extra'], [])
         self.assertEqual(farsi['duplicates'], [])
 
+    def test_column_packs_preserve_names_and_reject_unmatched_values(self):
+        import base64
+        import json
+        import zlib
+
+        def parse(data, fmt='columns'):
+            raw = zlib.compress(json.dumps(data).encode())[2:-4]
+            block = f"v: 1,\nenc: 'deflate-raw+base64',\nformat: '{fmt}',\ndata: '{base64.b64encode(raw).decode()}',"
+            return TOOL['_decode_packed'](block, 'fa', 'fa.js')
+
+        expected = {'x': '1', 'a.b.c': '2', 'a.b.d': '3'}
+        self.assertEqual(parse([[' x', 'a.b c d'], list(expected.values())]), (expected, []))
+        self.assertEqual(parse({'': {'x': '1'}, 'a.b': {'c': '2', 'd': '3'}}, 'grouped'), (expected, []))
+        self.assertEqual(parse([['a b b'], ['1', '2']])[1], ['a.b'])
+        for bad in ([['a b'], []], [['a b'], ['1', '2']], [['a b'], [2]], [['a'], ['1']]):
+            with self.assertRaises(ValueError):
+                parse(bad)
+
     def test_last_declaration_wins_and_unknown_syntax_is_an_error(self):
         values, duplicates = TOOL['dictionary'](r"""
     'button.label': 'Can\'t run',
