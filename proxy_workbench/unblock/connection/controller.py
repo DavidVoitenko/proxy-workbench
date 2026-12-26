@@ -1018,6 +1018,7 @@ class _Scan:
     enough = 0
     #: With so many working servers a scan ends when no other one has answered for `QUIET` seconds. 0 waits for all.
     few = 0
+    quiet = None
 
     def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None):
         self.cores, self.url, self.timeout, self.want = cores, url, timeout, want
@@ -1029,7 +1030,8 @@ class _Scan:
         self.ended, self._heard = False, 0.0
 
     def stopped(self):
-        if self.few and self.working >= self.few and time.monotonic() - self._heard > QUIET:
+        if self.few and self.working >= self.few and time.monotonic() - self._heard > (
+                QUIET if self.quiet is None else self.quiet):
             self.ended = True
         return self.ended or bool(self.cancelled and self.cancelled())
 

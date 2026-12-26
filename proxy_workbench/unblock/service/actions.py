@@ -19,7 +19,7 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, guard as service_guard, many as service_many, moving as service_moving,
+    files as service_files, fit as service_fit, guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo,

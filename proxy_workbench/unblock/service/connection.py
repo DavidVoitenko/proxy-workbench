@@ -316,8 +316,9 @@ class Connection:
         self._wanted = dict(settings)
         self.generation += 1
         self.starting = True
-        self._service.loop.submit(self._start(self.generation, dict(settings)))
+        starting = self._service.loop.submit(self._start(self.generation, dict(settings)))
         self._service.wake()
+        return starting
 
     async def _withdraw(self):
         await (self.give_up() if self.closes() else self.stop())
@@ -632,6 +633,19 @@ class Connection:
         self.generation += 1
         await self._start(self.generation, dict(self.settings))
 
+    async def swap(self, nodes, settings, check):
+        """One explicit retry under the connection lock. Keep the old route if the new servers die on arrival."""
+        previous, port = self._service.auto._running_nodes(), self.bypass_port()
+        self._left = None
+        state = await self._reload(nodes, self.options(settings, port, nodes), check=check)
+        if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
+            return state['current']
+        allowed = {node.key for node in self.candidates(settings)}
+        previous = [node for node in previous if node.key in allowed]
+        if previous and not self.stopping and self.settings == settings:
+            await self._reload(previous, self.options(settings, port, previous))
+        raise UnblockError('no_working_node')
+
     def look_again(self):
         """Other servers may be allowed now. The next `tick` compares them, also when none answers at the moment."""
         self._seen = None
@@ -914,13 +928,15 @@ class Connection:
         self._card = options if options.tun else None
         return state
 
-    async def _reload(self, nodes, options):
+    async def _reload(self, nodes, options, *, check=None):
         nodes = await self._proven(nodes, options)
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             system.agree()                      # It was turned on for the owner's nodes only.
         self.extras, self.session.kill_switch = _extras(options), self._card_closes()
         await self._met(nodes)
+        if check is not None:
+            check()
         if (self._card is not None and not options.tun and self.closes() and not self._refused
                 and not self._service.extra.get('gateway')):     # Its wall stands without the card too.
             # Before the card goes, or for a moment everything would go directly. Who carries the traffic until now may be a

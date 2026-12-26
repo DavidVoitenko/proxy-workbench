@@ -174,6 +174,21 @@ class Auto(Double, Steps, FarWays):
         self._stuck = None                      # The network in which a held connection has found no other way.
         self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
         self._upgrade = 0.0                     # Next look for a checked server beside an unchecked one.
+        self._phase, self._timings = None, {}
+
+    def _mark_time(self, phase):
+        """Charge overlapping work only once, to the phase the press is waiting for."""
+        if self._phase is None:
+            return
+        previous, since, elapsed = self._phase
+        now = time.monotonic()
+        elapsed[previous] += now - since
+        if phase is None:
+            self._phase = None
+            ms = {name: round(seconds * 1000) for name, seconds in elapsed.items()}
+            self._timings = dict(ms, total=sum(ms.values()))
+        else:
+            self._phase = phase, now, elapsed
 
     # What the page shows
 
@@ -193,7 +208,7 @@ class Auto(Double, Steps, FarWays):
                     more=not self._service.private.get('more_asked'),      # Nobody has asked about Tor and WARP yet.
                     code=self.code, network=self.network, installing=self.running and self._downloading,
                     address_open=self.exposed and self.way == 'without_server', country=self.looked,
-                    keeps=self.running and self._before is not None)
+                    keeps=self.running and self._before is not None, timings_ms=dict(self._timings))
 
     @property
     def home(self):
@@ -279,6 +294,8 @@ class Auto(Double, Steps, FarWays):
             self._loyal = bool(settings.get('loyal'))       # A return after a restart is no press.
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
+            self._phase = ('prepare', getattr(job, 'pressed', time.monotonic()),
+                           dict.fromkeys(('prepare', 'search', 'connect', 'verify', 'finish'), 0.0))
             service.sites.clear()
             service.exits.forget()
             service.wake()
@@ -301,6 +318,7 @@ class Auto(Double, Steps, FarWays):
                         self._try_later()       # Closed by the rule, and perhaps nobody looks.
                 raise
             finally:
+                self._mark_time(None)
                 self._before, self._anew, service.lists.skip = None, False, frozenset()
             if code := self.code:
                 reason = connection.reason
@@ -622,6 +640,7 @@ class Auto(Double, Steps, FarWays):
             pass
 
     async def _ladder(self, first):
+        self._mark_time('search')
         if self.walled():
             step = 'sealed' if self._settings['shield'] == 'sealed' else 'double'
             self._mark(step, 'failed', 'no_pair')
@@ -648,6 +667,7 @@ class Auto(Double, Steps, FarWays):
         if self._faithful:                      # The own server is of no use. It is tried again, and nobody replaces it.
             left = ['own']
         self._prepare(left)
+        await asyncio.sleep(0)                  # Let a cached answer or an immediate refusal take precedence.
         late = True
         while left or late:
             if late and (not left or left[0] in _LONG):     # A slow line may have brought the lists after their turn.
@@ -656,7 +676,10 @@ class Auto(Double, Steps, FarWays):
                 if not left:
                     break
             # The reserve is for some states of the network only, so it always waits for the look.
-            if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
+            # Public lists are already arriving. _step interrupts their test if the look finds limits.
+            wait_public = left[0] == 'public' and (self._installing is not None or self._cause == 'offline')
+            if self.network is None and (look.done() or wait_public or left[0] == 'reserve'
+                                         or left[0] not in ('own', 'public', remembered)):
                 self.network = await look
                 if self.limits:
                     left = self._under_limits(left)
@@ -666,7 +689,8 @@ class Auto(Double, Steps, FarWays):
             way = left.pop(0)
             self._mark(way, 'trying')
             self._note = None
-            self._prepare(left)
+            if self.network is not None or way != 'public':
+                self._prepare(left)
             try:
                 await self._try(way)
             except _Limited:
@@ -712,6 +736,7 @@ class Auto(Double, Steps, FarWays):
             'no_server_there' if country else None)
 
     async def _chosen(self, way, left):
+        self._mark_time('finish')
         service, look = self._service, self._ready.get('network')
         self._mark(way, 'chosen', self._note)
         for item in left:
@@ -784,7 +809,7 @@ class Auto(Double, Steps, FarWays):
         step = asyncio.ensure_future(getattr(self, '_step_' + way)())
         try:
             await asyncio.wait({step, look}, return_when=asyncio.FIRST_COMPLETED)
-            if not step.done() and look.result() == 'limited':
+            if not step.done() and look.result() in ('limited', 'offline'):
                 self._generation += 1           # Its thread would go on testing beside the next step.
                 raise _Limited
             return await step
@@ -796,6 +821,7 @@ class Auto(Double, Steps, FarWays):
         """One step up to a connection. A stranger's server can die right after its test: then take the next ones."""
         begun, waited, asked = time.monotonic(), self._waited, None
         while True:
+            self._mark_time('search')
             extra = await self._step(way)
             try:
                 return await self._patiently(lambda: self._connect(way, extra))
@@ -890,6 +916,7 @@ class Auto(Double, Steps, FarWays):
     async def _silence(self, witness):
         """Nothing has opened. A network that wants a sign-in, or that lets names through and no site, is not dead."""
         from ..diagnosis import diagnose
+        self._cause = 'offline'                 # The reserve has priority until the sign-in check finishes.
         portal, names = await asyncio.gather(diagnose.portal(witness), diagnose.names_answer(witness))
         self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
@@ -949,8 +976,10 @@ class Auto(Double, Steps, FarWays):
         else:
             nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last,
                                          before.get(node.key[:16], len(before))))
-        head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars or node.key[:16] in before
-                or (checks.get(node.key) or {}).get('ok')][:12]
+        refused = service.sites.declined(service.sites.wanted(settings))
+        head = [node for node in nodes if node.key not in refused and (
+            node.key[:16] == last or node.key[:16] in stars or node.key[:16] in before
+            or (checks.get(node.key) or {}).get('ok'))][:12]
         if self._anew and only == 'public':
             head = []                           # They have worked, and in one country only. All have the same chance now.
         options, end = service.connection.options(settings), time.monotonic() + budget
@@ -972,6 +1001,7 @@ class Auto(Double, Steps, FarWays):
 
     async def _connect(self, way, extra):
         """Switch the connection on, or over to the new way. Until now nothing has been changed."""
+        self._mark_time('connect')
         connection = self._service.connection
         settings = {**self._settings, 'without_server': False, **extra}
         await self._component()
@@ -984,9 +1014,10 @@ class Auto(Double, Steps, FarWays):
             self._service.shield.proved = None
             # No program gets into two servers before they are proved in use.
             settings['proving'] = f'proof-{secrets.token_hex(12)}'
-        connection.begin(settings)
-        while connection.starting or connection._turn.locked():
-            await asyncio.sleep(.05)
+        starting = connection.begin(settings)
+        # A cancellation must still let the start return the system settings under its own lock.
+        await asyncio.shield(asyncio.wrap_future(starting))
+        self._mark_time('verify')
         if connection.code or connection.session is None:
             code, connection.code = connection.code or 'no_working_node', None
             raise UnblockError(code)
@@ -1022,6 +1053,9 @@ class Auto(Double, Steps, FarWays):
 
     async def _ask_direct(self):
         """The address of this computer, once for each network and never through the connection itself."""
+        asking = self._ready.get('direct')
+        if asking is not None and asking is not asyncio.current_task() and not asking.done():
+            await asyncio.shield(asking)
         place, connection = self._service.network(), self._service.connection
         if (self._direct is None or self._direct[0] != place) and not connection.captured():
             here = self._service.exits.here()
@@ -1548,6 +1582,7 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
     counts that shows the sites another address, also where nothing is blocked. `loyal` is explained at `start`.
     """
+    job.pressed = time.monotonic()
     changes = given(changes)
     others = await blocking(reached, service, {**service.options(), **changes}, answer_ports, listen)
     if 'must_open' in changes:

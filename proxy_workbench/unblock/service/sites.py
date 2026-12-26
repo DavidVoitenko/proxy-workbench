@@ -22,6 +22,7 @@ from proxy_workbench.proxies.checks import ai_services
 from proxy_workbench.network import pace
 from ..diagnosis import blocked_sites, diagnose_net
 from ..connection import controller
+from ..nodes import opens
 from ..nodes.model import Node, UnblockError, host
 from ..nodes.profile import encrypted, proven
 from .jobs import Reported, blocking, job
@@ -45,6 +46,15 @@ _ALL_REFUSED = 6
 _TOGETHER = 6                       # visits at once through one node: a free proxy drops more than that
 _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 _LOCATION = re.compile(r'(?m)^loc=([A-Z]{2})\r?$')
+_SERVICES = {'instagram': 'www.instagram.com', 'reddit': 'www.reddit.com', 'google_search': 'www.google.com'}
+_BY_HOST = {name.removeprefix('www.'): ident for ident, name in _SERVICES.items()}
+_SEARCH = diagnose_net.Ask('/search?q=weather', find=re.compile(
+    r'^(?:https?://(?:www\.)?google\.com)?/sorry(?:[/?]|$)|unusual traffic from your computer network'
+    r'|our systems have detected unusual traffic|id=["\']captcha-form["\']|докажите, что вы человек', re.I))
+
+
+def _site_id(site):
+    return _BY_HOST.get(site.removeprefix('www.'), site)
 
 
 def typed(text):
@@ -64,7 +74,7 @@ def clean(sites):
         if (short := ai_services.expand(text)) is not None:
             found.update(dict.fromkeys(short))
             continue
-        name = typed(text).rstrip('.').lower()
+        name = _SERVICES.get(text.strip().lower()) or typed(text).rstrip('.').lower()
         if '.' not in name or name.rpartition('.')[2].isdigit() or ':' in name:
             raise UnblockError('invalid_domain')
         found[name] = None
@@ -99,6 +109,8 @@ class Seen:
 class Through(diagnose_net.Network):
     """The visits of the diagnosis through a local port of the core. The server resolves the names."""
 
+    stream = diagnose_net._Stream
+
     def __init__(self, port, login=None):
         self._port, self._login = port, login
 
@@ -118,7 +130,7 @@ class Through(diagnose_net.Network):
                 except BaseException:
                     writer.close()
                     raise
-                return 'ok', diagnose_net._Stream(reader, writer)
+                return 'ok', self.stream(reader, writer)
         except (OSError, EOFError, asyncio.LimitOverrunError) as exc:
             return diagnose_net._socket_outcome(exc) if isinstance(exc, OSError) else 'reset', None
 
@@ -167,8 +179,11 @@ async def look(network, site, timeout):
     """Open one site like a browser: a redirect to another host is followed."""
     name, code = site, 'site_unreachable'
     for _ in range(3):
-        visit = await network.visit(name, 443, name, timeout=timeout)
+        search = _site_id(name) == 'google_search'
+        visit = await network.visit(name, 443, name, timeout=timeout, **({'ask': _SEARCH} if search else {}))
         code = judge(visit)
+        if search and (code is None or code in blocked_sites.REFUSALS) and visit.http.found:
+            return 'site_captcha'
         target = visit.http.target if code is None else None
         if target is None or target[0] == name or target[1] != 443:
             break
@@ -325,6 +340,7 @@ class Sites:
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
         self._before = {}                       # id -> place of those that opened these sites on other days, see `opened`
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
+        self._declined = {}                     # (server, site) -> expiry, only an ordering hint between presses
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
@@ -378,6 +394,8 @@ class Sites:
     def again(self, node):
         """This node leaves from another address now, so what its sites have said is old."""
         self._known.pop((self._service.network(), node.key), None)
+        with self._lock:
+            self._declined = {pair: end for pair, end in self._declined.items() if pair[0] != node.key}
 
     def drop(self, nodes, code='site_unreachable'):
         """These nodes have passed and must not be chosen any more."""
@@ -451,8 +469,27 @@ class Sites:
                 self._deaf.add(site)
         return bool(self._deaf.intersection(found))
 
+    def note(self, node, found):
+        """Only an explicit refusal counts. A fresh success cancels it immediately."""
+        with self._lock:
+            end = time.monotonic() + FRESH
+            for site, code in found.items():
+                pair = node.key, _site_id(site)
+                if code is None or code in blocked_sites.REFUSALS:
+                    self._declined.pop(pair, None)
+                if code in blocked_sites.REFUSALS:
+                    self._declined[pair] = end
+            while len(self._declined) > 2000:
+                del self._declined[next(iter(self._declined))]
+
+    def declined(self, sites):
+        wanted, now = set(map(_site_id, sites)), time.monotonic()
+        with self._lock:
+            return {key for (key, site), end in self._declined.items() if end > now and site in wanted}
+
     def keep(self, node, found):
         found = {site: found.get(site, 'site_unreachable') for site in self._sites}
+        self.note(node, found)
         for site, code in found.items():
             if code is None:
                 self._refused[site] = None      # It has opened through somebody. Its refusals are about servers.
@@ -472,18 +509,28 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
-    def _nearest(self, nodes, wanted_country=None):
-        """For AI services: chosen country first, then countries where all opened, unknown, refused last."""
-        services = ai_services.chosen(self._sites)
-        if not services:
-            return nodes
+    def _nearest(self, nodes, wanted_country=None, *, sites=None):
+        """Local refusals last. Where the robot has results, prefer countries where all services opened."""
+        sites = self._sites if sites is None else sites
+        services = ai_services.chosen(sites)
+        optional = set(map(_site_id, sites)).intersection(_SERVICES)
+        refused = self.declined(sites)
+        opens_doc = self._service.opens.current() if services or optional else None
+        optional.intersection_update(item['id'] for item in (opens_doc or {}).get('services', ()))
+        if not (services or optional):
+            return sorted(nodes, key=lambda node: node.key in refused) if refused else nodes
         from . import countries as service_countries
         country = self._country if wanted_country is None else wanted_country
-        opens_doc = self._service.opens.current()
 
         def key(node):
             code = service_countries.of(self._service, node)
-            return (bool(country) and code != country, ai_services.country_place(services, code, opens_doc))
+            if type(code) is not str:
+                code = None
+            place = ai_services.country_place(services, code, opens_doc) if services else 0
+            for service in optional:
+                state = opens.service_state(opens_doc, service, code)
+                place = max(place, 0 if state == 'opened' else 2 if state == 'refused' else 1)
+            return node.key in refused, bool(country) and code != country, place
 
         return sorted(nodes, key=key)
 
@@ -502,13 +549,15 @@ class Sites:
         self._sites = sites = self.wanted(settings)
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
-        # Somebody waits for the first connection. Two servers are enough for it, and more are looked for later.
-        self._few = 2 if first and budget is not None else 0
+        # A first working server can carry traffic while the watch looks for backups.
+        self._few = 1 if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         nodes = self._nearest(self._service.ranked(nodes, settings), wanted_country=settings.get('country', ''))
         self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
         nodes.sort(key=lambda node: before.get(node.key[:16], len(before)))
         nodes.sort(key=lambda node: node.key[:16] not in stars)
+        if refused := self.declined(sites):
+            nodes.sort(key=lambda node: node.key in refused)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
         place = self._service.network()
         good = [node for node in nodes if (found := self._recent(node, place)) and not any(found.values())]
@@ -661,6 +710,8 @@ class Sites:
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
             scan.spoken, scan.few = spoken, self._few
+            if scan.few:
+                scan.quiet = .2
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -696,15 +747,18 @@ class Sites:
             self._answers = self._answers or row.ok
         # Those that have opened the sites on another day are among the first, whatever their kind is.
         selected = self._service.private.get('selected')
+        refused = self.declined(self._sites)
         chosen = [node for place, node in enumerate(nodes) if node.key[:16] == selected and not place
-                  or node.key[:16] in self._before and not nearer(node)[1]]
+                  or node.key[:16] in self._before and node.key not in refused and not nearer(node)[1]]
         left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
         # Where the order says something, or the person has favourites, the first of them are waited for.
         loved = nodes[0].key[:16] in self._service.private.get('stars', {})
         quick = {} if in_order or chosen or loved else {'enough': _ENOUGH + _ENOUGH // 2, 'few': 2 * FEW}
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
-            rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
+            # Start the real TLS visits as soon as one wave has answered. Keep the rest for the next wave.
+            goal = 2 * FEW if self._few and quick else _ENOUGH
+            rows = controller.check(self._service.data, part, want=goal, dns=dns, cancelled=scan.stopped,
                                     on_result=tested, cores=cores, spoken=scan.spoken, **quick, **url)
             self._service.remember(rows)
             memory.learn(rows)
@@ -717,6 +771,8 @@ class Sites:
             alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows, seed=self._service.spread_seed())) if row.ok])
             alive.sort(key=lambda node: node.key[:16] not in self._before)
             alive.sort(key=nearer)
+            if refused:
+                alive.sort(key=lambda node: node.key in refused)
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
             memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
@@ -818,7 +874,7 @@ class Sites:
         nodes, options = await blocking(connection.prepare, settings, connection.bypass_port())
         rows, generation = self._rows, connection.generation
         chosen = await blocking(self.choose, nodes, settings, options, lambda: generation != connection.generation,
-                                first=False)
+                                first=False, budget=GRACE)
         with self._lock:
             self._rows = rows
         if generation == connection.generation and {node.key[:16] for node in chosen} - connection.health().keys():
@@ -842,6 +898,12 @@ async def check(service, job, sites, agree):
     job.progress(0, len(sites))
     country, found = await asyncio.gather(
         exit_country(network, 8.0), visits(network, sites, 8.0, lambda site, code: job.progress(job.done + 1)))
+    if through and view['current'] and view['mode'] == 'all' and not (
+            service.connection.settings.get('pairs') or service.connection.settings.get('chain')):
+        current = service.connection.view()['current']
+        if current and current['id'] == view['current']['id']:
+            with suppress(UnblockError):
+                service.sites.note(service.find(current['id']), found)
     return dict(through=through, country=country, checks=[row(site, found[site] is None, found[site]) for site in sites])
 
 
