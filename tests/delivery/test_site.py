@@ -952,7 +952,10 @@ class BuiltSite(unittest.TestCase):
                 if script:
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width, name)
                 if name.startswith('download'):
-                    notice = page.locator('.caution').bounding_box()
+                    # The old Android warning is a separate note.
+                    notice = page.locator('#unsigned.caution').bounding_box()
+                    self.assertIsNotNone(notice, name)
+                    self.assertFalse(page.locator('#android-old').is_visible(), name)
                     button = page.locator('a[href*="/releases/download/"]').first
                     self.assertTrue(button.is_visible())
                     self.assertLess(notice['y'] + notice['height'], button.bounding_box()['y'])
@@ -1191,6 +1194,7 @@ class BuiltSite(unittest.TestCase):
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         page.goto(self.root + 'servers.html')
         page.locator('#opens-section:not([hidden])').wait_for()
+        self.assertEqual(page.locator('#opens-title').inner_text(), 'Where ChatGPT and other AI open')
         cards = page.locator('#opens-grid button.live-opens-card')
         self.assertEqual(cards.count(), 4)
         self.assertEqual(cards.locator('.live-opens-name').all_inner_texts(), ['ChatGPT', 'Claude', 'Gemini', 'Copilot'])
@@ -1259,7 +1263,7 @@ class BuiltSite(unittest.TestCase):
         self.assertIn('Opens in 1 of 1 country', p3.locator('#opens-grid button.live-opens-card').first.inner_text())
         c3.close()
 
-        # (e) Fallback to English in non-en/ru languages (de, ar) if built
+        # (e) Translated headings, falling back to English only when a translation is missing.
         for name in ('servers.de.html', 'servers.ar.html'):
             if not (self.folder / name).is_file():
                 continue
@@ -1268,7 +1272,9 @@ class BuiltSite(unittest.TestCase):
             p4 = c4.new_page()
             p4.goto(self.root + name)
             p4.locator('#opens-section:not([hidden])').wait_for()
-            self.assertEqual(p4.locator('#opens-title').inner_text(), 'Where ChatGPT and other AI open')
+            translated = load(TEXTS / (name.split('.')[1] + '.yml')).get('opens', {})
+            self.assertEqual(p4.locator('#opens-title').inner_text(),
+                             translated.get('heading') or 'Where ChatGPT and other AI open')
             self.assertLessEqual(p4.evaluate('document.documentElement.scrollWidth'), 390, name)
             c4.close()
     def test_who_sees_built_pages_and_facts(self):
@@ -1528,8 +1534,12 @@ class BuiltSite(unittest.TestCase):
         nojs.route('**/*', serve)
         p_nojs = nojs.new_page()
         p_nojs.goto(self.root + 'vpn-check.html')
-        self.assertTrue(p_nojs.locator('.vc-noscript').is_visible())
-        self.assertFalse(p_nojs.locator('.vc-interactive').is_visible())
+        self.assertEqual(p_nojs.locator('.vc-noscript').count(), 2)
+        self.assertEqual(p_nojs.locator('.vc-interactive').count(), 2)
+        for area, link in (('.vc-bench', 'https://www.cloudflare.com/cdn-cgi/trace'),
+                           ('#vc-deep', 'https://bash.ws/dnsleak')):
+            self.assertTrue(p_nojs.locator(f'{area} .vc-noscript a[href="{link}"]').is_visible())
+            self.assertFalse(p_nojs.locator(f'{area} .vc-interactive').is_visible())
         self.assertEqual(external_hits, [])
         nojs.close()
 

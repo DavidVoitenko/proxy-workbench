@@ -160,6 +160,28 @@ assert.equal(classifyDeepRtc({ status: 'ok', ips: ['198.51.100.10'] }, new Set([
 assert.equal(classifyDeepRtc({ status: 'ok', ips: ['203.0.113.5'] }, new Set(['198.51.100.10'])), 'leak');
 """)
 
+    def test_partial_webrtc_does_not_clear_a_timeout_or_hide_an_extra_address(self):
+        helpers = web.js_slice('// -- helpers start --', '// -- helpers end --', self.js)
+        kind = web.js_slice('const kindOf =', 'function formatUtcOffset', self.js)
+        deep = web.js_slice('// -- deep helpers start --', '// -- deep helpers end --', self.js)
+        web.node_ok(helpers + kind + deep + """
+const assert = require('node:assert/strict');
+const seen = new Set(['203.0.113.1']);
+const partial = {status: 'unavailable', ips: ['203.0.113.1']};
+assert.equal(classifyDeepRtc(partial, seen), 'unavailable');
+partial.ips.push('203.0.113.2');
+assert.equal(classifyDeepRtc(partial, seen), 'leak');
+""")
+
+    def test_dns_read_requires_a_bounded_stream(self):
+        helpers = web.js_slice('async function readLimitedText', 'async function fetchBashWsText', self.js)
+        web.node_ok(helpers + """
+const assert = require('node:assert/strict');
+let read = false;
+const body = {text: async () => { read = true; return 'x'; }};
+assert.rejects(readLimitedText(body, 1, 'invalid')).then(() => assert.equal(read, false));
+""")
+
     def test_deep_interactive_flows_privacy_errors_and_toggles(self):
         en_deep = json.dumps(self.data['en'], ensure_ascii=False)
         script = self.js

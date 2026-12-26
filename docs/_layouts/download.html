@@ -31,7 +31,8 @@ layout: base
           </a></li>
           {%- endfor %}
         </ul>
-        <div class="files" id="files" data-label="{{ p.recommended }}">
+        {%- comment -%}Keep the files after the unsigned warning even when the device picker moves down.{%- endcomment %}
+        <div class="files" id="files" style="order:2" data-label="{{ p.recommended }}">
           <section id="windows">
             <h2>{{ p.windows.heading }}</h2>
             <div>
