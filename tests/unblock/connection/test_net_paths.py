@@ -41,6 +41,12 @@ class Choices(base.Case):
 
 
 class Paths(fake.SessionCase):
+    def test_large_pool_inside_the_tunnel_still_uses_two_paths(self):
+        session = self.session(profile=profile, port=12345)
+        nodes = tuple(fake.node(f'n{n}') for n in range(runtime.LIVE_MAX + 1))
+        with mock.patch.object(session, '_captured', return_value=True):
+            self.assertEqual(len(session._pick(nodes, profile.Options(two_paths=True))), 2)
+
     def test_a_new_candidate_cannot_displace_a_site_winner_on_reload(self):
         self.health(one=2, two=3, three=1)
         pair = [fake.node('one'), fake.node('two')]

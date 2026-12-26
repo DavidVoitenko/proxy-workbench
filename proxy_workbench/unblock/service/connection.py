@@ -141,7 +141,7 @@ class Connection:
         extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
-        if settings.get('two_paths') and self._two_paths(settings, nodes):
+        if settings.get('two_paths') and not rules.get('site_countries') and self._two_paths(settings, nodes):
             extras['two_paths'] = True
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
@@ -178,7 +178,8 @@ class Connection:
             if options.site_countries or options.country_exits:
                 return nodes, replace(options, site_countries={}, country_exits=())
             return nodes, options
-        extra, exits = service_rules.resolve_country_exits(self._service, settings, nodes, exclude=exclude)
+        wishes = dict(settings, site_countries=options.site_countries)
+        extra, exits = service_rules.resolve_country_exits(self._service, wishes, nodes, exclude=exclude)
         if not extra:
             return nodes, replace(options, country_exits=exits)
         have = {node.key for node in nodes}

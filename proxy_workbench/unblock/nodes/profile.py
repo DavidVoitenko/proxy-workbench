@@ -1225,6 +1225,10 @@ def sealed(config, *, allow_direct=False):
         groups[OPEN]['proxies'].append('REJECT')
     if allow_direct and 'DIRECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('DIRECT')
+    # The supervisor opens an independent country selector only after a successful probe.
+    for name, group in groups.items():
+        if name.startswith('From-') and 'REJECT' not in group['proxies']:
+            group['proxies'].insert(0, 'REJECT')
     return config
 
 

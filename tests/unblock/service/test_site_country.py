@@ -176,6 +176,48 @@ class ServiceSiteCountryTests(Case):
         rows = {row['site']: row for row in self.ok('state')['saved']['rules']['site_countries']}
         self.assertEqual(rows['b.test']['state'], 'ignored')
 
+    def test_live_failure_beats_a_saved_public_success(self):
+        ident, node = self.add_server('Public', 443, country='DE', seen=True, public=True, check_ok=True)
+        settings = self.service.options(dict(allow_public=True, site_countries={'a.test': 'DE'}))
+        with mock.patch.object(self.service.connection, 'health', return_value={ident: dict(code='timeout')}):
+            self.assertEqual(service_rules.resolve_country_exits(self.service, settings, [node]), ((), ()))
+
+    def test_runtime_extra_stays_separate_and_is_recorded_for_double_protection(self):
+        _, one = self.add_server('One', 443)
+        ident, two = self.add_server('Public', 444, country='DE', seen=True, public=True, check_ok=True)
+        conn = self.service.connection
+        self.ok('save_options', allow_public=True, site_countries={'a.test': 'DE'})
+        session = runtime.Session(None)
+        session._options = session._loaded = profile.Options(
+            allow_public=True, site_countries={'a.test': 'DE'}, country_exits=('DE>!' + two.key,))
+        session._live = (one, two)
+        state = dict(current=one.public(), nodes=[one.public(), two.public()])
+        with mock.patch.object(conn, 'session', session), mock.patch.object(self.service.shield, 'carried') as carried:
+            with self.subTest('main'):
+                self.assertEqual([node.key for node in conn.live_main()], [one.key])
+            with self.subTest('second hop'):
+                self.service.loop.run(conn._carried(state))
+                carried.assert_called_once_with(ident)
+
+    def test_new_site_rule_uses_the_same_settings_for_renewal_and_for_build(self):
+        _, one = self.add_server('One', 443)
+        _, two = self.add_server('Two', 444, country='DE', seen=True, check_ok=True)
+        conn = self.service.connection
+        initial = self.service.options()
+        self.ok('save_options', site_countries={'a.test': 'DE'})
+        nodes, options = conn._with_country_exits([one], initial, conn.options(initial))
+        self.assertEqual(options.country_exits, ('DE>!' + two.key,))
+        self.assertEqual([node.key for node in nodes], [one.key, two.key])
+
+    def test_follow_keeps_the_running_group_and_strict_filter(self):
+        _, one = self.add_server('One', 443, country='DE', seen=True, check_ok=True)
+        self.ok('save_options', site_countries={'a.test': 'DE'})
+        for changes in (dict(only='public'), dict(strict_network=True), dict(without_server=True)):
+            with self.subTest(changes=changes):
+                settings = self.service.options(changes)
+                wishes = service_rules._wishes(self.service, settings)
+                self.assertEqual(service_rules.resolve_country_exits(self.service, wishes, [one]), ((), ()))
+
     def test_live_add_and_remove_extra_exit_renews_without_leaking(self):
         one_id, one = self.add_server('One', 443, country='US', seen=True, check_ok=True)
         de_id, de = self.add_server('DE-Extra', 444, country='DE', seen=True, check_ok=True)
@@ -239,8 +281,128 @@ class ServiceSiteCountryTests(Case):
         bad = self.job('site_countries.find', country='DE')
         self.assertEqual(bad['code'], 'shield_on')
 
+    def test_find_for_site_obeys_strict_network_and_kill_switch_before_the_first_check(self):
+        self.add_server('Raw', 8443, country='DE')
+        for settings in (dict(strict_network=True), dict(kill_switch=True)):
+            with self.subTest(settings=settings), mock.patch.object(controller, 'Cores') as cores, \
+                    mock.patch.object(controller, 'check', return_value=[]) as check:
+                self.service.private.set(options=settings)
+                self.job('site_countries.find', country='DE')
+                check.assert_not_called()
+                cores.assert_not_called()
+
+    def test_find_for_site_stops_when_consent_is_withdrawn(self):
+        self.add_server('Public', 443, country='DE', public=True)
+        self.ok('save_options', allow_public=True)
+        self.service.lists.nodes = (fake.node('unused'),)
+        stopped = []
+
+        def check(*args, cancelled, **kwargs):
+            self.service.private.set(options={'allow_public': False})
+            stopped.append(cancelled())
+            return []
+
+        with mock.patch.object(self.service.lists, 'left', return_value=(50, 50)), \
+                mock.patch.object(controller, 'Cores'), mock.patch.object(controller, 'check', check):
+            self.job('site_countries.find', country='DE')
+        self.assertEqual(stopped, [True])
+
+    def test_a_site_refusal_is_not_overwritten_by_a_successful_ping(self):
+        from proxy_workbench.unblock.service.sites import Seen
+        _, node = self.add_server('One', 443, country='DE')
+        self.ok('save_options', site_countries={'a.test': 'DE'})
+
+        def check(*args, on_result, **kwargs):
+            row = controller.Result(node, 12)
+            on_result(row)
+            return [row]
+
+        with mock.patch.object(controller, 'Cores'), mock.patch.object(controller, 'check', check), \
+                mock.patch('proxy_workbench.unblock.service.sites._Scan') as scan:
+            scan.return_value.run.side_effect = lambda nodes: scan.call_args.kwargs['on_result'](
+                Seen(node, {'a.test': 'site_refused'}, wanted='DE'))
+            self.assertEqual(self.job('site_countries.find', country='DE')['result']['found'], 0)
+        self.assertEqual(service_rules.resolve_country_exits(self.service, self.service.options(), [node]), ((), ()))
+
 
 class RuntimeSiteCountryTests(fake.SessionCase):
+    def test_new_missing_country_closes_an_already_open_page(self):
+        one = fake.node('one')
+        self.health(one=1)
+        session = self.session(profile=profile)
+        session.start([one], profile.Options(test_url=fake.URL))
+        self.hold(session.port)
+        control = session._core.controller
+        self.wait(control.connections)
+        session.change(site_countries={'unrelated.example': 'PL'})
+        self.assertTrue(control.connections())
+        session.change(site_countries={'visited.example': 'PL'})
+        self.assertEqual(control.connections(), [])
+
+    def test_country_connection_cannot_survive_replacement_with_the_same_label(self):
+        one, two = fake.node('one'), fake.node('two')
+        other = replace(fake.node('other'), name='two')
+        self.health(one=1, two=2, other=3)
+        options = profile.Options(test_url=fake.URL, site_countries={'a.test': 'DE'},
+                                  country_exits=('DE>!' + two.key,))
+        session = self.session(profile=profile)
+        session.start([one, two], options)
+        control = session._core.controller
+        with mock.patch.object(control, 'close_connections', wraps=control.close_connections) as close:
+            session.reload([one, other], replace(options, country_exits=('DE>!' + other.key,)))
+            close.assert_any_call('From-DE')
+
+    def test_country_selector_closes_when_kill_switch_loses_main(self):
+        one, two = fake.node('one'), fake.node('two')
+        self.health(one=1, two=2)
+        options = profile.Options(test_url=fake.URL, site_countries={'a.test': 'DE'},
+                                  country_exits=('DE>!' + two.key,))
+        session = self.session(profile=profile, kill_switch=True)
+        session.start([one, two], options)
+        control = session._core.controller
+        self.wait(lambda: control.current('From-DE') == 'two')
+        self.health(two=2)
+        self.assertEqual(session.reload([one, two], options)['state'], 'no_node')
+        self.assertEqual(control.groups()['From-DE'].now, 'REJECT')
+        self.assertEqual(session.country_exits(), {})
+        self.health(one=1, two=2)
+        session.reload([one, two], options)
+        self.wait(lambda: control.current('From-DE') == 'two')
+
+    def test_country_probe_closes_the_failed_route_and_its_connections(self):
+        one, two = fake.node('one'), fake.node('two')
+        self.health(one=1, two=2)
+        options = profile.Options(test_url=fake.URL, site_countries={'a.test': 'DE'},
+                                  country_exits=('DE>!' + two.key,))
+        session = self.session(profile=profile, timing=runtime.Timing(tick=.05, probe=90))
+        session.start([one, two], options)
+        control = session._core.controller
+        self.wait(lambda: all(row['code'] is None for row in session.state()['nodes']))
+        self.health(one=1)
+        with mock.patch.object(control, 'close_connections', wraps=control.close_connections) as close:
+            session._country_probe_at = 0
+            session._probe_country_exits(session._core)
+            self.wait(lambda: not session.country_exits())
+            self.assertEqual(control.groups()['From-DE'].now, 'REJECT')
+            close.assert_any_call('From-DE')
+        self.assertEqual(fake.request(session.port), 'one')
+
+    def test_stronger_rule_does_not_promote_an_extra_to_the_main_group(self):
+        one, two = fake.node('one'), fake.node('two')
+        self.health(one=1, two=2)
+        options = profile.Options(test_url=fake.URL, site_countries={'a.test': 'DE'},
+                                  country_exits=('DE>!' + two.key,))
+        session = self.session(profile=profile)
+        session.start([one, two], options)
+        session.rule = mock.Mock()
+        session.rule.past.return_value = False
+        session.rule.server.return_value = True
+        session.look()
+        self.wait(lambda: not session._loaded.site_countries)
+        groups = session._core.controller.groups()
+        for name in ('Open', 'Auto'):
+            self.assertNotIn('two', groups[name].members)
+
     def test_strict_clears_site_countries(self):
         one, two = fake.node('one'), fake.node('two')
         self.health(one=1, two=2)
