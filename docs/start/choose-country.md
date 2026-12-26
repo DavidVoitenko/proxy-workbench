@@ -11,7 +11,7 @@ order: 5
 
 [Русский](choose-country.ru.md)
 
-Some sites open only for visitors from certain countries. Choose one, and the app looks for a free server there. It connects only when sites really see that country.
+Some sites open only for visitors from certain countries. Choose one, and the app looks for a free server there. It connects only when sites really see that country. See what is working right now on the [live country list](free-vpn-by-country.md).
 
 **The button you need: Country**
 

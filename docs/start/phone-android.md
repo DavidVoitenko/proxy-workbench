@@ -11,7 +11,7 @@ order: 2
 
 [Русский](phone-android.ru.md)
 
-The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones with Android 10 or later.
+The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones and [tablets](tablet.md) with Android 10 or later.
 
 **The button you need: Connect**
 
@@ -37,7 +37,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **What opens through this server.** Tap **More**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
-- **Give the VPN to a TV or console.** While you are connected through a server, tap **Give the VPN to a TV** on the main page (or **More**, then **Share the VPN**) to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
+- **Give the VPN to a TV or console.** While you are connected through a server, tap **Give the VPN to a TV** on the main page (or **More**, then **Share the VPN**) to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch, laptop, tablet or TV with a proxy menu. [Why a regular hotspot skips the VPN](android-hotspot-vpn.md) · [More about it](tv-console-router.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list. All apps of the phone are there, and the search finds them by name.
 - **Android Auto, messages, Wi-Fi calls and payments.** They often break with a VPN on. After connecting, the main page asks once whether to let them past the VPN: tap **Let past the VPN**. With **Only blocked ones** they go past it by themselves. [What exactly and when](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time and lost packets for calls and games, can search for a server with lower delay and fewer losses, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
