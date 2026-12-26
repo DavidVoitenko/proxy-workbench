@@ -256,27 +256,16 @@ def inspect(request):
 
 
 def parse_sas(text):
-    """Extract (ike_id, remote_ids) pairs from `swanctl --list-sas` output."""
+    """Only our connection, preferring the authenticated EAP identity to the IKE ID."""
     sessions = []
-    cur_id = None
-    cur_ids = set()
-    for line in (text or '').splitlines():
-        m_head = re.match(r'^(\S+):\s+#(\d+),', line)
-        if m_head:
-            if cur_id is not None:
-                sessions.append((cur_id, cur_ids))
-            cur_id = m_head.group(2)
-            cur_ids = set()
+    for block in re.split(r'(?=^\S)', text or '', flags=re.M):
+        head = re.match(re.escape(MARK) + r':\s+#(\d+),', block)
+        if not head:
             continue
-        if cur_id is not None:
-            m_eap = re.search(r"remote-eap-id:\s*'([^']*)'|remote-eap-id:\s*(\S+)", line)
-            if m_eap:
-                cur_ids.add(m_eap.group(1) or m_eap.group(2))
-            m_rem = re.search(r"remote\s+'([^']*)'", line)
-            if m_rem:
-                cur_ids.add(m_rem.group(1))
-    if cur_id is not None:
-        sessions.append((cur_id, cur_ids))
+        remote = re.search(r"^\s+remote '(.+)' @ \S+\[\d+\](?: EAP: '([^']+)')?", block, re.M)
+        eap = re.search(r"^\s+remote-eap-id:\s*'?([^'\s]+)", block, re.M)
+        identity = eap.group(1) if eap else (remote.group(2) or remote.group(1)) if remote else None
+        sessions.append((head.group(1), identity))
     return sessions
 
 
@@ -285,14 +274,13 @@ def terminate_users(usernames):
     if not wanted:
         return []
     listed = tool('swanctl', '--list-sas')
-    if listed is None or listed.returncode != 0:
-        return []
+    require(listed is not None and listed.returncode == 0, 'config_rejected')
     terminated = []
-    for ike_id, ids in parse_sas(listed.stdout):
-        if ids & wanted and re.fullmatch(r'\d+', ike_id):
+    for ike_id, identity in parse_sas(listed.stdout):
+        if identity in wanted:
             res = tool('swanctl', '--terminate', '--ike-id', ike_id)
-            if res is not None and res.returncode == 0:
-                terminated.append(ike_id)
+            require(res is not None and res.returncode == 0, 'config_rejected')
+            terminated.append(ike_id)
     return terminated
 
 
@@ -428,7 +416,7 @@ def apply(request):
             res = tool(
                 'certbot', 'certonly', '--standalone', '--non-interactive', '--agree-tos',
                 '--register-unsafely-without-email', '-d', domain,
-                '--key-type', 'ecdsa', '--elliptic-curve', 'secp256r1',
+                '--key-type', 'ecdsa', '--elliptic-curve', 'secp384r1',
             )
             require(res is not None and res.returncode == 0, 'letsencrypt_failed')
         require(say(step='backup'), 'disconnected')

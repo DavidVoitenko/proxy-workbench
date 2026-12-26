@@ -1,7 +1,7 @@
 """A personal Linux IKEv2 VPN server (strongSwan): plan, certificates, configs and firewall rules.
 
 * Built-in VPN on iPhone, iPad, Mac and Apple TV with no extra app (`.mobileconfig`).
-* Modern algorithms only: IKEv2 AES-256-GCM / SHA2-256 / ECP256 (DH group 19), MOBIKE, DPD.
+* Modern algorithms only: IKEv2 AES-256-GCM / SHA2-384 / ECP384 or X25519, PFS, MOBIKE, DPD.
 * Per-device EAP-MSCHAPv2 credentials so one device can be revoked without touching others.
 * Either a private CA created on this computer (its key never leaves this computer) or
   Let's Encrypt with a domain and a certbot deploy hook.
@@ -166,7 +166,7 @@ def _build_ca(now):
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
 
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     start = datetime.fromtimestamp(now, timezone.utc).replace(microsecond=0) - timedelta(days=1)
     subject = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, 'Proxy Workbench IKEv2 CA')])
     cert = (
@@ -187,7 +187,7 @@ def _build_ca(now):
             critical=True,
         )
         .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
     cert_pem = cert.public_bytes(serialization.Encoding.PEM).decode('ascii')
     key_pem = key.private_bytes(
@@ -202,8 +202,12 @@ def _build_server_cert(address, domain, ca_cert, ca_key, now):
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.x509.oid import ExtendedKeyUsageOID
 
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     start = datetime.fromtimestamp(now, timezone.utc).replace(microsecond=0) - timedelta(days=1)
+    if not ca_cert.not_valid_before_utc <= start + timedelta(days=1) < ca_cert.not_valid_after_utc:
+        raise UnblockError('invalid_plan')
+    if ca_cert.public_key() != ca_key.public_key():
+        raise UnblockError('invalid_plan')
     cn = (domain or address)[:64]
     subject = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, cn)])
     cert = (
@@ -213,7 +217,7 @@ def _build_server_cert(address, domain, ca_cert, ca_key, now):
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(start)
-        .not_valid_after(start + timedelta(days=_LEAF_DAYS))
+        .not_valid_after(min(start + timedelta(days=_LEAF_DAYS), ca_cert.not_valid_after_utc))
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(
@@ -227,7 +231,7 @@ def _build_server_cert(address, domain, ca_cert, ca_key, now):
         .add_extension(x509.SubjectAlternativeName(_san_entries(address, domain)), critical=False)
         .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
         .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
-        .sign(ca_key, hashes.SHA256())
+        .sign(ca_key, hashes.SHA384())
     )
     cert_pem = cert.public_bytes(serialization.Encoding.PEM).decode('ascii')
     key_pem = key.private_bytes(
@@ -286,6 +290,8 @@ class Ikev2Plan:
     server_key: str | None = field(default=None, repr=False)
     created: int = 0
     rotation: int = 0
+    # Saved plans without this field have group 19 profiles already installed.
+    modern: bool = False
 
     @property
     def remote_address(self):
@@ -342,7 +348,7 @@ class Ikev2Plan:
 
 
 def _validated(plan):
-    if _host(plan.address) != plan.address:
+    if type(plan.modern) is not bool or _host(plan.address) != plan.address:
         raise ValueError
     if plan.cert_mode not in CERT_MODES:
         raise ValueError
@@ -413,7 +419,7 @@ def create_plan(address, *, domain=None, cert_mode='ca', devices=('iPhone',), po
     certs = (_generate_ca_and_server(address, domain, now) if cert_mode == 'ca'
              else dict(ca_certificate=None, ca_key=None, server_certificate=None, server_key=None))
     return _validated(Ikev2Plan(address=address, domain=domain, cert_mode=cert_mode, devices=tuple(built),
-                                pool=pool, dns=dns, created=now, rotation=0, **certs))
+                                pool=pool, dns=dns, created=now, rotation=0, modern=True, **certs))
 
 
 def add_device(plan, name=None, *, platform='iphone', now=None):
@@ -436,6 +442,15 @@ def revoke_device(plan, name):
     return replace(plan, devices=left), removed
 
 
+def renew_certificate(plan, *, now=None):
+    """Issue a fresh server certificate under the same CA, keeping installed profiles valid."""
+    if plan.cert_mode != 'ca':
+        raise UnblockError('invalid_cert_mode')
+    now = int(time.time() if now is None else now)
+    cert, key = _regenerate_server_cert(plan.address, plan.domain, plan.ca_certificate, plan.ca_key, now)
+    return _validated(replace(plan, server_certificate=cert, server_key=key))
+
+
 def rotate(plan, *, now=None):
     """Replace every device password and regenerate the server leaf certificate in `ca` mode."""
     now = int(time.time() if now is None else now)
@@ -443,11 +458,9 @@ def rotate(plan, *, now=None):
         replace(item, username=_username(item.name), password=secrets.token_urlsafe(24))
         for item in plan.devices
     )
-    extra = {}
     if plan.cert_mode == 'ca':
-        cert_pem, key_pem = _regenerate_server_cert(plan.address, plan.domain, plan.ca_certificate, plan.ca_key, now)
-        extra = dict(server_certificate=cert_pem, server_key=key_pem)
-    return _validated(replace(plan, devices=devices, rotation=plan.rotation + 1, **extra))
+        plan = renew_certificate(plan, now=now)
+    return _validated(replace(plan, devices=devices, rotation=plan.rotation + 1, modern=True))
 
 
 def save_plan(path, plan):
@@ -492,12 +505,14 @@ def render_swanctl(plan):
     """Generate a modern strongSwan `swanctl.conf` for iOS/iPadOS/macOS/tvOS IKEv2 clients."""
     server_cert_name = os.path.basename(SERVER_CERT)
     pool_name = f'{SERVICE}-pool'
+    groups = 'ecp384-curve25519' if plan.modern else 'ecp256'
+    prf = 'prfsha384' if plan.modern else 'prfsha256'
     lines = [
         f'# Managed by {SERVICE}. Do not edit by hand.',
         'connections {',
         f'    {SERVICE} {{',
         '        version = 2',
-        '        proposals = aes256gcm16-prfsha256-ecp256',
+        f'        proposals = aes256gcm16-{prf}-{groups}',
         '        fragmentation = yes',
         '        mobike = yes',
         '        dpd_delay = 30s',
@@ -515,7 +530,7 @@ def render_swanctl(plan):
         '        children {',
         f'            {SERVICE} {{',
         '                local_ts = 0.0.0.0/0',
-        '                esp_proposals = aes256gcm16-ecp256',
+        f'                esp_proposals = aes256gcm16-{groups}',
         '                dpd_action = clear',
         '                rekey_time = 24h',
         '            }',

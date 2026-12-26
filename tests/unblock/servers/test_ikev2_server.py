@@ -177,7 +177,10 @@ class PlanTests(unittest.TestCase):
         files = ikev2.render_server(plan)
         swan = files['swanctl.conf'].decode('utf-8')
         self.assertIn('version = 2', swan)
-        self.assertIn('aes256gcm16-prfsha256-ecp256', swan)
+        self.assertEqual([row.strip() for row in swan.splitlines() if 'proposals =' in row], [
+            'proposals = aes256gcm16-prfsha384-ecp384-curve25519',
+            'esp_proposals = aes256gcm16-ecp384-curve25519',
+        ])
         self.assertIn('auth = eap-mschapv2', swan)
         self.assertIn(f'id = "{DOMAIN}"', swan)
         self.assertEqual(files['sysctl.conf'], b'net.ipv4.ip_forward = 1\n')
@@ -187,6 +190,39 @@ class PlanTests(unittest.TestCase):
         fw = json.loads(files['firewall.json'])
         self.assertEqual(fw['ufw'], ['allow 500/udp', 'allow 4500/udp', 'allow 80/tcp'])
         self.assertIn('masquerade', fw['table'])
+
+    def test_existing_plan_preserves_installed_suite(self):
+        stored = make_plan(domain=DOMAIN, cert_mode='letsencrypt').to_dict()
+        stored.pop('modern', None)
+        legacy = ikev2.Ikev2Plan.from_dict(stored)
+        swan = ikev2.render_swanctl(legacy).decode()
+        self.assertIn('aes256gcm16-prfsha256-ecp256', swan)
+        self.assertIn('esp_proposals = aes256gcm16-ecp256\n', swan)
+        self.assertEqual(ikev2.Ikev2Plan.from_dict(legacy.to_dict()), legacy)
+        self.refused('invalid_plan', ikev2.Ikev2Plan.from_dict, dict(stored, modern='false'))
+
+    def test_renew_only_leaf_and_bound_it_to_ca(self):
+        plan = make_plan()
+        ca = x509.load_pem_x509_certificate(plan.ca_certificate.encode())
+        leaf = x509.load_pem_x509_certificate(plan.server_certificate.encode())
+        renewed = ikev2.renew_certificate(plan, now=int(leaf.not_valid_after_utc.timestamp()) - 86400)
+        new = x509.load_pem_x509_certificate(renewed.server_certificate.encode())
+        for cert in (ca, leaf, new):
+            self.assertEqual(cert.signature_hash_algorithm.name, 'sha384')
+            self.assertEqual(cert.public_key().key_size, 384)
+        new.verify_directly_issued_by(ca)
+        self.assertGreater(new.not_valid_after_utc, leaf.not_valid_after_utc)
+        self.assertNotEqual(new.serial_number, leaf.serial_number)
+        self.assertTrue(renewed.server_key != plan.server_key)
+        self.assertEqual(renewed.ca_fingerprint, plan.ca_fingerprint)
+        self.assertEqual(renewed.devices, plan.devices)
+        end = int(ca.not_valid_after_utc.timestamp())
+        last = ikev2.renew_certificate(plan, now=end - 86400)
+        last_cert = x509.load_pem_x509_certificate(last.server_certificate.encode())
+        self.assertEqual(last_cert.not_valid_after_utc, ca.not_valid_after_utc)
+        self.refused('invalid_plan', ikev2.renew_certificate, plan, now=end)
+        self.refused('invalid_cert_mode', ikev2.renew_certificate,
+                     make_plan(domain=DOMAIN, cert_mode='letsencrypt'))
 
 
 TOOLS = {
@@ -440,6 +476,21 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('--ike-id 22', term_log)
         backups = list((self.root / 'etc/proxy-workbench-ikev2/backup').glob('*Z/*'))
         self.assertTrue(backups)
+
+    def test_revoke_matches_actual_eap_identity_and_our_connection_only(self):
+        self.install()
+        removed, other = self.plan.devices
+        (self.control / 'sas').write_text(
+            f"{ikev2.SERVICE}: #31, ESTABLISHED, IKEv2\n"
+            f"  remote 'phone' @ 192.0.2.3[4500] EAP: '{removed.username}' [10.66.0.1]\n"
+            f"{ikev2.SERVICE}: #32, ESTABLISHED, IKEv2\n"
+            f"  remote '{removed.username}' @ 192.0.2.4[4500] EAP: '{other.username}' [10.66.0.2]\n"
+            f"another: #33, ESTABLISHED, IKEv2\n"
+            f"  remote '{removed.username}' @ 192.0.2.5[4500]\n"
+        )
+        updated, _ = ikev2.revoke_device(self.plan, removed.name)
+        done = asyncio.run(ikev2_install.sync(self.access, updated, terminate=(removed.username,)))
+        self.assertEqual(done['terminated'], ['31'])
 
     def test_rollback_on_fresh_and_update_failure(self):
         before = self.tree()

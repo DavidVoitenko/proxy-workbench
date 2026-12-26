@@ -20,8 +20,6 @@ from ..servers.ikev2 import PLATFORMS
 
 
 MAX_PROFILE_BYTES = 1024 * 1024
-_ALLOWED_ENCRYPTION = frozenset({'AES-128', 'AES-256', 'AES-128-GCM', 'AES-256-GCM', 'ChaCha20Poly1305'})
-_ALLOWED_INTEGRITY = frozenset({'SHA2-256', 'SHA2-384', 'SHA2-512'})
 _ALLOWED_PAYLOADS = frozenset({
     'com.apple.vpn.managed',
     'com.apple.security.root',
@@ -44,7 +42,7 @@ def build_profile(plan, device, *, always=True, all_traffic=True, except_wifi=()
     dev = _resolve_device(plan, device)
     authority = plan.ca_certificate if plan.cert_mode == 'ca' else None
     label = title or f'VPN {plan.remote_address} ({dev.name})'
-    return ios_profile.ikev2_profile(
+    body = ios_profile.ikev2_profile(
         plan.remote_address,
         remote_id=plan.remote_id,
         username=dev.username,
@@ -55,6 +53,13 @@ def build_profile(plan, device, *, always=True, all_traffic=True, except_wifi=()
         except_wifi=except_wifi,
         title=label,
     )
+    if not plan.modern:
+        return body
+    doc = plistlib.loads(body)
+    ike = doc['PayloadContent'][-1]['IKEv2']
+    for name in ('IKESecurityAssociationParameters', 'ChildSecurityAssociationParameters'):
+        ike[name].update(IntegrityAlgorithm='SHA2-384', DiffieHellmanGroup=20)
+    return plistlib.dumps(doc)
 
 
 def profile_file(plan, device, *, always=True, all_traffic=True, except_wifi=(), title=None) -> share.File:
@@ -102,17 +107,20 @@ def _is_uuid(value):
 
 
 def _is_flag(value):
-    return type(value) is bool or (type(value) is int and value in (0, 1))
+    return type(value) is int and value in (0, 1)
 
 
 def _check_sa(params, label):
     _require(type(params) is dict, f'{label}_not_dict')
-    _require(params.get('EncryptionAlgorithm') in _ALLOWED_ENCRYPTION, f'{label}_encryption')
-    _require(params.get('IntegrityAlgorithm') in _ALLOWED_INTEGRITY, f'{label}_integrity')
+    _require(params.get('EncryptionAlgorithm') == 'AES-256-GCM', f'{label}_encryption')
+    integrity = params.get('IntegrityAlgorithm')
+    _require(integrity in ('SHA2-384', 'SHA2-256'), f'{label}_integrity')
     group = params.get('DiffieHellmanGroup')
-    _require(type(group) is int and type(group) is not bool and group >= 14, f'{label}_dh_group')
+    groups = (20, 31) if integrity == 'SHA2-384' else (19,)
+    _require(type(group) is int and group in groups, f'{label}_dh_group')
     life = params.get('LifeTimeInMinutes')
-    _require(type(life) is int and type(life) is not bool and 1 <= life <= 1440, f'{label}_lifetime')
+    _require(type(life) is int and 10 <= life <= 1440, f'{label}_lifetime')
+    return integrity
 
 
 def _check_on_demand(rules):
@@ -120,10 +128,10 @@ def _check_on_demand(rules):
     for rule in rules:
         _require(type(rule) is dict, 'on_demand_rule')
         action = rule.get('Action')
-        _require(action in _ALLOWED_ACTIONS, 'on_demand_action')
+        _require(type(action) is str and action in _ALLOWED_ACTIONS, 'on_demand_action')
         iface = rule.get('InterfaceTypeMatch')
         if iface is not None:
-            _require(iface in _ALLOWED_INTERFACES, 'on_demand_interface')
+            _require(type(iface) is str and iface in _ALLOWED_INTERFACES, 'on_demand_interface')
         ssids = rule.get('SSIDMatch')
         if ssids is not None:
             _require(
@@ -176,7 +184,7 @@ def validate_profile(body: bytes) -> dict:
     for item in content:
         _require(type(item) is dict, 'payload_not_dict')
         ptype = item.get('PayloadType')
-        _require(ptype in _ALLOWED_PAYLOADS, 'payload_type')
+        _require(type(ptype) is str and ptype in _ALLOWED_PAYLOADS, 'payload_type')
         _require(item.get('PayloadVersion') == 1 and type(item.get('PayloadVersion')) is int, 'payload_version')
         pid = item.get('PayloadIdentifier')
         puuid = item.get('PayloadUUID')
@@ -205,6 +213,7 @@ def validate_profile(body: bytes) -> dict:
     _require(_is_nonempty_str(ike.get('RemoteAddress')), 'remote_address')
     _require(_is_nonempty_str(ike.get('RemoteIdentifier')), 'remote_identifier')
 
+    _require(type(ike.get('LocalIdentifier')) is str, 'local_identifier')
     auth = ike.get('AuthenticationMethod')
     _require(auth in ('None', 'SharedSecret', 'Certificate'), 'auth_method')
     if auth == 'None':
@@ -221,8 +230,10 @@ def validate_profile(body: bytes) -> dict:
         if key in ike:
             _require(_is_flag(ike[key]), f'flag_{key}')
 
-    _check_sa(ike.get('IKESecurityAssociationParameters'), 'ike_sa')
-    _check_sa(ike.get('ChildSecurityAssociationParameters'), 'child_sa')
+    _require(ike.get('EnablePFS') == 1, 'pfs_disabled')
+    ike_hash = _check_sa(ike.get('IKESecurityAssociationParameters'), 'ike_sa')
+    child_hash = _check_sa(ike.get('ChildSecurityAssociationParameters'), 'child_sa')
+    _require(ike_hash == child_hash, 'sa_mismatch')
 
     on_demand = bool(ike.get('OnDemandEnabled'))
     if on_demand:
