@@ -74,6 +74,28 @@ class Publication(unittest.TestCase):
         self.assertEqual(reliable.verified(raw).nodes, (node(0),))
         self.assertEqual(reliable.verified(raw).nodes[0].source, 'public')
 
+    def test_release_and_signed_updates_check_secondary_tls_settings(self):
+        plugin = node(1, kind='ss', cipher='aes-128-gcm', plugin='v2ray-plugin',
+                      **{'plugin-opts': {'mode': 'websocket', 'host': 'test.example', 'tls': True, 'skip-cert-verify': True}})
+        unchecked = Node.build(dict(type='tuic', server='45.12.2.3', port=443, token='example',
+                                    **{'disable-sni': True}), 'test', 'public')
+        candidates = [node(0), plugin, unchecked]
+        self.assertEqual(reliable.verified(self.publication(candidates)).nodes, (node(0),))
+        packed.write(packed.build({'barabama': candidates}), seed.PATH)
+        self.assertEqual(seed.nodes(), [node(0)])
+
+    def test_age_check_applies_the_package_reader_limits(self):
+        path = seed.PATH
+        args = ['--age', '--out', str(path), '--least', '1']
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            packed.write(packed.build({'barabama': [node(1)]}), path)
+            self.assertEqual(packed.main(args), 0)
+            path.write_bytes(b' ' * seed.MAX_BYTES + path.read_bytes())
+            self.assertEqual(packed.main(args), 1)
+            for value in ([], {'date': False}, {'schema': True, 'date': stamp()[:10], 'nodes': [{}], 'tested': True}):
+                path.write_text(json.dumps(value), 'utf-8')
+                self.assertEqual(packed.main(args), 1)
+
     def test_release_uses_only_licensed_matching_entries_that_passed_its_check(self):
         dead, unknown, good = node(1), node(2), node(290, 'JP').replace(port=8443)
         found = {'barabama': [node(i) for i in range(3, 289)] + [dead, good.replace(name='Advert')]}
@@ -103,6 +125,15 @@ class Publication(unittest.TestCase):
               mock.patch.object(android, 'tested', return_value=[first, second])):
             result = android.document({source: [first, second, dead]}, engine='mock')
         self.assertEqual([row['server'] for row in result['open']], [second.server, first.server])
+
+    def test_both_release_builders_reserve_places_before_truncating_the_mix(self):
+        ranked = [node(i) for i in range(3)]
+        others = [node(i, kind='hysteria2') for i in range(40, 48)]
+        priority = {item.key: at for at, item in enumerate(ranked)}
+        for builder in (packed, android):
+            with self.subTest(builder=builder.__name__):
+                result = builder.choose([*others, *ranked], 4, priority)
+                self.assertEqual(result, [ranked[0], others[0], *ranked[1:]])
 
     def test_older_release_without_ranking_and_invalid_metadata(self):
         body = packed.build({'barabama': [node(1)]})
@@ -143,6 +174,12 @@ class Publication(unittest.TestCase):
             return new
         asyncio.run(reliable.refresh(self.folder, revoked, lambda: allowed))
         self.assertEqual(self.path.read_bytes(), new[:-1])
+
+    def test_expired_cache_does_not_outlive_a_long_session(self):
+        self.path.write_bytes(self.publication([node(4)]))
+        now = opens.parse_utc(reliable.current(self.folder).stamp)
+        with mock.patch.object(reliable.time, 'time', return_value=now + signed_list.FRESH):
+            self.assertIsNone(reliable.current(self.folder))
 
     def test_cancel_during_download_leaves_no_writer(self):
         async def run():

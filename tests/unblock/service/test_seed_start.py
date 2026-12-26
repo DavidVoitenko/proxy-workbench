@@ -6,10 +6,12 @@ import random
 import time
 from unittest import mock
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from proxy_workbench.unblock.connection import controller
-from proxy_workbench.unblock.nodes import public_nodes, reliable, seed
+from proxy_workbench.unblock.nodes import links, public_nodes, reliable, seed, signed_list
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import auto, reserve, sites
+from proxy_workbench.unblock.service import auto, reserve, sites, steps
 from tests.unblock.nodes.test_reliable import node, packed, stamp
 from tests.unblock.service import test_unblock_auto as ladder
 from tests.unblock.service.test_unblock_service import Session
@@ -17,6 +19,7 @@ from tests.unblock.service.test_unblock_service import Session
 
 class FirstPress(ladder.Case):
     def setUp(self):
+        self.bundled = seed.nodes
         super().setUp()
         self.lists = []
         self.enterContext(mock.patch.object(auto.Auto, '_warm', lambda owner: None))
@@ -59,7 +62,7 @@ class FirstPress(ladder.Case):
         self.enterContext(mock.patch.object(seed, 'PATH', seed_file))
         seed._data.cache_clear()
         self.addCleanup(seed._data.cache_clear)
-        self.packed = rows
+        self.enterContext(mock.patch.object(seed, 'nodes', self.bundled))
         self.enterContext(mock.patch.object(auto, 'time', clock))
         self.enterContext(mock.patch.object(Session, 'start', start))
         self.enterContext(mock.patch.object(sites.Sites, '_look', self.real_look))
@@ -78,6 +81,8 @@ class FirstPress(ladder.Case):
             for item in rows:
                 delays[item.key] = rng.uniform(.7, 2.45) if item in live else 8.0
                 if item in live:
+                    # The same endpoint works under both the original label and the robot's country flag.
+                    self.opens.add(f'NL · {item.server}')
                     self.opens.add(f'{public_nodes._flag("NL")} {item.server}')
             reply = self.start(allow_public=True)
             self.assertEqual(reply.get('result'), dict(way='public'), reply)
@@ -85,10 +90,63 @@ class FirstPress(ladder.Case):
             self.assertEqual(state['session']['phase'], 'connected')
             self.assertIn(state['session']['current']['name'], self.opens)
             self.assertEqual(waves, [reliable.WAVE])
+            self.assertTrue(state['session']['current']['name'].startswith(public_nodes._flag('NL') + ' '))
             self.assertEqual(len(state['nodes']), 1)
             elapsed.append(state['auto']['timings_ms']['total'])
         self.assertGreaterEqual(sum(0 < ms <= 3000 for ms in elapsed), 9, elapsed)
         self.assertFalse(self.adapter.writes)
+
+    def test_short_release_selection_still_tries_other_protocols_in_the_same_wave(self):
+        ranked = [node(i) for i in range(4)]
+        alternate = node(510, kind='hysteria2')
+        reserve_only = node(770, kind='hysteria2')
+        found = {'barabama': [*ranked, alternate, *(node(i) for i in range(20, 40))],
+                 'myappvpn-mobile': [reserve_only]}
+        path = self.data / 'seed_servers.json'
+        packed.write(packed.build(found, shortlist=reliable.Snapshot(stamp(), tuple(ranked)), alive=list), path)
+        self.enterContext(mock.patch.object(seed, 'PATH', path))
+        self.enterContext(mock.patch.object(seed, 'nodes', self.bundled))
+        seed._data.cache_clear()
+        self.addCleanup(seed._data.cache_clear)
+        self.opens.add(next(item.name for item in seed.nodes() if item == alternate))
+        self.assertEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        waves = [row for row in self.asked if type(row) is list]
+        self.assertEqual([len(wave) for wave in waves], [reliable.WAVE])
+        self.assertTrue(any(item.server in name for name in waves[0] for item in ranked))
+        self.assertFalse(any(reserve_only.server in name for name in waves[0]))
+        self.assertEqual(len(self.ok('state')['nodes']), 1)
+
+    def test_winner_dies_at_core_start_while_github_is_closed(self):
+        rows = (node(32), node(33))
+        self.opens.update(item.name for item in rows)
+        attempts, start = [], Session.start
+
+        def fragile(session, nodes, options):
+            attempts.append([item.key for item in nodes])
+            if len(attempts) == 1:
+                raise UnblockError('no_working_node')
+            return start(session, nodes, options)
+
+        def one(found, nodes, sites, options, stopped, want, in_order=False):
+            found.keep(nodes[0], dict.fromkeys(sites))
+            return nodes[:1]
+
+        with (mock.patch.object(seed, 'shortlist', return_value=reliable.Snapshot(stamp(), rows)),
+              mock.patch.object(Session, 'start', fragile), mock.patch.object(sites.Sites, '_look', one)):
+            self.assertEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        self.assertEqual(len(attempts), 2)
+        self.assertCountEqual([key for group in attempts for key in group], [item.key for item in rows])
+
+    def test_pairs_keep_their_normal_list_wait_and_arrival_result(self):
+        async def run():
+            arrived = asyncio.get_running_loop().create_future()
+            arrived.set_result(None)
+            with mock.patch.object(steps.asyncio, 'wait', wraps=asyncio.wait) as wait:
+                self.assertTrue(await self.service.auto._first(arrived))
+                self.assertEqual(wait.call_args.kwargs['timeout'], 5.0)
+                self.assertTrue(await self.service.auto._first(arrived, cold=True))
+                self.assertLess(wait.call_args.kwargs['timeout'], 1.0)
+        asyncio.run(run())
 
     def test_does_not_wait_for_github_and_cancels_the_download(self):
         done = []
@@ -101,6 +159,7 @@ class FirstPress(ladder.Case):
             finally:
                 done.append(True)
         with (mock.patch.object(public_nodes, 'collect', waiting),
+              mock.patch.object(steps.Steps, '_first', side_effect=AssertionError('waited for a list')),
               mock.patch.object(seed, 'shortlist', return_value=reliable.Snapshot(stamp(), (working,)))):
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
         self.assertEqual(done, [True])
@@ -182,6 +241,33 @@ class FirstPress(ladder.Case):
 
 
 class Startup(ladder.Case):
+    def test_signed_startup_update_is_used_on_the_next_offline_press(self):
+        service, working = self.service, node(45)
+        service.save_options(dict(allow_public=True))
+        service.private.set(auto_asked=True)
+        self.lists = []
+        self.opens.add(working.name)
+        signer = Ed25519PrivateKey.generate()
+        body = (links.to_link(working) + '\n').encode()
+        raw = signed_list.head(reliable.NAME, body, stamp(), signer.sign) + body
+        fetch = mock.AsyncMock(return_value=raw)
+
+        async def stop(seconds):
+            raise asyncio.CancelledError
+
+        with (mock.patch.object(signed_list, 'KEYS', (signer.public_key().public_bytes_raw().hex(),)),
+              mock.patch.object(seed, 'shortlist', return_value=None)):
+            with (mock.patch.object(reserve, 'asyncio', sleep=stop),
+                  mock.patch.object(service, 'fetch', return_value=fetch) as route):
+                with self.assertRaises(asyncio.CancelledError):
+                    asyncio.run(service.reserve.keep())
+                route.assert_called_once_with(strict=True)
+            self.assertEqual(fetch.await_count, 1)
+            self.assertEqual((service.folder / reliable.NAME).read_bytes(), raw)
+            self.assertFalse(service.store.nodes(source='public'))
+            self.assertEqual(self.start().get('result'), dict(way='public'))
+            self.assertEqual(self.view()['current']['name'], working.name)
+
     def test_a_lost_connection_does_not_retry_the_mirror_directly(self):
         self.lists = [ladder.stranger('Public')]
         self.opens.add('Public')

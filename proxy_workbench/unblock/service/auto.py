@@ -634,6 +634,7 @@ class Auto(Double, Steps, FarWays):
             for task in left:                   # Looked at, so that nothing complains about it later.
                 task.cancelled() or task.exception()
             left = {*self._ready.values()}
+        self._first_picks = ()
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -938,16 +939,17 @@ class Auto(Double, Steps, FarWays):
         self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
 
-    async def _starters(self, nodes):
+    async def _starters(self, nodes, alternates=()):
         """Probe a small first wave with the usual site and exit checks. Only winners enter the store."""
         from ..nodes import reliable
         from .countries import _banned_keys
         service, generation = self._service, self._generation
         settings = {**self._settings, 'only': 'public', 'allow_public': True}
         excluded = _banned_keys(service) | {entry.node.key for entry, _ in service.entries()}
-        candidates = [node for node in nodes if node.key not in excluded and node.key[:16] not in service.lists.skip
+        candidates = [node for node in (*nodes, *alternates) if node.key not in excluded and node.key[:16] not in service.lists.skip
                       and not service.guard.bad(node)]
-        wave = reliable.first(allowed(service, candidates, settings), self.home, service.spread_seed())
+        wave = reliable.first(allowed(service, candidates, settings), self.home, service.spread_seed(),
+                              preferred={node.key for node in nodes} if alternates else ())
         if not wave:
             raise UnblockError('no_nodes')
         await self._component()
@@ -955,8 +957,7 @@ class Auto(Double, Steps, FarWays):
                                 lambda: generation != self._generation, first=True, budget=3.0, want=3)
         async with self._public_write:
             await blocking(service.store.save_public, chosen, replace=False)
-            if not self._ready['public'].done():
-                self._first_picks = chosen
+            self._first_picks = chosen
         return dict(only='public', allow_public=True, strategy='fallback')
 
     async def _test(self, only, budget, *, allow_public=False, nameless=False, checked_only=False):

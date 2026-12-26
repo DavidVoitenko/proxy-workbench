@@ -34,6 +34,15 @@
    "copyright": "Copyright (c) 2026 rtwo2"
   }
  ],
+ "reliable": {
+  "checked_at": "2026-12-26T12:20:41Z",
+  "servers": {
+   "6ba6dd0c690b9559": "NL",
+   "fc27813a84ee58d5": "CZ",
+   "b8937f94c5e4426c": "CH",
+   "85574c9e00398b6e": "AT"
+  }
+ },
  "nodes": [
   {"limited": true, "name": "JP · 88.216.193.204", "options": {"client-fingerprint": "firefox", "flow": "xtls-rprx-vision", "network": "tcp", "port": 443, "reality-opts": {"public-key": "aEkMbPshVpwIhQRtCkUsfkvEOcL0dm0Lyuf9MOIWVgc", "short-id": "cb8f5700dbc2f15f"}, "server": "88.216.193.204", "servername": "jp.bvps.cloud", "tls": true, "type": "vless", "udp": true, "uuid": "a5d47cbf-5cc7-4054-a4af-9db90eb080f1"}},
   {"limited": true, "name": "NL · cdn.dobrotogether.fun", "options": {"alpn": ["http/1.1"], "client-fingerprint": "chrome", "network": "ws", "port": 443, "server": "cdn.dobrotogether.fun", "servername": "cdn.dobrotogether.fun", "tls": true, "type": "vless", "udp": true, "uuid": "00000000-0000-0001-0000-000000000000", "ws-opts": {"headers": {"Host": "cdn.dobrotogether.fun"}, "path": "/session-ws"}}},

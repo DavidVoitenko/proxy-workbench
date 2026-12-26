@@ -19,34 +19,55 @@ MAX_SERVERS = 400
 MAX_BYTES = 400_000
 
 
+def document(path):
+    """Apply the same size and schema limits to the release check and the app."""
+    try:
+        if not path.is_file():
+            return {}
+        with path.open('rb') as stream:
+            data = stream.read(MAX_BYTES + 1)
+        body = json.loads(data) if len(data) <= MAX_BYTES else {}
+        if (type(body) is not dict or type(body.get('schema')) is not int or body['schema'] != 1
+                or type(body.get('nodes')) is not list or len(body['nodes']) > MAX_SERVERS):
+            return {}
+        return body
+    except (OSError, ValueError, TypeError, RecursionError):
+        return {}
+
+
+def checks_tls(node):
+    """The release and its signed updates must not opt out of certificate checks on a second connection either."""
+    from .public_nodes import _download
+    parts = (node.options, _download(node), node.options.get('plugin-opts') or {}, node.options.get('realm-opts') or {})
+    return not node.options.get('disable-sni') and not any(part.get('skip-cert-verify') for part in parts)
+
+
+def trim(mixed, count, priority):
+    """Keep the matches within the package limit without losing protocol rotation on either platform."""
+    if not priority or len(mixed) <= count:
+        return mixed[:count]
+    keep = set(sorted(mixed, key=lambda node: node.key not in priority)[:count])
+    return [node for node in mixed if node in keep][:count]
+
+
 @lru_cache(maxsize=1)
 def _data():
     """Keep the original schema. The optional ranking only refers to rows in this package."""
     from ..connection.pins import dial_hosts
     from . import options
-    from .public_nodes import _download, plain, public_host
-    try:
-        if not PATH.is_file():
-            return (), {}
-        with PATH.open('rb') as stream:
-            data = stream.read(MAX_BYTES + 1)
-        body = json.loads(data) if len(data) <= MAX_BYTES else {}
-        if (type(body) is not dict or type(body.get('schema')) is not int or body['schema'] != 1
-                or type(body.get('nodes')) is not list or len(body['nodes']) > MAX_SERVERS):
-            return (), {}
-    except (OSError, ValueError, TypeError, RecursionError):
-        return (), {}
+    from .public_nodes import plain, public_host
+    body = document(PATH)
     found = {}
-    for row in body['nodes']:
-        if type(row) is not dict or type(row.get('name')) is not str or type(row.get('options')) is not dict:
+    for row in body.get('nodes', ()):
+        if (type(row) is not dict or type(row.get('name')) is not str or type(row.get('options')) is not dict
+                or type(row.get('limited', False)) is not bool):
             continue
         try:
             raw = Node.build(row['options'], row['name'], 'public')
             node = options.make(raw.options, raw.name, 'public')
-            if (all(map(public_host, dial_hosts(node))) and not plain(node)
-                    and not node.options.get('skip-cert-verify') and not _download(node).get('skip-cert-verify')):
+            if all(map(public_host, dial_hosts(node))) and not plain(node) and checks_tls(node):
                 found.setdefault(node.key, (node, row.get('limited') is True))
-        except (UnblockError, KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        except (UnblockError, *options.BROKEN):
             continue
     return tuple(found.values()), body.get('reliable')
 
@@ -80,4 +101,9 @@ def shortlist():
         if ident in packed and type(code) is str and re.fullmatch('[A-Z]{2}|', code):
             node = packed[ident]
             chosen.append(node.replace(name=f'{_flag(code)} {node.server}') if code else node)
-    return reliable.Snapshot(meta['checked_at'], tuple(chosen)) if chosen else None
+    if not chosen:
+        return None
+    alternates = ()
+    if len(chosen) < reliable.WAVE:
+        alternates = tuple(node for ident, node in packed.items() if ident not in order)
+    return reliable.Snapshot(meta['checked_at'], tuple(chosen), alternates=alternates)

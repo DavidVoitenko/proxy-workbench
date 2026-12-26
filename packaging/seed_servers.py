@@ -81,12 +81,7 @@ def choose(nodes, count, priority=None):
             seen[near] = seen.get(near, 0) + 1
             groups.setdefault(kind(node), []).append(node)
     turns = zip_longest(*(groups[name] for name in ('reality', 'web', 'tls', 'udp', 'encrypted') if name in groups))
-    mixed = [node for turn in turns for node in turn if node is not None]
-    if priority:
-        # Reserve places before truncation, then keep the protocol rotation for older readers.
-        keep = set(sorted(mixed, key=lambda node: node.key not in priority)[:count])
-        return [node for node in mixed if node in keep]
-    return mixed[:count]
+    return seed.trim([node for turn in turns for node in turn if node is not None], count, priority)
 
 
 def _alive(nodes, seconds):
@@ -113,8 +108,7 @@ async def _collect(fetch=None):
 def build(found, *, alive=None, today=None, shortlist=None):
     """The document out of {list: servers}. `alive` keeps those that answer."""
     # What comes with the application is chosen by us, so each of these servers has to prove its certificate.
-    found = {name: [node for node in nodes if not node.options.get('skip-cert-verify')
-                    and not public_nodes._download(node).get('skip-cert-verify')]
+    found = {name: [node for node in nodes if seed.checks_tls(node)]
              for name, nodes in found.items() if name in LISTS}
     ranked = shortlist.nodes if shortlist and reliable.fresh(shortlist.stamp) else ()
     priority = {node.key: at for at, node in enumerate(ranked)}
@@ -168,10 +162,21 @@ def main(argv=None):
     parser.add_argument('--out', type=Path, default=seed.PATH)
     args = parser.parse_args(argv)
     if args.age:
-        body = json.loads(args.out.read_text('utf-8'))
-        days = (datetime.date.today() - datetime.date.fromisoformat(body['date'])).days
+        body = seed.document(args.out)
+        try:
+            days = (datetime.date.today() - datetime.date.fromisoformat(body.get('date'))).days
+        except (ValueError, TypeError):
+            print('Invalid packed server list.', file=sys.stderr)
+            return 1
+        if type(body.get('tested')) is not bool:
+            return 1
         print(f'{len(body["nodes"])} packed servers, {days} days old, {"tested" if body["tested"] else "not tested"}')
-        return int(days > args.days or len(body['nodes']) < args.least)
+        meta = body.get('reliable')
+        if type(meta) is dict and reliable.fresh(meta.get('checked_at')) and type(meta.get('servers')) is dict:
+            print(f'{len(meta["servers"])} matched the signed shortlist of {meta["checked_at"]}.')
+        else:
+            print('No fresh signed ranking. The ordinary packed servers remain available.')
+        return int(not 0 <= days <= args.days or len(body['nodes']) < args.least)
     found = {name: _left_out().keep_nodes(nodes) for name, nodes in asyncio.run(_collect()).items()}
     shortlist = asyncio.run(reliable.download(public_nodes.fetcher(max_bytes=reliable.MAX_BYTES))) if found else None
     body = build(found, alive=(lambda nodes: _alive(nodes, 5.0)) if args.check_alive else None, shortlist=shortlist)

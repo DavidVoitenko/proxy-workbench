@@ -24,8 +24,9 @@ COUNTRY = 60.0
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
 LIMITED = 20.0
-#: A list already arriving can win. A silent mirror must not hold up the packed servers.
-LISTS = .15
+#: Seconds for the first lists. On a cold start only an unranked package gives them a head start.
+LISTS = 5.0
+COLD_LISTS = .15
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -209,6 +210,9 @@ class Steps:
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if self._anew and lists is not None:
             ready = False                       # Those of one country alone cannot show which is the fastest of all.
+        if self._first_picks and lists is not None and not self._arrived(lists):
+            # The first winner died at core start. The store has only that one, so try the rest of the wave.
+            ready = False
         if not ready and lists is not None:
             from ..nodes import reliable, seed
             cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
@@ -217,12 +221,12 @@ class Steps:
                     and not self._service.private.get('selected'))
             snapshot = await blocking(reliable.current, self._service.folder) if cold else None
             if not snapshot:
-                await self._first(lists)
+                await self._first(lists, cold=cold)
             if cold and not self._arrived(lists):
                 starters = snapshot.nodes if snapshot else seed.general()
                 if starters:
                     with suppress(UnblockError):
-                        return await self._starters(starters)
+                        return await self._starters(starters, snapshot.alternates if snapshot else ())
             # Under limits the reserve has just tried them.
             ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
         if ready:
@@ -238,14 +242,16 @@ class Steps:
     def _budget(self, way):
         return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]
 
-    async def _first(self, lists):
-        """Give a fresh list a moment to arrive before trying the unranked package."""
+    async def _first(self, lists, *, cold=False):
+        """Whether a public list arrived before the package is needed, including for pairs."""
         early = asyncio.ensure_future(self._early.wait())
         try:
-            await asyncio.wait({lists, early}, timeout=LISTS, return_when=asyncio.FIRST_COMPLETED)
+            timeout = min(COLD_LISTS, LISTS) if cold else LISTS
+            await asyncio.wait({lists, early}, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
         finally:
             early.cancel()
             await asyncio.gather(early, return_exceptions=True)
+        return self._arrived(lists)
 
     def _arrived(self, lists):
         return self._early.is_set() or lists.done() and not lists.cancelled() and not lists.exception()
@@ -317,7 +323,6 @@ class Steps:
                 await blocking(store.save_public, [*stay, *self._first_picks, *nodes], replace=complete)
             listed()
         finally:
-            self._first_picks = ()
             if not recorded:
                 self._phases.record('list_read', time.monotonic() - begun)
             self._early.clear()

@@ -76,13 +76,15 @@ def subnet(server):
 
 def choose(nodes, limit, priority=None):
     """A mix of all kinds from many places. `nodes` begins with the best ones."""
+    from proxy_workbench.unblock.nodes import seed
     groups, places = defaultdict(list), defaultdict(int)
     priority = priority or {}
     for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), node.port != 443)):
         if places[subnet(node.server)] < OF_SUBNET:
             places[subnet(node.server)] += 1
             groups[kind(node)].append(node)
-    return [node for row in zip_longest(*groups.values()) for node in row if node is not None][:limit]
+    mixed = [node for row in zip_longest(*groups.values()) for node in row if node is not None]
+    return seed.trim(mixed, limit, priority)
 
 
 def rows(nodes):

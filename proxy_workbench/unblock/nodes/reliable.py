@@ -6,8 +6,9 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 import time
 
-from . import opens, public_nodes, signed_list
+from . import opens, public_nodes, seed, signed_list
 from .model import Node, UnblockError
+from .options import BROKEN
 
 NAME = 'reliable.txt'
 MAX_BYTES = 512 * 1024
@@ -20,6 +21,8 @@ class Snapshot:
     stamp: str
     nodes: tuple[Node, ...]
     raw: bytes = field(default=b'', repr=False)
+    # A release can have just a few licensed matches, all using the same protocol.
+    alternates: tuple[Node, ...] = field(default=(), repr=False)
 
 
 def fresh(stamp, now=None):
@@ -45,9 +48,8 @@ def verified(raw, *, now=None):
         return None
     try:
         nodes, _ = public_nodes._usable(body, False)
-        safe = tuple(node for node in nodes if not node.options.get('skip-cert-verify')
-                     and not public_nodes._download(node).get('skip-cert-verify'))
-    except (UnblockError, TypeError, ValueError, AttributeError, RecursionError):
+        safe = tuple(node for node in nodes if seed.checks_tls(node))
+    except (UnblockError, *BROKEN):
         return None
     return Snapshot(stamp, safe, raw) if 0 < len(safe) <= MAX_NODES else None
 
@@ -72,7 +74,6 @@ async def download(fetch, *, after='', permitted=lambda: True):
 
 def current(folder):
     """Use the newest valid snapshot, including the one frozen in the release."""
-    from . import seed
     packed = seed.shortlist()
     path = folder / NAME
     with suppress(OSError):
@@ -94,7 +95,7 @@ async def refresh(folder, fetch, permitted):
         await asyncio.to_thread(atomic_write_private, folder / NAME, found.raw)
 
 
-def first(nodes, home, device):
+def first(nodes, home, device, *, preferred=()):
     """Prefer nearby exits among similarly ranked servers, spreading requests across devices."""
     from proxy_workbench.proxies.checks.geography.exit_regions import describe
     from ..service.countries import from_title
@@ -110,16 +111,17 @@ def first(nodes, home, device):
         at, node = row
         code = from_title(node.name)
         near = 0 if home and code == home else 1 if here and region(code) == here else 2
-        return at // 8, near, spread.hash_key(device, node.key)
+        return node.key not in preferred, at // 8, near, spread.hash_key(device, node.key)
 
     # A failed owner or transport should not cost the entire first round.
     pool = [(node, owners(signs(node))) for _, node in sorted(enumerate(nodes), key=rank)]
     chosen, used, kinds, routes = [], set(), set(), set()
-    while pool and len(chosen) < WAVE:
-        def repeats(i):
-            node, marks = pool[i]
-            return (not used.isdisjoint(marks), node.kind in kinds, (node.transport, node.security) in routes)
 
+    def repeats(i):
+        node, marks = pool[i]
+        return (not used.isdisjoint(marks), node.kind in kinds, (node.transport, node.security) in routes)
+
+    while pool and len(chosen) < WAVE:
         at = min(range(len(pool)), key=repeats)
         node, marks = pool.pop(at)
         chosen.append(node)
