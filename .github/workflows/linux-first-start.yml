@@ -1,0 +1,99 @@
+name: Linux first start
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 5 * * 2'
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+      - name: Build once with the Linux release script
+        id: build
+        run: |
+          python packaging/build_appimage_release.py --dist dist
+          echo "sha256=$(sha256sum dist/*.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: first-start
+          path: dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 1
+
+  first-start:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    name: First start / ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Ubuntu, id: ubuntu, image: 'ubuntu:24.04'}
+          - {name: Linux Mint, id: linuxmint, image: 'local/linuxmint:live'}
+          - {name: Fedora, id: fedora, image: 'registry.fedoraproject.org/fedora:44'}
+          - {name: Kali, id: kali, image: 'kalilinux/kali-rolling:latest'}
+          - {name: Zorin OS, id: zorin, image: 'local/zorin:live'}
+          - {name: openSUSE, id: opensuse-tumbleweed, image: 'opensuse/tumbleweed:latest'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: first-start
+          path: dist
+      - name: Prepare the distribution
+        env:
+          DISTRO: ${{ matrix.id }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$DISTRO" in
+            linuxmint|zorin)
+              if ! command -v unsquashfs >/dev/null 2>&1; then
+                sudo apt-get update --quiet
+                sudo apt-get install --yes --no-install-recommends squashfs-tools
+              fi
+              bash packaging/linux_live_image.sh "$DISTRO" ;;
+            *) docker pull "$IMAGE" ;;
+          esac
+      - name: Launch without a screen, network or FUSE
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.id }}
+          IMAGE: ${{ matrix.image }}
+          EXPECTED: ${{ needs.appimage.outputs.sha256 }}
+        run: |
+          files=(dist/*-linux-x86_64.AppImage)
+          test "${#files[@]}" -eq 1
+          test "$EXPECTED" = "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
+          out="$RUNNER_TEMP/first-start.out"
+          err="$RUNNER_TEMP/first-start.err"
+          set +e
+          docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user 10001:10001 --pids-limit 256 --memory 2g --tmpfs /tmp:exec,size=1g,mode=1777 \
+            --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
+            --entrypoint /usr/bin/timeout -i "$IMAGE" -k 10 240 /bin/sh -s \
+            < packaging/linux_first_start.sh > "$out" 2> "$err"
+          status=$?
+          set -e
+          cat "$err" >&2
+          python3 packaging/linux_first_start.py "$DISTRO" --stderr "$err" --exit-code "$status" < "$out"

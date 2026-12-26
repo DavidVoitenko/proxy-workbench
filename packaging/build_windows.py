@@ -48,6 +48,7 @@ from proxy_workbench.vpn import distribution as vpn_distribution
 import build_portable
 import pack_core
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
+from windows_kit_format import PE_MACHINE_ARM64
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
 import signpath_windows
@@ -145,14 +146,16 @@ def build_executable(root, dist, spec, name, pyinstaller=None):
     return built
 
 
-def check_subsystems(gui, cli):
-    """Check both payloads before launching, signing or labeling them as x64."""
+def check_subsystems(gui, cli, *, arm64=False):
+    """Check both payloads before launching, signing or labeling them."""
+    machine = PE_MACHINE_ARM64 if arm64 else PE_MACHINE_AMD64
     found = {}
     for name, path, kind in ((GUI_EXE, gui, 'windows-gui'), (CLI_EXE, cli, 'windows-console')):
         with open(path, 'rb') as handle:
             info = pe_info(handle.read(0x10000))
-        if info != (PE_MACHINE_AMD64, kind):
-            raise BuildError(f'{name} must be an x64 PE32+ {kind} program')
+        if info != (machine, kind):
+            arch = 'arm64' if arm64 else 'x64'
+            raise BuildError(f'{name} must be an {arch} PE32+ {kind} program')
         found[name] = kind
     return found
 
@@ -179,7 +182,7 @@ def inspect_signature(target, thumbprint, *, timestamp=True):
     return dict(info.as_dict(), sha256=digest)
 
 
-def make_portable_zip(dist, version, *, executables, component=(), out=None):
+def make_portable_zip(dist, version, *, executables, component=(), out=None, readme=PORTABLE_README):
     """Zip the GUI and CLI binaries, the note that says where data goes and the network component."""
     out = Path(out or dist / f'proxy-workbench-{version}-windows-x64-portable.zip')
     # The ZIP stem is also the portable kit's unpacked folder. It may
@@ -190,15 +193,15 @@ def make_portable_zip(dist, version, *, executables, component=(), out=None):
         with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             for source in (*executables, *component):
                 archive.write(source, Path(source).name)
-            archive.write(write_portable_readme(staged.parent), PORTABLE_README_NAME)
+            archive.write(write_portable_readme(staged.parent, readme), PORTABLE_README_NAME)
         os.replace(staged, out)
     return out
 
 
-def write_portable_readme(dist):
+def write_portable_readme(dist, text=PORTABLE_README):
     """The same note next to the executables, where the installer looks for it."""
     path = Path(dist) / PORTABLE_README_NAME
-    path.write_text(PORTABLE_README, encoding='utf-8')
+    path.write_text(text, encoding='utf-8')
     return path
 
 
@@ -215,7 +218,7 @@ def iscc_path(compiler=None):
     return None
 
 
-def build_installer(root, dist, version, *, compiler=None):
+def build_installer(root, dist, version, *, compiler=None, arm64=False):
     """Run Inno Setup if it is installed; otherwise say plainly that it was skipped."""
     compiler = iscc_path(compiler)
     if not compiler:
@@ -223,10 +226,12 @@ def build_installer(root, dist, version, *, compiler=None):
                       'Install Inno Setup 6 and run this script again.')
     root, dist = Path(root).resolve(), Path(dist).resolve()
     numeric = '.'.join(map(str, windows_signing.numeric_version(version)))
-    run([compiler, f'/DProductNumericVersion={numeric}', f'/DProductVersion={version}',
+    arch = 'arm64' if arm64 else 'x64'
+    flags = ['/DNativeArm64=1'] if arm64 else []
+    run([compiler, *flags, f'/DProductNumericVersion={numeric}', f'/DProductVersion={version}',
          f'/DOutDir={dist}', f'/DSourceDir={dist}',
          str(root / 'packaging' / 'windows-installer.iss')])
-    setup = Path(dist) / f'proxy-workbench-{version}-windows-x64-setup.exe'
+    setup = Path(dist) / f'proxy-workbench-{version}-windows-{arch}-setup.exe'
     if not setup.is_file():
         raise BuildError(f'iscc reported success but {setup} is missing.')
     return setup, None
@@ -250,16 +255,18 @@ def _portable_workspace():
                 time.sleep(0.2)
 
 
-def verify_portable_cli(cli, component=(), *, timeout=120):
+def verify_portable_cli(cli, component=(), *, timeout=120, arm64=False):
     """Probe the frozen CLI offline in a private, marked copy with Unicode paths.
 
-    ``component`` are the files of the network component of an x64 package. With them beside the program, the
+    ``component`` are the files of the network component of a native package. With them beside the program, the
     command that downloads the component must take it from there.
     """
     try:
         target = vpn_distribution._target()
         if target not in ('windows-amd64', 'windows-arm64'):
             raise NotThisPlatform('Windows CLI verification needs a compatible Windows host')
+        if arm64 and target != 'windows-arm64':
+            raise NotThisPlatform('Native ARM64 verification requires Windows on ARM')
     except vpn_distribution.VpnError as exc:
         raise BuildError('Cannot determine the native Windows core architecture') from exc
     with _portable_workspace() as temp:
@@ -301,14 +308,14 @@ def verify_portable_cli(cli, component=(), *, timeout=120):
         if (status.get('ok') is not False or status.get('code') != 'not_installed'
                 or status.get('platform') != target):
             raise BuildError(f'Portable CLI must resolve the {target} core without installing it')
-        if component and target == 'windows-amd64':
+        if component and (arm64 or target == 'windows-amd64'):
             for path in component:
                 shutil.copy2(path, folder)
             status = report(0, 'vpn', '--data', str(data), '--download')
             if status.get('ok') is not True or status.get('platform') != target:
                 raise BuildError('Portable CLI did not take the packed network component')
-        return dict(unicode_paths=True, core_target=target,
-                    desktop_mode='x64-emulated' if target == 'windows-arm64' else 'x64-native')
+        mode = 'x64-emulated' if target == 'windows-arm64' else 'x64-native'
+        return dict(unicode_paths=True, core_target=target, desktop_mode='arm64-native' if arm64 else mode)
 
 
 def verify_launch(gui, *, timeout=120):
