@@ -43,7 +43,8 @@ def make_badging(name='3.3.3', code=3_003_003, package=release.PACKAGE, activity
 
 def make_xmltree(extra='', permission='android.permission.BIND_VPN_SERVICE', alias='.DiscreetDefault', target=None):
     target_name = f'{release.PACKAGE}.MainActivity' if target is None else target
-    lines = ['E: manifest', '  E: application'] + ([f'    {extra}'] if extra else [])
+    lines = ['E: manifest', '  E: application', '    A: android:allowBackup(0x01010280)=false',
+             '    A: android:dataExtractionRules(0x0101063e)=@0x7f080000'] + ([f'    {extra}'] if extra else [])
     lines += ['    E: activity-alias', f'      A: android:name="{alias}"', f'      A: android:targetActivity="{target_name}"']
     return '\n'.join(lines + (['    E: service', f'      A: android:permission="{permission}"'] if permission else []))
 
@@ -146,6 +147,19 @@ class InspectAndSignTests(unittest.TestCase):
             write_apk(apk, ENTRIES)
             self.assertEqual(self._inspect(apk, make_badging(), make_xmltree()),
                              {k: hashlib.sha256(v).digest() for k, v in ENTRIES.items()})
+
+    def test_backup_policy_must_survive_manifest_compilation_before_signing(self):
+        for tree in (make_xmltree().replace('=false', '=true'), make_xmltree().replace('dataExtractionRules', 'unrelated')):
+            with self.subTest(tree=tree):
+                self._assert_sign_blocked('v3.3.3', ValueError, 'Unexpected Android manifest', tree=tree)
+
+    def test_release_refuses_lists_the_phone_cannot_read(self):
+        for data in (b'{"schema":true,"open":[{}]}', b'{"schema":2,"open":[{}]}',
+                     b'{"schema":1,"open":"text"}', b'{"schema":1,"open":[false]}',
+                     b'{"schema":1,"open":[{}],"nodes":[]}', b'{"schema":1,"nodes":[{"limited":"false"}]}',
+                     b'{"schema":1,"open":[],"open":[{}]}', b'{"schema":1,"open":[{}]}' + b' ' * (2 << 20)):
+            with self.subTest(size=len(data), prefix=data[:54]), self.assertRaises(ValueError):
+                release.seeded(data)
     def test_inspect_rejects_unsafe_manifest_output(self):
         cases = (('testOnly-true', {}, {'extra': 'A: android:testOnly(0x01010272)=(type 0x12)0xffffffff'}),
                  ('testOnly-false', {}, {'extra': 'A: android:testOnly(0x01010272)=(type 0x12)0x0'}),

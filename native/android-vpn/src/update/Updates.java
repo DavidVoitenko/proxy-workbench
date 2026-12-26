@@ -90,8 +90,10 @@ public final class Updates {
     /** versionCode of release.py, or -1. */
     public static long code(String version) {
         Matcher parts = VERSION.matcher(version);
-        return !parts.matches() ? -1 : Long.parseLong(parts.group(1)) * 1_000_000 + Long.parseLong(parts.group(2)) * 1000
+        if (!parts.matches()) return -1;
+        long value = Long.parseLong(parts.group(1)) * 1_000_000 + Long.parseLong(parts.group(2)) * 1000
             + Long.parseLong(parts.group(3));
+        return value <= 2_100_000_000L ? value : -1;
     }
 
     /** The network. On a phone the core downloads, because it can go around a block. */
@@ -198,10 +200,14 @@ public final class Updates {
 
     /** The line of sha256sum for one file: 64 digits, a space, a space or a star, and the name. Null without such a line. */
     static String sum(String list, String file) {
-        for (String line : list.split("\r?\n"))
-            if (line.length() > 66 && line.charAt(64) == ' ' && line.substring(66).equals(file) && line.substring(0, 64).matches("[0-9a-fA-F]{64}"))
-                return line.substring(0, 64).toLowerCase(java.util.Locale.ROOT);
-        return null;
+        String found = null;
+        for (String line : list.split("\r?\n")) {
+            if (line.length() != 66 + file.length() || !line.endsWith(file)) continue;
+            if (found != null || line.charAt(64) != ' ' || (line.charAt(65) != ' ' && line.charAt(65) != '*')
+                    || !line.substring(0, 64).matches("[0-9a-fA-F]{64}")) return null;
+            found = line.substring(0, 64).toLowerCase(java.util.Locale.ROOT);
+        }
+        return found;
     }
 
     /**

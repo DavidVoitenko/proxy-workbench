@@ -12,7 +12,11 @@ permissions:
 
 jobs:
   apply:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -31,22 +35,23 @@ jobs:
 
           repo = os.environ['GITHUB_REPOSITORY']
           api = f'https://api.github.com/repos/{repo}'
-          settings = json.load(open('.github/repo-settings.json', encoding='utf-8'))
+          with open('.github/repo-settings.json', encoding='utf-8') as source:
+              settings = json.load(source)
 
           def call(method, url, body=None, ok=(200, 201, 204)):
               request = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                               headers={'Authorization': 'Bearer ' + os.environ['TOKEN'],
-                                                        'Accept': 'application/vnd.github+json',
+                                               headers={'Accept': 'application/vnd.github+json',
                                                         'X-GitHub-Api-Version': '2022-11-28',
                                                         'Content-Type': 'application/json'})
+              request.add_unredirected_header('Authorization', 'Bearer ' + os.environ['TOKEN'])
               try:
-                  with urllib.request.urlopen(request) as response:
+                  with urllib.request.urlopen(request, timeout=30) as response:
                       return response.status
               except urllib.error.HTTPError as error:
-                  if error.code in ok:
+                  with error:
+                      if error.code not in ok:
+                          print(f'{method} {url} -> {error.code}')
                       return error.code
-                  print(f'{method} {url} -> {error.code}: {error.read().decode()[:300]}')
-                  return error.code
 
           pages = settings['pages']
           source = {'branch': pages['branch'], 'path': pages['path']}

@@ -27,6 +27,9 @@ public final class TraceTest {
             expect(!Trace.core(2, "panic: dial " + secret + ": refused\n\ngoroutine 1 [running]:\nmain.run({0x1, \"" + secret + "\"})\n").contains(secret), "The core tells " + secret);
         }
         expect(!Trace.of(new NumberFormatException("For input string: \"secret\""), "main").contains("secret"), "A quoted word");
+        for (Throwable error : new Throwable[]{new NullPointerException("host.example"), new ClassCastException("2001:db8::1"),
+                new IndexOutOfBoundsException("pin=12345"), new LinkageError("HTTPS://sub.example/private")})
+            expect(!Trace.of(error, "main").contains(error.getMessage()), "System exceptions can carry private values too");
         expect(Trace.of(new RuntimeException(), "public-lists").startsWith("thread public-lists\n") && Trace.of(new RuntimeException(), "GET https://my.host.example").startsWith("thread \u2026\n"), "The name of the thread");
         expect(Trace.message("Can't toast on a thread that has not called Looper.prepare()").startsWith("\u2026 toast on a thread that has not called"), Trace.message("Can't toast on a thread that has not called Looper.prepare()"));
         expect(Trace.of(new RuntimeException("a", new RuntimeException("b", new RuntimeException("c", new RuntimeException("d", new RuntimeException("e"))))), "x").split("caused by").length == 4, "Four causes");

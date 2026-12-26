@@ -64,9 +64,10 @@ func (t *gatherTask) valid() bool {
 
 // arrived tells about one list. Its bytes follow in frames of the kind F unless NotModified is true.
 type arrived struct {
+	From int `json:"from"` // original address index, before sorting
 	At          int    `json:"at"`
 	Size        int    `json:"size"`
-	Whole       bool   `json:"whole"` // false when the network or the limit has cut it
+	Whole       bool   `json:"whole"` // enough bytes to end the race
 	ETag        string `json:"etag,omitempty"`
 	Modified    string `json:"modified,omitempty"`
 	NotModified bool   `json:"not_modified,omitempty"`
@@ -74,6 +75,7 @@ type arrived struct {
 
 // loaded grows while a list comes, so what is there at the end of the time is not lost.
 type loaded struct {
+	from int
 	mu          sync.Mutex
 	body        []byte
 	whole       bool
@@ -92,7 +94,7 @@ func (l *loaded) size() int {
 func (l *loaded) snapshot() (body []byte, whole bool, etag string, modified string, notModified bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.path != "" && !l.notModified {
+	if l.path != "" {
 		sure, ours := proved(l.path, l.body)
 		if !ours {
 			return nil, false, "", "", false
@@ -100,7 +102,7 @@ func (l *loaded) snapshot() (body []byte, whole bool, etag string, modified stri
 		if !signedWhole(l.body, sure) {
 			return slices.Clone(sure), false, "", "", false
 		}
-		return slices.Clone(sure), l.whole, l.etag, l.modified, false
+		return slices.Clone(sure), l.whole, "", "", false
 	}
 	return slices.Clone(l.body), l.whole, l.etag, l.modified, l.notModified
 }
@@ -131,17 +133,18 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 			if t.Only {
 				direct = node
 			}
-			body, whole, etag, modified, notModified := t.raceMeta(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
-			if !whole && !notModified {
-				etag, modified = "", "" // or the host would say "not modified" next time, and the rest would never come
+			body, info := t.raceMeta(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
+			if !info.Whole {
+				info.ETag, info.Modified = "", "" // a cut list must be requested again
 			}
-			if len(body) == 0 && !notModified {
+			if len(body) == 0 && !info.NotModified {
 				return
 			}
+			info.At, info.Size = at, len(body)
 			out.Lock()
 			defer out.Unlock()
 			count++
-			if _, err := conn.Write(frame('L', arrived{At: at, Size: len(body), Whole: whole, ETag: etag, Modified: modified, NotModified: notModified})); err != nil {
+			if _, err := conn.Write(frame('L', info)); err != nil {
 				return
 			}
 			for part := range slices.Chunk(body, block) {
@@ -236,13 +239,14 @@ func (h *hosts) cooling(address string) bool {
 
 // race returns the first whole copy of a list, or the longest piece when there is none.
 func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, bool) {
-	body, whole, _, _, _ := t.raceMeta(ctx, hosts, addresses, direct, node, nodes)
-	return body, whole
+	body, info := t.raceMeta(ctx, hosts, addresses, direct, node, nodes)
+	return body, info.Whole
 }
 
-func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, bool, string, string, bool) {
+func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, arrived) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	original := addresses
 	addresses = hosts.sorted(addresses)
 	var ready []string
 	for _, address := range addresses {
@@ -251,12 +255,12 @@ func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []str
 		}
 	}
 	if len(ready) == 0 {
-		return nil, false, "", "", false
+		return nil, arrived{}
 	}
 	addresses = ready
 	copies, ended := []*loaded{}, make(chan *loaded, 2*len(addresses))
 	begin := func(address string, dial func() dialing, own bool) {
-		copied := &loaded{path: signedPath(address)}
+		copied := &loaded{path: signedPath(address), from: slices.Index(original, address)}
 		copies = append(copies, copied)
 		go func() {
 			if way := dial(); way != nil {
@@ -269,14 +273,12 @@ func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []str
 			ended <- copied
 		}()
 	}
-	longest := func() (best []byte, whole bool, etag string, modified string, notModified bool) {
+	longest := func() (best []byte, info arrived) {
 		for _, item := range copies {
 			body, all, e, m, nm := item.snapshot()
-			if nm {
-				return nil, true, e, m, true
-			}
-			if all || len(body) > len(best) {
-				if best, whole, etag, modified = body, all, e, m; all {
+			if all || nm || len(body) > len(best) {
+				best, info = body, arrived{From: item.from, Whole: all, ETag: e, Modified: m, NotModified: nm}
+				if all || nm {
 					break
 				}
 			}
@@ -358,7 +360,8 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 		return
 	}
 	request.Header.Set("User-Agent", "WorkbenchVPN")
-	if v, ok := t.Validators[address]; ok {
+	// A 304 from a mirror proves neither the signature nor the age of a list.
+	if v, ok := t.Validators[address]; ok && into.path == "" {
 		if v.ETag != "" {
 			request.Header.Set("If-None-Match", v.ETag)
 		}
@@ -375,14 +378,16 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotModified {
+		sent := response.Request.Header
+		if into.path != "" || (sent.Get("If-None-Match") == "" && sent.Get("If-Modified-Since") == "") {
+			return
+		}
 		if hosts != nil {
 			hosts.note(address, true)
 		}
 		into.mu.Lock()
 		into.whole = true
 		into.notModified = true
-		into.etag = response.Header.Get("ETag")
-		into.modified = response.Header.Get("Last-Modified")
 		into.mu.Unlock()
 		return
 	}
@@ -399,8 +404,14 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 		hosts.note(address, true)
 	}
 	into.mu.Lock()
-	into.etag = response.Header.Get("ETag")
-	into.modified = response.Header.Get("Last-Modified")
+	if response.Request.URL.String() == address && into.path == "" {
+		if tag := response.Header.Get("ETag"); len(tag) <= 256 {
+			into.etag = tag
+		}
+		if date := response.Header.Get("Last-Modified"); len(date) <= 64 {
+			into.modified = date
+		}
+	}
 	into.mu.Unlock()
 	part := make([]byte, 16<<10)
 	for {
@@ -410,7 +421,11 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 		into.mu.Lock()
 		into.body = append(into.body, part[:min(int64(n), t.Limit-int64(len(into.body)))]...)
 		full := int64(len(into.body)) == t.Limit
-		into.whole = err == io.EOF || full
+		into.whole = err == io.EOF || full && err == nil
+		// The requested prefix is enough, but only a full file may be reused on a 304.
+		if full && response.ContentLength != t.Limit {
+			into.etag, into.modified = "", ""
+		}
 		into.mu.Unlock()
 		if err != nil || full {
 			return

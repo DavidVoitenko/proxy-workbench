@@ -1,7 +1,7 @@
 """Build, sign and verify manifest.txt and manifest.sig for the `servers` branch.
 
     python packaging/fresh_sign.py new-key PATH
-    python packaging/fresh_sign.py sign --dir DIR [--time UTC]
+    python packaging/fresh_sign.py sign --dir DIR [--time UTC] [--base-dir PREVIOUS]
     python packaging/fresh_sign.py verify --dir DIR (--public-key KEY | --public-key-file PATH)
 
 `sign` also puts a signed first line into every list of servers (proxy_workbench/unblock/nodes/signed_list.py). The apps
@@ -34,6 +34,10 @@ from proxy_workbench.unblock.nodes import signed_list  # noqa: E402
 MANIFEST_VERSION = 1
 MANIFEST_NAME = 'manifest.txt'
 SIGNATURE_NAME = 'manifest.sig'
+# Match the readers in opens.py and public_nodes.py without importing the network stack on the signing runner.
+MANIFEST_MAX_BYTES = 256 * 1024
+SIG_MAX_BYTES = 1024
+LIST_MAX_BYTES = 8 * 1024 * 1024
 ENV_KEY = 'LIST_SIGNING_KEY'
 #: Hours between two renewals, for the apps that take a list by its address. Hiddify never renews a list without this line.
 #: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
@@ -41,7 +45,7 @@ RENEW = b'#profile-update-interval: 6\n'
 
 _ROOT_FILES = ('fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
 _COUNTRY_FILE_RE = re.compile(r'^[A-Z]{2}\.txt$')
-_SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|json|yaml)$')
+_SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)$')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
@@ -92,22 +96,26 @@ def _sha256_and_size(path: Path) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
-def build_manifest(directory: Path, *, timestamp: str | None = None) -> bytes:
-    """Build exact UTF-8 bytes of manifest.txt for the files in `directory`."""
+def build_manifest(directory: Path, *, timestamp: str | None = None, base_dir: Path | None = None) -> bytes:
+    """Cover the resulting snapshot, including untouched files from an optional base."""
     stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     if not _TIME_RE.fullmatch(stamp):
         raise ValueError('Timestamp must be YYYY-MM-DDTHH:MM:SSZ')
     lines = [f'version {MANIFEST_VERSION}', f'time {stamp}']
-    for rel_path in collect_manifest_files(directory):
+    files = {path: base_dir / path for path in collect_manifest_files(base_dir)} if base_dir else {}
+    files.update({path: directory / path for path in collect_manifest_files(directory)})
+    for rel_path, path in sorted(files.items()):
         if not _is_manifest_path(rel_path):
             continue
-        digest, size = _sha256_and_size(directory / rel_path)
+        digest, size = _sha256_and_size(path)
         lines.append(f'{digest} {size} {rel_path}')
     return ('\n'.join(lines) + '\n').encode('utf-8')
 
 
 def parse_manifest(raw: bytes) -> tuple[int, str, list[tuple[str, int, str]]]:
     """Validate and parse manifest.txt bytes into (version, time, [(sha256, size, rel_path)])."""
+    if len(raw) > MANIFEST_MAX_BYTES:
+        raise ValueError('Manifest too large')
     try:
         text = raw.decode('utf-8')
     except UnicodeDecodeError as exc:
@@ -198,12 +206,18 @@ def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str |
         if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
             continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
         path = directory / rel_path
-        raw = path.read_bytes()
-        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', raw)
-        # A proxy-only publication carries the previous shortlist. It has not been tested again.
-        previous = re.match(rb'# signed 1 reliable\.txt ([0-9T:Z-]{20}) ', raw) if rel_path == 'reliable.txt' else None
-        checked = min(stamp, previous[1].decode('ascii')) if previous else stamp
-        _atomic_write_bytes(path, signed_list.head(rel_path, body, checked, private_key.sign) + body)
+        with path.open('rb') as stream:
+            raw = stream.read(LIST_MAX_BYTES + 1)
+        if len(raw) > LIST_MAX_BYTES:
+            raise ValueError('Server list too large')
+        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', raw)  # a retained list has both headers
+        # Re-publishing a retained shortlist does not mean its servers were checked again.
+        previous = re.match(rb'# signed 1 (\S+) ([0-9T:Z-]{20}) ', raw) if rel_path.endswith('reliable.txt') else None
+        checked = min(stamp, previous[2].decode('ascii')) if previous and previous[1] == rel_path.encode('ascii') else stamp
+        signed = signed_list.head(rel_path, body, checked, private_key.sign) + body
+        if len(signed) > LIST_MAX_BYTES:
+            raise ValueError('Signed server list too large')
+        _atomic_write_bytes(path, signed)
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
@@ -236,9 +250,14 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
     if not sig_path.is_file() or sig_path.is_symlink():
         return False, 'Missing manifest.sig.'
 
-    manifest_bytes = manifest_path.read_bytes()
     try:
-        sig_text = sig_path.read_text(encoding='ascii').strip()
+        with manifest_path.open('rb') as stream:
+            manifest_bytes = stream.read(MANIFEST_MAX_BYTES + 1)
+        with sig_path.open('rb') as stream:
+            signature = stream.read(SIG_MAX_BYTES + 1)
+        if len(manifest_bytes) > MANIFEST_MAX_BYTES or len(signature) > SIG_MAX_BYTES:
+            return False, 'Manifest or signature too large.'
+        sig_text = signature.decode('ascii').strip()
         sig_bytes = base64.b64decode(sig_text.encode('ascii'), validate=True)
     except (OSError, UnicodeError, binascii.Error, ValueError):
         return False, 'Invalid manifest.sig encoding.'
@@ -254,9 +273,16 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
     except ValueError as exc:
         return False, f'Invalid manifest: {exc}.'
 
-    listed_paths: set[str] = set()
+    # Check membership before opening a file. Its parent directory may be a link.
+    actual_paths = set(collect_manifest_files(directory))
+    listed_paths = {path for _, _, path in entries}
+    missing = sorted(listed_paths - actual_paths)
+    if missing:
+        return False, f'Missing file: {missing[0]}.'
+    extra = sorted(actual_paths - listed_paths)
+    if extra:
+        return False, f'Extra file: {extra[0]}.'
     for expected_hash, expected_size, rel_path in entries:
-        listed_paths.add(rel_path)
         target = directory / rel_path
         if not target.is_file() or target.is_symlink():
             return False, f'Missing file: {rel_path}.'
@@ -266,10 +292,6 @@ def verify_directory(directory: Path, public_key: Ed25519PublicKey) -> tuple[boo
         if actual_hash != expected_hash:
             return False, f'Hash mismatch: {rel_path}.'
 
-    actual_paths = set(collect_manifest_files(directory))
-    extra = sorted(actual_paths - listed_paths)
-    if extra:
-        return False, f'Extra file: {extra[0]}.'
     return True, 'Manifest and signature are valid.'
 
 
@@ -302,11 +324,59 @@ def _cmd_new_key(path: Path) -> int:
     return 0
 
 
-def _cmd_sign(directory: Path, timestamp: str | None) -> int:
+def _only_short_updates(directory: Path) -> bool:
+    """Keep the signing scope identical to the files the short job can stage."""
+    from proxy_workbench.unblock.sharing import iphone_profiles as profiles
+
+    roots = {'reliable.txt', 'iphone.json', 'iphone.yaml'}
+    files = set()
+    text_bytes = profile_bytes = 0
+    for folder in (directory, directory / 'servers'):
+        if folder.is_symlink():
+            return False
+        if not folder.exists():
+            continue
+        for path in folder.iterdir():
+            if path.is_symlink():
+                return False
+            if folder == directory and path.name == 'servers' and path.is_dir():
+                continue
+            if not path.is_file():
+                return False
+            name = path.relative_to(directory).as_posix()
+            if name in (MANIFEST_NAME, SIGNATURE_NAME):
+                continue
+            if name not in roots and not re.fullmatch(r'servers/[A-Z]{2}\.(?:reliable\.txt|json|yaml)', name):
+                return False
+            size = path.stat().st_size
+            if not size:
+                return False
+            if path.suffix == '.txt':
+                text_bytes += size
+            else:
+                if size > profiles.MAX_PROFILE_BYTES:
+                    return False
+                profile_bytes += size
+            files.add(name)
+    json_stems = {name.removesuffix('.json') for name in files if name.endswith('.json')}
+    yaml_stems = {name.removesuffix('.yaml') for name in files if name.endswith('.yaml')}
+    return (roots <= files and json_stems == yaml_stems and text_bytes <= profiles.MAX_INPUT_BYTES
+            and profile_bytes <= profiles.MAX_PROFILES_TOTAL_BYTES)
+
+
+def _cmd_sign(directory: Path, timestamp: str | None, base_dir: Path | None = None) -> int:
     if not directory.is_dir():
         print('Target directory does not exist.', file=sys.stderr)
         return 1
     sig_path = directory / SIGNATURE_NAME
+    if base_dir is not None:
+        if directory.is_symlink() or base_dir.is_symlink() or directory.resolve().is_relative_to(base_dir.resolve()):
+            print('Sign updates outside the base snapshot.', file=sys.stderr)
+            return 1
+        _remove_if_exists(sig_path)
+        if not _only_short_updates(directory):
+            print('Unexpected or missing update files.', file=sys.stderr)
+            return 1
     raw_key = os.environ.get(ENV_KEY, '')
     try:
         private_key = _load_private_key(raw_key) if raw_key.strip() else None
@@ -314,10 +384,20 @@ def _cmd_sign(directory: Path, timestamp: str | None) -> int:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not a valid Ed25519 private key.', file=sys.stderr)
         return 1
-    if private_key is not None:
-        sign_lists(directory, private_key, timestamp)
-    manifest_bytes = build_manifest(directory, timestamp=timestamp)
-    _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    if base_dir is not None:
+        # A partial renewal must never downgrade or bless an unverified snapshot.
+        if private_key is None or not verify_directory(base_dir, private_key.public_key())[0]:
+            print('Cannot sign updates without a verified base and its signing key.', file=sys.stderr)
+            return 1
+    try:
+        if private_key is not None:
+            sign_lists(directory, private_key, timestamp)
+        manifest_bytes = build_manifest(directory, timestamp=timestamp, base_dir=base_dir)
+        _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    except (OSError, ValueError):
+        _remove_if_exists(sig_path)
+        print('Cannot prepare the server lists or manifest.', file=sys.stderr)
+        return 1
     if private_key is None:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not set; wrote {MANIFEST_NAME} without {SIGNATURE_NAME}.')
@@ -361,6 +441,7 @@ def main(argv=None) -> int:
 
     p_sign = sub.add_parser('sign', help='write manifest.txt and manifest.sig')
     p_sign.add_argument('--dir', type=Path, required=True, help='directory with branch files')
+    p_sign.add_argument('--base-dir', type=Path, help='signed snapshot to overlay without re-signing old lists')
     p_sign.add_argument('--time', default=None, help='optional UTC timestamp YYYY-MM-DDTHH:MM:SSZ')
 
     p_verify = sub.add_parser('verify', help='verify manifest.txt and manifest.sig')
@@ -373,7 +454,7 @@ def main(argv=None) -> int:
     if args.command == 'new-key':
         return _cmd_new_key(args.path)
     if args.command == 'sign':
-        return _cmd_sign(args.dir, args.time)
+        return _cmd_sign(args.dir, args.time, args.base_dir)
     if args.command == 'verify':
         return _cmd_verify(args.dir, args.public_key, args.public_key_file)
     return 1

@@ -155,6 +155,15 @@ public final class PhoneTest {
 
     /** Many apps hand a document over as a pipe, which has no size and no position. */
     private static void streams() throws Exception {
+        InputStream stalled = new ByteArrayInputStream(new byte[0]) {
+            private boolean first = true;
+            @Override public int read(byte[] b, int off, int len) {
+                if (!first) return -1;
+                first = false;
+                return 0;
+            }
+        };
+        refuse("bundle_damaged", () -> Handoff.receive(stalled, new ByteArrayOutputStream(), 100));
         byte[] sent = new byte[200_000];
         new java.util.Random(3).nextBytes(sent);
         for (int limit : new int[]{sent.length, sent.length - 1}) {
@@ -437,7 +446,8 @@ public final class PhoneTest {
         for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(file.getBytes(StandardCharsets.UTF_8))) sum.append(String.format("%02x", b));
         String name = Updates.fileName("3.4.0"), other = "0".repeat(64) + "  proxy-workbench-3.4.0.zip\n";
         web.pages.put(Updates.GITHUB.file("3.4.0"), file);
-        for (String text : new String[]{null, other, "<html>", sum + "  " + name + ".sha256\n", sum + " " + name, "1".repeat(64) + "  " + name}) {
+        for (String text : new String[]{null, other, "<html>", sum + "  " + name + ".sha256\n", sum + " " + name, "1".repeat(64) + "  " + name,
+                sum + " ?" + name, sum + "  " + name + "\n" + "0".repeat(64) + " *" + name}) {
             if (text != null) web.pages.put(list, text);
             refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
             expect(!target.exists());
@@ -477,6 +487,8 @@ public final class PhoneTest {
         same(gitlab.file("3.4.0"), urls.get("gitlab"));
         same(own.file("3.4.0"), urls.get("own-1"));
         same(Updates.code("3.3.3"), 3003003);
+        same(Updates.code("2100.0.0"), 2_100_000_000);
+        same(Updates.code("2100.0.1"), -1);
         for (String bad : new String[]{"3.3", "03.3.3", "3.3.3-rc1", "3.1000.0", "", "../x"}) same(Updates.code(bad), -1);
         for (String bad : new String[]{"http://a.example", "https://u@a.example/", "https://a.example/?x", "https://a.example/../b", "https://a.example/a b"})
             refuse("invalid_link", () -> Updates.own(bad));

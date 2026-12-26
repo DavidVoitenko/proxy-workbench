@@ -76,7 +76,7 @@ public final class Look {
 
     /** Receives ETag, Last-Modified and 304 Not Modified metadata for list `at`. */
     public interface MetaListener {
-        void onMeta(int at, String etag, String modified, boolean notModified);
+        void onMeta(int at, int from, String etag, String modified, boolean notModified);
     }
     private java.util.function.Consumer<Map<String, Object>> news; // of a search for proxies
     private Tried tried;                    // of a search for an address
@@ -536,7 +536,7 @@ public final class Look {
                     if (meta != null) {
                         String etag = head.get("etag") instanceof String ? (String) head.get("etag") : "";
                         String modified = head.get("modified") instanceof String ? (String) head.get("modified") : "";
-                        meta.onMeta(at, etag, modified, notModified);
+                        meta.onMeta(at, (int) Json.number(head, "from"), etag, modified, notModified);
                     }
                     if (notModified || listSize == 0) {
                         list = null;
