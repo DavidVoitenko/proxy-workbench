@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone पर ऑटो-स्टार्ट](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [iPhone पर एक ऐप छोड़ें](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [iPhone पर DNS और Wi-Fi प्रॉक्सी](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [Telegram से iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: सर्वर अपने आप बदलता है](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

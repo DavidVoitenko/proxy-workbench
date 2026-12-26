@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhoneの自動起動](https://proxyworkbench.com/start/iphone-auto-vpn.ja.html)
 - [iPhoneで1アプリを除外](https://proxyworkbench.com/start/iphone-exclude-app.ja.html)
 - [iPhoneのDNSとWi-Fiプロキシ](https://proxyworkbench.com/start/iphone-dns-proxy.ja.html)
+- [TelegramでiPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone：サーバーが自動で切り替わる](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

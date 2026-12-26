@@ -473,6 +473,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [شروع خودکار در iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [استثنا کردن یک برنامه در iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [DNS و پروکسی Wi-Fi در iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [آیفون از طریق تلگرام](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [آیفون: سرور خودش عوض می‌شود](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

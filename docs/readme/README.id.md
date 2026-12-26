@@ -463,6 +463,8 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [mulai otomatis di iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [kecualikan satu aplikasi di iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [DNS dan proxy Wi-Fi di iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [iPhone lewat Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: server berganti sendiri](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

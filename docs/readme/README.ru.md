@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.ru.html)
 - [без VPN для одной программы на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.ru.html)
 - [DNS и прокси в Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.ru.html)
+- [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.ru.html)
+- [iPhone: сервер меняется сам](https://proxyworkbench.com/start/iphone-auto-switch.ru.html)
 
 </details>
 

@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone အလိုအလျောက်စတင်ရန်](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [iPhone တွင် အက်ပ်တစ်ခု ချန်လှပ်ရန်](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [iPhone DNS နှင့် Wi-Fi ပရောက်စီ](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [Telegram မှ iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: ဆာဗာ အလိုအလျောက် ပြောင်းသည်](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

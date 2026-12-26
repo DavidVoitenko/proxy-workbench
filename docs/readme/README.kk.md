@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone-да автоіске қосу](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [iPhone-да бір қолданбаны бөлек қалдыру](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [iPhone-да DNS және Wi-Fi прокси](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [Telegram арқылы iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: сервер өзі ауысады](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

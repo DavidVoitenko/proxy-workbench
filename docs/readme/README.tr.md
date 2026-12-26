@@ -463,6 +463,8 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [iPhone’da otomatik başlatma](https://proxyworkbench.com/start/iphone-auto-vpn.tr.html)
 - [iPhone’da bir uygulamayı hariç tut](https://proxyworkbench.com/start/iphone-exclude-app.tr.html)
 - [iPhone’da DNS ve Wi-Fi proxy](https://proxyworkbench.com/start/iphone-dns-proxy.tr.html)
+- [Telegram üzerinden iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: sunucu kendiliğinden değişir](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

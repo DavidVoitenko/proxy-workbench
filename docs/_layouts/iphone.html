@@ -1,0 +1,122 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = site.data.iphone[lang] | default: site.data.iphone.en -%}
+{%- assign hole = '{app}' -%}
+{%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
+{%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
+{%- assign default_list = raw_base | append: "/fresh.txt" -%}
+{%- assign default_profile = raw_base | append: "/iphone.json" -%}
+{%- assign default_singbox = "sing-box://import-remote-profile?url=https%3A%2F%2Fraw.githubusercontent.com%2FDavidVoitenko%2Fproxy-workbench%2Fservers%2Fiphone.json#Workbench" -%}
+<main class="iphone-page site-wrap" data-lang="{{ lang }}" data-raw-base="{{ raw_base }}/" data-cdn-base="{{ cdn_base }}/">
+  <header class="opening iphone-opening">
+    <h1 id="ip-heading">{{ p.heading }}</h1>
+    <p class="lead" id="ip-lead">{{ p.lead }}</p>
+    <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
+    <noscript>
+      <div class="plate iphone-noscript" role="note">
+        <p>{{ p.noscript }}</p>
+        <p class="iphone-noscript-links">
+          {% include link.html path="servers" %}<a href="{{ url }}">{{ p.noscript_servers }}</a>
+          {% include link.html path="start/iphone-without-computer" %}<a href="{{ url }}">{{ p.noscript_guide }}</a>
+        </p>
+      </div>
+    </noscript>
+  </header>
+
+  <aside class="caution iphone-caution" id="ip-caution" role="note">
+    <h2>{{ p.caution_heading }}</h2>
+    <p>{{ p.caution_servers }}</p>
+    <p>{{ p.caution_apps }}</p>
+  </aside>
+
+  <section class="iphone-flow" id="ip-full" aria-label="{{ p.heading }}">
+    <ol class="iphone-steps">
+      <li class="plate iphone-step">
+        <div class="iphone-step-body">
+          <h2>{{ p.step1_title }}</h2>
+          <div class="well iphone-app-keys" id="ip-apps" role="radiogroup" aria-label="{{ p.app_group_label }}">
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="sing-box" aria-checked="true" tabindex="0">sing-box</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="karing" aria-checked="false" tabindex="-1">Karing</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="hiddify" aria-checked="false" tabindex="-1">Hiddify</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="clash-mi" aria-checked="false" tabindex="-1">Clash Mi</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="happ" aria-checked="false" tabindex="-1">Happ</button>
+          </div>
+          <p class="small iphone-note" id="ip-app-note">{{ p.app_singbox_note }}</p>
+          <p class="actions">
+            <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
+          </p>
+        </div>
+      </li>
+
+      <li class="plate iphone-step">
+        <div class="iphone-step-body">
+          <h2>{{ p.step2_title }}</h2>
+          <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
+          <select class="slot iphone-select" id="ip-country" disabled>
+            <option value="ALL">{{ p.country_default }}</option>
+          </select>
+          <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
+          <p class="actions">
+            <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
+          </p>
+          <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
+          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
+          <p class="small iphone-note iphone-missing" id="ip-missing-hint" role="status" aria-live="polite" hidden></p>
+        </div>
+      </li>
+
+      <li class="plate iphone-step">
+        <div class="iphone-step-body">
+          <h2>{{ p.step3_title }}</h2>
+          <p>{{ p.step3_text }}</p>
+          <p class="small iphone-note" id="ip-ondemand"><b>{{ p.step3_ondemand_title }}</b> {{ p.step3_ondemand_text }}</p>
+          <p class="small iphone-more">
+            {{ p.step3_more_before }}
+            {% include link.html path="start/iphone-auto-switch" %}<a href="{{ url }}">{{ p.step3_guide_auto }}</a>
+            · {% include link.html path="start/iphone-without-computer" %}<a href="{{ url }}">{{ p.step3_guide_nopc }}</a>
+            · {% include link.html path="start/iphone-apps" %}<a href="{{ url }}">{{ p.step3_guide_apps }}</a>
+            · {% include link.html path="start/iphone" %}<a href="{{ url }}">{{ p.step3_guide_picker }}</a>
+            · {% include link.html path="servers" %}<a href="{{ url }}">{{ p.step3_servers }}</a>
+          </p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="plate iphone-handoff" id="ip-handoff" aria-live="polite" hidden>
+    <p class="actions">
+      <a class="button" id="ip-handoff-open" href="{{ default_singbox }}"></a>
+    </p>
+    <p class="small iphone-note">{{ p.handoff_missing }}</p>
+    <p class="actions">
+      <a class="button quiet" id="ip-handoff-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener"></a>
+      <a class="iphone-back-link" id="ip-handoff-back" href="{{ page.url | relative_url }}">{{ p.handoff_back }}</a>
+    </p>
+  </section>
+
+  <details class="plate iphone-manual" id="ip-manual">
+    <summary>{{ p.manual_summary }}</summary>
+    <p id="ip-manual-text">{{ p.manual_text | replace: hole, "sing-box" }}</p>
+    <p class="iphone-address-wrap"><code id="ip-address" dir="ltr">{{ default_profile }}</code></p>
+    <p class="actions">
+      <button class="button quiet" type="button" id="ip-copy">{{ p.btn_copy }}</button>
+    </p>
+    <div id="ip-raw-wrap">
+      <p class="small iphone-note">{{ p.manual_raw_text }}</p>
+      <p class="iphone-address-wrap"><code id="ip-raw-address" dir="ltr">{{ default_list }}</code></p>
+      <p class="actions">
+        <button class="button quiet" type="button" id="ip-copy-raw">{{ p.btn_copy_raw }}</button>
+      </p>
+    </div>
+    <p class="small iphone-note" id="ip-copy-status" role="status" aria-live="polite"></p>
+  </details>
+
+  <aside class="plate iphone-tg-help" id="ip-tg-help">
+    <p><b>{{ p.tg_blocked_title }}</b> {{ p.tg_blocked_text }} {% include link.html path="start/free-telegram-proxy" %}<a href="{{ url }}">{{ p.tg_blocked_link }}</a></p>
+  </aside>
+
+  <p class="small iphone-privacy">{{ p.privacy_before }}{% include link.html path="privacy" %}<a href="{{ url }}">{{ p.privacy_link }}</a>.</p>
+</main>
+<script id="iphone-i18n" type="application/json">{{ p | jsonify }}</script>

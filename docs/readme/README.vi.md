@@ -463,6 +463,8 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [tự bật trên iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.html)<sup>EN</sup>
 - [loại trừ một ứng dụng trên iPhone](https://proxyworkbench.com/start/iphone-exclude-app.html)<sup>EN</sup>
 - [DNS và proxy Wi-Fi trên iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.html)<sup>EN</sup>
+- [iPhone qua Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

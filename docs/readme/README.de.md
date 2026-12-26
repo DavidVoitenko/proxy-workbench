@@ -463,6 +463,8 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [Autostart auf dem iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.de.html)
 - [eine App ohne VPN auf dem iPhone](https://proxyworkbench.com/start/iphone-exclude-app.de.html)
 - [DNS und WLAN-Proxy auf dem iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.de.html)
+- [iPhone über Telegram](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone: Server wechselt von selbst](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

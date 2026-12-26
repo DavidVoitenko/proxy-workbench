@@ -261,6 +261,10 @@ links:
     default: docs/start/phone-iphone.md
   start_iphone_alone:
     default: docs/start/iphone-without-computer.md
+  start_iphone_telegram:
+    default: docs/start/iphone-telegram.md
+  start_iphone_switch:
+    default: docs/start/iphone-auto-switch.md
   start_iphoneapps:
     default: docs/start/iphone-apps.md
   start_iphoneold:

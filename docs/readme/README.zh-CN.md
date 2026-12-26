@@ -463,6 +463,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [iPhone自动启动](https://proxyworkbench.com/start/iphone-auto-vpn.zh-CN.html)
 - [在iPhone排除单个应用](https://proxyworkbench.com/start/iphone-exclude-app.zh-CN.html)
 - [iPhone的DNS与Wi-Fi代理](https://proxyworkbench.com/start/iphone-dns-proxy.zh-CN.html)
+- [通过Telegram的iPhone](https://proxyworkbench.com/start/iphone-telegram.html)<sup>EN</sup>
+- [iPhone：服务器自动切换](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
 
 </details>
 

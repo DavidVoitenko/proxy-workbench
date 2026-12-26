@@ -328,8 +328,84 @@
       "purpose": "blocked",
       "nodes": 998,
       "late": true
+    },
+    {
+      "id": "matin-vless",
+      "url": "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/vless.txt",
+      "format": "base64",
+      "homepage": "https://github.com/MatinGhanbari/v2ray-configs",
+      "checked": "2026-12-26",
+      "mirrors": [
+        "https://raw.githack.com/MatinGhanbari/v2ray-configs/main/subscriptions/filtered/subs/vless.txt",
+        "https://cdn.jsdelivr.net/gh/MatinGhanbari/v2ray-configs@main/subscriptions/filtered/subs/vless.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 191,
+      "late": true
+    },
+    {
+      "id": "morpheus-verified",
+      "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
+      "format": "links",
+      "homepage": "https://github.com/morpheusadam/v2ray-config",
+      "checked": "2026-12-26",
+      "mirrors": [
+        "https://raw.githack.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
+        "https://cdn.jsdelivr.net/gh/morpheusadam/v2ray-config@main/subs/bundles/verified.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 500,
+      "late": true
+    },
+    {
+      "id": "barry-far-sub1",
+      "url": "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Sub1.txt",
+      "format": "links",
+      "homepage": "https://github.com/barry-far/V2ray-Config",
+      "checked": "2026-12-26",
+      "mirrors": [
+        "https://raw.githack.com/barry-far/V2ray-Config/main/Sub1.txt",
+        "https://cdn.jsdelivr.net/gh/barry-far/V2ray-Config@main/Sub1.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 284,
+      "late": true
+    },
+    {
+      "id": "hamedcode-vless",
+      "url": "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
+      "format": "links",
+      "homepage": "https://github.com/hamedcode/port-based-v2ray-configs",
+      "checked": "2026-12-26",
+      "mirrors": [
+        "https://raw.githack.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
+        "https://cdn.jsdelivr.net/gh/hamedcode/port-based-v2ray-configs@main/sub/vless.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 4014,
+      "late": true
     }
   ],
+  "licenses": {
+    "shatak-hysteria2": {"spdx": "GPL-3.0", "url": "https://github.com/ShatakVPN/ConfigForge-V2Ray/blob/main/LICENSE"},
+    "v2go": {"spdx": "GPL-3.0", "url": "https://github.com/Danialsamadi/v2go/blob/main/LICENSE"},
+    "igareck-ru-mobile": {"spdx": "GPL-3.0", "url": "https://github.com/igareck/vpn-configs-for-russia/blob/main/LICENSE"},
+    "igareck-ru-whitelist": {"spdx": "GPL-3.0", "url": "https://github.com/igareck/vpn-configs-for-russia/blob/main/LICENSE"},
+    "fastnodes-hysteria2": {"spdx": "MIT", "url": "https://github.com/rtwo2/FastNodes/blob/main/LICENSE"},
+    "barabama": {"spdx": "MIT", "url": "https://github.com/Barabama/FreeNodes/blob/main/LICENSE"},
+    "ss-collector": {"spdx": "MIT", "url": "https://github.com/lagzian/SS-Collector/blob/main/LICENSE"},
+    "myappvpn-ru": {"spdx": "MIT", "url": "https://github.com/indelingDanil/MyAppVPN-subs/blob/main/LICENSE"},
+    "myappvpn-mobile": {"spdx": "MIT", "url": "https://github.com/indelingDanil/MyAppVPN-subs/blob/main/LICENSE"},
+    "au1rxx-countries": {"spdx": "MIT", "url": "https://github.com/Au1rxx/free-vpn-subscriptions/blob/main/LICENSE"},
+    "matin-vless": {"spdx": "MIT", "url": "https://github.com/MatinGhanbari/v2ray-configs/blob/main/LICENSE"},
+    "morpheus-verified": {"spdx": "MIT", "url": "https://github.com/morpheusadam/v2ray-config/blob/main/LICENSE"},
+    "barry-far-sub1": {"spdx": "MIT", "url": "https://github.com/barry-far/V2ray-Config/blob/main/LICENSE"},
+    "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"}
+  },
   "countries": [
     {
       "id": "au1rxx-countries",
