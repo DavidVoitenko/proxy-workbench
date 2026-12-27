@@ -64,7 +64,7 @@ public final class OpenNodes {
 
     private static final String COMMON = "type server port udp ip-version tfo mptcp smux";
     private static final String TLS =
-        " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts";
+        " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts shadow-tls-opts";
     private static final String TRANSPORT = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts";
     static final Map<String, Set<String>> FIELDS = new LinkedHashMap<>();
 
@@ -88,7 +88,7 @@ public final class OpenNodes {
         accept("wireguard", COMMON + " ip ipv6 private-key public-key pre-shared-key reserved mtu persistent-keepalive"
             + " allowed-ips remote-dns-resolve dns amnezia-wg-option");
         accept("anytls", COMMON + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts"
-            + " idle-session-check-interval idle-session-timeout min-idle-session");
+            + " idle-session-check-interval idle-session-timeout min-idle-session shadow-tls-opts disable-reuse");
         accept("socks5", COMMON + " username password tls skip-cert-verify fingerprint name-cert-verify");
         accept("http", COMMON + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify");
     }
@@ -191,7 +191,7 @@ public final class OpenNodes {
             require(readable(name), "invalid_field");
             if (!freeKeys) {
                 String norm = name.toLowerCase(Locale.ROOT).replace('_', '-');
-                require(name.equals(norm) && !norm.equals("certificate") && !norm.equals("private-key"), "invalid_field");
+                require(name.equals(norm) && !norm.equals("certificate") && !norm.equals("private-key") && !norm.equals("shadow-tls-opts"), "invalid_field");
             }
             copy.put(name, plain(entry.getValue(), depth + 1, "headers".equals(name)));
         }
@@ -215,11 +215,17 @@ public final class OpenNodes {
     public static final class Node {
         public final String name, key;
         public final Map<String, Object> options;
+        private final boolean shared;
 
         private Node(String name, Map<String, Object> options, String key) {
+            this(name, options, key, false);
+        }
+
+        private Node(String name, Map<String, Object> options, String key, boolean shared) {
             this.name = name;
             this.options = options;
             this.key = key;
+            this.shared = shared;
         }
 
         public static Node build(Map<String, ?> raw, String name) {
@@ -239,6 +245,8 @@ public final class OpenNodes {
             }
             options.put("server", host(options.get("server")));
             options.put("port", port(options.get("port")));
+            if (options.containsKey("disable-reuse")) require(options.get("disable-reuse") instanceof Boolean, "invalid_field");
+            if (options.containsKey("shadow-tls-opts")) ShadowTls.check(options);
             Object xhttp = options.get("xhttp-opts");
             if (xhttp instanceof Map) {
                 Object downObj = ((Map<?, ?>) xhttp).get("download-settings");
@@ -337,12 +345,16 @@ public final class OpenNodes {
             }
             // gRPC and XHTTP put the same field into their requests, also without TLS.
             if (name == null && FIELDS.get(kind).contains(field) && (secure || network.equals("grpc") || network.equals("xhttp"))) next.put(field, known);
-            return build(next, this.name);
+            return build(next, this.name).shared(shared);
         }
 
         private static Map<String, Object> copy(Object map) { return map instanceof Map ? new LinkedHashMap<>(Json.object(map)) : new LinkedHashMap<>(); }
 
-        private Node rename(String other) { return new Node(other, options, key); }
+        private Node rename(String other) { return new Node(other, options, key, shared); }
+
+        private Node shared(boolean value) {
+            return value == shared ? this : new Node(name, options, key, value);
+        }
 
         public Map<String, Object> outbound() {
             Map<String, Object> result = new LinkedHashMap<>();
@@ -376,6 +388,8 @@ public final class OpenNodes {
         }
 
         private boolean bare(Map<String, Object> down) {
+            if (options.containsKey("shadow-tls-opts")) return !ShadowTls.protectedInside(options, true)
+                || kind().equals("vmess") && !Long.valueOf(0).equals(options.getOrDefault("alterId", 0L));
             boolean secure = Boolean.TRUE.equals(options.get("tls"));
             String cipher = String.valueOf(options.get("cipher")).toLowerCase(Locale.ROOT);
             String inside = String.valueOf(options.getOrDefault("encryption", "none")).toLowerCase(Locale.ROOT);
@@ -417,15 +431,20 @@ public final class OpenNodes {
 
         /** True when anyone on the path could present another certificate. */
         public boolean unverified() {
-            return !options.containsKey(Pairs.BEFORE) && // there the core insists on the certificate
-                Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
+            if (options.get(Pairs.BEFORE) instanceof Map) {
+                Map<String, Object> first = Json.object(options.get(Pairs.BEFORE));
+                return first.containsKey("shadow-tls-opts") && !ShadowTls.protectedInside(first, !shared);
+            }
+            if (options.containsKey("shadow-tls-opts")) return !ShadowTls.protectedInside(options, !shared);
+            return Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
         }
 
         /** Safe for the screen: protocol, protection and address. */
         public String detail() {
             String shape = kind().equals("ss") ? "Shadowsocks" : kind().equals("wireguard")
                 ? (options.containsKey("amnezia-wg-option") ? "AmneziaWG" : "WireGuard") : kind().toUpperCase(Locale.ROOT);
-            String security = options.containsKey("reality-opts") ? " · Reality"
+            String security = options.containsKey("shadow-tls-opts") ? " · ShadowTLS"
+                : options.containsKey("reality-opts") ? " · Reality"
                 : Boolean.TRUE.equals(options.get("tls")) ? " · TLS" : "";
             String server = (String) options.get("server");
             // XHTTP can download from a second server. Both belong to the review.
@@ -454,7 +473,7 @@ public final class OpenNodes {
 
         private Import(List<Node> nodes, int skipped, String subscription, Set<String> strangers, List<Node> second) {
             this.second = second;
-            this.nodes = nodes;
+            this.nodes = marked(nodes, strangers);
             this.skipped = skipped;
             this.subscription = subscription;
             this.strangers = strangers;
@@ -705,6 +724,28 @@ public final class OpenNodes {
     /** Any servers in this order, also proxies of the person. */
     public static OpenNodes of(List<Node> nodes) { return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null)); }
 
+    // A public VMess account cannot prove identity. Keep its origin out of the outbound and its key.
+    private static List<Node> marked(List<Node> nodes, Set<String> strangers) {
+        if (strangers.isEmpty()) return nodes;
+        List<Node> changed = null;
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            if (!strangers.contains(node.key)) continue;
+            boolean shared = true;
+            if (Pairs.pair(node)) {
+                Map<String, Object> first = Json.object(node.options.get(Pairs.BEFORE));
+                if (!"vmess".equals(first.get("type")) || !first.containsKey("shadow-tls-opts")) continue;
+                // Like Double.Open, check the first hop even when the exit belongs to a stranger.
+                String key = Node.identity(first);
+                shared = strangers.contains(key) || nodes.stream().noneMatch(other -> other.key.equals(key));
+            } else if (!node.kind().equals("vmess") || !node.options.containsKey("shadow-tls-opts")) continue;
+            if (node.shared == shared) continue;
+            if (changed == null) changed = new ArrayList<>(nodes);
+            changed.set(i, node.shared(shared));
+        }
+        return changed == null ? nodes : Collections.unmodifiableList(changed);
+    }
+
     public final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
     public final String subscription;     // https address of the other nodes, or null
@@ -725,7 +766,7 @@ public final class OpenNodes {
     private OpenNodes(List<Node> nodes, Set<String> own, String subscription, Mode mode, String picked, boolean everything,
                       boolean hide, boolean quic, List<String> sites, List<String> direct, boolean ads, String outside,
                       String inside, boolean only, Set<String> strangers, Node service) {
-        this.nodes = nodes;
+        this.nodes = marked(nodes, strangers);
         this.own = own;
         this.subscription = subscription;
         this.picked = mode == Mode.PICKED ? picked : null;
@@ -835,6 +876,11 @@ public final class OpenNodes {
     }
 
     private OpenNodes replace(List<Node> all, Set<String> keys, String address, Set<String> marks) {
+        // The first copy wins deduplication, even if a later personal import changed its origin.
+        for (int i = 0; i < all.size(); i++) {
+            Node node = all.get(i);
+            if (node.shared && strangers.contains(node.key) && !marks.contains(node.key)) all.set(i, node.shared(false));
+        }
         List<Node> merged = unique(all, 0, null).nodes;
         boolean kept = mode == Mode.PICKED && merged.stream().anyMatch(node -> node.key.equals(picked));
         // The first import should use the nodes that were just added.

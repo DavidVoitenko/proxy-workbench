@@ -40,7 +40,7 @@ const (
 	openDirect = "Open" // the direct outbound that hides or reroutes the server name
 
 	commonFields    = "type server port udp ip-version tfo mptcp smux"
-	tlsFields       = " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts"
+	tlsFields       = " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts shadow-tls-opts"
 	transportFields = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts"
 )
 
@@ -62,7 +62,7 @@ var fields = map[string]string{
 	"wireguard": commonFields + " ip ipv6 private-key public-key pre-shared-key reserved mtu persistent-keepalive" +
 		" allowed-ips remote-dns-resolve dns amnezia-wg-option",
 	"anytls": commonFields + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts" +
-		" idle-session-check-interval idle-session-timeout min-idle-session",
+		" idle-session-check-interval idle-session-timeout min-idle-session shadow-tls-opts disable-reuse",
 	"socks5": commonFields + " username password tls skip-cert-verify fingerprint name-cert-verify",
 	"http":   commonFields + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify",
 }
@@ -141,7 +141,7 @@ func plain(value any, depth int, freeKeys bool) (any, error) {
 			}
 			if !freeKeys {
 				norm := strings.ToLower(strings.ReplaceAll(key, "_", "-"))
-				if key != norm || norm == "certificate" || norm == "private-key" || !within(norm, item) {
+				if key != norm || norm == "certificate" || norm == "private-key" || norm == "shadow-tls-opts" || !within(norm, item) {
 					return nil, errNode
 				}
 			}
@@ -183,6 +183,9 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 	server, _ := result["server"].(string)
 	port, _ := result["port"].(int64)
 	if server == "" || len(server) > 253 || strings.ContainsAny(server, " \t\r\n/@") || port < 1 || port > 65535 {
+		return nil, errNode
+	}
+	if !validShadow(result) {
 		return nil, errNode
 	}
 	result["name"] = name
@@ -683,6 +686,9 @@ func (r openRequest) isSealed() bool {
 func nodeUnverified(item map[string]any) bool {
 	if front, ok := item[before].(map[string]any); ok {
 		item = front
+	}
+	if item["shadow-tls-opts"] != nil {
+		return !shadowProtected(item, true)
 	}
 	kind, _ := item["type"].(string)
 	if kind == "wireguard" || kind == "tor" {

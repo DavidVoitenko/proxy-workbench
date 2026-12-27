@@ -38,6 +38,7 @@ public final class Verify {
         if (node == null) return false;
         OpenNodes.Node outer = hop(node);
         Map<String, Object> options = outer.options;
+        if (options.containsKey("shadow-tls-opts")) return !node.unverified();
         String kind = outer.kind();
         if ("wireguard".equals(kind) || "tor".equals(kind)) return true;
         boolean tls = Boolean.TRUE.equals(options.get("tls"));

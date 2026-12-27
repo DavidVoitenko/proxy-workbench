@@ -451,7 +451,7 @@ func (r openRequest) liveNodes(limit int) ([]dialing, func()) {
 	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, max(1, limit), func([]tested) {})
 	good := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay <= 0 })
 	slices.SortStableFunc(good, func(a, b tested) int {
-		ua, ub := nodeUnverified(nodes[a.at]), nodeUnverified(nodes[b.at])
+		ua, ub := r.unverified(a.at, nodes[a.at]), r.unverified(b.at, nodes[b.at])
 		da, db := a.delay, b.delay
 		if ua {
 			da += 300
