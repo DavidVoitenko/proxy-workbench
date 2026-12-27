@@ -11,7 +11,7 @@ order: 13.1
 
 [Русский](network-modes.ru.md)
 
-In version 4.5.0 the connection service supports three extra modes. All three start off. Choose a mode when you connect. To return to the usual settings, turn it off and reconnect. A suggestion on its own changes nothing.
+In version 4.6 the connection service supports three extra modes. All three start off. Choose a mode when you connect. To return to the usual settings, turn it off and reconnect. A suggestion on its own changes nothing.
 
 ## Find a way through this network
 

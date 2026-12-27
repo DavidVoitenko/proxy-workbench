@@ -13,6 +13,12 @@ order: 14.05
 
 免费服务器随时可能停止响应。我们的配置包含最多 48 台经过检测的服务器。添加配置后，应用会检查这些服务器的状态，自动切换到可用的服务器。配置也会自动更新。
 
+## [QR · 手机和其他设备](phone-iphone.zh-CN.md)
+
+**手机和其他设备 → iPhone 和 Apple TV → 自动切换服务器的 VPN**
+
+在 iPhone 或 iPad 上安装免费应用 sing-box。在应用中选择“新建配置”→“扫描二维码”。保存配置并允许添加 VPN 配置。 在 Mac 上，请在 sing-box 中新建 Remote 类型的配置并粘贴链接。
+
 ## 设置步骤
 
 在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)。
@@ -56,8 +62,14 @@ order: 14.05
 - **页面无法加载列表。** 展开页面底部的“**按钮没反应？**”，手动复制配置地址并粘贴到应用中。
 - **应用仍在使用旧服务器。** 在 sing-box 中打开配置，开启 **Auto Update**。
 
+以下地址仅适用于包含所有国家的普通配置。如果要指定国家或使用带开关的配置，请先在设置页面选好，再复制链接。
+
 sing-box、Karing 和 Hiddify 的配置地址是 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`，Clash Mi 的配置地址是 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`。
 
 另请参阅[不用电脑在 iPhone 上使用 VPN](iphone-without-computer.zh-CN.md) · [iPhone 免费应用](iphone-apps.zh-CN.md)。
+
+在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭按需连接。
+
+[将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [Telegram](iphone-telegram.zh-CN.md)
 
 遇到问题？请询问 AI，或通过 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 联系项目团队。

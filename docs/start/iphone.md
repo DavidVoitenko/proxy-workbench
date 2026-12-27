@@ -15,7 +15,9 @@ scripts:
 
 [Русский](iphone.ru.md)
 
-We have no iPhone app of our own, so there are several ways to connect. Answer at most three questions and this page shows one way with its real steps.
+We have no app of our own in the App Store. Install the free sing-box app and add our profile, or use the built-in VPN. Other people run the public servers. We’re not responsible for them.
+
+[sing-box · Profile with controls](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md) · [Put Proxy Workbench on the Home Screen](iphone-home-screen.md)
 
 In the desktop app open **Phone and other devices → iPhone and Apple TV**. You can [transfer a profile by QR code](phone-iphone.md), [set up Apple TV](apple-tv.md) and [start VPN with Shortcuts](iphone-auto-vpn.md).
 

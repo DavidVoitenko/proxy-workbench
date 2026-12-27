@@ -13,6 +13,12 @@ order: 14.05
 
 Darmowy serwer może w każdej chwili przestać odpowiadać. Dodaj nasz profil, a aplikacja będzie miała do wyboru nawet 48 sprawdzonych serwerów. Sprawdza je i przełącza się na działający. Profil aktualizuje się sam.
 
+## [QR · Telefon i inne urządzenia](phone-iphone.pl.md)
+
+**Telefon i inne urządzenia → iPhone i Apple TV → VPN z automatyczną zmianą serwera**
+
+Zainstaluj bezpłatną aplikację sing-box w wersji na iPhone’a lub iPada. Wybierz „Nowy profil” → „Zeskanuj kod QR”. Zapisz profil i zezwól na połączenie VPN. Na Macu utwórz w sing-box profil typu Remote i wklej do niego link.
+
 ## Jak to zrobić
 
 Otwórz w Safari [stronę VPN na iPhone’a](https://proxyworkbench.com/iphone.pl.html).
@@ -56,8 +62,14 @@ Otwórz **Ustawienia**, potem **VPN**, stuknij ikonę **i** obok nazwy aplikacji
 - **Strona nie wczytuje listy.** Na dole strony rozwiń **Przycisk nie działa?** i samodzielnie skopiuj adres profilu do aplikacji.
 - **W aplikacji nadal są stare serwery.** W sing-box otwórz profil i włącz **Auto Update**.
 
+Te adresy dotyczą tylko zwykłego profilu dla wszystkich krajów. Jeśli chcesz wybrać jeden kraj lub profil z przełącznikami, najpierw zaznacz tę opcję na stronie konfiguracji, a potem skopiuj link.
+
 Adres profilu dla sing-box, Karing i Hiddify to `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, a dla Clash Mi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Zobacz też [VPN na iPhonie bez komputera](iphone-without-computer.pl.md) · [darmowe aplikacje na iPhone’a](iphone-apps.pl.md).
+
+Wyłącz VPN w sing-box. Jeśli połączenie zostanie wznowione, wyłącz łączenie na żądanie w ustawieniach VPN.
+
+[Dodaj Proxy Workbench do ekranu początkowego](iphone-home-screen.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md) · [Telegram](iphone-telegram.pl.md)
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

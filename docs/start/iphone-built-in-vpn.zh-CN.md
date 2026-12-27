@@ -27,6 +27,16 @@ order: 14.9
 
 ## IKEv2
 
+[为 Apple 设备搭建自己的 IKEv2 服务器](iphone-own-server.zh-CN.md)
+
+**手机和其他设备 → iPhone 和 Apple TV → 内置 VPN**
+
+如果您有自己的服务器，推荐使用内置 VPN。设置完成后无需使用这台电脑。请仅使用自己服务器提供的描述文件，并在安装前核对地址和证书。 请选择不超过 256 KB 的 XML 格式 IKEv2 描述文件。
+
+**显示二维码** · 仅限家庭网络，5 分钟内可下载一次. 请勿向他人展示此码。在同一网络中用 Safari 打开。如果出现警告，请核对地址和证书指纹。允许下载后，在 8 分钟内打开“设置”→“已下载描述文件”→“安装”。
+
+**取消下载** · [sing-box](iphone-auto-switch.zh-CN.md)
+
 - **它能做什么：** 连接**您自己的 IKEv2 服务器**（例如 strongSwan），可以手动填写或通过 `.mobileconfig` 描述文件导入，支持现代加密（例如 AES-256-GCM 和 SHA2-256）、用户名和密码（EAP）、证书或共享密钥、MOBIKE 以及按需连接规则。iPhone 也支持导入加密 DNS 的 `.mobileconfig` 描述文件（`proxy-workbench unblock share --dns`），但仅靠 DNS 并不是 VPN。
 - **它不能做什么：** Apple 的内置客户端不支持 `VLESS`、`VMess`、`Trojan`、`Shadowsocks`、`Hysteria 2`、`TUIC` 或 `WireGuard`。
 

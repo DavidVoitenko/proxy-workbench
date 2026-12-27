@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. sing-box’ta seçili profili ve VPN anahtarını kontrol edin. Kestirme çalışmazsa VPN’i oradan açın. Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Ek ayarlar nasıl kullanılır?](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md)
+
 Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne olduğunu söyler. Android telefonda [Her şey yolunda mı](#her-şey-yolunda-mı) ile başlayın. Solda **İnternet** yok mu? [İndirme sayfasından](https://proxyworkbench.com/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
 **Size gereken düğme: Yeniden deneyin**

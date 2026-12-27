@@ -25,7 +25,7 @@ On Windows 11 24H2 or later, Proxy Workbench can start a temporary Wi-Fi network
 2. Connect through a server, turn on **Entire computer** and **Always hide my address**, and remove any app exceptions.
 3. Open **All ways and settings → Connect a phone, a TV, a console or a router → TV and console** and press **Share VPN over Wi-Fi**.
 4. Join the shown Wi-Fi network with the new password on Xbox, and set manual DNS to `1.1.1.1` and `1.0.0.1` in the console network settings.
-5. When you finish, press **Turn off Wi-Fi sharing and restore settings**. If the VPN drops, the console does not fall back to the direct internet.
+5. When you finish, press **Turn off Wi-Fi sharing and restore settings**. Restore your previous DNS settings on the Xbox. While sharing is active, a VPN outage stops traffic from the console.
 
 On older Windows versions, you can try the built-in mobile hotspot manually:
 

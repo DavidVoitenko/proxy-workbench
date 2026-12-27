@@ -11,13 +11,17 @@ order: 3
 
 [English](phone-iphone.md)
 
-iPhone’da bloklangan saytlar shunday ochiladi. Bizning o‘z iPhone ilovamiz yo‘q: hamma narsani kompyuteringiz tayyorlaydi, iPhone esa bitta kodni skanerlaydi. Ikkalasi ham bir xil Wi-Fi tarmog‘ida bo‘lishi kerak.
+**Telefon va boshqa qurilmalar → iPhone va Apple TV → Serverni avtomatik almashtiruvchi VPN**
+
+iPhone yoki iPad’ga bepul sing-box ilovasini o‘rnating. Ilovada “Yangi profil” → “QR-kodni skanerlash” bandini tanlang. Profilni saqlang va VPN’ga ruxsat bering. Bu kompyutersiz ishlaydi. Ro‘yxat avtomatik yangilanadi. Ommaviy server egalari qaysi saytlarga kirganingizni ko‘rishi mumkin.
+
+[sing-box · Sozlamali profil](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md)
 
 Kompyuter yo‘qmi? [iPhone’da kompyutersiz bepul VPN sozlang](iphone-without-computer.uz.md). Qaysi usul mos kelishini bilmayapsizmi? [Uchta qisqa savolga javob bering](iphone.uz.md).
 
 Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
 
-**Avval kompyuterda:** Proxy Workbench’ni oching, **Internet**ni tanlang, **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash) va **iPhone** tugmasini bosing. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Avval kompyuterda:** Proxy Workbench’ni oching, **Internet**ni tanlang, **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash) va **iPhone va Apple TV** tugmasini bosing. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Nima kerak | Uydan tashqarida ishlaydimi |
 | --- | --- | --- |
@@ -43,6 +47,16 @@ Bu serverlarni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘rad
 
 ## 2. Ilovalarsiz, shu Wi-Fi orqali
 
+**Uydagi Wi-Fi**
+
+Bu tarmoqdagi iPhone va iPad uchun. Bu kompyuterni yoqilgan holda qoldiring va barcha saytlar uchun server orqali ulang. Profil Wi-Fi va proksini sozlaydi. Parol qurilmadagi profilda qoladi. Bu kompyuter ishlamasa, Safari’da sahifa yuklanmay turadi yoki xato chiqadi. Proksidan foydalanmaydigan ilovalar bevosita ulanishi mumkin. Ulashish o‘zingiz o‘chirguningizcha davom etadi.
+
+**QR-kodni ko‘rsatish** · Uy tarmog‘ida 5 daqiqa ichida bir marta yuklab olish. Kodni boshqalarga ko‘rsatmang. Shu tarmoqda uni Safari’da oching. Ogohlantirish chiqsa, manzil va sertifikatning barmoq izini solishtiring. Yuklab olishga ruxsat bering. 8 daqiqa ichida “Sozlamalar” → “Profil yuklab olindi” → “O‘rnatish” bandini oching.
+
+**Barcha qurilmalar bilan ulashishni to‘xtatish** · Ulashish to‘xtatildi. Oldingi ulanishni tiklash uchun qurilma sozlamalaridan Wi-Fi profilini olib tashlang.
+
+### Bu kompyuter orqali ulanishning boshqa usullari
+
 1. Kompyuterda **Connect** (Ulanish) tugmasini bosing va **You are connected** (Ulandingiz) yozuvini kuting.
 2. **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali)ni tanlang. Kod chiqadi.
 3. Uni iPhone bilan skanerlang va sahifada **Copy the address** (Manzilni nusxalash) tugmasini bosing.
@@ -57,7 +71,7 @@ Bu Safari va aksariyat ilovalarda ishlaydi. Qo‘ng‘iroqlar, o‘yinlar, pocht
 ## 3. Shaxsiy proksi bilan
 
 1. Kompyuterda [proksingizni qo‘shing](own-proxy.uz.md) va ulaning.
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone** va **With my server** (Mening serverim bilan)ni bosing. Kod chiqadi.
+2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone va Apple TV** va **With my server** (Mening serverim bilan)ni bosing. Kod chiqadi.
 3. iPhone’da birinchi usulning 2 dan 7 gacha bo‘lgan qadamlarini bajaring.
 
 Shundan keyin telefon kompyutersiz ishlaydi. Kod proksingizga kirish imkonini beradi, shuning uchun uni begonalarga ko‘rsatmang. [O‘z serveringiz](i-have-a-key.uz.md) havolasi ham telefonga xuddi shunday o‘tkaziladi.

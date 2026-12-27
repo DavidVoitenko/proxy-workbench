@@ -1,40 +1,45 @@
 ---
 layout: guide
 lang: de
-title: "Kostenloses VPN auf dem iPhone über Telegram Mini App"
-description: "Wie unsere iPhone-Seite in Safari und in Telegram funktioniert, warum sich zuerst Safari öffnet und was bei gesperrtem Telegram zu tun ist."
+title: "VPN auf dem iPhone über Telegram"
+description: "Lassen Sie „Alle Länder“ ausgewählt oder wählen Sie ein Land. Bestätigen Sie den Import in sing-box. Wählen Sie das neue Profil in sing-box, schalten Sie das VPN ein und tippen Sie auf „Erlauben“. Tippen Sie hier auf „VPN prüfen“, um zu sehen, welches Land Websites erkennen."
 entrance: open
 order: 14.8
 ---
 
-# Kostenloses VPN auf dem iPhone über Telegram Mini App
+# VPN auf dem iPhone über Telegram
 
 [English](iphone-telegram.md)
 
-Telegram kann auf einem iPhone kein VPN von selbst einschalten: Apple erlaubt das nur installierten Apps. Eine Telegram Mini App kann nicht einmal direkt eine andere App starten, weil Telegram nur normale `http`- und `https`-Links zulässt.
+Senden Sie im privaten Chat `/start` an einen vertrauenswürdigen Bot, der die öffentliche Liste von Proxy Workbench anbietet. Gibt es nur eine Mini App, öffnen Sie sie im Menü oder nutzen Sie direkt Safari.
 
-Unsere [iPhone-VPN-Seite](https://proxyworkbench.com/iphone.de.html) funktioniert sowohl direkt in Safari als auch als Telegram Mini App ohne Server oder Bot-Backend.
+[Kostenloses VPN fürs iPhone](https://proxyworkbench.com/iphone.de.html) · [VPN auf dem iPhone mit automatischem Serverwechsel](iphone-auto-switch.de.md) · [Kostenloser Proxy für Telegram, der funktioniert](free-telegram-proxy.de.md)
 
-## So verbinden Sie sich
+## VPN auf dem iPhone
 
-1. Öffnen Sie die [iPhone-VPN-Seite](https://proxyworkbench.com/iphone.de.html) (oder öffnen Sie sie über den Projekt-Bot in Telegram, sobald er veröffentlicht ist).
-2. Wählen Sie **Karing**, **Hiddify** oder **Happ** und installieren Sie die App aus dem App Store, falls Sie sie noch nicht haben.
-3. Wählen Sie ein Land (vermeiden Sie Ihr eigenes Land) oder lassen Sie **Alle Länder** ausgewählt.
-4. Tippen Sie auf **Zu Karing hinzufügen** (oder Ihre gewählte App).
-   - In **Safari** fragt der Browser sofort, ob die App geöffnet werden soll.
-   - In **Telegram** öffnet sich zuerst Safari mit einem Knopf. Tippen Sie dort auf **Öffnen** und bestätigen Sie dann in der Abfrage.
-5. Bestätigen Sie das Hinzufügen des Abonnements in der App und drücken Sie auf Verbinden. Beim ersten Mal bittet das iPhone um Erlaubnis für die VPN-Konfiguration: Tippen Sie auf **Erlauben** und geben Sie Ihren Code ein.
+1. **1. App installieren** · [sing-box aus dem App Store installieren](https://apps.apple.com/app/id6785326793)
+2. **Land wählen** (`/country`) → **Add our VPN** → Safari.
+3. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
+4. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
 
-Ausführliche Schritt-für-Schritt-Bilder und Hilfe bei Problemen zu jeder App finden Sie unter [Kostenloses VPN auf dem iPhone ohne Computer](iphone-without-computer.de.md), in der [Tabelle der fünf kostenlosen Apps](iphone-apps.de.md) und in der [Auswahl für das iPhone](iphone.de.md).
+Schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen die Verbindung bei Bedarf.
 
-## Sicherheit und Datenschutz
+**Show a QR code for another phone**. Scannen Sie den Code auf dem zweiten Telefon in der VPN-App. Der Bot zählt alle Server, die geantwortet haben. Das Profil enthält eine Auswahl.
 
-- Fremde betreiben kostenlose Server und sehen, welche Seiten Sie öffnen. Geben Sie darüber keine Passwörter ein und öffnen Sie kein Online-Banking.
-- **Die Apps stammen von anderen Entwicklern.** Prüfen Sie den Entwicklernamen im App Store (Supernova Nebula LLC für Karing, Holistic Resilience für Hiddify, Flyfrog LLC für Happ).
-- **Aus Telegram wird nichts gelesen.** Unsere Seite lädt kein externes Skript von `telegram.org`. Beim Öffnen in Telegram entfernt sie die Startdaten von Telegram (Name, Konto-ID und Sprache) sofort aus der Seitenadresse, liest sie nie und sendet nichts an das Projekt. GitHub sieht beim Laden der Seite und der Serverliste Ihre IP-Adresse, wie jede andere Website auch.
+- Alle Länder · `iphone.json`
+- Land wählen · `servers/CC.json`
+- Geprüft · Die Liste ist älter als ein Tag. Tippen Sie auf „Liste aktualisieren“ und aktualisieren Sie dann das Profil in sing-box.
 
-## Telegram öffnet sich nicht?
+**Klappt nicht?** Aktualisieren Sie die Serverliste, wählen Sie ein anderes Land und prüfen Sie erneut. [Es funktioniert nicht: Was nun?](it-does-not-work.de.md) · [Kostenloses VPN auf dem iPhone ohne Computer](iphone-without-computer.de.md)
 
-Eine Mini App kann nicht laden, wenn Telegram selbst gesperrt ist. Öffnen Sie die [iPhone-VPN-Seite](https://proxyworkbench.com/iphone.de.html) direkt in Safari oder sehen Sie unter [Funktionierender kostenloser Proxy für Telegram](free-telegram-proxy.de.md) nach kostenlosen SOCKS5-Proxys und der lokalen Brücke am Computer.
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+
+## Telegram · `/start …` · `/stop`
+
+Bei einem privaten Bot senden Sie `/start`, ein Leerzeichen und den einmaligen Einladungscode. Der Link enthält den Schlüssel und läuft über Telegram. Geben Sie ihn nicht weiter. Der Bot läuft bei eingeschaltetem Rechner des Betreibers höchstens 8 Stunden. Mit `/stop` erhalten Sie keine weiteren Links. Nur der Betreiber kann einen erhaltenen Schlüssel sperren.
+
+[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+
+Fremde betreiben diese kostenlosen Server und können sehen, welche Websites Sie aufrufen. Geben Sie über diese Server keine Passwörter ein und nutzen Sie kein Onlinebanking. Wir haben keinen Einfluss auf diese Apps. Diese Seite liest weder Ihren Telegram-Namen noch Ihre Telefonnummer aus.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

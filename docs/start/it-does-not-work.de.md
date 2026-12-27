@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. Prüfen Sie das ausgewählte Profil und den VPN-Schalter in sing-box. Falls der Kurzbefehl nicht funktioniert, schalten Sie das VPN dort ein. Aktualisieren Sie die Serverliste, wählen Sie ein anderes Land und prüfen Sie erneut. [So nutzen Sie die zusätzlichen Optionen](iphone-auto-switch.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md)
+
 Wählen Sie am Computer links **Internet** aus und sehen Sie sich die große Zeile an. Dort steht, was los ist. Öffnen Sie auf einem Android-Handy zuerst [Ist alles in Ordnung?](#ist-alles-in-ordnung). Wird links kein **Internet** angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://proxyworkbench.com/download.de.html) herunter.
 
 **Die Taste, die Sie brauchen: Erneut versuchen**

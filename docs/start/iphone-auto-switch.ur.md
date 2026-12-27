@@ -13,6 +13,12 @@ order: 14.05
 
 کوئی بھی مفت سرور کسی بھی وقت جواب دینا بند کر سکتا ہے۔ ہمارا پروفائل شامل کریں۔ اس میں زیادہ سے زیادہ 48 جانچے ہوئے سرورز ہوتے ہیں۔ ایپ انہیں چیک کر کے فعال سرور سے جڑتی ہے اور پروفائل خود اپ ڈیٹ ہوتا ہے۔
 
+## [QR · فون اور دیگر آلات](phone-iphone.ur.md)
+
+**فون اور دیگر آلات ← iPhone اور Apple TV ← خود بخود سرور بدلنے والا VPN**
+
+iPhone یا iPad پر مفت sing-box ایپ انسٹال کریں۔ ایپ میں New Profile → Scan QR Code منتخب کریں۔ پروفائل محفوظ کریں اور VPN کی اجازت دیں۔ Mac پر sing-box میں Remote قسم کا نیا پروفائل بنا کر لنک اس میں پیسٹ کریں۔
+
 ## کیا کرنا ہے
 
 Safari میں [iPhone کے لیے VPN کا صفحہ](https://proxyworkbench.com/iphone.ur.html) کھولیں۔
@@ -56,8 +62,14 @@ sing-box 1.14 میں **Groups** یا Clash Mi میں پراکسی گروپ کھ�
 - **صفحے پر فہرست لوڈ نہیں ہو رہی۔** نیچے «بٹن نے کام نہیں کیا؟» کھولیں اور پروفائل کا پتہ خود ایپ میں کاپی کریں۔
 - **ایپ میں پرانے سرورز ہیں۔** sing-box میں پروفائل کھول کر **Auto Update** آن کریں۔
 
+یہ پتے صرف تمام ممالک کے عام پروفائل کے لیے ہیں۔ ایک ملک یا کنٹرول والے پروفائل کے لیے پہلے انتخاب کریں، پھر سیٹ اپ کے صفحے سے لنک کاپی کریں۔
+
 sing-box، Karing اور Hiddify کے لیے پروفائل کا پتہ `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` ہے اور Clash Mi کے لیے `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` ہے۔
 
 یہ بھی دیکھیں: [کمپیوٹر کے بغیر iPhone پر VPN](iphone-without-computer.ur.md) · [iPhone کے لیے مفت ایپس](iphone-apps.ur.md)۔
+
+sing-box میں VPN بند کریں۔ اگر دوبارہ جڑ جائے تو VPN کی ترتیبات میں ضرورت کے وقت خودکار کنکشن بند کریں۔
+
+[Proxy Workbench ہوم اسکرین پر شامل کریں](iphone-home-screen.ur.md) · [ایپ اور App Store کے بغیر](iphone-built-in-vpn.ur.md) · [Telegram](iphone-telegram.ur.md)
 
 کچھ کام نہیں کر رہا؟ AI سے پوچھیں یا [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) پر پروجیکٹ کی ٹیم کو لکھیں۔

@@ -27,6 +27,16 @@ Asosiy → VPN va qurilma boshqaruvi → VPN bo‘limida server tanlab, VPN’ni
 
 ## IKEv2
 
+[Apple qurilmalari uchun shaxsiy IKEv2 serveri](iphone-own-server.uz.md)
+
+**Telefon va boshqa qurilmalar → iPhone va Apple TV → Tizimga o‘rnatilgan VPN**
+
+O‘z serveringiz uchun tizimga o‘rnatilgan VPN’ni tavsiya qilamiz. Sozlagandan keyin bu kompyuter kerak bo‘lmaydi. Faqat o‘z serveringizdan olingan profildan foydalaning. O‘rnatishdan oldin manzil va sertifikatlarni tekshiring. 256 KB gacha bo‘lgan XML IKEv2 profilini tanlang.
+
+**QR-kodni ko‘rsatish** · Uy tarmog‘ida 5 daqiqa ichida bir marta yuklab olish. Kodni boshqalarga ko‘rsatmang. Shu tarmoqda uni Safari’da oching. Ogohlantirish chiqsa, manzil va sertifikatning barmoq izini solishtiring. Yuklab olishga ruxsat bering. 8 daqiqa ichida “Sozlamalar” → “Profil yuklab olindi” → “O‘rnatish” bandini oching.
+
+**Yuklab olishni bekor qilish** · [sing-box](iphone-auto-switch.uz.md)
+
 - **Nimalarni qila oladi:** qo‘lda yoki `.mobileconfig` profili orqali qo‘shilgan **o‘zingizning IKEv2 serveringizga** (masalan, strongSwan) zamonaviy shifrlash (masalan, AES-256-GCM va SHA2-256), login va parol (EAP), sertifikat yoki umumiy kalit, MOBIKE va On-Demand qoidalari bilan ulana oladi. iPhone shifrlangan DNS uchun `.mobileconfig` profilini ham qabul qiladi (`proxy-workbench unblock share --dns`), lekin DNS’ning o‘zi VPN emas.
 - **Nimalarni qila olmaydi:** Apple’ning o‘rnatilgan mijozi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` va `WireGuard` protokollarini qo‘llab-quvvatlamaydi.
 

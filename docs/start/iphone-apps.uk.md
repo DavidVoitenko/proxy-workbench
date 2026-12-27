@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · Профіль із перемикачами](iphone-auto-switch.uk.md) · [Без програм і App Store](iphone-built-in-vpn.uk.md) · [Додати Proxy Workbench на Початковий екран](iphone-home-screen.uk.md)
+
 Той самий відкритий список зі [сторінки серверів](https://proxyworkbench.com/servers.uk.html) (перевіряється кожні 3 години) працює в усіх п’яти безкоштовних застосунках з App Store нижче. Якщо одного немає у вашому App Store або він перестав підключатися, спробуйте наступний.
 
 | Застосунок (розробник) | Ціна | Версія iOS | Як додати наш список зі сторінки серверів |

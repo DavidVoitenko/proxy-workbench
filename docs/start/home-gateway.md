@@ -201,7 +201,7 @@ What you need and honest limits:
 
 - Ports 53, 80 and 443 must be free on `--host` (on macOS, binding ports below 1024 needs administrator rights, for example `sudo`).
 - This mode handles IPv4 HTTP and HTTPS with a visible site name (SNI) only. UDP, online games and hidden SNI (ECH) are not supported.
-- On each chosen device set IPv4 **Manual** (or **Static**) IP, subnet mask, **Gateway** and **DNS** to `--host`. To return a device to normal internet, switch its IP and DNS back to **Automatic**.
+- On each device choose **Manual** (or **Static**) IPv4. Keep its own IP address and subnet mask. Set only **Gateway** and **DNS** to the computer’s address (`--host`). To return a device to normal internet, switch its IP and DNS back to **Automatic**.
 
 ## Night traffic of home devices
 

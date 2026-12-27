@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · Sozlamali profil](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md)
+
 [Serverlar sahifamizdagi](https://proxyworkbench.com/servers.uz.html) ayni bir ochiq ro‘yxat (har 3 soatda tekshiriladi) quyidagi beshta bepul App Store ilovasining barchasida ishlaydi. Biri App Store’ingizda bo‘lmasa yoki ulanmay qolsa, keyingisini sinab ko‘ring.
 
 | Ilova (ishlab chiquvchi) | Narxi | iOS versiyasi | Serverlar sahifasidan ro‘yxatni qanday qo‘shish |

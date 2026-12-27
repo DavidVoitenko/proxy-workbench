@@ -27,6 +27,16 @@ Genel → VPN ve Aygıt Yönetimi → VPN bölümünde bir sunucu seçip VPN’i
 
 ## IKEv2
 
+[Apple aygıtları için kendi IKEv2 sunucunuz](iphone-own-server.tr.md)
+
+**Telefon ve diğer cihazlar → iPhone ve Apple TV → Yerleşik VPN**
+
+Kendi sunucunuz için yerleşik VPN’i öneririz. Kurulumdan sonra bu bilgisayara gerek kalmaz. Yalnızca kendi sunucunuzdan aldığınız bir profili kullanın. Yüklemeden önce adresi ve sertifikaları kontrol edin. XML biçiminde, en fazla 256 KB boyutunda bir IKEv2 profili seçin.
+
+**QR kodunu göster** · Ev ağında 5 dakika içinde tek indirme. Kodu kimseyle paylaşmayın. Koddaki bağlantıyı aynı ağda Safari ile açın. Uyarı çıkarsa adresi ve sertifika parmak izini karşılaştırın. İndirmeye izin verin. 8 dakika içinde Ayarlar → Profil İndirildi → Yükle yolunu izleyin.
+
+**İndirmeyi iptal et** · [sing-box](iphone-auto-switch.tr.md)
+
 - **Neler yapabilir:** elle veya `.mobileconfig` profiliyle eklenen **kendi IKEv2 sunucunuza** (örneğin strongSwan) bağlanabilir; modern şifreleme (AES-256-GCM ve SHA2-256 gibi), kullanıcı adı ve parola (EAP), sertifika veya paylaşılan gizli anahtar, MOBIKE ve isteğe bağlı bağlantı kurallarını destekler. iPhone şifrelenmiş DNS için de bir `.mobileconfig` profili kabul eder (`proxy-workbench unblock share --dns`), ancak DNS tek başına VPN değildir.
 - **Neler yapamaz:** Apple'ın yerleşik istemcisi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` veya `WireGuard` desteklemez.
 

@@ -13,6 +13,12 @@ order: 14.05
 
 Un serveur gratuit peut cesser de répondre à tout moment. Notre profil propose à l’app jusqu’à 48 serveurs vérifiés. Elle les teste et passe à un serveur qui répond. Le profil se met à jour tout seul.
 
+## [QR · Téléphone et autres appareils](phone-iphone.fr.md)
+
+**Téléphone et autres appareils → iPhone et Apple TV → VPN avec changement automatique de serveur**
+
+Installez l’application gratuite sing-box sur votre iPhone ou iPad. Choisissez « Nouveau profil » → « Scanner un code QR ». Enregistrez le profil et autorisez la connexion VPN. Sur Mac, créez un profil de type « Remote » dans sing-box et collez-y le lien.
+
 ## Marche à suivre
 
 Ouvrez la [page du VPN pour iPhone](https://proxyworkbench.com/iphone.fr.html) dans Safari.
@@ -56,8 +62,14 @@ Ouvrez **Réglages**, puis **VPN**. Touchez le **i** à côté de l’app et act
 - **La page ne charge pas la liste.** En bas de la page, ouvrez la rubrique **Le bouton ne fonctionne pas ?** et copiez vous-même l’adresse du profil dans l’app.
 - **L’app garde les anciens serveurs.** Ouvrez le profil dans sing-box et activez **Auto Update**.
 
+Ces adresses correspondent au profil standard pour tous les pays. Pour un seul pays ou le profil avec options, faites votre choix puis copiez le lien sur la page de configuration.
+
 Pour sing-box, Karing et Hiddify, l’adresse du profil est `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`. Pour Clash Mi, c’est `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Voir aussi [VPN sur iPhone sans ordinateur](iphone-without-computer.fr.md) · [apps gratuites pour iPhone](iphone-apps.fr.md).
+
+Désactivez le VPN dans sing-box. S’il se reconnecte, désactivez la connexion à la demande dans les réglages VPN.
+
+[Ajouter Proxy Workbench à l’écran d’accueil](iphone-home-screen.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md) · [Telegram](iphone-telegram.fr.md)
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

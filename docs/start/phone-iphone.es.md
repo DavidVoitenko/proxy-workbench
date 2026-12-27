@@ -11,11 +11,15 @@ order: 3
 
 [English](phone-iphone.md)
 
-Así se abren los sitios bloqueados en un iPhone. No tenemos una aplicación propia para iPhone: el ordenador lo prepara todo y el iPhone escanea un código. Ambos deben estar conectados a la misma red Wi-Fi.
+**Teléfono y otros dispositivos → iPhone y Apple TV → VPN con cambio automático de servidor**
+
+Instale la aplicación gratuita sing-box en el iPhone o iPad. Elija «Nuevo perfil» → «Escanear código QR». Guarde el perfil y permita la conexión VPN. Funciona sin este ordenador. La lista se actualiza automáticamente. Los administradores de los servidores públicos pueden ver qué sitios visita.
+
+[sing-box · Perfil con opciones](iphone-auto-switch.es.md) · [Sin aplicaciones ni App Store](iphone-built-in-vpn.es.md) · [Añadir Proxy Workbench a la pantalla de inicio](iphone-home-screen.es.md)
 
 ¿No tiene ordenador? [Configure una VPN gratis en un iPhone sin ordenador](iphone-without-computer.es.md). ¿No sabe qué opción le sirve? [Responda a tres preguntas breves](iphone.es.md).
 
-**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone y Apple TV**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Qué necesita | Funciona fuera de casa |
 | --- | --- | --- |
@@ -41,6 +45,16 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 
 ## 2. Sin aplicaciones, con esta red Wi-Fi
 
+**Red wifi de casa**
+
+Para iPhone y iPad en esta red. Mantenga el ordenador encendido y conectado a través de un servidor para todos los sitios. El perfil configura la red wifi y el proxy. La contraseña se guarda en el perfil del dispositivo. Sin este ordenador, las páginas en Safari se quedarán cargando o mostrarán un error. Las aplicaciones que ignoran el proxy pueden conectarse directamente. La conexión se seguirá compartiendo hasta que desactive esta opción.
+
+**Mostrar código QR** · Una sola descarga en la red de casa en un plazo de 5 minutos. No comparta el código. Abra el enlace del código en Safari desde la misma red. Si aparece un aviso, compare la dirección y la huella digital del certificado. Permita la descarga. Tiene 8 minutos para ir a Ajustes → Perfil descargado → Instalar.
+
+**Dejar de compartir con todos los dispositivos** · Se ha dejado de compartir la conexión. Elimine el perfil wifi en los ajustes del dispositivo para recuperar el acceso anterior.
+
+### Otras opciones con este equipo
+
 1. En el ordenador, pulse **Conectar** y espere a que aparezca **Está conectado**.
 2. Elija **Sin aplicaciones, por esta Wi-Fi**. Aparecerá un código.
 3. Escanéelo con el iPhone y pulse **Copiar la dirección** en la página.
@@ -55,7 +69,7 @@ Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos,
 ## 3. Con mi propio proxy
 
 1. En el ordenador, [añada su proxy](own-proxy.es.md) y conéctese.
-2. Pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**, **iPhone** y **Con mi servidor**. Aparecerá un código.
+2. Pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**, **iPhone y Apple TV** y **Con mi servidor**. Aparecerá un código.
 3. En el iPhone, siga los pasos 2 a 7 de la primera opción.
 
 Después, el teléfono funcionará sin el ordenador. El código da acceso a su proxy; no se lo enseñe a desconocidos. También puede pasar al teléfono un enlace de [su propio servidor](i-have-a-key.es.md) de la misma manera.

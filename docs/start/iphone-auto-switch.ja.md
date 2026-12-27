@@ -13,6 +13,12 @@ order: 14.05
 
 無料サーバーは突然応答しなくなることがあります。当プロジェクトのプロファイルには確認済みのサーバーが最大48台入っています。アプリが応答を確認し、使えるサーバーに切り替えます。プロファイルも自動で更新されます。
 
+## [QR · スマートフォンなどの端末](phone-iphone.ja.md)
+
+**スマートフォンなどの端末 → iPhoneとApple TV → サーバーを自動で切り替えるVPN**
+
+iPhoneまたはiPadに無料アプリ sing-box をインストールします。アプリで「新規プロファイル」→「QRコードをスキャン」を選び、プロファイルを保存してVPNの使用を許可してください。 Macでは sing-box で「Remote」タイプのプロファイルを新規作成し、リンクを貼り付けてください。
+
 ## 設定の手順
 
 Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.ja.html)を開きます。
@@ -56,8 +62,14 @@ sing-box 1.14では**Groups**を、Clash Miではプロキシグループを開�
 - **一覧を読み込めません。** ページ下部の「**ボタンが反応しないときは？**」を開き、プロファイルのアドレスをコピーしてアプリに貼り付けてください。
 - **古いサーバーが残っています。** sing-boxでプロファイルを開き、**Auto Update**をオンにしてください。
 
+以下のアドレスは全ての国を対象とする通常のプロファイル用です。国を指定する場合や切り替え機能付きのプロファイルを使う場合は、設定ページで選んでからリンクをコピーしてください。
+
 プロファイルのアドレスは、sing-box、Karing、Hiddifyでは `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`、Clash Miでは `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` です。
 
 関連ガイド：[パソコンを使わずにiPhoneでVPNを使う](iphone-without-computer.ja.md) · [iPhone用の無料アプリ](iphone-apps.ja.md)
+
+切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
+
+[Proxy Workbenchをホーム画面に追加](iphone-home-screen.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md) · [Telegram](iphone-telegram.ja.md)
 
 うまくいかないときは、AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトにお問い合わせください。

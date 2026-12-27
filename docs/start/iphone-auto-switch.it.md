@@ -13,6 +13,12 @@ order: 14.05
 
 Un server gratuito può smettere di rispondere in qualsiasi momento. Con il nostro profilo l’app ha a disposizione fino a 48 server verificati. Li controlla e passa a uno che risponde. Il profilo si aggiorna da solo.
 
+## [QR · Telefono e altri dispositivi](phone-iphone.it.md)
+
+**Telefono e altri dispositivi → iPhone e Apple TV → VPN con cambio automatico del server**
+
+Installa l’app gratuita sing-box su iPhone o iPad. Scegli «Nuovo profilo» → «Scansiona codice QR». Salva il profilo e autorizza la connessione VPN. Sul Mac, crea un profilo di tipo «Remote» in sing-box e incolla il link nel profilo.
+
 ## Come procedere
 
 Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.it.html) in Safari.
@@ -56,8 +62,14 @@ Apri **Impostazioni**, poi **VPN**. Tocca la **i** accanto all’app e attiva **
 - **La pagina non carica l’elenco.** In fondo alla pagina apri la sezione **Il pulsante non funziona?** e copia l’indirizzo del profilo nell’app.
 - **Nell’app restano i vecchi server.** Apri il profilo in sing-box e attiva **Auto Update**.
 
+Questi indirizzi valgono solo per il profilo standard con tutti i Paesi. Per un singolo Paese o per il profilo con controlli, fai prima la tua scelta e poi copia il link dalla pagina di configurazione.
+
 L’indirizzo del profilo per sing-box, Karing e Hiddify è `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, per Clash Mi è `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Vedi anche [VPN su iPhone senza computer](iphone-without-computer.it.md) · [app gratuite per iPhone](iphone-apps.it.md).
+
+Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su richiesta nelle impostazioni VPN.
+
+[Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Telegram](iphone-telegram.it.md)
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

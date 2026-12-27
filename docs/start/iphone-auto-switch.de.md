@@ -13,6 +13,12 @@ order: 14.05
 
 Ein kostenloser Server kann jederzeit ausfallen. Mit unserem Profil stehen der App bis zu 48 geprüfte Server zur Auswahl. Sie prüft deren Erreichbarkeit und wechselt zu einem verfügbaren Server. Das Profil aktualisiert sich selbst.
 
+## [QR · Telefon und andere Geräte](phone-iphone.de.md)
+
+**Telefon und andere Geräte → iPhone und Apple TV → VPN mit automatischem Serverwechsel**
+
+Installieren Sie die kostenlose App sing-box auf dem iPhone oder iPad. Wählen Sie „Neues Profil“ → „QR-Code scannen“. Speichern Sie das Profil und erlauben Sie die VPN-Verbindung. Erstellen Sie auf dem Mac in sing-box ein Profil vom Typ „Remote“ und fügen Sie den Link ein.
+
 ## So geht’s
 
 Öffnen Sie in Safari die [VPN-Seite fürs iPhone](https://proxyworkbench.com/iphone.de.html).
@@ -56,8 +62,14 @@ Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie d
 - **Die Seite lädt die Liste nicht.** Klappen Sie unten auf der Seite den Abschnitt **Taste ohne Funktion?** auf und kopieren Sie die Profiladresse selbst in die App.
 - **Die App behält alte Server.** Öffnen Sie in sing-box das Profil und aktivieren Sie **Auto Update**.
 
+Diese Adressen gelten nur für das Standardprofil mit allen Ländern. Für ein Land oder das Profil mit Schaltern treffen Sie erst Ihre Auswahl und kopieren dann den Link von der Einrichtungsseite.
+
 Die Profiladresse für sing-box, Karing und Hiddify lautet `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, die für Clash Mi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Siehe auch [VPN auf dem iPhone ohne Computer](iphone-without-computer.de.md) · [kostenlose iPhone-Apps](iphone-apps.de.md).
+
+Schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen die Verbindung bei Bedarf.
+
+[Proxy Workbench zum Home-Bildschirm hinzufügen](iphone-home-screen.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md) · [Telegram](iphone-telegram.de.md)
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

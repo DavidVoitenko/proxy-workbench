@@ -15,7 +15,9 @@ scripts:
 
 [English](iphone.md)
 
-우리만의 iPhone 앱은 없어서 연결하는 방법이 여러 가지예요. 최대 세 개의 질문에 답하면 이 페이지가 실제 단계와 함께 한 가지 방법을 보여 드려요.
+App Store에는 저희가 만든 앱이 없습니다. 무료 sing-box 앱에 저희 프로필을 추가하거나 기기의 내장 VPN을 사용하세요. 다른 사람이 운영하는 서버에 대해서는 저희가 책임지지 않습니다.
+
+[sing-box · 설정을 바꿀 수 있는 프로필](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md) · [홈 화면에 Proxy Workbench 추가](iphone-home-screen.ko.md)
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>무료 서버 안내:</strong> 모르는 사람들이 서버를 운영하며 어떤 사이트를 여는지 볼 수 있어요. 무료 서버를 통해 은행을 열거나 비밀번호를 입력하지 마세요.</p></div>
 
@@ -148,7 +150,7 @@ VPN을 끄려면 같은 방패 버튼을 누르세요. Karing은 12시간마다 
 4. 큰 연결 버튼(Karing은 둥근 방패 버튼)을 누르세요. iPhone이 VPN 구성을 물으면 **허용**을 누르고 암호를 입력하세요.
 5. 필요한 사이트나 앱을 여세요.
 
-**로그인과 비밀번호가 있는 유료 프록시가 있거나 컴퓨터에서 QR 코드를 만들고 싶나요?** 컴퓨터에서 Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 뒤 **I have my own proxy** (내 프록시가 있어요)를 누르고 줄을 붙여넣은 다음 **Check and connect** (확인 및 연결)를 누르세요. 그런 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**, **With my server** (내 서버로)를 차례로 누르세요. iPhone 카메라로 코드를 스캔하고 안내 페이지를 따라가세요.
+**로그인과 비밀번호가 있는 유료 프록시가 있거나 컴퓨터에서 QR 코드를 만들고 싶나요?** 컴퓨터에서 Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 뒤 **I have my own proxy** (내 프록시가 있어요)를 누르고 줄을 붙여넣은 다음 **Check and connect** (확인 및 연결)를 누르세요. 그런 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone 및 Apple TV**, **With my server** (내 서버로)를 차례로 누르세요. iPhone 카메라로 코드를 스캔하고 안내 페이지를 따라가세요.
 
 링크는 비공개로 보관하세요. 링크를 가진 사람은 누구나 서버를 쓸 수 있어요. 호스팅 업체나 프록시 판매자는 트래픽이 어디로 가는지 볼 수 있어요. 안내: [내 서버 연결하기](i-have-a-key.ko.md) · [내 프록시로 연결하기](own-proxy.ko.md) · [내 서버 직접 만들기](own-server.ko.md).
 
@@ -171,7 +173,7 @@ VPN을 끄려면 같은 방패 버튼을 누르세요. Karing은 12시간마다 
 iPhone에는 어떤 앱도 필요 없어요. 컴퓨터를 켜 두면 집 Wi-Fi로 Safari와 대부분의 앱에 VPN 연결을 공유해요. 아직 Proxy Workbench가 없나요? [컴퓨터용 다운로드](https://proxyworkbench.com/download.ko.html).
 
 1. 컴퓨터에서 Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 뒤 **Connect** (연결)를 누르고 **You are connected** (연결됨)가 표시될 때까지 기다리세요.
-2. **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**, **Without apps, over this Wi-Fi** (앱 없이 이 Wi-Fi로)를 누르세요. QR 코드가 보여요.
+2. **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone 및 Apple TV**, **Without apps, over this Wi-Fi** (앱 없이 이 Wi-Fi로)를 누르세요. QR 코드가 보여요.
 3. iPhone 카메라를 코드에 비추고 페이지를 여세요. 그 페이지에서 **Copy the address** (주소 복사)를 누르세요.
 4. iPhone에서 **설정 → Wi-Fi**를 열고 네트워크 옆의 “i”를 누르세요.
 5. 맨 아래의 **프록시 구성**을 열고 **자동**을 선택한 뒤 **URL**에 주소를 붙여넣고 **저장**을 누르세요.

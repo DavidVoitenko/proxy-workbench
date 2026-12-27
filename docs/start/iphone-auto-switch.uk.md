@@ -13,6 +13,12 @@ order: 14.05
 
 Безкоштовний сервер може перестати відповідати будь-якої миті. Додайте наш профіль, і застосунок матиме на вибір до 48 перевірених серверів. Він перевіряє їх і перемикається на робочий. Профіль оновлюється автоматично.
 
+## [QR · Телефон та інші пристрої](phone-iphone.uk.md)
+
+**Телефон та інші пристрої → iPhone і Apple TV → VPN з автоматичною зміною сервера**
+
+Встановіть безкоштовний застосунок sing-box на iPhone або iPad. Виберіть «Новий профіль» → «Сканувати QR-код». Збережіть профіль і дозвольте підключення VPN. На Mac створіть у sing-box профіль типу Remote і вставте в нього посилання.
+
 ## Як налаштувати
 
 Відкрийте [сторінку VPN для iPhone](https://proxyworkbench.com/iphone.uk.html) у Safari.
@@ -56,8 +62,14 @@ order: 14.05
 - **Сторінка не завантажує список.** Унизу сторінки відкрийте розділ **Кнопка не спрацювала?** і самостійно скопіюйте адресу профілю в застосунок.
 - **У застосунку залишилися старі сервери.** Відкрийте профіль у sing-box і ввімкніть **Auto Update**.
 
+Ці адреси підходять лише для звичайного профілю з усіма країнами. Для окремої країни чи профілю з перемикачами спершу зробіть вибір на сторінці налаштування, а потім скопіюйте посилання.
+
 Адреса профілю для sing-box, Karing і Hiddify: `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, для Clash Mi: `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Див. також [VPN на iPhone без комп’ютера](iphone-without-computer.uk.md) · [безкоштовні застосунки для iPhone](iphone-apps.uk.md).
+
+Вимкніть VPN у sing-box. Якщо він знову підключиться, вимкніть підключення на вимогу в налаштуваннях VPN.
+
+[Додати Proxy Workbench на Початковий екран](iphone-home-screen.uk.md) · [Без програм і App Store](iphone-built-in-vpn.uk.md) · [Telegram](iphone-telegram.uk.md)
 
 Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

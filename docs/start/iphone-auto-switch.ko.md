@@ -13,6 +13,12 @@ order: 14.05
 
 무료 서버는 언제든 응답이 끊길 수 있어요. 저희 프로필에는 미리 확인한 서버가 최대 48대까지 포함돼요. 프로필을 추가하면 앱이 서버 상태를 확인하고 응답하는 서버로 자동 전환해요. 프로필도 자동으로 업데이트돼요.
 
+## [QR · 휴대전화 및 기타 기기](phone-iphone.ko.md)
+
+**휴대전화 및 기타 기기 → iPhone 및 Apple TV → 서버를 자동으로 전환하는 VPN**
+
+iPhone이나 iPad에 무료 앱 sing-box를 설치하세요. 앱에서 ‘새 프로필’ → ‘QR 코드 스캔’을 선택하세요. 프로필을 저장하고 VPN을 허용하세요. Mac에서는 sing-box에 Remote 유형의 프로필을 새로 만들고 링크를 붙여 넣으세요.
+
 ## 설정 방법
 
 Safari에서 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.ko.html)를 여세요.
@@ -56,8 +62,14 @@ sing-box 1.14에서 **Groups**를 열거나 Clash Mi에서 프록시 그룹을 �
 - **목록을 불러오지 못해요.** 페이지 아래쪽에서 **버튼이 작동하지 않나요?** 항목을 열고 프로필 주소를 복사해 직접 앱에 붙여 넣으세요.
 - **예전 서버가 계속 남아 있어요.** sing-box에서 프로필을 열고 **Auto Update**를 켜세요.
 
+아래 주소는 모든 국가가 포함된 일반 프로필용입니다. 특정 국가나 설정을 바꿀 수 있는 프로필을 쓰려면 설정 페이지에서 먼저 선택한 뒤 링크를 복사하세요.
+
 sing-box, Karing, Hiddify의 프로필 주소는 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`이고, Clash Mi의 주소는 `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`이에요.
 
 함께 보기: [컴퓨터 없이 iPhone에서 VPN 사용하기](iphone-without-computer.ko.md) · [iPhone용 무료 앱](iphone-apps.ko.md)
+
+sing-box에서 VPN을 끄세요. 다시 연결되면 VPN 설정에서 요청 시 연결도 끄세요.
+
+[홈 화면에 Proxy Workbench 추가](iphone-home-screen.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md) · [Telegram](iphone-telegram.ko.md)
 
 문제가 해결되지 않았나요? AI에게 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

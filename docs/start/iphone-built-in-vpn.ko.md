@@ -27,6 +27,16 @@ App Store에서 앱을 설치하지 않고 Apple의 기본 **설정 → VPN**이
 
 ## IKEv2
 
+[Apple 기기용 개인 IKEv2 서버 설정](iphone-own-server.ko.md)
+
+**휴대전화 및 기타 기기 → iPhone 및 Apple TV → 내장 VPN**
+
+내 서버가 있다면 내장 VPN을 추천해요. 설정 후에는 이 컴퓨터가 필요 없어요. 본인 서버에서 받은 프로필만 사용하고 설치 전에 주소와 인증서를 확인하세요. 256 KB 이하의 XML 형식 IKEv2 프로필을 선택하세요.
+
+**QR 코드 보기** · 홈 네트워크에서 5분 이내에 한 번만 다운로드. 코드를 다른 사람에게 보여 주지 마세요. 같은 네트워크에서 Safari로 여세요. 경고가 표시되면 주소와 인증서 지문을 대조하세요. 다운로드를 허용한 뒤 8분 이내에 설정 → 프로파일이 다운로드됨 → 설치를 선택하세요.
+
+**다운로드 취소** · [sing-box](iphone-auto-switch.ko.md)
+
 - **가능한 것:** **내 IKEv2 서버**(예: strongSwan)에 직접 입력하거나 `.mobileconfig` 프로파일로 연결할 수 있어요. 최신 암호화(예: AES-256-GCM 및 SHA2-256), 아이디와 비밀번호(EAP), 인증서 또는 공유 비밀키, MOBIKE, 요청 시 연결 규칙을 지원해요. 또한 iPhone은 암호화된 DNS용 `.mobileconfig` 프로파일(`proxy-workbench unblock share --dns`)도 받지만, DNS만으로는 VPN이 아니에요.
 - **불가능한 것:** Apple 기본 클라이언트는 `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC`, `WireGuard`를 지원하지 않아요.
 

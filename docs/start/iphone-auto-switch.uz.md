@@ -13,6 +13,12 @@ order: 14.05
 
 Bepul server istalgan payt javob bermay qolishi mumkin. Profilimizni qo‘shsangiz, ilova oldindan tekshirilgan 48 tagacha server orasidan tanlay oladi. Ilova ularni tekshiradi va ishlayotganiga o‘tadi. Profil ham avtomatik yangilanadi.
 
+## [QR · Telefon va boshqa qurilmalar](phone-iphone.uz.md)
+
+**Telefon va boshqa qurilmalar → iPhone va Apple TV → Serverni avtomatik almashtiruvchi VPN**
+
+iPhone yoki iPad’ga bepul sing-box ilovasini o‘rnating. Ilovada “Yangi profil” → “QR-kodni skanerlash” bandini tanlang. Profilni saqlang va VPN’ga ruxsat bering. Mac’da sing-box ilovasida Remote turidagi yangi profil yarating va havolani joylang.
+
 ## Qanday sozlanadi?
 
 Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching.
@@ -56,8 +62,14 @@ Rejimni almashtirgach, mavjud ulanishlarni yoping va saytni qayta oching. Dastla
 - **Sahifada ro‘yxat yuklanmayapti.** Sahifaning pastidagi “**Tugma ishlamadimi?**” bo‘limini oching. Profil manzilini nusxalab, ilovaga o‘zingiz joylang.
 - **Ilovada eski serverlar qolib ketdi.** sing-box’da profilni ochib, **Auto Update**ni yoqing.
 
+Bu manzillar faqat barcha mamlakatlar uchun oddiy profilga mos. Bitta mamlakat yoki boshqaruv tugmali profil kerak bo‘lsa, avval uni tanlang, keyin sozlash sahifasidan havolani nusxalang.
+
 sing-box, Karing va Hiddify uchun profil manzili `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi uchun esa `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Yana qarang: [iPhone’da kompyutersiz VPN ishlatish](iphone-without-computer.uz.md) · [iPhone uchun bepul ilovalar](iphone-apps.uz.md).
+
+sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
+
+[Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Telegram](iphone-telegram.uz.md)
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoki [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

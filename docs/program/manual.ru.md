@@ -7,7 +7,7 @@ description: Установка, первая проверка личного с
 
 # Первые шаги в Proxy Workbench
 
-[Версия 4.5.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
+[Версия 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
 В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -23,26 +23,26 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
 
-- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
+- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.5.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.6.0-py3-none-any.whl
 proxy-workbench
 ```
 
 На компьютере с Python 3.11+, Git и pipx можно также установить версию из тега и запустить приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.5.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.0
 proxy-workbench
 ```
 
@@ -89,7 +89,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -273,7 +273,10 @@ proxy-workbench
 - В разделе «В дороге» проверьте список приложений карт и музыки, прежде чем разрешить им выходить без VPN и видеть ваш адрес. Усиленная защита важнее этого выбора.
 - Для Tasker подтвердите VPN на Android, разрешите управление в настройках телефона и перенесите код в Tasker до закрытия экрана. При усиленной защите Tasker не сможет отключить VPN.
 - При [раздаче с телефона](../start/share-from-phone.ru.md) приложение попробует восстановить доступ после сбоя. При смене адреса точки доступа гостей нужно разрешить заново.
-- **iPhone:** начните со страницы [Ваш iPhone](../start/iphone.ru.md): ответьте максимум на три вопроса и получите один способ с шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз). Подробнее: [с компьютером](../start/phone-iphone.ru.md), [без компьютера](../start/iphone-without-computer.ru.md), [страница для iPhone и Telegram Mini App](../start/iphone-telegram.ru.md), [встроенный VPN на iPhone](../start/iphone-built-in-vpn.ru.md), [пять бесплатных приложений](../start/iphone-apps.ru.md), [старый iPhone](../start/iphone-old.ru.md), [автозапуск](../start/iphone-auto-vpn.ru.md), [одна программа без VPN](../start/iphone-exclude-app.ru.md), [после обновления iOS](../start/iphone-after-update.ru.md) и [защищённый DNS и прокси в Wi-Fi](../start/iphone-dns-proxy.ru.md).
+- Своего приложения в App Store у нас нет. В Safari откройте [страницу настройки](https://proxyworkbench.com/iphone.ru.html), установите бесплатное приложение sing-box, выберите страну или оставьте **Все страны**. Нажмите **Добавить в sing-box**, подтвердите импорт, выберите профиль в приложении, включите VPN и разрешите настройку. Выключить VPN можно там же. За чужие серверы мы не отвечаем. Их владельцы могут видеть адреса сайтов.
+- Обычный профиль выбирает из **48 серверов или меньше**. Для отдельных групп сайтов выберите [профиль с переключателями](../start/iphone-auto-switch.ru.md) до импорта. Если выбрать прямой путь, сайт увидит ваш IP. Вернуться можно к обычному профилю. [Значок на экране «Домой»](../start/iphone-home-screen.ru.md) открывает настройку или запускает вашу команду. Если сайты перестали открываться, обновите список на странице и сам профиль в приложении. Проверьте VPN и попробуйте другую страну.
+- Без App Store установите в Safari [неподписанный профиль VPN Gate](../start/iphone-built-in-vpn.ru.md). Выбор и обновление серверов ручные. Удалите профиль в настройках, чтобы убрать добавленные подключения. Для [своего сервера IKEv2](../start/iphone-own-server.ru.md) сначала изучите план установки. Профиль можно передать с компьютера по QR-коду и отозвать доступ одного устройства.
+- В [чате с ботом](../start/iphone-telegram.ru.md), который поддерживает открытый список, отправьте `/start`. Выберите страну и откройте ссылку или покажите QR-код другому телефону. Для личного бота нужен одноразовый код от владельца. Команда `/stop` прекращает выдачу, уже полученный ключ отзывает владелец. Если нужен только Telegram, [откройте прокси](../start/free-telegram-proxy.ru.md), подтвердите адрес в Telegram и при необходимости выберите следующий. Отключается в настройках прокси Telegram.
 - **Приставки и телевизоры через Docker (Linux по кабелю):** [VPN на весь дом: приставка, телевизор, iPhone](../start/home-gateway.ru.md) запускает один контейнер (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) на постоянно включённом компьютере с Linux, подключённом к роутеру кабелем. На устройстве меняются только IP, Шлюз и DNS (если роутер раздаёт IPv6, выключите его на роутере или устройстве). Страница на адресе контейнера показывает карточку «VPN работает» со знаком телевизора и тремя шагами и говорит, идёт ли устройство через VPN. [Правила для отдельных устройств](../start/home-gateway.ru.md#разные-правила-для-разных-устройств): телевизор работает и без VPN, детский режим, меньше рекламы. Для своего сервера можно подготовить [офлайн-файлы для роутера](../start/home-router.ru.md) или собрать [локальное приложение Home Assistant](../start/home-assistant-vpn.ru.md). [Справка по Docker](../automation/docker.ru.md#home-gateway).
 
 ### С другими людьми
@@ -290,7 +293,7 @@ proxy-workbench
 
 - В [правилах сайтов](../start/whole-computer.ru.md) откройте **Готовые правила для сайтов**. Перед сохранением проверьте, кто увидит ваш адрес, и подтвердите прямой доступ. Запись включает поддомены. Свои правила важнее набора, а если снять все отметки, они останутся.
 - В правиле сайта выберите страну или снимите выбор, чтобы вернуть обычный порядок. Если нет сервера выбранной страны, программа не откроет сайт напрямую или через другую страну. [Открывать сайт из страны](../vpn/site-country.ru.md)
-- Можно выбрать до четырёх стран для 20 сайтов. Закреплённый сервер, Tor и усиленная защита имеют приоритет.
+- Можно выбрать до четырёх стран для 20 сайтов. Если для этого же сайта закреплён сервер, оба правила должны выбрать один и тот же выход. Иначе сайт не откроется. Tor и усиленная защита сохраняют приоритет.
 - В разделе **Какие сайты идут через подключение → Ещё настройки** выберите [режим сети](../vpn/network-modes.ru.md) и подключитесь заново. «Слабая связь» сокращает фоновые проверки, «Строгая сеть» ищет серверы на портах 443 и 80, а «Два пути» сравнивает два сервера для нужных сайтов.
 - Сначала все три режима выключены. Если программа предложит изменить режим, можно отказаться, и она запомнит ваш выбор.
 - **Защищённый DNS.** Раздел **Защитить адреса сайтов (шифрованный DNS)**. Узнаёт адреса сайтов по защищённому каналу. Действует на весь компьютер и требует прав администратора. Кнопка **Вернуть прежние настройки** всё отменяет.
@@ -313,6 +316,32 @@ proxy-workbench
 В терминале всё это есть в `proxy-workbench unblock --help`, например `proxy-workbench unblock up --auto`. Инструкции: [управление из терминала](../start/terminal-control.ru.md), [весь Linux](../start/linux-whole-system.ru.md) и [WireGuard на Linux с окном](../start/wireguard-linux-window.ru.md).
 
 Если что-то не получается, смотрите [Не работает](../start/it-does-not-work.ru.md).
+
+### Проверенное соединение
+
+В [проверке браузера](https://proxyworkbench.com/vpn-check.ru.html) сравните страну и адрес до и после подключения, если готовы показать службам проверки свой обычный адрес. Кнопка **Проверить глубже** отдельно проверяет DNS и WebRTC. [Проверка на компьютере](../start/check-connection.ru.md) показывает и источник страны. Результат относится к моменту проверки. На [карте сетей](https://proxyworkbench.com/networks.ru.html) видны только сводные данные.
+
+В разделе **Интернет** можно [выбрать защищённый DNS для VPN](../vpn/protected-dns.ru.md). При проверке без VPN служба увидит ваш IP. Чтобы отменить выбор, восстановите исходные настройки и подключитесь заново. Системный DNS включается отдельно. Если сеть мешает соединению, [проверьте способы подключения](../vpn/network-modes.ru.md). Прямые пробы могут показать ваш адрес. Выбранный способ можно применить один раз или забыть.
+
+[Режим «Игра»](../vpn/game-mode.ru.md) удерживает сервер. Проверьте UDP, NAT, задержку и потери. Прямое сравнение и исключение Minecraft требуют отдельного согласия. Выключите режим для обычного выбора сервера. [Проверки звонков и видео](../vpn/site-fit.ru.md) проверяют связь со службами. Они не совершают звонок и не гарантируют воспроизведение. Там же можно закрепить выход для сайта, заменить или снять его.
+
+### Свои серверы и доступ
+
+Для запаса выберите [три входа на одном сервере](../start/own-server.ru.md) и проверьте план до установки. При смене ключей испытайте новые входы, затем выберите `finish` или `rollback`. Обновления включаются отдельно. [Проверьте шифрование ключа](../vpn/encryption.ru.md) до подключения. [Замок для ключей](all-tools.ru.md) шифрует сохранённые данные средствами системы только по вашему выбору.
+
+[Третий выход](../vpn/double-protection.ru.md) после двух серверов действует только для программ на отдельном местном порту TCP. Уберите порт из настроек программы, чтобы вернуться. Для одной [подписки](../vpn/vpn-subscription.md#subscription-device) можно разрешить случайный номер устройства, заменить или забыть его.
+
+В разделе [Близкие](../start/family.ru.md) проверьте ссылку до добавления, задайте гостям сроки или попросите помощи без ключей. Обмен находками по Wi-Fi идёт напрямую только с разрешения. У [команды на Linux](../start/small-team.ru.md) до десяти участников и до трёх устройств у каждого. Можно отозвать связанные доступы вместе. Вход с рабочей учётной записью настраивается отдельно для API.
+
+### Дома и в поездке
+
+Для [умного дома](../vpn/nearby-devices.ru.md) проверьте, видны ли телевизор, камера и принтер. Поиск идёт в местной сети вне VPN. Доступ можно открыть до конца подключения или закрыть. [Домашний шлюз](../start/home-gateway.ru.md) позволяет выбрать устройства, указать телевизору только DNS или включить ночной счётчик. На Mac и Windows веб-шлюз ограничен IPv4 и открытыми именами сайтов. Чтобы вернуться, восстановите автоматические настройки сети на устройстве.
+
+Установите приложение на [Android TV, Google TV или Fire TV](../start/android-tv.ru.md) с компьютера только после подтверждения на экране телевизора. Затем выключите отладку. Для [приставки](../start/xbox.ru.md) на Windows 11 24H2 и новее нужны VPN всего компьютера и защита при обрыве. Остановите раздачу той же кнопкой восстановления. Для [OpenWrt](../start/openwrt-vpn.ru.md) есть отдельный пакет LuCI.
+
+Команда `peers` готовит профили WireGuard для [удалённого компьютера](../start/home-pc-remote.ru.md), [Minecraft](../start/minecraft-with-friend.ru.md) или [выхода через дом](../start/home-exit.ru.md). Нужен доступный извне узел. Примените настройки WireGuard на обеих сторонах. При отзыве обновите их и на домашнем компьютере.
+
+[Установка на Mac](../start/mac.ru.md) включает проверку архива. Для передачи без интернета [проверьте файл .pwpack](../start/without-internet.ru.md) до распаковки. Запасной источник и проверка серверов требуют разрешения. После сна [проверьте подключение](../vpn/internet-connection.ru.md). [Обновления программы](auto-update.ru.md) можно отключить.
 
 <a id="check"></a>
 
@@ -655,6 +684,12 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 В [календаре провайдеров](../proxies/provider-adapters.md#retry-failed-accounts) можно повторить неудачные чтения до закрытия сеанса. Если Webshare не вернул ответ, [проверьте очередь](../proxies/provider-replacement.md#recover-a-lost-reply-in-desktop) перед новой заменой. При смене сети сначала [сверьте уже начатый перенос](../proxies/provider-allowlist.md#verify-after-a-home-network-switch). Чтобы снова открыть [завершённый отчёт о личных узлах](../proxies/personal-nodes.md#resume-a-named-cli-check), укажите `node-port --resume NAME` с прежними параметрами. Для сверки содержимого подписки всё ещё нужно согласие.
 
 </details>
+
+### Прокси и данные
+
+Сравните [списки прокси](https://proxyworkbench.com/proxies-lists.ru.html) или выберите [адреса по странам](https://proxyworkbench.com/proxies-country.ru.html). Для [своих прокси](../proxies/own-proxies.ru.md) можно сохранить отчёт HTML без адресов. [Проверка сайта из разных стран](../proxies/page-from-countries.ru.md) показывает время ответа, позволяет повторять замер и проверять IP в DNSBL. Прямое сравнение выбираете вы.
+
+На Linux можно проверить план, запустить и остановить [свой прокси для WhatsApp или Signal](../gateway/whatsapp-proxy.ru.md). Для сбора данных начните с [поиска API, RSS и карты сайта](../automation/polite-data.ru.md). Есть [выгрузка из OpenStreetMap](../automation/osm-places.ru.md), [пять примеров для шлюза](../automation/data-collection-tools.ru.md) и [схема для n8n](../automation/n8n-proxy-workflow.ru.md). Сначала проверьте настройки и адреса в своей версии n8n.
 
 <a id="gateway"></a>
 

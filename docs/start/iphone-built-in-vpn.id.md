@@ -27,6 +27,16 @@ Pilih server L2TP/IPsec di [VPN Gate](https://www.vpngate.net/en/) dan baca kete
 
 ## IKEv2
 
+[Server IKEv2 sendiri untuk perangkat Apple](iphone-own-server.id.md)
+
+**Ponsel dan perangkat lain → iPhone dan Apple TV → VPN bawaan**
+
+Untuk server sendiri, kami menyarankan VPN bawaan. Setelah penyiapan, komputer ini tidak diperlukan lagi. Gunakan hanya profil dari server Anda. Periksa alamat dan sertifikat sebelum menginstal. Pilih profil IKEv2 berformat XML dengan ukuran maksimal 256 KB.
+
+**Tampilkan kode QR** · Satu kali unduh di jaringan rumah dalam 5 menit. Jaga kerahasiaan kode. Buka kode di Safari pada jaringan yang sama. Jika muncul peringatan, cocokkan alamat dan sidik jari sertifikat. Izinkan unduhan. Dalam 8 menit, buka Pengaturan → Profil Diunduh → Instal.
+
+**Batalkan unduhan** · [sing-box](iphone-auto-switch.id.md)
+
 - **Yang bisa dilakukan:** terhubung ke **server IKEv2 Anda sendiri** (misalnya strongSwan) yang ditambahkan secara manual atau lewat profil `.mobileconfig`, dengan enkripsi modern (seperti AES-256-GCM dan SHA2-256), nama pengguna dan kata sandi (EAP), sertifikat atau shared secret, MOBIKE, serta aturan On-Demand. iPhone juga menerima profil `.mobileconfig` untuk DNS terenkripsi (`proxy-workbench unblock share --dns`), meskipun DNS saja bukan VPN.
 - **Yang tidak bisa dilakukan:** klien bawaan Apple tidak mendukung `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC`, atau `WireGuard`.
 

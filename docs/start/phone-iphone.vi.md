@@ -11,13 +11,17 @@ order: 3
 
 [English](phone-iphone.md)
 
-Đây là cách mở các trang web bị chặn trên iPhone. Chúng tôi không có ứng dụng iPhone riêng: máy tính của bạn chuẩn bị mọi thứ và iPhone chỉ cần quét một mã. Cả hai phải ở trong cùng mạng Wi-Fi.
+**Điện thoại và thiết bị khác → iPhone và Apple TV → VPN tự động đổi máy chủ**
+
+Cài ứng dụng sing-box miễn phí trên iPhone hoặc iPad. Trong ứng dụng, chọn New Profile → Scan QR Code. Lưu hồ sơ và cho phép dùng VPN. Hoạt động mà không cần máy tính này. Danh sách tự động cập nhật. Người vận hành máy chủ công cộng có thể thấy bạn truy cập những trang web nào.
+
+[sing-box · Cấu hình tùy chỉnh](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md) · [Thêm Proxy Workbench vào Màn hình chính](iphone-home-screen.vi.md)
 
 Không có máy tính? [Thiết lập VPN miễn phí trên iPhone không cần máy tính](iphone-without-computer.vi.md). Chưa rõ cách nào phù hợp? [Trả lời ba câu hỏi ngắn](iphone.vi.md).
 
 Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
-**Trước tiên trên máy tính:** mở Proxy Workbench, chọn **Internet**, nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến) và **iPhone**. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Trước tiên trên máy tính:** mở Proxy Workbench, chọn **Internet**, nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến) và **iPhone và Apple TV**. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Bạn cần gì | Hoạt động khi ra ngoài |
 | --- | --- | --- |
@@ -43,6 +47,16 @@ Người lạ vận hành các máy chủ này và thấy bạn mở trang web n
 
 ## 2. Không cần ứng dụng, qua Wi-Fi này
 
+**Wi-Fi tại nhà**
+
+Dành cho iPhone và iPad trên mạng này. Giữ máy tính này ở trạng thái bật và kết nối qua máy chủ cho mọi trang web. Hồ sơ sẽ thiết lập Wi-Fi và proxy. Mật khẩu vẫn được lưu trong hồ sơ trên thiết bị của bạn. Nếu máy tính này không hoạt động, các trang trong Safari sẽ chờ tải hoặc báo lỗi. Ứng dụng bỏ qua proxy có thể kết nối trực tiếp. Tính năng chia sẻ vẫn bật cho đến khi bạn tắt.
+
+**Hiện mã QR** · Tải một lần qua mạng gia đình trong vòng 5 phút. Giữ kín mã. Mở mã bằng Safari trên cùng mạng. Nếu có cảnh báo, hãy đối chiếu địa chỉ và dấu vân tay của chứng chỉ. Cho phép tải về. Trong vòng 8 phút, mở Cài đặt → Đã tải về hồ sơ → Cài đặt.
+
+**Dừng chia sẻ với tất cả thiết bị** · Đã dừng chia sẻ. Hãy gỡ hồ sơ Wi-Fi trong phần cài đặt của thiết bị để khôi phục cách truy cập trước đây.
+
+### Cách khác dùng máy tính này
+
 1. Trên máy tính, nhấn **Connect** (Kết nối) rồi chờ **You are connected** (Đã kết nối).
 2. Chọn **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này). Một mã sẽ hiện ra.
 3. Quét mã đó bằng iPhone rồi chạm **Copy the address** (Sao chép địa chỉ) trên trang.
@@ -57,7 +71,7 @@ Cách này hoạt động với Safari và hầu hết ứng dụng. Cuộc gọ
 ## 3. Dùng proxy riêng
 
 1. Trên máy tính, [thêm proxy của bạn](own-proxy.vi.md) rồi kết nối.
-2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone** và **With my server** (Với máy chủ của tôi). Một mã sẽ hiện ra.
+2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), rồi chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone và Apple TV** và **With my server** (Với máy chủ của tôi). Một mã sẽ hiện ra.
 3. Trên iPhone, làm các bước từ 2 đến 7 của cách thứ nhất.
 
 Sau đó điện thoại hoạt động mà không cần máy tính. Mã này cấp quyền truy cập vào proxy của bạn nên đừng cho người lạ xem. Liên kết [máy chủ riêng của bạn](i-have-a-key.vi.md) cũng được chuyển sang điện thoại theo cách tương tự.

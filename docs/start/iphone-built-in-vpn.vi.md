@@ -27,6 +27,16 @@ Chọn máy chủ L2TP/IPsec trên [VPN Gate](https://www.vpngate.net/en/) và �
 
 ## IKEv2
 
+[Máy chủ IKEv2 riêng cho thiết bị Apple](iphone-own-server.vi.md)
+
+**Điện thoại và thiết bị khác → iPhone và Apple TV → VPN tích hợp sẵn**
+
+Với máy chủ riêng, bạn nên dùng VPN tích hợp sẵn. Sau khi thiết lập, bạn không cần máy tính này nữa. Chỉ dùng hồ sơ từ máy chủ của bạn. Kiểm tra địa chỉ và chứng chỉ trước khi cài đặt. Chọn hồ sơ IKEv2 ở định dạng XML có dung lượng tối đa 256 KB.
+
+**Hiện mã QR** · Tải một lần qua mạng gia đình trong vòng 5 phút. Giữ kín mã. Mở mã bằng Safari trên cùng mạng. Nếu có cảnh báo, hãy đối chiếu địa chỉ và dấu vân tay của chứng chỉ. Cho phép tải về. Trong vòng 8 phút, mở Cài đặt → Đã tải về hồ sơ → Cài đặt.
+
+**Hủy tải về** · [sing-box](iphone-auto-switch.vi.md)
+
 - **Những gì làm được:** kết nối tới **máy chủ IKEv2 của riêng bạn** (ví dụ strongSwan) bằng cách nhập tay hoặc qua hồ sơ `.mobileconfig`, với mã hóa hiện đại (như AES-256-GCM và SHA2-256), tên đăng nhập và mật khẩu (EAP), chứng chỉ hoặc khóa chia sẻ, MOBIKE và quy tắc On-Demand. iPhone cũng chấp nhận hồ sơ `.mobileconfig` cho DNS mã hóa (`proxy-workbench unblock share --dns`), dù riêng DNS không phải là VPN.
 - **Những gì không làm được:** trình khách có sẵn của Apple không hỗ trợ `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` hoặc `WireGuard`.
 
