@@ -18,7 +18,6 @@ window.handlers = {};
 window.Telegram = {WebApp: {
   platform: opts.get('device') || 'ios',
   colorScheme: opts.get('theme'), initDataUnsafe: {user:{language_code:opts.get('lang')}},
-  MainButton: {setParams: x => taps.push(x.text), hide(){}, onClick: fn => handlers.main=fn},
   BackButton: {show(){}, hide(){}, onClick: fn => handlers.back=fn},
   openLink: x => taps.push(x), openTelegramLink: x => taps.push(x),
   isVersionAtLeast: () => true, HapticFeedback:{selectionChanged(){}},
@@ -125,7 +124,7 @@ def run(browser, quick=False):
     page.locator('.orb').click()
     assert page.evaluate('taps.at(-1)').startswith('https://apps.apple.com/')
     page.locator('.mark').first.click()
-    page.evaluate('handlers.main()')
+    page.locator('.orb').click()
     assert page.evaluate('taps.at(-1)').endswith('step=open&app=sing-box&country=ALL')
     page.locator('.pick').click()
     page.locator('input').fill('Нидер')

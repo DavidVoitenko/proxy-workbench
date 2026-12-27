@@ -64,7 +64,7 @@ const main = $('main');
 const query = new URLSearchParams(location.search);
 const supported = version => tg?.isVersionAtLeast?.(version);
 const touch = () => { if (supported('6.1')) tg.HapticFeedback?.selectionChanged(); };
-let tg, u, view, device, selected = 'ALL', currentAction, proxyIndex = 0, filter = '', favoritesOnly = false;
+let tg, u, view, device, selected = 'ALL', proxyIndex = 0, filter = '', favoritesOnly = false;
 let before, after, checking = false, failed = false, sharePending = false;
 const historyStack = [];
 const marks = {iphone: new Set(), android: new Set(), desktop: new Set()};
@@ -124,13 +124,6 @@ function go(target, back = false) {
   render(true);
 }
 function previous() { go(historyStack.pop() || 'connect', true); }
-function mainButton(text, fn) {
-  currentAction = fn;
-  if (tg?.MainButton && tg.platform !== 'unknown') {
-    tg.MainButton.setParams({text, color: '#086044', text_color: '#ffffff', is_visible: true, is_active: true});
-  }
-}
-
 function countryLabel(cc) {
   return cc === 'ALL' ? u.all : flag(cc) + ' ' + countryName(u.lang, cc);
 }
@@ -184,7 +177,6 @@ function connect() {
         icon(i === 2 ? 'check' : 'external'))));
   });
   main.append(controls, el('div', 'switch', orb), plate, note(u.caution));
-  mainButton(label, act);
 }
 
 async function load(id) {
@@ -302,7 +294,6 @@ function proxy(data) {
     data.rows.length > 1 && btn('quiet next', next, u.next, icon('arrow'))),
     note(u.proxyNote), el('div', 'plate links', external(u.guide, u.guides.proxy.url, 'help'),
       btn('row', () => go('help'), icon('info'), u.trouble, icon('arrow'))));
-  mainButton(u.apply, apply);
 }
 
 async function checkAddress(stage) {
@@ -351,7 +342,6 @@ function check() {
   }, icon('reload'), u.reset));
   main.append(el('div', 'plate links', btn('row', () => go('connect'), icon('connect'), u.setupVpn, icon('arrow')),
     external(u.advanced, page(u, 'my'), 'help')));
-  if (!checking) mainButton(u.check, () => checkAddress(stage));
 }
 
 function help() {
@@ -386,9 +376,7 @@ function render(moved = false) {
   }));
   main.replaceChildren(heading);
   if (!navigator.onLine) main.append(status(u.no_network));
-  currentAction = null;
   if (supported('6.1')) tg.BackButton?.[view === 'connect' ? 'hide' : 'show']();
-  tg?.MainButton?.hide();
   if (view === 'connect') connect();
   else if (view === 'check') check();
   else if (view === 'help') help();
@@ -420,7 +408,6 @@ function boot() {
   tg?.onEvent?.('safeAreaChanged', theme);
   tg?.onEvent?.('contentSafeAreaChanged', theme);
   if (supported('6.1')) tg.BackButton?.onClick(previous);
-  tg?.MainButton?.onClick(() => currentAction?.());
   tg?.ready?.();
 }
 boot();
