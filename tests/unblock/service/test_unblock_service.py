@@ -406,9 +406,10 @@ class PreferenceTests(Case):
             with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(
                     pins, 'table', lambda nodes: {'exit1.test': ('192.0.2.13',), 'exit2.test': ('192.0.2.14',)}):
                 session.start([exit1, exit2], rt.Options(strategy='fallback'))
-                cores.wait(lambda: cores.current(session) == 'exit1' and session._heard)
+                cores.wait(lambda: cores.current(session) == 'exit1' and session._heard
+                           and all(row['code'] != 'not_checked' for row in session.state()['nodes']))
                 cores.health(exit1='error', exit2=30, logs=rt.SessionTests.REFUSED.replace('a.test', 'exit1.test'))
-                cores.wait(lambda: cores.current(session) == 'exit2' and session._home_at > 0 and not session._homing)
+                cores.after_takeover(session, 'exit2')
                 try:
                     session._core.controller.delay('exit1', rt.URL)
                 except UnblockError:
@@ -585,7 +586,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'shield'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'shield', 'game', 'vault'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())

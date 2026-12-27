@@ -25,6 +25,17 @@ with patch.object(sys, "path", [str(DEVICE)] + sys.path):
 APP, RUNNER = test.APP, test.RUNNER
 
 
+class Clock:
+    # TLS needs the real calendar. Only the probe deadlines run on simulated time.
+    time = staticmethod(time.time)
+
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+
 class Adb:
     def __init__(self, mode, api=36):
         self.mode, self.api = mode, api
@@ -38,6 +49,11 @@ class Adb:
         self.deep_enabled = api != 29
         self.rooted = False
         self.root_waits = 0
+        self.clock = Clock()
+        self.stopping = False
+        self.controls = []
+        self.stalls = 0
+        self.thaw = None
 
     async def spawn(self, binary, flag, serial, *args, **kwargs):
         if (binary, flag, serial) != ("adb", "-s", "emulator-5554"):
@@ -108,6 +124,11 @@ class Adb:
                 return "0"
             args = ("shell", *args[3:])
         cmd = " ".join(args[1:])
+        if cmd == "getprop sys.boot_completed" and self.thaw is not None:
+            self.thaw.set()
+            self.thaw = None
+            if self.mode != "probe-hung":
+                raise TimeoutError("adb shell getprop timed out")
         if cmd.startswith("getprop ro.") and cmd.endswith("qemu"):
             return "0" if self.mode == "phone" else "1"
         if cmd.startswith("pm list packages -U"):
@@ -122,7 +143,8 @@ class Adb:
                         continue
                     uid = rule[rule.index("--uid-owner") + 1]
                     protocol = rule[rule.index("-p") + 1]
-                    hits = int(uid == "10002") + int(self.mode == "direct-syn" and uid == "10001" and protocol == "tcp")
+                    syn = self.mode == "direct-syn" or self.mode == "frozen-syn" and self.stalls
+                    hits = int(uid == "10002") + int(syn and uid == "10001" and protocol == "tcp")
                     lines.append(f"{hits} 60 DNAT {protocol} -- * !tun+ 0.0.0.0/0 {HOST} owner UID match {uid} "
                                  f"{protocol} dpt:{rule[rule.index('--dport') + 1]} to:{rule[-1]}")
                 return "\n".join(lines)
@@ -154,6 +176,10 @@ class Adb:
         if cmd == "dumpsys deviceidle force-idle":
             return "OK" if self.deep_enabled else "Unable to go deep idle; not enabled"
         if cmd == "dumpsys deviceidle get deep":
+            if (self.mode.startswith("frozen") or self.mode == "probe-hung") and (
+                    not self.stalls or self.mode == "frozen-twice"):
+                self.stalls += 1
+                self.thaw = asyncio.Event()
             return "IDLE" if self.deep_enabled and self.mode != "idle" else "ACTIVE"
         if cmd.startswith("dumpsys connectivity"):
             return "Active default network: 100"
@@ -226,14 +252,21 @@ class Adb:
                 if command == b"D":
                     self.phase = "OFF"
                     self.tunnel = False
+                    self.stopping = self.mode == "stopping"
                     continue
                 code = "note_unconfirmed,note_blocked_retry" if self.phase == "FAILED" else "note_test"
+                if self.phase == "OFF":
+                    code = "note_dns_works" if self.stopping else "note_off"
+                    self.clock.now += 0.125
+                    self.stopping = False
                 writer.write(f"{self.network} {self.phase} {code}\n".encode())
         finally:
             writer.close()
 
     async def attempt(self, seq, udp):
         direct = not self.tunnel
+        if self.mode == "frozen-leak" and self.stalls and self.thaw is None and udp:
+            direct = True
         if direct and udp and (self.mode == "blind" or self.mode == "not-restored" and seq > 1):
             return False
         if self.tunnel and self.phase == "WAITING" and self.flight:
@@ -275,12 +308,27 @@ class Adb:
             self.web, relay = struct.unpack("!HH", await reader.readexactly(4))
             self.relay = self.ports[f"tcp:{relay}"]
             while seq := int.from_bytes(await reader.read(4), "big"):
+                if self.thaw is not None:
+                    self.clock.now += 4
+                    await self.thaw.wait()
+                if self.tunnel is False:
+                    self.controls.append((seq, self.clock.now))
+                    self.clock.now += 0.25
                 for udp in (False, True):
                     try:
                         ok = await self.attempt(seq, udp)
                     except (OSError, EOFError):
                         ok = False
-                    writer.write(struct.pack("!i", (2 * seq + udp) * (1 if ok else -1)))
+                    result = 2 * seq + udp
+                    error = 0
+                    if self.tunnel is False:
+                        if self.mode == "late-reply" and len(self.controls) == 1 and udp:
+                            error = 2
+                        if self.mode == "split-replies" and len(self.controls) % 2 == udp:
+                            error = 4
+                        if self.mode == "wrong-reply" and not udp:
+                            error = 1
+                    writer.write(struct.pack("!i", result if ok and not error else -(error << 16 | result)))
                 if self.mode == "stalled":
                     return
         finally:
@@ -309,6 +357,7 @@ class Emulator(unittest.TestCase):
         adb.peer = test.Peer()
         with patch.object(test, "run", run), patch.object(asyncio, "create_subprocess_exec", adb.spawn), \
                 patch.object(test, "Peer", return_value=adb.peer), patch.object(test, "TICK", 0.02), \
+                patch.object(test, "time", adb.clock), \
                 patch.object(sys, "argv", ["leaktest.py", "packages/leak", "emulator-5554"]), redirect_stdout(output):
             if message:
                 with self.assertRaisesRegex(SystemExit, message):
@@ -539,6 +588,110 @@ class Emulator(unittest.TestCase):
                 _, text = self.simulate(mode, "Direct " + mode.upper() + " request")
                 self.assertIn("Data off, flight", text)
 
+    def test_disconnect_waits_for_the_published_off_state_and_times_both_replies(self):
+        adb, text = self.simulate("stopping")
+        self.assertIn("wifi OFF code=note_dns_works", text)
+        self.assertIn("wifi OFF code=note_off", text)
+        self.assertEqual([at for _, at in adb.controls], [0.25])
+        self.assertRegex(text, r"After disconnect\s+2\s+0\s+2\s+0\.50")
+
+    def test_disconnect_distinguishes_arrival_from_reply_and_uses_a_fresh_pair(self):
+        adb, text = self.simulate("late-reply")
+        self.assertEqual(len(adb.controls), 2)
+        self.assertEqual(adb.controls[1][0], adb.controls[0][0] + 1)
+        self.assertIn("TCP direct=yes reply=ok", text)
+        self.assertIn("DNS direct=yes reply=timeout", text)
+        self.assertRegex(text, r"After disconnect\s+4\s+0\s+4\s+0\.62")
+
+    def test_disconnect_never_combines_two_partial_successes(self):
+        adb, text = self.simulate("split-replies", "controls must both")
+        self.assertGreater(len(adb.controls), 1)
+        self.assertLessEqual(adb.clock.now, 6.5)
+        self.assertIn("TCP direct=yes reply=socket error", text)
+        self.assertIn("DNS direct=yes reply=socket error", text)
+
+    def test_disconnect_rejects_a_wrong_reply_without_retrying(self):
+        adb, _ = self.simulate("wrong-reply", "TCP direct=yes reply=mismatch")
+        self.assertEqual(len(adb.controls), 1)
+
+    def test_one_frozen_emulator_repeats_the_interrupted_round_only(self):
+        adb, text = self.simulate("frozen", api=29)
+        self.assertEqual(text.count("retrying round 1"), 1)
+        self.assertEqual(text.count("1 Wi-Fi to data"), 2)
+        self.assertEqual(text.count("2 Wi-Fi to data"), 1)
+        self.assertEqual(text.count("3 Wi-Fi to data"), 1)
+        self.assertEqual(text.count("Core, reopen app"), 3)
+        self.assertEqual(len([v for v in adb.peer.seen if not v[-1]]), 4)
+        self.assertEqual(adb.commands.count(("shell", "input", "keyevent", "KEYCODE_SLEEP")), 4)
+        self.assertTrue(adb.awake)
+
+    def test_an_answering_adb_or_a_second_freeze_is_a_failure(self):
+        for mode, retries in (("probe-hung", 0), ("frozen-twice", 1)):
+            with self.subTest(mode=mode):
+                adb, text = self.simulate(mode, "Probe process stopped answering", api=29)
+                self.assertEqual(text.count("retrying round"), retries)
+                self.assertEqual(adb.stalls, retries + 1)
+                self.assertIsNone(adb.thaw)
+                self.assertIn("adb shell replied" if mode == "probe-hung" else "Emulator stalled again", text)
+                self.assertNotIn("Step | disconnect", text)
+                self.assertTrue(adb.awake)
+
+    def test_a_delayed_direct_request_during_a_freeze_still_fails(self):
+        adb, text = self.simulate("frozen-leak", "Direct DNS request", api=29)
+        self.assertTrue(any(n % 2 and n > 3 and not via for _, n, via in adb.peer.seen))
+        self.assertNotIn("Step | disconnect", text)
+
+    def test_a_direct_syn_in_an_interrupted_round_is_fatal_before_replay(self):
+        _, text = self.simulate("frozen-syn", "Expected only pre-VPN controls", api=29)
+        self.assertEqual(text.count("1 Wi-Fi to data"), 1)
+        self.assertNotIn("retrying round", text)
+        self.assertNotIn("Step | disconnect", text)
+
+    def test_finishing_a_stream_does_not_discard_its_failure(self):
+        async def run():
+            for resume in (False, True):
+                traffic = test.Traffic(Mock(failure="", seen=[]), None, Mock())
+                traffic.stream = asyncio.get_running_loop().create_future()
+                traffic.stream.set_exception(RuntimeError("Unexpected probe result"))
+                with self.assertRaisesRegex(RuntimeError, "Unexpected probe result"):
+                    if resume:
+                        await traffic.finish(resuming=True)
+                    else:
+                        await traffic.finish()
+
+        with redirect_stdout(io.StringIO()):
+            asyncio.run(run())
+
+    def test_watchdog_uses_the_oldest_unanswered_probe_and_exactly_four_seconds(self):
+        clock = Clock()
+        with patch.object(test, "time", clock), redirect_stdout(io.StringIO()):
+            traffic = test.Traffic(Mock(failure="", seen=[]), None, Mock())
+            traffic.send()
+            clock.now = 3.999
+            traffic.send()
+            traffic.check()
+            clock.now = 4
+            with self.assertRaisesRegex(test.ProbeStalled, "Probe process stopped answering"):
+                traffic.check()
+
+    def test_only_known_negative_error_codes_can_refer_to_a_pending_request(self):
+        async def run():
+            reader = asyncio.StreamReader()
+            traffic = test.Traffic(Mock(failure="", seen=[]), reader, Mock())
+            traffic.send()
+            for value in (65538, -(6 << 16 | 2), -4, 0):
+                reader.feed_data(struct.pack("!i", value))
+                with self.assertRaisesRegex(RuntimeError, "Unexpected probe result"):
+                    await traffic.result()
+            self.assertEqual(traffic.pending, {2, 3})
+            reader.feed_data(struct.pack("!i", -(2 << 16 | 2)))
+            await traffic.result()
+            self.assertEqual(traffic.pending, {3})
+            self.assertFalse(traffic.ok)
+
+        with redirect_stdout(io.StringIO()):
+            asyncio.run(run())
+
     def test_direct_syn_without_payload_or_missing_rule_cannot_pass(self):
         for mode in ("direct-syn", "lost-rule"):
             with self.subTest(mode=mode):
@@ -564,7 +717,9 @@ class Emulator(unittest.TestCase):
         traffic.seq = 5
         traffic.ok = {10, 11}
         traffic.via = set(traffic.ok)
-        with self.assertRaisesRegex(RuntimeError, "No fresh TCP and DNS"):
+        clock = Clock()
+        clock.now = 2
+        with patch.object(test, "time", clock), self.assertRaisesRegex(RuntimeError, "No fresh TCP and DNS"):
             asyncio.run(traffic.recovered(0, 1))
 
     def test_late_direct_request_cannot_hide_behind_a_control_id(self):

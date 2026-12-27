@@ -107,10 +107,16 @@ class IphoneTelegramPageTests(unittest.TestCase):
         cls.miniapp_js = cls.js.split('/* One-tap iPhone server page and Telegram Mini App bridge.', 1)[1]
 
     def test_data_texts_have_parity_and_honest_warnings(self):
-        self.assertEqual(set(self.data), {'en', 'ru'})
+        languages = {file.stem for file in (DOCS / '_data/site').glob('*.yml')}
+        self.assertEqual(len(languages), 24)
+        self.assertEqual(set(self.data), languages)
         self.assertEqual(shape(self.data['en']), shape(self.data['ru']))
         for code, own in self.data.items():
             with self.subTest(lang=code):
+                self.assertEqual(shape(self.data['en']), shape(own))
+                for key, value in own.items():
+                    self.assertEqual(sorted(re.findall(r'{\w+}', self.data['en'][key])),
+                                     sorted(re.findall(r'{\w+}', value)), key)
                 self.assertIn('Proxy Workbench', own['title'])
                 self.assertLessEqual(len(own['title']), 85)
                 self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
@@ -122,12 +128,13 @@ class IphoneTelegramPageTests(unittest.TestCase):
                 if code == 'en':
                     for word in ('strangers', 'passwords', 'bank', 'not control', 'telegram does not open'):
                         self.assertIn(word, joined)
-                else:
+                elif code == 'ru':
                     for word in ('незнакомые люди', 'пароли', 'банк', 'не отвечает', 'telegram не открывается'):
                         self.assertIn(word, joined)
 
     def test_pages_layout_and_no_external_telegram_script(self):
-        for filename, expected_lang in (('iphone.html', 'en'), ('iphone.ru.html', 'ru')):
+        for expected_lang in self.data:
+            filename = 'iphone.html' if expected_lang == 'en' else f'iphone.{expected_lang}.html'
             path = DOCS / 'pages' / filename
             self.assertTrue(path.is_file(), path)
             fm = front_matter(path)

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -15,7 +16,6 @@ import time
 
 from proxy_workbench.base import i18n
 from .control import _parse_control_address
-from proxy_workbench.proxies.checks.geography.geo import country
 from proxy_workbench.base.i18n import tr
 from .tray_texts import words
 
@@ -35,6 +35,7 @@ TRAY_HELPER_SOURCE = r'''
 // from outliving the application as an orphan process.
 import Cocoa
 import CoreWLAN
+import SystemConfiguration
 import Network
 import Darwin
 
@@ -63,6 +64,7 @@ final class Channel {
     private var writes: [Data] = []
     private var waiting: [(NSDictionary) -> Void] = []
     private var closed = false
+    private var readingSince: TimeInterval?
     var onClose: ((String) -> Void)?
 
     init(path: String) throws {
@@ -113,6 +115,11 @@ final class Channel {
             lock.unlock()
             return
         }
+        guard waiting.count < 64 else {
+            lock.unlock()
+            shutdown(fd, SHUT_RDWR)
+            return
+        }
         writes.append(json(payload))
         waiting.append(completion ?? { _ in })
         lock.signal()
@@ -134,6 +141,7 @@ final class Channel {
             // two seconds. A willSleep notification can have very little time.
             let pending = lock.withLock { () -> [Data] in
                 while writes.isEmpty && waiting.isEmpty { lock.wait() }
+                if readingSince == nil { readingSince = ProcessInfo.processInfo.systemUptime }
                 let batch = writes
                 writes.removeAll()
                 return batch
@@ -149,7 +157,8 @@ final class Channel {
                 return finish(errno == 0 || errno == EAGAIN ? "the control socket was closed" : "read failed: \(errno)")
             }
             if count < 0 {
-                if errno == EAGAIN || errno == EWOULDBLOCK { continue }
+                if (errno == EAGAIN || errno == EWOULDBLOCK),
+                   ProcessInfo.processInfo.systemUptime - (readingSince ?? 0) < 60 { continue }
                 return finish("read failed: \(errno)")
             }
             buffer.append(contentsOf: chunk[0..<count])
@@ -163,6 +172,7 @@ final class Channel {
                     continue
                 }
                 let completion = lock.withLock { waiting.isEmpty ? nil : waiting.removeFirst() }
+                readingSince = nil
                 if let completion = completion {
                     DispatchQueue.main.async { completion(object) }
                 }
@@ -177,7 +187,7 @@ final class Channel {
             while sent < data.count {
                 let written = write(fd, base.advanced(by: sent), data.count - sent)
                 if written <= 0 {
-                    if errno == EAGAIN || errno == EWOULDBLOCK { usleep(2000); continue }
+                    if errno == EINTR { continue }
                     return false
                 }
                 sent += written
@@ -247,7 +257,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
     return image
 }
 
-@objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate {
+@objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate, NSMenuDelegate {
     private let channel: Channel
     private let statusItem: NSStatusItem
     private let monitor = NWPathMonitor()
@@ -255,7 +265,12 @@ func signOfTheApp(_ state: String = "") -> NSImage {
     private let queue = DispatchQueue(label: "tray.path")
     private let token: String
     private var lastNetwork = ""
-    private var pollTimer: Timer?
+    private var refreshTimer: Timer?
+    private var owner: DispatchSourceProcess?
+    private var changes: DispatchSourceFileSystemObject?
+    private var addresses: SCDynamicStore?
+    private var refreshing = false
+    private var again = false
     private var stop = false
     private var rendered = ""
     private var drawn = ""
@@ -275,6 +290,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         statusItem.button?.title = "PW"
         let menu = NSMenu()
         menu.autoenablesItems = false
+        menu.delegate = self
         statusItem.menu = menu
         rebuild([])
         channel.onClose = { [weak self] reason in
@@ -283,13 +299,22 @@ func signOfTheApp(_ state: String = "") -> NSImage {
             self.stop = true
             NSApp.terminate(nil)
         }
+        let parent = getppid()
+        guard parent > 1 else { NSApp.terminate(nil); return }
+        let source = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: .main)
+        source.setEventHandler { NSApp.terminate(nil) }
+        source.resume()
+        owner = source
+        guard getppid() == parent else { NSApp.terminate(nil); return }
+
         channel.start()
-        channel.request(["action": "status", "token": token]) { [weak self] body in
+        channel.request(["action": "hello", "menu_bar": true, "token": token]) { [weak self] body in
             self?.apply(body)
-            self?.schedule()
         }
         observePower()
         observeNetwork()
+        observeAddresses()
+        observeFolder()
     }
 
     /// Reported once, from the second answer rather than from startup: AppKit
@@ -302,6 +327,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         let box = statusItem.button?.window?.frame ?? .zero
         logLine("ready " + (String(data: json([
             "status_item": true,
+            "observing": addresses != nil,
             "button": statusItem.button != nil,
             "window": statusItem.button?.window != nil,
             "visible": statusItem.button?.window?.isVisible ?? false,
@@ -311,15 +337,66 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         ]), encoding: .utf8) ?? "{}"))
     }
 
-    private func schedule() {
-        pollTimer?.invalidate()
-        let timer = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
-            guard let self = self, !self.stop else { return }
-            self.channel.request(["action": "status", "token": self.token]) { body in self.apply(body) }
+    func menuWillOpen(_ menu: NSMenu) { refresh() }
+
+    private func refresh() {
+        guard !stop else { return }
+        if refreshing { again = true; return }
+        refreshing = true
+        channel.request(["action": "status", "token": token]) { [weak self] body in
+            guard let self = self else { return }
+            self.refreshing = false
+            self.apply(body)
+            if self.again { self.again = false; self.refresh() }
         }
-        // Keep the control channel alive while a menu is tracking a click.
+    }
+
+    private func schedule(_ body: NSDictionary) {
+        refreshTimer?.invalidate()
+        let starting = answers < 2 || (answers < 30 && (body["url"] as? String ?? "").isEmpty)
+        guard starting || body["menu_busy"] as? Bool == true else { return }
+        let timer = Timer(timeInterval: starting ? 0.3 : 2.0, repeats: false) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
-        pollTimer = timer
+        refreshTimer = timer
+    }
+
+    // The host atomically replaces its saved connection state. Observe the directory, never read it.
+    private func observeFolder() {
+        changes?.cancel()
+        let inside = open("unblock", O_EVTONLY | O_DIRECTORY | O_NOFOLLOW)
+        let handle = inside < 0 ? open(".", O_EVTONLY) : inside
+        guard handle >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: handle,
+            eventMask: [.write, .rename, .delete, .revoke], queue: .main)
+        source.setCancelHandler { Darwin.close(handle) }
+        source.setEventHandler { [weak self] in
+            guard let self = self else { return }
+            if inside < 0 {
+                guard access("unblock", F_OK) == 0 else { return }
+                self.observeFolder()
+            } else if let events = self.changes?.data, !events.intersection([.rename, .delete, .revoke]).isEmpty {
+                self.observeFolder()
+            }
+            self.refresh()
+        }
+        source.resume()
+        changes = source
+    }
+
+    // DHCP can assign a different address without changing the Wi-Fi access point or the NWPath.
+    private func observeAddresses() {
+        var context = SCDynamicStoreContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+                                            retain: nil, release: nil, copyDescription: nil)
+        let callback: SCDynamicStoreCallBack = { _, _, pointer in
+            guard let pointer = pointer else { return }
+            let tray = Unmanaged<Tray>.fromOpaque(pointer).takeUnretainedValue()
+            tray.channel.emit(["event": "address", "token": tray.token])
+        }
+        let patterns = ["State:/Network/Interface/[^/]+/IPv[46]"] as CFArray
+        guard let store = SCDynamicStoreCreate(nil, "Proxy Workbench" as CFString, callback, &context),
+              SCDynamicStoreSetNotificationKeys(store, nil, patterns),
+              SCDynamicStoreSetDispatchQueue(store, .main) else { return }
+        addresses = store
     }
 
     private func observePower() {
@@ -384,11 +461,13 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         if state != drawn {
             drawn = state
             statusItem.button?.image = signOfTheApp(state)
-            statusItem.button?.toolTip = body["tip"] as? String
         }
+        statusItem.button?.toolTip = body["tip"] as? String
+        statusItem.button?.setAccessibilityLabel(body["tip"] as? String ?? "Proxy Workbench")
         rebuild((body["menu"] as? [NSDictionary]) ?? [])
         answers += 1
         if answers == 2 { reportReady() }
+        schedule(body)
         if (body["bye"] as? Bool) == true {
             stop = true
             NSApp.terminate(nil)
@@ -453,7 +532,17 @@ func signOfTheApp(_ state: String = "") -> NSImage {
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
     @objc private func stopSystemProxy() { send("system-proxy-stop") }
-    @objc private func toggleAutostart() { send("autostart") }
+    @objc private func toggleAutostart() {
+        channel.request(["action": "autostart", "token": token]) { [weak self] body in
+            self?.apply(body)
+            if body["autostart"] is NSNull, let reason = body["reason"] as? String {
+                let alert = NSAlert()
+                alert.messageText = "Proxy Workbench"
+                alert.informativeText = reason
+                alert.runModal()
+            }
+        }
+    }
     @objc private func quit() { send("quit") }
 }
 
@@ -552,12 +641,13 @@ class Tray:
     at the next start.
     """
 
-    def __init__(self, layout, address, token, *, on_event=None, on_spawn=None):
+    def __init__(self, layout, address, token, *, on_event=None, on_spawn=None, on_observing=None):
         self.layout = layout
         self.address = address
         self.token = token
         self.on_event = on_event
         self.on_spawn = on_spawn
+        self.on_observing = on_observing
         self.process = None
         self.path = None
         self.reason = ''
@@ -596,8 +686,15 @@ class Tray:
             return
         self.path = path
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.log_path.open('ab') as log:
+        # A previous process may have reported success even when this launch fails.
+        with tempfile.NamedTemporaryFile(dir=self.log_path.parent, delete=False) as log:
+            try:
+                os.replace(log.name, self.log_path)
+            except OSError:
+                Path(log.name).unlink(missing_ok=True)
+                raise
             log.write(f'--- {time.strftime("%Y-%m-%d %H:%M:%S")} pid={os.getpid()} {path}\n'.encode('utf-8'))
+            log.flush()
             try:
                 process = subprocess.Popen(
                     [str(path), '--socket', str(self.socket_path)],
@@ -625,6 +722,13 @@ class Tray:
             with contextlib.suppress(Exception):
                 self.on_spawn(process.pid)
         self._await_ready(wait_s)
+        if (self.on_observing and self.ready.get('status_item') is True
+                and self.ready.get('observing') is True and process.poll() is None):
+            self.on_observing(True)
+            try:
+                process.wait()
+            finally:
+                self.on_observing(False)
 
     @property
     def socket_path(self):
@@ -647,8 +751,9 @@ class Tray:
             try:
                 with self.log_path.open('rb') as handle:
                     handle.seek(offset)
-                    chunk = handle.read()
-                    offset = handle.tell()
+                    chunk = handle.read(65536)
+                    offset += chunk.rfind(b'\n') + 1
+                    chunk = chunk[:chunk.rfind(b'\n') + 1]
             except OSError:
                 chunk = b''
             for line in chunk.decode('utf-8', 'replace').splitlines():
@@ -656,8 +761,12 @@ class Tray:
                 if marker < 0:
                     continue
                 try:
-                    report = json.loads(line[marker + len('ready '):])
-                except ValueError:
+                    candidate = json.loads(line[marker + len('ready '):])
+                    if (not isinstance(candidate, dict) or self.process is None
+                            or candidate.get('pid') != self.process.pid):
+                        continue
+                    report = candidate
+                except (ValueError, RecursionError):
                     report = dict(error='the menu bar helper reported unreadable state')
                 break
             if report is not None:
@@ -742,7 +851,7 @@ def stop_process(pid, timeout=5.0):
         command = (done.stdout or '').strip()
     except (OSError, subprocess.SubprocessError):
         command = ''
-    if command and TRAY_HELPER_NAME not in command and 'proxy_workbench' not in command:
+    if not command or not re.search(r'/proxy-workbench-tray(?:-[0-9a-f]{16})? --socket /', command):
         # The pid was reused by something that is none of our business.
         return False
     for number in (signal.SIGTERM, signal.SIGKILL):
@@ -792,6 +901,7 @@ def _open_internet(state, say):
     if state.get('moving'):
         label = say('internetMoving')
     elif state.get('server'):                   # The way without a server has no country.
+        from proxy_workbench.proxies.checks.geography.geo import country
         code = state.get('country')
         place = country(code)
         name = (place.name_ru if say.language == 'ru' else place.name_en) if place else code

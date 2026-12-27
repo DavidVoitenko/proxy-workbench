@@ -58,7 +58,7 @@ class SelfUpdateHeldTests(HeldBase):
         real_stat = Path.stat
         flaky, calls = _flaky(path, real_stat, fail_times=1, when=lambda p, **k: p == path)
         with patch.object(Path, 'stat', flaky):
-            self.assertEqual(self_update._load(path), saved)
+            self.assertEqual(self_update._load(path), dict(saved, keep_connection=False))
         self.assertEqual(calls['failed'], 1)
 
     def test_load_persistent_permission_error_uses_fallback(self):

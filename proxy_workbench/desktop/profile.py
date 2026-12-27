@@ -21,7 +21,7 @@ import time
 from .control import _load_json
 from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.base.paths import PACKAGE
+from proxy_workbench.base.paths import PACKAGE, regular_file
 
 # A marker file next to the executable is the only portable-mode signal: an
 # environment variable is a per-launch override, not a durable decision.
@@ -36,6 +36,7 @@ READ_CHUNK = 1024 * 1024
 PREFERENCES_NAME = 'desktop-preferences.json'
 JOURNAL_NAME = 'desktop-journal.jsonl'
 JOURNAL_MAX_RECORDS = 400
+JOURNAL_MAX_BYTES = 512 * 1024
 
 
 class DesktopError(Exception):
@@ -112,7 +113,13 @@ def _resolve_home(environ, home):
 def _per_user_bases(environ, home, platform):
     """Standard per-user data, cache and log roots, in that order."""
     if platform == 'win32':
-        local = environ.get('LOCALAPPDATA') or str(_resolve_home(environ, home) / 'AppData' / 'Local')
+        local = environ.get('LOCALAPPDATA')
+        if not local:
+            local = _resolve_home(environ, home) / 'AppData' / 'Local'
+            # A shell can redirect HOME to OneDrive. Keep an existing profile at the old fallback.
+            if (home is None and environ.get('USERPROFILE') and environ.get('HOME')
+                    and not (local / 'proxy-workbench').exists()):
+                local = Path(environ['USERPROFILE']) / 'AppData' / 'Local'
         roaming = environ.get('APPDATA') or local
         return (Path(local) / 'proxy-workbench',
                 Path(local) / 'proxy-workbench' / 'Cache',
@@ -180,9 +187,10 @@ def ensure_layout(layout):
     A read-only bundle is a supported state, not a crash: the caller gets a
     LayoutError naming the folder and the override that fixes it.
     """
+    from proxy_workbench.base import vault as os_vault
     for folder in (layout.data, layout.cache, layout.logs):
         try:
-            folder.mkdir(parents=True, exist_ok=True)
+            os_vault.ensure_private_dir(folder, 0o700)
         except OSError as exc:
             raise LayoutError(tr(
                 f'Не удалось создать папку {folder}: {exc}. Укажите writable-путь через {DATA_ENV}.',
@@ -275,33 +283,58 @@ def journal_path(layout):
     return layout.data / JOURNAL_NAME
 
 
+def _journal_opener(path, flags):
+    # Let open() own the descriptor even if constructing the stream fails.
+    flags |= getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    return os.open(path, flags, 0o600)
+
+
 def journal(layout, event, **fields):
     """One durable line about something the user cannot see happen.
 
     A journal write must never take the background work down with it, so every
     failure here is swallowed: the record is a convenience, not a dependency.
     """
-    record = dict(schema=1, at=time.time(), event=event, **fields)
+    from proxy_workbench.base import vault as os_vault
+    record = dict(schema=1, at=time.time(), event=event, **os_vault.redact_record(fields))
     path = journal_path(layout)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open('a', encoding='utf-8') as handle:
-            handle.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
+        line = (json.dumps(record, ensure_ascii=False, default=str) + '\n').encode('utf-8')
+        if len(line) > JOURNAL_MAX_BYTES:
+            return record
+        os_vault.ensure_private_dir(path.parent, 0o700)
+        with open(path, 'ab', opener=_journal_opener) as handle:
+            if not regular_file(os.fstat(handle.fileno())):
+                return record
+            handle.write(line)
+        os_vault.restrict_path(path, 0o600)
         _trim_journal(path)
-    except OSError:
+    except (OSError, ValueError):
         pass
     return record
 
 
+def _journal_tail(path):
+    with open(path, 'rb', opener=_journal_opener) as handle:
+        info = os.fstat(handle.fileno())
+        if not regular_file(info):
+            return []
+        size = info.st_size
+        handle.seek(max(0, size - JOURNAL_MAX_BYTES - 1))
+        data = handle.read(JOURNAL_MAX_BYTES + 1)
+    if size > JOURNAL_MAX_BYTES:
+        data = data.partition(b'\n')[2]  # Never interpret a fragment as an event.
+    return data.splitlines()
+
+
 def _trim_journal(path):
     """Keep the file bounded without reading the whole history into memory."""
+    from proxy_workbench.base import vault as os_vault
     try:
-        if path.stat().st_size < 512 * 1024:
+        if path.stat().st_size < JOURNAL_MAX_BYTES:
             return
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()[-JOURNAL_MAX_RECORDS:]
-        temporary = path.with_name(path.name + '.tmp')
-        temporary.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        os.replace(temporary, path)
+        lines = _journal_tail(path)[-JOURNAL_MAX_RECORDS:]
+        os_vault.atomic_write_private(path, b''.join(line + b'\n' for line in lines))
     except OSError:
         pass
 
@@ -309,14 +342,16 @@ def _trim_journal(path):
 def read_journal(layout, limit=20):
     path = journal_path(layout)
     try:
-        lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
+        lines = _journal_tail(path)
     except OSError:
         return []
     found = []
     for line in lines[-int(limit):]:
         try:
-            found.append(json.loads(line))
-        except ValueError:
+            row = json.loads(line.decode('utf-8'))
+            if type(row) is dict:
+                found.append(row)
+        except (ValueError, RecursionError):
             continue
     return found
 
@@ -623,6 +658,14 @@ def _unlink(path):
         pass
 
 
+_COPY_EXCLUDED = frozenset({
+    'gateway-password.json',
+    'desktop-instance.lock',
+    'desktop-control.sock',
+    'unblock/owner.json',
+})
+
+
 def _copy_tree(source, destination, database=None):
     """Copy a data folder, taking the database through the SQLite backup API.
 
@@ -630,23 +673,28 @@ def _copy_tree(source, destination, database=None):
     main database is snapshotted by SQLite and the side files are then ignored.
     Returns the backup path, or None when nothing could be written.
     """
+    from proxy_workbench.base import vault as os_vault
     source, destination = Path(source), Path(destination)
     if not source.is_dir():
         return None
     try:
-        destination.mkdir(parents=True, exist_ok=True)
+        os_vault.ensure_private_dir(destination, 0o700)
         for path in sorted(source.rglob('*')):
             if not path.is_file() or path.is_symlink():
+                continue
+            rel = path.relative_to(source)
+            if rel.as_posix() in _COPY_EXCLUDED:
                 continue
             if database is not None and str(path) in {str(database) + ending
                                                       for ending in ('-wal', '-shm', '-journal')}:
                 continue
-            target = destination / path.relative_to(source)
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target = destination / rel
+            os_vault.ensure_private_dir(target.parent, 0o700)
             if database is not None and path == Path(database):
                 _snapshot_database(path, target)
             else:
                 shutil.copy2(path, target)
+            os_vault.restrict_path(target, 0o600)
     except OSError:
         return None
     return destination

@@ -1,0 +1,11 @@
+Connect through your own server or allow the app to test servers from public lists on your network.
+
+When you first connect, Android asks for permission to set up a VPN using VpnService. You can choose which apps use it.
+
+- Connect through your own proxy
+- Find free proxies, by country, and connect through one
+- Android TV and Google TV. The same app, with the remote.
+
+Other people run the public servers and proxies. We’re not responsible for them. Operators may see which sites you visit and read unencrypted traffic.
+
+GPL-3.0-only · https://proxyworkbench.com

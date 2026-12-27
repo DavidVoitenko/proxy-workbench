@@ -6,6 +6,7 @@ import argparse
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, replace
 import hashlib
+import ipaddress
 import json
 import operator
 import os
@@ -132,7 +133,15 @@ class Windows:
                     raise ProxyError('unsupported_settings')
                 seen.add(scheme)
             host, _, port = address.rpartition(':')
-            if not _HOST.fullmatch(host) or not re.fullmatch('[0-9]{1,5}', port):
+            if host.startswith('[') and host.endswith(']') and '%' not in host:
+                # Check the literal without normalizing the user's saved spelling.
+                try:
+                    ipaddress.IPv6Address(host[1:-1])
+                except ValueError:
+                    raise ProxyError('unsupported_settings') from None
+            elif not _HOST.fullmatch(host):
+                raise ProxyError('unsupported_settings')
+            if not re.fullmatch('[0-9]{1,5}', port):
                 raise ProxyError('unsupported_settings')
             _port(int(port))
 
@@ -253,17 +262,20 @@ class Switch:
         state, _ = self._read_views()
         return state
 
-    def _read_views(self, record=None):
+    def _read_views(self, record=None, *, verify=False):
         # Only restoration may accept an interrupted commit. Start, monitoring
         # and final verification always require matching native views.
         try:
             read_restore = getattr(self.operations, 'read_for_restore', None)
-            if record is not None and read_restore is not None:
+            saved = getattr(self.operations, 'read_saved_service', None)
+            if record is not None and saved is not None:
+                state, pending = saved(record['scope'], record['before'].copy(), record['port'], verify=verify)
+            elif record is not None and not verify and read_restore is not None:
                 state, pending = read_restore(record['before'].copy(), record['port'])
-                if type(pending) is not bool:
-                    raise ValueError
             else:
                 state, pending = self.operations.read(), False
+            if type(pending) is not bool or verify and pending:
+                raise ValueError
         except RecoveryReadError:
             raise
         except Exception:
@@ -360,7 +372,9 @@ class Switch:
             try:
                 state, pending = self._read_views(record)
                 break
-            except RecoveryReadError:
+            except RecoveryReadError as exc:
+                if self.adapter is MacOS and exc.reason == 'scope_changed':
+                    raise ProxyError(exc.reason) from None
                 # Another attempt could erase evidence of a conflicting edit.
                 raise
             except ProxyError as exc:
@@ -396,7 +410,7 @@ class Switch:
                 # The adapter may have committed before losing its reply.
                 # Never repeat a write to resolve this uncertainty.
                 restored = None
-            state = self._read()
+            state, _ = self._read_views(record, verify=True)
             if (self._record(state, record['port'])['scope'] != record['scope']
                     or not self._same(state.fields, record['before'])):
                 if restored is None:

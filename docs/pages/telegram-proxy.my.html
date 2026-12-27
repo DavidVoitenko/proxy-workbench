@@ -1,0 +1,52 @@
+---
+layout: base
+lang: my
+title: "Telegram အတွက် အခမဲ့ပရောက်စီများ"
+description: "Telegram ၏ ပထမဆုံးတောင်းဆိုချက်ကို နှစ်ကြိမ်စလုံး တုံ့ပြန်ခဲ့သည့် SOCKS5 သို့မဟုတ် MTProto ပရောက်စီကို ရွေးပါ။ စစ်ဆေးချိန်ကို ကြည့်ပြီး ပရောက်စီကို Telegram တွင် ဖွင့်ပါ။"
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Telegram အတွက် အခမဲ့ပရောက်စီများ</h1>
+  <p class="lead">ပရောက်စီကို ဖွင့်ပြီး Telegram တွင် ချိတ်ဆက်မှုကို အတည်ပြုပါ။ မတုံ့ပြန်တော့လျှင် <strong>နောက်တစ်ခု</strong> ကိုနှိပ်ပြီး လိပ်စာအသစ်ကို အတည်ပြုပါ။</p>
+  <p class="caution">ပရောက်စီပိုင်ရှင်က သင့် IP လိပ်စာနှင့် ချိတ်ဆက်ချိန်ကို မြင်နိုင်သည်။ Telegram က မက်ဆေ့ချ်များကို စာဝှက်ပေးထားသဖြင့် ပရောက်စီပိုင်ရှင်က ဖတ်၍မရပါ။ အကောင့်ဝင်ကုဒ်ကို မည်သူ့ကိုမျှ မပေးပါနှင့်။</p>
+  <section class="card wide" aria-label="ပရောက်စီရွေးရန်">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="စာရင်းကို ရယူနေသည်…" data-empty="နှစ်ကြိမ်စလုံး တုံ့ပြန်ခဲ့သည့် ပရောက်စီ မရှိသေးပါ။ နောက်မှ ထပ်စမ်းပါ။"
+         data-error="စာရင်းကို ရယူ၍မရပါ။ ထပ်စမ်းပါ သို့မဟုတ် အောက်ပါလမ်းညွှန်ကို ဖတ်ပါ။">ခလုတ်များ မပေါ်လျှင် အောက်ပါ TXT ဖိုင်ကို ဖွင့်ပါ။</p>
+      <p id="tg-check" class="small" hidden>စစ်ဆေးချိန် <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>နောက်ဆုံးစစ်ဆေးခဲ့သည်မှာ 6 နာရီကျော်ပါပြီ။ ဤပရောက်စီများကို သုံး၍မရတော့ဘဲ ဖြစ်နိုင်ပါသည်။</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>ဤ MTProto ပရောက်စီက ချန်နယ်တစ်ခုကို ကြော်ငြာထားလျှင် ထိုချန်နယ်ကို ချတ်စာရင်းတွင် တွေ့ရပါမည်။ အကောင့်မဝင်မီ ကြိုမစစ်နိုင်ပါ။</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Telegram တွင် ဖွင့်ရန်</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">နောက်တစ်ခု</button></span>
+        <a rel="noreferrer" id="tg-web">t.me မှ ဖွင့်ရန်</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>အရန်ပရောက်စီ သိမ်းထားချင်ပါသလား။ အမြန်ဆုံး ပရောက်စီ သုံးခုအထိ ထည့်နိုင်သည်။ တစ်ခုစီကို Telegram တွင် အတည်ပြုပြီး နောက်တစ်ခုအတွက် စာမျက်နှာသို့ ပြန်လာပါ။</p>
+        <button type="button" class="button quiet" id="tg-add">တစ်ခုချင်းထည့်ရန် · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">ထပ်စမ်းရန်</button></div>
+  </section>
+  <p>ချိတ်ဆက်မှုဖြုတ်ရန် Telegram ၏ ပရောက်စီဆက်တင်များတွင် “<strong>ပရောက်စီသုံးရန်</strong>” ကို ပိတ်ပါ။ သိမ်းထားသည့် လိပ်စာကို ဖျက်လိုလျှင် ထိုလိပ်စာ၏ မီနူးကိုဖွင့်ပြီး “<strong>ဖျက်ရန်</strong>” ကို ရွေးပါ။ အခြားအက်ပ်များ၏ ဆက်တင်များ မပြောင်းပါ။</p>
+  <p><a href="/start/free-telegram-proxy.my.html">Telegram သုံးနိုင်မည့် အခြားနည်းလမ်းများ</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>ပရောက်စီများကို စစ်ဆေးပုံနှင့် လိပ်စာများ ရယူသည့်နေရာ</summary>
+    <p>GitHub ပေါ်ရှိ စစ်ဆေးရေးပရိုဂရမ်က ပရောက်စီမှတစ်ဆင့် Telegram ၏ ပထမဆုံးတောင်းဆိုချက်ကို ပို့သည်။ တုံ့ပြန်ချက်ရလျှင် အနည်းဆုံး 10 စက္ကန့်စောင့်ပြီး ထပ်စစ်သည်။ SOCKS5 အတွက် Telegram ၏ ဒေတာစင်တာ အမှတ် 2 နှင့် 4 ကို သုံးသည်။ MTProto အတွက် အမှတ် 2 ကို နှစ်ကြိမ်လုံး သုံးသည်။</p>
+    <p>ပရောက်စီတစ်ခုစီအတွက် နှစ်ကြိမ်အနက် ပိုကြာသည့် တုံ့ပြန်ချိန်ကို ယူပြီး နှိုင်းယှဉ်သည်။ အမြန်ဆုံးမှစ၍ ပရောက်စီ 20 ခုအထိ ဖော်ပြသည်။</p>
+    <p>အကောင့်မဝင်မီ စစ်ဆေးမှု ပြီးဆုံးသည်။ Telegram နှင့် အမှန်တကယ် ချိတ်ဆက်မိကြောင်း အတည်မပြုနိုင်သလို ဖုန်းခေါ်၍ ရမရကိုလည်း မစမ်းနိုင်ပါ။ သင့်ကွန်ရက်တွင် ရလဒ် ကွာနိုင်ပါသည်။</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">သင့်ဆာဗာကို ဖယ်ရှားရန် တောင်းဆိုပါ</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

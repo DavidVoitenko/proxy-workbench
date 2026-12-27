@@ -808,6 +808,30 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('\r\nHost: kws2.web.telegram.org\r\n', self.telegram.requests[-1])
         self.assertEqual(proxy.state()['last_route'], 'web')
 
+    async def test_messages_with_different_web_addresses_blocked_at_each_data_center(self):
+        self.refuse = {'direct', 'kws1.web.telegram.org', 'kws2.web.telegram.org', 'kws2-1.web.telegram.org',
+                       '149.154.167.220', 'kws3.web.telegram.org', 'kws3-1.web.telegram.org', '149.154.174.100'}
+        proxy = await self.proxy()
+        # Refusals are immediate. Keep the result independent of the TLS handshake time.
+        with patch.object(telegram_ws, 'NEXT_AFTER', None):
+            for dc, address, name in ((1, 'kws1-1.web.telegram.org', 'kws1-1.web.telegram.org'),
+                                      (2, '149.154.167.99', 'kws2.web.telegram.org'),
+                                      (4, 'kws4.web.telegram.org', 'kws4.web.telegram.org')):
+                with self.subTest(dc=dc):
+                    client = await self.client(proxy, dc=dc)
+                    messages = [b'ping', b'pong', b'next']
+                    self.assertEqual(await self.exchange(client, PADDED, *messages), messages)
+                    self.assertEqual(self.log[-1], ('web', address, 443))
+                    self.assertIn(f'\r\nHost: {name}\r\n', self.telegram.requests[-1])
+                    self.assertEqual(await self.exchange(client, PADDED, b'more'), [b'more'])
+            reader, *_ = await self.client(proxy, dc=3)
+            await self.ended(reader)
+            self.assertEqual(proxy.state()['failed'], 1)
+            self.refuse.remove('149.154.174.100')
+            self.assertEqual(await self.exchange(await self.client(proxy, dc=3), PADDED, b'back'), [b'back'])
+            self.assertEqual(self.log[-1], ('web', '149.154.174.100', 443))
+            self.assertEqual(proxy.state()['routes'], dict(web=4, direct=0, upstream=0))
+
     async def test_a_web_entry_with_another_certificate_is_never_used(self):
         self.web_port = await self.listen(self.telegram.web, ssl=self.wrong_tls)
         proxy = await self.proxy()

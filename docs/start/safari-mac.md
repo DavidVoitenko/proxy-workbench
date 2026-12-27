@@ -13,6 +13,8 @@ order: 41
 
 You browse in Safari on a Mac and want it to go through Proxy Workbench, because our browser extension works in Chrome and Firefox rather than Safari.
 
+Need the app? [Install it on your Mac](mac.md).
+
 1. Open Proxy Workbench on your Mac, choose **Internet** on the left and press **Connect**.
 2. Wait for **You are connected** or **On, without a server**. In the default **Browser and most programs** mode, Proxy Workbench sets the macOS HTTP and HTTPS proxy on your active network service, and Safari uses it automatically ([Apple proxy settings](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
 3. If macOS asks for your administrator password to change network proxy settings, confirm it in the system window.

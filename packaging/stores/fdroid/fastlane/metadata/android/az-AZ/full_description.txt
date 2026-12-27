@@ -1,0 +1,11 @@
+Öz serverinizlə qoşulun və ya tətbiqə açıq siyahılardakı serverləri şəbəkənizdən yoxlamağa icazə verin.
+
+İlk qoşulmada Android VpnService vasitəsilə VPN qurmaq üçün icazə istəyir. Hansı tətbiqlərin VPN-dən istifadə edəcəyini siz seçirsiniz.
+
+- Öz proxy-nizlə qoşulun
+- Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun
+- Android TV və Google TV. Pultla idarə olunan eyni tətbiq.
+
+Açıq siyahılardakı server və proksiləri başqa şəxslər idarə edir. Biz onlara görə məsuliyyət daşımırıq. Onların sahibləri daxil olduğunuz saytların ünvanlarını görə və şifrələnməmiş məlumatları oxuya bilərlər.
+
+GPL-3.0-only · https://proxyworkbench.com

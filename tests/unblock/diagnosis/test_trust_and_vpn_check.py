@@ -243,6 +243,27 @@ class VpnCheckTests(unittest.TestCase):
               patch.object(vpn_check, 'getproxies', return_value={})):
             asyncio.run(run())
 
+    def test_guarded_dns_checks_the_route_before_each_question_to_the_vpn(self):
+        proxy = 'http://127.0.0.1:10001'
+        questions = []
+
+        def guard():
+            if questions:
+                raise UnblockError('settings_changed')
+
+        async def query(name, kind):
+            questions.append((name, kind))
+            return {'Status': 0}
+
+        def handler(request):
+            return _stream_response(200, 'abcdef1234' if request.url.path == '/id' else 'ip=1.2.3.4\n')
+
+        with (patch.object(vpn_check, '_client', side_effect=self._make_client_factory(handler)),
+              patch.object(vpn_check.line_check.guard_check, 'for_proxy', return_value=query),
+              self.assertRaisesRegex(UnblockError, 'settings_changed')):
+            asyncio.run(vpn_check.check(agree=True, proxy=proxy, guard=guard))
+        self.assertEqual(questions, [('1.abcdef1234.bash.ws', 'A')])
+
     def test_remaining_system_lookups_stop_when_the_first_one_triggers_protection(self):
         closed = False
 

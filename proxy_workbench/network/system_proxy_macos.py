@@ -1,4 +1,4 @@
-"""One primary macOS service, accessed only on explicit Operations calls.
+"""One macOS service, accessed only on explicit Operations calls.
 
 Reading needs neither the preferences lock nor any right. For writing,
 `Operations(directory)` first runs networksetup, which asks an administrator
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
 import ctypes as ct
+import hashlib
 import plistlib
 import re
 import sys
@@ -17,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 from .system_proxy import MacOS, ProxyError, RecoveryReadError, Snapshot, pending_peer
+from .system_proxy_macos_service import SavedService, folded, services
 from .system_proxy_networksetup import NetworkSetup, Refused, Trail, View, active as _active, canonical
 
 
@@ -59,7 +61,7 @@ def _bindings():
             'SCPreferencesCreate': (p, p, p, p), 'SCPreferencesLock': (b, p, b),
             'SCPreferencesCreateWithAuthorization': (p, p, p, p, p),
             'SCNetworkSetCopyCurrent': (p, p), 'SCNetworkSetCopyServices': (p, p),
-            'SCNetworkServiceGetName': (p, p),
+            'SCNetworkServiceGetName': (p, p), 'SCNetworkServiceGetServiceID': (p, p),
             'SCPreferencesUnlock': (b, p), 'SCPreferencesSynchronize': (None, p),
             'SCPreferencesCommitChanges': (b, p), 'SCPreferencesApplyChanges': (b, p),
             'SCPreferencesPathGetValue': (p, p, p), 'SCDynamicStoreCopyMultiple': (p, p, p, p),
@@ -123,7 +125,7 @@ class _Native:
     def __init__(self, api, resources, authorization=None, known=None):
         self.api = api
         self.resources = resources
-        self.known, self.online = known, True
+        self.known, self.online, self.secondary = known, True, False
         name = self._cf('Proxy Workbench')
         self.prefs = self._own(
             api.SCPreferencesCreate(None, name, None) if authorization is None
@@ -160,8 +162,14 @@ class _Native:
         pairs = set()
         for value in self._items(state).values():
             fields = self._items(value)
+            if 'PrimaryService' not in fields and 'PrimaryInterface' not in fields:
+                continue
             pairs.add((self._scalar(fields.get('PrimaryService')), self._scalar(fields.get('PrimaryInterface'))))
         self.online = bool(pairs)
+        if isinstance(self.known, SavedService):
+            pair = self.known.locate(self, pairs)
+            self.secondary = bool(pairs and pair not in pairs)
+            pairs = {pair}
         if not pairs and self.known:
             return self.known
         if len(pairs) != 1:
@@ -179,12 +187,10 @@ class _Native:
             self._own(api.SCNetworkServiceCopy(self.prefs, self._cf(scope)))))
         entry = self._items(api.SCPreferencesPathGetValue(self.prefs, self._cf('/NetworkServices/' + scope)))
         saved = self._scalar(entry['UserDefinedName']) if 'UserDefinedName' in entry else shown
-        services = self._own(api.SCNetworkSetCopyServices(self._own(api.SCNetworkSetCopyCurrent(self.prefs))))
-        refs = [api.SCNetworkServiceGetName(api.CFArrayGetValueAtIndex(services, index))
-                for index in range(api.CFArrayGetCount(services))]
+        refs = [api.SCNetworkServiceGetName(item) for item in services(self)]
         every = tuple(sorted(self._scalar(ref) for ref in refs if ref))
         # networksetup takes the first match and ignores case.
-        if not shown or '\0' in shown or [name.casefold() for name in every].count(shown.casefold()) != 1:
+        if [folded(name) for name in every].count(folded(shown)) != 1:
             raise ProxyError('ambiguous_service')
         return (shown, saved), every
 
@@ -219,6 +225,10 @@ class _Native:
 
     def effective(self, interface):
         proxies = self._items(self._own(self.api.SCDynamicStoreCopyProxies(None)))
+        if self.secondary:
+            # The global proxy belongs to somebody else. An inactive device has no live view.
+            scoped = self._items(proxies['__SCOPED__']) if '__SCOPED__' in proxies else {}
+            return [self._project(self._items(scoped.get(interface, self.config)))]
         result = [self._project({k: v for k, v in proxies.items() if k != '__SCOPED__'})]
         if '__SCOPED__' in proxies:
             # Every active network has an entry here, used only by connections bound to it.
@@ -292,16 +302,19 @@ def _views(session, *, complete=True):
         raise ProxyError('unsupported_settings')
     fields = _manual(session.configured(scope, interface), complete=complete)
     # Without a network no application has a route. The saved one is used on return.
-    online = session.online
+    online, secondary = session.online, session.secondary
     live = _live(session, interface) if online else _active(fields)
-    if session.primary() != (scope, interface) or session.online != online:
+    if session.primary() != (scope, interface) or (session.online, session.secondary) != (online, secondary):
         raise ProxyError('scope_changed')
     return Snapshot(scope, fields, False, False, False, False), live
 
 
-def _observe(writer, known=None):
+def _observe(writer, known=None, *, expected_scope=None):
     with _session(known=known) as session:
         state, live = _views(session, complete=False)
+        # Another service can have an ambiguous name. No command should even be planned for it.
+        if expected_scope is not None and state.scope != expected_scope:
+            return None
         return View(state.scope, _name(writer, session, state.scope), state.fields, live)
 
 
@@ -427,7 +440,16 @@ class Operations:
         except Exception:
             raise ProxyError('read_failed') from None
 
-    def read_for_restore(self, before, port):
+    def read_saved_service(self, digest, before, port, *, verify):
+        if self.writer is None:
+            return (self.read(), False) if verify else self.read_for_restore(before, port)
+        known = SavedService(digest)
+        if verify:
+            with _session(known=known) as session:
+                return _snapshot(session), False
+        return self.read_for_restore(before, port, known=known)
+
+    def read_for_restore(self, before, port, *, known=None):
         entered = False
         target = MacOS.target(port)
         try:
@@ -438,7 +460,7 @@ class Operations:
                     return _recovery(*_views(session), before, target)
             with self.writer.exclusive() as guard:
                 entered = True
-                return _resume(self.writer, guard, before, target, self._known)
+                return _resume(self.writer, guard, before, target, known or self._known)
         except Exception as exc:
             if entered:
                 raise RecoveryReadError(exc) from None
@@ -490,10 +512,14 @@ class Operations:
     def _staged(self, guard, expected, replacement, pending_port, rollback):
         other = expected.fields if pending_port is None else MacOS.target(pending_port)
         # A new route is never set without a network.
-        known = None if rollback else self._known
-        view, trail = _observe(self.writer, known), Trail(other, replacement)
-        if view.scope != expected.scope:
+        known = None if rollback else SavedService(hashlib.sha256(expected.scope.encode()).hexdigest())
+        def observe():
+            return _observe(self.writer, known, expected_scope=expected.scope)
+
+        view = observe()
+        if view is None:
             return False
+        trail = Trail(other, replacement)
         # Only a restoration continues an exchange that was cut short.
         if rollback or not guard.holds(trail.mark(view.scope)) or not trail.covers(view):
             if view.stored != expected.fields:
@@ -501,9 +527,10 @@ class Operations:
             if self._ready(view.stored, view.live, replacement, pending_port):
                 return True
         try:
-            return self.writer.exchange(guard, lambda: _observe(self.writer, known), view, replacement, trail)
+            return self.writer.exchange(guard, observe, view, replacement, trail)
         except Refused:
-            _observe(self.writer)  # Without a network, fail before the window opens.
+            if _observe(self.writer, expected_scope=expected.scope) is None:
+                return False  # Never request a password for another service.
         # No command ran, and one commit changes both protocols. A mark of its own is not needed.
         with _authorization() as authorization, _session(write=True, authorization=authorization) as session:
             current, live = _views(session, complete=False)

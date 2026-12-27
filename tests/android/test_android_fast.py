@@ -37,8 +37,11 @@ class BackgroundAndConcurrency(unittest.TestCase):
         self.assertIn('Rotate.nextTickDelayMs(rem, changed != null)', svc)
         self.assertIn('if (due && !screenOn)', svc)
         self.assertIn('BESIDE_CHECK_MS = 15_000L', svc)
-        self.assertRegex(svc, r'new Thread\(\(\) -> \{\s+boolean ok = Beside\.stillAvailable')  # the worker is busy with the session
-        self.assertIn('Beside.localAddresses()', svc)
+        check = svc[svc.index('private void checkBesideNow()'):svc.index('private void pauseBeside()')]
+        worker_part = check[check.index('new Thread(() -> {'):check.index('main.post(() -> {')]
+        main_part = check[check.index('main.post(() -> {'):]
+        self.assertRegex(worker_part, r'List<String> addresses = Beside\.localAddresses\(\);\s+boolean ok = Beside\.stillAvailable\(shared\.host, addresses\)')  # the worker is busy with the session
+        self.assertNotIn('Beside.localAddresses()', main_part)
         self.assertIn('lastNotification', svc)
 
     def test_autorun_stops_peek_polling_while_asleep_and_caps_metered_portion(self):

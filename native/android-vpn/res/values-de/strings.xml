@@ -251,7 +251,7 @@
     <string name="theme">Design</string>
     <string name="theme_dark">Dunkel</string>
     <string name="theme_light">Hell</string>
-    <string name="license">Freie Software unter GPL-3.0. Kern: Mihomo 1.19.35.</string>
+    <string name="license">Freie Software unter GPL-3.0. Kern: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s Min.</string>
     <string name="more">Mehr</string>
     <string name="more_check">Prüfen</string>

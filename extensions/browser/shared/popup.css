@@ -315,7 +315,8 @@ html, body {
   opacity: 0.95;
 }
 
-.app[data-state="failed"] .orb-halo {
+.app[data-state="failed"] .orb-halo,
+.app[data-state="blocked"] .orb-halo {
   background: radial-gradient(circle, rgb(225 29 72 / 0.24) 0%, transparent 70%);
   opacity: 0.75;
 }
@@ -356,7 +357,8 @@ html, body {
 }
 
 .app[data-state="off"] .orb-ring-arc,
-.app[data-state="failed"] .orb-ring-arc {
+.app[data-state="failed"] .orb-ring-arc,
+.app[data-state="blocked"] .orb-ring-arc {
   opacity: 0;
   transition: none;
 }
@@ -401,7 +403,8 @@ html, body {
   border-color: rgb(255 220 140 / 0.85);
 }
 
-.app[data-state="failed"] .orb-btn {
+.app[data-state="failed"] .orb-btn,
+.app[data-state="blocked"] .orb-btn {
   background: var(--orb-bad-bg);
   color: var(--orb-bad-fg);
   border-color: rgb(230 160 175 / 0.72);

@@ -70,6 +70,9 @@ def cli_commands():
 
 def _has_cli_command(argv):
     """Find the verb without mistaking an option's value for a command."""
+    # Double-clicks and flag-only launches cannot contain a CLI verb.
+    if all(token.startswith('-') for token in argv):
+        return False
     commands = cli_commands()
     values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'}
     index = 0
@@ -128,6 +131,10 @@ def _start(module, argv):
         if module == 'interface':
             from .web import app as gui
             return gui.main(argv)
+        # Diagnose a missing dependency before the host claims the profile.
+        from importlib.util import find_spec
+        if find_spec('httpx') is None:
+            raise ModuleNotFoundError("No module named 'httpx'", name='httpx')
         from .desktop import host as desktop
         return desktop.main(argv)
     except Exception as exc:
@@ -315,6 +322,9 @@ def main(argv=None):
     if argv[:1] == ['omega-profile']:
         from .gateway import omega_profile
         return omega_profile.main(argv[1:])
+    if argv[:1] == ['chat-proxy']:
+        from .gateway import chat_proxy
+        return chat_proxy.main(argv[1:])
     if argv[:1] == ['whatsapp-proxy']:
         from .integrations import whatsapp_proxy
         return whatsapp_proxy.main(argv[1:])
@@ -363,6 +373,9 @@ def main(argv=None):
     if argv[:1] == ['tailnet-exit']:
         from .network import tailnet_exit
         return tailnet_exit.main(argv[1:])
+    if argv[:1] == ['peers']:
+        from .vpn import peers as vpn_peers
+        return vpn_peers.main(argv[1:])
     if argv[:1] == ['reference-pack']:
         from .sites import reference_pack
         return reference_pack.main(argv[1:])
@@ -435,6 +448,12 @@ def main(argv=None):
     if argv[:1] == ['page-from-countries']:
         from .cli import page_countries
         return page_countries.main(argv[1:])
+    if argv[:1] == ['places']:
+        from .integrations import places
+        return places.main(argv[1:])
+    if argv[:1] == ['polite-check']:
+        from .proxies.sources import polite_hints
+        return polite_hints.main(argv[1:])
     if argv[:1] == ['region-run']:
         from .sites.regions import run as region_run
         return region_run.main(argv[1:])

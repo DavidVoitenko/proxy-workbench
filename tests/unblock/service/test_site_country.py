@@ -249,6 +249,37 @@ class ServiceSiteCountryTests(Case):
         rows = {row['site']: row for row in self.ok('state')['saved']['rules']['site_countries']}
         self.assertEqual(rows['b.test']['state'], 'ignored')
 
+    def test_game_filter_only_applies_to_the_main_route_and_site_choices_disable_two_paths(self):
+        _, main = self.add_server('One', 443, country='PL', seen=True, check_ok=True)
+        ident, other = self.add_server('Two', 444, country='DE', seen=True, check_ok=True)
+        self.ok('save_options', site_countries={'site.test': 'DE'}, game_mode=True, weak_link=True, two_paths=True)
+        service = self.service
+        service.game.record_nat((ident, service.network()), {'suitable': False})
+        settings = service.options()
+        connection = service.connection
+        self.assertNotIn(other, connection.candidates(settings))
+        opts = connection.options(settings, nodes=[main])
+        self.assertTrue(opts.game_mode and opts.weak_link)
+        self.assertFalse(opts.two_paths)
+        nodes, opts = connection._with_country_exits([main], settings, opts)
+        self.assertEqual(opts.country_exits, ('DE>!' + other.key,))
+        groups = {g['name']: g['proxies'] for g in profile.build(nodes, opts, mixed_port=1234)['proxy-groups']}
+        self.assertEqual(groups['From-DE'], ['Two'])
+        self.assertNotIn('Two', groups['Open'])
+        self.assertFalse(service_rules.country_candidates(service, dict(settings, strict_network=True), 'DE'))
+
+    def test_game_country_search_never_probes_a_pinned_domain_on_another_server(self):
+        ident, candidate = self.add_server('One', 443, country='DE')
+        pin, _ = self.add_server('Two', 444)
+        self.ok('site.pin', site='a.test', id=pin)
+        self.ok('save_options', game_mode=True, site_countries={'www.a.test': 'DE', 'b.test': 'DE'})
+        self.service.game.record_nat((ident, self.service.network()), {'suitable': False})
+        with mock.patch.object(controller, 'Cores'), \
+                mock.patch.object(controller, 'check', return_value=[controller.Result(candidate, 25)]), \
+                mock.patch('proxy_workbench.unblock.service.sites._Scan') as scan:
+            self.assertEqual(self.job('site_countries.find', country='DE')['state'], 'done')
+            self.assertEqual(list(scan.call_args.args[1]), ['b.test'])
+
     def test_live_failure_beats_a_saved_public_success(self):
         ident, node = self.add_server('Public', 443, country='DE', seen=True, public=True, check_ok=True)
         settings = self.service.options(dict(allow_public=True, site_countries={'a.test': 'DE'}))
@@ -433,6 +464,70 @@ class ServiceSiteCountryTests(Case):
 
 
 class RuntimeSiteCountryTests(fake.SessionCase):
+    def test_wake_rechecks_a_pinned_exit_before_the_site_can_use_it(self):
+        main, pin = fake.node('one'), fake.node('two')
+        self.health(one=1, two=2)
+        ident = pin.key[:16]
+        options = profile.Options(test_url=fake.URL, site_pins={'ai.test': ident},
+                                  pin_exits=(f'{ident}>!{pin.key}',))
+        allowed = {main.key, pin.key}
+        def forget_proof(row):
+            if row['event'] == 'woke':
+                allowed.discard(pin.key)
+
+        session = self.session(profile=profile, on_event=forget_proof)
+        session.rule = mock.Mock()
+        session.rule.options.return_value = {'shield': 'one'}
+        session.rule.past.return_value = session.rule.back.return_value = False
+        session.rule.server.side_effect = lambda node, *args: node.key in allowed
+        session.start([main, pin], options)
+        group = 'Pin-' + ident
+        self.assertIn(group, session._groups)
+        session.notify('wake')
+        self.wait(lambda: 'woke' in self.names(session) and group not in session._groups)
+        with session._op:
+            self.assertNotIn(group, session._groups)
+            self.assertNotIn('two', session._groups['Open'].members)
+            self.assertEqual(session.loaded.site_pins, options.site_pins)
+            self.assertFalse(session.loaded.pin_exits)
+            self.assertEqual(self.current(session), 'one')
+            allowed.add(pin.key)
+        session.look()
+        self.wait(lambda: group in session._groups)
+
+    def test_game_wake_keeps_site_selectors_closed_until_each_answers(self):
+        one, two, three = (fake.node(name) for name in ('one', 'two', 'three'))
+        self.health(one=1, two=2, three=3)
+        ident = three.key[:16]
+        opts = profile.Options(test_url=fake.URL, game_mode=True, site_countries={'a.test': 'DE'},
+                               country_exits=('DE>!' + two.key,), site_pins={'b.test': ident},
+                               pin_exits=(f'{ident}>!{three.key}',))
+        session = self.session(profile=profile, timing=runtime.Timing(tick=90))
+        session.start([one, two, three], opts)
+        control = session._core.controller
+        pin = 'Pin-' + ident
+        self.wait(lambda: control.current('From-DE') == 'two' and control.current(pin) == 'three')
+        with session._op:
+            self.health(one=1, three=3)
+            session._signal = 'wake'
+            session._step(True)
+            self.assertEqual(control.current('Open'), 'one')
+            self.assertEqual([control.groups()[name].now for name in ('From-DE', pin)], ['REJECT', 'REJECT'])
+        self.wait(lambda: session.pin_exits() == {ident})
+        self.assertEqual(control.groups()['From-DE'].now, 'REJECT')
+        self.assertEqual(control.current(pin), 'three')
+        self.assertEqual(session.country_exits(), {})
+
+    def test_chain_pauses_both_site_choices_and_does_not_inherit_their_servers(self):
+        one, two, extra = (fake.node(name) for name in ('one', 'two', 'extra'))
+        ident = extra.key[:16]
+        opts = profile.Options(chain=(one.key, two.key), site_countries={'a.test': 'DE'},
+                               country_exits=('DE>!' + extra.key,), site_pins={'b.test': ident},
+                               pin_exits=(f'{ident}>!{extra.key}',))
+        doc = profile.build([one, two, extra], opts, mixed_port=1234)
+        bare = profile.Options(chain=opts.chain)
+        self.assertEqual(profile.encode(doc), profile.encode(profile.build([one, two], bare, mixed_port=1234)))
+
     def test_network_change_closes_country_selector_before_the_new_measurements(self):
         one, two = fake.node('one'), fake.node('two')
         self.health(one=1, two=2)
@@ -570,9 +665,12 @@ class RuntimeSiteCountryTests(fake.SessionCase):
         session.rule.back.return_value = True
         session.rule.server.return_value = True
         session.look()
-        self.wait(lambda: not session._loaded.site_countries)       # The exits close first, the rules go after them.
+        self.wait(lambda: not session._loaded.site_countries and 'From-DE' not in session._groups)
+        self.assertEqual(session._loaded.site_countries, {})
         self.assertEqual(session.country_exits(), {})
         self.assertEqual(session._loaded.country_exits, ())
+        self.assertNotIn('two', session._groups['Open'].members)
+        self.assertNotIn('two', session._groups['Auto'].members)
 
     def test_pick_preserves_country_exits_in_long_pool(self):
         nodes = [fake.node(f'n{i}') for i in range(runtime.LIVE_MAX + 5)]
@@ -587,8 +685,10 @@ class RuntimeSiteCountryTests(fake.SessionCase):
     def test_turn_closes_changed_from_group(self):
         one, two = fake.node('one'), fake.node('two')
         self.health(one=1, two=2)
+        ident = two.key[:16]
         options = profile.Options(test_url=fake.URL, site_countries={'a.test': 'DE'},
-                                  country_exits=('DE>!' + two.key,))
+                                  country_exits=('DE>!' + two.key,), site_pins={'ai.test': ident},
+                                  pin_exits=(f'{ident}>!{two.key}',))
         session = self.session(profile=profile)
         session.start([one, two], options)
         closed = []
@@ -599,6 +699,20 @@ class RuntimeSiteCountryTests(fake.SessionCase):
         with mock.patch.object(session._core.controller, 'close_connections', side_effect=spy_close):
             session.reload([one], profile.Options(test_url=fake.URL))
         self.assertIn('From-DE', closed)
+        self.assertIn('Pin-' + ident, closed)
+
+    def test_removing_a_live_pin_does_not_promote_its_site_only_server(self):
+        main, pin = fake.node('one'), fake.node('two')
+        self.health(one=2, two=1)
+        ident = pin.key[:16]
+        opts = profile.Options(test_url=fake.URL, site_pins={'ai.test': ident}, pin_exits=(f'{ident}>!{pin.key}',))
+        session = self.session(profile=profile)
+        session.start([main, pin], opts)
+        self.assertEqual(session.live_main(), (main,))
+        session.change(site_pins={}, pin_exits=())
+        self.assertEqual(session.live(), (main,))
+        self.assertNotIn('two', session._groups['Auto'].members)
+        self.assertNotIn('two', session._groups['Open'].members)
 
 
 class UiAndDocsTests(unittest.TestCase):

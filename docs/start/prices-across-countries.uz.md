@@ -19,7 +19,7 @@ Siz ilova, obuna yoki qurilma boshqa mamlakatlarda qancha turishini ko‘rmoqchi
    - **Spotify**: [Mamlakat yoki mintaqani tanlash](https://www.spotify.com/select-your-country-region/) va [Mamlakat yoki mintaqa sozlamalari](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Tariflar va narxlar](https://help.netflix.com/en/node/24926) (yordam sahifasining pastki qismidagi mamlakat tanlagichidan foydalaning).
    - **Steam**: [Do‘kon mamlakati qoidalari](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) va [Steamworks narxlash haqida umumiy ma’lumot](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play va YouTube**: [Google Play mamlakat qoidalari](https://support.google.com/googleplay/answer/7431675) va [YouTube obuna narxlari mintaqa bo‘yicha](https://support.google.com/youtube/answer/6306576).
+   - **Google Play va YouTube**: [Google Play mamlakat qoidalari](https://support.google.com/googleplay/answer/7431675) va [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Boshqa do‘konlarda VPN yoki proksi yoqishdan oldin sahifaning pastki qismidan mamlakat yoki valyuta tanlagichini qidiring.
 4. Agar ochiq do‘kon sahifasi narxni baribir IP bo‘yicha yashirsa va bir nechta mamlakatni birdaniga solishtirmoqchi bo‘lsangiz, Proxy Workbench’dagi [Ko‘p mamlakatdan bitta sahifa](../proxies/page-from-countries.md) vositasidan foydalaning.
 5. Raqamga tayanishdan oldin yakuniy to‘lov qoidalarini o‘qing: ko‘rsatilgan narxlarga soliqlar, yetkazib berish yoki bank konvertatsiya to‘lovlari kirmasligi mumkin, raqamli do‘konlar esa odatda mahalliy to‘lov usulini talab qiladi va mamlakatni necha marta o‘zgartirish mumkinligini cheklaydi.

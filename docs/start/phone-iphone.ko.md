@@ -11,13 +11,17 @@ order: 3
 
 [English](phone-iphone.md)
 
-iPhone에서 차단된 사이트를 여는 방법이에요. 전용 iPhone 앱은 따로 없으며, 컴퓨터가 모든 설정을 준비하고 iPhone은 코드 하나만 스캔해요. 두 기기는 같은 Wi-Fi에 있어야 해요.
+**휴대전화 및 기타 기기 → iPhone 및 Apple TV → 서버를 자동으로 전환하는 VPN**
+
+iPhone이나 iPad에 무료 앱 sing-box를 설치하세요. 앱에서 ‘새 프로필’ → ‘QR 코드 스캔’을 선택하세요. 프로필을 저장하고 VPN을 허용하세요. 이 컴퓨터 없이도 사용할 수 있어요. 목록은 자동으로 업데이트돼요. 공개 서버 운영자는 어떤 사이트를 방문하는지 볼 수 있어요.
+
+[sing-box · 설정을 바꿀 수 있는 프로필](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md) · [홈 화면에 Proxy Workbench 추가](iphone-home-screen.ko.md)
 
 컴퓨터가 없나요? [컴퓨터 없이 iPhone에서 무료 VPN 사용하기](iphone-without-computer.ko.md)를 보세요. 어떤 방법이 맞는지 잘 모르겠나요? [짧은 질문 세 개에 답해 보세요](iphone.ko.md).
 
 컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
 
-**먼저 컴퓨터에서:** Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**을 차례로 누르세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**먼저 컴퓨터에서:** Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 다음 **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone 및 Apple TV**을 차례로 누르세요. 아직 앱이 없나요? [다운로드](https://proxyworkbench.com/download.ko.html)한 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | 필요한 것 | 집 밖에서도 작동하나요 |
 | --- | --- | --- |
@@ -43,6 +47,16 @@ iPhone에서 차단된 사이트를 여는 방법이에요. 전용 iPhone 앱은
 
 ## 2. 앱 없이 이 Wi-Fi로
 
+**집 Wi-Fi**
+
+이 네트워크에 연결된 iPhone과 iPad용이에요. 이 컴퓨터를 켜 두고 모든 사이트에 서버를 통해 연결하세요. 프로필에서 Wi-Fi와 프록시를 설정해요. 비밀번호는 기기의 프로필에 남아요. 이 컴퓨터를 사용할 수 없으면 Safari에서 사이트를 계속 불러오거나 오류가 표시돼요. 프록시 설정을 무시하는 앱은 직접 연결할 수 있어요. 공유는 직접 끌 때까지 유지돼요.
+
+**QR 코드 보기** · 홈 네트워크에서 5분 이내에 한 번만 다운로드. 코드를 다른 사람에게 보여 주지 마세요. 같은 네트워크에서 Safari로 여세요. 경고가 표시되면 주소와 인증서 지문을 대조하세요. 다운로드를 허용한 뒤 8분 이내에 설정 → 프로파일이 다운로드됨 → 설치를 선택하세요.
+
+**모든 기기와의 공유 중지** · 공유를 중지했어요. 이전 연결 설정으로 돌아가려면 기기 설정에서 Wi-Fi 프로필을 삭제하세요.
+
+### 이 컴퓨터를 사용하는 다른 방법
+
 1. 컴퓨터에서 **Connect** (연결)를 누르고 **You are connected** (연결됨)이 나올 때까지 기다리세요.
 2. **Without apps, over this Wi-Fi** (앱 없이 이 Wi-Fi로)를 선택하세요. 코드가 표시돼요.
 3. iPhone으로 코드를 스캔하고 페이지에서 **Copy the address** (주소 복사)를 누르세요.
@@ -57,7 +71,7 @@ Safari와 대부분의 앱에서 작동해요. 통화, 게임, 메일, 일부 �
 ## 3. 내 프록시로
 
 1. 컴퓨터에서 [내 프록시를 추가하고](own-proxy.ko.md) 연결하세요.
-2. **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone**, **With my server** (내 서버로)를 차례로 누르세요. 코드가 표시돼요.
+2. **All ways and settings** (모든 방법 및 설정), **Connect a phone, a TV, a console or a router** (휴대전화, TV, 콘솔 또는 공유기 연결), **iPhone 및 Apple TV**, **With my server** (내 서버로)를 차례로 누르세요. 코드가 표시돼요.
 3. iPhone에서 첫 번째 방법의 2~7단계를 따라 하세요.
 
 그다음부터 휴대전화는 컴퓨터 없이 작동해요. 이 코드는 내 프록시에 접근하게 해 주므로 모르는 사람에게 보여 주지 마세요. [내 서버](i-have-a-key.ko.md) 링크도 같은 방법으로 휴대전화에 넘겨요.

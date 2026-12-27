@@ -1,0 +1,53 @@
+{
+  "pwb_ext_state_v1": {
+    "status": "off",
+    "route": null,
+    "source": "free",
+    "isStranger": false,
+    "attempt": 0,
+    "total": 0,
+    "currentProxy": null,
+    "latencyMs": null,
+    "countryUnverified": false,
+    "webrtcProtected": false,
+    "errorCode": null,
+    "errorDetail": "",
+    "listUpdatedAt": null,
+    "listCount": 0,
+    "countries": {},
+    "deadCount": 0,
+    "failover": false
+  },
+  "pwb_ext_settings_v1": {
+    "source": "own",
+    "country": "NL",
+    "mode": "sites",
+    "protectWebRTC": false,
+    "presets": [
+      "ai",
+      "video"
+    ],
+    "customSites": [
+      "example.org",
+      "help.example.net"
+    ],
+    "bypass": [
+      "static.example.org"
+    ],
+    "ownProxy": {
+      "scheme": "http",
+      "host": "proxy.example.org",
+      "port": 8181,
+      "username": "fixture",
+      "password": "synthetic-value"
+    },
+    "gateway": {
+      "scheme": "socks5",
+      "host": "127.0.0.1",
+      "port": 19191
+    },
+    "consentAccepted": true,
+    "theme": "dark",
+    "lang": "ru"
+  }
+}

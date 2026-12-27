@@ -86,8 +86,10 @@ public final class QuickTile extends TileService {
     @Override public void onClick() {
         TileFace face = face();
         // prepare() would end the VPN of another app, so it is asked only when there is none.
-        boolean permitted = !face.on && !"vpn".equals(Look.link(this)) && VpnService.prepare(this) == null;
-        switch (face.tap(AutoRun.asked(this), permitted, permitted && TunnelService.startable(this))) {
+        boolean asked = AutoRun.asked(this), permitted;
+        try { permitted = asked && !face.on && !"vpn".equals(Look.link(this)) && VpnService.prepare(this) == null; }
+        catch (RuntimeException unavailable) { permitted = false; }
+        switch (face.tap(asked, permitted, permitted && TunnelService.startable(this))) {
             // Whoever finds the phone may hide its owner, but not expose him.
             case STOP:
                 if (isLocked()) unlockAndRun(this::stop);
@@ -114,9 +116,7 @@ public final class QuickTile extends TileService {
     }
 
     private void start() {
-        AutoRun.searchNext(this);
-        try { startForegroundService(new Intent(this, TunnelService.class).setAction(TunnelService.AGAIN)); }
-        catch (RuntimeException refused) { open(); } // Android does not let it start from here
+        if (!TunnelService.quickStart(this)) open();
     }
 
     @SuppressWarnings("deprecation")

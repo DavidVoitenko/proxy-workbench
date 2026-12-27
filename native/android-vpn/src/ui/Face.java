@@ -17,7 +17,7 @@ public final class Face {
 
     public static TextView title(Ui ui, LinearLayout parent, String title) {
         TextView label = ui.type(parent,title,ui.compact() ? 28 : 30,800);
-        label.setAccessibilityHeading(true);
+        Ui.heading(label);
         label.setGravity(Gravity.CENTER);
         return label;
     }

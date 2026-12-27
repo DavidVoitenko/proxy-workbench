@@ -13,7 +13,9 @@ order: 36
 
 Browser proxy settings leave terminal tools, background services and many Linux apps going directly. You can route the whole Linux machine through one address with a ready command and a check.
 
-Full protection (`--device --kill-switch`) runs as root and needs Linux kernel 5.12 or newer (plus `systemd` for automatic start). Each user keeps separate keys, so keep `sudo` on every step.
+On the desktop, run the app as your regular user. Under **Internet → All ways and settings**, select [Entire computer](whole-computer.md). The system asks for permission through polkit only for the part that configures the network.
+
+The commands below are for a server with a system installation of `proxy-workbench`. Do not run the AppImage as root. Full protection (`--device --kill-switch`) needs Linux kernel 5.12 or newer, nftables support (`nf_tables`) and the `ip` command. You do not need to change iptables rules by hand. Automatic startup requires `systemd`. Each user keeps separate keys, so use the same account for all steps.
 
 1. Install the Mihomo component for root: `sudo proxy-workbench unblock install`.
 2. Save your address (a proxy like `socks5://user:pass@host:port`, `http://...`, or a server link like `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, paste the line and press Ctrl+D. For a plain `host:port` proxy without a scheme, add `--kind socks5` or `--kind http`.
@@ -38,8 +40,6 @@ Full protection (`--device --kill-switch`) runs as root and needs Linux kernel 5
    sudo systemctl daemon-reload
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
-
-On a Linux desktop with a window, turn on **Internet → All ways and settings → Entire computer** instead (needs `polkit`/`pkexec`; see [Choose what goes through the VPN](whole-computer.md)).
 
 ## If it did not work
 

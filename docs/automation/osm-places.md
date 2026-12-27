@@ -1,0 +1,49 @@
+---
+layout: guide
+lang: en
+title: "Export OpenStreetMap places to a table"
+description: "Save cafes, shops and other places in a small area to CSV or JSON with OpenStreetMap attribution and ODbL license."
+entrance: proxies
+order: 31
+---
+
+# Export OpenStreetMap places to a table
+
+[По-русски](osm-places.ru.md)
+
+The `places` command fetches places from OpenStreetMap through the Overpass API and writes them to CSV or JSON. Every exported file includes the source, copyright attribution and the `ODbL-1.0` license.
+
+## Check a query offline first
+
+Use `--dry-run` to validate your bounding box (`south,west,north,east`) and preview the Overpass query without making any network request.
+
+```sh
+proxy-workbench places --bbox 48.85,2.34,48.86,2.36 --category cafe --dry-run
+```
+
+## Export to CSV or JSON
+
+```sh
+proxy-workbench places --bbox 48.85,2.34,48.86,2.36 --category cafe --format csv --output cafes.csv
+proxy-workbench places --bbox 48.85,2.34,48.86,2.36 --category shop=bakery --format json --output bakeries.json
+```
+
+Built-in categories: `all`, `cafe`, `restaurant`, `pharmacy`, `shop`, `hotel`, `bank`, `fuel`, `hospital`, `bar`, `bakery`, `supermarket`. You can also pass `key=value` for `amenity`, `shop`, `tourism`, `leisure`, `healthcare`, `office` or `craft`.
+
+To send the request through a local proxy listener, add `--proxy http://127.0.0.1:8899`.
+
+## Built-in limits
+
+- **Area limit:** at most 25 km² per query (can be lowered with `--max-area`). Larger boxes are rejected before any request is sent.
+- **Request rate limit:** at most 10 requests per hour per endpoint, with a pause of at least 5 seconds between requests and full respect for `Retry-After` on `429`, `503` or `504`.
+- **Response limits:** at most 4 MiB and 5,000 places per export. Timeout is bounded to 5 to 30 seconds (`--timeout`).
+- **No automatic retries:** busy or refused responses stop immediately instead of repeating queries.
+
+## Source and license in every file
+
+- **CSV columns:** `osm_type`, `osm_id`, `name`, `category`, `address`, `phone`, `website`, `opening_hours`, `lat`, `lon`, `source`, `attribution`, `license`. Every row carries OpenStreetMap attribution and `ODbL-1.0`.
+- **JSON fields:** top-level `source`, `attribution`, `license`, `license_url`, `bbox`, `area_km2`, `category`, `count`, `truncated` and `places`.
+
+Keep the attribution and ODbL-1.0 license when you share or publish exported tables.
+
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -19,7 +19,7 @@ Vuoi sapere quanto costa un’app, un abbonamento o un dispositivo in altri paes
    - **Spotify**: [Seleziona il paese o la regione](https://www.spotify.com/select-your-country-region/) e [impostazioni paese o regione](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Piani e prezzi](https://help.netflix.com/en/node/24926) (usa il selettore del paese in fondo alla pagina di supporto).
    - **Steam**: [Regole del paese del negozio](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) e [panoramica dei prezzi di Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play e YouTube**: [Regole sul paese di Google Play](https://support.google.com/googleplay/answer/7431675) e [prezzi degli abbonamenti YouTube per regione](https://support.google.com/youtube/answer/6306576).
+   - **Google Play e YouTube**: [Regole sul paese di Google Play](https://support.google.com/googleplay/answer/7431675) e [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Negli altri negozi cerca un selettore di paese o valuta in fondo alla pagina prima di attivare una VPN o un proxy.
 4. Se una pagina pubblica del negozio nasconde comunque il prezzo in base all’IP e vuoi confrontare più paesi insieme, usa [Una pagina da più paesi](../proxies/page-from-countries.md) in Proxy Workbench.
 5. Leggi le condizioni finali di acquisto prima di fare affidamento su una cifra: i prezzi indicati possono escludere tasse, spedizione o commissioni bancarie di cambio, e i negozi digitali di solito richiedono un metodo di pagamento locale e limitano la frequenza con cui puoi cambiare paese.

@@ -19,7 +19,7 @@ Bạn muốn xem một ứng dụng, gói đăng ký hoặc thiết bị có gi�
    - **Spotify**: [Select your country or region](https://www.spotify.com/select-your-country-region/) và [Country or region settings](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Plans and Pricing](https://help.netflix.com/en/node/24926) (dùng mục chọn quốc gia ở cuối trang trợ giúp).
    - **Steam**: [Store country rules](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) và [Steamworks pricing overview](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play và YouTube**: [Google Play country rules](https://support.google.com/googleplay/answer/7431675) và [YouTube membership pricing by region](https://support.google.com/youtube/answer/6306576).
+   - **Google Play và YouTube**: [Google Play country rules](https://support.google.com/googleplay/answer/7431675) và [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Trên các cửa hàng khác, hãy tìm mục chọn quốc gia hoặc đơn vị tiền tệ ở cuối trang trước khi bật VPN hoặc proxy.
 4. Nếu một trang cửa hàng công khai vẫn ẩn giá theo IP và bạn muốn so sánh nhiều quốc gia cùng lúc, hãy dùng [Một trang từ nhiều quốc gia](../proxies/page-from-countries.md) trong Proxy Workbench.
 5. Đọc kỹ quy định thanh toán cuối cùng trước khi dựa vào mức giá: giá niêm yết có thể chưa gồm thuế, phí giao hàng hoặc phí chuyển đổi ngân hàng, và các cửa hàng số thường yêu cầu phương thức thanh toán nội địa cũng như giới hạn số lần đổi quốc gia.

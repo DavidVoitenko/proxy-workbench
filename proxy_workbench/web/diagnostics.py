@@ -8,12 +8,8 @@ import sqlite3
 import time
 from contextlib import closing, nullcontext, suppress
 
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.reports import diagnostic_read
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.health import summary as target_health
 from proxy_workbench.base.branding import PRODUCT_VERSION
-from .documents import _invalid_constant, dataclass_as_dict
+from .documents import _invalid_constant, atomic_write, dataclass_as_dict
 from .publication import SNAPSHOT_BROKEN, SNAPSHOT_MISSING
 from .result_pages import _DETAIL_ROW
 from .source_scope import SCOPE_EXCLUSION_LIMIT
@@ -23,6 +19,7 @@ from .views import VIEW_FILTERS, ViewManagementError
 class DiagnosticsMixin:
     def _comparison_exclusions(self, conn):
         """Mirror the table's exclusions without importing a sidecar on a read."""
+        from proxy_workbench.base.storage import db as schema
         excluded = set()
         if schema.columns(conn, 'candidate_scope_exclusion'):
             excluded.update(row[0] for row in conn.execute(
@@ -34,6 +31,7 @@ class DiagnosticsMixin:
         return excluded
 
     def _analysis_reader(self, conn, profile, now, *, hosting):
+        from proxy_workbench.proxies.checks import engine as core
         """Pin the table's local inputs. Only a page needs the table's sort order."""
         cfg = self.profile_config(conn, profile, required=True)
         excluded = self._comparison_exclusions(conn)
@@ -63,6 +61,7 @@ class DiagnosticsMixin:
         return self.query_of(raw)
 
     def results_target_health(self, payload):
+        from proxy_workbench.proxies.health import summary as target_health
         """Summarize saved target samples, pinned to the tab the user opened."""
         if (not isinstance(payload, dict) or payload.keys() - {'thresholds'} != {'query', 'scope_digest', 'mode'}
                 or type(payload.get('thresholds', False)) is not bool):
@@ -70,10 +69,12 @@ class DiagnosticsMixin:
         return self._target_diagnostics(payload)
 
     def results_target_issues(self, payload):
+        from proxy_workbench.proxies.health import summary as target_health
         """One page of saved measurements behind a service's issue counts."""
         return self._target_diagnostics(payload, target_health.issue_query(payload))
 
     def _target_diagnostics(self, payload, issues=None):
+        from proxy_workbench.proxies.health import summary as target_health
         if (payload['mode'] not in ('all', 'view')
                 or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
             raise ValueError('Некорректные параметры диагностики.')
@@ -115,6 +116,7 @@ class DiagnosticsMixin:
             raise ViewManagementError('snapshot_unavailable') from None
 
     def _target_issue_page(self, conn, plan, cfg, matches, mode, *, target, kind, reason, offset, limit):
+        from proxy_workbench.proxies.health import summary as target_health
         import heapq
 
         total = 0
@@ -174,6 +176,7 @@ class DiagnosticsMixin:
         return status
 
     def diagnostic_rows(self, limit=None):
+        from proxy_workbench.reports import diagnostic_read
         """Latest usable measurements of the selected profile, bounded by address."""
         limit = self.DIAGNOSTIC_ROWS if limit is None else max(0, int(limit))
         if not limit:
@@ -187,6 +190,7 @@ class DiagnosticsMixin:
             return [row for row in diagnostic_read.iter_latest(conn, profile, limit) if row is not None]
 
     def _diagnostic_report(self, lang=None, *, sample=0):
+        from proxy_workbench.reports import diagnostic_read
         """Stream a single read snapshot into the funnel, retaining only bundle examples."""
         status = self._diagnostic_status()
         examples = []
@@ -367,7 +371,7 @@ class DiagnosticsMixin:
         target = self.data/'diagnostics'/name
         try:
             with self.mutex:
-                core.atomic(target, text)
+                atomic_write(target, text)
         except OSError as exc:
             raise ValueError('Не удалось записать пакет: %s' % exc) from None
         return dict(response, saved=True, name=name, path=str(target), bytes=len(text.encode('utf-8')))

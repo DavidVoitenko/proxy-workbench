@@ -1,0 +1,62 @@
+<template id="ob-apple-template">
+  <span id="ob-apple-name"><b>iPhone</b> <span data-i18n="workspace.unblock.apple.andTV">and Apple TV</span></span>
+  <section class="ob-step" id="ob-apple">
+    <div class="ob-apple-ways" role="group" data-i18n-aria-label="workspace.unblock.apple.title">
+      <button type="button" class="ob-choice-card" data-apple="auto" aria-pressed="true">
+        <span class="ob-choice-copy"><b>sing-box</b><small data-i18n="workspace.unblock.apple.auto">Auto-switching VPN</small></span>
+      </button>
+      <button type="button" class="ob-choice-card" data-apple="own" aria-pressed="false">
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.apple.own">Built-in VPN</b><small data-i18n="workspace.unblock.apple.server">Your IKEv2 server</small></span>
+      </button>
+      <button type="button" class="ob-choice-card" data-apple="wifi" aria-pressed="false">
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.apple.home">Home Wi-Fi</b><small data-i18n="workspace.unblock.apple.proxy">Via this computer</small></span>
+      </button>
+    </div>
+    <div id="ob-apple-auto" class="ob-apple-row">
+      <div class="ob-qr-stage" id="ob-apple-public"></div>
+      <div class="ob-apple-copy">
+        <b data-i18n="workspace.unblock.apple.recommended">Without a computer</b>
+        <p data-i18n="workspace.unblock.apple.scan"></p>
+        <p class="hint" data-i18n="workspace.unblock.apple.public"></p>
+        <div class="ob-actions">
+          <a class="ob-link" href="https://apps.apple.com/app/sing-box-mt/id6785326793" target="_blank" rel="noopener noreferrer">App Store</a>
+          <button type="button" class="button light" id="ob-apple-copy" disabled data-i18n="workspace.unblock.copyLink">Copy link</button>
+        </div>
+        <p class="hint" data-i18n="workspace.unblock.apple.tv"></p>
+        <p class="hint" data-i18n="workspace.unblock.apple.mac"></p>
+      </div>
+    </div>
+    <form id="ob-apple-own" autocomplete="off" hidden>
+      <p data-i18n="workspace.unblock.apple.ike"></p>
+      <label id="ob-apple-saved" hidden><span data-i18n="workspace.unblock.apple.device">Device</span><select id="ob-apple-device"></select></label>
+      <label id="ob-apple-upload"><span data-i18n="workspace.unblock.apple.file">Existing IKEv2 profile (.mobileconfig, XML)</span><input id="ob-apple-file" type="file" accept=".mobileconfig" required></label>
+      <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+    </form>
+    <form id="ob-apple-wifi" autocomplete="off" hidden>
+      <p data-i18n="workspace.unblock.apple.how"></p>
+      <div class="ob-fields">
+        <label><span data-i18n="workspace.unblock.apple.ssid">Home Wi-Fi name</span><input id="ob-apple-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required></label>
+        <label><span data-i18n="workspace.unblock.apple.password">Wi-Fi password (WPA2 or WPA3)</span><input id="ob-apple-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+      </div>
+      <p class="hint" data-i18n="workspace.unblock.apple.wait"></p>
+      <label class="check-label"><input id="ob-apple-direct" type="checkbox" autocomplete="off"><span data-i18n="workspace.unblock.apple.direct">Allow a direct connection if the proxy fails. Sites will see my address. To undo this choice, replace the profile on the device.</span></label>
+      <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+    </form>
+    <div id="ob-apple-once" class="ob-apple-row" hidden>
+      <div class="ob-qr-stage" id="ob-apple-private"></div>
+      <div class="ob-apple-copy">
+        <b data-i18n="workspace.unblock.apple.once"></b>
+        <p data-i18n="workspace.unblock.apple.install"></p>
+        <code id="ob-apple-cert" dir="ltr" translate="no"></code>
+        <button type="button" class="button light" id="ob-apple-cancel" data-i18n="workspace.unblock.apple.cancel">Cancel download</button>
+      </div>
+    </div>
+    <p id="ob-apple-status" role="status"></p>
+    <div class="ob-actions">
+      <button type="button" id="ob-apple-stop" class="button light" hidden data-i18n="workspace.unblock.apple.stop">Stop sharing with all devices</button>
+      <a class="ob-link" id="ob-apple-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.guide"></a>
+      <a class="ob-link" id="ob-apple-shortcuts" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.shortcuts"></a>
+    </div>
+  </section>
+  <p class="ob-lead" id="ob-apple-manual" data-i18n="workspace.unblock.apple.manual">Other ways using this computer</p>
+</template>

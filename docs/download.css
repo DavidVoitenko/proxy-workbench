@@ -31,7 +31,7 @@
 .files p:last-child { margin-bottom: 0; }
 .files .actions { margin: 0 0 .95rem; }
 .files .actions:last-child { margin: 0; }
-.files .actions > a:not(.button) { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+.files .actions > a:not(.button) { display: inline-flex; column-gap: .3em; align-items: center; min-height: 2.75rem; font-weight: 600; }
 .site .get-page .button .en-mark { align-self: flex-start; line-height: 1; margin-top: .22rem; }
 .files p:not(.actions) + .actions { margin-top: 1.1rem; }
 .file-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.35rem; margin: .25rem 0 .85rem; }

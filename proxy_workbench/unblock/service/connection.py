@@ -15,6 +15,7 @@ import sys
 import time
 
 from ..nodes.model import UnblockError
+from ..connection import nearby
 from .jobs import Reported, blocking, code_of
 from .promise import CLOSED, hidden
 
@@ -27,7 +28,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], apps_mode='direct',
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
                own_place='', checked_only=False, strange_on=False, home_off=False,
-               weak_link=False, strict_network=False, two_paths=False, site_countries={})
+               weak_link=False, strict_network=False, two_paths=False, site_countries={},
+                game_mode=False, minecraft_direct=False, minecraft_servers=[])
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -109,6 +111,45 @@ class Connection:
         self.holding = False                        # The session has no server yet and keeps everything closed.
         self.tried = frozenset()                    # The ids that the last start gave to a session that is closed by now.
         self._asked, self._later = {}, 0.0          # What the person wants as soon as there is a server for it.
+        self._state_event = self._state_loop = None
+
+    def _notify_state(self):
+        event, loop = self._state_event, self._state_loop
+        if event is None or loop is None:
+            return
+        with suppress(RuntimeError):
+            loop.call_soon_threadsafe(event.set)
+
+    async def wait_state(self, predicate, timeout):
+        """Wait until `predicate()` becomes true or `timeout` elapses, driven by state events."""
+        from . import fast as service_fast
+        if predicate():
+            return True
+        deadline = time.monotonic() + max(0.0, timeout)
+        if not service_fast.EVENT_WAITS:
+            while not predicate():
+                if time.monotonic() >= deadline:
+                    return False
+                await asyncio.sleep(.05)
+            return True
+        loop = asyncio.get_running_loop()
+        if self._state_event is None or self._state_loop is not loop:
+            self._state_event = asyncio.Event()
+            self._state_loop = loop
+        event = self._state_event
+        while not predicate():
+            event.clear()
+            if predicate():
+                return True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            with suppress(TimeoutError):
+                await asyncio.wait_for(event.wait(), timeout=remaining)
+        return True
+
+    async def wait_settled(self, timeout=20.0):
+        return await self.wait_state(lambda: self.session is None or self.steady(), timeout)
 
     # What a person asked for, checked before anything starts
 
@@ -123,7 +164,7 @@ class Connection:
             return {name: value for name, value in extra.items() if name in ('platform', 'test_url')}
         return extra
 
-    def options(self, settings, port=None, nodes=()):
+    def options(self, settings, port=None, nodes=(), *, main=None):
         from . import rules as service_rules
         from ..nodes.profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
@@ -139,10 +180,25 @@ class Connection:
         domains = rules.pop('domains', settings['domains'])
         direct_domains = rules.pop('direct_domains', settings['direct_domains'])
         extras = {**self._service.guard.options(), **rules, **device, **self._extra(nodes)}
+        if nearby_opts := nearby.option_updates(self._service, settings):
+            if extras.get('direct_private') is False and nearby_opts.get('direct_private'):
+                nearby_opts = {**nearby_opts, 'direct_private': False}
+            extras.update(nearby_opts)
+        if approved := settings.get('stealth'):
+            if approved[1] == 'records':
+                if mode == 'blocked':
+                    raise UnblockError('invalid_mode')
+                extras.update(fragment='record')
+            if approved[1] in ('records', 'chrome', 'firefox'):
+                extras.update(trial=approved)
         if settings.get('weak_link'):
             extras.update(weak_link=True, interval=max(1200, extras.get('interval', 0)))
         if settings.get('two_paths') and not rules.get('site_countries') and self._two_paths(settings, nodes):
             extras['two_paths'] = True
+        if settings.get('game_mode'):
+            extras['game_mode'] = True
+        if pin_opts := self._service.pins.options(settings, nodes, main=main):
+            extras.update(pin_opts)
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
@@ -152,9 +208,10 @@ class Connection:
     def _two_paths(self, settings, nodes):
         from ..nodes.profile import is_local
         return (settings['strategy'] == 'auto' and not hidden(settings) and not self._service.promise.hidden_wish()
+                and not settings.get('game_mode')
                 and not (settings['chain'] or settings.get('pairs') or settings.get('without_server')
                          or settings.get('country') or settings.get('avoid_countries') or self._service.extra.get('gateway')
-                         or settings.get('site_countries')
+                         or settings.get('site_countries') or self._service.pins.saved()
                          or self._service.private.get('selected') or settings.get('only') in ('double', 'sealed', 'tor', 'warp'))
                 and not any(is_local(node.server) for node in nodes))
 
@@ -168,8 +225,11 @@ class Connection:
         session = self.session
         if session is None:
             return ()
-        opts = getattr(session, 'options', None)
-        extras = {key[1:] for item in getattr(opts, 'country_exits', ()) if (key := item.partition('>')[2]).startswith('!')}
+        if hasattr(session, 'live_main'):
+            return session.live_main()
+        opts = getattr(session, 'loaded', None) or getattr(session, 'options', None)
+        extras = {key[1:] for item in (*getattr(opts, 'country_exits', ()), *getattr(opts, 'pin_exits', ()))
+                  if (key := item.partition('>')[2]).startswith('!')}
         return tuple(node for node in self._session_nodes() if node.key not in extras)
 
     def _with_country_exits(self, nodes, settings, options, *, exclude=()):
@@ -186,6 +246,29 @@ class Connection:
             return nodes, replace(options, country_exits=exits)
         have = {node.key for node in nodes}
         return [*nodes, *(node for node in extra if node.key not in have)], replace(options, country_exits=exits)
+
+    def _with_pin_exits(self, nodes, main_nodes, settings, options, *, exclude=()):
+        if [node.key for node in main_nodes] == [CLOSED.key]:
+            if options.site_pins or options.pin_exits:
+                return nodes, replace(options, site_pins={}, pin_exits=())
+            return nodes, options
+        excluded = set(exclude)
+        extra_pins = [node for node in self._service.pins.extra_nodes(settings, main_nodes)
+                      if node.key[:16] not in excluded and node.key not in excluded]
+        have = {node.key for node in nodes}
+        all_nodes = [*nodes, *(node for node in extra_pins if node.key not in have)]
+        pin_opts = self._service.pins.options(settings, all_nodes, main=main_nodes)
+        if pin_opts:
+            if excluded:
+                pin_opts = dict(pin_opts, pin_exits=tuple(
+                    item for item in pin_opts.get('pin_exits', ())
+                    if item.partition('>')[0] not in excluded and item.partition('>')[2].lstrip('!') not in excluded
+                ))
+            reserved = {item.partition('>')[2].lstrip('!') for item in pin_opts.get('pin_exits', ())}
+            return [node for node in all_nodes if node.key in have or node.key in reserved], replace(options, **pin_opts)
+        if options.site_pins or options.pin_exits:
+            return nodes, replace(options, site_pins={}, pin_exits=())
+        return nodes, options
 
     def _rule_changes(self, wanted):
         return {
@@ -243,7 +326,12 @@ class Connection:
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
-        return [node for node in self._allowed(settings) if self._fits(node, settings)]
+        candidates = [node for node in self._allowed(settings) if self._fits(node, settings)]
+        if approved := settings.get('stealth'):
+            candidates = [node for node in candidates if node.key[:16] == approved[0]]
+            if not candidates:
+                raise UnblockError('node_unavailable')
+        return candidates
 
     def _tell_left_out(self, settings):
         """Say once which helpers stay out of this connection."""
@@ -279,6 +367,8 @@ class Connection:
             raise UnblockError('countries_avoided')
         if not nodes and settings.get('strict_network') and self._service.usable(settings['allow_public']):
             raise UnblockError('no_working_node')
+        if not nodes and settings.get('game_mode') and self._service.usable(settings['allow_public']):
+            raise UnblockError('no_calls_server')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -289,6 +379,7 @@ class Connection:
                 for node in self._allowed(settings)):
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         check_nodes, options = self._with_country_exits(nodes, settings, options)
+        check_nodes, options = self._with_pin_exits(check_nodes, nodes, settings, options)
         profile.build(check_nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
 
@@ -387,6 +478,10 @@ class Connection:
         if ident and (running or self.starting) and settings.get('strict_network'):
             from .rules import web_like
             if not web_like(self._service.find(ident)):
+                raise UnblockError('invalid_selection')
+        if ident and (running or self.starting) and settings.get('game_mode'):
+            from . import game as service_game
+            if not service_game.suitable(self._service, self._service.find(ident)):
                 raise UnblockError('invalid_selection')
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
@@ -495,6 +590,7 @@ class Connection:
             port = await self._bypass(settings['use_desync'], settings.get('plain'))
             self._left, self.settings = None, dict(settings)        # Nothing may finish on the server that is left.
             run_nodes, options = self._with_country_exits(nodes, shown, self.options(shown, port, nodes), exclude=(ident,))
+            run_nodes, options = self._with_pin_exits(run_nodes, nodes, shown, options, exclude=(ident,))
             await self._reload(run_nodes, options)
             self.code = self.reason = None
 
@@ -532,8 +628,10 @@ class Connection:
         """
         return not self._service._closed and not self._service.promise.back()
 
-    def _card_closes(self):
+    def _card_closes(self, ordinary=False):
         """The lock that comes with the card for the whole computer when the person has said nothing about it."""
+        if not ordinary and self.settings['device'] and nearby.mode(self._service) != 'normal':
+            return True
         return bool(self.settings['device'] and self.settings['kill_switch'] and
                     'kill_switch' not in self._service.private.get('options', {}))
 
@@ -696,6 +794,7 @@ class Connection:
         paths = self._service.sites.active_paths() if settings.get('two_paths') else {}
         self._left = None
         run_nodes, run_options = self._with_country_exits(nodes, settings, self.options(settings, port, nodes))
+        run_nodes, run_options = self._with_pin_exits(run_nodes, nodes, settings, run_options)
         state = await self._reload(run_nodes, run_options, check=check)
         if state['state'] == 'on' and state['current'] and state['current']['id'] in {node.key[:16] for node in nodes}:
             alone = state['current']
@@ -709,6 +808,7 @@ class Connection:
             if options.two_paths and paths:
                 options = replace(options, site_paths=tuple(f'{name}>{ident}' for name, ident in paths.items()))
             prev_nodes, options = self._with_country_exits(previous, settings, options)
+            prev_nodes, options = self._with_pin_exits(prev_nodes, previous, settings, options)
             await self._reload(prev_nodes, options, check=lambda: check(restoring=True))
         raise UnblockError('no_working_node')
 
@@ -799,7 +899,7 @@ class Connection:
                 await self._service.guard.ready(settings, lambda: self.stopping or generation != self.generation)
                 if generation != self.generation:
                     return
-                port = await self._bypass(settings['use_desync'], settings.get('plain'))
+                port = await self._bypass(settings['use_desync'], settings.get('plain'), settings.get('stealth'))
                 nodes, options = await blocking(self.prepare, settings, port)
                 self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
@@ -869,6 +969,9 @@ class Connection:
                     if generation == self.generation or not self.holding:
                         await self._give_up(code, settings, held and card)      # Else a newer wish goes on with a closed internet.
                 elif gone:
+                    # _end publishes the stopped state before it returns.
+                    if generation == self.generation:
+                        self.code, self.reason = code, reason
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
@@ -883,6 +986,7 @@ class Connection:
             finally:
                 if generation == self.generation:
                     self.starting = self._opening = False
+                self._notify_state()
 
     async def _ask_first(self, nodes, settings):
         """The application comes back after a restart, and the own server is silent: the connection opens closed.
@@ -944,7 +1048,9 @@ class Connection:
             nodes = [node for node in nodes if chosen in (None, node.key[:16])]
             if not nodes:
                 raise UnblockError('node_unavailable')      # Turned off, or gone with its subscription.
+        main_nodes = nodes
         nodes, options = self._with_country_exits(nodes, settings, options)
+        nodes, options = self._with_pin_exits(nodes, main_nodes, settings, options)
         running = self.session is not None and self.session.state()['state'] != 'off'
         return await (self._reload(nodes, options) if running else self._open(nodes, options))
 
@@ -1002,12 +1108,8 @@ class Connection:
             if not self.door:
                 self.settings = {**self.settings, 'proving': f'proof-{secrets.token_hex(12)}'}
                 await blocking(partial(self.session.change, proving=self.settings['proving']))
-        end = time.monotonic() + 10
-        while self.session is not None and self.session.state()['state'] != 'on':
-            if time.monotonic() > end or self.stopping:
-                return False
-            await asyncio.sleep(.05)
-        return self.session is not None
+        await self.wait_state(lambda: self.session is None or self.stopping or self.session.state()['state'] == 'on', 10.0)
+        return self.session is not None and not self.stopping and self.session.state()['state'] == 'on'
 
     async def let_in(self):
         """The pair has proved itself. From now on every program gets in."""
@@ -1025,6 +1127,7 @@ class Connection:
         self._service.wake()                    # The watch may have fallen asleep while there was no session.
         state = await blocking(self.session.start, nodes, options)
         self._card = options if options.tun else None
+        self._notify_state()
         return state
 
     async def _reload(self, nodes, options, *, check=None):
@@ -1048,6 +1151,7 @@ class Connection:
             await self._switch()
         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
         self._card = options if options.tun else None       # A refused card is none.
+        self._notify_state()
         return state
 
     def _may_finish(self):
@@ -1107,6 +1211,10 @@ class Connection:
                 from .rules import web_like
                 if not web_like(node):
                     return
+            if settings.get('game_mode'):
+                from . import game as service_game
+                if not service_game.suitable(self._service, node):
+                    return
             # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
             # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
@@ -1152,15 +1260,23 @@ class Connection:
             await blocking(self.session.select, None)
         self._service.event('node_unavailable', name)
 
-    async def _bypass(self, wanted, plain=False):
+    async def _bypass(self, wanted, plain=False, trial=None):
         """The local helper that opens sites without a server. It lives as long as the session.
 
         `plain` sends everything unchanged: the names are still asked over encrypted DNS.
         """
         if wanted and self._helper is None:
             from ..ways import desync
-            proxy = desync.Proxy(None if plain else self._service.strategy())
-            self._helper = proxy, await proxy.start()
+            if trial and trial[1] == 'records':
+                from ..diagnosis.stealth import Bridge
+                proxy = Bridge(self._service.data, self._service.find(trial[0]))
+            else:
+                proxy = desync.Proxy(None if plain else self._service.strategy())
+            try:
+                self._helper = proxy, await proxy.start()
+            except BaseException:
+                await proxy.close()
+                raise
         return self._helper[1] if wanted else None
 
     async def _switch(self):
@@ -1252,8 +1368,9 @@ class Connection:
             paths = set(self._service.sites.active_paths().values())
             carriers.update(row['id'] for row in state['nodes'] if row['id'] in paths and row['source'] != 'personal')
         opts = getattr(self.session, 'loaded', None) or getattr(self.session, 'options', None)
-        if opts is not None and getattr(opts, 'country_exits', ()):
-            exit_ids = {item.partition('>')[2].lstrip('!')[:16] for item in opts.country_exits}
+        if opts is not None and (getattr(opts, 'country_exits', ()) or getattr(opts, 'pin_exits', ())):
+            exit_ids = {item.partition('>')[2].lstrip('!')[:16]
+                        for item in (*getattr(opts, 'country_exits', ()), *getattr(opts, 'pin_exits', ()))}
             carriers.update(row['id'] for row in state['nodes'] if row['id'] in exit_ids and row['source'] != 'personal')
         if not carriers:
             return False                        # A personal server leaves the last stranger unchanged.
@@ -1303,7 +1420,7 @@ class Connection:
                 self.renew()
             return                              # Nobody is there to ask. The search brings the first server.
         elif (state['state'] == 'no_node' and not self._spare and not self.starting and not self.settings.get('without_server')
-              and not self.settings.get('ladder')
+              and not self.settings.get('ladder') and not self.settings.get('game_mode')
               and len(self._order(self.candidates(self.settings), self.settings)) > 1):
             if not self._service.guard.helps('address' if self.code in ('address_visible', 'address_unknown') else None):
                 return                          # The person is asked first, and nothing goes out meanwhile.
@@ -1381,11 +1498,13 @@ class Connection:
         self.holding, self._asked = False, {}
         self._service.truth.partly = False
         self._service.truth.forget()            # The next connection is measured anew, also through the same server.
+        self._service.game.over()
         self._service.auto.unmeasured()
         if self._service._lists is not None:
             self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
+        self._notify_state()
         await self._service.connected(None)
 
     # What the interface shows
@@ -1431,6 +1550,7 @@ class Connection:
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
+            game_mode=bool(running and settings.get('game_mode')),
             strict_network=bool(running and settings.get('strict_network') and settings.get('shield') == 'one'
                                 and not settings.get('chain')),
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None),

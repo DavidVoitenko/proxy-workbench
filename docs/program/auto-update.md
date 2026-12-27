@@ -4,6 +4,12 @@
 
 The installed app keeps itself up to date. You do not need an account, a key or the command line.
 
+## When an update arrives
+
+During a staged rollout the first group gets the release early. After 48 hours it opens to everyone. **Check now** can find it sooner. If distribution stops, the app hides the release once it learns of the withdrawal.
+
+An update can interrupt your VPN. On macOS and Linux the optional handover is off by default. Integrations using the updater can send `{"action":"self-keep-connection","enabled":true}` to request it or use `false` to turn it off. Check the connection after restart.
+
 ## What happens
 
 1. Shortly after a start, and then once a day, the app asks GitHub for the newest release.

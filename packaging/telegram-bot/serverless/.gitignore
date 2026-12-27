@@ -1,0 +1,6 @@
+# The key of the bot and the tool stay on this computer.
+.tgcloud/
+node_modules/
+package-lock.json
+AGENTS.md
+docs/

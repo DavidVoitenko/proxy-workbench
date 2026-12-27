@@ -35,10 +35,12 @@ layout: base
         <button class="button quiet" type="button" id="copy-main-list" data-copy-rel="fresh.txt" data-copy-url="{{ raw_base }}/fresh.txt" hidden>{{ p.btn_copy }}</button>
       </p>
       <p class="live-status" id="live-status" role="status" aria-live="polite" hidden>{{ p.loading }}</p>
-      {% if lang == "en" or lang == "ru" %}
       {% include link.html path="report" %}
+      {% if lang == "en" or lang == "ru" %}
       <p><a id="report-link" href="{{ url }}" data-dropped="{{ site.data.report[lang].dropped }}" data-file="{{ raw_base }}/report.json">{{ site.data.report[lang].link }}</a></p>
       <script defer src="{{ '/report.js' | relative_url }}?v={{ version }}"></script>
+      {% else %}
+      <p><a href="{{ url }}">{{ site.data.translations.report[lang].link }}</a></p>
       {% endif %}
       <span class="site-hidden" id="copy-announce" role="status" aria-live="polite"></span>
       <div class="caution live-hero-caution" role="note">
@@ -321,6 +323,8 @@ curl -x socks5h://HOST:PORT https://example.com/</code></pre>
         <h2 id="works-title">{{ p.works_heading }}</h2>
         <p class="small live-works-empty" id="works-empty">{{ p.works_empty }}</p>
         <p class="small" id="works-intro" hidden>{{ p.works_intro }}</p>
+        {% assign networks = site.data.networks[lang] | default: site.data.translations.networks[lang] %}
+        {% include link.html path="networks" %}<p><a href="{{ url }}">{{ networks.heading }}</a></p>
         <p class="small live-works-public">{{ p.works_public_note }}</p>
       </div>
       <p class="actions live-works-actions">

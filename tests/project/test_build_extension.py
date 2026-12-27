@@ -62,6 +62,21 @@ class BuildExtensionTests(unittest.TestCase):
                         self.assertEqual(manifest['version_name'], rep1['version'])
                     else:
                         self.assertEqual(manifest['manifest_version'], 2)
+                        self.assertNotIn('action', manifest)
+                        self.assertEqual(manifest['browser_action']['default_popup'], 'shared/popup.html')
+                        self.assertIs(manifest['background']['persistent'], True)
+                        self.assertEqual(manifest['browser_specific_settings']['gecko']['strict_min_version'], '109.0')
+                        self.assertNotIn('host_permissions', manifest)
+                        self.assertEqual(manifest['permissions'], [
+                            'proxy', 'storage', 'alarms', 'privacy',
+                            'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*',
+                            'https://raw.githack.com/DavidVoitenko/proxy-workbench/*',
+                            'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*',
+                            'https://www.gstatic.com/generate_204', '<all_urls>',
+                        ])
+                        self.assertEqual(manifest['optional_permissions'], ['webRequest', 'webRequestBlocking'])
+                        for script in manifest['background']['scripts']:
+                            self.assertIn(script, names)
                         self.assertEqual(manifest['version'], rep1['version'])
 
                     unpacked = Path(a1['unpacked_dir'])
@@ -98,6 +113,18 @@ class BuildExtensionTests(unittest.TestCase):
                                 'import_rules', 'domains_only', 'add_rules', 'invalid_rules', 'skipped', 'visibility',
                                 'rtc_limit', 'check_note', 'check_ip', 'unavailable', 'err_auth_required', 'err_invalid_scope'):
                         self.assertIn(key, strings, lang)
+
+    def test_manifest_versions_and_localized_button_are_checked_per_browser(self):
+        for target, wrong, button in (('firefox', 3, 'browser_action'), ('chrome', 2, 'action')):
+            with self.subTest(target):
+                doc = json.loads((EXT_DIR / f'manifest.{target}.json').read_bytes())
+                doc[button]['default_title'] = '__MSG_absent__'
+                with self.assertRaisesRegex(ValueError, 'absent'):
+                    builder._validate_manifest_locales(json.dumps(doc).encode(), target,
+                                                       {'ext_name': {}, 'ext_description': {}})
+                doc['manifest_version'] = wrong
+                with self.assertRaisesRegex(ValueError, 'manifest_version'):
+                    builder._prepare_manifest(json.dumps(doc).encode(), target, '4.5.0')
 
     def test_chrome_numeric_version_mapping(self):
         self.assertEqual(builder.chrome_numeric_version('4.0.0'), '4.0.0.65535')

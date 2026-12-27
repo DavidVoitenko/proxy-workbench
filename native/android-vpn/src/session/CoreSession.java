@@ -160,6 +160,12 @@ public final class CoreSession implements Runnable {
         catch (IOException ended) { core.kill(); }
     }
 
+    /** Asks the running core to release unused heap pages ('M') under memory pressure. */
+    public synchronized void trimMemory() {
+        try { if (control != null && !cancelled) control.write('M'); }
+        catch (IOException ended) { core.kill(); }
+    }
+
     /** True on low-RAM phones, weak CPU counts, or metered mobile data. */
     public static boolean light(Context context) {
         ActivityManager am = context.getSystemService(ActivityManager.class);

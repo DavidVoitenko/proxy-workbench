@@ -1,0 +1,17 @@
+Proxy Workbench
+
+Check the DMG checksum before opening the app.
+Drag Proxy Workbench into Applications. Eject this disk and open the copy in Applications.
+If Apple cannot verify the app, see Privacy & Security in System Settings.
+Stop if macOS reports damage or malware. Leave Mac security on.
+https://proxyworkbench.com/download-warnings.html
+
+Need help? Ask AI or contact the project at https://proxyworkbench.com/
+
+Сверьте контрольную сумму DMG перед запуском.
+Перетащите Proxy Workbench в «Программы». Извлеките диск и откройте копию из «Программ».
+Если Apple не удалось проверить программу, откройте «Системные настройки» → «Конфиденциальность и безопасность».
+Если macOS сообщает о повреждении или угрозе, остановитесь. Оставьте защиту Mac включённой.
+https://proxyworkbench.com/download-warnings.ru.html
+
+Не получилось? Спросите ИИ или напишите проекту на https://proxyworkbench.com/

@@ -1,0 +1,17 @@
+{
+	"luci-app-proxy-workbench": {
+		"description": "Grant access to Proxy Workbench VPN status and one-button control",
+		"read": {
+			"ubus": {
+				"luci.proxy_workbench": [ "status", "countries" ]
+			},
+			"uci": [ "proxy_workbench_vpn" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.proxy_workbench": [ "connect", "disconnect", "set_options" ]
+			},
+			"uci": [ "proxy_workbench_vpn" ]
+		}
+	}
+}

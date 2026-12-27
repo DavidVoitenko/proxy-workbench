@@ -32,6 +32,7 @@ import time
 
 from proxy_workbench.base.file_vault import _durable_file
 from .system_proxy import ProxyError
+from .system_proxy_macos_service import folded
 
 
 TOOL = '/usr/sbin/networksetup'
@@ -205,7 +206,11 @@ class NetworkSetup:
         """
         key = own, every, interface
         if self._known[0] != key:
-            self._known = key, self._find(own, interface)
+            found = self._find(own, interface)
+            # A localised default may differ, but a name belonging to another service is never ours.
+            if folded(found) not in map(folded, own) and folded(found) in map(folded, every):
+                raise ProxyError('ambiguous_service')
+            self._known = key, found
         return self._known[1]
 
     def _find(self, own, interface):
@@ -215,11 +220,20 @@ class NetworkSetup:
             return own[0]  # Writing is refused too, and the password window needs no name.
         except subprocess.TimeoutExpired:
             raise ProxyError('read_failed') from None
-        rows = _ROW.findall(done.stdout.decode('utf-8')) if done.returncode == 0 else []
+        if done.returncode or len(done.stdout) > 1024 * 1024:
+            raise ProxyError('ambiguous_service')
+        try:
+            listing = done.stdout.decode('utf-8').replace('\r\n', '\n')
+        except UnicodeError:
+            raise ProxyError('read_failed') from None
+        rows = _ROW.findall(listing)
+        if len(rows) > 512 or len(rows) != len(re.findall(r'^\([0-9*]', listing, re.M)):
+            raise ProxyError('ambiguous_service')
         found = [name for number, name, device in rows if device == interface and number != '*']
         if len(found) > 1:
-            found = [name for name in found if name in own]
-        if len(found) != 1 or [name.casefold() for _, name, _ in rows].count(found[0].casefold()) != 1:
+            names = {folded(name) for name in own}
+            found = [name for name in found if folded(name) in names]
+        if len(found) != 1 or [folded(name) for _, name, _ in rows].count(folded(found[0])) != 1:
             raise ProxyError('ambiguous_service')
         return found[0]
 
@@ -244,7 +258,8 @@ class NetworkSetup:
         """
         def check(stored):
             now = observe()
-            if (now.scope, now.name, now.stored) != (view.scope, view.name, stored) or not trail.covers(now):
+            if (now is None or (now.scope, now.name, now.stored) != (view.scope, view.name, stored)
+                    or not trail.covers(now)):
                 raise _Changed('settings_changed')
             return now
 

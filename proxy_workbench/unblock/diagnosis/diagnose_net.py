@@ -114,6 +114,7 @@ class Ask:
     path: str = '/'
     method: str = 'GET'
     find: re.Pattern | None = None
+    deadline: float | None = None  # Loop time. Preserve a partial response before a caller's outer timeout.
 
 
 @dataclass(frozen=True)
@@ -398,9 +399,11 @@ class _Stream:
             await self._flush()
         self.tls = tls
 
-    def expect(self, idle):
+    def expect(self, idle, deadline=None):
         """From now on silence for `idle` seconds is a stall and three times that is the end."""
         self._idle, self._deadline = idle, asyncio.get_running_loop().time() + 3 * idle
+        if deadline is not None:
+            self._deadline = min(self._deadline, deadline)
 
     async def _flush(self):
         if data := self._outgoing.read():
@@ -740,7 +743,7 @@ class Network:
             authority = f'[{name}]' if ':' in name else name
             if port != (443 if secure else 80):
                 authority += f':{port}'
-            stream.expect(timeout)
+            stream.expect(timeout, ask.deadline if ask is not None else None)
             return Visit('ok', tls, await _fetch(stream, authority, secure and ask is None, ask or Ask()))
         finally:
             stream.close()

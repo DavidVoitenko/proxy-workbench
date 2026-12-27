@@ -119,6 +119,7 @@ class Windows:
         return (('as found', original),
                 ('off with an address, detection on', manual(True, 0, old)),
                 ('off with an address, detection off', manual(False, 0, old)),
+                ('off with IPv6, detection on', manual(True, 0, '[2001:0DB8::5]:3128')),
                 ('on, detection on', manual(True, 1, f'{LOCAL}:{port}')))
 
     @staticmethod

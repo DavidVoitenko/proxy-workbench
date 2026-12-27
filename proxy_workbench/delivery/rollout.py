@@ -374,9 +374,9 @@ def _packaged(updates):
             ready = self._state['ready']
             return (not self._restricted(ready) or self._approved is ready) and super().wanted()
 
-        def _came_up(self, child):
+        def _came_up(self, child, *, abort=None):
             # Popen failed. No process can report a successful start.
-            return child is not None and super()._came_up(child)
+            return child is not None and super()._came_up(child, abort=abort)
 
     return PackagedUpdate
 

@@ -1,16 +1,16 @@
 # Proxy Workbench user guide
 
-[Release 4.5.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
+[Release 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
-**The 4.5.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
+**The 4.6.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
 
-**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip)
+**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
 
-**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip)
+**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage)
 
 ## What it does
 
@@ -216,15 +216,15 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 
 ## Quick start
 
-**The 4.5.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
+**The 4.6.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) to a separate directory. | No Python needed |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) | No Python needed |
-| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) | No Python needed |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
-| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.5.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
+| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) to a separate directory. | No Python needed |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip) | No Python needed |
+| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) | No Python needed |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
+| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 
@@ -813,12 +813,20 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 
 ## Version history
 
+### New in 4.6.0
+
+- **iPhone and iPad.** [Add our profile to free sing-box](../start/iphone-auto-switch.md), [put a shortcut on the Home Screen](../start/iphone-home-screen.md) or [use the built-in VPN](../start/iphone-built-in-vpn.md). [Bot and QR code](../start/iphone-telegram.md) · [Telegram proxy only](../start/free-telegram-proxy.md)
+- **At home.** [Find nearby devices](../vpn/nearby-devices.md), [install on TV](../start/android-tv.md), [share with a console](../start/xbox.md) or [set up OpenWrt](../start/openwrt-vpn.md). [Family invitations](../start/family.md) · [Remote access](../start/home-pc-remote.md)
+- **Connection.** [Choose DNS inside the VPN](../vpn/protected-dns.md), [test a game connection](../vpn/game-mode.md), [check calls or pin a site](../vpn/site-fit.md). [Three ways into your server](../start/own-server.md) · [Key storage](all-tools.md)
+- **Tools.** [Offline installers](../start/without-internet.md) · [Team access](../start/small-team.md) · [Compare sites](../proxies/page-from-countries.md) · [Examples for collecting data](../automation/data-collection-tools.md) · [Full manual](manual.en.md)
+
 ### New in 4.5.0
 
 - **A site from the country you choose.** The other sites stay as they were. [More](../vpn/site-country.md)
-- **Checks with one button:** does a video really play, is any VPN hiding your address, which other VPN is in the way. [More](../vpn/trust-and-checks.md)
+- **Checks with one button:** is the connection fast enough for video, is any VPN hiding your address, which other VPN is in the way. [More](../vpn/trust-and-checks.md)
 - **VPN on an iPhone** from one page. [Step by step](../start/iphone-telegram.md)
-- **Every guide in 24 languages.**
+- [One large button and language settings](look-and-reading.md) · [Scan a server QR code](../start/i-have-a-key.md) · [Ready-made site rules](../start/whole-computer.md) · [Android settings and Tasker](../start/phone-android.md)
+- [Video, weak and strict networks](../vpn/network-modes.md) · [Certificates and OONI](../vpn/certificate-errors.md) · [Browser check](../start/check-connection.md) · [Updates](auto-update.md)
 
 ### New in 4.4.0
 

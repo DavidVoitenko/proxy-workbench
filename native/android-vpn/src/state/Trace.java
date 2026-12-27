@@ -10,9 +10,9 @@ final class Trace {
     private static final String OWN = "org.proxyworkbench.vpn.";
     private static final int CAUSES = 4, FRAMES = 12, STRANGE = 4, LONG = 300;
     /** A word that can only be part of a sentence or a name in code. An address, a login and a number of a server cannot. */
-    private static final Pattern WORD = Pattern.compile("[('\\[]*(?:[A-Za-z]{1,24}|-?[0-9]{1,5}|(?:android|androidx|java|javax|dalvik|libcore|com\\.android|org\\.proxyworkbench)(?:[./$][\\w$]+)+;?)[,.;:)'\\]]*");
+    private static final Pattern WORD = Pattern.compile("[('\\[]*(?:[A-Za-z]{1,24}|-?[0-9]{1,5}|L?(?:android|androidx|java|javax|dalvik|libcore|com\\.android|org\\.proxyworkbench)(?:[./$][\\w$]+)+;?)[,.;:)'\\]]*");
+    private static final Pattern METHOD = Pattern.compile("[a-zA-Z_$][\\w$]*\\([\\w/$;\\[]*\\)[\\w/$;\\[]+");
     private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb|(?<![A-Za-z])'[^']*'(?![A-Za-z])");
-    private static final Pattern ADDRESS = Pattern.compile("[a-z][a-z0-9+.-]*://\\S+|[0-9]{1,3}(?:\\.[0-9]{1,3}){3}(?::[0-9]+)?|\\S*@\\S*\\.\\S+");
     private static final Pattern STOOD = Pattern.compile("\\s+at ([\\w.$<>]+)\\((?:[^:)]*:([0-9]+)|[^)]*)\\).*"),
         BELOW = Pattern.compile("(?:android|art|skia|std)::[\\w:~<>]{3,}|_ZN?[\\w]{6,}|\\blib[\\w.+-]{2,40}\\.so\\b|\\b(?:Gr|Sk|egl|gl|vk)[A-Z]\\w+(?:::~?\\w+)?");
     private static final Pattern CALL = Pattern.compile("^(?:created by )?([\\w./*()\\[\\]{}\\u00b7-]+?)(?:\\([^()]*\\))?(?: in goroutine [0-9]+)?$"),
@@ -26,7 +26,7 @@ final class Trace {
         int causes = 0;
         for (Throwable cause = error; cause != null && causes < CAUSES; cause = cause.getCause(), causes++) {
             text.append(causes == 0 ? "" : "caused by ").append(cause.getClass().getName());
-            String said = cause.getMessage() == null ? "" : words(cause);
+            String said = message(cause.getMessage());
             text.append(said.isEmpty() ? "" : ": " + said).append('\n');
             int shown = 0, strange = 0;
             for (StackTraceElement line : cause.getStackTrace()) {
@@ -41,17 +41,13 @@ final class Trace {
         return text.toString();
     }
 
-    /** Java itself writes the messages about missing methods and empty references. All others may repeat what somebody has typed. */
-    private static String words(Throwable error) {
-        boolean code = error instanceof LinkageError || error instanceof NullPointerException || error instanceof ClassCastException
-            || error instanceof IndexOutOfBoundsException && error.getStackTrace().length > 0 && !error.getStackTrace()[0].getClassName().startsWith(OWN);
-        return code ? cut(ADDRESS.matcher(error.getMessage()).replaceAll("\u2026")) : message(error.getMessage());
-    }
-
+    /** Even system exceptions can include a value supplied by the caller. */
     static String message(String text) {
+        if (text == null) return "";
+        if (text.length() > 4 * LONG) return "\u2026";
         StringBuilder result = new StringBuilder();
-        for (String word : QUOTED.matcher(text == null ? "" : text).replaceAll("\u2026").trim().split("\\s+")) {
-            String safe = WORD.matcher(word).matches() ? word : "\u2026";
+        for (String word : QUOTED.matcher(text).replaceAll("\u2026").trim().split("\\s+")) {
+            String safe = WORD.matcher(word).matches() || METHOD.matcher(word).matches() ? word : "\u2026";
             if (safe.equals("\u2026") && result.length() > 0 && result.charAt(result.length() - 1) == '\u2026') continue;
             result.append(result.length() == 0 ? "" : " ").append(safe);
         }

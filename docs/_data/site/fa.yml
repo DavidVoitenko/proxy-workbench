@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "در گوشی لازم دارید"
-        text: "Android برنامه‌ای با همان دکمه دارد. در iPhone سه راه هست: سرور رایگان، همان Wi-Fi بدون برنامه، یا پروکسی خودتان."
+        text: "Android برنامه‌ای با همان دکمه دارد. iPhone: برنامه را نصب کنید، پروفایل را اضافه کنید و VPN را روشن کنید. نیازی به کامپیوتر ندارید."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "روش اجرای این بررسی"
     path: start/site-does-not-open
   who:
+    road: "سرور خودتان را دارید؟ در محافظت دوگانه آن را آخر بگذارید. آن‌وقت سرور رایگان فقط مسیر است و سایت‌ها سرور شما را می‌بینند."
     heading: "چه کسی چه چیزی را می‌بیند"
     text: "گردانندهٔ سرور سایت‌هایی را که باز می‌کنید می‌بیند. جدول نشان می‌دهد چه کسی است. این دربارهٔ مرورگر و برنامه‌هایی است که از اتصال می‌گذرند. تماس مرورگر و بعضی برنامه‌ها ممکن است بیرون بمانند و سایت‌ها نشانی شما را ببینند."
     way: "روش"
@@ -301,7 +302,7 @@ download:
   title: "دانلود Proxy Workbench برای Windows، Mac، Linux و Android"
   description: "دانلود رایگان Proxy Workbench {version}: Windows، Mac (تراشهٔ Apple M1+ و Intel)، Linux، Android و Docker، با بررسی فایل SHA-256."
   heading: "دانلود Proxy Workbench"
-  lead: "رایگان و بدون ثبت‌نام. یک فایل برای دستگاهتان — هرچه برای VPN لازم است درونش هست."
+  lead: "رایگان، بدون ثبت‌نام. فایل مناسب دستگاهتان را بردارید."
   other_devices: "دستگاه‌های دیگر"
   origin: "فایل‌ها از github.com دانلود می‌شوند."
   copy_cmd: "کپی فرمان"
@@ -314,6 +315,7 @@ download:
     installer: "نصب‌کننده"
     portable: "قابل‌حمل"
     portable_text: "ZIP نیازی به نصب ندارد؛ آن را در پوشه‌ای جدا باز کنید."
+    arm: "در Windows 11 برای Arm برنامه با شبیه‌سازی x64 اجرا می‌شود و در اولین اتصال ماژول شبکهٔ Arm را دریافت می‌کند. این نسخه در Windows 10 برای Arm اجرا نمی‌شود."
   mac:
     heading: "Mac"
     text: "نمی‌دانید کدام است؟ منوی Apple را باز کنید و **دربارهٔ این Mac** را بزنید. اگر **تراشه: Apple M…** دیدید، اولی را بردارید. اگر **پردازنده: Intel** دیدید، دومی را بردارید. macOS 11 یا جدیدتر لازم است."
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone و iPad"
-    text: "برنامه‌ای از ما برای iPhone نیست. می‌توانید با رایانه (یک کد QR) یا بدون رایانه با یک برنامهٔ رایگان از App Store راه‌اندازی‌اش کنید."
+    text: "در App Store برنامه‌ای از خودمان نداریم. برنامهٔ رایگان sing-box را نصب و نمایهٔ ما را اضافه کنید."
     setup: "روش اتصال iPhone"
     setup_path: start/iphone
     no_pc: "بدون رایانه"

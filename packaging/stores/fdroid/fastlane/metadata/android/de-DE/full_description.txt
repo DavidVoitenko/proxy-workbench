@@ -1,0 +1,11 @@
+Nutzen Sie Ihren eigenen Server oder erlauben Sie der App, Server aus öffentlichen Listen von Ihrem Netzwerk aus zu testen.
+
+Beim ersten Verbindungsaufbau bittet Android um Erlaubnis, über VpnService ein VPN einzurichten. Sie wählen, welche Apps das VPN nutzen.
+
+- Über den eigenen Proxy verbinden
+- Kostenlose Proxys nach Land finden und sich über einen davon verbinden
+- Android TV und Google TV. Dieselbe App, mit der Fernbedienung.
+
+Die Server und Proxys aus öffentlichen Listen werden von Dritten betrieben. Wir sind dafür nicht verantwortlich. Die Betreiber können sehen, welche Websites Sie besuchen, und unverschlüsselte Daten lesen.
+
+GPL-3.0-only · https://proxyworkbench.com

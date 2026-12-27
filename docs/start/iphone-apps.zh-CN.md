@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · 可自定义的配置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md)
+
 我们[服务器页面](https://proxyworkbench.com/servers.zh-CN.html)上的同一份公开列表（每 3 小时检查一次）适用于以下全部五款 App Store 免费应用。如果某款应用在您的 App Store 中找不到或无法连接，请试试下一款。
 
 | 应用（开发者） | 价格 | iOS 版本 | 如何添加服务器页面上的列表 |

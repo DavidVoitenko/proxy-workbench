@@ -21,6 +21,15 @@ The main page then shows both countries, for example **Double protection: Poland
 
 Servers of other people need your consent, as before. With two servers of your own in two countries no stranger takes part.
 
+## The free server only as a road
+
+A server of a stranger can do nothing but pass an encrypted stream on. It does not see the sites. There are two ways:
+
+- **Without a server of your own** choose **Sealed**. The path is `you -> free server -> Cloudflare -> site`. Sites see Cloudflare.
+- **With a server of your own** choose **Double**, and in **Choose the servers** put your server last. The path is `you -> free server -> your server -> site`. Sites see your server.
+
+Either way the free server knows your address and sees how much data goes, but not where.
+
 ## The levels
 
 - **Usual** (on the phone **Standard**). One server. Sites see the server and not you. Its owner sees the addresses of the sites.
@@ -106,6 +115,22 @@ Numbers of 22 and 23 December 2026, public lists, one computer:
 - With the present rules about half of the servers in the lists can be a second one. Out of 40 such servers 21 had a first server of another owner, and 7 of these pairs opened every test site and showed another country. The application tries up to 48 at once.
 
 The lists change every hour, so your numbers will differ.
+
+## A bought proxy as the third step
+
+This option is off by default and does not change the usual Double protection configuration. It runs a separate local TCP port on `127.0.0.1` that sends traffic through your active proved Double pair and then through one bought HTTP or SOCKS5 proxy with a login and password:
+
+`first server → second server → HTTP/SOCKS5 → site`
+
+1. Connect with **Double** protection and wait until the pair is proved.
+2. Run `python -m proxy_workbench.unblock.ways.chain` and paste the `http://` or `socks5://` link with its login and password at the hidden prompt, or pass `--proxy-id ID` for a saved personal proxy from `proxy-workbench unblock list`.
+3. Point the program you want to use at the printed `127.0.0.1:PORT` address. Stop with **Ctrl+C**.
+
+The command prints the full order of hops without the login, password or label. The password is never placed in command arguments or logs. The system proxy and routes are not changed.
+
+Only TCP traffic passes through this port. UDP, unencrypted HTTP ports and direct exceptions stay closed. If any of the three hops stops answering, the saved proxy changes, or the Double protection pair or level changes, the port closes without falling back to one server or a direct connection.
+
+Pairs that use WireGuard or public servers with a domain name are not supported on this extra port yet.
 
 ## From the command line
 

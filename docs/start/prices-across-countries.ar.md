@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**: [اختر بلدك أو منطقتك](https://www.spotify.com/select-your-country-region/) و[إعدادات البلد أو المنطقة](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [الباقات والأسعار](https://help.netflix.com/en/node/24926) (استخدم محدد البلد أسفل صفحة المساعدة).
    - **Steam**: [قواعد بلد المتجر](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) و[نظرة عامة على تسعير Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play وYouTube**: [قواعد بلد Google Play](https://support.google.com/googleplay/answer/7431675) و[أسعار عضوية YouTube حسب المنطقة](https://support.google.com/youtube/answer/6306576).
+   - **Google Play وYouTube**: [قواعد بلد Google Play](https://support.google.com/googleplay/answer/7431675) و[YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. في المتاجر الأخرى، ابحث عن محدد البلد أو العملة في أسفل الصفحة قبل تشغيل VPN أو بروكسي.
 4. إذا كانت صفحة متجر عامة لا تزال تخفي سعرها حسب عنوان IP وأردت مقارنة عدة بلدان دفعةً واحدة، فاستخدم [صفحة واحدة من عدة بلدان](../proxies/page-from-countries.md) في Proxy Workbench.
 5. اقرأ قواعد الدفع النهائية قبل الاعتماد على أي رقم: فقد لا تشمل الأسعار المعروضة الضرائب أو التوصيل أو رسوم التحويل البنكي، وعادةً ما تشترط المتاجر الرقمية وسيلة دفع محلية وتحدّ من عدد مرات تغيير البلد.

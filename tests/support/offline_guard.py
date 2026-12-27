@@ -165,6 +165,8 @@ def offline_network():
         # Many imitated connections to public addresses make the account of this process ask the router and other
         # addresses how the line is, in threads that outlive the test. This home has no router and nobody to ask.
         stack.enter_context(patch.object(pace, 'surroundings', lambda: (None, False)))
+        # An already running watcher may still have the previous gateway cached.
+        stack.enter_context(patch.object(pace, 'answer_time', lambda gateway, timeout=.7: None))
         stack.enter_context(patch.object(pace.CURRENT, '_witnesses', lambda timeout=1.2: None))
         routes = SimpleNamespace(**vars(socket))
 

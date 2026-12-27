@@ -40,6 +40,24 @@ class QuickStartWorker(unittest.TestCase):
             self.app._wait_thread.join(3)
             return launch.call_args.args[0]
 
+    def test_worker_log_refuses_symlinks_and_can_be_reopened(self):
+        log = self.home / 'gui-run.log'
+        settings = dict(self.settings, targets=[self.target], want=20)
+        if hasattr(os, 'O_NOFOLLOW'):
+            other = self.home / 'other.txt'
+            other.write_bytes(b'untouched')
+            log.symlink_to(other)
+            with patch.object(gui.subprocess, 'Popen') as launch, self.assertRaises(ValueError):
+                self.app.start(dict(action='run', settings=settings, quick_start=True))
+            launch.assert_not_called()
+            self.assertIsNone(self.app.log_handle)
+            self.assertEqual(other.read_bytes(), b'untouched')
+            log.unlink()
+        self.launch(settings)
+        self.assertTrue(log.is_file())
+        if os.name == 'posix':
+            self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+
     def test_quick_sources_intersect_saved_enabled_and_current_form_without_overwriting_files(self):
         selection = self.settings['source_selection']
         paused = source_catalog.DEFAULT_QUICK[0]

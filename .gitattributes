@@ -1,5 +1,6 @@
 * text=auto
 *.sh text eol=lf
+packaging/fdroid/metadata/*.yml text eol=lf
 *.command text eol=lf
 *.py text eol=lf
 *.bat text eol=crlf
@@ -14,5 +15,9 @@ proxy_workbench/ui/app.js text eol=lf linguist-generated=true
 proxy_workbench/ui/personal.js text eol=lf linguist-generated=true
 proxy_workbench/ui/providers.js text eol=lf linguist-generated=true
 proxy_workbench/ui/vpn-preview.js text eol=lf linguist-generated=true
+extensions/browser/**/*.js text eol=lf
+extensions/browser/**/*.json text eol=lf
+extensions/browser/**/*.html text eol=lf
+extensions/browser/**/*.css text eol=lf
 examples/gallery/*.json text eol=lf
 native/android-vpn/engine/testdata/signed_list.txt -text

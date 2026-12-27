@@ -667,7 +667,7 @@ def select_reliable(
             if row.node.key in seen_keys:
                 continue
             code = row.country
-            if len(by_country[code]) >= per_country:
+            if len(by_country.get(code, ())) >= per_country:
                 continue
             host = canonical_host(row.node.server)
             if host in seen_hosts:

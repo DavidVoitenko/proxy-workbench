@@ -287,11 +287,37 @@ class OrderTests(base.Case):
         until(lambda: not self.service.connection._turn.locked() and self.names() == ['Two'])
         self.assertEqual(self.phase('connected')['selected'], two)
         self.ok('enable', ids=[two], enabled=False)
-        view = self.phase('stopped')
+        # A reload stops the session before it records why the selected server is gone.
+        until(lambda: self.view()['phase'] == 'stopped' and not self.service.connection._turn.locked(), 10)
+        view = self.view()
+        self.assertEqual(view['phase'], 'stopped')
         self.assertEqual((view['code'], self.names()), ('node_unavailable', []))
         self.ok('remove', ids=[two])                                # Nothing is left of the choice.
         self.ok('start', system_proxy=False, strategy='manual')
         self.assertEqual(self.phase('connected')['current']['name'], 'One')
+
+    def test_first_stopped_notification_names_the_disabled_server(self):
+        self.ok('add', text=link('One') + '\n' + link('Two', 444))
+        chosen = self.ident('Two')
+        self.ok('select', id=chosen)
+        self.ok('start', system_proxy=False, strategy='manual')
+        self.phase('connected')
+        connection = self.service.connection
+        until(lambda: not connection.starting)
+        stopped = []
+        notify = connection._notify_state
+
+        def observe():
+            state = connection.view()
+            if state['phase'] == 'stopped':
+                stopped.append(state['code'])
+            notify()
+
+        with mock.patch.object(connection, '_notify_state', observe):
+            self.ok('enable', ids=[chosen], enabled=False)
+            until(lambda: stopped and not connection._turn.locked())
+        self.assertEqual(stopped[0], 'node_unavailable')
+        self.assertEqual(self.names(), [])
 
     def test_a_choice_during_the_start_counts(self):
         self.ok('add', text=link('One') + '\n' + link('Two', 444))

@@ -1,0 +1,13 @@
+{
+  "name": "proxy-workbench-bot",
+  "private": true,
+  "description": "The Telegram bot of Proxy Workbench on Telegram Serverless",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "deploy": "tgcloud push",
+    "introduce": "tgcloud run tasks/introduce"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "0.3.0"
+  }
+}

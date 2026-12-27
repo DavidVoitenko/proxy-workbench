@@ -5,17 +5,16 @@ Resolve the worker environment, limits and validator when starting a run.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import subprocess
 import time
 from contextlib import contextmanager
 
-from proxy_workbench.base.storage import db as schema
+from .documents import atomic_write, loaded_errors
 from . import rechecks as gui_rechecks
 from proxy_workbench.base import http_outcomes
 from proxy_workbench.base import paths
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
 from .result_scope import normalize_hosting_filter
 from proxy_workbench.base.maintenance import clear_runtime, exclusive_lock
 
@@ -35,6 +34,9 @@ class WorkerMixin:
                 yield
 
     def start(self, payload, max_selection=MAX_SELECTION):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         from .app import (
             CHILD_ENV, COUNTRY_BASES, COUNTRY_UNKNOWNS, MAX_BULK_SELECTION, ROOT, secrets, threading, validate,
         )
@@ -274,14 +276,23 @@ class WorkerMixin:
                 self.job['eco'] = eco_limits
             if self.log_handle:
                 self.log_handle.close()
-            self.log_handle = (self.data/'gui-run.log').open('wb')
+            from proxy_workbench.base import vault as os_vault
+            log_path = self.data / 'gui-run.log'
+            os_vault.ensure_private_dir(self.data, 0o700)
+            self.log_handle = None
             try:
+                self.log_handle = open(log_path, 'wb', opener=lambda path, flags: os.open(
+                    path, flags | getattr(os, 'O_NOFOLLOW', 0), 0o600))
+                os_vault.restrict_path(log_path, 0o600)
                 self.process = subprocess.Popen(command, stdout=self.log_handle, stderr=subprocess.STDOUT,
                                                 stdin=subprocess.DEVNULL, cwd=ROOT.parent, env=CHILD_ENV)
-            except OSError:
-                self.log_handle.close()
+            except BaseException as exc:
+                if self.log_handle is not None:
+                    self.log_handle.close()
                 self.log_handle = None
                 selection_path.unlink(missing_ok=True)
+                if not isinstance(exc, OSError):
+                    raise
                 raise ValueError('Не удалось запустить проверку.') from None
             # The worker is already running. A failed metadata write must
             # never prevent reaping it and releasing its log and queue.
@@ -305,7 +316,7 @@ class WorkerMixin:
             log, self.log_handle = self.log_handle, None
             try:
                 try:
-                    core.atomic(self.data/'gui-job.json', json.dumps(self.job))
+                    atomic_write(self.data/'gui-job.json', json.dumps(self.job))
                     (self.data/'gui-selection.json').unlink(missing_ok=True)
                 finally:
                     if log:
@@ -325,7 +336,8 @@ class WorkerMixin:
             with exclusive_lock(self.data / 'workbench.lock'):
                 from .app import MAX_DEFERRED_RECHECKS
                 checked = queue.run(self, MAX_DEFERRED_RECHECKS)
-        except (ValueError, RuntimeError, OSError, sqlite3.Error, schema.DbError, JobError):
+        except (ValueError, RuntimeError, OSError, sqlite3.Error, JobError,
+                *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
             # A stale snapshot or another writer leaves the previous verdicts intact.
             pass
         finally:
@@ -355,7 +367,7 @@ class WorkerMixin:
             self._pending_rechecks.cancel()
             if self.running():
                 if not self._pending_rechecks.active:
-                    core.atomic(self.stop_path, 'stop')
+                    atomic_write(self.stop_path, 'stop')
                 self.job['stopping'] = True
             return dict(stopping=self.running())
 

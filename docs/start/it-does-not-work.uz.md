@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. sing-box’da tanlangan profilni va VPN yoqilganini tekshiring. Tezkor buyruq ishlamasa, VPN’ni o‘sha yerda yoqing. Serverlar ro‘yxatini yangilang, boshqa mamlakatni tanlang va qayta tekshiring. [Sozlamalar qanday ishlaydi?](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md)
+
 Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://proxyworkbench.com/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:

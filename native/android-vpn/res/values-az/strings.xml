@@ -3,7 +3,7 @@
 <resources>
     <string name="add">Əlavə et</string>
     <string name="add_file">Faylı aç</string>
-    <string name="add_key">Server əlavə et</string>
+    <string name="add_key">Server əlavə edin</string>
     <string name="add_scan">QR kodu skan et</string>
     <string name="advice_cdn_front">Server ünvanı bloklanıb, amma başqa ünvan həmin serverə apara bilər.</string>
     <string name="advice_chain">Birbaşa yol bağlıdırsa, aralıq server kömək edə bilər.</string>
@@ -52,7 +52,7 @@
     <string name="check">Yoxla</string>
     <string name="clipboard_empty">Mübadilə buferi boşdur. Əvvəlcə keçidi kopyalayın, sonra bura qayıdın.</string>
     <string name="close">Bağlayın</string>
-    <string name="connect">Qoşulun</string>
+    <string name="connect">Qoşul</string>
     <string name="copied">Kopyalandı</string>
     <string name="copy">Kopyalayın</string>
     <string name="crash_title">Tətbiq xəta səbəbindən bağlandı</string>
@@ -74,7 +74,7 @@
     <string name="entry_network">Bu telefon şəbəkənizdən bir neçə tanınmış sayta müraciət edəcək. Davam edilsin?</string>
     <string name="entry_show">Bu kodu kamera ilə oxumaq olar</string>
     <string name="entry_target">Bu telefon şəbəkənizdən %1$s ünvanına və bir neçə tanınmış sayta müraciət edəcək. Davam edilsin?</string>
-    <string name="entry_title">Yoxlamağımı xahiş etdilər</string>
+    <string name="entry_title">Kimsə yoxlamağımı xahiş etdi</string>
     <string name="entry_vpn">VPN aktivdir, buna görə yoxlama düzgün olmayacaq. Söndürüb yenidən yoxlayın.</string>
     <string name="entry_wifi">Telefon hazırda mobil şəbəkədə deyil. Wi-Fi-ni söndürün, yoxsa başqa şəbəkə yoxlanacaq.</string>
     <string name="error_busy">Bir az gözləyin: VPN işə düşür.</string>
@@ -110,13 +110,13 @@
     <string name="give_hotspot">Şəbəkə ayarları</string>
     <string name="give_keys_hint">Serverin özündə şifrəni dəyişənədək həmin server onlarda qalacaq.</string>
     <string name="give_no_network">Digər telefon buna qoşula bilsin deyə Wi-Fi-ni və ya giriş nöqtəsini yandırın.</string>
-    <string name="give_page">Wi-Fi ilə paylaşın</string>
+    <string name="give_page">Wi-Fi ilə paylaş</string>
     <string name="give_page_code">Səhifənin ünvanı olan kod</string>
     <string name="give_password">Şifrəni fayl və ya kodlarla birlikdə yox, şəxsən deyin.</string>
     <string name="give_place">%1$s / %2$s kodu</string>
     <string name="give_sealing">Serverlər şifrə ilə qorunur…</string>
     <string name="give_served">Yüklənən fayllar: %1$s. Səhifə %2$s dəqiqəyə bağlanacaq.</string>
-    <string name="give_stop">Paylaşımı dayandırın</string>
+    <string name="give_stop">Paylaşmağı dayandır</string>
     <string name="health_all_closed">O vaxta qədər saytlar açılmır.</string>
     <string name="health_allowed_only">Burada yalnız bəzi saytlar açılır</string>
     <string name="health_allowed_only_more">Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Ev Wi-Fi-si kimi başqa şəbəkəni və ya belə məhdudiyyətlər üçün nəzərdə tutulmuş serveri yoxlayın.</string>
@@ -148,7 +148,7 @@
     <string name="key_unverified">Bu serverin kimə məxsus olduğu təsdiqlənməyib. Başqa server daha etibarlı olar.</string>
     <string name="key_use">Yalnız bunu istifadə edin</string>
     <string name="key_use_hint">Bu server cavab verməsə belə, tətbiq başqa serverə keçməyəcək.</string>
-    <string name="keys_auto">Avtomatik seçimi yeniləyin</string>
+    <string name="keys_auto">Yenidən avtomatik seç</string>
     <string name="keys_automatic">Tətbiq işləyən serveri özü seçir.</string>
     <string name="keys_check">Hamısını yoxlayın</string>
     <string name="keys_delete_all">Bütün serverləri silin</string>
@@ -173,7 +173,7 @@
     <string name="own_line">Keçid və ya sətir yapışdırın</string>
     <string name="own_paste">Keçidi yapışdırın</string>
     <string name="own_yours">Öz serverləriniz</string>
-    <string name="review_add">Əlavə edin və qoşulun</string>
+    <string name="review_add">Əlavə et və qoşul</string>
     <string name="review_checking">İşləyib-işləmədiyi yoxlanılır…</string>
     <string name="review_silent">Hazırda cavab vermir</string>
     <string name="review_works">İşləyir</string>
@@ -212,7 +212,7 @@
     <string name="site_through">Workbench ilə aç</string>
     <string name="site_title">Sayt açılmır?</string>
     <string name="site_unknown">Səbəb aydın deyil</string>
-    <string name="site_visit">Saytı açın</string>
+    <string name="site_visit">Saytı aç</string>
     <string name="site_wait">Sayt gözləməyinizi istəyir</string>
     <string name="support_title">Kömək</string>
     <string name="trouble_no_network">Şəbəkə yoxdur. Wi-Fi-ni və ya mobil interneti yandırın.</string>
@@ -229,7 +229,7 @@
     <string name="trouble_no_space">Yadda saxlamaq olmadı. Boş yeri yoxlayın.</string>
     <string name="trouble_damaged">Saxlanmış serverləri oxumaq olmur.</string>
     <string name="trouble_unknown">Qoşulmaq olmadı.</string>
-    <string name="help_retry">Yenidən yoxlayın</string>
+    <string name="help_retry">Yenidən cəhd et</string>
     <string name="help_sign_in">Daxil olun</string>
     <string name="help_other_network">Başqa şəbəkə seçin</string>
     <string name="help_fastest">Ən sürətli ölkəni seçin</string>
@@ -286,7 +286,7 @@
     <string name="theme">Mövzu</string>
     <string name="theme_dark">Tünd</string>
     <string name="theme_light">Açıq</string>
-    <string name="license">GPL-3.0 lisenziyalı pulsuz proqram. Əsas modul: Mihomo 1.19.35.</string>
+    <string name="license">GPL-3.0 lisenziyalı pulsuz proqram. Əsas modul: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s dəq</string>
     <string name="more">Daha çox</string>
     <string name="more_check">Yoxlayın</string>

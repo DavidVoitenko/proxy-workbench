@@ -23,13 +23,14 @@ import time
 
 from proxy_workbench.proxies.checks import probe_dnsbl
 from proxy_workbench.proxies.checks.probe_speed import SpeedLimits, TransferTrace, measure_speed
+from .dns import guard_check
+from .dns.guard import LEAK_ZONE as NAMES
 
 
 SPEED = 'https://speed.cloudflare.com'
 TRACE = 'https://1.1.1.1/cdn-cgi/trace'
 TRACE6 = 'https://[2606:4700:4700::1111]/cdn-cgi/trace'
 RESOLVERS = 'https://1.1.1.1/dns-query', 'https://dns.google/resolve'
-NAMES = 'bash.ws'
 #: The most that one test of the own line moves: 15 MB down and 6 MB up, with the small questions below 25 MB.
 DOWN, UP = 15_000_000, 6_000_000
 #: The most that the test of one proxy loads.
@@ -60,7 +61,10 @@ def client(proxy=None, timeout=6.0, **more):
         from proxy_workbench.proxies.checks import socks4
         return httpx.AsyncClient(transport=socks4.transport(proxy, verify=tls.default_context()), **more)
     limits = httpx.Limits(max_connections=12, max_keepalive_connections=6)
-    return httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), limits=limits, **more)
+    way = httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), limits=limits, **more)
+    if query := guard_check.for_proxy(proxy):
+        way.vpn_dns = query
+    return way
 
 
 # Speed ------------------------------------------------------------------------
@@ -212,16 +216,22 @@ async def seen(way, url=TRACE):
 
 
 async def ask(way, name, kind='A'):
-    """One DNS question over HTTPS: (rcode, [data]). Raises `probe_dnsbl.DnsQueryError` when nobody answers."""
-    for url in RESOLVERS:
+    """Ask the selected service through the core, or use the ordinary HTTPS check."""
+    query = getattr(way, 'vpn_dns', None)
+    for url in (None,) if query else RESOLVERS:
         with suppress(Exception):
-            reply = await way.get(url, params={'name': name, 'type': kind}, headers={'Accept': 'application/dns-json'})
-            found = json.loads(reply.text) if reply.status_code == 200 else None
-            if type(found) is dict and type(found.get('Status')) is int:
+            if query:
+                found = await query(name, kind)
+            else:
+                reply = await way.get(url, params={'name': name, 'type': kind}, headers={'Accept': 'application/dns-json'})
+                found = json.loads(reply.text) if reply.status_code == 200 else None
+            if type(found) is dict and type(found.get('Status')) is int and not found.get('TC'):
                 code = {0: 'NOERROR', 2: 'SERVFAIL', 3: 'NXDOMAIN', 5: 'REFUSED'}.get(found['Status'], 'OTHER')
                 number = {'A': 1, 'TXT': 16}[kind]
-                return code, [str(row.get('data', '')).strip('"') for row in found.get('Answer') or ()
-                              if row.get('type') == number]
+                rows = found.get('Answer', [])
+                if type(rows) is list and len(rows) <= 256 and all(type(row) is dict and
+                        type(row.get('data')) is str and len(row['data']) <= 4096 for row in rows):
+                    return code, [row['data'].strip('"') for row in rows if row.get('type') == number]
     raise probe_dnsbl.DnsQueryError(probe_dnsbl.DNSBL_TIMEOUT)
 
 
@@ -306,6 +316,25 @@ def named(lists, about=None):
 
 # Leaks ------------------------------------------------------------------------
 
+async def _lookup_reply(way, path, limit, guard):
+    if guard is not None:
+        # The VPN check counts bytes and requests and checks the route in get().
+        text = (await way.get(f'https://{NAMES}/{path}')).text
+        if len(text.encode('utf-8')) > limit:
+            raise ValueError
+        return text
+    async with asyncio.timeout(8), way.stream('GET', f'https://{NAMES}/{path}', follow_redirects=False,
+                                              headers={'Accept-Encoding': 'identity'}) as reply:
+        if reply.status_code != 200 or reply.headers.get('content-encoding', 'identity').lower() != 'identity':
+            raise ValueError
+        data = bytearray()
+        async for part in reply.aiter_bytes(chunk_size=4096):
+            if len(data) + len(part) > limit:
+                raise ValueError
+            data.extend(part)
+        return data.decode('utf-8')
+
+
 async def lookups(way, system, *, guard=None):
     """Who looks up names of sites: [{address, country, number, name}], or None when the test did not work.
 
@@ -313,29 +342,48 @@ async def lookups(way, system, *, guard=None):
     program of this computer does, otherwise the names go through `way` as those of a browser do.
     """
     with suppress(Exception):
-        ident = (await way.get(f'https://{NAMES}/id')).text.strip()
+        ident = (await _lookup_reply(way, 'id', 128, guard)).strip()
         if not re.fullmatch('[0-9a-f]{8,64}', ident):
             return None
+
+        query = getattr(way, 'vpn_dns', None)
 
         async def one(number):
             name = f'{number}.{ident}.{NAMES}'
             with suppress(Exception):
-                if system:
+                if guard is not None:
+                    guard()
+                # Check both the chosen resolver and the names passed to the proxy by applications.
+                if query and number <= 3:
+                    return (await query(name, 'A')).get('Status') in (0, 3)
+                if system and (not query or query.captured()):
                     async with asyncio.timeout(4):
-                        if guard is not None:
-                            guard()             # A system lookup does not go through way.get().
-                        await asyncio.get_running_loop().getaddrinfo(name, 80, type=socket.SOCK_STREAM)
+                        # The final dot prevents appending a search suffix from DHCP.
+                        await asyncio.get_running_loop().getaddrinfo(name + '.', 80, type=socket.SOCK_STREAM)
+                elif guard is not None:
+                    await way.get(f'https://{name}/')
                 else:
-                    await way.get(f'https://{name}/')    # No certificate fits, but by then the name was looked up.
-        await asyncio.gather(*map(one, range(1, 7)))
-        rows = json.loads((await way.get(f'https://{NAMES}/dnsleak/test/{ident}?json')).text)
+                    async with asyncio.timeout(8), way.stream('GET', f'https://{name}/', follow_redirects=False):
+                        pass  # Only the name lookup matters.
+        results = await asyncio.gather(*map(one, range(1, 7)))
+        if query and not any(results[:3]):
+            return None
+        rows = json.loads(await _lookup_reply(way, f'dnsleak/test/{ident}?json', 65536, guard))
+        if type(rows) is not list or len(rows) > 256:
+            return None
         found = []
         for row in rows:
+            if type(row) is not dict:
+                return None
             if row.get('type') == 'dns':
+                if type(row.get('ip')) is not str or '%' in row['ip'] or type(row.get('asn')) is not str:
+                    return None
                 number, _, name = str(row.get('asn') or '').partition(' ')
                 found.append(dict(address=str(ipaddress.ip_address(row['ip'])), country=str(row.get('country') or '').upper()[:2],
                                   number=int(number[2:]) if re.fullmatch(r'AS\d{1,10}', number) else None,
                                   name=''.join(sign for sign in name if sign.isprintable())[:80]))
+        if query:
+            query.current()
         return found or None
     return None
 
@@ -343,7 +391,7 @@ async def lookups(way, system, *, guard=None):
 def dns_state(rows, own_number, exit_number):
     """'ok', 'leak' or 'unknown'. A leak is a resolver of the person's own provider behind a connection."""
     numbers = {row['number'] for row in rows or ()}
-    if not rows or own_number is None:
+    if not rows or own_number is None or (None in numbers and own_number not in numbers):
         return 'unknown'
     return 'leak' if own_number in numbers and own_number != exit_number else 'ok'
 

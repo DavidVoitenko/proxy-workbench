@@ -213,6 +213,27 @@ class Parts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(line_check.browser_state(told, OWN, 64500, numbers, EXIT), state, told)
         self.assertEqual(line_check.browser_state([OTHER], None, None, {}, EXIT), 'unknown')
 
+    async def test_leak_probe_uses_absolute_names_and_proxy_never_calls_system(self):
+        loop = asyncio.get_running_loop()
+        with mock.patch.object(loop, 'getaddrinfo', mock.AsyncMock(return_value=[])) as lookup:
+            async with self.world.open() as client:
+                self.assertEqual((await line_check.lookups(client, True))[0]['address'], OTHER)
+                self.assertEqual([call.args[0] for call in lookup.await_args_list],
+                                 [f'{n}.00ff00ff00ff00ff.bash.ws.' for n in range(1, 7)])
+                lookup.reset_mock()
+                self.assertEqual((await line_check.lookups(client, False))[0]['address'], OTHER)
+                lookup.assert_not_awaited()
+
+    async def test_invalid_leak_reports_cannot_claim_success(self):
+        self.assertEqual(line_check.dns_state([{'number': None}], 64500, 64501), 'unknown')
+        for body in (b'{}', b'[null]', b'[{"ip":123,"type":"dns","asn":"AS10 x"}]',
+                     b'[{"ip":"192.0.2.53","type":"dns","asn":"AS10 x"}]' + b' ' * 65536):
+            def answer(request):
+                return httpx.Response(200, content=b'abc12345' if request.url.path == '/id' else body)
+
+            async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
+                self.assertIsNone(await line_check.lookups(client, False))
+
 
 class Jobs(unittest.TestCase):
     def setUp(self):

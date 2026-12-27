@@ -19,25 +19,25 @@ relative_links:
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
-  version: "4.5.0"
+  version: "4.6.0"
   sources: 113
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.
   checksums:
-    - "5dd7d1c009ab8b82eacdde17f060ec26a668803b06356c1b6697bba2b4c466f5  proxy-workbench-4.5.0-windows-x64-setup.exe"
-    - "b38ebe4d200d9876db1045ba0b0de0c9a9147490fd03653525b4d30416f6c447  proxy-workbench-4.5.0-windows-x64-portable.zip"
-    - "40c00a94d127fbe93f6bc3625d228182627b7272c08b82ef01c764574f461467  proxy-workbench-4.5.0-macos-arm64.dmg"
-    - "f7ab7cc0e5747682b184b9f595e34982660122c9a19e52a964abe7bcba2e79e8  proxy-workbench-4.5.0-macos-arm64.zip"
-    - "a327ef2f196c83504a2f8c81812233b08b9ab3a0a2031d6a2d5439a8f2479046  proxy-workbench-4.5.0-macos-x86_64.dmg"
-    - "dc7a9d42237932910413b4a0ddbfe1d2149b176b7f47aabfcc9ac129bf427755  proxy-workbench-4.5.0-macos-x86_64.zip"
-    - "b014e1d7a9e25cc316b54227fb248310b50cd0fad9f457873d3c7034fb8e8c79  proxy_workbench-4.5.0-py3-none-any.whl"
-    - "148ecf076c5e6ca19bf928bfcccdb3e39c40e9886ffaa5832267e3366fb47195  workbench-vpn-4.5.0-android-arm64.apk"
-    - "16b8ee5b7e55f518449f1177800aa3eda06521f77631098e813741a8edab7c4a  proxy-workbench-v4.5.0.tar.gz"
-    - "a919a1070cf6617e27fbc8f5978db34d08531bdc1d7641c0c3815d0e11a52e42  proxy-workbench-4.5.0-linux-x86_64.AppImage"
-    - "62503fb71c70e3b7cc8190d5c48414e29dff837ab813f018ffe28c353915253d  proxy-workbench-4.5.0-linux-arm64.AppImage"
-    - "f488b2f3ae83f7ee88a7cbd5080869e81b3e50127b813ded34d6801ee8b04449  workbench-vpn-4.5.0-android-armv7.apk"
-    - "d08c8352b71d367d84d4556afb7c3e06b6db8cf071f8a362c03953c5c36bb61d  workbench-vpn-4.5.0-android-x86_64.apk"
+    - "f2192575236e66343480074d800bcb7df15c235f660af91459e46ae006ceef2f  proxy-workbench-4.6.0-windows-x64-setup.exe"
+    - "d4550438529ed883fb2859cfb9d6c28bf6fd6d9c339816c046bcff5742443a27  proxy-workbench-4.6.0-windows-x64-portable.zip"
+    - "cb6347ce08b99718eec876b214b709cb2deff95c6ac1751072d6aa05e95e05a0  proxy-workbench-4.6.0-macos-arm64.dmg"
+    - "19d7cb8f2aa00206827bc61dbe66b3d6c0e5294db8bc4a28a5b8d54220c415be  proxy-workbench-4.6.0-macos-arm64.zip"
+    - "6f7747139db73a411bf9c1f923e74f2f6ff4bebdc87f1ecf63e8d4a0ab9c0872  proxy-workbench-4.6.0-macos-x86_64.dmg"
+    - "44c59bceacd1438153038e19696fe5e9ba376b7851779a283bf1621f5bfe0819  proxy-workbench-4.6.0-macos-x86_64.zip"
+    - "07d469fae57164377a2c5aa6cd29d28a27ea07b54633ea8ac1eb0319475dc343  proxy_workbench-4.6.0-py3-none-any.whl"
+    - "31b6f665e0207dfeaadd9bda0662b6f0bf69f796e84521912af32b37be45865b  workbench-vpn-4.6.0-android-arm64.apk"
+    - "103ea3ecb30c977b2eca495d81f1440a6c8f0a2cb5f440ad9cb19868d18409bd  proxy-workbench-v4.6.0.tar.gz"
+    - "15ad5e622233d468a16896747f43fe1e302ec6834f6b6281230587f30cdfaa35  proxy-workbench-4.6.0-linux-x86_64.AppImage"
+    - "f79cbc4128cd2a4a8b2821cf75192622b3a11e4b6952a235cc758bc0cb3a53d8  proxy-workbench-4.6.0-linux-arm64.AppImage"
+    - "c954622020ca49ff36330fa323f99c2aa8357394d147a05d42eafbdaa8b84f46  workbench-vpn-4.6.0-android-armv7.apk"
+    - "c9bb29d64361cf414e3205609fdc1037db9665f2555d4a110a9c4f46b9d648d0  workbench-vpn-4.6.0-android-x86_64.apk"
 
 # In the order of the language menu. A language appears on the site as soon as
 # _data/site/<code>.yml exists and every page has its <page>.<code>.html stub.

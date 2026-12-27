@@ -104,10 +104,10 @@ class NativeClients(unittest.TestCase):
         data = self.home / 'data'
         vpn_distribution.install(data, archive=Path(os.environ[_ARCHIVE]))
         self.core, _, version = vpn_distribution.resolve_pinned(data)
-        self.assertEqual(version, 'v1.19.35')
+        self.assertEqual(version, 'v1.19.36')
         self.sing = Path(os.environ[_SING])
         self.assertEqual(hashlib.sha256(self.sing.read_bytes()).hexdigest(), os.environ[_SING + '_SHA256'])
-        self.assertIn(b'sing-box version 1.14.9', subprocess.check_output([self.sing, 'version'], timeout=5))
+        self.assertIn(b'sing-box version 1.14.11', subprocess.check_output([self.sing, 'version'], timeout=5))
         ca = issue('Disposable node test CA')
         leaf = service_cert(ca)
         self.roots = self.home / 'ca.pem'

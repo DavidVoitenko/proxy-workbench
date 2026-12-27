@@ -573,18 +573,28 @@ class WindowsMachine(unittest.TestCase):
 
     def test_core_exit_needs_a_new_connection_of_the_core(self):
         old, new = ('10.1.0.4', 50000), ('10.1.0.4', 50001)
-        ours, exit_ = threading.active_count(), ('1.1.1.1', 443)
+        exit_ = ('1.1.1.1', 443)
+        # A previous test's server threads can finish during this check.
+        before = set(threading.enumerate())
         for rows, expected in (([win.Row(5, old, exit_, 77)], False), ([win.Row(5, new, exit_, 78)], False),
                                ([win.Row(5, old, exit_, 77), win.Row(5, new, exit_, 77)], True)):
             tables = iter([[win.Row(5, old, exit_, 77)]])
-            asked = []
+            asked, workers = [], set()
+
+            def probe(*args):
+                workers.add(threading.current_thread())
+                asked.append(args)
+                return 'open'
+
             with (patch.object(self.machine, '_tcp', side_effect=lambda: next(tables, rows)),
                   patch.object(self.machine, 'core_pids', return_value={77}),
-                  patch.object(win, 'probe', side_effect=lambda *a: asked.append(a) or 'open')):
+                  patch.object(win, 'probe', side_effect=probe)):
                 self.assertIs(self.machine.core_exit(0.05), expected)
             # Through the tunnel, so never from the physical address and never to the exit itself.
             self.assertEqual(set(asked), {('tcp', None, '8.8.8.8', 443, 1)})
-            self.assertEqual(threading.active_count(), ours)
+            self.assertEqual(len(workers), 1)
+            self.assertFalse(any(worker.is_alive() for worker in workers))
+            self.assertEqual(set(threading.enumerate()) - before, set())
 
     def test_drop_evidence_never_decides_the_check(self):
         self.machine.folder.mkdir()
@@ -685,6 +695,14 @@ class PacketFilter(unittest.TestCase):
         echo = struct.unpack(f'>{len(mac._echo()) // 2}H', mac._echo())
         total = sum(echo)
         self.assertEqual((total & 0xffff) + (total >> 16), 0xffff)
+
+    def test_capture_continues_when_reading_one_packet_unblocks_the_next(self):
+        device = unittest.mock.Mock()
+        device.recv.side_effect = [b'first', BlockingIOError(), b'next']
+        ready = ([device], [], [])
+        with patch.object(mac.select, 'select', side_effect=[ready, ready, ready, ([], [], [])]), \
+                patch.object(mac.time, 'monotonic', return_value=0), patch.object(mac, 'parse_packet', bytes):
+            self.assertEqual(mac.collect({'tunnel': (device, 'utun7')}), {'tunnel': [b'first', b'next']})
 
     def test_send_reports_the_source_port_that_left(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server:
@@ -908,6 +926,14 @@ class MacMachine(unittest.TestCase):
         self.blocked()
         self.machine.arm(0.2)  # on a busy machine it may expire before this returns
         self.machine.watch.wait(60)
+        self.assert_original()
+        self.assertEqual(self.machine.log.read_text(), 'released\n')
+
+    def test_lost_parent_releases_the_filter_without_waiting_for_the_deadline(self):
+        self.blocked()
+        watch = self.machine.watch
+        watch.stdin.close()
+        self.assertEqual(watch.wait(10), 0)
         self.assert_original()
         self.assertEqual(self.machine.log.read_text(), 'released\n')
 

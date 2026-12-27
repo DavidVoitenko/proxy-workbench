@@ -67,6 +67,7 @@
   <script src="/result-card.js" defer></script>
   <script src="/line-check.js" defer></script>
   <script src="/leave.js" defer></script>
+  <script src="/vault.js" defer></script>
   <script src="/own-proxies.js" defer></script>
   <script src="/home-devices.js" defer></script>
   <script src="/unblock.js" defer></script>
@@ -319,6 +320,14 @@
           <p data-i18n="workspace.unblock.recover">After a failure, the computer’s network settings were not restored. Sites may not open.</p>
           <div class="ob-actions"><button type="button" class="button light" id="ob-recover-run" data-i18n="workspace.unblock.recoverRun">Restore the settings</button><button type="button" class="button light" id="ob-recover-keep" hidden data-i18n="workspace.unblock.recoverKeep">Keep the current settings</button></div>
         </div>
+        <div class="ob-risk" id="ob-vault-alert" hidden>
+          <p id="ob-vault-alert-text" role="status"></p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-vault-alert-retry" data-i18n="workspace.unblock.vault.retry">Try again</button>
+            <button type="button" class="button light" data-ob-open="receive" data-i18n="workspace.unblock.vault.openBackup">Open a backup</button>
+            <button type="button" class="button light" data-ob-open="vault" data-i18n="workspace.unblock.vault.manage">Lock settings</button>
+          </div>
+        </div>
         <details id="ob-must" hidden>
           <summary><span data-i18n="workspace.unblock.must.title">Which sites must open?</span> <span class="hint" id="ob-must-now"></span></summary>
           <form id="ob-must-form" class="ob-inline" autocomplete="off">
@@ -534,6 +543,10 @@
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.here">This computer</h3>
           <div class="ob-tiles ob-ways-list">
+            <button type="button" data-ob-open="nearby">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></span>
+              <span data-i18n="workspace.unblock.nearby.title">Can I see my home devices?</span>
+            </button>
             <button type="button" data-ob-open="move">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M5.5 18h6M17 9h5m-2.4-2.6L22.2 9l-2.6 2.6"/></svg></span>
               <span data-i18n="workspace.unblock.move.title">Move to another computer</span>
@@ -738,6 +751,66 @@
         <button type="button" class="ob-go" id="ob-torrents-add" hidden data-ob-open="more-keys" data-i18n="workspace.unblock.torrents.add">Add my server</button>
       </details>
 
+      <details class="card ob-group" id="ob-game" hidden>
+        <summary><span><b data-i18n="workspace.gameUi.title">Games</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.gameUi.lead">Check UDP and NAT, compare ping before and after, and keep one server steady while you play.</p>
+
+        <div class="ob-game-silent" id="ob-game-silent" role="alert" hidden>
+          <p id="ob-game-silent-text"></p>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-game-silent-switch" data-i18n="workspace.gameUi.silent.switch">Switch server</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-silent-wait" data-i18n="workspace.gameUi.silent.wait">Keep waiting</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-silent-stop" data-i18n="workspace.gameUi.silent.stop">Disconnect</button>
+          </div>
+        </div>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-mode-title">
+          <h3 id="ob-game-mode-title" data-i18n="workspace.gameUi.mode.title">Game mode</h3>
+          <label class="check-label"><input type="checkbox" id="ob-game-mode" autocomplete="off"><span data-i18n="workspace.gameUi.mode.toggle">Keep the current server steady and avoid unsuitable NAT</span></label>
+          <p class="hint" data-i18n="workspace.gameUi.mode.hint">Off by default. If the server goes completely silent, protection stays closed and you choose what to do next.</p>
+          <p class="ob-net-verdict" id="ob-game-mode-note" role="status" hidden></p>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-nat-title">
+          <h3 id="ob-game-nat-title" data-i18n="workspace.gameUi.nat.title">NAT and UDP check</h3>
+          <p class="hint" data-i18n="workspace.gameUi.nat.hint">Asks two STUN servers through the connected server (up to 5 seconds). Your address stays hidden behind the server.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light ob-net-btn" id="ob-game-nat-run" data-i18n="workspace.gameUi.nat.run">Check NAT</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-nat-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-server-pick" hidden data-i18n="workspace.gameUi.nat.other">Pick a suitable server</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-nat-verdict" role="status" aria-live="polite"></p>
+          <dl class="ob-facts" id="ob-game-nat-facts" hidden></dl>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-ping-title">
+          <h3 id="ob-game-ping-title" data-i18n="workspace.gameUi.ping.title">Ping before and after</h3>
+          <p class="hint" data-i18n="workspace.gameUi.ping.hint">Measures median delay, jitter and packet loss through the server. Without consent, only a previous baseline is used.</p>
+          <label class="check-label"><input type="checkbox" id="ob-game-ping-agree" autocomplete="off"><span data-i18n="workspace.gameUi.ping.agree">Allow a direct check before comparison (STUN servers will see my IP address)</span></label>
+          <p class="hint" id="ob-game-ping-note" hidden></p>
+          <div class="ob-actions">
+            <button type="button" class="button light ob-net-btn" id="ob-game-ping-run" data-i18n="workspace.gameUi.ping.run">Measure ping</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-ping-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-ping-verdict" role="status" aria-live="polite"></p>
+          <dl class="ob-facts" id="ob-game-ping-facts" hidden></dl>
+        </section>
+
+        <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-mc-title">
+          <h3 id="ob-game-mc-title" data-i18n="workspace.gameUi.mc.title">Minecraft direct rule</h3>
+          <p class="hint" data-i18n="workspace.gameUi.mc.hint">Routes Minecraft and its launcher directly while everything else stays on VPN. Protection rules always take priority.</p>
+          <label class="ob-game-field"><span data-i18n="workspace.gameUi.mc.servers">Optional server domains (one per line)</span>
+            <textarea id="ob-game-mc-servers" rows="2" placeholder="mc.example.org" autocomplete="off"></textarea>
+          </label>
+          <label class="check-label"><input type="checkbox" id="ob-game-mc-agree" autocomplete="off"><span data-i18n="workspace.gameUi.mc.agree">I understand the game server will see my real IP address</span></label>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-game-mc-enable" data-i18n="workspace.gameUi.mc.enable">Turn on rule</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-mc-disable" hidden data-i18n="workspace.gameUi.mc.disable">Turn off rule</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-mc-status" role="status" aria-live="polite" hidden></p>
+        </section>
+      </details>
+
       <details class="card ob-group" id="ob-guard" hidden>
         <summary><span><b data-i18n="workspace.unblock.shield.title">Protection</b></span></summary>
         <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>
@@ -821,6 +894,25 @@
         <button type="button" class="ob-quiet" id="ob-move-open" data-i18n="workspace.unblock.move.open">Open a file from the old computer</button>
       </details>
 
+      <details class="card ob-group" id="ob-vault" hidden>
+        <summary><span><b data-i18n="workspace.unblock.vault.title">Lock keys with the system</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.vault.lead">Off by default. Turn it on to encrypt saved servers and passwords using the key store of your system. Turn it off to return to plain files.</p>
+        <p class="ob-soft" id="ob-vault-status" role="status"></p>
+        <ul id="ob-vault-files" class="hint"></ul>
+        <button type="button" class="ob-go" id="ob-vault-toggle" data-i18n="workspace.unblock.vault.on">Turn lock on</button>
+        <div id="ob-vault-message" role="status"></div>
+        <section class="ob-review" id="ob-vault-recovery" hidden>
+          <p class="ob-risk" data-i18n="workspace.unblock.vault.recoveryLead">Your servers are still on disk and were not deleted. Unlock the system key store and try again, open a backup, or move the locked files aside to start over.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-vault-retry" data-i18n="workspace.unblock.vault.retry">Try again</button>
+            <button type="button" class="button light" data-ob-open="receive" data-i18n="workspace.unblock.vault.openBackup">Open a backup</button>
+          </div>
+          <label class="check-label"><input type="checkbox" id="ob-vault-reset-agree" autocomplete="off"><span data-i18n="workspace.unblock.vault.resetAgree">Move locked files aside (*.locked-*.vault) and turn the lock off</span></label>
+          <button type="button" class="button danger" id="ob-vault-reset" disabled data-i18n="workspace.unblock.vault.reset">Move aside and turn off</button>
+        </section>
+        <button type="button" class="ob-quiet" data-ob-open="undo" data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
+      </details>
+
       <details class="card ob-group" id="ob-undo" hidden>
         <summary><span><b data-i18n="workspace.unblock.undo.title">Remove everything from this computer</b></span></summary>
         <p class="ob-lead" data-i18n="workspace.unblock.undo.lead">First the settings of the computer go back to how they were. Your servers and passwords stay for now.</p>
@@ -838,6 +930,21 @@
           <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
         </section>
         <div id="ob-undo-app"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-nearby">
+        <summary><span><b data-i18n="workspace.unblock.nearby.title">Can I see my home devices?</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.nearby.lead">With the VPN on for the whole computer, look for Chromecast, AirPlay, printers, cameras and smart home devices.</p>
+        <p class="ob-risk" data-i18n="workspace.unblock.nearby.risk">Only check at home. Devices on this network see the request and your local address outside the VPN.</p>
+        <p id="ob-nearby-mode" class="ob-soft" role="status"></p>
+        <button type="button" class="ob-go" id="ob-nearby-check" data-i18n="workspace.unblock.nearby.check">I'm home. Check now</button>
+        <p id="ob-nearby-result" role="status"></p>
+        <button type="button" class="button primary" id="ob-nearby-home" hidden data-i18n="workspace.unblock.nearby.fix">Fix discovery outside the VPN for this connection</button>
+        <p class="hint" data-i18n="workspace.unblock.nearby.lockHint">Before joining a public network, close local access. The app remembers this choice. Both changes keep traffic blocked if the VPN drops.</p>
+        <div class="ob-actions">
+          <button type="button" class="button light" id="ob-nearby-closed" data-i18n="workspace.unblock.nearby.lock">Close local access</button>
+          <button type="button" class="ob-quiet" id="ob-nearby-normal" hidden data-i18n="workspace.unblock.nearby.undo">Restore previous rules</button>
+        </div>
       </details>
 
       <details class="card ob-group" id="ob-repair">
@@ -1193,6 +1300,19 @@
                 <label><input type="checkbox" id="ob-strict-network" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.strictTitle">Strict network</b><small data-i18n="workspace.netUi.modes.strictHint">Looks only for servers on web ports 443 and 80 without falling back to a direct path.</small></span></label>
                 <label><input type="checkbox" id="ob-two-paths" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.twoTitle">Two paths</b><small data-i18n="workspace.netUi.modes.twoHint">Compares two servers in parallel and keeps the faster one for each required site.</small></span></label>
                 <p class="hint" id="ob-net-modes-note" hidden></p>
+                <div class="ob-review ob-net-choice" id="ob-stealth">
+                  <p class="hint" id="ob-stealth-hint" data-i18n="workspace.networkChoice.findHint">In about 12 seconds the app tries up to five methods, contacting servers and encrypted DNS directly and opening the site through a server.</p>
+                  <div class="ob-actions">
+                    <button type="button" class="button light" id="ob-stealth-find" aria-describedby="ob-stealth-hint" data-i18n="workspace.networkChoice.find">Find a way through this network</button>
+                    <button type="button" class="button light compact" id="ob-stealth-forget" data-i18n="workspace.networkChoice.forget">Forget</button>
+                  </div>
+                  <div class="ob-job" data-ob-job="stealth.find" hidden></div>
+                  <div id="ob-stealth-message" role="status"></div>
+                  <div id="ob-stealth-offer" hidden>
+                    <p class="hint" data-i18n="workspace.networkChoice.once">Use connects the VPN this way for one session. You can forget the suggestion for this network.</p>
+                    <button type="button" class="button primary" id="ob-stealth-use" data-i18n="workspace.networkChoice.use">Use</button>
+                  </div>
+                </div>
               </fieldset>
               <div class="ob-fields">
                 <label><span data-i18n="workspace.unblock.strategy.title">How to choose a key</span>
@@ -1323,6 +1443,21 @@
         </details>
         <details class="ob-section" id="ob-dns">
           <summary><span data-i18n="workspace.unblock.dns.title">Encrypted DNS</span></summary>
+          <div class="ob-review ob-net-choice" id="ob-dnsguard">
+            <label><b data-i18n="workspace.networkChoice.dns">Who looks up site addresses</b>
+              <select id="ob-dnsguard-service" aria-describedby="ob-dnsguard-hint" autocomplete="off">
+                <option value="off" data-i18n="workspace.networkChoice.unchanged">Keep current behaviour</option>
+                <option value="cloudflare">Cloudflare</option>
+                <option value="google">Google</option>
+                <option value="quad9">Quad9</option>
+              </select>
+            </label>
+            <p class="hint" id="ob-dnsguard-hint" data-i18n="workspace.networkChoice.dnsHint">The service sees site names in the VPN and your IP address during the direct check and VPN server lookup.</p>
+            <p class="hint" data-i18n="workspace.networkChoice.dnsMore">DNS over HTTPS takes effect on the next connection. Browser DNS and device discovery may stop working.</p>
+            <p class="hint" id="ob-dnsguard-filter" hidden data-i18n="workspace.networkChoice.filtered">Quad9 may block harmful sites.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-dnsguard-save" data-i18n="workspace.networkChoice.dnsSave">Check and save</button></div>
+            <div id="ob-dnsguard-message" role="status"></div>
+          </div>
           <label class="check-label"><input type="checkbox" role="switch" id="ob-dns-switch" autocomplete="off" aria-describedby="ob-dns-hint"><span data-i18n="workspace.unblock.dns.switch">Encrypted DNS for the whole computer</span></label>
           <p class="hint" id="ob-dns-hint" data-i18n="workspace.unblock.dns.hint">The provider cannot see or replace the addresses of sites. This helps against simple blocks and works without a key.</p>
           <div id="ob-dns-review" class="ob-review" hidden>
@@ -1449,13 +1584,21 @@
               </div>
             </div>
             <div class="ob-road" id="ob-road-tv" hidden>
+              <div class="ob-step" id="ob-winhot" hidden>
+                <button type="button" class="button primary" id="ob-winhot-toggle" data-i18n="workspace.unblock.winhot.start">Share VPN over Wi-Fi</button>
+                <p class="hint" id="ob-winhot-state" role="status"></p>
+                <dl class="ob-digits" id="ob-winhot-details" hidden>
+                  <div><dt id="ob-winhot-network"></dt><dd id="ob-winhot-ssid" dir="ltr" translate="no"></dd></div>
+                  <div><dt id="ob-winhot-pass"></dt><dd id="ob-winhot-password" dir="ltr" translate="no"></dd></div>
+                </dl>
+              </div>
               <button type="button" class="ob-choice-card" id="ob-tv-address" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2L15.6 15H8.4l-2.1 2.6a2.6 2.6 0 0 1-4.6-2l.9-4.6A5 5 0 0 1 7.5 7zM8 9.6v3.2m-1.6-1.6h3.2m5.6 0h.01m2-1.2h.01"/></svg></span>
                 <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv2">Console, or a TV with a proxy setting</b><small data-i18n="workspace.unblock.devices.tv2Hint">PlayStation, Nintendo Switch. While this computer is on</small></span>
               </button>
               <button type="button" class="ob-choice-card" id="ob-tv-app" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8"/></svg></span>
-                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv1">Android TV or Google TV</b><small data-i18n="workspace.unblock.devices.tv1Hint">Install our app on it. The computer is not needed then</small></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.tvinstall.title">Android TV, Google TV or Fire TV</b><small data-i18n="workspace.unblock.devices.tv1Hint">Install our app on it. The computer is not needed then</small></span>
               </button>
               <button type="button" class="ob-choice-card" id="ob-tv-screen" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h11v8H3zM6 18h5m7-9.5v7a3 3 0 0 1-3 3m1.5-13h3v3h-3z"/></svg></span>
@@ -1482,6 +1625,32 @@
                 <button type="button" class="ob-link" id="ob-tv-router" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
               </div>
               <div class="ob-step" id="ob-tv-app-step" hidden>
+                <h3 data-i18n="workspace.unblock.tvinstall.home">Install over your home network</h3>
+                <p data-i18n="workspace.unblock.tvinstall.notice">Connect both devices to the same trusted network. Search and transfer go directly to local devices, outside the VPN.</p>
+                <details>
+                  <summary data-i18n="workspace.unblock.tvinstall.how">How to turn on debugging on the TV</summary>
+                  <p data-i18n="workspace.unblock.tvinstall.android">Android TV or Google TV. Open Settings → System → About. Press OK on Build 7 times. Go back to Developer options and turn on network or wireless debugging.</p>
+                  <p data-i18n="workspace.unblock.tvinstall.fire">Fire TV with Fire OS 8 or later. Open Settings → My Fire TV → About. Press Select on the device name 7 times. Go back to Developer Options and turn on ADB Debugging.</p>
+                </details>
+                <div class="ob-actions">
+                  <button type="button" class="button light" id="ob-tvinstall-find" data-i18n="workspace.unblock.tvinstall.find">Find a TV</button>
+                </div>
+                <div class="ob-cable-card" id="ob-tvinstall-target" hidden>
+                  <label><span data-i18n="workspace.unblock.tvinstall.choose">Check the address against the TV network settings</span><select id="ob-tvinstall-list" dir="ltr"></select></label>
+                  <label id="ob-tvinstall-address"><span data-i18n="workspace.unblock.tvinstall.ip">TV IPv4 address for network debugging on port 5555</span><input id="ob-tvinstall-ip" dir="ltr" maxlength="15" autocomplete="off" spellcheck="false"></label>
+                  <div id="ob-tvinstall-pair" class="ob-path" hidden>
+                    <p data-i18n="workspace.unblock.tvinstall.wireless">On the TV, choose Wireless debugging → Pair device with pairing code. Enter the port and code from that window. This requires Android Platform Tools (adb) on the computer.</p>
+                    <label><span data-i18n="workspace.unblock.tvinstall.port">Pairing port</span><input id="ob-tvinstall-port" dir="ltr" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+                    <label><span data-i18n="workspace.unblock.tvinstall.code">Six-digit code</span><input id="ob-tvinstall-code" dir="ltr" inputmode="numeric" maxlength="6" type="password" autocomplete="off"></label>
+                  </div>
+                  <p class="hint" data-i18n="workspace.unblock.tvinstall.download">After you approve on the TV, the computer downloads Workbench VPN from GitHub and checks its SHA-256 and signature. Without a VPN, the download goes directly to GitHub.</p>
+                  <div class="ob-actions"><button type="button" class="button primary" id="ob-tvinstall-install" disabled data-i18n="workspace.unblock.tvinstall.install">Install on the TV</button></div>
+                </div>
+                <p id="ob-tvinstall-state" role="status"></p>
+                <div class="ob-job" data-ob-job="tvinstall.find tvinstall.install" hidden></div>
+                <a class="ob-link" id="ob-tvinstall-tools" href="https://developer.android.com/tools/releases/platform-tools" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.cable.adbLink">Download Android Platform Tools from Google</a>
+                <p class="hint" data-i18n="workspace.unblock.tvinstall.off">When you finish, turn debugging off and forget this computer on the TV.</p>
+                <h3 data-i18n="workspace.unblock.tvinstall.usb">Install with a USB stick</h3>
                 <ol class="ob-plain-steps">
                   <li data-i18n="workspace.unblock.devices.a1">Download the app to this computer and put it on a USB stick. The TV needs Android 10 or newer.</li>
                   <li data-i18n="workspace.unblock.devices.a2">Plug the stick into the TV, open the file and allow the installation.</li>
@@ -1776,6 +1945,20 @@
           <summary><span data-i18n="workspace.unblock.own.title">Your own server</span></summary>
           <p class="hint" data-i18n="workspace.unblock.own.hint">Rent a server abroad with Debian or Ubuntu, and the app will set it up.</p>
           <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.none">No server yet? What to buy and where</button>
+          <div class="ob-fields">
+            <label><span data-i18n="workspace.networkChoice.variant">Installation method</span>
+              <select id="ob-own-variant" autocomplete="off">
+                <option value="normal" data-i18n="workspace.networkChoice.normal">Standard installation</option>
+                <option value="strong" data-i18n="workspace.networkChoice.strong">Your own server with three entrances</option>
+              </select>
+            </label>
+          </div>
+          <div id="ob-strong" class="ob-review ob-net-choice" hidden>
+            <b data-i18n="workspace.networkChoice.strongHint">Reality, Hysteria 2 and AmneziaWG. Your computer and phone get separate keys and QR codes.</b>
+            <p class="hint" id="ob-strong-direct" data-i18n="workspace.networkChoice.strongDirect">For the preview the app checks the cover site directly and requests the server key if you leave it blank.</p>
+            <div id="ob-strong-message" role="status"></div>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-strong-normal" hidden data-i18n="workspace.networkChoice.normalUse">Use standard installation</button></div>
+          </div>
           <form id="ob-own-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
@@ -1799,6 +1982,22 @@
               <button type="button" class="button light" id="ob-own-remove" data-i18n="workspace.unblock.own.remove">Remove from the server</button>
             </div>
           </form>
+          <div id="ob-strong-review" class="ob-review ob-net-choice" hidden>
+            <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
+            <ul id="ob-strong-changes"></ul>
+            <p class="ob-risk" id="ob-strong-compare" dir="auto"></p>
+            <label class="check-label"><input type="checkbox" id="ob-strong-agree" autocomplete="off"><span data-i18n="workspace.networkChoice.consent">The fingerprint matches. I agree to install the programs and change firewall rules on the server.</span></label>
+            <div class="ob-actions"><button type="button" class="button primary" id="ob-strong-install" disabled data-i18n="workspace.networkChoice.install">Install three entrances</button></div>
+          </div>
+          <div id="ob-strong-progress" role="status" hidden></div>
+          <div class="ob-job" data-ob-job="strong.preview strong.install" hidden></div>
+          <div id="ob-strong-result" class="ob-review ob-net-choice" hidden>
+            <h3 data-i18n="workspace.networkChoice.ready">Three entrances installed</h3>
+            <p class="hint" data-i18n="workspace.networkChoice.private">Import the matching set on each device. Anyone who sees a code or a line can use the server.</p>
+            <div class="ob-fields two" id="ob-strong-kits"></div>
+            <p class="hint" id="ob-strong-folder"></p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-strong-hide" data-i18n="workspace.networkChoice.hide">Hide keys</button></div>
+          </div>
           <div id="ob-own-review" class="ob-review" hidden>
             <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
             <ul id="ob-own-changes"></ul>
@@ -1835,6 +2034,138 @@
         </details>
       </details>
     </section>
+    <div hidden>
+      <button type="button" id="ob-family-open" data-ob-open="family">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span>
+        <span data-i18n="workspace.unblock.family.title">Family and friends</span>
+      </button>
+      <details class="ob-section" id="ob-family">
+        <summary><span data-i18n="workspace.unblock.family.title">Family and friends</span></summary>
+        <p class="hint" data-i18n="workspace.unblock.family.hint">One link for a phone, tablet and computer. Only accept it from someone you trust.</p>
+        <div class="ob-actions">
+          <button type="button" class="button light" id="ob-family-ask" data-i18n="workspace.unblock.family.ask">Ask for help</button>
+          <button type="button" class="button light" id="ob-family-share" data-i18n="workspace.unblock.ways.w.help">Share my internet</button>
+        </div>
+        <div class="ob-review" id="ob-family-report" hidden></div>
+
+        <form id="ob-family-form" autocomplete="off">
+          <label><span data-i18n="workspace.unblock.family.incoming">Link from someone close</span>
+            <input id="ob-family-text" type="password" dir="ltr" autocomplete="off" spellcheck="false" maxlength="2048">
+          </label>
+          <div class="ob-actions">
+            <button type="submit" class="button primary" data-i18n="workspace.unblock.preview">See what will change</button>
+            <label class="button light"><span data-i18n="workspace.unblock.family.read">Open a link file</span><input id="ob-family-file" class="ob-sr" type="file" accept=".txt"></label>
+          </div>
+        </form>
+        <div class="ob-review" id="ob-family-review" role="status" hidden></div>
+        <div class="ob-actions" id="ob-family-saved" hidden>
+          <span class="hint" data-i18n="workspace.unblock.family.saved">Saved. The VPN has not switched. You can undo the last addition for 10 minutes.</span>
+          <button type="button" class="button light" id="ob-family-undo" data-i18n="workspace.unblock.family.undo">Undo addition</button>
+          <button type="button" class="button light" id="ob-family-keys" data-i18n="workspace.unblock.keys.title">My servers</button>
+        </div>
+
+        <details id="ob-family-send">
+          <summary data-i18n="workspace.unblock.family.send">Give a server or send a replacement</summary>
+          <p class="hint" data-i18n="workspace.unblock.family.choose">Select a server you may share. For a separate key and limits, start sharing your internet above and select one guest here.</p>
+          <label><span data-i18n="workspace.unblock.family.which">Server or guest</span><select id="ob-family-source" autocomplete="off"></select></label>
+          <p class="hint" id="ob-family-outdated" hidden data-i18n="workspace.unblock.help.outdated">The old invitation no longer works. Copy it again and send the new one.</p>
+          <div class="ob-risk" data-i18n="workspace.unblock.family.risk">The link, QR code and file contain the key. Anyone who gets a copy can use it. Send it privately.</div>
+          <div class="ob-actions"><button type="button" class="button primary" id="ob-family-make" data-i18n="workspace.unblock.family.make">Make a link and QR code</button></div>
+          <div class="ob-review" id="ob-family-output" hidden></div>
+          <form id="ob-family-limits" autocomplete="off" hidden>
+            <div class="ob-fields three">
+              <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-family-mb" type="number" required min="50" max="1000000"></label>
+              <label><span data-i18n="workspace.unblock.help.days">For how many days</span><input id="ob-family-days" type="number" required min="1" max="365"></label>
+              <label><span data-i18n="workspace.unblock.family.devices">Addresses at once</span><input id="ob-family-devices" type="number" required min="1" max="100"></label>
+            </div>
+            <p class="hint" id="ob-family-until" hidden></p>
+            <p class="hint" data-i18n="workspace.unblock.family.term">Only this guest changes. The term starts again today. Usage stays. Starting sharing again applies the common limits.</p>
+            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button></div>
+          </form>
+        </details>
+
+        <details id="ob-family-lan">
+          <summary data-i18n="workspace.unblock.family.lan">Share finds on home Wi-Fi</summary>
+          <p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
+          <p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.</p>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-family-offer" data-i18n="workspace.unblock.family.offer">Share once</button>
+            <button type="button" class="button light" id="ob-family-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
+          </div>
+          <div id="ob-family-wait" class="ob-review" hidden>
+            <p id="ob-family-left" role="status"></p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-family-copy-code" data-i18n="workspace.unblock.family.copyCode">Copy pairing code</button></div>
+          </div>
+          <form id="ob-family-receive" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.family.code">Code from your other computer</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
+            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.receive">Receive once and review</button></div>
+          </form>
+        </details>
+        <div id="ob-family-message" role="status"></div>
+      </details>
+    </div>
+<template id="ob-apple-template">
+  <span id="ob-apple-name"><b>iPhone</b> <span data-i18n="workspace.unblock.apple.andTV">and Apple TV</span></span>
+  <section class="ob-step" id="ob-apple">
+    <div class="ob-apple-ways" role="group" data-i18n-aria-label="workspace.unblock.apple.title">
+      <button type="button" class="ob-choice-card" data-apple="auto" aria-pressed="true">
+        <span class="ob-choice-copy"><b>sing-box</b><small data-i18n="workspace.unblock.apple.auto">Auto-switching VPN</small></span>
+      </button>
+      <button type="button" class="ob-choice-card" data-apple="own" aria-pressed="false">
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.apple.own">Built-in VPN</b><small data-i18n="workspace.unblock.apple.server">Your IKEv2 server</small></span>
+      </button>
+      <button type="button" class="ob-choice-card" data-apple="wifi" aria-pressed="false">
+        <span class="ob-choice-copy"><b data-i18n="workspace.unblock.apple.home">Home Wi-Fi</b><small data-i18n="workspace.unblock.apple.proxy">Via this computer</small></span>
+      </button>
+    </div>
+    <div id="ob-apple-auto" class="ob-apple-row">
+      <div class="ob-qr-stage" id="ob-apple-public"></div>
+      <div class="ob-apple-copy">
+        <b data-i18n="workspace.unblock.apple.recommended">Without a computer</b>
+        <p data-i18n="workspace.unblock.apple.scan"></p>
+        <p class="hint" data-i18n="workspace.unblock.apple.public"></p>
+        <div class="ob-actions">
+          <a class="ob-link" href="https://apps.apple.com/app/sing-box-mt/id6785326793" target="_blank" rel="noopener noreferrer">App Store</a>
+          <button type="button" class="button light" id="ob-apple-copy" disabled data-i18n="workspace.unblock.copyLink">Copy link</button>
+        </div>
+        <p class="hint" data-i18n="workspace.unblock.apple.tv"></p>
+        <p class="hint" data-i18n="workspace.unblock.apple.mac"></p>
+      </div>
+    </div>
+    <form id="ob-apple-own" autocomplete="off" hidden>
+      <p data-i18n="workspace.unblock.apple.ike"></p>
+      <label id="ob-apple-saved" hidden><span data-i18n="workspace.unblock.apple.device">Device</span><select id="ob-apple-device"></select></label>
+      <label id="ob-apple-upload"><span data-i18n="workspace.unblock.apple.file">Existing IKEv2 profile (.mobileconfig, XML)</span><input id="ob-apple-file" type="file" accept=".mobileconfig" required></label>
+      <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+    </form>
+    <form id="ob-apple-wifi" autocomplete="off" hidden>
+      <p data-i18n="workspace.unblock.apple.how"></p>
+      <div class="ob-fields">
+        <label><span data-i18n="workspace.unblock.apple.ssid">Home Wi-Fi name</span><input id="ob-apple-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required></label>
+        <label><span data-i18n="workspace.unblock.apple.password">Wi-Fi password (WPA2 or WPA3)</span><input id="ob-apple-password" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+      </div>
+      <p class="hint" data-i18n="workspace.unblock.apple.wait"></p>
+      <label class="check-label"><input id="ob-apple-direct" type="checkbox" autocomplete="off"><span data-i18n="workspace.unblock.apple.direct">Allow a direct connection if the proxy fails. Sites will see my address. To undo this choice, replace the profile on the device.</span></label>
+      <button type="submit" class="button primary" data-i18n="workspace.unblock.phone.show">Show QR code</button>
+    </form>
+    <div id="ob-apple-once" class="ob-apple-row" hidden>
+      <div class="ob-qr-stage" id="ob-apple-private"></div>
+      <div class="ob-apple-copy">
+        <b data-i18n="workspace.unblock.apple.once"></b>
+        <p data-i18n="workspace.unblock.apple.install"></p>
+        <code id="ob-apple-cert" dir="ltr" translate="no"></code>
+        <button type="button" class="button light" id="ob-apple-cancel" data-i18n="workspace.unblock.apple.cancel">Cancel download</button>
+      </div>
+    </div>
+    <p id="ob-apple-status" role="status"></p>
+    <div class="ob-actions">
+      <button type="button" id="ob-apple-stop" class="button light" hidden data-i18n="workspace.unblock.apple.stop">Stop sharing with all devices</button>
+      <a class="ob-link" id="ob-apple-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.guide"></a>
+      <a class="ob-link" id="ob-apple-shortcuts" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.apple.shortcuts"></a>
+    </div>
+  </section>
+  <p class="ob-lead" id="ob-apple-manual" data-i18n="workspace.unblock.apple.manual">Other ways using this computer</p>
+</template>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
@@ -2572,8 +2903,32 @@
             <label class="check-label"><input type="checkbox" value="webhook"><span>Webhook</span></label>
             <p class="hint" data-i18n="pageCountries.setup">Telegram and webhook need setup. The link and history are saved on this computer.</p>
           </div>
+          <div class="page-ext-options">
+            <label class="check-label"><input type="checkbox" id="page-with-views">
+              <span data-i18n="pageCountries.ext.withViews">Compare ads, human checks and search results</span>
+            </label>
+            <div id="page-search-box" class="page-search-box" hidden>
+              <label><span data-i18n="pageCountries.ext.searchQuery">Search query (optional)</span>
+                <input id="page-search-query" type="text" autocomplete="off" maxlength="160" data-i18n-placeholder="pageCountries.ext.searchPlaceholder" placeholder="Words to look up in search">
+              </label>
+              <label><span data-i18n="pageCountries.ext.searchEngine">Search engine</span>
+                <select id="page-search-engine">
+                  <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="bing">Bing</option>
+                  <option value="google">Google</option>
+                </select>
+              </label>
+              <label><span data-i18n="pageCountries.ext.searchUrl">Custom search link (optional)</span>
+                <input id="page-search-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.org/search?q={q}">
+              </label>
+            </div>
+            <label class="check-label"><input type="checkbox" id="page-with-speed">
+              <span data-i18n="pageCountries.ext.withSpeed">Measure response speed (median, minus proxy delay)</span>
+            </label>
+          </div>
           <button type="button" class="button primary" id="page-run" data-i18n="pageCountries.check" disabled>Compare</button>
           <p class="hint" id="page-status" role="status"></p>
+          <div id="page-summary" class="page-summary" hidden></div>
           <div class="page-table" id="page-rows"></div>
           <div class="button-row" id="page-save" hidden>
             <button type="button" class="button light" id="page-csv">CSV</button>
@@ -2588,6 +2943,35 @@
             <h3 data-i18n="pageCountries.watches" data-tool-exclude>Pages you watch</h3>
             <div id="page-watches"></div>
           </section>
+          <details class="page-subtool" id="page-owner-box">
+            <summary data-i18n="pageCountries.ext.ownerTitle">For site owners: do VPN visitors see the site or a check loop?</summary>
+            <div class="page-subtool-body">
+              <p class="hint" data-i18n="pageCountries.ext.ownerHint">Checks the link above across the chosen countries. Shows whether visitors see the page, a one-time check, an endless check loop or a block. Respects robots.txt.</p>
+              <label class="check-label"><input type="checkbox" id="page-owner-direct">
+                <span data-i18n="pageCountries.ext.ownerDirect">Also check directly from this connection (sends one request past proxies)</span>
+              </label>
+              <button type="button" class="button light" id="page-owner-run" data-i18n="pageCountries.ext.ownerRun" disabled>Check for VPN visitors</button>
+              <p class="hint" id="page-owner-status" role="status"></p>
+              <div id="page-owner-summary" class="page-summary" hidden></div>
+              <div class="page-table" id="page-owner-rows"></div>
+              <div class="button-row" id="page-owner-save" hidden>
+                <button type="button" class="button light" id="page-owner-csv">CSV</button>
+                <button type="button" class="button light" id="page-owner-json">JSON</button>
+              </div>
+            </div>
+          </details>
+          <details class="page-subtool" id="page-bl-box">
+            <summary data-i18n="pageCountries.ext.blTitle">Check my address in blacklists (DNSBL)</summary>
+            <div class="page-subtool-body">
+              <p class="hint" data-i18n="pageCountries.ext.blHint">Runs only when you press the button. Checks public DNSBL lists, explains what a listing means and shows how to get removed. Nothing is saved to disk.</p>
+              <label><span data-i18n="pageCountries.ext.blIp">Public address to check (leave empty for current visible address)</span>
+                <input id="page-bl-ip" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="198.51.100.1">
+              </label>
+              <button type="button" class="button light" id="page-bl-run" data-i18n="pageCountries.ext.blRun">Check blacklists</button>
+              <p class="hint" id="page-bl-status" role="status"></p>
+              <div id="page-bl-result" class="page-bl-result" hidden></div>
+            </div>
+          </details>
         </div>
       </details>
       </div>

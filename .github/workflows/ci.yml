@@ -145,8 +145,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
       - name: Check documentation and local links
         run: python -m unittest -v tests.project.test_feature_map tests.project.test_privacy_docs
       - name: Run the entire local mock Python suite
@@ -258,7 +260,7 @@ jobs:
 
       - name: Install pinned dependencies
         # The offline OpenWrt wheel test uses --no-build-isolation.
-        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
 
       # The test suite uses temporary data and local HTTP/DNS mocks.
       # Do not replace this command with a live proxy scan or network check.
@@ -279,7 +281,7 @@ jobs:
     needs: classify
     if: needs.classify.outputs.scope == 'full'
     name: Server × clients / Mihomo and sing-box
-    # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.9
+    # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.11
     # binaries require LC_BUILD_VERSION minos 26.0. Linux amd64 avoids the
     # congested macOS arm64 pool (run 51324941834) and frees a macOS slot.
     runs-on: ubuntu-latest
@@ -305,8 +307,8 @@ jobs:
         run: |
           umask 077
           fetch=(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 2)
-          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz
-          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz
+          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1.19.36.gz
+          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.11/sing-box-1.14.11-linux-amd64.tar.gz
 
       - name: Verify archive and binary hashes and run all required CLI checks offline
         id: clients
@@ -347,6 +349,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Check UI dictionaries and JavaScript syntax
         shell: bash
@@ -442,6 +446,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Test the Unix helper protocol and kernel peer identity offline
         if: runner.os != 'Windows'
@@ -549,7 +555,7 @@ jobs:
           sudo sysctl --quiet --write net.bridge.bridge-nf-call-iptables=0 || true
           curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --max-time 120 --retry 2 --output "$RUNNER_TEMP/mihomo.gz" \
-            "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-${{ matrix.arch }}-v1.19.35.gz"
+            "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-${{ matrix.arch }}-v1.19.36.gz"
           PWB_GATEWAY_DOCKER=1 PWB_GATEWAY_IMAGE=proxy-workbench:ci PWB_MIHOMO_ARCHIVE="$RUNNER_TEMP/mihomo.gz" \
             python3 -m unittest -v tests.vpn.test_container_gateway_docker
 
@@ -557,6 +563,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Prepare the native AppImage build tools
         working-directory: ${{ runner.temp }}
@@ -636,6 +644,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Build the encryption library for every macOS that the app promises
         if: matrix.arch == 'x86_64'

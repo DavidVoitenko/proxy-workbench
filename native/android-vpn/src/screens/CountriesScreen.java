@@ -326,13 +326,13 @@ public final class CountriesScreen extends Screen {
                     || Countries.Region.of(list.get(i-1).code)!=Countries.Region.of(item.code) || list.get(i-1).own && !item.own)) {
                 TextView part = ui.type(rows,Face.word("region_" + Countries.Region.of(item.code).name().toLowerCase(Locale.ROOT)),17,700);
                 part.setPadding(0,ui.dp(24),0,ui.dp(8));
-                part.setAccessibilityHeading(true);
+                Ui.heading(part);
             }
             if (!pinnedFirst && order==Countries.Order.SPEED && !item.checked() && (i==0 || list.get(i-1).checked()
                     || (i==1 && (list.get(0).chosen || (connectedCode != null && connectedCode.equals(list.get(0).code)))))) {
                 TextView part = ui.type(rows,Face.word("unchecked"),17,700);
                 part.setPadding(0,ui.dp(24),0,ui.dp(8));
-                part.setAccessibilityHeading(true);
+                Ui.heading(part);
                 ui.note(rows,Face.word("unchecked_hint")).setPadding(0,0,0,ui.dp(8));
             }
             option(item, isConnected);

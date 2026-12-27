@@ -21,6 +21,7 @@ import json
 import os
 from pathlib import Path
 import re
+from runpy import run_path
 import sys
 from urllib.parse import quote
 
@@ -28,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.delivery.release_provenance import asset_names
+from proxy_workbench.proxies.export.antidetect import FORMATS
+from proxy_workbench.unblock.diagnosis.diagnose import ALLOWED_IN
 from proxy_workbench.vpn.controller import PINNED_VERSION
 from proxy_workbench.workspace.yaml import loads_own_texts
 from report_form import countries
@@ -77,10 +80,6 @@ KEY_LINK_OVERRIDES = {
     ('android.pause', 'start_android'): 'start_android_more',
     ('android.autonet', 'start_android'): 'start_android_more',
     ('android.quiet', 'start_android'): 'start_android_more',
-    ('iphone.free', 'start_iphone'): 'start_iphone_pc',
-    ('iphone.wifi', 'start_iphone'): 'start_iphone_pc',
-    ('iphone.own', 'start_iphone'): 'start_iphone_pc',
-    ('auto.docker', 'docker'): 'start_home',
 }
 #: Feature lines that have no link in README YAML but link to a guide on the website (front.json).
 FRONT_BOLD_LINKS = {
@@ -94,14 +93,16 @@ FEATURES = (*EASY, *EXPERT)
 CHOICES = ('free', 'paid', 'own')
 CHOICE_ROWS = ('price', 'sees', 'hides', 'good', 'never', 'begin')
 #: The buttons under the first pictures: a file of the release or the name of a link.
-BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@start_iphone', 'windows': 'proxy-workbench-{version}-windows-x64-setup.exe',
+BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@iphone_setup', 'windows': 'proxy-workbench-{version}-windows-x64-setup.exe',
            'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
 BUTTONS['tv'] = '@start_androidtv'
 BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone', 'tv')
 #: The sign beside each closed part, and beside each way to connect and each system in the tables.
 PART_SIGNS = {'vpn': 'monitor', 'find': 'layers', 'android': 'phone', 'iphone': 'iphone', 'ai': 'spark', 'allowed': 'gate', 'people': 'people',
               'comfort': 'toggle', 'ways': 'server', 'fine': 'sliders', 'proof': 'checks', 'address': 'fork', 'export': 'export', 'auto': 'prompt'}
-GUIDE_SIGNS = {'open': 'globe', 'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders'}
+GUIDE_SIGNS = {'open': 'globe', 'devices': 'monitor', 'home': 'laptop',
+               'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders',
+               'network': 'shield', 'data': 'code', 'clients': 'fork'}
 #: The room behind the sign in the table about safety, in pixels, where the words of the other column are short.
 WIDE_CELL = {'ar': 470, 'fa': 490, 'it': 470, 'zh-CN': 520}
 CHOICE_SIGNS = {'free': 'person', 'paid': 'tag', 'own': 'server'}
@@ -190,7 +191,14 @@ def facts():
     """The numbers of the page, each from the place that decides it."""
     lists = json.loads((ROOT / 'proxy_workbench' / 'source-catalog.json').read_text(encoding='utf-8'))['sources']
     tests = sum(path.read_text(encoding='utf-8').count('\n    def test_') for path in (ROOT / 'tests').rglob('test_*.py'))
+    # Apply the same exclusions as the list linked from the README.
+    catalog = run_path(str(HERE.parent / 'functions/build.py'))
+    areas = catalog['load'](catalog['HERE'])
+    languages = run_path(str(HERE.parent / 'locale_coverage.py'))['language_statuses']()
+    android = ROOT / 'native/android-vpn/res'
     return dict(sources=sum(item['enabled_by_default'] for item in lists), quick=sum('quick' in item['sets'] for item in lists),
+                desktop=len(languages), android=sum(1 for _ in android.glob('values*/strings.xml')),
+                functions=sum(len(areas[area]) for area in catalog['AREAS']), countries=len(ALLOWED_IN), formats=len(FORMATS),
                 tests=f'{tests // 1000}\u00a0000', core=PINNED_VERSION)
 
 
@@ -286,7 +294,8 @@ def app_words(code):
 def wish(text):
     """[title, links] of a line such as **Trouble:** [it does not work](...) · [a site does not open](...)"""
     title, links = re.split(r'\s*[:：]\s*', text.replace('**', ''), maxsplit=1)
-    return [title, links.split(' · ')]
+    # A label such as "iPhone · Set up without a computer" can contain a dot too.
+    return [title, re.split(r' · (?=\[)', links)]
 
 
 def tied(text):
@@ -303,7 +312,7 @@ def front(common, texts, version=PRODUCT_VERSION):
     keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
     pages = {}
     for code, own in texts.items():
-        link, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
+        link, t = reader(code, own, english, common, version)
         page = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
                 for key in keys}         # soft hyphens are for the narrow tables on GitHub
         for key, target in FRONT_BOLD_LINKS.items():
@@ -352,7 +361,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         return own_picture if (ROOT / own_picture).is_file() else f'{SHOTS}/{name}.webp'
 
     def drawn(name):
-        """A large picture in this language. The computer speaks 12 languages, a page in another one shows its English screens."""
+        """Use the English scene if this language has no local capture."""
         own_picture = f'{ART}/{code}/{name}.webp'
         return own_picture if (ROOT / own_picture).is_file() else f'{ART}/en/{name}.webp'
 
@@ -503,6 +512,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(t('can.button')), ' '.join([*more, last]), *([' '.join(facts_of_it)] if facts_of_it else [])]),
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
+        f'{bold(t("release.title"))}<br>{t("release.highlights")}',
+        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>{t("iphone.note")}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),

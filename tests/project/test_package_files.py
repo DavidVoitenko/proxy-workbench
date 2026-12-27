@@ -95,6 +95,9 @@ class PackageFiles(unittest.TestCase):
                 analysis = analysis_of(spec)
                 self.assertLessEqual({*package_files.modules(), 'h11', 'socksio', 'keyring', 'tzdata'},
                                      set(analysis['hiddenimports']))
+                vault = [(src, folder) for src, folder in analysis['datas'] if Path(src).name == 'vault.js']
+                self.assertEqual(len(vault), 1)
+                self.assertEqual(vault[0][1], 'proxy_workbench/ui')
                 packed = packed_by(spec)
                 self.assertEqual(package_files.data_files().items() - packed.items(), set())
                 # Compiled modules have no text to read, and plan() gives this one to the owner's server.

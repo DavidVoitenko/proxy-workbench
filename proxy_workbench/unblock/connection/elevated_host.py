@@ -30,6 +30,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import selectors
 import shutil
 import signal
 import socket
@@ -40,6 +41,7 @@ import sys
 import threading
 import time
 
+from proxy_workbench.network.dns import guard, guard_check
 from ..nodes import options as limits, profile
 from ..nodes.model import Node, UnblockError
 
@@ -63,7 +65,7 @@ _SECTIONS = frozenset((
     'tcp-concurrent ipv6 find-process-mode geo-auto-update profile hosts sniffer dns tun proxies proxy-groups '
     'rule-providers rules').split())
 _NAME = '(?:%[0-9A-F]{2}){1,1024}'
-_ANY = {'GET': rf'/version|/configs|/group|/connections|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
+_ANY = {'GET': rf'/version|/configs|/group|/connections|{guard_check.QUERY}|/proxies/{_NAME}(?:/delay\?[\w%.~+=&*-]{{1,8192}})?',
         'PUT': f'/proxies/{_NAME}', 'PATCH': '/configs', 'POST': '/cache/dns/flush',
         'DELETE': rf'/connections(?:/[0-9a-f-]{{36}})?|/proxies/{_NAME}'}
 _CALLS = {method: re.compile(form, re.A) for method, form in _ANY.items()}
@@ -237,8 +239,8 @@ def configuration(message):
             nodes.append(_node(row))
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
-    config = profile.captured(profile.sealed(profile.build(nodes, options, mixed_port=port, password=password)),
-                              ipv6=has_ipv6())
+    document = profile.build(nodes, options, mixed_port=port, password=password)
+    config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
     if message.get('listen') not in (0, port):
@@ -360,7 +362,10 @@ class Core:
             if os.name == 'nt':                 # No signal can ask it, but an empty configuration closes the adapter.
                 with suppress(UnblockError):
                     self.call('PUT', '/configs?force=true', dict(path='', payload=self._idle.decode()), timeout=6)
-            child.terminate()
+            if isinstance(self._host, Posix):
+                self._host.interrupt()
+            else:
+                child.terminate()
             with suppress(subprocess.TimeoutExpired):
                 child.wait(6)
             if child.poll() is None:
@@ -372,9 +377,32 @@ class Core:
 
 # -- macOS and Linux -------------------------------------------------------
 
-def _run(argv, text=None):
+def _read_tool(child, limit):
+    """Bound a system dump while it is being produced, including the time to exit."""
+    deadline, data = time.monotonic() + 10, bytearray()
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(child.stdout, selectors.EVENT_READ)
+            while time.monotonic() < deadline and selector.select(deadline - time.monotonic()):
+                block = os.read(child.stdout.fileno(), 65536)
+                if not block:
+                    return child.wait(max(0, deadline - time.monotonic())), data.decode('utf-8', 'replace')
+                if len(data) + len(block) > limit:
+                    break
+                data.extend(block)
+        return -1, ''
+    finally:
+        if child.poll() is None:
+            child.kill()
+
+
+def _run(argv, text=None, *, limit=None):
     """A system tool by its full path. Returns its exit code and output."""
     try:
+        if limit is not None:
+            with subprocess.Popen(argv, cwd='/', stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, env={'PATH': PATH, 'LC_ALL': 'C'}) as child:
+                return _read_tool(child, limit)
         done = subprocess.run(argv, input=None if text is None else text.encode(), timeout=10, cwd='/',
                               stdin=subprocess.DEVNULL if text is None else None, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, env={'PATH': PATH, 'LC_ALL': 'C'})
@@ -391,18 +419,32 @@ class MacWall:
     def __init__(self, tell=lambda **_: None):
         self._now = self._token = self._link = None
         self._tell = tell
+        self.dns_guard = False
 
-    def rules(self, outside, lan, link=None):
+    def rules(self, outside, lan, link=None, *, everything=True, dns_only=False):
+        everything = everything and not dns_only
+        dns_only = not everything and not self.dns_guard
         four = [item for item in outside if ':' not in item]
         six = [item for item in outside if ':' in item]
-        rows = [f'pass out quick proto {{ tcp, udp }} all user root group {GROUP} keep state']
+        scope = 'to any port 53' if dns_only else 'all'
+        rows = [f'pass out quick proto {{ tcp, udp }} {scope} user root group {GROUP} keep state']
         if link:
-            rows.append(f'pass out quick on {link} all no state')
+            traffic = 'proto { tcp, udp } to any port 53' if dns_only else 'all'
+            rows.append(f'pass out quick on {link} {traffic} no state')
+        if self.dns_guard:
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to any port {port}'
+                        for port in guard.PORTS)
+            rows.extend(f'block return out quick on ! lo0 proto {{ tcp, udp }} to {ip} port 443'
+                        for ip in guard.BROWSER_IPS)
+        else:
+            # Even a resolver on the LAN must wait for the adapter.
+            rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
+        if not everything:
+            return '\n'.join([*rows, ''])
         rows += ['pass out quick inet proto udp from any port 68 to any port 67 no state',
                  'pass out quick inet6 proto icmp6 all icmp6-type { routersol, neighbrsol, neighbradv } no state']
         rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
             ('inet', four), ('inet6', six)) if items]
-        rows.append('block return out quick on ! lo0 proto { tcp, udp } to any port 53')
         if lan:
             rows += [f'pass out quick {family} to {{ {", ".join(items)} }} no state' for family, items in (
                 ('inet', [item for item in profile.PRIVATE_NETWORKS if ':' not in item]),
@@ -412,18 +454,18 @@ class MacWall:
     def _load(self):
         # Filter rules only, in this very order.
         return _run([self._TOOL, '-a', self._ANCHOR, '-R', '-o', 'none', '-f', '-'],
-                    self.rules(*self._now, self._link))[0] == 0
+                    self.rules(*self._now[:2], self._link, everything=self._now[2]))[0] == 0
 
-    def build(self, outside, lan, core):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, core, everything=True):
+        wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
         # Without Apple's hook in the main rules nobody would read this anchor.
         if not re.search(r'^anchor "com\.apple/\*" all', _run([self._TOOL, '-s', 'rules'])[1], re.M):
             raise UnblockError('kill_switch_unavailable', 'pf without the hook')
-        self._now = wanted
+        previous, self._now = self._now, wanted
         if not self._load():
-            self.clear(self._token)
+            self._now = previous
             raise UnblockError('kill_switch_unavailable', 'pf refused the rules')
         if self._token is None:
             token = re.search(r'Token : (\d{1,30})', _run([self._TOOL, '-E'])[1])
@@ -442,15 +484,18 @@ class MacWall:
             for _, name in socket.if_nameindex():
                 if name.startswith('utun') and TUN_ADDRESS.search(_run(['/sbin/ifconfig', name])[1]):
                     if name != self._link:
-                        self._link = name
+                        previous, self._link = self._link, name
                         if not self._load():
+                            self._link = previous
                             raise UnblockError('kill_switch_unavailable')
                     return
             time.sleep(.1)
         raise UnblockError('tun_failed')
 
     def open(self, _outside):
-        self.clear()
+        # The local bypass can send its own traffic. mDNSResponder must still wait for the adapter.
+        self.build((), False, None, everything=False)
+        return True
 
     def drop(self):
         self.clear()
@@ -541,9 +586,11 @@ class Posix:
                 pass
             os.close(descriptor)
         self.folder, self._lock = folder, descriptor
-        self._empty()
         self.wall = self._wall()
+        if hasattr(self.wall, 'recover'):
+            self.wall.recover()
         self.wall.clear()
+        self._empty()
         reader, writer = os.pipe()
         self._watcher = os.fork()
         if not self._watcher:
@@ -559,7 +606,7 @@ class Posix:
         if sys.platform == 'darwin':
             return MacWall(self._tell)
         from .elevated_linux import Wall
-        return Wall()
+        return Wall(self.folder)
 
     def _empty(self):
         for item in self.folder.iterdir():
@@ -586,10 +633,12 @@ class Posix:
                 known.update(news)
         if known.get('end'):
             return
+        restored = not hasattr(self.wall, 'recover') or self.wall.recover()
         core = known.get('core')
+        first = signal.SIGTERM if restored and self._safe_to_stop() else signal.SIGKILL
         for step in range(60 if core else 0):
             try:
-                os.kill(core, signal.SIGTERM if step == 0 else signal.SIGKILL if step == 50 else 0)
+                os.kill(core, first if step == 0 else signal.SIGKILL if step == 50 else 0)
             except ProcessLookupError:
                 break
             time.sleep(.1)
@@ -634,7 +683,13 @@ class Posix:
 
     def interrupt(self):
         if self._child is not None:
-            self._child.terminate()
+            if self._safe_to_stop():
+                self._child.terminate()
+            else:
+                self._child.kill()   # sing-tun's normal close would delete another program's rules.
+
+    def _safe_to_stop(self):
+        return not hasattr(self.wall, 'safe_to_stop') or self.wall.safe_to_stop()
 
     @staticmethod
     def identity():
@@ -804,23 +859,33 @@ class Server:
             core = self._running(message)
             config, options = configuration(message)
             wall = self._host.wall
-            # Where the local bypass is in use, sites open past the VPN by design, so there is nothing to close.
+            # The local bypass needs a way out, but system DNS still belongs to the adapter.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
-            closed = self._closed = message.get('kill_switch') is True and not past
+            closed = message.get('kill_switch') is True and not past
+            self._closed = closed or options.dns_guard
+            wall.dns_guard = options.dns_guard
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
+                wall.multicast = bool(options.nearby and options.direct_private)
+                wall.prepare(config['tun'])
+            needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:
-                wall.open(outside)
+                needs_link = wall.open(outside)
             if PLATFORM == 'linux':
                 config['routing-mark'] = MARK
-            status, raw = core.call('PUT', '/configs?force=true',
-                                    dict(path='', payload=profile.encode(config).decode()), timeout=60)
+                wall.core_loading()
+            try:
+                status, raw = core.call('PUT', '/configs?force=true',
+                                        dict(path='', payload=profile.encode(config).decode()), timeout=60)
+            finally:
+                if PLATFORM == 'linux':
+                    wall.core_loaded()
             if status == 204:
                 self._port = message['port']
-                if closed:
+                if needs_link:
                     wall.opened()
             return dict(status=status, body=raw.decode('utf-8', 'replace'))
 

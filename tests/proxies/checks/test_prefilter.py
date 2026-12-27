@@ -1,6 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import time
@@ -16,16 +17,6 @@ def config():
                                          contains=None, sha256=None)], attempts=1, timeout=1, max_bytes=1024)
 
 
-async def closed_ports(count):
-    """Distinct local ports with nothing listening: bound together, then released."""
-    servers = [await asyncio.start_server(lambda r, w: None, '127.0.0.1', 0) for _ in range(count)]
-    ports = [server.sockets[0].getsockname()[1] for server in servers]
-    for server in servers:
-        server.close()
-        await server.wait_closed()
-    return ports
-
-
 class PrefilterTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -35,7 +26,12 @@ class PrefilterTests(unittest.IsolatedAsyncioTestCase):
             writer.close()
         self.server = await asyncio.start_server(accept, '127.0.0.1', 0)
         self.live = f'http://127.0.0.1:{self.server.sockets[0].getsockname()[1]}'
-        self.dead = [f'socks5://127.0.0.1:{port}' for port in await closed_ports(40)]
+        # Reserve the ports without listening so no other worker can open one during the scan.
+        self.dead = []
+        for _ in range(40):
+            sock = self.enterContext(socket.socket())
+            sock.bind(('127.0.0.1', 0))
+            self.dead.append(f'socks5://127.0.0.1:{sock.getsockname()[1]}')
         add_candidates(self.db, ((proxy,) for proxy in [self.live, *self.dead]))
         self.db.commit()
         self.probed = []

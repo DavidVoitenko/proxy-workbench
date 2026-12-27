@@ -294,10 +294,14 @@ class NodeTests(unittest.TestCase):
                node('trojan', server='104.16.1.1', sni=DOMAIN), node(skip_cert_verify=True)]
         with self.assertRaisesRegex(UnblockError, 'invalid_field'):
             node(ws_opts={'path': '/a\r\nX: y'})
+        base = node()
+        injected = dataclasses.replace(base, options={**base.options, 'ws-opts': {'path': '/a\r\nX: y'}})
+        with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+            Node.build(injected.options)
         no = [node(network='tcp'), node(network='h2'), node(network='http'), node(tls=False),
               node(reality_opts={'public-key': 'x'}), node(server='104.16.1.1'), node(server='localhost'),
               node('vmess', 'xhttp'), node(network='xhttp', alpn=['h3']), node(ws_opts='text'),
-              dataclasses.replace(node(), options={**node().options, 'ws-opts': {'path': '/a\r\nX: y'}}),
+              injected,
               node(ws_opts={'headers': {'A b': 'c'}}),
               node(servername='104.16.1.1'), node(ws_opts={'headers': {'Host': '104.16.1.1'}}),
               node('trojan', alpn='h2'), node('trojan', alpn=['x' * 256]),
@@ -790,12 +794,14 @@ def installed_core():
 CORE = installed_core()
 
 
-def free_port():
-    """Below the ports that a system gives to outgoing connections, so that none of them takes it before the core does."""
-    while True:
-        port = random.randrange(20000, 32000)
-        with contextlib.suppress(OSError), socket.create_server(('127.0.0.1', port)):
-            return port
+def free_ports():
+    """Offer each port below the ephemeral range at most once per core."""
+    for port in random.sample(range(20000, 32000), 12000):
+        try:
+            socket.create_server(('127.0.0.1', port)).close()
+        except OSError:
+            continue
+        yield port
 
 
 @unittest.skipUnless(CORE, 'set PROXY_WORKBENCH_TEST_CORE_DATA to a data folder with a verified core')
@@ -857,9 +863,10 @@ class CoreTests(NetworkCase):
             'vmess-ws': ({'path': '/vm'}, {'ws-path': '/vm'}),
             'trojan-grpc': ({'grpc-service-name': 'tr'}, {'grpc-service-name': 'tr'})}
         listeners, nodes, wrong, local = [], {}, {}, {}
+        ports = free_ports()
         for name, (settings, inbound) in cases.items():
             kind, network = name.replace('up', 'ws').split('-')
-            port, field = free_port(), f'{network}-opts'
+            port, field = next(ports), f'{network}-opts'
             listeners.append({'name': f'in-{name}', 'type': kind, 'listen': '127.0.0.1', 'port': port,
                               'users': [dict(users[kind], username='u')], 'proxy': 'DIRECT', **tls, **inbound})
             # `ip-version` asks for IPv6 only, and the new address is IPv4.
@@ -867,7 +874,7 @@ class CoreTests(NetworkCase):
                                fingerprint=self.cert.fingerprint(hashes.SHA256()).hex())
             bad = {'path': '/nothing', 'grpc-service-name': 'nothing'}
             wrong[name] = nodes[name].replace(**{field: {k: bad.get(k, v) for k, v in settings.items()}})
-            local[name] = free_port()
+            local[name] = next(ports)
             listeners.append({'name': f'use-{name}', 'type': 'mixed', 'listen': '127.0.0.1',
                               'port': local[name], 'proxy': name})
         edge = cdn.Edge('127.0.0.1', 1.0, 0.0, True)
@@ -905,12 +912,13 @@ class CoreTests(NetworkCase):
                 cases.append(node(kind, network, port=server.port, skip_cert_verify=True, **{
                     'sni' if kind == 'trojan' else 'servername': name, f'{network}-opts': settings[network]}))
         edge, proxies, listeners = cdn.Edge('127.0.0.1', 1.0, 0.0, True), [], []
+        ports = free_ports()
         for index, item in enumerate(cases):
             for stage, value in (('before', item), ('after', cdn.apply(item, edge))):
                 name = f'{index}-{stage}'
                 proxies.append(value.outbound(name))
                 listeners.append({'name': f'in-{name}', 'type': 'mixed', 'listen': '127.0.0.1',
-                                  'port': free_port(), 'proxy': name})
+                                  'port': next(ports), 'proxy': name})
         await self.core({'hosts': {DOMAIN: '127.0.0.1'}, 'proxies': proxies, 'listeners': listeners})
         for index, item in enumerate(cases):
             stages = []

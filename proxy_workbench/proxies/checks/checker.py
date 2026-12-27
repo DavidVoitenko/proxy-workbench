@@ -335,8 +335,12 @@ def _parser():
                    help=tr('общий предел времени, секунд', 'overall deadline, seconds'))
     p.add_argument('--alive-only', action='store_true',
                    help=tr('вывести только живые (без подмен)', 'print only alive proxies (excludes forged)'))
-    p.add_argument('--format', choices=('table', 'json', 'csv', 'txt'), default='table',
+    p.add_argument('--format', choices=('table', 'json', 'csv', 'txt', 'html'), default='table',
                    help=tr('формат вывода', 'output format'))
+    p.add_argument('--lang', choices=('en', 'ru'), default='en',
+                   help=tr('язык отчёта HTML', 'language for HTML report'))
+    p.add_argument('--include-addresses', action='store_true',
+                   help=tr('показывать публичные адреса прокси в HTML-отчёте', 'include public global proxy addresses in HTML report'))
     p.add_argument('--allow-private-endpoints', action='store_true',
                    help=tr('разрешить локальные адреса (для тестов)', 'allow loopback/private endpoints (for tests)'))
     p.add_argument('--no-cert-check', action='store_true',
@@ -378,6 +382,13 @@ def main(argv=None):
         sys.stdout.write(_format_csv(report['items']))
     elif args.format == 'txt':
         sys.stdout.write(''.join(f"{item['proxy']}\n" for item in report['items']))
+    elif args.format == 'html':
+        from proxy_workbench.proxies.providers import seller_report
+        sys.stdout.write(seller_report.render_check_report_html(
+            report,
+            lang=args.lang,
+            include_addresses=args.include_addresses,
+        ))
     else:
         sys.stdout.write(_format_table(report))
     return 0 if report['alive'] > 0 else 1

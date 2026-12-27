@@ -42,8 +42,8 @@ The list of a package is written while it is built, from the files that are real
 | Start program of PyInstaller | The same as Python | GPL-2.0 with an exception that allows any use |
 | Installer of Inno Setup | `setup.exe` | Inno Setup License |
 | Runtime of the AppImage with libfuse | AppImage | MIT, LGPL-2.1 |
-| **Mihomo 1.19.35** | Beside the program in the downloads for Windows, macOS and Linux, as a separate program | GPL-3.0 |
-| **Mihomo 1.19.35** and its Go libraries | Inside the engine of the Android app | GPL-3.0, others that go together with it |
+| **Mihomo 1.19.36** | Beside the program in the downloads for Windows, macOS and Linux, as a separate program | GPL-3.0 |
+| **Mihomo 1.19.36** and its Go libraries | Inside the engine of the Android app | GPL-3.0, others that go together with it |
 | Servers for the first start and approved networks, from open lists | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. Each list is named with its address |
 | Networks of hosting companies, from [IPtoASN](https://iptoasn.com) | All packages | Public domain (PDDL 1.0) |
 | Languages and clock zones of countries | Programs for a computer, Python package, container | Unicode License, public domain |
@@ -65,14 +65,14 @@ OUT_DIR="$(mktemp -d)" proxy-workbench/native/android-vpn/build.sh
 
 `engine/go.mod` names the version of every library and `engine/go.sum` its checksum. The result is an APK without a signature. Android installs it only after you have signed it with a key of your own, for example with `apksigner` from the Android SDK. The published app has another key, so it must be removed first, and its keys and settings go with it: write down what you need. For a trial, `build.sh --test-only` makes a signed test app that `adb install -t` puts beside the published one. [More about the build](../../native/android-vpn/README.md#build-and-test).
 
-**Mihomo.** The tag is [v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35), commit `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`. GitHub shows the MIT License on the front page of that project, because its main branch holds another small program. The network component of this tag is under the [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE).
+**Mihomo.** The tag is [v1.19.36](https://github.com/MetaCubeX/mihomo/tree/v1.19.36), commit `d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0`. GitHub shows the MIT License on the front page of that project, because its main branch holds another small program. The network component of this tag is under the [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE).
 
 | What | Checksum |
 | --- | --- |
-| Module `github.com/metacubex/mihomo v1.19.35`, which the Android app uses | `h1:rXnZaSUqbnq4DJ30zrYkatcN+y25HvyuRJJHy/OJKU0=` |
+| Module `github.com/metacubex/mihomo v1.19.36`, which the Android app uses | `h1:5HTrhw5wjyQJP2QHD/e2lM1KfPJjlOnXpr3sbbjLDxU=` |
 | Archives of the authors in the downloads for a computer | SHA-256 in [vpn-cores.json](../../proxy_workbench/vpn-cores.json) |
 
-The authors build these programs with [build.yml](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/.github/workflows/build.yml) of the same tag. Before that they fill the empty file `component/ca/ca-certificates.crt` with the certificate authorities that Ubuntu trusts. Their Go has [changes for older systems](https://github.com/MetaCubeX/go). We pass the archives on unchanged.
+The authors build these programs with [build.yml](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/.github/workflows/build.yml) of the same tag. Before that they fill the empty file `component/ca/ca-certificates.crt` with the certificate authorities that Ubuntu trusts. Their Go has [changes for older systems](https://github.com/MetaCubeX/go). We pass the archives on unchanged.
 
 If you publish a program of your own with Mihomo: its authors ask that its name does not contain the word `mihomo`.
 

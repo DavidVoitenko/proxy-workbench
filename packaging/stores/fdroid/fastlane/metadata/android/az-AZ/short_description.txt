@@ -1,0 +1,1 @@
+Pulsuz VPN və proksi yoxlaması. Öz serverinizi və ya açıq siyahıdan seçin.

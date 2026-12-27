@@ -1,0 +1,11 @@
+Kết nối qua máy chủ riêng hoặc cho phép ứng dụng kiểm tra máy chủ trong danh sách công khai từ mạng của bạn.
+
+Khi kết nối lần đầu, Android sẽ xin phép thiết lập VPN qua VpnService. Bạn có thể chọn ứng dụng nào dùng VPN.
+
+- Kết nối qua proxy riêng của bạn
+- Tìm proxy miễn phí theo quốc gia rồi kết nối qua proxy
+- Android TV và Google TV. Cùng ứng dụng đó, dùng điều khiển từ xa.
+
+Máy chủ và proxy trong danh sách công khai do bên khác quản lý. Chúng tôi không chịu trách nhiệm về các máy chủ và proxy này. Người quản lý có thể thấy những trang web bạn truy cập và đọc dữ liệu chưa mã hoá.
+
+GPL-3.0-only · https://proxyworkbench.com

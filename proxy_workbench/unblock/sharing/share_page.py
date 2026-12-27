@@ -317,11 +317,12 @@ class SharePage:
     """
 
     def __init__(self, export=None, *, files=(), title=share.TITLE, host=None, network=None, port=0,
-                 minutes=MINUTES, device=None, settings=None, strangers=False, feed=None, clock=time.monotonic):
+                 minutes=MINUTES, device=None, settings=None, strangers=False, feed=None, profile_kind=None,
+                 clock=time.monotonic):
         if type(minutes) is not int or not 1 <= minutes <= 60:
             raise UnblockError('invalid_lifetime')
         self._export, self._title, self._clock, self._settings = export, title, clock, settings
-        self._strangers, self._feed = strangers, feed
+        self._strangers, self._feed, self._profile_kind = strangers, feed, profile_kind
         # The text on the page is enough for clients that take links, so there is nothing to fetch later.
         self._files = [*([export.file] if export is not None and export.file and not export.links else []), *files]
         if (not self._files and not (export and export.links)) or len(self._files) > 8:
@@ -448,7 +449,7 @@ class SharePage:
             files.append(entry)
         result = dict(title=self._title, token=self._token, files=files, links=[], deeplink=None, client=None,
                       install=[], strangers=self._strangers, updates=self._feed is not None,
-                      sign=project_sign.card())
+                      profile_kind=self._profile_kind, sign=project_sign.card())
         if export is not None:
             item = export.client
             result.update(client=item.name, links=list(export.links), install=[list(row) for row in item.install])
@@ -721,9 +722,9 @@ function show(data) {
   box.replaceChildren(steps);
   if (data.strangers) box.append(element('p', say.strangers, 'warn'));
   if (data.updates) box.append(element('p', words(say.updates)));
-  if (profile) box.append(element('p', say.profile_note));
+  if (profile) box.append(element('p', data.profile_kind === 'ikev2' ? say.profile_vpn_note : say.profile_note));
   if (others.length) box.append(...(data.client ? [element('h2', say.other)] : []), ...others.flat());
-  if (data.client && !data.strangers) box.append(element('p', say.keep));
+  if ((data.client || data.profile_kind === 'ikev2') && !data.strangers) box.append(element('p', say.keep));
   const finish = () => post('/done', {token: data.token}).then(() => true, () => false);
   // A visit to the store takes a while, and the browser may load this page anew when the person comes back.
   if (data.last && !store) {

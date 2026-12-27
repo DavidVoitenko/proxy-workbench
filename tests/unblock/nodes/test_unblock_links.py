@@ -16,8 +16,10 @@ import json
 import os
 from pathlib import Path
 import random
+import selectors
 import shutil
 import socket
+import socketserver
 import ssl
 import subprocess
 import tempfile
@@ -685,32 +687,33 @@ class Live(unittest.TestCase):
         context = ssl.create_default_context()
         context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
         context.set_alpn_protocols(['http/1.1'])
-        door = socket.create_server(('127.0.0.1', 0))
-        self.addCleanup(door.close)
 
-        def serve():
-            while True:
-                try:
-                    near, _ = door.accept()
-                    far = context.wrap_socket(socket.create_connection(('127.0.0.1', port), 5))
-                except OSError:
-                    if door.fileno() < 0:
-                        return
-                    continue
-                for source, target in ((near, far), (far, near)):
-                    threading.Thread(target=copy, args=(source, target), daemon=True).start()
+        class Relay(socketserver.BaseRequestHandler):
+            def handle(self):
+                # Only one thread may read, write or close a given TLS connection.
+                near = self.request
+                near.settimeout(5)
+                with (suppress(OSError), socket.create_connection(('127.0.0.1', port), 5) as raw,
+                      context.wrap_socket(raw) as far, selectors.DefaultSelector() as ready):
+                    ready.register(near, selectors.EVENT_READ, far)
+                    ready.register(far, selectors.EVENT_READ, near)
+                    while events := ready.select(5):
+                        for key, _ in events:
+                            source = key.fileobj
+                            while True:
+                                data = source.recv(65536)
+                                if not data or data.startswith(b'PRI * HTTP/2'):
+                                    return
+                                key.data.sendall(data)
+                                if source is near or not far.pending():
+                                    break
 
-        def copy(source, target):
-            try:
-                while (data := source.recv(65536)) and not data.startswith(b'PRI * HTTP/2'):
-                    target.sendall(data)
-            except OSError:
-                pass
-            finally:
-                for sock in (source, target):
-                    sock.close()
-        threading.Thread(target=serve, daemon=True).start()
-        return door.getsockname()[1]
+        door = self.enterContext(socketserver.ThreadingTCPServer(('127.0.0.1', 0), Relay))
+        thread = threading.Thread(target=door.serve_forever, args=(.05,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(door.shutdown)
+        return door.server_address[1]
 
     @unittest.skipUnless(shutil.which('openssl'), 'openssl is needed for a local certificate')
     def test_traffic_flows_through_links(self):
@@ -720,15 +723,29 @@ class Live(unittest.TestCase):
                         'subjectAltName=DNS:s.example'], check=True, capture_output=True, timeout=10)
         pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
         reality = self.generated('reality-keypair')
+        mlkem = self.generated('vless-mlkem768')
+        x25519 = self.generated('vless-x25519')
+        ech = subprocess.run([self.core, 'generate', 'ech-keypair', 'cover.example'], check=True, capture_output=True,
+                             text=True, timeout=10).stdout
+        ech_config, ech_key = ech.removeprefix('Config: ').split('\nKey: ', 1)
         secured = {'certificate': cert.read_text(), 'private-key': private.read_text()}
         user, ports = [{'username': 'u', 'uuid': UUID}], {name: self.port() for name in (
+            'hybrid', 'ech', 'shadow', 'shadowss',
             'ss', 'obfs', 'vmess', 'mkcp', 'ws', 'grpc', 'unnamed', 'xhttp', 'trojan', 'reality', 'hysteria2', 'gecko',
             'meeting', 'realm', 'tuic', 'anytls', 'mieru', 'mieru-udp', 'snell', 'snell-6', 'ssr', 'socks', 'http')}
         stun, plain = self.stun_server(), self.wrapping_relay(ports['xhttp'])
         meeting = {'enable': True, 'server-url': f'http://127.0.0.1:{ports["meeting"]}', 'token': 't', 'realm-id': 'cabin',
                    'stun-servers': [f'127.0.0.1:{stun}']}
         at = {name: f'127.0.0.1:{number}' for name, number in ports.items()}
+        shadow = {'enable': True, 'version': 3, 'users': [{'name': 'u', 'password': 'outer'}],
+                  'handshake': {'dest': at['trojan']}}
         servers = {
+            'hybrid': {'type': 'vless', 'users': user, 'decryption': (
+                f'mlkem768x25519plus.native.600s.{x25519["PrivateKey"]}.{mlkem["Seed"]}')},
+            'ech': {'type': 'vless', 'users': user, 'ech-key': ech_key.strip(), **secured},
+            'shadow': {'type': 'vless', 'users': user, 'shadow-tls': shadow},
+            'shadowss': {'type': 'shadowsocks', 'cipher': '2022-blake3-aes-256-gcm', 'password': key(7),
+                         'shadow-tls': shadow},
             'ss': {'type': 'shadowsocks', 'cipher': '2022-blake3-aes-256-gcm', 'password': key(7)},
             'obfs': {'type': 'shadowsocks', 'cipher': 'aes-128-gcm', 'password': 'p',
                      'simple-obfs': {'enable': True, 'mode': 'http'}},
@@ -759,6 +776,13 @@ class Live(unittest.TestCase):
             'http': {'type': 'http', 'users': [{'username': 'u', 'password': 'p'}]}}
         tls = f'security=tls&sni=s.example&pcs={pin}'
         links = {
+            'hybrid': f'vless://{UUID}@{at["hybrid"]}?encryption=mlkem768x25519plus.native.1rtt.'
+                      f'{x25519["Password"]}.{mlkem["Client"]}',
+            'ech': f'vless://{UUID}@{at["ech"]}?{tls}&ech={quote(ech_config)}&fp=chrome',
+            'shadow': f'vless://{UUID}@{at["shadow"]}?security=shadowtls&sni=s.example&pcs={pin}'
+                      '&shadow-tls-version=3&shadow-tls-password=outer&fp=chrome',
+            'shadowss': f'ss://2022-blake3-aes-256-gcm:{quote(key(7), safe="")}@{at["shadowss"]}'
+                        f'?plugin=shadow-tls%3Bhost=s.example%3Bpassword=outer%3Bversion=3%3Bfingerprint={pin}&fp=chrome',
             'ss': f'ss://2022-blake3-aes-256-gcm:{quote(key(7), safe="")}@{at["ss"]}',
             'obfs': ss('aes-128-gcm:p', f'{at["obfs"]}?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dh.example'),
             'vmess': vmess(add='127.0.0.1', port=ports['vmess'], net='ws', path='/ws?ed=2048', host='h.example', tls=''),
@@ -786,11 +810,22 @@ class Live(unittest.TestCase):
             'ssr': ssr('127.0.0.1', str(ports['ssr']), 'origin', 'chacha20-ietf', 'plain', 'p'),
             'socks': f'socks5://u:p@{at["socks"]}', 'http': f'http://u:p@{at["http"]}',
             'refuse a wrong pin': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=s.example&pcs={PIN}',
+            'refuse wrong ech': f'vless://{UUID}@{at["ech"]}?{tls}&ech=' + quote(
+                self.generated('ech-keypair', 'cover.example')['Config']),
             'refuse a wrong pin of tuic': f'tuic://{UUID}:p@{at["tuic"]}?sni=s.example&pcs={PIN}',
             'refuse a wrong pin of anytls': f'anytls://p@{at["anytls"]}?sni=s.example&hpkp={PIN}',
             'refuse another name': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=other.example',
             'refuse a wrong name': f'trojan://p%40ss@{at["trojan"]}?security=tls&sni=s.example&vcn=other.example',
             'refuse a wrong password': f'trojan://no@{at["trojan"]}?{tls}'}
+        links['reality hybrid'] = links['reality'] + '&supportX25519MLKEM768=1&fp=chrome'
+        links['anytls fresh'] = links['anytls'] + '&disable-reuse=1&fp=firefox'
+        for mode in ('auto', 'stream-up', 'stream-one'):
+            links['xhttp ' + mode] = links['xhttp'].replace('packet-up', mode)
+        for name, download_pin in (('xhttp checked download', pin), ('refuse wrong download pin', PIN)):
+            down = {'address': '127.0.0.1', 'port': ports['xhttp'], 'network': 'xhttp', 'security': 'tls',
+                    'tlsSettings': {'serverName': 's.example', 'pinnedPeerCertSha256': download_pin},
+                    'xhttpSettings': {'path': '/x'}}
+            links[name] = links['xhttp stream-up'] + '&extra=' + quote(json.dumps({'downloadSettings': down}))
         # Each link is read, written and read again, so both directions carry traffic.
         nodes = {name: parse_link(to_link(parse_link(link))) for name, link in links.items()}
         for name, options in (('snell', {'psk': 'p', 'version': 4, 'obfs-opts': {'mode': 'http', 'host': 'h.example'}}),

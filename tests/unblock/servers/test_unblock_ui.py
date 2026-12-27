@@ -19,7 +19,7 @@ from tests.support.offline_guard import offline_network
 
 UI = web_support.ROOT / 'proxy_workbench' / 'ui'
 SCRIPT = UI / 'unblock.js'
-LANGUAGES = 'en ru uk de es fr pt it pl tr zh ja'.split()
+LANGUAGES = 'en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split()
 SECRET = 'vless://11111111-2222-3333-4444-555555555555@secret-host.test:443?security=reality#Mine'
 SUBSCRIPTION = 'https://provider.test/sub/very-secret-token'
 INVITE = 'vless://invite-secret@home.test:8443#Home'

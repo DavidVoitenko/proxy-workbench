@@ -310,13 +310,8 @@ def retry_file_access(operation):
 
 
 def atomic(path, content):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.tmp')
-    retry_file_access(lambda: temp.write_text(content, encoding='utf-8'))
-    # Windows refuses to replace a file another process has open for reading
-    # (the GUI polls progress while the CLI writes it); such locks are brief.
-    retry_file_access(lambda: temp.replace(path))
+    from proxy_workbench.base import vault as os_vault
+    os_vault.atomic_write_private(path, content.encode('utf-8'))
 
 
 SNAPSHOT_SCHEMA_VERSION = 1

@@ -20,7 +20,11 @@ class MyPageTests(unittest.TestCase):
     def test_localized_app_and_installation(self):
         layout = (DOCS / '_layouts/my.html').read_text(encoding='utf-8')
         texts = loads_own_texts((DOCS / '_data/my.yml').read_bytes())
-        self.assertEqual(set(texts), {'en', 'ru'})
+        languages = {file.stem for file in (DOCS / '_data/site').glob('*.yml')}
+        self.assertEqual(len(languages), 24)
+        self.assertEqual(set(texts), languages)
+        self.assertIn('hreflang="{{ item.code }}"', layout)
+        self.assertIn('dir="{{ lang_dir }}"', layout)
         self.assertEqual(texts['en'].keys(), texts['ru'].keys())
         self.assertIn('apple-mobile-web-app-capable', layout)
         self.assertIn('apple-touch-icon.png', layout)
@@ -29,7 +33,9 @@ class MyPageTests(unittest.TestCase):
         self.assertIn('GPL', layout)
         self.assertEqual(layout.count('<h1'), 1)
         self.assertNotRegex(layout, r'(?:src|action)="https?://')
-        for lang, suffix in (('en', ''), ('ru', '.ru')):
+        for lang in sorted(languages):
+            suffix = '' if lang == 'en' else '.' + lang
+            self.assertEqual(texts['en'].keys(), texts[lang].keys(), lang)
             for value in texts[lang].values():
                 self.assertIsInstance(value, str)
                 self.assertTrue(value.strip())
@@ -122,6 +128,25 @@ const fetch = async (url, opts) => {
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """)
 
+    def test_worker_keeps_each_language_in_its_own_cache(self):
+        worker = (DOCS / 'my-sw.js').read_text(encoding='utf-8')
+        languages = sorted(loads_own_texts((DOCS / '_data/my.yml').read_bytes()))
+        web.node_ok("const languages = " + json.dumps(languages) + ";\n" + """
+const assert = require('node:assert/strict');
+for (const code of languages) {
+  const name = code === 'en' ? 'my' : 'my.' + code;
+  const root = 'https://example.test/docs/';
+  const self = {registration: {scope: root + name + '.html'}, addEventListener() {}};
+""" + worker + """
+  assert.equal(lang, code);
+  assert.equal(prefix, 'pw-my-' + code + '-');
+  assert.ok(Number(version.slice(prefix.length)) > 8);
+  assert.equal(files[0], self.registration.scope);
+  assert.ok(files.includes(root + 'assets/' + name + '.webmanifest'));
+  assert.equal(files.filter(url => url.endsWith('.html')).length, 1);
+}
+""")
+
     def test_worker_handles_only_the_local_shell(self):
         worker = (DOCS / 'my-sw.js').read_text(encoding='utf-8')
         web.node_ok("""
@@ -130,7 +155,12 @@ const scope = 'https://example.test/site/my.ru.html';
 const events = {};
 const self = {registration: {scope}, addEventListener: (key, fn) => {events[key] = fn;}};
 const matches = [];
-const caches = {match: async url => {matches.push(url);return true;}};
+const caches = {match: async (url, opts) => {
+  assert.match(opts.cacheName, /^pw-my-ru-[0-9]+$/);
+  matches.push(url);
+  return {url, type:'basic', status:200, redirected:false};
+}};
+const fetch = () => assert.fail('cached files must work without the network');
 """ + worker + """
 for (const url of [scope+'?x=3#home', 'https://example.test/site/my.js', 'https://example.test/site/my.css',
                    'https://example.test/site/my.html', 'https://example.test/site/iphone.ru.html',

@@ -122,7 +122,10 @@ class Promise:
 
     def back(self):
         """Whether the direct way may be given back, or stay open. The protection can wait for an answer of the person."""
-        return self.disconnected or not self._service.guard.holds and may_be_open(self.options(), DIRECT, False)
+        return (self.disconnected
+                or not self._service.guard.holds
+                and not self._service.game.holds
+                and may_be_open(self.options(), DIRECT, False))
 
     def past(self):
         """Whether single sites and programs may go past the server, as the person has listed them."""

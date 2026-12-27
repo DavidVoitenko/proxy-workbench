@@ -12,6 +12,8 @@ import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -42,6 +44,104 @@ def _populate_branch(directory: Path) -> None:
 
 
 class ManifestSigningTests(unittest.TestCase):
+    def test_keep_fresh_signs_an_overlay_without_renewing_retained_lists(self):
+        from proxy_workbench.unblock.sharing import iphone_profiles
+
+        with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(work)
+            base, updates = root / 'snapshot', root / 'updates'
+            _populate_branch(base)
+            link = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+            (base / 'fresh.txt').write_text(link, encoding='utf-8')
+            (updates / 'servers').mkdir(parents=True)
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            old, new = '2026-12-25T10:00:00Z', '2026-12-26T10:00:00Z'
+            with mock.patch.object(fresh_sign.os, 'environ', {fresh_sign.ENV_KEY: signer.private_bytes_raw().hex()}):
+                self.assertEqual(fresh_sign.main(['sign', '--dir', str(base), '--time', old]), 0)
+                original = (base / 'fresh.txt').read_bytes()
+                for name in ('reliable.txt', 'servers/DE.reliable.txt'):
+                    (updates / name).write_bytes(b'checked\n')
+                for name in ('iphone.json', 'iphone.yaml'):
+                    (updates / name).write_bytes(b'{}')
+                args = ['sign', '--dir', str(updates), '--time', new, '--base-dir', str(base)]
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(fresh_sign.main(args), 1)
+                self.assertFalse((updates / 'manifest.sig').exists())
+                for name in ('reliable.txt', 'servers/DE.reliable.txt'):
+                    (updates / name).write_text(link, encoding='utf-8')
+                iphone_profiles.build_branch_profiles(updates)
+                self.assertEqual(fresh_sign.main(args), 0)
+                self.assertEqual((base / 'fresh.txt').read_bytes(), original)
+                self.assertFalse((updates / 'fresh.txt').exists())
+                for path in updates.rglob('*'):
+                    if path.is_file():
+                        (base / path.relative_to(updates)).write_bytes(path.read_bytes())
+                self.assertTrue(fresh_sign.verify_directory(base, signer.public_key())[0])
+                fresh_sign.sign_lists(base, signer, '2026-12-26T12:00:00Z')
+                for name in ('reliable.txt', 'servers/DE.reliable.txt'):
+                    self.assertTrue((base / name).read_bytes().startswith(f'# signed 1 {name} {new} '.encode()))
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(fresh_sign.main(args), 1)
+                self.assertFalse((updates / 'manifest.sig').exists())
+
+    def test_verification_rejects_a_list_reached_through_a_directory_link(self):
+        with tempfile.TemporaryDirectory() as work, contextlib.ExitStack() as stack:
+            branch = Path(work) / 'branch'
+            _populate_branch(branch)
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            manifest = fresh_sign.build_manifest(branch)
+            (branch / 'manifest.txt').write_bytes(manifest)
+            (branch / 'manifest.sig').write_text(fresh_sign.sign_bytes(signer, manifest), encoding='ascii')
+            self.assertTrue(fresh_sign.verify_directory(branch, signer.public_key())[0])
+            if os.name == 'nt':  # Windows can require administrator rights to create links.
+                stack.enter_context(mock.patch.object(Path, 'is_symlink', lambda path: path == branch / 'servers'))
+            else:
+                outside = Path(work) / 'outside'
+                (branch / 'servers').rename(outside)
+                (branch / 'servers').symlink_to(outside, target_is_directory=True)
+            self.assertFalse(fresh_sign.verify_directory(branch, signer.public_key())[0])
+
+    def test_signature_and_manifest_fit_the_client_limits(self):
+        from proxy_workbench.unblock.nodes import opens
+        with tempfile.TemporaryDirectory() as work:
+            branch = Path(work)
+            _populate_branch(branch)
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            manifest = fresh_sign.build_manifest(branch)
+            (branch / 'manifest.txt').write_bytes(manifest)
+            signature = fresh_sign.sign_bytes(signer, manifest)
+            (branch / 'manifest.sig').write_text(signature + ' ' * opens.SIG_MAX_BYTES, encoding='ascii')
+            self.assertFalse(fresh_sign.verify_directory(branch, signer.public_key())[0])
+            path = 'proxies/' + 'a' * 64
+            rows = ''.join('0' * 64 + f' 1 {path}{i:04d}.txt\n' for i in range(2000))
+            oversized = b'version 1\ntime 2026-12-23T12:00:00Z\n' + rows.encode('ascii')
+            self.assertGreater(len(oversized), opens.MANIFEST_MAX_BYTES)
+            with self.assertRaises(ValueError):
+                fresh_sign.parse_manifest(oversized)
+
+    def test_signed_list_limit_includes_the_header(self):
+        from proxy_workbench.unblock.nodes import public_nodes
+        self.assertEqual(fresh_sign.LIST_MAX_BYTES, public_nodes.MAX_BYTES)
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(fresh_sign, 'LIST_MAX_BYTES', 128):
+            folder = Path(work)
+            path = folder / 'fresh.txt'
+            signer = fresh_sign.Ed25519PrivateKey.generate()
+            for size in (110, 129):
+                path.write_bytes(b'a' * size)
+                with self.assertRaises(ValueError):
+                    fresh_sign.sign_lists(folder, signer)
+                self.assertEqual(path.read_bytes(), b'a' * size)
+
+    def test_bad_snapshot_cannot_leave_a_previous_signature(self):
+        with tempfile.TemporaryDirectory() as work, mock.patch.dict(os.environ, {fresh_sign.ENV_KEY: ''}):
+            folder = Path(work)
+            _populate_branch(folder)
+            (folder / 'manifest.sig').write_text('stale', encoding='ascii')
+            (folder / 'proxies' / 'two words.txt').write_bytes(b'data')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(fresh_sign.main(['sign', '--dir', work]), 1)
+            self.assertFalse((folder / 'manifest.sig').exists())
+
     def _set_env_key(self, value: str | None):
         old = os.environ.get(fresh_sign.ENV_KEY)
         if value is None:

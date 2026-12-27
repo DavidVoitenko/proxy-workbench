@@ -12,8 +12,8 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 use vpn_helper::{preflight, KERNEL_PEER_CHECK};
 
-const MAC_COMPATIBLE: u64 = 60890144;
-const LINUX_COMPATIBLE: u64 = 61997182;
+const MAC_COMPATIBLE: u64 = 67195168;
+const LINUX_COMPATIBLE: u64 = 68161662;
 const WAIT: Duration = Duration::from_secs(5);
 const READY: &[u8] = b"1 Running\n2 Running\n3 Running\n";
 
@@ -230,15 +230,15 @@ fn preflight_wrong_digest_has_no_success_receipt_and_cleans_up() {
     if !ordinary_user() {
         return;
     }
-    const MAC_ARM: u64 = 56733090;
-    const MAC_INTEL: u64 = 60832800;
-    const LINUX_AMD64: u64 = 61939838;
+    const MAC_ARM: u64 = 62707602;
+    const MAC_INTEL: u64 = 67137824;
+    const LINUX_AMD64: u64 = 68096126;
     let size = match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => MAC_ARM,
         #[cfg(target_os = "macos")]
         ("macos", "x86_64") if vpn_helper_peer::rosetta::is_translated().unwrap() => MAC_ARM,
         ("macos", "x86_64") => MAC_INTEL,
-        ("linux", "aarch64") => 57344126,
+        ("linux", "aarch64") => 63111294,
         ("linux", "x86_64") => LINUX_AMD64,
         _ => return,
     };

@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · 설정을 바꿀 수 있는 프로필](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md) · [홈 화면에 Proxy Workbench 추가](iphone-home-screen.ko.md)
+
 [서버 페이지](https://proxyworkbench.com/servers.ko.html)의 같은 공개 목록(3시간마다 확인)은 아래 무료 App Store 앱 5가지 모두에서 사용할 수 있어요. 하나가 App Store에 없거나 연결되지 않으면 다음 앱을 써 보세요.
 
 | 앱 (개발자) | 가격 | iOS 버전 | 서버 페이지 목록 추가 방법 |

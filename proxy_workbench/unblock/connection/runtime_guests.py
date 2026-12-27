@@ -36,7 +36,7 @@ class Guests:
         know goes the ordinary way. The answer would be that of the server in use, so there is none then, but None.
         """
         ways = [tuple(way) for way in ways][:AT_ONCE]
-        good = {node.key for node in pins.look([node for way in ways for node in way])}
+        good = {node.key for node in pins.look([node for way in ways for node in way], **pins.scope(self._options))}
         ways = [way for way in ways if all(node.key in good for node in way)]
         with self._op:
             self._running()
@@ -79,8 +79,8 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
-        nodes, strict = self._document(nodes, options)
-        closes = self.closes
+        strict, closes = self.strict(options, nodes), self.closes
+        nodes, strict = self._document_nodes(nodes, options, strict)
         options = self._hosted(nodes, strict)
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
@@ -93,10 +93,10 @@ class Guests:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         self._keep_spare(core, config)
         self._restore_paths(core, config, options)
-        if not getattr(strict, 'country_exits', ()):
-            for group in self._countries:
-                core.controller.close_connections(group)
-        self._countries = {}
+        present = {row['name'] for row in config['proxy-groups']}
+        for group in self._site_exits.keys() - present:
+            core.controller.close_connections(group)
+        self._site_exits = {}
         with self._lock:
             self._loaded, self._locked = strict, closes
         core.listen(self.port)
@@ -104,4 +104,4 @@ class Guests:
         if current or self.closes:
             core.controller.select(OPEN, current or REJECT)
         if current and self._state == 'on':
-            self._route_countries()
+            self._route_exits()

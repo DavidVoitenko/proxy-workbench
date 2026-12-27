@@ -3,7 +3,7 @@
 <resources>
     <string name="add">যোগ করুন</string>
     <string name="add_file">ফাইল খুলুন</string>
-    <string name="add_key">সার্ভার যোগ করুন</string>
+    <string name="add_key">একটি সার্ভার যোগ করুন</string>
     <string name="add_scan">QR কোড স্ক্যান করুন</string>
     <string name="advice_cdn_front">সার্ভারের ঠিকানা আটকে দেওয়া হয়েছে, তবে অন্য ঠিকানা দিয়ে একই সার্ভারে যাওয়া যেতে পারে।</string>
     <string name="advice_chain">সরাসরি পথ বন্ধ থাকলে মাঝের একটি সার্ভার সাহায্য করে।</string>
@@ -110,13 +110,13 @@
     <string name="give_hotspot">নেটওয়ার্ক সেটিংস</string>
     <string name="give_keys_hint">সার্ভারেই পাসওয়ার্ড না বদলানো পর্যন্ত সার্ভারটি তাঁদের কাছে থাকবে।</string>
     <string name="give_no_network">অন্য ফোনটি যাতে এতে সংযোগ করতে পারে, Wi-Fi বা হটস্পট চালু করুন।</string>
-    <string name="give_page">Wi-Fi দিয়ে শেয়ার করুন</string>
+    <string name="give_page">Wi-Fi দিয়ে ভাগ করুন</string>
     <string name="give_page_code">পাতার ঠিকানাসহ কোড</string>
     <string name="give_password">পাসওয়ার্ডটি সামনাসামনি বলুন, ফাইল বা কোডের সঙ্গে পাঠাবেন না।</string>
     <string name="give_place">%1$s নম্বর কোড, মোট %2$sটি</string>
     <string name="give_sealing">পাসওয়ার্ড দিয়ে সার্ভারগুলো সুরক্ষিত করা হচ্ছে…</string>
     <string name="give_served">ডাউনলোড করা ফাইল: %1$s। পাতা %2$s মিনিটে বন্ধ হবে।</string>
-    <string name="give_stop">শেয়ার বন্ধ করুন</string>
+    <string name="give_stop">ভাগ করা বন্ধ করুন</string>
     <string name="health_all_closed">ততক্ষণ সাইটগুলো খুলবে না।</string>
     <string name="health_allowed_only">এখানে শুধু কয়েকটি সাইট খোলে</string>
     <string name="health_allowed_only_more">এই নেটওয়ার্কে এখন শুধু অনুমোদিত সাইট খোলে। বাড়ির Wi-Fi-এর মতো অন্য নেটওয়ার্ক চেষ্টা করুন, অথবা এই সীমাবদ্ধতার জন্য তৈরি সার্ভার ব্যবহার করুন।</string>
@@ -210,7 +210,7 @@
     <string name="site_still">এই সার্ভার সাইটটি খুলতে পারে না</string>
     <string name="site_still_more">অন্য দেশ চেষ্টা করুন</string>
     <string name="site_through">Workbench দিয়ে খুলুন</string>
-    <string name="site_title">সাইট খুলছে না?</string>
+    <string name="site_title">কোনো সাইট খুলছে না?</string>
     <string name="site_unknown">কারণ বোঝা যায়নি</string>
     <string name="site_visit">সাইট খুলুন</string>
     <string name="site_wait">সাইটটি অপেক্ষা করতে বলছে</string>
@@ -286,7 +286,7 @@
     <string name="theme">থিম</string>
     <string name="theme_dark">গাঢ়</string>
     <string name="theme_light">হালকা</string>
-    <string name="license">GPL-3.0 লাইসেন্সের অধীনে মুক্ত সফটওয়্যার। মূল অংশ: Mihomo 1.19.35।</string>
+    <string name="license">GPL-3.0 লাইসেন্সের অধীনে মুক্ত সফটওয়্যার। মূল অংশ: Mihomo 1.19.36।</string>
     <string name="minutes">%1$s মিনিট</string>
     <string name="more">আরও</string>
     <string name="more_check">পরীক্ষা করুন</string>
@@ -430,7 +430,7 @@
     <string name="pool_unlock">খুলুন</string>
     <string name="pool_unlocked">সুরক্ষিত ফাইলটি খোলা হয়েছে।</string>
     <string name="pool_unreadable">সংরক্ষিত সার্ভারের তালিকা পড়া যাচ্ছে না। “পুল মুছুন” চাপুন, তারপর ফাইলটি আবার খুলুন।</string>
-    <string name="public_risk">এই সার্ভারগুলো অপরিচিত লোক চালান। মালিক দেখতে পারেন আপনি কোন সাইট খুলছেন এবং অসুরক্ষিত পাতার লেখা পড়তে পারেন। এগুলো দিয়ে পাসওয়ার্ড দেবেন না বা ব্যাংকের সাইট খুলবেন না।</string>
+    <string name="public_risk">অপরিচিত লোক এই সার্ভারগুলো চালান। মালিক দেখেন আপনি কোন সাইট খোলেন এবং অসুরক্ষিত পাতা পড়তে পারেন। এগুলো দিয়ে পাসওয়ার্ড দেবেন না বা ব্যাংক খুলবেন না।</string>
     <string name="quic">ভিডিও তাড়াতাড়ি শুরু হতে পারে, তবে সার্ভার ছাড়া সাইট কম খোলে</string>
     <string name="receive_add">সার্ভারগুলো দেখে যোগ করুন</string>
     <string name="receive_check">ফাইল পরীক্ষা করুন</string>

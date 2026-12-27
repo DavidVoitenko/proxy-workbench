@@ -1,0 +1,11 @@
+O‘z serveringiz orqali ulaning yoki ilovaga ochiq ro‘yxatlardagi serverlarni tarmog‘ingizdan tekshirishga ruxsat bering.
+
+Birinchi ulanishda Android VpnService orqali VPN sozlashga ruxsat so‘raydi. Qaysi ilovalar VPNdan foydalanishini o‘zingiz tanlaysiz.
+
+- O‘z proksingiz orqali ulanish
+- Bepul proksilarni mamlakat bo‘yicha topish va ulardan biri orqali ulanish
+- Android TV va Google TV. Xuddi shu ilova, pult bilan boshqariladi.
+
+Ochiq ro‘yxatlardagi server va proksilarni boshqalar boshqaradi. Biz ular uchun javob bermaymiz. Ularni boshqaruvchilar siz ochgan saytlar manzilini ko‘rishi va shifrlanmagan ma’lumotlarni o‘qishi mumkin.
+
+GPL-3.0-only · https://proxyworkbench.com

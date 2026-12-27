@@ -1,10 +1,15 @@
 """The resource gate uses synthetic counts and a virtual clock."""
-from contextlib import redirect_stdout
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 import io
+import json
 from pathlib import Path
 import runpy
+import socket
+import stat
+import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock, patch
 
@@ -77,3 +82,109 @@ class Resources(unittest.TestCase):
                 self.assertEqual(main(), expected)
                 self.assertEqual(exercise.call_args.args[1], 3600)
                 self.assertFalse(exercise.call_args.args[0].exists())
+
+
+class DesktopWeek(unittest.TestCase):
+    def test_two_recoveries_and_interrupted_run_close_the_session_and_window(self):
+        from tests.support import soak_week
+        from tests.support.offline_guard import offline_network
+
+        before = set(threading.enumerate())
+        with offline_network() as attempts, tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            with self.assertRaises(InterruptedError), soak_week.desktop(home) as (cycle, idle):
+                self.assertEqual([cycle(), cycle()], [180, 360])
+                self.assertTrue(all(value > 0 for value in soak_week.sizes(home).values()))
+                self.assertGreaterEqual(idle(), 0)
+                raise InterruptedError()
+            self.assertFalse([t.name for t in set(threading.enumerate()) - before
+                              if t.name.startswith(('desktop-control', 'unblock-'))])
+            self.assertFalse(attempts)
+
+    def test_linux_descriptors_include_sockets_but_exclude_the_scanner(self):
+        sample = soak['snapshot']
+        entries = [Mock() for _ in range(4)]
+        for entry, mode in zip(entries, (stat.S_IFDIR, stat.S_IFREG, stat.S_IFSOCK)):
+            entry.stat.return_value.st_mode = mode
+        entries[-1].stat.side_effect = FileNotFoundError
+        with patch.dict(sample.__globals__, counters=lambda: (1024, 3)), \
+                patch.object(soak['os'], 'scandir', return_value=nullcontext(entries)):
+            self.assertEqual(sample(count_sockets=True), dict(rss_kib=1024, threads=3, files=2, sockets=1))
+
+    def test_linux_children_include_workers_and_reject_corrupt_or_unbounded_lists(self):
+        count = soak['linux_children']
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ('1', '2'):
+                (root / name).mkdir()
+                (root / name / 'children').write_bytes(b'123 456 ' if name == '1' else b'789 ')
+            scan = soak['os'].scandir
+            with patch.object(soak['os'], 'scandir', lambda path: scan(root)):
+                self.assertEqual(count(), 3)
+                for bad in (b'1 -2', b' ' * 65537):
+                    (root / '2' / 'children').write_bytes(bad)
+                    with self.assertRaises(ValueError):
+                        count()
+
+    def test_process_counts_native_sockets_and_children(self):
+        sample = soak['process_snapshot']
+        if sys.platform != 'darwin' and not sys.platform.startswith('linux'):
+            with self.assertRaises(OSError):
+                sample()
+            return
+        before = sample()
+        with socket.socket() as sock, subprocess.Popen(
+                [sys.executable, '-B', '-c', 'import sys; sys.stdin.buffer.read(1)'], stdin=subprocess.PIPE) as child:
+            try:
+                opened = sample()
+                self.assertGreaterEqual(sock.fileno(), 0)
+                self.assertEqual(opened['sockets'], before['sockets'] + 1)
+                self.assertEqual(opened['children'], before['children'] + 1)
+                self.assertGreaterEqual(opened['files'], before['files'] + 2)
+            finally:
+                child.communicate(timeout=10)
+        closed = sample()
+        for field in ('sockets', 'children', 'files'):
+            self.assertEqual(closed[field], before[field])
+
+    def test_gate_checks_each_resource_and_teardown_independently(self):
+        check = soak['week_growth']
+        proc = dict(BASE, sockets=1, children=0)
+        row = dict(proc, traced_bytes=200, database_bytes=320000, list_bytes=540,
+                   journal_bytes=100, idle_cpu_percent=0.1)
+        rows = [dict(row, journal_bytes=500000 if i % 2 else 100) for i in range(8)]
+        self.assertEqual(check(rows, proc, proc), {})
+        with self.assertRaises(ValueError):
+            check(rows[:-1], proc, proc)
+        for field in row:
+            change = 1 if field in ('sockets', 'children', 'files', 'threads') else 1000000
+            rising = [dict(item, **{field: item[field] + i * change}) for i, item in enumerate(rows)]
+            self.assertEqual(set(check(rising, proc, proc)), {field})
+            if change == 1:
+                after = dict(proc, **{field: proc[field] + 1})
+                self.assertEqual(check(rows, proc, after), {'unclosed_' + field: 1})
+
+    def test_week_samples_the_exact_clock_and_reports_leaks_with_a_nonzero_exit(self):
+        from tests.support import soak_week
+
+        week = soak['week']
+        proc = dict(BASE, sockets=1, children=0)
+        sizes = dict(database_bytes=320000, list_bytes=540, journal_bytes=100)
+        homes = []
+
+        @contextmanager
+        def desktop(home):
+            homes.append(home)
+            yield iter(range(180, 604801, 180)).__next__, lambda: 0.1
+
+        for leaked in (0, 1):
+            output = io.StringIO()
+            snapshots = iter([proc] * 9 + [dict(proc, children=leaked)])
+            with patch.object(soak_week, 'desktop', desktop), patch.object(soak_week, 'sizes', lambda home: sizes), \
+                    patch.dict(week.__globals__, process_snapshot=snapshots.__next__, gc=Mock()), redirect_stdout(output):
+                self.assertEqual(week(), leaked)
+            *samples, summary = map(json.loads, output.getvalue().splitlines())
+            self.assertEqual([r['virtual_seconds'] for r in samples[1:]], [86400 * i for i in range(1, 8)])
+            self.assertEqual(samples[-1]['cycles'], 3360)
+            self.assertEqual(bool(summary['failures']), bool(leaked))
+            self.assertFalse(homes[-1].exists())

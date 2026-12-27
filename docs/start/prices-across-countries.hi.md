@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**: [अपना देश या क्षेत्र चुनें](https://www.spotify.com/select-your-country-region/) और [देश या क्षेत्र सेटिंग](https://support.spotify.com/us/article/country-region-settings/)।
    - **Netflix**: [प्लान और कीमतें](https://help.netflix.com/en/node/24926) (हेल्प पेज के नीचे देश चुनने का विकल्प इस्तेमाल करें)।
    - **Steam**: [स्टोर देश के नियम](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) और [Steamworks कीमतों का विवरण](https://partner.steamgames.com/doc/store/pricing)।
-   - **Google Play और YouTube**: [Google Play देश के नियम](https://support.google.com/googleplay/answer/7431675) और [क्षेत्र के अनुसार YouTube मेंबरशिप की कीमतें](https://support.google.com/youtube/answer/6306576)।
+   - **Google Play और YouTube**: [Google Play देश के नियम](https://support.google.com/googleplay/answer/7431675) और [YouTube Premium](https://support.google.com/youtube/answer/6307365)।
 3. दूसरी दुकानों पर VPN या प्रॉक्सी चालू करने से पहले पेज के नीचे देश या करेंसी चुनने का विकल्प देखें।
 4. अगर कोई सार्वजनिक स्टोर पेज फिर भी IP के आधार पर कीमत छिपाता है और आप कई देशों की तुलना एक साथ करना चाहते हैं, तो Proxy Workbench में [कई देशों से एक पेज](../proxies/page-from-countries.md) इस्तेमाल करें।
 5. किसी कीमत पर भरोसा करने से पहले अंतिम चेकआउट नियम पढ़ें: दिखाई गई कीमतों में टैक्स, डिलीवरी या बैंक कन्वर्ज़न शुल्क शामिल नहीं हो सकते, और डिजिटल स्टोर आमतौर पर स्थानीय भुगतान तरीका माँगते हैं और देश बदलने की संख्या सीमित रखते हैं।

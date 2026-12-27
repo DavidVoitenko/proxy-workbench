@@ -38,6 +38,7 @@ const TOOL_TILES = {
     kill: ['lock', 'violet', '#ob-kill'],
     chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
+    vault: ['lock', 'violet', '#ob-vault > summary'],
   },
   here: {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],

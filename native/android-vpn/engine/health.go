@@ -33,8 +33,8 @@ import (
 
 // Variables only for the loopback tests.
 var (
-	glance       = 5 * time.Second  // a look at the counters, without any traffic
-	glanceAsleep = 60 * time.Second // slower polling while the screen is off
+	glance       = 15 * time.Second // a look at the counters, without any traffic
+	glanceAsleep = 5 * time.Minute  // slower polling while the screen is off
 	glanceBusy   = time.Second      // while apps exchange bytes, so that a silence does not last
 	cutPause     = 3 * time.Minute  // between two proofs that a way carries more than the first kilobytes, while they come out well
 	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
@@ -248,7 +248,7 @@ type pilot struct {
 	rows    []tested
 	chosen  int          // the node in use, -1 while none answers
 	cut     map[int]bool // nodes whose connections stop halfway
-	short   []time.Time  // when connections of apps ended after their first kilobytes, since one has got further
+	short   []time.Time  // last three short connections since one got further
 	carried time.Time    // when one got further
 	proof   time.Time    // the last proof that the way is whole
 	pause   time.Duration
@@ -401,7 +401,7 @@ func (p *pilot) use(at int) {
 func (p *pilot) ranked() (list []int) {
 	rows := slices.DeleteFunc(slices.Clone(p.rows), func(row tested) bool { return row.delay == 0 || p.members[row.at] == nil })
 	unverified := func(at int) bool {
-		return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+		return at >= 0 && at < len(p.request.Nodes) && p.request.unverified(at, p.request.Nodes[at])
 	}
 	slices.SortStableFunc(rows, func(a, b tested) int {
 		if p.cut[a.at] != p.cut[b.at] {
@@ -541,7 +541,7 @@ func (p *pilot) relieve() bool {
 			switch {
 			case at == silent:
 				return 2
-			case at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at]):
+			case at < len(p.request.Nodes) && p.request.unverified(at, p.request.Nodes[at]):
 				return 1
 			}
 			return 0
@@ -701,6 +701,8 @@ func (p *pilot) stalled() bool {
 		clear(p.seen)
 	}
 	seen, up, down, now := p.seen, int64(0), int64(0), time.Now()
+	// Some paths skip clipped entirely. Stale evidence must not keep busy polling on.
+	p.short = slices.DeleteFunc(p.short, func(at time.Time) bool { return now.Sub(at) > 30*time.Second })
 	p.stuck = false
 	through := autoGroup
 	if p.group == nil {
@@ -718,7 +720,8 @@ func (p *pilot) stalled() bool {
 			}
 			if !f.told && f.short() {
 				if now.Sub(f.moved) >= 3*glanceBusy {
-					f.told, p.short = true, append(p.short, now)
+					f.told = true
+					p.noteShort(now)
 				} else {
 					p.stuck = true // the next looks will tell
 				}
@@ -730,7 +733,7 @@ func (p *pilot) stalled() bool {
 	})
 	for id, before := range p.traffic {
 		if _, open := seen[id]; !open && !before.told && before.short() {
-			p.short = append(p.short, now) // closed by the app, which has waited in vain
+			p.noteShort(now) // closed by the app, which has waited in vain
 		}
 	}
 	p.traffic, p.seen = seen, p.traffic
@@ -740,6 +743,8 @@ func (p *pilot) stalled() bool {
 	} else if up > 0 || p.quiet > 0 && len(seen) > 0 {
 		p.used = true
 		p.quiet++
+	} else {
+		p.quiet = 0 // the last app stopped waiting
 	}
 	// A long upload is silent as well, so after a good answer the next question waits.
 	silent := now.Sub(p.vain) > p.rest() && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
@@ -770,11 +775,22 @@ const whole64 = 64 << 10
 // short tells that a connection has ended or stands still about where filters stop foreign servers.
 func (f tally) short() bool { return f.down >= 6<<10 && f.down <= 48<<10 }
 
+func (p *pilot) noteShort(now time.Time) {
+	if p.group == nil || p.request.isSealed() {
+		return
+	}
+	if len(p.short) == 3 {
+		copy(p.short, p.short[1:])
+		p.short = p.short[:2]
+	}
+	p.short = append(p.short, now)
+}
+
 // clipped tells that a filter may have begun to stop connections after their first kilobytes: several have ended there in
 // a row and none has got further. Small pages look the same, so a proof follows, and it is seldom while it comes out well.
 func (p *pilot) clipped() bool {
-	p.short = slices.DeleteFunc(p.short, func(at time.Time) bool { return time.Since(at) > 30*time.Second })
-	return len(p.short) >= 3 && p.group != nil && !p.request.isSealed() && time.Since(p.proof) > p.pause
+	return len(p.short) >= 3 && time.Since(p.short[0]) <= 30*time.Second &&
+		p.group != nil && !p.request.isSealed() && time.Since(p.proof) > p.pause
 }
 
 // tour opens the test sites through the running core, with the divided first bytes. A site that opens is
@@ -952,6 +968,9 @@ func (p *pilot) fly(names *ordered) {
 
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
+	// Without a node the loop skips stalled, so these would keep it polling every second.
+	p.busy, p.stuck, p.quiet = false, false, 0
+	p.traffic, p.seen, p.short = nil, nil, nil
 	p.syncCarrier()
 	p.search()
 	if p.now.Why = p.doubt; p.doubt == "" {
@@ -1009,7 +1028,7 @@ func (p *pilot) wait() (asked bool) {
 		case <-nudge:
 			return true
 		case <-stirred: // apps begin after a rest, so the next look is due soon
-			if step > glanceBusy && !asleep.Load() {
+			if step > glanceBusy {
 				step = glanceBusy
 				timer.Reset(max(0, step-time.Since(began)))
 			}

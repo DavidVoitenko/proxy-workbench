@@ -3,6 +3,8 @@
 
 You can pick which page opens first, show more or fewer controls, switch the theme or language, and use the app in a narrow window, with a keyboard, or with a screen reader.
 
+In **Internet**, press **Simple view** to keep one large button and safety messages. **Full view** brings back the other controls. This choice is separate from advanced mode.
+
 ## Open the page I use most at startup
 
 1. On the very first launch, the screen **What do you want?** appears with two choices.
@@ -31,7 +33,7 @@ Your choice applies across all pages and is remembered in the browser for this l
 
 ## Change the language of the app
 
-1. Open Proxy Workbench. The app supports 12 languages: English (`EN`), Русский (`RU`), Українська (`UK`), Deutsch (`DE`), Español (`ES`), Français (`FR`), Português (`PT`), Italiano (`IT`), Polski (`PL`), Türkçe (`TR`), 中文 (`ZH`), and 日本語 (`JA`).
+1. Open Proxy Workbench. Choose from 24 languages. Arabic, Persian and Urdu use a right-to-left layout.
 2. In a wide window, press the two-letter button at the top (for example **EN** or **RU**) or the language button at the bottom of the left panel (for example **English** or **Русский язык**).
 3. In a narrow window (under 768 pixels wide), press the gear button **Settings** at the top and press **Language**.
 4. Choose a language from the list.

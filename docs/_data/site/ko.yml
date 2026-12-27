@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "휴대전화에서 사용하고 싶어요"
-        text: "Android에는 같은 버튼이 있는 전용 앱이 있어요. iPhone은 무료 서버, 같은 Wi-Fi에서 앱 없이 연결, 개인 프록시의 세 가지 방법을 쓸 수 있어요."
+        text: "Android에는 같은 버튼이 있는 전용 앱이 있어요. iPhone: 앱을 설치하고 프로필을 추가한 다음 VPN을 켜세요. 컴퓨터는 필요 없어요."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "확인 방법"
     path: start/site-does-not-open
   who:
+    road: "직접 운영하는 서버가 있나요? 이중 보호에서 마지막에 두세요. 무료 서버는 지나가는 길일 뿐이고, 사이트에는 내 서버가 보입니다."
     heading: "누가 무엇을 볼 수 있나요"
     text: "서버 운영자는 내가 여는 사이트를 볼 수 있어요. 표에서 운영자를 확인하세요. 브라우저와 연결을 통하는 프로그램에 해당해요. 브라우저 통화와 일부 프로그램은 연결을 우회할 수 있어 사이트에 내 주소가 표시될 수 있어요."
     way: "방법"
@@ -301,7 +302,7 @@ download:
   title: "Windows, Mac, Linux, Android용 Proxy Workbench 다운로드"
   description: "Proxy Workbench {version} 무료 다운로드: Windows, Mac(Apple M1 이상·Intel), Linux, Android, Docker. SHA-256 파일 확인 포함."
   heading: "Proxy Workbench 다운로드"
-  lead: "무료이며 가입할 필요가 없어요. 기기에 맞는 파일 하나에 VPN에 필요한 것이 모두 들어 있어요."
+  lead: "무료이며 가입할 필요 없어요. 기기에 맞는 파일을 고르세요."
   other_devices: "다른 기기"
   origin: "파일은 github.com에서 내려받아요."
   copy_cmd: "명령 복사"
@@ -314,6 +315,7 @@ download:
     installer: "설치 파일"
     portable: "포터블"
     portable_text: "ZIP은 설치할 필요가 없어요. 별도 폴더에 압축을 푸세요."
+    arm: "Arm용 Windows 11에서는 x64 에뮬레이션으로 실행되며 처음 연결할 때 Arm 네트워크 모듈을 내려받습니다. Arm용 Windows 10에서는 이 버전을 사용할 수 없습니다."
   mac:
     heading: "Mac"
     text: "어떤 Mac인지 모르겠나요? Apple 메뉴에서 **이 Mac에 관하여**를 여세요. **칩: Apple M…**이라고 나오면 첫 번째 파일을, **프로세서: Intel**이라고 나오면 두 번째 파일을 받으세요. macOS 11 이상이 필요해요."
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 및 iPad"
-    text: "iPhone용 전용 앱은 없어요. 컴퓨터와 함께 QR 코드 하나로 설정하거나, 컴퓨터 없이 App Store의 무료 앱으로 연결할 수 있어요."
+    text: "App Store에 자체 앱은 없습니다. 무료 앱 sing-box를 설치하고 저희가 제공하는 프로필을 추가하세요."
     setup: "iPhone 연결 방법"
     setup_path: start/iphone
     no_pc: "컴퓨터 없이"

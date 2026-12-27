@@ -26,6 +26,8 @@ const messages = {
 
 // @include language-and-api.js
 
+// @include rtl-locales.js
+
 // @include kit-micro.js
 
 // @include flags.js
@@ -33,6 +35,7 @@ const messages = {
 // @include services.js
 
 // @include shield.js
+// @include family.js
 
 // @include start-choice.js
 
@@ -40,7 +43,12 @@ const messages = {
 
 // @include server-qr.js
 
+// @include apple-home.js
+
 // @include network-ui.js
+// @include network-choices.js
+// @include game-ui.js
+// @include nearby.js
 
 // @include safe.js
 
@@ -87,6 +95,7 @@ const messages = {
 // @include diagnostics.js
 // @include guard.js
 // @include a11y.js
+// @include ux-audit.js
 
 // ---------------------------------------------------------------------------
 // The background layer

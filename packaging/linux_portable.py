@@ -396,9 +396,10 @@ def frozen_main(argv):
         if result is not None:
             return result
         browser = DesktopBrowser()
+        proxy_choice = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY')
+        plasma = 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
         if GNOME_FLAVOR:
             config = _gnome_config(base, argv == ['--system-proxy-watch'])
-            disabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '0'
         private_echo = argv[:1] == ['--udp-echo-stdin']
         if private_echo:
             argv = argv[1:]
@@ -408,14 +409,15 @@ def frozen_main(argv):
                 raise ValueError('Use --udp-echo-stdin before gui or confirmed proxybroker serve.')
         if portable_profile.prepare(base, argv, linux=True):
             return 0
+        # prepare clears inherited settings, including the desktop's explicit choice.
+        if proxy_choice == '0' or (plasma and proxy_choice == '1'):
+            os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = proxy_choice
         if private_echo:
             # Read after inherited state has been cleared. Keep it out of
             # argv, the portable profile, the GUI and worker environments.
             from proxy_workbench.vpn import udp as vpn_udp
             vpn_udp.configure_private_pipe(sys.stdin)
         if GNOME_FLAVOR:
-            if disabled:
-                os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = '0'
             if not config or config[0].get_user_config_dir() != config[1]:
                 # Never let the adapter read from a portable shadow database
                 # while the session's dconf service writes to the login one.

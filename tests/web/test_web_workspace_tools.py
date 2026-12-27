@@ -34,7 +34,7 @@ class WorkspaceToolsTests(unittest.TestCase):
             '/asset-review.js', '/device-bundle.js', '/collection-find.js', '/desktop-batch.js',
             '/scrapoxy-import.js', '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',
             '/renewal-panel.js', '/purchase-claim.js', '/unblock.js', '/line-check.js', '/result-card.js', '/exit-rotation.js', '/antidetect.js', '/ipv6-prefix.js', '/own-proxies.js', '/home-devices.js', '/leave.js',
-            '/appsec-tools.js',
+            '/appsec-tools.js', '/vault.js',
         ]
         if self.server.app.system_proxy is not None:
             expected.append('/system-proxy.js')

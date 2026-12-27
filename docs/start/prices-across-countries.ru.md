@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify:** [Выбор страны или региона](https://www.spotify.com/select-your-country-region/) и [настройки страны и региона](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix:** [Тарифы и цены](https://help.netflix.com/en/node/24926) (страну можно сменить внизу страницы справки).
    - **Steam:** [Правила страны магазина](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) и [обзор ценообразования Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play и YouTube:** [Правила смены страны Google Play](https://support.google.com/googleplay/answer/7431675) и [цены спонсорства YouTube по регионам](https://support.google.com/youtube/answer/6306576).
+   - **Google Play и YouTube:** [Правила смены страны Google Play](https://support.google.com/googleplay/answer/7431675) и [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. В других магазинах сначала поищите переключатель страны или валюты внизу страницы, прежде чем включать VPN или прокси.
 4. Если открытая страница магазина всё же скрывает цену по IP и нужно сравнить несколько стран сразу, используйте инструмент [Одна страница из многих стран](../proxies/page-from-countries.ru.md) в Proxy Workbench.
 5. Проверьте условия покупки перед расчётом бюджета: в указанную сумму могут не входить налоги, доставка и комиссия банка, а цифровые магазины обычно требуют местный способ оплаты и ограничивают частую смену страны.

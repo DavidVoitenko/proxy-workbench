@@ -305,6 +305,7 @@
   const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
   const TG_KEY_RE = /^tgWebApp/;
   const ALLOWED_TG_EVENTS = new Set(['web_app_ready', 'web_app_open_link']);
+  const TELEGRAM_WEB = /^https:\/\/web\.telegram\.org$/;
   const THEME_MAP = {
     bg_color: '--tg-bg',
     secondary_bg_color: '--tg-secondary-bg',
@@ -418,7 +419,8 @@
       }
     }
     if (!removed) return false;
-    const nextUrl = `${loc.pathname || ''}${loc.search || ''}${kept.length ? '#' + kept.join('&') : ''}`;
+    const path = (loc.pathname || '').replace(/^\/{2,}/, '/');
+    const nextUrl = `${path}${loc.search || ''}${kept.length ? '#' + kept.join('&') : ''}`;
     if (hist && typeof hist.replaceState === 'function') {
       hist.replaceState(null, '', nextUrl);
     }
@@ -445,7 +447,13 @@
       return 'external';
     }
     if (win && win.parent && win.parent !== win && typeof win.parent.postMessage === 'function') {
-      win.parent.postMessage(JSON.stringify({ eventType, eventData: payload }), '*');
+      let target = '*';
+      if (eventType === 'web_app_open_link') {
+        try { target = new URL(win.location?.ancestorOrigins?.[0] || win.document.referrer).origin; }
+        catch { return null; }
+        if (!TELEGRAM_WEB.test(target)) return null;
+      }
+      win.parent.postMessage(JSON.stringify({ eventType, eventData: payload }), target);
       return 'iframe';
     }
     return null;
@@ -497,7 +505,7 @@
     try { raw = JSON.parse(text); } catch { return null; }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const published = raw.published;
-    if (!Number.isSafeInteger(published) || published < 0) return null;
+    if (!Number.isSafeInteger(published) || published < 0 || published > 1000000) return null;
     const checkedMs = typeof raw.checked_at === 'string' ? Date.parse(raw.checked_at) : NaN;
     if (!Number.isFinite(checkedMs) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw.checked_at) ||
         new Date(checkedMs).toISOString().replace('.000Z', 'Z') !== raw.checked_at ||
@@ -505,7 +513,8 @@
     const countries = {};
     if (raw.countries && typeof raw.countries === 'object' && !Array.isArray(raw.countries)) {
       for (const [code, value] of Object.entries(raw.countries)) {
-        if (COUNTRY_RE.test(code) && Number.isSafeInteger(value) && value > 0) {
+        if (COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ' &&
+            Number.isSafeInteger(value) && value > 0 && value <= published) {
           countries[code] = value;
         }
       }
@@ -519,6 +528,14 @@
         ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
+      if (Object.hasOwn(rp, 'by_format')) {
+        iphoneProfiles.byFormat = {};
+        for (const ext of ['json', 'yaml']) {
+          const codes = rp.by_format?.[ext];
+          const offered = new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []);
+          iphoneProfiles.byFormat[ext] = profCountries.filter(code => offered.has(code));
+        }
+      }
       if (rp.smart && typeof rp.smart === 'object') {
         iphoneProfiles.smart = ['json', 'yaml'].filter(ext => {
           const codes = rp.smart[ext]?.countries;
@@ -561,7 +578,7 @@
         if (done) break;
         total += value.byteLength;
         if (total > limit) {
-          await reader.cancel();
+          reader.cancel().catch(() => {});
           throw new Error('too_large');
         }
         out += decoder.decode(value, { stream: true });
@@ -578,8 +595,6 @@
   if (!main) return;
 
   const lang = main.dataset.lang || document.documentElement.lang || 'en';
-  const rawBase = main.dataset.rawBase || LIST_BASE;
-  const cdnBase = main.dataset.cdnBase || MIRROR_BASE;
   const i18nNode = document.getElementById('iphone-i18n');
   let T = {};
   try { T = i18nNode ? JSON.parse(i18nNode.textContent) : {}; } catch { T = {}; }
@@ -611,7 +626,8 @@
     document.documentElement.classList.add('is-telegram-miniapp');
     applyTheme(initialTheme);
     window.addEventListener('message', event => {
-      if (event.source !== window.parent || typeof event.data !== 'string' || event.data.length > MAX_THEME_PARAM_LEN) return;
+      if (event.source !== window.parent || !TELEGRAM_WEB.test(event.origin) ||
+          typeof event.data !== 'string' || event.data.length > MAX_THEME_PARAM_LEN) return;
       let msg;
       try { msg = JSON.parse(event.data); } catch { return; }
       if (msg && msg.eventType === 'theme_changed' && msg.eventData && msg.eventData.theme_params) {
@@ -625,10 +641,10 @@
   const state = {
     app: query.has('app') ? validApp(query.get('app')) : 'sing-box',
     country: validCountry(query.get('country')),
-    fromMirror: query.get('from') === 'mirror',
-    base: query.get('from') === 'mirror' ? cdnBase : rawBase,
+    fromMirror: false,
+    base: LIST_BASE,
     step: query.get('step') === 'open' ? 'open' : 'full',
-    profileCountries: null,
+    profiles: null,
     hasProfiles: true,
     smartFormats: [],
     checking: false,
@@ -636,6 +652,8 @@
     smart: query.get('step') === 'open' && SMART_LANGS.includes(query.get('groups')),
   };
 
+  const options = $('ip-options');
+  if (options && (inTelegram || state.app !== 'sing-box')) options.open = true;
   const appButtons = [...document.querySelectorAll('#ip-apps .iphone-app-btn')];
   const heading = $('ip-heading');
   const lead = $('ip-lead');
@@ -644,6 +662,8 @@
   const handoffSection = $('ip-handoff');
   const countrySelect = $('ip-country');
   const loadBtn = $('ip-load');
+  const mirrorBox = $('ip-mirror-box');
+  const mirror = $('ip-mirror');
   const appNote = $('ip-app-note');
   const installBtn = $('ip-install');
   const addBtn = $('ip-add');
@@ -660,7 +680,6 @@
   const missingHint = $('ip-missing-hint');
   const handoffOpen = $('ip-handoff-open');
   const handoffInstall = $('ip-handoff-install');
-  const handoffBack = $('ip-handoff-back');
   const manualText = $('ip-manual-text');
   const addressEl = $('ip-address');
   const copyBtn = $('ip-copy');
@@ -670,17 +689,17 @@
   const copyStatus = $('ip-copy-status');
 
   const currentListUrl = () => listUrl(state.base, state.country);
-  const currentTargetUrl = () => {
-    const app = APPS[state.app];
-    const format = (app.format !== 'links' && state.hasProfiles) ? app.format : 'links';
-    return profileUrl(state.base, format, state.country, state.profileCountries, chosenLanguage());
-  };
+  const profileCountries = () => state.profiles?.byFormat?.[APPS[state.app].format === 'clash' ? 'yaml' : 'json']
+    ?? state.profiles?.countries;
+  // The chosen client determines the format. A summary can never downgrade it to a raw list.
+  const currentTargetUrl = () => profileUrl(state.base, APPS[state.app].format,
+    state.country, profileCountries(), chosenLanguage());
 
   const render = () => {
     const app = APPS[state.app];
     const rawList = currentListUrl();
     const url = currentTargetUrl();
-    const isProfile = app.format !== 'links' && state.hasProfiles;
+    const isProfile = app.format !== 'links';
     const store = storeUrl(state.app);
     const deeplink = app.link(url, chosenLanguage() ? 'Proxy Workbench · Groups' : PROFILE_NAME);
     const inHandoff = state.step === 'open';
@@ -691,8 +710,9 @@
     }
     if (smartBox) smartBox.hidden = !canChooseGroups();
     const pending = state.checking && state.smart && canChooseGroups();
-    const removed = isProfile && state.country !== 'ALL' && state.profileCountries &&
-      !state.profileCountries.includes(state.country);
+    const countries = profileCountries();
+    const removed = isProfile && state.country !== 'ALL' && countries && !countries.includes(state.country);
+    if (removed && loadBtn) loadBtn.hidden = false;
     if (smartCheck) smartCheck.checked = pending || Boolean(chosenLanguage());
     $('ip-smart-load').hidden = !smartCheck?.checked;
     $('ip-handoff-groups').hidden = !chosenLanguage();
@@ -737,14 +757,16 @@
     if (rawAddressEl) rawAddressEl.textContent = rawList;
 
     if (handoffOpen) {
-      handoffOpen.href = deeplink;
-      handoffOpen.textContent = fmt(T.handoff_open, { app: app.name });
+      if (pending || removed) handoffOpen.removeAttribute('href');
+      else handoffOpen.href = deeplink;
+      // The country picker is hidden on this screen. Show the choice before import.
+      handoffOpen.textContent = fmt(T.handoff_open, { app: app.name }) +
+        (state.country === 'ALL' ? '' : ' · ' + countryLabel());
     }
     if (handoffInstall) {
       handoffInstall.href = store;
       handoffInstall.textContent = fmt(T.handoff_install, { app: app.name });
     }
-    if (handoffBack) handoffBack.href = location.pathname;
 
     if (fullSection) fullSection.hidden = inHandoff;
     if (handoffSection) handoffSection.hidden = !inHandoff;
@@ -858,6 +880,7 @@
 
   if (copyBtn && addressEl && copyStatus) {
     copyBtn.addEventListener('click', async () => {
+      if (copyBtn.disabled) return;
       const value = currentTargetUrl();
       try {
         await navigator.clipboard.writeText(value);
@@ -896,7 +919,7 @@
         referrerPolicy: 'no-referrer',
         redirect: 'error',
       });
-      if (!response.ok) throw new Error(String(response.status));
+      if (response.status !== 200) throw new Error(String(response.status));
       const text = await readBoundedText(response, MAX_FRESH_BYTES);
       const parsed = parseFreshJson(text);
       if (!parsed) throw new Error('bad_json');
@@ -908,71 +931,89 @@
     }
   };
 
+  const countryLabel = () => {
+    let name = state.country === 'ALL' ? T.country_default : state.country;
+    if (state.country !== 'ALL') {
+      try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
+    }
+    return name;
+  };
+  const selectedCountry = () => new Option(countryLabel(), state.country);
+  let primaryList;
+  const showList = data => {
+    const rows = pickCountries(data.countries, lang);
+    state.profiles = data.iphoneProfiles;
+    if (data.iphoneProfiles) {
+      state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
+      state.smartFormats = data.iphoneProfiles.smart || [];
+    } else {
+      state.hasProfiles = false;
+      state.smartFormats = [];
+    }
+
+    if (countrySelect) {
+      const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
+      for (const row of rows) {
+        options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
+      }
+      if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
+        options.push(selectedCountry());
+      }
+      countrySelect.replaceChildren(...options);
+      countrySelect.value = state.country;
+      countrySelect.disabled = false;
+    }
+
+    const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
+    let when;
+    try {
+      when = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(data.checkedAt);
+    } catch {
+      when = data.checkedAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    }
+    const parts = [fmt(T.status_ready, {
+      servers: fmtNum(data.published),
+      countries: fmtNum(Object.keys(data.countries).length),
+      when,
+    })];
+    if (state.fromMirror) parts.push(T.status_mirror || '');
+    const stale = ageHours > STALE_HOURS;
+    if (stale) parts.push(T.status_stale || '');
+    $('check-stale').hidden = !stale;
+
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.classList.remove('is-error');
+      statusEl.textContent = parts.filter(Boolean).join(' ');
+      statusEl.classList.toggle('is-warn', stale);
+      statusEl.classList.toggle('is-live', !stale);
+    }
+    loadBtn.hidden = !stale;
+    loadBtn.disabled = false;
+    loadBtn.textContent = T.update_list;
+    render();
+  };
+
+  let loading;
   const loadList = async () => {
+    const attempt = new AbortController();
+    loading?.abort();
+    loading = attempt;
     loadBtn.disabled = true;
     if (statusEl) {
       statusEl.hidden = false;
       statusEl.textContent = T.status_loading || '';
       statusEl.classList.remove('is-live', 'is-warn', 'is-error');
     }
-    const bases = state.fromMirror ? [cdnBase, rawBase] : [rawBase, cdnBase];
-    for (const base of bases) {
-      try {
-        const data = await fetchFresh(base);
-        const rows = pickCountries(data.countries, lang);
-        state.base = base;
-        state.fromMirror = base === cdnBase;
-        if (data.iphoneProfiles) {
-          state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
-          state.profileCountries = data.iphoneProfiles.countries;
-          state.smartFormats = data.iphoneProfiles.smart || [];
-        } else {
-          state.hasProfiles = false;
-          state.profileCountries = [];
-          state.smartFormats = [];
-        }
-
-        if (countrySelect) {
-          const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
-          for (const row of rows) {
-            options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
-          }
-          if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
-            options.push(new Option(countrySelect.selectedOptions[0]?.textContent || state.country, state.country));
-          }
-          countrySelect.replaceChildren(...options);
-          countrySelect.value = state.country;
-          countrySelect.disabled = false;
-        }
-
-        const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
-        let when;
-        try {
-          when = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(data.checkedAt);
-        } catch {
-          when = data.checkedAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-        }
-        const parts = [fmt(T.status_ready, {
-          servers: fmtNum(data.published),
-          countries: fmtNum(Object.keys(data.countries).length),
-          when,
-        })];
-        if (state.fromMirror) parts.push(T.status_mirror || '');
-        const stale = ageHours > STALE_HOURS;
-        if (stale) parts.push(T.status_stale || '');
-        $('check-stale').hidden = !stale;
-
-        if (statusEl) {
-          statusEl.textContent = parts.filter(Boolean).join(' ');
-          statusEl.classList.toggle('is-warn', stale);
-          statusEl.classList.toggle('is-live', !stale);
-        }
-        loadBtn.hidden = !stale && !(state.country !== 'ALL' && state.hasProfiles && !state.profileCountries.includes(state.country));
-        loadBtn.disabled = false;
-        loadBtn.textContent = T.update_list;
-        render();
-        return;
-      } catch { /* try next base */ }
+    try {
+      const data = await fetchFresh(state.base, attempt);
+      if (loading !== attempt) return;
+      if (!state.fromMirror) primaryList = data;
+      showList(data);
+      return;
+    } catch {
+      if (loading !== attempt) return;
+      if (mirrorBox) mirrorBox.hidden = false;
     }
 
     if (statusEl) {
@@ -983,12 +1024,37 @@
     loadBtn.disabled = false;
   };
 
+  if (mirror && mirrorBox) {
+    mirrorBox.hidden = query.get('from') !== 'mirror';
+    if (state.step === 'open') handoffOpen.before?.(mirrorBox);
+    mirror.checked = false;
+    mirror.addEventListener('change', () => {
+      loading?.abort();
+      verification?.abort();
+      loading = verification = null;
+      state.fromMirror = mirror.checked;
+      state.base = state.fromMirror ? MIRROR_BASE : LIST_BASE;
+      state.checking = state.unavailable = false;
+      // Changing sources must not erase a known removal or carry over mirror counts.
+      if (!state.fromMirror && primaryList) return showList(primaryList);
+      state.profiles = null;
+      state.hasProfiles = true;
+      state.smartFormats = [];
+      statusEl.hidden = true;
+      statusEl.classList.remove('is-live', 'is-warn', 'is-error');
+      $('check-stale').hidden = true;
+      countrySelect.replaceChildren(selectedCountry());
+      countrySelect.value = state.country;
+      countrySelect.disabled = true;
+      loadBtn.disabled = loadBtn.hidden = false;
+      loadBtn.textContent = T.country_load;
+      render();
+    });
+  }
   render();
   if (state.step === 'full' && loadBtn) {
     if (countrySelect && state.country !== 'ALL') {
-      let name = state.country;
-      try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
-      countrySelect.replaceChildren(new Option(name, state.country));
+      countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
     }
     loadBtn.hidden = false;

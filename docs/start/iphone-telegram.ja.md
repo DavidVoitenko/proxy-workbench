@@ -1,40 +1,49 @@
 ---
 layout: guide
 lang: ja
-title: "Telegram Mini App 経由の iPhone 無料 VPN"
-description: "iPhone 向けワンタップページが Safari と Telegram 内でどう動くか、なぜ VPN アプリの前に Safari が開くのか、Telegram がブロックされたときの対処法を説明します。"
+title: "Telegram から iPhone の VPN を設定する"
+description: "「すべての国」のままにするか、国をひとつ選びます。sing-boxで追加を承認します。 sing-boxで新しいプロファイルを選び、VPNをオンにして「許可」をタップします。このページの「VPNを確認」をタップすると、サイトからどの国に見えるかがわかります。"
 entrance: open
 order: 14.8
 ---
 
-# Telegram Mini App 経由の iPhone 無料 VPN
+# Telegram から iPhone の VPN を設定する
+
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
 
 [English](iphone-telegram.md)
 
-Telegram 自体は iPhone で VPN をオンにできません。Apple が許可しているのはインストール済みのアプリだけです。また Telegram Mini App は別のアプリを直接起動することすらできません。Telegram が通常の `http` および `https` リンクしか開かせないためです。
+Proxy Workbench の公開リストを提供する信頼できるボットに、個別チャットで `/start` を送ります。Mini App だけの場合はメニューから開くか、直接 Safari を使います。
 
-[iPhone VPN ページ](https://proxyworkbench.com/iphone.html)は、サーバーやボットのバックエンドなしで、Safari から直接開いても Telegram Mini App としても動きます。
+[iPhoneで使える無料VPN](https://proxyworkbench.com/iphone.ja.html) · [サーバーを自動で切り替えるiPhone用VPN](iphone-auto-switch.ja.md) · [Telegramで使える無料プロキシ](free-telegram-proxy.ja.md)
 
-## 接続方法
+## iPhone VPN
 
-1. [iPhone VPN ページ](https://proxyworkbench.com/iphone.html)を開きます（公開後は Telegram 内のプロジェクトボットからも開けます）。
-2. <b>Karing</b>、<b>Hiddify</b>、または <b>Happ</b> を選び、まだ持っていない場合は App Store からインストールします。
-3. 国を選ぶか（自分の国は避けます）、<b>すべての国</b>のままにします。
-4. <b>Karing に追加</b>（または選んだアプリ）をタップします。
-   - <b>Safari</b> では、ブラウザーがすぐにアプリを開くか確認します。
-   - <b>Telegram</b> では、最初にボタンが 1 つある Safari が開きます。そこの<b>開く</b>をタップし、確認画面で許可します。
-5. アプリ内でサブスクリプションの追加を確認し、接続を押します。初回は iPhone が VPN 構成の許可を求めるので、<b>許可</b>をタップしてパスコードを入力します。
+[Mini App · VPNを設定](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
 
-各アプリの詳しいスクリーンショット付き手順やトラブル対処は、[パソコンなしでiPhoneに無料VPNを設定する](iphone-without-computer.ja.md)、[5 つの無料アプリ一覧表](iphone-apps.ja.md)、[iPhone に合った 1 つの方法を選ぶ](iphone.ja.md)をご覧ください。
+1. **1. アプリをインストール** · [App Storeからsing-boxをインストール](https://apps.apple.com/app/id6785326793)
+2. **国を選択** (`/country`) → **sing-boxに追加** → Safari.
+3. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。
+4. sing-boxで新しいプロファイルを選び、VPNをオンにして「**許可**」をタップします。設定ページで「**VPNを確認**」をタップします。
 
-## 安全とプライバシー
+切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
 
-- 無料サーバーは他人が運営しており、あなたが開くサイトを見ることができます。パスワードを入力したり銀行を開いたりしないでください。
-- <b>アプリは別の開発者が作っています。</b> App Store で開発元名を確認してください（Karing は Supernova Nebula LLC、Hiddify は Holistic Resilience、Happ は Flyfrog LLC）。
-- <b>Telegram からは何も読み取りません。</b> このページは `telegram.org` から外部スクリプトを読み込みません。Telegram 内で開いたときは、起動データ（名前、アカウント ID、言語）をページアドレスから即座に取り除き、読み取ることもプロジェクトへ送信することもありません。ページやサーバー一覧を読み込む際、通常のウェブサイトと同じように GitHub に IP アドレスは見えます。
+QR. もう一台のスマートフォンの VPN アプリでコードを読み取ります。ボットに表示されるのはリスト全体で応答した台数です。プロファイルにはその一部が入ります。
 
-## Telegram が開かないとき
+- すべての国 · `iphone.json`
+- 国を選択 · `servers/CC.json`
+- 確認日時 · この一覧は更新から丸一日を過ぎています。「一覧を更新」をタップし、sing-boxでもプロファイルを更新してください。
 
-Telegram 自体がブロックされていると、Mini App は読み込めません。Safari で直接 [iPhone VPN ページ](https://proxyworkbench.com/iphone.html)を開くか、無料 SOCKS5 プロキシとデスクトップ用ローカルブリッジを案内する[Telegram で使える無料プロキシ](free-telegram-proxy.ja.md)をご覧ください。
+**うまくいきませんか？** サーバー一覧を更新し、別の国を選んでもう一度確認してください。 [うまくいかないときの対処](it-does-not-work.ja.md) · [パソコンなしでiPhoneに無料VPNを設定する](iphone-without-computer.ja.md)
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
+
+## Telegram · `/start …` · `/stop`
+
+個人用ボットには `/start` の後に半角スペースと使い切りの招待コードを付けて送ります。Telegram で届くリンクには鍵が含まれるため、転送しないでください。ボットは所有者のパソコンの電源が入っている間、最長 8 時間動作します。`/stop` で新しいリンクの受け取りを停止できます。受け取った鍵を無効にできるのは所有者だけです。
+
+[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+
+無料サーバーの運営者は見知らぬ人で、どのサイトを開いたかがわかります。接続中はパスワードを入力したり、銀行のサイトやアプリを開いたりしないでください。 これらのアプリは当プロジェクトの管理外です。このページがTelegramの名前や電話番号を読み取ることはありません。
+
+うまくいかないときは、AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトにお問い合わせください。

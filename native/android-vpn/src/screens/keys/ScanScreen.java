@@ -212,12 +212,32 @@ public final class ScanScreen extends Screen {
     public static String read(MainActivity app, Uri document) {
         String text = null;
         try {
-            Bitmap picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.getContentResolver(), document), (decoder, info, source) -> {
-                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
-                if (longest > 1600) decoder.setTargetSize(Math.max(1, info.getSize().getWidth() * 1600 / longest),
-                    Math.max(1, info.getSize().getHeight() * 1600 / longest));
-            });
+            Bitmap picture;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.getContentResolver(), document), (decoder, info, source) -> {
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    if (longest > 1600) decoder.setTargetSize(Math.max(1, info.getSize().getWidth() * 1600 / longest),
+                        Math.max(1, info.getSize().getHeight() * 1600 / longest));
+                });
+            } else {
+                android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                try (java.io.InputStream first = app.getContentResolver().openInputStream(document)) {
+                    if (first == null) throw new IOException();
+                    android.graphics.BitmapFactory.decodeStream(first, null, bounds);
+                }
+                int longest = Math.max(bounds.outWidth, bounds.outHeight);
+                int sample = 1;
+                while (longest / sample > 1600) sample *= 2;
+                android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                opts.inSampleSize = sample;
+                try (java.io.InputStream second = app.getContentResolver().openInputStream(document)) {
+                    if (second == null) throw new IOException();
+                    picture = android.graphics.BitmapFactory.decodeStream(second, null, opts);
+                }
+                if (picture == null) throw new IOException();
+            }
             text = QrReader.read(grey(picture), picture.getWidth(), picture.getHeight(), picture.getWidth());
         } catch (IOException | RuntimeException unreadable) { /* Not a picture, or a damaged one. */ }
         if (text == null) throw new OpenNodes.Failure("no_code");

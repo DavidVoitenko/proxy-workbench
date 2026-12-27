@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "फ़ोन पर चाहिए"
-        text: "Android के लिए इसी बटन वाला ऐप है। iPhone पर तीन तरीके हैं: मुफ़्त सर्वर, उसी Wi-Fi पर बिना ऐप, या अपना प्रॉक्सी।"
+        text: "Android के लिए इसी बटन वाला ऐप है। iPhone: ऐप इंस्टॉल करें, प्रोफ़ाइल जोड़ें और VPN चालू करें। कंप्यूटर की ज़रूरत नहीं है।"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "यह जाँच कैसे चलाएँ"
     path: start/site-does-not-open
   who:
+    road: "क्या आपका अपना सर्वर है? दोहरी सुरक्षा में उसे सबसे आखिर में रखें। तब मुफ़्त सर्वर सिर्फ़ रास्ता होगा और साइटों को आपका सर्वर दिखेगा।"
     heading: "कौन क्या देख सकता है"
     text: "सर्वर चलाने वाला देखता है कि आप कौन-सी साइटें खोलते हैं। तालिका बताती है कि वह कौन है। यह ब्राउज़र और कनेक्शन से चलने वाले दूसरे प्रोग्रामों के लिए है। ब्राउज़र की कॉल और कुछ प्रोग्राम इसके बाहर जा सकते हैं; तब साइटें आपका अपना पता देखती हैं।"
     way: "तरीका"
@@ -301,7 +302,7 @@ download:
   title: "Windows, Mac, Linux और Android के लिए Proxy Workbench डाउनलोड करें"
   description: "Proxy Workbench {version} मुफ़्त डाउनलोड करें: Windows, Mac (Apple चिप M1+ और Intel), Linux, Android और Docker, SHA-256 फ़ाइल जाँच के साथ।"
   heading: "Proxy Workbench डाउनलोड करें"
-  lead: "मुफ़्त, कोई खाता नहीं चाहिए। आपके डिवाइस के लिए एक फ़ाइल — VPN चलाने के लिए ज़रूरी सब कुछ अंदर ही है।"
+  lead: "मुफ़्त, कोई खाता नहीं चाहिए। अपने डिवाइस के लिए फ़ाइल चुनें।"
   other_devices: "दूसरे डिवाइस"
   origin: "फ़ाइलें github.com से डाउनलोड होती हैं।"
   copy_cmd: "कमांड कॉपी करें"
@@ -314,6 +315,7 @@ download:
     installer: "इंस्टॉलर"
     portable: "पोर्टेबल"
     portable_text: "ZIP इंस्टॉल नहीं करना पड़ता: इसे अलग फ़ोल्डर में खोलें।"
+    arm: "Arm वाले Windows 11 पर ऐप x64 एमुलेशन से चलता है और पहली बार कनेक्ट करने पर Arm का नेटवर्क मॉड्यूल डाउनलोड करता है। यह संस्करण Arm वाले Windows 10 पर नहीं चलता।"
   mac:
     heading: "Mac"
     text: "पता नहीं कौन-सा है? Apple मेन्यू खोलें और **About This Mac** चुनें। **Chip: Apple M…** दिखे, तो पहली फ़ाइल चुनें। **Processor: Intel** दिखे, तो दूसरी। macOS 11 या नया चाहिए।"
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone और iPad"
-    text: "iPhone के लिए हमारा ऐप नहीं है। आप इसे कंप्यूटर से (एक QR कोड के ज़रिए) या बिना कंप्यूटर के App Store के एक मुफ़्त ऐप से सेट कर सकते हैं।"
+    text: "App Store पर हमारा अपना ऐप नहीं है। मुफ़्त sing-box ऐप इंस्टॉल करें और हमारी प्रोफ़ाइल जोड़ें।"
     setup: "iPhone कनेक्ट करने का तरीका"
     setup_path: start/iphone
     no_pc: "बिना कंप्यूटर के"

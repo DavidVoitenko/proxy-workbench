@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**：[选择国家或地区](https://www.spotify.com/select-your-country-region/)和[国家或地区设置](https://support.spotify.com/us/article/country-region-settings/)。
    - **Netflix**：[方案与价格](https://help.netflix.com/en/node/24926)（在帮助页面底部切换国家）。
    - **Steam**：[商店国家/地区规则](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8)和 [Steamworks 定价概览](https://partner.steamgames.com/doc/store/pricing)。
-   - **Google Play 和 YouTube**：[Google Play 国家/地区规则](https://support.google.com/googleplay/answer/7431675)和 [YouTube 会员各地区价格](https://support.google.com/youtube/answer/6306576)。
+   - **Google Play 和 YouTube**：[Google Play 国家/地区规则](https://support.google.com/googleplay/answer/7431675)和 [YouTube Premium](https://support.google.com/youtube/answer/6307365)。
 3. 在其他商店里，先在网页底部找一找国家或货币选择器，再考虑要不要开 VPN 或代理。
 4. 如果某家公开商店仍按 IP 隐藏价格，而您想同时对比多个国家，请使用 Proxy Workbench 中的[从多个国家查看同一网页](../proxies/page-from-countries.md)。
 5. 把标价当成参考前，请先看清结账规则：标价可能不含税费、运费或银行换汇手续费，而且数字商店通常要求当地付款方式，并限制更改国家的频率。

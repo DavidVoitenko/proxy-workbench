@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from email.utils import parsedate_to_datetime
@@ -30,6 +30,7 @@ import zlib
 import httpx
 
 from proxy_workbench.network import pace
+from . import modern
 from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
 
 
@@ -80,6 +81,7 @@ _NOTHING = frozenset({'source_not_found', 'source_empty', 'nothing_recognized'})
 _quiet = ContextVar('proxy_workbench_unblock_fetch', default=False)
 _ear = ContextVar('proxy_workbench_unblock_ear', default=None)
 _seed = ContextVar('proxy_workbench_unblock_seed', default=None)
+_client_pool = ContextVar('proxy_workbench_unblock_client_pool', default=None)
 _BACKOFF: dict[str, tuple[float, int]] = {}
 _HTTP_CACHE: dict[str, tuple[str, str, bytes]] = {}
 
@@ -296,6 +298,20 @@ def _tls():
     return tls.default_context()
 
 
+@asynccontextmanager
+async def _shared_clients():
+    """Reuse `httpx.AsyncClient` instances across parallel fetches inside one `collect()`."""
+    pool = {}
+    token = _client_pool.set(pool)
+    try:
+        yield pool
+    finally:
+        _client_pool.reset(token)
+        for client in pool.values():
+            with suppress(Exception):
+                await client.aclose()
+
+
 class _Fetcher:
     """`await fetch(url)`: https only, bounded size, time and redirects."""
 
@@ -328,9 +344,26 @@ class _Fetcher:
 
     async def _follow(self, url, body):
         silence = min(self.timeout, SILENCE) if self.partial else self.timeout
+        verify = self.verify or _tls()
+        timeout = httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT, read=silence)
+        pool = _client_pool.get()
+        if pool is not None:
+            key = (self.proxy or '', id(verify), bool(self.partial))
+            client = pool.get(key)
+            if client is None:
+                client = pace.paced(httpx.AsyncClient(
+                    proxy=self.proxy, verify=verify, trust_env=False,
+                    follow_redirects=False, timeout=timeout))
+                pool[key] = client
+            for _ in range(MAX_REDIRECTS + 1):
+                reply = await self._get(client, url, body, timeout)
+                if isinstance(reply, Fetched):
+                    return reply
+                url = httpx.URL(clean_url(str(url.join(reply))))
+            raise UnblockError('source_redirects')
         async with pace.paced(httpx.AsyncClient(
-                proxy=self.proxy, verify=self.verify or _tls(), trust_env=False, follow_redirects=False,
-                timeout=httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT, read=silence))) as client:
+                proxy=self.proxy, verify=verify, trust_env=False, follow_redirects=False,
+                timeout=timeout)) as client:
             for _ in range(MAX_REDIRECTS + 1):
                 reply = await self._get(client, url, body)
                 if isinstance(reply, Fetched):
@@ -338,25 +371,25 @@ class _Fetcher:
                 url = httpx.URL(clean_url(str(url.join(reply))))
         raise UnblockError('source_redirects')
 
-    async def _get(self, client, url, body):
+    async def _get(self, client, url, body, timeout=None):
         """The body, or the address the server redirects to."""
         host = url.raw_host.decode('ascii')
         if self.proxy:
             # The proxy resolves the name, so the local resolver never sees it.
             if not self.allow_private and not public_host(host.strip('[]')):
                 raise UnblockError('source_private_address')
-            return await self._request(client, url, {}, {}, body)
+            return await self._request(client, url, {}, {}, body, timeout)
         addresses = await _resolve(host.strip('[]'), url.port or 443, self.allow_private)
         for number, address in enumerate(addresses, 1):
             try:
                 # Connect to the address that was checked, so a second lookup cannot replace it.
                 return await self._request(client, url.copy_with(host=address),
-                                           {'Host': url.netloc.decode('ascii')}, {'sni_hostname': host}, body)
+                                           {'Host': url.netloc.decode('ascii')}, {'sni_hostname': host}, body, timeout)
             except (httpx.ConnectError, httpx.ConnectTimeout):
                 if number == len(addresses):
                     raise
 
-    async def _request(self, client, url, headers, extensions, body):
+    async def _request(self, client, url, headers, extensions, body, timeout=None):
         cache_key = str(url.copy_with(host=extensions['sni_hostname'])) if extensions.get('sni_hostname') else str(url)
         host = extensions.get('sni_hostname') or url.raw_host.decode('ascii').strip('[]')
         req_headers = {'User-Agent': self.user_agent, 'Accept': '*/*', 'Accept-Encoding': 'gzip', **headers}
@@ -367,7 +400,8 @@ class _Fetcher:
                 req_headers['If-None-Match'] = etag
             if modified:
                 req_headers['If-Modified-Since'] = modified
-        async with client.stream('GET', url, headers=req_headers, extensions=extensions) as response:
+        extra = {} if timeout is None else {'timeout': timeout}
+        async with client.stream('GET', url, headers=req_headers, extensions=extensions, **extra) as response:
             if response.status_code in (301, 302, 303, 307, 308) and response.headers.get('location'):
                 return response.headers['location']
             if self.partial and response.status_code == 304 and cached is not None:
@@ -605,25 +639,12 @@ class Collected:
                     complete=self.complete)
 
 
-def _download(node):
-    """The second server of an XHTTP node. Replies may arrive from there, with TLS switched off."""
-    return node.options.get('xhttp-opts', {}).get('download-settings') or {}
-
-
 def plain(node):
     """True if the link to the server itself is readable on the way: it hides nothing from a provider."""
-    options = node.options
-    if node.kind in ('http', 'socks5'):
-        return not options.get('tls')
-    if node.kind == 'vless':
-        return ((node.security == 'none' or _download(node).get('tls') is False)
-                and options.get('encryption', 'none') in ('', 'none'))
-    if node.kind == 'vmess':
-        return node.security == 'none' and options.get('cipher') in ('none', 'zero')
     if node.kind == 'hysteria2':
-        realm = options.get('realm-opts') or {}
+        realm = node.options.get('realm-opts') or {}
         return bool(realm.get('enable') and str(realm.get('server-url') or '').lower().startswith('http://'))
-    return node.kind == 'ss' and options.get('cipher') in ('none', 'plain', 'dummy')
+    return modern.unencrypted(node)
 
 
 def _whole(raw):
@@ -647,6 +668,8 @@ def _usable(raw, allow_plain):
         code = None
         if not all(map(public_host, dial_hosts(node))):
             code = 'local_server'       # a public list must not point the core at this network
+        elif (reason := modern.warning(node)) in ('rc4', 'legacy_vmess', 'unsupported_version'):
+            code = reason
         elif not allow_plain and plain(node):
             code = 'not_encrypted'
         if code:
@@ -856,38 +879,47 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
             work = _collect_places if source.places else _collect_one
             return await work(fetch, source, allow_plain, silent)
 
-    async def report():
+    async def report(done_event):
+        from ..service import fast as service_fast
         known = 0
         while True:
-            await asyncio.sleep(EARLY)
+            if service_fast.EVENT_EARLY_LISTS:
+                await done_event.wait()
+                done_event.clear()
+            else:
+                await asyncio.sleep(EARLY)
             groups = [mix(task.result()[0]) for task in tasks if task.done() and not task.cancelled()]
             if (ready := sum(map(bool, groups))) > known:
                 known = ready
                 await early(await asyncio.to_thread(_merge, groups, limit, exclude))
 
-    tasks = [asyncio.create_task(one(source)) for source in chosen]
-    meanwhile = asyncio.create_task(report()) if early is not None else None
-    from . import opens as opens_mod
-    sink = opens_mod.current_sink()
-    opens_task = (
-        asyncio.create_task(sink.refresh_with(fetch, consent=True, silent=silent))
-        if sink is not None and any(source.id == FRESH.id for source in chosen) and sink.due()
-        else None
-    )
-    try:
-        await asyncio.wait(tasks, timeout=timeout)
-        if opens_task is not None:              # Only a hint about the order. No server waits for it longer than this.
-            await asyncio.wait([opens_task], timeout=OPENS_GRACE)
-    finally:
-        if meanwhile is not None:
-            meanwhile.cancel()
-            await asyncio.gather(meanwhile, return_exceptions=True)
-        if opens_task is not None:
-            opens_task.cancel()
-            await asyncio.gather(opens_task, return_exceptions=True)
+    done_event = asyncio.Event()
+    async with _shared_clients():
+        tasks = [asyncio.create_task(one(source)) for source in chosen]
         for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+            task.add_done_callback(lambda _: done_event.set())
+        meanwhile = asyncio.create_task(report(done_event)) if early is not None else None
+        from . import opens as opens_mod
+        sink = opens_mod.current_sink()
+        opens_task = (
+            asyncio.create_task(sink.refresh_with(fetch, consent=True, silent=silent))
+            if sink is not None and any(source.id == FRESH.id for source in chosen) and sink.due()
+            else None
+        )
+        try:
+            await asyncio.wait(tasks, timeout=timeout)
+            if opens_task is not None:              # Only a hint about the order. No server waits for it longer than this.
+                await asyncio.wait([opens_task], timeout=OPENS_GRACE)
+        finally:
+            if meanwhile is not None:
+                meanwhile.cancel()
+                await asyncio.gather(meanwhile, return_exceptions=True)
+            if opens_task is not None:
+                opens_task.cancel()
+                await asyncio.gather(opens_task, return_exceptions=True)
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     results = [([], Report(source.id, 'failed', 'source_timeout', 0, {})) if task.cancelled() else task.result()
                for source, task in zip(chosen, tasks)]
     # A list by country has looked where its servers come out. The title of the same server elsewhere is a guess.

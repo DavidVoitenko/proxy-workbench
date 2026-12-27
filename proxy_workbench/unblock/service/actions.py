@@ -19,12 +19,16 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, fit as service_fit, guard as service_guard, many as service_many, moving as service_moving,
+    files as service_files, fit as service_fit, fit_more as service_fit_more, game as service_game,
+    guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair,
 )
+from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
+from ..servers import ikev2_actions as service_ikev2, strong_actions as service_strong
+from ..sharing import family_actions, family_lan  # noqa: F401  (register the family panel)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
@@ -35,7 +39,51 @@ from .tools import Tool, agreed, given, stopper
 
 @action('state')
 def state(service):
-    return service.state()
+    import sys
+    if service.application is not None:
+        service.warm_up()
+    result = service.state()
+    if sys.platform == 'win32' and service.application is not None:
+        from proxy_workbench.vpn.windows.hotspot import panel
+        if spot := panel(service):
+            result['tools']['winhot'] = spot.view()
+    return result
+
+
+@action('winhot', local=True, operation=str)
+def winhot(service, operation):
+    from proxy_workbench.vpn.windows.hotspot import change
+    return change(service, operation)
+
+
+@action('nearby.status')
+def nearby_status(service):
+    from ..connection import nearby
+    return dict(mode=nearby.mode(service))
+
+
+@job('nearby.check', key='nearby', wait=True, agree=bool)
+async def nearby_check(service, job, agree):
+    from ..connection import nearby
+    return await nearby.check(service, job, agree)
+
+
+@job('nearby.change', key='nearby', wait=True, choice=str, agree=bool, confirm=(str, None))
+async def nearby_change(service, job, choice, agree, confirm):
+    from ..connection import nearby
+    return await nearby.change(service, choice, agree, confirm)
+
+
+@job('tvinstall.find', wait=True, key='tvinstall', consent=(bool, False))
+async def find_tv(service, job, consent):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.find(service, job, consent)
+
+
+@job('tvinstall.install', key='tvinstall', address=str, confirm=str, pair_port=(int, 0), code=(str, ''))
+async def install_tv(service, job, address, confirm, pair_port, code):
+    from proxy_workbench.integrations import android_tv
+    return await android_tv.install(service, job, address, confirm, pair_port, code)
 
 
 @action('add', local=True, text=str, kind=(str, None))
@@ -220,7 +268,8 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  direct_apps=(list, None), apps_mode=(str, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
                  strange_on=(bool, None), home_off=(bool, None), weak_link=(bool, None),
-                 strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
+                 strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None),
+                 game_mode=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -272,7 +321,7 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         without_server or only or asked['chain'] or service.usable(False, country=asked['country']))
     if not (search or asked['chain']) and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = without_server or not service.usable(True)     # The same wish in the words of the settings.
-    if without_server and asked['strict_network']:
+    if without_server and (asked['strict_network'] or asked['game_mode']):
         raise UnblockError('invalid_mode')
     if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
@@ -318,7 +367,9 @@ def tell(service, before):
             'allow_public', 'avoid_countries', 'site_countries', 'checked_only', 'strict_network',
             'kill_switch', 'hide_address', 'shield', 'chain')):
         service.jobs.cancel_all('site_country')
-    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
+    if any(now[name] != before[name] for name in ('kill_switch', 'hide_address', 'shield')) and service.promise.closed_wish():
+        service.jobs.cancel_all('game_ping')
+    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only', 'game_mode')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
     if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
         service.connection.look()

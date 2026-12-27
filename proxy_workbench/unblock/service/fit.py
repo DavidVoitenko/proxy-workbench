@@ -267,13 +267,18 @@ def _current(service, *, changing):
 async def _held(service, *, changing):
     """Wait briefly for background rule updates holding `_turn` instead of reporting `not_running`."""
     connection = service.connection
-    _current(service, changing=changing)
+    session, generation = connection.session, connection.generation
+    # Read-only checks are already offered while start() records a working connection.
+    if changing or not connection.starting or connection.view()['phase'] != 'connected':
+        _current(service, changing=changing)
     try:
         async with asyncio.timeout(5):
             await connection._turn.acquire()
     except TimeoutError:
         raise UnblockError('busy') from None
     try:
+        if connection.session is not session or connection.generation != generation:
+            raise asyncio.CancelledError
         yield _current(service, changing=changing)
     finally:
         connection._turn.release()
@@ -340,18 +345,20 @@ async def retry(service, job, site):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         settings = dict(connection.settings)
         saved = service.options()
-        countries = (connection.extras or {}).get('site_countries', {})
-        if _under(site, countries):
+        from ..nodes.profile import site_rules
+        reserved = site_rules(getattr(session, 'loaded', None))
+        if _under(site, reserved):
             raise UnblockError('shield_on')
         paths = service.sites.active_paths()
         ident = paths.get(site, previous['id'])
         old = service.find(ident)
-        names = tuple(name for name in dict.fromkeys((site, *service.sites.wanted(settings))) if not _under(name, countries))
+        names = tuple(name for name in dict.fromkeys((site, *service.sites.wanted(settings))) if not _under(name, reserved))
 
         def changed(*, restoring=False):
             now = service.options()
             if (job.stopped() and not restoring or generation != connection.generation or session is not connection.session
                     or here != service.exits.here() or settings != connection.settings or service.auto.running
+                    or reserved != site_rules(getattr(session, 'loaded', None))
                     or service.private.get('selected') or service.promise.options()['shield'] != 'one'
                     or any(now[key] != saved[key] for key in (
                         'checked_only', 'avoid_countries', 'must_open', 'hide_address', 'site_countries'))

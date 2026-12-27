@@ -87,7 +87,7 @@ class RegistryBehaviourTests(unittest.TestCase):
         while time.time() < deadline:
             if predicate():
                 return True
-            time.sleep(0.05)
+            time.sleep(0.01)
         return False
 
     def served(self):
@@ -129,11 +129,14 @@ class RegistryBehaviourTests(unittest.TestCase):
         self.registry.start('main', source_factory=self.source_factory)
         self.assertTrue(self.wait_for(lambda: self.served() == 5))
         self.registry.stop('main')
+        self.assertFalse(self.registry.watching('main'))
         store = pools.PoolStore.open(self.data / db.DB_FILENAME)
         for member in store.members('main'):
             pools.report_health(store, 'main', member.endpoint_id, ok=False, now=time.time())
         store.close()
-        time.sleep(2.5)
+        ticks_before = self.ticks()
+        time.sleep(0.2)
+        self.assertEqual(self.ticks(), ticks_before, 'stopped watcher ticked again')
         self.assertEqual(self.served(), 0, 'the pool refilled itself after it was stopped')
 
     def test_a_second_start_does_not_create_a_second_loop(self):
@@ -224,7 +227,7 @@ class RouteOwnsTheWatchTests(unittest.TestCase):
         while time.time() < deadline:
             if predicate():
                 return True
-            time.sleep(0.05)
+            time.sleep(0.01)
         return False
 
     def test_start_fills_the_pool_and_starts_the_watch(self):

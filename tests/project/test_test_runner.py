@@ -3,11 +3,14 @@ import asyncio
 from contextlib import nullcontext, redirect_stderr, redirect_stdout
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
 import socket
+import socketserver
 import sys
+import tempfile
 import types
 import unittest
 from unittest.mock import patch
@@ -199,6 +202,78 @@ class RunnerShardingTests(unittest.TestCase):
         self.assertEqual(events[:2], ['module setup', 'class setup'])
         self.assertEqual(events[-2:], ['class teardown', 'module teardown'])
         self.assertEqual(len(events), selected_count + 4)
+
+    def test_timing_weighted_sharding_balances_heavy_classes_deterministically(self):
+        made = []
+        for label, count in (('HeavyA', 1), ('HeavyB', 1), ('HeavyC', 1), ('Mid', 1), ('Light1', 2), ('Light2', 2)):
+            cls = type(label, (unittest.TestCase,), {
+                f'test_{i}': (lambda self: None) for i in range(count)
+            })
+            cls.__module__ = '_timing_fixture'
+            made.append(unittest.defaultTestLoader.loadTestsFromTestCase(cls))
+        timings = {
+            '_timing_fixture.HeavyA': 40.0,
+            '_timing_fixture.HeavyB': 30.0,
+            '_timing_fixture.HeavyC': 20.0,
+            '_timing_fixture.Mid': 10.0,
+            '_timing_fixture.Light1': 2.0,
+            '_timing_fixture.Light2': 2.0,
+        }
+        forward = unittest.TestSuite(made)
+        reversed_suite = unittest.TestSuite(list(reversed(made)))
+        shards = [runner.shard_suite(forward, index, 3, timings=timings) for index in range(3)]
+        rev_shards = [runner.shard_suite(reversed_suite, index, 3, timings=timings) for index in range(3)]
+        groups_by_shard = [{runner._group_name(t) for t in cases(s)} for s in shards]
+        self.assertEqual(groups_by_shard, [{runner._group_name(t) for t in cases(s)} for s in rev_shards])
+        expected_ids = {t.id() for t in cases(forward)}
+        self.assertEqual(set.union(*({t.id() for t in cases(s)} for s in shards)), expected_ids)
+        self.assertEqual(sum(s.countTestCases() for s in shards), len(expected_ids))
+        heavy_hosts = [next(i for i, g in enumerate(groups_by_shard) if f'_timing_fixture.{name}' in g)
+                       for name in ('HeavyA', 'HeavyB', 'HeavyC')]
+        self.assertEqual(len(set(heavy_hosts)), 3)
+        loads = [sum(timings[name] for name in g) for g in groups_by_shard]
+        self.assertLessEqual(max(loads), 40.0)
+        self.assertEqual(runner._group_weight('_m.A', 1, {'_m': 10.0}, {'_m': 4}), 2.5)
+        self.assertEqual(runner._group_weight('_m.B', 3, {'_m': 10.0}, {'_m': 4}), 7.5)
+
+    def test_record_timings_writes_per_class_durations_and_loads_with_timings_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            recorded = Path(directory) / 'timings.json'
+            case = unittest.FunctionTestCase(lambda: None)
+            suite = unittest.TestSuite([case])
+            with patch.object(runner.unittest.defaultTestLoader, 'discover', return_value=suite), \
+                    patch.object(runner, 'offline_network', nullcontext), \
+                    patch.object(runner, 'fast_server_shutdown', nullcontext), \
+                    redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+                self.assertEqual(runner.main(['--record-timings', str(recorded)]), 0)
+            data = json.loads(recorded.read_text(encoding='utf-8'))
+            self.assertEqual(list(data.keys()), [runner._group_name(case)])
+            self.assertGreaterEqual(list(data.values())[0], 0.0)
+            custom = Path(directory) / 'custom.json'
+            custom.write_text(json.dumps({'tests.demo.Fast': 1.25}), encoding='utf-8')
+            loaded = runner.load_timings(custom)
+            self.assertEqual(loaded['tests.demo.Fast'], 1.25)
+            for bad in ('[]', '{"a": 0}', '{"a": -1}', '{"a": true}', '{"a": "fast"}'):
+                custom.write_text(bad, encoding='utf-8')
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    runner.load_timings(custom)
+
+    def test_fast_server_shutdown_reduces_default_poll_interval_only(self):
+        seen = []
+        original = socketserver.BaseServer.serve_forever
+
+        def fake(self, poll_interval=0.5):
+            seen.append(poll_interval)
+
+        with patch.object(socketserver.BaseServer, 'serve_forever', fake):
+            with runner.fast_server_shutdown(0.01):
+                dummy = object()
+                socketserver.BaseServer.serve_forever(dummy)
+                socketserver.BaseServer.serve_forever(dummy, 0.123)
+                socketserver.BaseServer.serve_forever(dummy, poll_interval=0.234)
+            self.assertIs(socketserver.BaseServer.serve_forever, fake)
+        self.assertIs(socketserver.BaseServer.serve_forever, original)
+        self.assertEqual(seen, [0.01, 0.123, 0.234])
 
 
 if __name__ == '__main__':

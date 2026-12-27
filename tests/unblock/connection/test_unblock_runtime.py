@@ -28,7 +28,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.base import local_network
-from proxy_workbench.network import system_proxy
+from proxy_workbench.network import pace, system_proxy
 from proxy_workbench.unblock.connection import controller, pins, runtime
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
 
@@ -103,11 +103,13 @@ def answer(client):
     chain = leaf('Open')
     if chain[0] == 'REJECT':
         return client.close()
+    # Receiving the header must mean that the controller can already see this connection.
+    if b'/hold' in head:
+        with lock:
+            held['%08x-0000-4000-8000-000000000000' % (len(held) + 1)] = client, chain
     client.sendall(b'HTTP/1.1 200 OK\r\nX-Node: ' + chain[0].encode() + b'\r\n\r\n')
     if b'/hold' not in head:
-        return client.close()
-    with lock:
-        held['%08x-0000-4000-8000-000000000000' % (len(held) + 1)] = client, chain
+        client.close()
 
 def drop(uid):
     with lock:
@@ -118,6 +120,13 @@ def drop(uid):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    # Send headers and body together, as the real Go controller does on a persistent connection.
+    wbufsize = 8192
+
+    def setup(self):
+        # Match Go's TCP listeners. The elevated test uses the same handler on a Unix socket.
+        self.disable_nagle_algorithm = self.request.family == socket.AF_INET
+        super().setup()
 
     def log_message(self, *args):
         pass
@@ -458,6 +467,9 @@ def refusals(longest=2.0):
 
 class FakeCase(unittest.TestCase):
     def setUp(self):
+        # The fake core answers .test locally. Counting these as public starts a real router probe.
+        outside = pace.outside
+        self.enterContext(mock.patch.object(pace, 'outside', lambda host: not host.endswith('.test') and outside(host)))
         self.folder = Path(tempfile.mkdtemp(prefix='pwb-test-'))
         self.addCleanup(shutil.rmtree, self.folder, True)
         (self.folder / 'core.py').write_text(FAKE_CORE, encoding='utf-8')
@@ -887,6 +899,12 @@ class SessionCase(FakeCase):
     def current(session):
         return (session.state()['current'] or {}).get('name')
 
+    def after_takeover(self, session, name):
+        # A quick switch is followed by a check of the new route and a first probe of the spare.
+        # Restoring the old server in the middle can change the core's automatic group on its own.
+        self.wait(lambda: self.current(session) == name and session._changed > 0
+                  and session._warm_at > session._changed and not session._warming and not session._hurry)
+
     def hold(self, port):
         sock = socket.create_connection(('127.0.0.1', port), 5)
         self.addCleanup(sock.close)
@@ -1159,6 +1177,8 @@ class SessionTests(SessionCase):
             session = self.session(timing=replace(FAST, probe=3600, hesitate=1))
             session.start([node('own'), node('other'), *strangers], Options(strategy='fallback'))
             self.wait(lambda: self.current(session) == 'own' and session._heard)
+            # Count only the failover probes, after all four startup answers.
+            self.wait(lambda: all(row['delay'] for row in session.state()['nodes']))
             before = len(self.asked())
             self.health(**table | dict(own='error', logs=self.REFUSED.replace('connection refused', 'EOF')))
             self.wait(lambda: self.current(session) not in ('own', None))
@@ -1190,10 +1210,10 @@ class SessionTests(SessionCase):
         self.assertEqual([round(pause / spare) for pause in pauses], [1, 2, 4])
 
     def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
-        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.05))
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=3600))
         session.prefers = lambda node: False
         self.health(a='error', b=30, logs=self.REFUSED)
-        self.wait(lambda: self.current(session) == 'b')
+        self.after_takeover(session, 'b')
         with suppress(UnblockError):
             session._core.controller.delay('a', URL)
         self.assertEqual(session._core.controller.current('Auto'), 'b')
@@ -1367,6 +1387,8 @@ class SessionTests(SessionCase):
         session = self.session(timing=replace(FAST, timeout=20))
         session.start([node('a'), node('b'), node('c')], Options())
         self.wait(lambda: self.current(session) == 'a')
+        # The first answer opens the session before the other startup probes have even begun.
+        self.wait(lambda: all(row['delay'] for row in session.state()['nodes']))
         self.health(b=20, c='slow')
         self.wait(lambda: self.current(session) == 'b')
 
@@ -2064,7 +2086,7 @@ class SessionTests(SessionCase):
 
             worker = threading.Thread(target=start)
             worker.start()
-            self.wait(self.calls)
+            self.wait(self.asked)
             started = time.monotonic()
             session.stop()
             worker.join(5)
@@ -2073,10 +2095,13 @@ class SessionTests(SessionCase):
 
     def test_stop_interrupts_the_search_for_refused_keys(self):
         load, caught, seen = controller.Controller.load, [], []
+        searching = threading.Event()
 
         def slow(found, payload, **options):
             seen.append(payload)
-            time.sleep(.1)                  # One hundred such keys take about twenty seconds.
+            if len(seen) == 4:
+                searching.set()
+                self.assertTrue(session._stop.wait(5))
             return load(found, payload, **options)
 
         session = self.session()
@@ -2090,11 +2115,12 @@ class SessionTests(SessionCase):
         with mock.patch.object(controller.Controller, 'load', slow):
             worker = threading.Thread(target=start)
             worker.start()
-            self.wait(lambda: len(seen) > 3)
+            self.assertTrue(searching.wait(5))
             started = time.monotonic()
             session.stop()
             worker.join(5)
         self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(len(seen), 4)
         self.assertEqual((caught, session.state()['state']), (['interrupted'], 'off'))
 
     def test_unsafe_options_are_refused_before_a_core_starts(self):

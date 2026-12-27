@@ -102,4 +102,55 @@ proxy-workbench unblock up --listen 7890 --password-file /root/vpn-password
 
 Начните с `--try-minutes 5`: если связь с сервером пропадёт, он сам всё вернёт.
 
+## Команда до десяти человек
+
+Запустите отдельный командный сервер с одним общим адресом IPv4, до десяти человек и до трёх устройств на каждого. Пока вы не передадите `--confirm`, порт не открывается.
+
+```sh
+T="python -m proxy_workbench.unblock.servers.team --data /srv/pwb-team"
+install -d -m 700 /srv/pwb-team
+
+$T add alice phone --mb 5000 --days 30 --mbit 25
+$T add alice laptop --mb 10000 --days 30 --mbit 50
+$T limits alice phone --mb 8000 --days 60
+$T list
+
+# Сначала проверка без открытия порта, затем запуск.
+$T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com
+$T serve --address 203.0.113.10 --port 8443 --cover www.samsung.com --confirm
+```
+
+Пока сервер работает, создайте личные приглашения (сохраняются с правами `0600` в `team/<имя>.<устройство>.txt`), привяжите при необходимости ID подписок и гостевых ключей API и отзывайте все доступы ушедшего сотрудника одним шагом:
+
+```sh
+$T invite alice phone
+$T bind alice grt_0123456789abcdef01234567
+$T leave alice
+$T leave alice --confirm
+$T stop
+```
+
+`leave --confirm` отзывает все устройства этого человека на сервере, удаляет его личные файлы приглашений, отзывает привязанные подписки `vpn-grants` и гостевые ключи `team-access` и показывает списки `closed` и `failed`. Трафик выходит только по IPv4, чтобы у всей команды был один внешний адрес.
+
+Чтобы запускать сервер как службу `systemd`, напечатайте файл службы и проверьте его перед сохранением:
+
+```sh
+$T service --address 203.0.113.10 --port 8443 --cover www.samsung.com | sudo tee /etc/systemd/system/proxy-workbench-team.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now proxy-workbench-team.service
+```
+
+## Вход рабочим аккаунтом (OIDC) для HTTP API
+
+Готовый пример защиты HTTP API через `oauth2-proxy` и `Caddy` лежит в `examples/team-oidc/`: [compose.oidc.yml](../../examples/team-oidc/compose.oidc.yml), [Caddyfile](../../examples/team-oidc/Caddyfile) и [.env.example](../../examples/team-oidc/.env.example).
+
+Скопируйте `.env.example` в `.env`, укажите свой домен, параметры провайдера OIDC и случайные секреты, затем запустите или остановите стек:
+
+```sh
+docker compose -f examples/team-oidc/compose.oidc.yml up -d
+docker compose -f examples/team-oidc/compose.oidc.yml down
+```
+
+Контейнер API находится во внутренней сети Docker без открытых портов. После отключения рабочего аккаунта у провайдера доступ закрывается при следующей проверке `OIDC_COOKIE_REFRESH` (по умолчанию раз в 15 минут). Этот пример относится только к HTTP API; для туннелей VPN используйте `leave --confirm` выше или свою сеть Headscale/Tailscale ([выбор собственного узла Tailscale](../gateway/tailnet-exit.md)).
+
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

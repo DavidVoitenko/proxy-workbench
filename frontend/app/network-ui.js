@@ -776,6 +776,7 @@ function setupNetworkUi(refresh) {
   function applyState(reply) {
     if (!reply) return checkJobs([]);
     netView = reply;
+    appleHomeState(reply.tools || {});
     placeInHero();
     if (!heroPlaced) queueMicrotask(placeInHero);
     const session = reply.session || {};

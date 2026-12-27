@@ -30,14 +30,14 @@ public final class StateText extends FrameLayout {
         text.setGravity(Gravity.CENTER);
         text.setTextSize(size);
         text.setTextColor(color);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        text.setTypeface(Ui.weight(weight));
         text.setFontFeatureSettings("tnum");
         text.setIncludeFontPadding(false);
         text.setLineSpacing(0, 1.06f);
         text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         if (size == 34 || size == 30) {
             text.setLetterSpacing(Lang.spacing(-.025f));
-            text.setAccessibilityHeading(true);
+            Ui.heading(text);
         }
         addView(text, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         return text;

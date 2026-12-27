@@ -278,6 +278,28 @@ class _Windows:
             raise
 
 
+def create_private_file(path):
+    """Like mkstemp, with an explicit user-only ACL even in a shared directory."""
+    import msvcrt
+    import os
+
+    try:
+        api = _Windows(path.absolute())
+        with api._attributes(directory=False) as attributes:
+            # GENERIC_WRITE, no sharing, CREATE_NEW, OPEN_REPARSE_POINT.
+            handle = w.HANDLE(api.kernel.CreateFileW(str(path), 0x40000000, 0, attributes, 1, 0x00200000, None))
+    except VpnError as exc:
+        raise OSError('private file creation failed') from exc
+    if not handle.value or handle.value == w.HANDLE(-1).value:
+        raise OSError('private file creation failed')
+    try:
+        return msvcrt.open_osfhandle(handle.value, os.O_WRONLY | os.O_BINARY)
+    except BaseException:
+        api.kernel.CloseHandle(handle)
+        path.unlink(missing_ok=True)
+        raise
+
+
 def run_input(data, name, size, *, content=None, consume=None):
     """Create, snapshot or verify one private chunk through the pinned handle."""
     from proxy_workbench.proxies.sources.importer import MAX_IMPORT_BYTES

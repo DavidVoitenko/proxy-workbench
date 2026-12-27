@@ -217,9 +217,12 @@ async def undo_step(service, job, step):
 
 def _references(service):
     """Names of the passwords that this data folder has put into the store of the system: `(service, account)`."""
-    from proxy_workbench.base import paths
+    from proxy_workbench.base import paths, vault as os_vault
     from ..servers.cloud_ip import SERVICE
     found = [(SERVICE, provider) for provider in sorted(service.private.get('cloud_keys', {}))]
+    vault_ref = os_vault.ProfileVault(service.data).keychain_reference()
+    if vault_ref is not None:
+        found.append(vault_ref)
     for name, owner in ((paths.PRIVATE_DB, 'proxy-workbench.personal'), ('proxies.sqlite3', 'proxy-workbench')):
         path = service.data / name
         if not path.is_file():
@@ -238,12 +241,16 @@ def _keychain():
 
 def forget_passwords(service):
     """Delete them and look again. Returns `(deleted, left)`."""
-    names = _references(service)
+    from proxy_workbench.base import vault as os_vault
+    pv = os_vault.ProfileVault(service.data)
+    vault_ref = pv.keychain_reference()
+    v_deleted, v_left = pv.forget_key() if vault_ref is not None else (0, 0)
+    names = [item for item in _references(service) if item != vault_ref]
     if not names:
-        return 0, 0
+        return v_deleted, v_left
     keychain = _keychain()
     if keychain is None:                        # They were kept for a session only, or the store is locked.
-        return 0, len(names)
+        return v_deleted, v_left + len(names)
     left = 0
     for owner, account in names:
         with suppress(Exception):               # A missing entry is an error for some stores.
@@ -252,7 +259,7 @@ def forget_passwords(service):
             left += keychain.get_password(owner, account) is not None
         except Exception:
             left += 1
-    return len(names) - left, left
+    return v_deleted + (len(names) - left), v_left + left
 
 
 def _rented(service):
@@ -299,7 +306,18 @@ async def undo_look(service, job):
                 state, code = 'on', code_of(exc, f'undo.{step}')[0]
             steps.append(dict(step=step, state=state, code=code))
         shown = removal.plan(removal.places(layout))
-        return dict(steps=steps, servers=len([1 for entry in service.store.entries() if entry.node.source == 'personal']),
+        from proxy_workbench.base.vault import ProfileVault
+        vault_locked = False
+        try:
+            servers = len([1 for entry in service.store.entries() if entry.node.source == 'personal'])
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            servers = 0
+            vault_locked = True
+        return dict(steps=steps, servers=servers, vault_locked=vault_locked,
+                    vault_key=ProfileVault(service.data).keychain_reference() is not None,
+                    logs=str(layout.logs),
                     passwords=len(_references(service)), size=shown['size'], items=shown['items'][:100],
                     strange=shown['strange'] + removal.older(layout), system=sys.platform, program=_program(), portable=layout.portable,
                     rented=_rented(service), telegram='telegram' in service.tools)

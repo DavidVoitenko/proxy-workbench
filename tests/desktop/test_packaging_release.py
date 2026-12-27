@@ -52,7 +52,7 @@ def pascal(script, name, registry):
     for line in body.splitlines():
         indent, code = re.fullmatch(r'( *)(.*?);?', line).groups()
         code = re.sub(rf'not RegQueryStringValue\({place}, (\w+)\)', r"(\1 := registry.get('Path')) is None", code)
-        code = re.sub(rf'^RegWriteExpandStringValue\({place}, (\w+)\)$', r"registry['Path'] = \1", code)
+        code = re.sub(rf'^RegWriteStringValue\({place}, (\w+)\)$', r"registry['Path'] = \1", code)
         code = re.sub(rf'^RegDeleteValue\({place}\)$', "del registry['Path']", code)
         code = re.sub(r'^Delete\((\w+), 1, 1\)$', r'\1 = \1[1:]', code)
         code = {'repeat': 'while True:', 'else': 'else:', 'exit': 'return Result'}.get(code, code)

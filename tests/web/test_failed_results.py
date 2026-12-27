@@ -137,15 +137,16 @@ class FailedRows(unittest.TestCase):
 
     def test_a_cleanup_closes_the_table_before_it_deletes_the_file(self):
         """Windows does not delete a file that is still open."""
+        from proxy_workbench.base.storage import db as schema
         with patch.object(self.app._failure_pages, 'minimum', 1):
             self.table()
-        reader, delete = self.app._failure_pages, pages.schema.cleanup
+        reader, delete = self.app._failure_pages, schema.cleanup
         self.assertIsNotNone(reader.conn)
 
         def cleanup(*args, **options):
             self.assertIsNone(reader.conn)
             return delete(*args, **options)
-        with patch.object(pages.schema, 'cleanup', cleanup):
+        with patch.object(schema, 'cleanup', cleanup):
             reply = self.client.post('/api/maintenance/cleanup', json={})
         self.assertEqual(reply.status_code, 200, reply.text)
         self.assertIn('proxies.sqlite3', reply.json()['removed'])

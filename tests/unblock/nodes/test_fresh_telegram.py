@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, patch
 
 from tests.integrations.telegram import test_telegram_secrets as mt
 from tests.unblock.ways.test_unblock_telegram import answer
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('telegram_readme', ROOT / 'packaging/fresh_readme.py')

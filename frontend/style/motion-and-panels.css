@@ -200,15 +200,17 @@
 
   aside.sidebar {
     position: fixed !important;
-    inset: 0 auto 0 0 !important;
+    inset-block: 0 !important;
+    inset-inline-start: 0 !important;
+    inset-inline-end: auto !important;
     width: 64px !important;
     min-width: 64px !important;
     max-width: 64px !important;
     height: 100vh !important;
     padding: 14px 8px !important;
-    padding-left: max(8px, env(safe-area-inset-left, 8px)) !important;
+    padding-inline-start: max(8px, env(safe-area-inset-left, 8px)) !important;
     background: var(--bg-sidebar, #0b111a) !important;
-    border-right: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
+    border-inline-end: 1px solid var(--line, rgba(255, 255, 255, 0.08)) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -331,7 +333,7 @@
   aside.sidebar nav button.nav.active::before {
     content: "" !important;
     position: absolute !important;
-    left: 2px !important;
+    inset-inline-start: 2px !important;
     top: 10px !important;
     bottom: 10px !important;
     width: 3px !important;
@@ -350,7 +352,7 @@
   /* Tooltip for Icon Rail (Pure CSS, transforms & opacity only) */
   aside.sidebar nav button.nav > span[data-i18n] {
     position: absolute !important;
-    left: calc(100% + 12px) !important;
+    inset-inline-start: calc(100% + 12px) !important;
     top: 50% !important;
     transform: translateY(-50%) translateX(-4px) !important;
     background: var(--bg-surface-elevated, #162030) !important;
@@ -374,21 +376,21 @@
   aside.sidebar nav button.nav > span[data-i18n]::before {
     content: "" !important;
     position: absolute !important;
-    right: 100% !important;
+    inset-inline-end: 100% !important;
     top: 50% !important;
     transform: translateY(-50%) !important;
     border: 5px solid transparent !important;
-    border-right-color: var(--border-soft, rgba(255, 255, 255, 0.12)) !important;
+    border-inline-end-color: var(--border-soft, rgba(255, 255, 255, 0.12)) !important;
   }
 
   aside.sidebar nav button.nav > span[data-i18n]::after {
     content: "" !important;
     position: absolute !important;
-    right: calc(100% - 1.5px) !important;
+    inset-inline-end: calc(100% - 1.5px) !important;
     top: 50% !important;
     transform: translateY(-50%) !important;
     border: 4px solid transparent !important;
-    border-right-color: var(--bg-surface-elevated, #162030) !important;
+    border-inline-end-color: var(--bg-surface-elevated, #162030) !important;
   }
 
   aside.sidebar nav button.nav:hover > span[data-i18n],
@@ -402,7 +404,7 @@
   aside.sidebar nav button.nav small {
     position: absolute !important;
     top: 2px !important;
-    right: 2px !important;
+    inset-inline-end: 2px !important;
     margin: 0 !important;
     padding: 0 4px !important;
     min-width: 16px !important;
@@ -511,12 +513,12 @@
      ═══════════════════════════════════════════════════════════════════════════ */
 
   main {
-    margin-left: 64px !important;
+    margin-inline-start: 64px !important;
     width: calc(100% - 64px) !important;
     max-width: calc(100% - 64px) !important;
     min-width: 0 !important;
     padding: 16px 20px !important;
-    padding-right: max(20px, env(safe-area-inset-right, 20px)) !important;
+    padding-inline-end: max(20px, env(safe-area-inset-right, 20px)) !important;
     padding-bottom: max(20px, env(safe-area-inset-bottom, 20px)) !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
@@ -882,7 +884,7 @@
 
     .target-col-actions {
       flex: 0 0 auto !important;
-      margin-left: auto !important;
+      margin-inline-start: auto !important;
     }
   }
 
@@ -1346,7 +1348,7 @@
     padding: 0 4px !important;
     font-size: 11px !important;
     background: var(--bg-card, #0f1622) !important;
-    border-right: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
+    border-inline-end: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)) !important;
     box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.35) !important;
     z-index: 6 !important;
   }
@@ -1420,11 +1422,11 @@
   }
 
   [data-theme="light"] aside.sidebar nav button.nav > span[data-i18n]::after {
-    border-right-color: var(--bg-surface-elevated, #ffffff) !important;
+    border-inline-end-color: var(--bg-surface-elevated, #ffffff) !important;
   }
 
   [data-theme="light"] aside.sidebar nav button.nav > span[data-i18n]::before {
-    border-right-color: var(--line-strong, #cbd5e1) !important;
+    border-inline-end-color: var(--line-strong, #cbd5e1) !important;
   }
 
   [data-theme="light"] .results-table thead th {
@@ -1441,6 +1443,6 @@
   [data-theme="light"] .results-table tbody td.td-check,
   [data-theme="light"] .results-table tbody td.td-num {
     background: var(--bg-card, #ffffff) !important;
-    border-right-color: var(--line-strong, #cbd5e1) !important;
+    border-inline-end-color: var(--line-strong, #cbd5e1) !important;
   }
 }

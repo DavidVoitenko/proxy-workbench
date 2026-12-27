@@ -268,11 +268,21 @@ public final class Ui {
         return view;
     }
 
+    public static Typeface weight(int weight) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(Typeface.DEFAULT, weight, false);
+        String family = weight >= 650 ? "sans-serif" : weight >= 500 ? "sans-serif-medium" : "sans-serif";
+        return Typeface.create(family, weight >= 650 ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    public static void heading(View view) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(true);
+    }
+
     public TextView heading(LinearLayout parent, String text, int size) {
         TextView view = label(parent, text, size);
         view.setTypeface(view.getTypeface(), Typeface.BOLD);
         view.setLineSpacing(0f, 1.15f);
-        view.setAccessibilityHeading(true);
+        heading(view);
         return view;
     }
 
@@ -426,7 +436,7 @@ public final class Ui {
         text.setPadding(0,0,0,0);
         text.setIncludeFontPadding(false);
         text.setLineSpacing(0,1.03f);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        text.setTypeface(Ui.weight(weight));
         text.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         if (size >= 24) text.setLetterSpacing(Lang.spacing(-.025f));
         return text;
@@ -600,7 +610,7 @@ public final class Ui {
         return face;
     }
 
-    void medium(TextView view) { view.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false)); }
+    void medium(TextView view) { view.setTypeface(Ui.weight(500)); }
 
     public Button quiet(LinearLayout parent, String title, Runnable action) {
         Button button = button(parent, title, action);

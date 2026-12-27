@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">Süni intellekt xidmətləri üçün</string>
-    <string name="ai_few">Yalnız lazım olanları seçin: nə qədər çox olsa, hamısı üçün bir server tapmaq bir o qədər çətin olar.</string>
+    <string name="ai_few">Yalnız lazım olanları seçin: sayları nə qədər çoxdursa, hamısı üçün bir server tapmaq bir o qədər çətindir.</string>
     <string name="ai_from">Sizin ünvanınızdan</string>
     <string name="ai_through">Bağlantı üzərindən</string>
     <string name="ai_seek">Server tapın və qoşulun</string>

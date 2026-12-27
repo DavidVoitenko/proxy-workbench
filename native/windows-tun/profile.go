@@ -138,9 +138,9 @@ type pin struct {
 }
 
 var cores = map[string]pin{
-	"amd64":            {61185024, "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0"},
-	"amd64-compatible": {61241856, "c9fd94ddd922bbf0151d046f3b3db4f4be02da9f8bfc32cf288acde0cd507f27"},
-	"arm64":            {55825920, "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16"},
+	"amd64":            {67503104, "f57bb7a7989c0a47aa48d397d0a7bd389e04780a1d2021afb34ad84da851d9aa"},
+	"amd64-compatible": {67561984, "b52a72e207ada0074425e75e7bdf8c0cfdf30d5db507a6d9bc52acd7efa1a74b"},
+	"arm64":            {61705216, "f1ba16dab497f398c0117555eaffce0f63aee952353fa731ebee71c7f82572fd"},
 }
 
 // Never infer a native host from the executable's architecture under emulation.

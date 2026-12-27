@@ -19,7 +19,7 @@ Anda ingin melihat berapa harga sebuah aplikasi, langganan, atau perangkat di ne
    - **Spotify**: [Pilih negara atau wilayah](https://www.spotify.com/select-your-country-region/) dan [setelan negara atau wilayah](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Paket dan Harga](https://help.netflix.com/en/node/24926) (gunakan pemilih negara di bagian bawah halaman bantuan).
    - **Steam**: [Aturan negara toko](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) dan [ringkasan harga Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play dan YouTube**: [Aturan negara Google Play](https://support.google.com/googleplay/answer/7431675) dan [harga keanggotaan YouTube per wilayah](https://support.google.com/youtube/answer/6306576).
+   - **Google Play dan YouTube**: [Aturan negara Google Play](https://support.google.com/googleplay/answer/7431675) dan [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Di toko lain, cari pemilih negara atau mata uang di bagian bawah halaman sebelum mengaktifkan VPN atau proxy.
 4. Jika halaman toko publik tetap menyembunyikan harganya berdasarkan IP dan Anda ingin membandingkan beberapa negara sekaligus, gunakan [Satu halaman dari banyak negara](../proxies/page-from-countries.md) di Proxy Workbench.
 5. Baca aturan pembayaran akhir sebelum mengandalkan suatu angka: harga yang tertera mungkin belum termasuk pajak, ongkos kirim, atau biaya konversi bank, dan toko digital biasanya mewajibkan metode pembayaran lokal serta membatasi seberapa sering Anda boleh mengganti negara.

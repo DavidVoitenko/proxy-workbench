@@ -53,12 +53,18 @@ _CHECK = 300                                # A restarted router forgets the rul
 _BROKEN = (OSError, ValueError, ElementTree.ParseError, http.client.HTTPException)
 
 
-def save_private(path, document):
+def save_private(path, document, *, owner_only=False):
     """Replace one JSON file atomically. The temporary file is created with mode 0600."""
     path, name = Path(path), None
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name)
+        if owner_only and os.name == 'nt':
+            from ...base.storage.private_windows import create_private_file
+            temporary = path.with_name('.' + path.name + secrets.token_hex(16))
+            fd = create_private_file(temporary)
+            name = temporary
+        else:
+            fd, name = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name)
         with os.fdopen(fd, 'w', encoding='utf-8') as stream:
             json.dump(document, stream, sort_keys=True, separators=(',', ':'))
             stream.flush()

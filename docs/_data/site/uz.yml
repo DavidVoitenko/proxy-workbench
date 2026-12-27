@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kerak"
-        text: "Android uchun xuddi shu tugmali alohida ilova bor. iPhone uchun uchta yo‘l mavjud: bepul serverlar bilan, shu Wi-Fi orqali ilovasiz yoki o‘z proksingiz bilan."
+        text: "Android uchun xuddi shu tugmali alohida ilova bor. iPhone: Ilovani o‘rnating, profil qo‘shing va VPN’ni yoqing. Kompyuter kerak emas."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "Bu tekshiruvni qanday ishga tushirish"
     path: start/site-does-not-open
   who:
+    road: "O‘z serveringiz bormi? Ikki tomonlama himoyada uni oxiriga qo‘ying. Shunda bepul server faqat yo‘l bo‘ladi, saytlar esa sizning serveringizni ko‘radi."
     heading: "Kim nimani ko‘ra oladi"
     text: "Serverni kim yuritsa, qaysi saytlarni ochayotganingizni ko‘radi. Jadvalda kim nimani ko‘rishi ko‘rsatilgan. Bu ulanish orqali ishlaydigan brauzer va boshqa dasturlarga tegishli. Brauzerdagi qo‘ng‘iroqlar va ayrim dasturlar ulanishdan tashqarida ishlashi mumkin, shunda saytlar o‘z manzilingizni ko‘radi."
     way: "Usul"
@@ -301,7 +302,7 @@ download:
   title: "Windows, Mac, Linux va Android uchun Proxy Workbench’ni yuklab olish"
   description: "Proxy Workbench {version} ni bepul yuklab olish: Windows, Mac (Apple M1+ chipi va Intel), Linux, Android va Docker. SHA-256 orqali fayl tekshiruvi."
   heading: "Proxy Workbench’ni yuklab olish"
-  lead: "Bepul, ro‘yxatdan o‘tish shart emas. Qurilmangiz uchun bitta fayl — VPN ishlashi uchun hamma narsa ichida bor."
+  lead: "Bepul, ro‘yxatdan o‘tish shart emas. Qurilmangiz uchun faylni tanlang."
   other_devices: "Boshqa qurilmalar"
   origin: "Fayllar github.com saytidan yuklanadi."
   copy_cmd: "Buyruqni nusxalash"
@@ -314,6 +315,7 @@ download:
     installer: "O‘rnatuvchi"
     portable: "O‘rnatilmaydigan"
     portable_text: "ZIP o‘rnatishni talab qilmaydi: uni alohida papkaga chiqaring."
+    arm: "Arm uchun Windows 11 da ilova x64 emulyatsiyasida ishlaydi va birinchi ulanishda Arm tarmoq modulini yuklaydi. Bu versiya Arm uchun Windows 10 da ishlamaydi."
   mac:
     heading: "Mac"
     text: "Qaysi biri kerakligini bilmaysizmi? Apple menyusini ochib, **Bu Mac haqida**ni tanlang. **Chip: Apple M…** deb yozilgan bo‘lsa, birinchi faylni oling. **Protsessor: Intel** bo‘lsa, ikkinchisini oling. macOS 11 yoki yangiroq versiya kerak."
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone va iPad"
-    text: "iPhone uchun o‘z ilovamiz yo‘q. Uni kompyuter orqali (bitta QR-kod bilan) yoki kompyutersiz, App Store’dagi bepul ilova yordamida sozlashingiz mumkin."
+    text: "App Store’da o‘z ilovamiz yo‘q. Bepul sing-box ilovasini o‘rnating va profilimizni qo‘shing."
     setup: "iPhone’ni ulash"
     setup_path: start/iphone
     no_pc: "Kompyutersiz"

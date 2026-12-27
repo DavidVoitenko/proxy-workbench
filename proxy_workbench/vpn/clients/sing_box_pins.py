@@ -1,12 +1,12 @@
 """Verified sing-box archives and unpacked binaries shared by CI and Desktop.
 
-Release assets are from https://github.com/SagerNet/sing-box/releases/tag/v1.14.9.
+Release assets are from https://github.com/SagerNet/sing-box/releases/tag/v1.14.11.
 Windows files can be identified offline. No Windows validation process is launched.
 """
 from dataclasses import dataclass
 
 
-SING_VERSION = '1.14.9'
+SING_VERSION = '1.14.11'
 VALIDATOR_TARGETS = frozenset({'darwin-arm64', 'darwin-amd64', 'linux-arm64', 'linux-amd64'})
 
 
@@ -20,21 +20,21 @@ class SingPin:
 
 SING = {
     'darwin-amd64': SingPin(
-        31851050, 'fd04b6a862e146e63d0669d2f94d390e128023a6a0290f25a16f243457d1a4c6',
-        90311120, '52bbe8e93d079bb4209559a187b7500d9637b2ffd0be523e51dce99b351bfefb'),
+        30081146, 'b279108c39f7ad7c5c949e41abf451277df2ef6b09c5561739d2df63eb53607b',
+        81683120, '471d3d1b8c4b3491331f2f57ffdefdcf23a140bb8b99ab1f149f08a586e5eb7e'),
     'darwin-arm64': SingPin(
-        29489461, 'eabde74438348b7e4566515eb76a7b575578fd38578189ecbd98586e50c462b5',
-        84731266, '6024a94629970495a6ccbb610b30ea5a68a0f6bf491143ae4003a2f2ab384c97'),
+        27788055, 'd0a70b99f597a6c8fdda1e74f3d378f534dea04c2ca43517f25717545b33f01a',
+        76543970, '80e165694161a24acdd538dfe456a8036f19fbb4f19d3e62dbc6860a9dd05e6d'),
     'linux-amd64': SingPin(
-        32066841, '24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33',
-        82034917, '82b7f19e7e5b381d317d4396c1e5d7849ac123ba2719ca4feb9cf1a627befc0f'),
+        30321628, '4ee312005becc6cdb9315508f42238d2908eac62cde895d2000aa278ec7feeec',
+        73494757, '3e061edbe5b44c1d6fcaa56858ed68bd3dec500151c2d183f7788dbc130b04a5'),
     'linux-arm64': SingPin(
-        29467651, '4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505',
-        76480741, '6c197cce43fd8c7aeeb409576d5a507a1a943b17ef586abac07ba321237e4dec'),
+        27859542, 'ec4d676f4f92b6f75065eb9b8e5ea9a3f4181d0624ba1517b5bebd4409bf4182',
+        68485349, 'c7abde4741ec364851f78105efdc369a9abc3f5cd91fb726ee26ae165ae412ef'),
     'windows-amd64': SingPin(
-        33253213, '51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1',
-        82610688, '3b05bed4dcbfcaf2cea3de786486d8bcc0354582b104a31db67c3a7c27ff9b2c'),
+        31399608, '8cccfc8e6c8f1fe5c52095f62140b86c0b507a94b94010db4281b7dec7c27405',
+        73859584, '221a7ecb4e3caa723f77976ed4e085d625f54d776d1425492aeef4a90cb814d6'),
     'windows-arm64': SingPin(
-        29745918, '6b7e7f617d02b80d62ea6c8feac940cfa476fd6c3006d75365caa38014a07d2d',
-        75709952, '5aa049e418fe6b0230a228cd656fba79fc47437746984aff86ef59c5633765fa'),
+        28065665, 'a5f7c429fd35d258310f47ecd5a2ba94e1758dd41ae7ef2608072389010c3312',
+        67585024, '12dac4b1eab31b4220b278d6bee306fa2103ef5d25bb5059cf7f9e5af197d957'),
 }

@@ -39,6 +39,8 @@ While the switch is on, the app uses only ways through a server. Turn it off, an
 
 Sites that open directly always see your own address.
 
+Under **Ready-made site rules**, select sets, check which sites go directly and save. Sites outside the VPN see your IP. Agree only if that is what you want. Your own rules take priority. Clear the sets and save to keep just your rules.
+
 ## Only some programs
 
 On Windows and Linux you can choose how the program list works:
