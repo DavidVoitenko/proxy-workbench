@@ -8,7 +8,8 @@ PKG_MAINTAINER:=Proxy Workbench
 
 PKGARCH:=all
 LUCI_TITLE:=LuCI support for Proxy Workbench one-button VPN
-LUCI_DEPENDS:=+luci-base +ucode +ucode-mod-fs +ucode-mod-uci +ucode-mod-ubus +uclient-fetch +ca-bundle +openssl-util +nftables-json +firewall4 +procd +ip-full
+# luci-base brings rpcd-mod-ucode and the fs/uci modules, firewall4 brings nftables-json.
+LUCI_DEPENDS:=+luci-base +uci +uclient-fetch +ca-bundle +openssl-util +firewall4 +procd +ip-full
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -34,6 +35,10 @@ endef
 define Package/luci-app-proxy-workbench/prerm
 #!/bin/sh
 [ -z "$$IPKG_INSTROOT" ] || exit 0
+# default_prerm disables and stops the init script after this hook.
+if [ "$$PKG_UPGRADE" != "1" ] && [ -x /etc/init.d/proxy-workbench-vpn ]; then
+	exit 0
+fi
 if [ -x /usr/libexec/proxy-workbench-vpn/cleanup.sh ]; then
 	/usr/libexec/proxy-workbench-vpn/cleanup.sh prerm
 fi
@@ -43,9 +48,20 @@ endef
 define Package/luci-app-proxy-workbench/postrm
 #!/bin/sh
 [ -z "$$IPKG_INSTROOT" ] || exit 0
+[ "$$PKG_UPGRADE" != "1" ] || exit 0
 if [ -x /usr/libexec/proxy-workbench-vpn/cleanup.sh ]; then
 	/usr/libexec/proxy-workbench-vpn/cleanup.sh postrm
+else
+	# opkg removes the helper before postrm and leaves empty directories.
+	rm -rf /var/run/proxy-workbench-vpn /tmp/proxy-workbench-vpn
+	rm -f /tmp/luci-indexcache*
+	if [ -x /etc/init.d/rpcd ]; then
+		/etc/init.d/rpcd reload >/dev/null 2>&1 || true
+	fi
 fi
+rm -f /var/lock/procd_proxy-workbench-vpn.lock
+rmdir /usr/share/proxy-workbench-vpn/keys /usr/share/proxy-workbench-vpn \
+	/usr/libexec/proxy-workbench-vpn /www/luci-static/resources/view/proxy-workbench 2>/dev/null || true
 exit 0
 endef
 
