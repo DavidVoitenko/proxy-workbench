@@ -15,11 +15,13 @@ order: 34.6
 
 ## What you need
 
-- OpenWrt 23.05 or newer with `fw4` (`nftables`) and LuCI.
+- OpenWrt 24.10 with `opkg`, `fw4` (`nftables`) and LuCI. The installation test uses OpenWrt 24.10.1 on x86-64.
 - Either `sing-box` or `mihomo` installed from OpenWrt packages.
 - A backup of your router settings before you change routing.
 
-The package installs in a disabled state (`enabled='0'`) and does not touch your firewall or routes until you press **Connect**.
+After installation the VPN stays off (`enabled='0'`) until you press **Connect**.
+
+OpenWrt 25 uses `apk`. It cannot install this `.ipk`. There is no `.apk` for this LuCI page. If you have your own server, you can [prepare a router profile](home-router.md) and import it into a compatible client.
 
 ## Public list or your own server
 
@@ -27,11 +29,27 @@ Free public server lists are checked and signed by this project, but they can go
 
 ## Install and connect
 
-1. Install the core package from your OpenWrt feed (`sing-box` or `mihomo`).
-2. Install `luci-app-proxy-workbench` from your trusted package feed or a verified `.ipk` built by the OpenWrt workflow.
-3. Open LuCI and go to **Services → Proxy Workbench VPN**.
-4. Pick a country (or leave **Auto (fastest verified)**). Leave **Block traffic if the VPN drops** turned on.
-5. Click **Connect**.
+1. Download [`luci-app-proxy-workbench_4.6.0-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/luci-app-proxy-workbench_4.6.0-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/luci-app-proxy-workbench_4.6.0-r1_all.ipk.sha256) from release 4.6.0. Copy both files to `/tmp` on the router without renaming them.
+2. Connect to the router over SSH and check the download.
+
+   ```sh
+   cd /tmp
+   sha256sum -c luci-app-proxy-workbench_4.6.0-r1_all.ipk.sha256
+   ```
+
+   Continue only if the result shows the exact `.ipk` name above and `OK`. Otherwise download both files again.
+3. Update the package lists. If you already have `sing-box` or `mihomo`, skip the `opkg install sing-box` line. Keep the router online so `opkg` can install the dependencies.
+
+   ```sh
+   opkg update
+   opkg install sing-box
+   opkg install /tmp/luci-app-proxy-workbench_4.6.0-r1_all.ipk
+   proxy-workbench-vpn status
+   ```
+
+4. The initial status should show `"enabled":false` and `"state":"disconnected"`. Open LuCI and go to **Services → Proxy Workbench VPN**.
+5. Pick a country (or leave **Auto (fastest verified)**). Leave **Block traffic if the VPN drops** turned on.
+6. Click **Connect**.
 
 The router downloads the signed server list over HTTPS, verifies the Ed25519 signature with the pinned public keys, tests candidates through a local loopback port, and activates the first working server.
 
