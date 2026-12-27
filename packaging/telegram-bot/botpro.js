@@ -194,18 +194,21 @@ async function deliver(item, view, base, star) {
   }
 }
 
-function menu(u, done) {
-  return {type: 'web_app', text: u.setup, web_app: {url: startApp + (done ? '=connect' : '')}};
+// The menu opens the app by its own address. The web version of Telegram ignores a t.me link here.
+function menu(u, done, base) {
+  const url = appUrl(base) ? base + (done ? '?view=connect' : '') : startApp + (done ? '=connect' : '');
+  return {type: 'web_app', text: u.setup, web_app: {url}};
 }
 
 // A personalized menu remembers a confirmed setup without keeping a user database.
-async function personalize(item) {
+async function personalize(item, base) {
   const chat_id = item.id, success = item.action === 'success';
   const previous = await api.getChatMenuButton({chat_id});
-  const done = previous?.web_app?.url === startApp + '=connect';
+  const done = /=connect$/.test(previous?.web_app?.url || '');
   if (success && (done || !await cache.add('thanks:' + chat_id, 1, {ttl: 60}))) return false;
-  if (success || previous?.text !== item.ui.setup) {
-    await api.setChatMenuButton({chat_id, menu_button: menu(item.ui, success || done)});
+  const next = menu(item.ui, success || done, base);
+  if (previous?.text !== next.text || previous?.web_app?.url !== next.web_app.url) {
+    await api.setChatMenuButton({chat_id, menu_button: next});
   }
   return success && !done;
 }
@@ -230,7 +233,7 @@ export async function answer(update) {
       [LIST_BASE, ui.openSource].some(mark => caption.slice(0, 1024).includes(mark));
     const base = await kv.get('app').catch(() => null);
     const [view, star] = await Promise.all([screen(item, base),
-      action === 'home' || action === 'success' ? personalize(item).catch(() => false) : false]);
+      action === 'home' || action === 'success' ? personalize(item, base).catch(() => false) : false]);
     await deliver(item, view, base, star);
   } catch (e) {
     if (e?.code === 403 || (e?.code === 400 && /chat not found/i.test(e.description))) return;
@@ -271,6 +274,6 @@ export async function introduce(language_code, url) {
       ({command, description: direction(u, text)}))}),
     api.setMyDescription({language_code, description: [u.intro, u.openSource, u.caution].join('\n\n')}),
     api.setMyShortDescription({language_code, short_description: u.intro + ' ' + u.openSource}),
-    !language_code && api.setChatMenuButton({menu_button: menu(u, false)}),
+    !language_code && api.setChatMenuButton({menu_button: menu(u, false, url || await kv.get('app').catch(() => null))}),
   ]);
 }

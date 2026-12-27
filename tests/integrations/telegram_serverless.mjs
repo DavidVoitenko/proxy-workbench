@@ -113,7 +113,7 @@ for (const [method, key, max] of [['setMyName','name',64], ['setMyDescription','
     if (key === 'commands') for (const cmd of c.commands) assert(cmd.description.length <= 256);
   }
 }
-assert.equal(menus.get(undefined).web_app.url, 'https://t.me/ProxyWorkbenchBot?startapp');
+assert.equal(menus.get(undefined).web_app.url, rootUrl);
 const actor = (lang, id) => ({is_bot: false, language_code: lang, id});
 const payload = (lang, id) => ({from: actor(lang, id), chat: {id, type: 'private'}, message_id: 37, photo: [{}]});
 const buttons = m => m.reply_markup.inline_keyboard.flat();
