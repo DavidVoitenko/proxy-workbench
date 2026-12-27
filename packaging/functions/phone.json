@@ -2067,12 +2067,13 @@
   "id": "phone-44-wake-grace",
   "group": "Защита",
   "level": "simple",
-  "ru": "Мягко восстанавливать связь после сна на медленной сети",
-  "en": "Recover gently after sleep on a slow network",
-  "what_ru": "Просроченная проверка после сна запускается сразу без постоянных будильников, а неудачная проверка на медленной сети повторяется при закрытом туннеле, не срывая VPN в ошибку.",
-  "what_en": "An overdue check after sleep runs right away without periodic alarms, and a brief failure on a slow network retries while traffic stays blocked instead of dropping the VPN into an error.",
-  "where": "Автоматически в Android VPN",
-  "guide": "docs/phone/phone-networks.ru.md",
+  "ru": "Восстанавливать связь после сна на Android и Android TV",
+  "en": "Recover after sleep on Android and Android TV",
+  "what_ru": "На Android 10 и новее приложение реже будит устройство в фоне. После сна оно проверяет связь и при необходимости повторяет попытку.",
+  "what_en": "On Android 10 and later the app wakes the device less often in the background. After sleep it checks the connection and retries if needed.",
+  "where": "Автоматически в Workbench VPN",
+  "where_en": "Automatic in Workbench VPN",
+  "guide": "docs/start/android-tv.ru.md",
   "guide_ok": true
  },
  {
@@ -2084,7 +2085,8 @@
   "what_ru": "Оставляет большую кнопку и состояние связи. Нажмите «Все функции», чтобы вернуться.",
   "what_en": "Keeps one large button and the connection status. Tap All features to return.",
   "where": "Ещё → Телефон → Настройки телефона → Простой вид",
-  "guide": "docs/program/manual.ru.md",
+  "where_en": "More → Phone → Phone settings → Simple view",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  },
  {
@@ -2096,7 +2098,8 @@
   "what_ru": "Телефон сначала пробует прежний сервер. Он помнит до 24 сетей 30 дней и стирает записи, когда вы выключаете эту настройку.",
   "what_en": "The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records.",
   "where": "Ещё → Телефон → Настройки телефона → Запоминать сервер для каждой сети",
-  "guide": "docs/program/manual.ru.md",
+  "where_en": "More → Phone → Phone settings → Remember a server for each network",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  },
  {
@@ -2105,10 +2108,11 @@
   "level": "simple",
   "ru": "Пустить карты и музыку мимо VPN в дороге",
   "en": "Let maps and music bypass the VPN on the road",
-  "what_ru": "Показывает приложения, которым вы разрешаете видеть ваш адрес. Усиленная защита важнее этих исключений.",
-  "what_en": "Review the apps you allow to see your address. Stronger protection overrides these exceptions.",
+  "what_ru": "Проверьте список приложений, которые увидят ваш адрес. Исключения можно выключить. При усиленной защите они не действуют.",
+  "what_en": "Review the list of apps that will see your IP address. You can turn the exceptions off. Stronger protection suspends them.",
   "where": "Ещё → Телефон → Настройки телефона → В дороге → Карты и музыка мимо VPN",
-  "guide": "docs/program/manual.ru.md",
+  "where_en": "More → Phone → Phone settings → On the road → Maps and music outside the VPN",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  },
  {
@@ -2117,10 +2121,11 @@
   "level": "simple",
   "ru": "Экономить мобильный трафик",
   "en": "Save mobile data",
-  "what_ru": "Включает фильтр рекламы и слежки. Обновления приложения и списков ждут Wi-Fi, но их можно запустить вручную.",
-  "what_en": "Enables the ad and tracker filter. App and server list updates wait for Wi-Fi unless you start them manually.",
+  "what_ru": "Автоматические обновления приложения и списков ждут Wi-Fi. Для ручной проверки нажмите «Обновить списки серверов сейчас» в настройках телефона.",
+  "what_en": "Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings.",
   "where": "Ещё → Телефон → Настройки телефона → Экономить трафик",
-  "guide": "docs/program/manual.ru.md",
+  "where_en": "More → Phone → Phone settings → Save mobile data",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  },
  {
@@ -2129,10 +2134,11 @@
   "level": "expert",
   "ru": "Управлять VPN из Tasker",
   "en": "Control the VPN from Tasker",
-  "what_ru": "Разрешает Tasker на этом телефоне включать и выключать VPN по коду. При усиленной защите Tasker не может отключить VPN.",
-  "what_en": "Allow Tasker on this phone to start and stop the VPN using a code. Tasker cannot disconnect the VPN while stronger protection is active.",
+  "what_ru": "Разрешите Tasker на этом телефоне включать и выключать VPN по коду. При усиленной защите Tasker не может отключить VPN. Разрешение можно выключить в настройках телефона.",
+  "what_en": "Allow Tasker on this phone to start and stop the VPN using a code. Tasker cannot disconnect the VPN while stronger protection is active. You can revoke access in the phone settings.",
   "where": "Ещё → Телефон → Настройки телефона → Разрешить Tasker управлять VPN",
-  "guide": "docs/program/manual.ru.md",
+  "where_en": "More → Phone → Phone settings → Allow Tasker to control the VPN",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  }
 ]

@@ -2218,5 +2218,57 @@
   "where": "examples/gateway-clients/",
   "guide": "docs/gateway/gateway-clients.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "gateway-46-team-oidc",
+  "group": "Доступ к API",
+  "level": "expert",
+  "ru": "Настроить вход в API с рабочим аккаунтом",
+  "en": "Use a work account for API access",
+  "what_ru": "Пример для Caddy и oauth2-proxy показывает, как поставить проверку OIDC перед HTTP API.",
+  "what_en": "A Caddy and oauth2-proxy example shows how to require OIDC sign-in before requests reach the HTTP API.",
+  "where": "examples/team-oidc/compose.oidc.yml",
+  "where_en": "examples/team-oidc/compose.oidc.yml",
+  "guide": "docs/start/small-team.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gateway-46-chat",
+  "group": "Шлюз",
+  "level": "expert",
+  "ru": "Запустить свой прокси для WhatsApp или Signal",
+  "en": "Run your own WhatsApp or Signal proxy",
+  "what_ru": "На своём сервере Linux можно посмотреть план, запустить прокси в Docker и остановить его.",
+  "what_en": "Review the plan, start a proxy in Docker and stop it on your own Linux server.",
+  "where": "proxy-workbench chat-proxy --help",
+  "where_en": "proxy-workbench chat-proxy --help",
+  "guide": "docs/gateway/whatsapp-proxy.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gateway-46-collection",
+  "group": "Шлюз",
+  "level": "expert",
+  "ru": "Собирать данные через местный шлюз",
+  "en": "Collect data through the local gateway",
+  "what_ru": "Пять примеров показывают, как направить запросы из Python, Node.js, Go и R через шлюз.",
+  "what_en": "Five examples show how to route requests from Python, Node.js, Go and R through the gateway.",
+  "where": "Инструкции → Ещё пять открытых инструментов сбора данных через локальный шлюз",
+  "where_en": "Guides → Five more open-source data collection tools via the local gateway",
+  "guide": "docs/automation/data-collection-tools.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "gateway-46-n8n",
+  "group": "Шлюз",
+  "level": "expert",
+  "ru": "Импортировать пример для n8n",
+  "en": "Import an example workflow into n8n",
+  "what_ru": "Скачайте файл JSON из инструкции, импортируйте его в n8n и проверьте адрес шлюза перед запуском.",
+  "what_en": "Download the JSON file from the guide, import it into n8n and check the gateway address before running it.",
+  "where": "docs/automation/n8n-proxy-workflow.json",
+  "where_en": "docs/automation/n8n-proxy-workflow.json",
+  "guide": "docs/automation/n8n-proxy-workflow.ru.md",
+  "guide_ok": true
  }
 ]
