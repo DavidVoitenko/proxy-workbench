@@ -6,7 +6,9 @@ const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
 const country = s => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const seen = new Map(), inFlight = new Set(), rates = new Map(), thanked = new Set();
-let salt, thanksSalt, retryAt = 0;
+// Bound simultaneous request buffers and outbound responses, including stalled uploads.
+const MAX_WEBHOOKS = 64;
+let salt, thanksSalt, retryAt = 0, pendingWebhooks = 0;
 
 function authorized(request, env) {
   const given = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
@@ -92,7 +94,7 @@ async function telegram(env, method, fields, photo) {
       if (Number.isSafeInteger(wait) && wait > 0) delay = Math.min(wait, 3600);
       retryAt = Math.max(retryAt, Date.now() + delay * 1000);
     } else if (!(code >= 500 && code <= 599)) {
-      return code === 400 || code === 403 ? 400 : 503;
+      return code === 400 || code === 403 ? code : 503;
     }
     if (delay > 3 || attempt === 2) return 503;
     await pause(delay * 1000);
@@ -162,6 +164,11 @@ async function fresh() {
     if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > Date.now() + 300000) return;
     const profiles = object(body.iphone_profiles) ? body.iphone_profiles : null;
     const available = new Set(Array.isArray(profiles?.countries) ? profiles.countries.filter(country) : []);
+    if (profiles && Object.hasOwn(profiles, 'by_format')) {
+      const codes = profiles.by_format?.json;
+      const offered = new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []);
+      for (const cc of available) if (!offered.has(cc)) available.delete(cc);
+    }
     const counts = object(body.countries) ? Object.entries(body.countries).filter(([cc, n]) =>
       country(cc) && cc !== 'XX' && cc !== 'ZZ' && count(n) && n > 0 && n <= body.published) : [];
     // Match the country picker in docs/iphone.js.
@@ -390,7 +397,12 @@ export default {
     try {
       // Do not register a URL derived from an untrusted Host header.
       if (env.WORKER_URL !== url.origin || url.protocol !== 'https:') return ack(404);
-      if (url.pathname === '/telegram') return await webhook(request, env);
+      if (url.pathname === '/telegram') {
+        if (pendingWebhooks >= MAX_WEBHOOKS) return ack(503);
+        pendingWebhooks++;
+        try { return await webhook(request, env); }
+        finally { pendingWebhooks--; }
+      }
       if (url.pathname === '/enable') return await enable(env, url);
       if (url.pathname === '/disable') return ack(await telegram(env, 'deleteWebhook', {}));
       return ack(404);

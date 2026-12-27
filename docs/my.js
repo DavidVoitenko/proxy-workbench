@@ -26,14 +26,21 @@
       if (ip.includes(':')) {
         const host = new URL('https://[' + ip + ']/').hostname;
         const first = parseInt(host.slice(1).split(':')[0], 16);
-        if (host === '[::]' || host === '[::1]' || (first & 0xfe00) === 0xfc00 ||
-            (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00) return null;
+        if ((first & 0xfe00) === 0xfc00 || (first & 0xff80) === 0xfe80 || (first & 0xff00) === 0xff00) return null;
         const mapped = /^\[::ffff:([a-f0-9]+):([a-f0-9]+)\]$/.exec(host);
         if (mapped) {
           const high = parseInt(mapped[1], 16);
           if (!publicV4(high >> 8, high & 255)) return null;
           const low = parseInt(mapped[2], 16);
           return { ip: [high >> 8, high & 255, low >> 8, low & 255].join('.'), country };
+        }
+        // Check the embedded IPv4 network in NAT64 and 6to4 addresses too.
+        if (host.startsWith('[::') || host.startsWith('[64:ff9b:1:')) return null;
+        const embedded = /^\[(?:64:ff9b::|2002:)([a-f0-9]*)(?=:)/.exec(host);
+        if (host.startsWith('[64:ff9b::') && !embedded) return null;
+        if (embedded) {
+          const high = parseInt(embedded[1], 16);
+          if (!publicV4(high >> 8, high & 255)) return null;
         }
         return { ip: host, country };
       }
@@ -54,8 +61,11 @@
     const singBox = isCount(profiles?.sing_box) ? profiles.sing_box : 0;
     const countries = {};
     if (singBox && Array.isArray(profiles.countries)) {
+      const codes = profiles.by_format?.json;
+      const offered = Object.hasOwn(profiles, 'by_format')
+        ? new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []) : null;
       for (const code of profiles.countries) {
-        if (!isRegion(code)) continue;
+        if (!isRegion(code) || (offered && !offered.has(code))) continue;
         const count = raw.countries?.[code];
         if (isCount(count) && count > 0 && count <= raw.published) countries[code] = count;
       }
@@ -118,7 +128,7 @@
   const t = JSON.parse(get('my-text').textContent);
   const panel = get('ip-check');
   const main = get('main');
-  const base = main?.dataset.base;
+  const base = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/';
   const lang = document.documentElement.lang;
   const dates = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
   const names = Intl.DisplayNames && new Intl.DisplayNames([lang], { type: 'region' });
@@ -470,6 +480,7 @@
         return;
       }
       const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Bad offline copy');
       offlineEnabled = true;
       saved.textContent = t.saved;
       if (!last && isRegion(data?.last?.country) && isTime(data.last.time)) {

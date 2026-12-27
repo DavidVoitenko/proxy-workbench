@@ -13,6 +13,7 @@ import tempfile
 from textwrap import dedent
 import unittest
 from unittest.mock import Mock, patch
+from urllib.parse import quote
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -145,6 +146,60 @@ class Snapshot(unittest.TestCase):
         sig.write_bytes(sig.read_bytes() + b' ' * keep.opens.SIG_MAX_BYTES)
         self.assertFalse(sign.verify_directory(self.folder, self.key.public_key())[0])
 
+    def test_verifier_also_checks_the_inline_proof_clients_use_on_mirrors(self):
+        source = self.folder / 'fresh.txt'
+        source.write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        original = source.read_bytes()
+        body = original.partition(b'\n')[2]
+        # A valid outer manifest alone cannot establish that the embedded proof works.
+        for bad in [body[len(sign.RENEW):], original.replace(b'fresh.txt', b'other.txt'),
+                    original.replace(b'45.10.1.1', b'45.10.1.2')]:
+            with self.subTest(length=len(bad)):
+                source.write_bytes(bad)
+                manifest = sign.build_manifest(self.folder)
+                (self.folder / 'manifest.txt').write_bytes(manifest)
+                (self.folder / 'manifest.sig').write_text(sign.sign_bytes(self.key, manifest))
+                self.assertEqual(keep.main(['--prev-dir', str(self.folder), '--verify-publication']), 1)
+
+    def test_invalid_calendar_date_is_rejected_before_changing_a_list(self):
+        source = self.folder / 'fresh.txt'
+        original = b'fixture\n'
+        source.write_bytes(original)
+        for stamp in ('2026-02-31T12:00:00Z', '2026-12-01T25:00:00Z', 'bad'):
+            with self.subTest(stamp=stamp):
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder), '--time', stamp]), 1)
+                self.assertEqual(source.read_bytes(), original)
+                with self.assertRaises(ValueError):
+                    sign.parse_manifest(f'version 1\ntime {stamp}\n'.encode())
+
+    def test_publication_rejects_bad_web_dates_and_future_or_stale_manifests(self):
+        source = self.folder / 'fresh.txt'
+        source.write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        summary = self.folder / 'fresh.json'
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        for stamp in ('2025-01-03T08:15:00Z', '2025-02-31T12:00:00Z', '2099-01-01T00:00:00Z', [], True):
+            with self.subTest(stamp=stamp):
+                summary.write_text(json.dumps({'published': 1, 'checked_at': stamp}))
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                self.assertEqual(keep.main(args), int(stamp != '2025-01-03T08:15:00Z'))
+        summary.write_text('{"published":1}')
+        for stamp in ('2020-01-01T00:00:00Z', '2099-01-01T00:00:00Z'):
+            with self.subTest(manifest=stamp):
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder), '--time', stamp]), 0)
+                self.assertEqual(keep.main(['--prev-dir', str(self.folder), '--verify-previous']), 0)
+                self.assertEqual(keep.main(args), 1)
+
+    def test_untracked_root_lists_cannot_survive_a_short_refresh(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        for name in ('backup.txt', 'iphone.old.json', 'iphone.yml'):
+            with self.subTest(name=name):
+                path = self.folder / name
+                path.write_bytes(b'fixture')
+                self.assertFalse(sign.verify_directory(self.folder, self.key.public_key())[0])
+                path.unlink()
+
     def test_signed_header_must_fit_the_next_renewals_reader(self):
         source = self.folder / 'fresh.txt'
         source.write_bytes(b'a' * keep.profiles.MAX_INPUT_BYTES)
@@ -186,6 +241,30 @@ class Snapshot(unittest.TestCase):
                 self.assertEqual((out / 'servers/DE.txt').read_text(), previous)
                 self.assertFalse((out / 'reliable.txt').exists())
             (new / 'fresh.txt').write_text(previous)
+
+    def test_only_advertise_formats_that_were_built_for_a_country(self):
+        body = ('vless://00000000-0000-4000-8000-000000000001@45.10.1.1:443?security=tls&sni=ok.example'
+                '&type=xhttp#🇩🇪%2050%20ms\n'
+                'trojan://demo@45.10.1.2:443?sni=ok.example#🇵🇹%2080%20ms\n')
+        (self.folder / 'fresh.txt').write_text(body)
+        (self.folder / 'fresh.json').write_text('{"published":2,"countries":{"DE":1,"PT":1}}')
+        self.assertEqual(readme.fresh_iphone.screen_lists(self.folder), 2)
+        target = self.root / 'out'
+        readme.build_branch_files(self.folder, None, target)
+        path = target / 'fresh.json'
+        doc = json.loads(path.read_text())
+        profiles = doc['iphone_profiles']
+        self.assertFalse((target / 'servers/DE.json').exists())
+        self.assertTrue((target / 'servers/DE.yaml').is_file())
+        self.assertEqual(profiles['countries'], ['DE', 'PT'])
+        self.assertEqual(profiles.get('by_format'), {'json': ['PT'], 'yaml': ['DE', 'PT']})
+        args = ['--prev-dir', str(target), '--verify-publication']
+        self.assertEqual(sign.main(['sign', '--dir', str(target)]), 0)
+        self.assertEqual(keep.main(args), 0)
+        profiles['by_format']['json'].append('DE')
+        path.write_text(json.dumps(doc))
+        self.assertEqual(sign.main(['sign', '--dir', str(target)]), 0)
+        self.assertEqual(keep.main(args), 1)
 
     def test_removed_country_is_not_advertised_in_the_final_summary(self):
         (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#🇩🇪%2080%20ms\n')
@@ -524,6 +603,42 @@ class Snapshot(unittest.TestCase):
                 for name, body in keep.build_updates([selected], {}).items():
                     keep.profiles._atomic_write_bytes(updates / name, body)
                 self.assertEqual(sign.main(['sign', '--dir', str(updates), '--base-dir', str(self.folder)]), 0)
+
+    def test_ech_download_headers_and_malformed_hosts_are_screened_in_both_jobs(self):
+        mobile = readme.fresh_iphone
+        path = self.folder / 'fresh.txt'
+        server = 'trojan://demo@45.10.1.1:443?sni=ok.example'
+        vless = 'vless://00000000-0000-4000-8000-000000000001@45.11.1.1:443?security=tls&type=xhttp'
+        def download(host):
+            extra = {'downloadSettings': {'address': 'target.example', 'port': 443, 'security': 'tls',
+                                          'xhttpSettings': {'headers': {'hOsT': host}}}}
+            return vless + '&extra=' + quote(json.dumps(extra))
+
+        for uri, valid in [(server + '&ech=localhost%2Bhttps://1.1.1.1/dns-query', False),
+                           (server + '&ech=lookup.example%2Bhttps://1.1.1.1/dns-query', True),
+                           (server + '&type=ws&host=internal.lan:443:443', False),
+                           (server + '&type=ws&host=127.0.0.1%2F', False),
+                           (server + '&type=ws&host=cdn.example:65536', False),
+                           (server + '&type=ws&host=[2606:4700:4700::1111]:443', True),
+                           (download('printer.lan'), False), (download('cdn.example:443'), True)]:
+            with self.subTest(field=uri.split('&')[-1][:28]):
+                path.write_text(mobile.links.to_link(mobile.links.parse_link(uri)) + '\n')
+                self.assertEqual(bool(keep.candidates(self.folder, 1_800_000_000)), valid)
+                self.assertEqual(bool(mobile._profile_input(path)), valid)
+                self.assertEqual(bool(readme.fresh_proxies._read_server_list(path, publication=True)), valid)
+                self.assertEqual(mobile.screen_lists(self.folder), int(valid))
+
+    def test_download_address_is_checked_separately_from_its_public_tls_name(self):
+        mobile = readme.fresh_iphone
+        prefix = 'vless://00000000-0000-4000-8000-000000000001@45.11.1.1:443?security=tls&type=xhttp&extra='
+        for host in ('printer。home.lan。', '127.0.0.1/', '127.0.0.1:80', 'cdn.example?', 'target.example'):
+            with self.subTest(host=host):
+                extra = {'downloadSettings': {'address': host, 'port': 443, 'security': 'tls',
+                                              'tlsSettings': {'serverName': 'cdn.example'},
+                                              'xhttpSettings': {'host': 'cdn.example'}}}
+                node = mobile.links.parse_link(prefix + quote(json.dumps(extra)))
+                (self.folder / 'fresh.txt').write_text(mobile.links.to_link(node) + '\n')
+                self.assertEqual(mobile.screen_lists(self.folder), int(host == 'target.example'))
 
     def test_nested_options_cannot_supply_local_hosts_or_a_broken_dns_port(self):
         from tests.unblock.sharing.test_iphone_profiles import _node

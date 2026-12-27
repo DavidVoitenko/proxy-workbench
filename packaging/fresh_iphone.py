@@ -32,7 +32,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 import fresh_quality  # noqa: E402
 from proxy_workbench.base.licences import UNICODE  # noqa: E402
 from proxy_workbench.unblock.connection.pins import dial_hosts  # noqa: E402
-from proxy_workbench.unblock.nodes import links, public_nodes  # noqa: E402
+from proxy_workbench.unblock.nodes import links, model, public_nodes  # noqa: E402
 from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
 
 
@@ -423,8 +423,28 @@ LEGACY_BYTES = iphone_profiles.MAX_PROFILES_TOTAL_BYTES
 MAX_ALL_BYTES = 4_700_000
 
 
+def _safe_host(value, *, lookup=False):
+    """Parse the whole authority before checking a name, including IDNA and optional ports."""
+    if not isinstance(value, str) or not value or '%' in value or any(c.isspace() for c in value):
+        return False
+    try:
+        if not lookup and (value.count(':') == 1 or ']:' in value):
+            value, port = links.endpoint(value)
+            if not port or len(port) > 5:
+                return False
+            model.port(port)
+        if ('[' in value or ']' in value) and not (value.startswith('[') and value.endswith(']') and ':' in value):
+            return False
+        host = model.host(value).rstrip('.')
+    except model.UnblockError:
+        return False
+    # A single TLS label isn't looked up. Numeric aliases and localhost still count.
+    address = lookup or '.' in host or ':' in host or re.fullmatch(r'0x[a-f0-9]+|[0-9]+', host)
+    return not fresh_quality._is_spoofed_host_value(host) and (not address or public_nodes.public_host(host))
+
+
 def safe_public_node(node):
-    if fresh_quality.suspicious_reason(node) or not all(map(public_nodes.public_host, dial_hosts(node))):
+    if fresh_quality.suspicious_reason(node) or not all(_safe_host(h, lookup=True) for h in dial_hosts(node)):
         return False
     for value in node.options.get('dns', ()):
         try:
@@ -433,24 +453,22 @@ def safe_public_node(node):
                 if parsed.port == 0:
                     return False
                 value = parsed.hostname
-            if not value or not public_nodes.public_host(value):
+            if not _safe_host(value, lookup=True):
                 return False
         except ValueError:
             return False
-    # A transport Host may include a port or a bracketed IPv6 address.
     plugin = node.options.get('plugin-opts', {})
     download = node.options.get('xhttp-opts', {}).get('download-settings', {})
+    for settings in (node.options, plugin, download):
+        query = settings.get('ech-opts', {}).get('query-server-name')
+        if query and not _safe_host(query, lookup=True):
+            return False
+        for key, value in settings.get('headers', {}).items():
+            if key.lower() == 'host' and not _safe_host(value):
+                return False
     for value in (node.sni, plugin.get('host'), download.get('servername'), download.get('host'),
                   node.options.get('realm-opts', {}).get('sni'), *fresh_quality._transport_hosts(node)):
-        if not value:
-            continue
-        host = value.strip()
-        if host.count(':') == 1 or ']:' in host:
-            host = host.rpartition(':')[0]
-        host = host.strip('[]').rstrip('.')
-        # A single TLS label isn't looked up. Numeric aliases and localhost still count.
-        address = '.' in host or re.fullmatch(r'0[xX][a-fA-F0-9]+|[0-9]+', host)
-        if fresh_quality._is_spoofed_host_value(host) or (address and not public_nodes.public_host(host)):
+        if value and not _safe_host(value):
             return False
     return True
 
@@ -731,6 +749,11 @@ def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes)
                                     max_file_bytes=max_file_bytes,
                                     max_total_bytes=min(max_total_bytes, LEGACY_BYTES))
     target = directory / 'servers'
+    # Legacy clients use the union. One client may be unable to represent every exit of a country.
+    by_format = {ext: [cc for cc in info['countries'] if (target / f'{cc}.{ext}').is_file()]
+                 for ext in ('json', 'yaml')}
+    if by_format['json'] != by_format['yaml']:
+        info['by_format'] = by_format
     info['smart'] = {}
     files = {}
     if info['sing_box'] or info['clash']:

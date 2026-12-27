@@ -39,6 +39,37 @@ def check_snapshot(directory: Path, *, previous_full=False) -> dict[str, int]:
     return sizes
 
 
+def check_publication(directory: Path) -> None:
+    """Validate a new release. Old bases may be stale and are rechecked separately."""
+    from fresh_iphone import verify_publication
+    from fresh_proxies import _read_json_dict, verify_exports
+
+    sizes = check_snapshot(directory)
+    manifest = profiles._read_bounded(directory / fresh_sign.MANIFEST_NAME, opens.MANIFEST_MAX_BYTES)
+    _, stamp, _ = fresh_sign.parse_manifest(manifest.encode())
+    now = time.time()
+    if not -opens.FUTURE_SKEW_SECONDS <= now - opens.parse_utc(stamp) <= opens.MAX_AGE_SECONDS:
+        raise ValueError('Manifest outside client freshness window')
+    for name in ('fresh.json', 'proxies.json'):
+        if name in sizes:
+            doc = _read_json_dict(directory / name)
+            if doc is None:
+                raise ValueError('Invalid summary')
+            if 'checked_at' in doc:
+                checked = opens.parse_utc(doc['checked_at'])
+                if checked is None or not doc['checked_at'].isascii() or checked > now + 300:
+                    raise ValueError('Invalid check time')
+    # Mirror clients validate the inline list proof independently of the manifest.
+    for name in sizes:
+        if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
+            raw = profiles._read_bounded(directory / name).encode()
+            body = signed_list.proved(name, raw, signed_list.KEYS)
+            if not body or body != raw.partition(b'\n')[2] or not signed_list.whole(raw, body, now):
+                raise ValueError('Invalid or incomplete mirror list')
+    verify_publication(directory, sizes)
+    verify_exports(directory, sizes)
+
+
 def candidates(directory: Path, now: int) -> list[servers.Measured]:
     """Start with reliable.txt, then fill by full-run history, preserving list order on ties."""
     stability = quality.load_stability(directory / 'stability.json', now_ts=now)
@@ -159,12 +190,7 @@ def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
             check_snapshot(args.prev_dir, previous_full=True)
             return 0
         if args.verify_publication:
-            from fresh_iphone import verify_publication
-            from fresh_proxies import verify_exports
-
-            sizes = check_snapshot(args.prev_dir)
-            verify_publication(args.prev_dir, sizes)
-            verify_exports(args.prev_dir, sizes)
+            check_publication(args.prev_dir)
             return 0
         if not args.dry_run and args.out_dir.resolve().is_relative_to(args.prev_dir.resolve()):
             raise ValueError('Write updates outside the base snapshot')

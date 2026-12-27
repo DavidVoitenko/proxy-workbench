@@ -528,6 +528,14 @@
         ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
+      if (Object.hasOwn(rp, 'by_format')) {
+        iphoneProfiles.byFormat = {};
+        for (const ext of ['json', 'yaml']) {
+          const codes = rp.by_format?.[ext];
+          const offered = new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []);
+          iphoneProfiles.byFormat[ext] = profCountries.filter(code => offered.has(code));
+        }
+      }
       if (rp.smart && typeof rp.smart === 'object') {
         iphoneProfiles.smart = ['json', 'yaml'].filter(ext => {
           const codes = rp.smart[ext]?.countries;
@@ -587,8 +595,6 @@
   if (!main) return;
 
   const lang = main.dataset.lang || document.documentElement.lang || 'en';
-  const rawBase = main.dataset.rawBase || LIST_BASE;
-  const cdnBase = main.dataset.cdnBase || MIRROR_BASE;
   const i18nNode = document.getElementById('iphone-i18n');
   let T = {};
   try { T = i18nNode ? JSON.parse(i18nNode.textContent) : {}; } catch { T = {}; }
@@ -636,9 +642,9 @@
     app: query.has('app') ? validApp(query.get('app')) : 'sing-box',
     country: validCountry(query.get('country')),
     fromMirror: false,
-    base: rawBase,
+    base: LIST_BASE,
     step: query.get('step') === 'open' ? 'open' : 'full',
-    profileCountries: null,
+    profiles: null,
     hasProfiles: true,
     smartFormats: [],
     checking: false,
@@ -681,9 +687,11 @@
   const copyStatus = $('ip-copy-status');
 
   const currentListUrl = () => listUrl(state.base, state.country);
+  const profileCountries = () => state.profiles?.byFormat?.[APPS[state.app].format === 'clash' ? 'yaml' : 'json']
+    ?? state.profiles?.countries;
   // The chosen client determines the format. A summary can never downgrade it to a raw list.
   const currentTargetUrl = () => profileUrl(state.base, APPS[state.app].format,
-    state.country, state.profileCountries, chosenLanguage());
+    state.country, profileCountries(), chosenLanguage());
 
   const render = () => {
     const app = APPS[state.app];
@@ -700,8 +708,9 @@
     }
     if (smartBox) smartBox.hidden = !canChooseGroups();
     const pending = state.checking && state.smart && canChooseGroups();
-    const removed = isProfile && state.country !== 'ALL' && state.profileCountries &&
-      !state.profileCountries.includes(state.country);
+    const countries = profileCountries();
+    const removed = isProfile && state.country !== 'ALL' && countries && !countries.includes(state.country);
+    if (removed && loadBtn) loadBtn.hidden = false;
     if (smartCheck) smartCheck.checked = pending || Boolean(chosenLanguage());
     $('ip-smart-load').hidden = !smartCheck?.checked;
     $('ip-handoff-groups').hidden = !chosenLanguage();
@@ -748,7 +757,9 @@
     if (handoffOpen) {
       if (pending || removed) handoffOpen.removeAttribute('href');
       else handoffOpen.href = deeplink;
-      handoffOpen.textContent = fmt(T.handoff_open, { app: app.name });
+      // The country picker is hidden on this screen. Show the choice before import.
+      handoffOpen.textContent = fmt(T.handoff_open, { app: app.name }) +
+        (state.country === 'ALL' ? '' : ' · ' + countryLabel());
     }
     if (handoffInstall) {
       handoffInstall.href = store;
@@ -867,6 +878,7 @@
 
   if (copyBtn && addressEl && copyStatus) {
     copyBtn.addEventListener('click', async () => {
+      if (copyBtn.disabled) return;
       const value = currentTargetUrl();
       try {
         await navigator.clipboard.writeText(value);
@@ -917,23 +929,23 @@
     }
   };
 
-  const selectedCountry = () => {
+  const countryLabel = () => {
     let name = state.country === 'ALL' ? T.country_default : state.country;
     if (state.country !== 'ALL') {
       try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
     }
-    return new Option(name, state.country);
+    return name;
   };
+  const selectedCountry = () => new Option(countryLabel(), state.country);
   let primaryList;
   const showList = data => {
     const rows = pickCountries(data.countries, lang);
+    state.profiles = data.iphoneProfiles;
     if (data.iphoneProfiles) {
       state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
-      state.profileCountries = data.iphoneProfiles.countries;
       state.smartFormats = data.iphoneProfiles.smart || [];
     } else {
       state.hasProfiles = false;
-      state.profileCountries = null;
       state.smartFormats = [];
     }
 
@@ -974,7 +986,7 @@
       statusEl.classList.toggle('is-warn', stale);
       statusEl.classList.toggle('is-live', !stale);
     }
-    loadBtn.hidden = !stale && !(state.country !== 'ALL' && state.profileCountries && !state.profileCountries.includes(state.country));
+    loadBtn.hidden = !stale;
     loadBtn.disabled = false;
     loadBtn.textContent = T.update_list;
     render();
@@ -1019,11 +1031,11 @@
       verification?.abort();
       loading = verification = null;
       state.fromMirror = mirror.checked;
-      state.base = state.fromMirror ? cdnBase : rawBase;
+      state.base = state.fromMirror ? MIRROR_BASE : LIST_BASE;
       state.checking = state.unavailable = false;
       // Changing sources must not erase a known removal or carry over mirror counts.
       if (!state.fromMirror && primaryList) return showList(primaryList);
-      state.profileCountries = null;
+      state.profiles = null;
       state.hasProfiles = true;
       state.smartFormats = [];
       statusEl.hidden = true;

@@ -749,12 +749,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     iphone_info = fresh_iphone.build(out_dir, max_total_bytes=max(fresh_iphone.LEGACY_BYTES, available))
     has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
     if has_iphone_profiles:
-        summary['iphone_profiles'] = {
-            'sing_box': iphone_info['sing_box'],
-            'clash': iphone_info['clash'],
-            'countries': iphone_info['countries'],
-            'smart': iphone_info['smart'],
-        }
+        summary['iphone_profiles'] = {key: value for key, value in iphone_info.items() if key != 'total_bytes'}
         summary_changed = True
         fresh_servers._atomic_write(
             out_dir / 'fresh.json',

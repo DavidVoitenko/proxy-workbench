@@ -44,7 +44,6 @@ _ROOT_FILES = (*_STATS, 'fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json',
 _SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)$')
 _GROUPS_RE = re.compile(r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE)')
 _BADGE_RE = re.compile(r'servers/(?:badge|checked|countries)(?:\.ru)?\.svg')
-_TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 
@@ -86,8 +85,8 @@ def snapshot_sizes(directory: Path, *, limit: int = 16 * 1024 * 1024) -> dict[st
             info = path.stat()
             name = path.relative_to(directory).as_posix()
             # The full job stages these two folders wholesale, including the public badges.
-            if info.st_nlink != 1 or (folder != directory and not _is_manifest_path(name)
-                                     and not _BADGE_RE.fullmatch(name)):
+            if info.st_nlink != 1 or (name not in ('README.md', MANIFEST_NAME, SIGNATURE_NAME)
+                                     and not _is_manifest_path(name) and not _BADGE_RE.fullmatch(name)):
                 raise ValueError('Unexpected snapshot file')
             length = info.st_size
             count += 1
@@ -133,11 +132,17 @@ def _sha256_and_size(path: Path) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
+def _stamp(timestamp: str | None) -> str:
+    if timestamp is None:
+        return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if not isinstance(timestamp, str) or not timestamp.isascii() or opens.parse_utc(timestamp) is None:
+        raise ValueError('Timestamp must be YYYY-MM-DDTHH:MM:SSZ')
+    return timestamp
+
+
 def build_manifest(directory: Path, *, timestamp: str | None = None, base_dir: Path | None = None) -> bytes:
     """Cover the resulting snapshot, including untouched files from an optional base."""
-    stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    if not _TIME_RE.fullmatch(stamp):
-        raise ValueError('Timestamp must be YYYY-MM-DDTHH:MM:SSZ')
+    stamp = _stamp(timestamp)
     lines = [f'version {MANIFEST_VERSION}', f'time {stamp}']
     files = {path: base_dir / path for path in collect_manifest_files(base_dir)} if base_dir else {}
     files.update({path: directory / path for path in collect_manifest_files(directory)})
@@ -164,9 +169,7 @@ def parse_manifest(raw: bytes) -> tuple[int, str, list[tuple[str, int, str]]]:
         raise ValueError('Unsupported manifest version')
     if not lines[1].startswith('time '):
         raise ValueError('Missing manifest timestamp')
-    stamp = lines[1][5:]
-    if not _TIME_RE.fullmatch(stamp):
-        raise ValueError('Invalid manifest timestamp')
+    stamp = _stamp(lines[1][5:])
 
     entries: list[tuple[str, int, str]] = []
     seen_paths: set[str] = set()
@@ -236,7 +239,7 @@ def sign_bytes(private_key: Ed25519PrivateKey, data: bytes) -> str:
 
 def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str | None = None) -> None:
     """Put the signed first line and RENEW into every list of servers. The apps ask for the signature of a mirror."""
-    stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    stamp = _stamp(timestamp)
     for rel_path in collect_manifest_files(directory):
         if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
             continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
@@ -405,6 +408,11 @@ def _cmd_sign(directory: Path, timestamp: str | None, base_dir: Path | None = No
         if base_dir.is_symlink() or directory.resolve().is_relative_to(base_dir.resolve()):
             print('Sign updates outside the base snapshot.', file=sys.stderr)
             return 1
+    try:
+        timestamp = _stamp(timestamp)
+    except ValueError:
+        print('Invalid manifest timestamp.', file=sys.stderr)
+        return 1
     _remove_if_exists(sig_path)
     try:
         snapshot_sizes(directory)

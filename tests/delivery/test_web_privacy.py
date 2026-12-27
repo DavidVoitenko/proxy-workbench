@@ -36,6 +36,16 @@ class Pages(unittest.TestCase):
     def run_js(self, prelude, source, check):
         self.assertEqual(web.node_ok(PAGE + prelude + source + '\n(async () => {\n' + check + END).strip(), 'done')
 
+    def test_storage_and_mirror_choices_explain_what_is_retained_and_verified(self):
+        home = (DOCS / '_layouts/my.html').read_text(encoding='utf-8')
+        note = home.split('id="save"', 1)[1].split('id="saved"', 1)[0]
+        for phrase in ('после удаления копии', 'after you remove the copy'):
+            self.assertIn(phrase, note.lower())
+        iphone = (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')
+        note = iphone.split('id="ip-mirror"', 1)[1].split('</label>', 1)[0]
+        for phrase in ('не проверяет подпись', 'does not verify the signature'):
+            self.assertIn(phrase, note)
+
     def test_summary_bounds(self):
         helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', IPHONE)
         web.node_ok(ASSERT + helpers + r"""
@@ -96,6 +106,24 @@ postTelegramEvent('web_app_open_link',{url},frame);
 assert.deepEqual(sent, ['https://web.telegram.org']);
 """)
 
+    def test_handoff_shows_the_country_and_uses_only_the_project_sources(self):
+        self.run_js("""
+const location = new URL('https://site.test/iphone.html?step=open&country=DE&from=mirror');
+find('main.iphone-page').dataset={rawBase:'https://other.test/',cdnBase:'https://other.test/'};
+find('iphone-i18n').textContent='{"handoff_open":"Add to {app}"}';
+const fetch = () => assert.fail();
+""", IPHONE, """
+const link = find('ip-handoff-open'), mirror = find('ip-mirror');
+for (const enabled of [false,true,false]) {
+  mirror.checked = enabled;
+  mirror.change();
+  const url = new URL(new URL(link.href).searchParams.get('url'));
+  assert.equal(url.host,enabled ? 'cdn.jsdelivr.net' : 'raw.githubusercontent.com');
+  assert.ok(url.pathname.endsWith('/servers/DE.json'));
+  assert.ok(link.textContent.includes('Germany'));
+}
+""")
+
     def test_return_from_mirror_restores_primary_country_availability(self):
         self.run_js("""
 const location = new URL('https://site.test/iphone.html?country=DE&from=mirror');
@@ -121,6 +149,41 @@ assert.equal(find('ip-handoff-open').href,undefined);
 assert.equal(find('ip-copy').disabled,true);
 assert.equal(find('ip-country').disabled,false);
 assert.deepEqual(calls,[false,true]);
+""")
+
+    def test_country_with_only_a_clash_profile_never_offers_a_sing_box_import(self):
+        self.run_js("""
+const location = new URL('https://site.test/iphone.html?country=DE');
+const copied=[];
+navigator.clipboard = {writeText:async text=>copied.push(text)};
+const apps = ['sing-box','clash-mi'].map(app=>({...element(),dataset:{app}}));
+document.querySelectorAll = () => apps;
+const fetch = async () => Response.json({published:3, checked_at:'2025-01-01T00:00:00Z',
+  countries:{DE:2, PT:1},iphone_profiles:{sing_box:1,clash:3,countries:['DE','PT'],
+    by_format:{json:['PT'],yaml:['DE','PT']}}});
+""", IPHONE, """
+await find('ip-load').click();
+assert.equal(find('ip-add').href,undefined);
+assert.equal(find('ip-copy').disabled,true);
+await find('ip-copy').click();
+assert.deepEqual(copied,[]);
+apps[1].click();
+assert.ok(find('ip-address').textContent.endsWith('/DE.yaml'));
+await find('ip-copy').click();
+assert.deepEqual(copied,[find('ip-address').textContent]);
+assert.ok(find('ip-add').href.startsWith('clashmi://'));
+apps[0].click();
+assert.equal(find('ip-add').href,undefined);
+find('ip-country').value='PT';
+find('ip-country').change();
+assert.ok(find('ip-address').textContent.endsWith('/PT.json'));
+""")
+        mine = web.js_slice('const isRegion =', 'async function readText', MY)
+        web.node_ok(ASSERT + mine + """
+const doc={published:3,checked_at:'2025-01-01T00:00:00Z',countries:{DE:2,PT:1,NL:1},
+  iphone_profiles:{sing_box:1,countries:['DE','PT'],by_format:{json:['PT','NL'],yaml:['DE','PT']}}};
+assert.deepEqual(summary(doc).countries,{PT:1});
+assert.deepEqual(summary(summary(doc)).countries,{PT:1});
 """)
 
     def test_summary_cannot_swap_a_profile_for_a_plain_list(self):
@@ -166,6 +229,28 @@ find('different').click();
 assert.equal(find('thanks').hidden,true);
 """)
 
+    def test_damaged_saved_copy_cannot_enable_storage_or_change_the_subscription(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+let writes = 0;
+const localStorage = {getItem:k=>k === 'pw.my.offline.en' ? 'null' : null, setItem(){writes++}};
+window.caches = {};
+navigator.serviceWorker = {getRegistration:async()=>({
+  scope:location.href,active:{scriptURL:'https://site.test/my-sw.js'}
+})};
+find('country').value='ALL';
+find('my-text').textContent='{"last":"{when}","save_error":"failed","saved":"saved"}';
+find('main').dataset.base='https://other.test/';
+const fetch = async () => new Response('ip=203.0.113.1\\nloc=PT');
+""", MY, """
+await new Promise(setImmediate);
+await find('check').click();
+assert.equal(writes,0);
+assert.equal(find('saved').textContent,'failed');
+assert.equal(new URL(find('address').textContent).hostname,'raw.githubusercontent.com');
+""")
+
     def test_disabling_shortcut_elsewhere_restores_the_setup_button(self):
         self.run_js("""
 const location = new URL('https://site.test/my.html');
@@ -204,6 +289,18 @@ for (const mapped of ['::ffff:203.0.113.1', '0:0:0:0:0:ffff:cb00:7101']) {
   assert.deepEqual(trace(mapped), trace('203.0.113.1'));
 }
 assert.notDeepEqual(trace('::ffff:203.0.113.2'), trace('203.0.113.1'));
+""")
+
+    def test_embedded_local_addresses_cannot_pass_either_vpn_check(self):
+        for source in (web.js_slice('const isRegion =', 'function summary', MY),
+                       web.js_slice('// -- helpers start --', '// -- helpers end --', CHECK)):
+            web.node_ok(ASSERT + source + r"""
+const trace = ip => parseTrace('ip=' + ip + '\nloc=PT');
+for (const ip of ['::127.0.0.1','::a00:1','fec0::a','64:ff9b:1::1','64:ff9b::a00:1','64:ff9b::808',
+                  '64:ff9b::192.168.10.1','2002:7f00:1::1','2002:c0a8:101::','2002::1']) {
+  assert.equal(trace(ip), null, ip);
+}
+for (const ip of ['64:ff9b::808:808','2002:808:808::1','2606:4700:4700::1111']) assert.ok(trace(ip));
 """)
 
     def test_invalid_utf8_cannot_produce_a_successful_vpn_check(self):
@@ -264,6 +361,32 @@ await find('check').click();
 assert.equal(find('saved').textContent,'failed');
 assert.deepEqual(removed,['pw.my.offline.en','pw-my-en-2']);
 assert.deepEqual(writes,[]);
+""")
+
+    def test_worker_does_not_activate_a_partial_or_redirected_offline_copy(self):
+        self.run_js("""
+const handlers = {}, scope = 'https://site.test/my.html';
+let activated = 0, change = {};
+const self = {registration:{scope}, addEventListener:(name,cb)=>handlers[name]=cb, skipWaiting(){activated++}};
+const cache = {async addAll(requests) {
+  assert.ok(requests.every(r=>r.credentials==='omit' && r.redirect==='error' && r.referrerPolicy==='no-referrer'));
+}, async match(url) {
+  return {url,status:200,type:'basic',redirected:false,...(url.endsWith('my.js') ? change : {})};
+}};
+const caches = {open:async()=>cache, delete:async()=>true};
+""", (DOCS / 'my-sw.js').read_text(), """
+function install() {
+  let pending;
+  handlers.install({waitUntil:p=>pending=p});
+  return pending;
+}
+for (change of [{status:204},{url:'https://other.test/my.js'},{redirected:true},{type:'opaque'}]) {
+  await assert.rejects(install());
+}
+assert.equal(activated,0);
+change={};
+await install();
+assert.equal(activated,1);
 """)
 
     def test_offline_shell_only_uses_cached_responses_from_the_exact_url(self):
@@ -541,6 +664,27 @@ assert.equal((await worker.fetch(request(2),fake)).status,200);
 assert.deepEqual(calls,['api.telegram.org']);
 """)
 
+    def test_concurrent_webhooks_are_bounded_before_allocating_request_buffers(self):
+        self.worker("""
+const input = request(1);
+let reads = 0, release;
+const pending = new Promise(resolve=>{release=resolve});
+const read = readJson;
+readJson = async (...args) => {
+  if (args[0] instanceof Request) { reads++; await pending; }
+  return read(...args);
+};
+const jobs = Array.from({length:65},(_,i)=>worker.fetch(request(i+1),fake));
+const during = reads;
+release();
+const results = await Promise.all(jobs);
+assert.equal(during,64);
+assert.equal(results.at(-1).status,503);
+assert.equal(calls.length,LIMIT);
+assert.equal((await worker.fetch(input,fake)).status,200);
+assert.equal(reads,65);
+""")
+
     def test_throttled_updates_do_not_displace_accepted_updates(self):
         self.worker("""
 await Promise.all([worker.fetch(request(1),fake),worker.fetch(request(1),fake)]);
@@ -641,6 +785,21 @@ Date.now = () => now;
   assert.ok(retryAt > now);
 """ + END).strip(), 'done')
 
+    def test_forbidden_edit_cannot_trigger_another_send(self):
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(ASSERT + """
+const methods = [];
+const fetch = async url => {
+  methods.push(new URL(url).pathname.split('/').pop());
+  return Response.json({ok:false,error_code:403},{status:403});
+};
+""" + js + """
+(async () => {
+  const item = {id:3, messageId:7, ui:dialog('en'), action:'help'};
+  await reply({},item);
+  assert.deepEqual(methods,['editMessageText']);
+""" + END).strip(), 'done')
+
     def test_callback_flood_wait_does_not_start_a_list_download(self):
         js = WORKER.replace('export default {', 'const worker = {', 1)
         self.assertEqual(web.node_ok(ASSERT + """
@@ -658,6 +817,20 @@ const fetch = async url => {
   assert.equal((await webhook(req,{})).status,503);
   assert.deepEqual(calls,['api.telegram.org']);
   assert.equal(seen.size,0);
+""" + END).strip(), 'done')
+
+    def test_worker_never_encodes_an_unpublished_country_format_in_a_qr(self):
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(ASSERT + """
+const fetch = async () => Response.json({published:3,checked_at:'2025-01-01T00:00:00Z',
+  countries:{DE:2,PT:1},iphone_profiles:{sing_box:1,clash:3,countries:['DE','PT'],
+    by_format:{json:['PT'],yaml:['DE','PT']}}});
+""" + js + """
+(async () => {
+  const data = await fresh();
+  assert.deepEqual([...data.countries], [['PT',1]]);
+  assert.equal((await screen({action:'qr',arg:'DE',ui:dialog('en')})).photo,undefined);
+  assert.ok((await screen({action:'qr',arg:'PT',ui:dialog('en')})).photo);
 """ + END).strip(), 'done')
 
     def test_worker_uses_only_available_profile_countries_and_fresh_counts(self):

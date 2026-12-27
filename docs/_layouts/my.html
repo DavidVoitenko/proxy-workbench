@@ -154,8 +154,10 @@
     <summary>{{ p.home }}</summary>
     <div class="body">
       <p>{{ p.home_steps }}</p>
-      <label><input id="save" type="checkbox" autocomplete="off">{{ p.offline }}</label>
-      <p class="hint">{{ p.offline_note }}</p>
+      <label><input id="save" type="checkbox" autocomplete="off" aria-describedby="offline-note">{{ p.offline }}</label>
+      <p class="hint" id="offline-note">{{ p.offline_note }}
+        {% if lang == 'ru' %}Если вы уже видели просьбу поддержать проект, отметка об этом останется и после удаления копии. В ней нет вашего адреса и страны.{% else %}If you’ve seen the request to support the project, a note of that stays on this device after you remove the copy. It contains no IP address or country.{% endif %}
+      </p>
       <p id="saved" role="status"></p>
     </div>
   </details>

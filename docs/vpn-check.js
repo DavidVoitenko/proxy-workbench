@@ -63,10 +63,12 @@
     return isValidIpv4(ip) || expandIpv6(ip) !== null;
   }
 
+  const ipv4FromWords = (high, low) => [high >> 8, high & 255, low >> 8, low & 255].join('.');
+
   function mappedIpv4(groups) {
     const vals = groups.map(g => parseInt(g, 16));
     if (!vals.slice(0, 5).every(v => v === 0) || vals[5] !== 0xffff) return null;
-    return [vals[6] >> 8, vals[6] & 255, vals[7] >> 8, vals[7] & 255].join('.');
+    return ipv4FromWords(vals[6], vals[7]);
   }
 
   function isPublicIp(ip) {
@@ -87,13 +89,17 @@
     const groups = expandIpv6(clean);
     if (!groups) return false;
     const vals = groups.map(g => parseInt(g, 16));
-    if (vals.every(v => v === 0)) return false;
-    if (vals.slice(0, 7).every(v => v === 0) && vals[7] === 1) return false;
     const mapped = mappedIpv4(groups);
     if (mapped) return isPublicIp(mapped);
     const first = vals[0];
+    if (vals.slice(0, 6).every(v => v === 0)) return false;
+    if (first === 0x64 && vals[1] === 0xff9b) {
+      if (vals[2] === 1) return false;
+      if (vals.slice(2, 6).every(v => v === 0)) return isPublicIp(ipv4FromWords(vals[6], vals[7]));
+    }
+    if (first === 0x2002) return isPublicIp(ipv4FromWords(vals[1], vals[2]));
     if ((first & 0xfe00) === 0xfc00) return false;
-    if ((first & 0xffc0) === 0xfe80) return false;
+    if ((first & 0xff80) === 0xfe80) return false;
     if ((first & 0xff00) === 0xff00) return false;
     return true;
   }
