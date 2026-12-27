@@ -37,7 +37,7 @@ ELSEWHERE = dict(
         |About|Safari|Profile Downloaded|Remove Profile|App store|Add-ons|Proxy Workbench Home|Configuration|Config Manage
         |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
         |System type|More info|Run anyway|Extract all|Privacy & Security|Open Anyway|GNOME|KDE Plasma|Services
-        |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data''',
+        |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data|New Profile|Scan QR Code''',
     ru='''Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -61,7 +61,7 @@ ELSEWHERE = dict(
         |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
         |Выполнить в любом случае|Извлечь всё|Yes|No|Пуск|Конфиденциальность и безопасность|Всё равно открыть
         |GNOME|KDE Plasma|Службы|О системе|Advertise exit node|Exit Node|Открыть для сети|Сетевая игра
-        |Прямое подключение|Данные и хранилище''')
+        |Прямое подключение|Данные и хранилище|New Profile|Scan QR Code''')
 
 
 def stars(line):
@@ -99,6 +99,8 @@ def shown(code):
     # The page that the phone shows to a television or a computer beside it.
     words = json.loads((ROOT / 'native/android-vpn/engine/beside_words.json').read_text(encoding='utf-8'))[code]
     found |= {f'phone.page.{key}': text for key, text in words.items()}
+    # The button of the page of the site that checks any VPN.
+    found['site.check'] = loads_own_texts((DOCS / '_data/vpn_check_deep.yml').read_bytes())[code]['btn_run']
     return {key: plain(text) for key, text in found.items()}
 
 
@@ -169,7 +171,7 @@ def meant(guide, part, line, pages):
         telegram = ('Данные и память|Настройки прокси|Прокси|Тип соединения|Использовать прокси' if '.ru.' in guide else
                     'Data and Storage|Proxy Settings|Proxy|Connection Type|Use Proxy').split('|')
         return [plain(text).strip(' ·') for text in found] + telegram + list(pages.values())
-    if guide.startswith(('iphone-auto-switch', 'iphone-home-screen')):
+    if guide.startswith(('iphone-auto-switch', 'iphone-home-screen', 'iphone-without-computer')):
         code = 'ru' if guide.endswith('.ru.md') else 'en'
         return [plain(text) for text in iphone(code)] + list(pages.values())
     phone = guide.startswith('phone-android') or 'Android' in part

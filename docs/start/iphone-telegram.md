@@ -23,7 +23,7 @@ In a private chat with a bot that offers the Proxy Workbench public list, send `
 
 **Need a specific country?** Before step 2, tap **Choose a country**. Countries with the most servers that responded come first. Tap a name, then **Add our VPN**. Check the country in Safari before adding the profile. To clear your choice, tap **Choose a country → All countries**.
 
-The bot shows how many servers responded across the whole list and how long ago they were checked. The time shown is the age of the check. The [profile](iphone-auto-switch.md) contains a selection of those servers. If the list is over a day old or no time appears, check the list again in Safari. If your country is missing, choose another or try again later.
+The bot shows how many servers responded across the whole list and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of those servers. If the list is over a day old or no time appears, check the list again in Safari. If your country is missing, choose another or try again later.
 
 **Setting up another phone?** Tap **Show a QR code for another phone**. On the second phone, scan it in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country. On the same iPhone, just tap **Add our VPN**.
 

@@ -11,7 +11,7 @@ order: 1
 
 [Русский](it-does-not-work.ru.md)
 
-**iPhone / iPad**. Check the selected profile and the VPN switch in sing-box. If the shortcut fails, start VPN there. Refresh the server list, try another country and check again. [How the controls work](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md)
+**iPhone / iPad.** Check the selected profile and the VPN switch in sing-box. If the shortcut fails, start VPN there. Refresh the server list, try another country and check again. [How the controls work](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md)
 
 On a computer, choose **Internet** on the left and look at the big line: it says what is going on. On an Android phone, begin with [Is everything all right](#is-everything-all-right). There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://proxyworkbench.com/download.html).
 
