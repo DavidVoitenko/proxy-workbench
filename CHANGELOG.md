@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+
+- **Docs:** the [team-access guide](docs/gateway/team-access.md) is now available in English; the Russian original moved to `docs/gateway/team-access.ru.md`.
+
 ## [4.6.0] — 2026-12-27
 
 **VPN на iPhone без компьютера.**
