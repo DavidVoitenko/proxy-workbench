@@ -1,23 +1,11 @@
-VPN gratuita e proxy gratuiti. L’app trova server e proxy funzionanti e li controlla sul tuo dispositivo.
+Connettiti tramite il tuo server o consenti all’app di provare dalla tua rete i server degli elenchi pubblici.
 
-Le persone pubblicano server e proxy gratuiti in elenchi pubblici, ma la maggior parte non risponde. Proxy Workbench li prova dal tuo computer o telefono e conserva quelli che funzionano in quel momento.
+Alla prima connessione Android chiede il permesso di creare una VPN tramite VpnService. Scegli tu quali app usano la VPN.
 
-- Lo stesso pulsante sul telefono. Un’app nostra, senza computer né account, in 24 lingue.
-- Paesi. Il più veloce o uno qualsiasi, con ordinamento e fino a 20 server funzionanti per paese.
-- Controlla la connessione. Velocità, indirizzo pulito e fughe di dati.
-- Cosa si apre. Controlla YouTube, Telegram, Instagram, i servizi di IA e altro, poi trova un server che apra ciò che non funziona.
-- Servizi di IA. L’app cerca un server accettato da ChatGPT, Claude, Gemini e dagli altri servizi.
-- Proxy gratuiti. Fino a 30 proxy funzionanti adesso, per paese. Copiali o connettiti tramite uno.
-- Quali app usano la VPN. Tutte tranne quelle che scegli, per esempio l'app della banca, oppure solo quelle che scegli.
-- Il tuo proxy. Incolla la riga del venditore o scansiona un codice.
-- Doppia protezione. Due server in due paesi: il primo sa chi sei ma non quali siti visiti, il secondo il contrario.
-- Protezione dai server di sconosciuti. Mentre sei connesso, l’app continua a controllare i certificati dei siti noti ed esclude i server che li falsificano.
-- Blocca pubblicità e sistemi di tracciamento. L'elenco è incluso nell'app. La pubblicità dentro i video potrebbe restare.
-- Giochi e chiamate. Controlla il tempo di risposta dei server per chiamate e giochi, trova un server più veloce e fa passare dalla VPN solo il gioco scelto.
+- Connettersi con un proxy tuo
+- Trova proxy gratuiti per paese e connettiti tramite uno
 - Android TV e Google TV. La stessa app, con il telecomando.
 
-Perché è gratis? I server appartengono a persone che non conosci, il progetto non ne possiede. Quindi non inserire password e non accedere alla banca tramite questi server.
+I server e i proxy degli elenchi pubblici sono gestiti da terzi. Non ne siamo responsabili. I gestori possono vedere quali siti visiti e leggere i dati non cifrati.
 
-Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.
-
-https://proxyworkbench.com
+GPL-3.0-only · https://proxyworkbench.com

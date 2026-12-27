@@ -16,7 +16,7 @@
 1. На машине с Windows соберите и подпишите установщик:
    `python packaging/build_windows.py --dist dist --installer --sign`
    (нужны PyInstaller, Inno Setup 6 и сертификат подписи Authenticode).
-2. Разместите подписанный `proxy-workbench-<ver>-windows-x64-setup.exe` по постоянной HTTPS-ссылке (например, в релизах GitHub) и проверьте, что его SHA-256 совпадает с `manifest.json`.
+2. Разместите подписанный `proxy-workbench-<ver>-windows-x64-setup.exe` по постоянной HTTPS-ссылке (например, в релизах GitHub) и проверьте, что его SHA-256 совпадает с записью в `proxy-workbench-<ver>-windows-x64.manifest.json`.
 3. В Microsoft Partner Center выберите **Apps and games → New product → MSI or EXE app**.
 4. Укажите ссылку на установщик, тип **EXE**, архитектуру **x64** и флаги тихой установки/удаления из `package-config.json`.
 5. Заполните **Properties** (категория **Utilities & tools**, политика `https://proxyworkbench.com/privacy.html`), **Age ratings** (ответы из `answers.md`) и **Store listings** из `listings.json`.

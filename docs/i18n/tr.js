@@ -5797,7 +5797,7 @@
     'workspace.unblock.apple.proxy': "Bu bilgisayar üzerinden",
     'workspace.unblock.apple.recommended': "Kendi sunucunuz yok mu? sing-box’ı deneyin",
     'workspace.unblock.apple.scan': "iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. “Yeni Profil” → “QR Kodunu Tara” seçeneğini kullanın. Profili kaydedin ve VPN bağlantısına izin verin.",
-    'workspace.unblock.apple.public': "Bu bilgisayar olmadan da çalışır. Liste otomatik güncellenir. Herkese açık sunucuların yöneticileri hangi siteleri ziyaret ettiğinizi görebilir.",
+    'workspace.unblock.apple.public': "Bu bilgisayar olmadan da çalışır. Liste otomatik güncellenir. Herkese açık sunucuların yöneticileri hangi siteleri ziyaret ettiğinizi görebilir. Bu sunuculardan biz sorumlu değiliz.",
     'workspace.unblock.apple.tv': "tvOS 17 veya sonraki bir sürümü kullanan Apple TV’ye bu profili iPhone veya iPad’den aktarabilirsiniz.",
     'workspace.unblock.apple.mac': "Mac’te sing-box uygulamasında “Remote” türünde bir profil oluşturun ve bağlantıyı bu profile yapıştırın.",
     'workspace.unblock.apple.ike': "Kendi sunucunuz için yerleşik VPN’i öneririz. Kurulumdan sonra bu bilgisayara gerek kalmaz. Yalnızca kendi sunucunuzdan aldığınız bir profili kullanın. Yüklemeden önce adresi ve sertifikaları kontrol edin.",

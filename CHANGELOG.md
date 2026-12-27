@@ -4,6 +4,58 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [4.6.0] — 2026-12-27
+
+**VPN на iPhone без компьютера.**
+
+- **[Откройте страницу на iPhone](https://proxyworkbench.com/iphone.ru.html).** У Proxy Workbench нет своего приложения в App Store. Установите бесплатный sing-box, добавьте наш профиль для всех стран или одной на выбор и включите VPN в приложении. Если сервер перестанет отвечать, sing-box сможет выбрать другой из профиля.
+- **[Через настройки iPhone](https://proxyworkbench.com/iphone.ru.html#builtin).** Можно обойтись без приложения. В Safari скачайте неподписанный профиль VPN Gate. Сервер выбираете и список обновляете вручную. При обрыве связь может пойти мимо VPN. В обоих случаях серверы чужие. Мы за них не отвечаем.
+- **[Выбор страны для разных сайтов](docs/start/iphone-auto-switch.ru.md).** Если выбрать «Все страны» и «Профиль с переключателями», в sing-box 1.14 или Clash Mi можно задать разные страны для видео, игр и других групп сайтов. Можно также включить соединение через два сервера.
+- **[Настройка через Telegram](docs/start/iphone-telegram.ru.md).** Если у вас есть ссылка на бота с открытым списком, отправьте ему `/start`. Выберите страну и получите ссылку на профиль или QR-код для другого телефона. VPN включаете вы в sing-box.
+- **[Ярлык на экране «Домой»](https://proxyworkbench.com/my.ru.html).** Проверьте, какую страну видят сайты. При повторной проверке страница покажет, изменился ли IP-адрес. По желанию можно сохранить страну и время проверки на устройстве.
+- **[Прокси для Telegram](https://proxyworkbench.com/telegram-proxy.ru.html).** Выберите адрес на странице и подтвердите его в Telegram. Если он перестанет отвечать, на странице можно взять следующий. Настройки других приложений останутся прежними.
+
+**Что ещё изменилось**
+
+- **[Для игр](docs/vpn/game-mode.ru.md)** можно подобрать сервер, измерить задержку и потери пакетов. Прямой замер без VPN требует вашего согласия. В режиме «Игра» при обрыве вы решаете, ждать или сменить сервер.
+- **[Для звонков и видео](docs/vpn/site-fit.ru.md)** можно проверить, отвечает ли сервис через выбранный сервер. Проверка проходит без звонка и не гарантирует, что видео воспроизведётся. За важным сайтом можно закрепить один сервер.
+- **[В расширении браузера](docs/start/extension.ru.md)** можно выбирать страну для отдельных сайтов при подключении через бесплатные прокси. В Firefox можно выбрать страну и для одной вкладки.
+- **[Проверка сайта из разных стран](docs/proxies/page-from-countries.ru.md)** показывает время ответа с поправкой на задержку прокси. Можно сравнить результаты поиска и увидеть, где сайт просит подтвердить, что вы человек.
+- **[Зашифрованный DNS](docs/vpn/protected-dns.ru.md)** можно выбрать отдельно для VPN. Перед сохранением программа с вашего согласия проверит службу напрямую, вне VPN.
+- **[Для близких](docs/start/family.ru.md)** можно создать приглашение со сроком действия. На компьютере можно посмотреть, что добавит ссылка, и отменить добавление.
+- **[Для телевизора](docs/start/android-tv.ru.md)** компьютер с вашего разрешения ищет Android TV, Google TV или Fire TV в домашней сети. Поиск и передача файла идут мимо VPN. Установку приложения вы подтверждаете отдельно.
+- **[На Android](docs/start/phone-android.ru.md)** программа реже повторяет неудачные попытки подключения, пока экран выключен.
+- **[На роутере с OpenWrt](docs/start/openwrt-vpn.ru.md)** отдельный пакет для LuCI позволяет выбрать страну и включить защиту при обрыве.
+- **[Для небольшой команды](docs/start/small-team.ru.md)** на своём сервере Linux можно выдать доступ каждому сотруднику и одной командой отозвать его на всех устройствах этого сотрудника.
+- **[Свой сервер для устройств Apple](docs/start/iphone-own-server.ru.md).** Из командной строки можно подготовить сервер IKEv2 и выдать отдельный профиль каждому устройству. Доступ можно отозвать.
+- **[Установка без интернета](docs/start/without-internet.ru.md).** Установщики и список серверов можно перенести одним файлом `.pwpack` и проверить его подпись без сети.
+- **Окно программы на компьютере теперь на 24 языках.** На арабском, персидском и урду текст читается справа налево.
+
+**VPN on iPhone without a computer.**
+
+- **[Open the iPhone page](https://proxyworkbench.com/iphone.html).** Proxy Workbench has no app of its own in the App Store. Install the free sing-box app, add our profile for all countries or just one, then turn on the VPN in the app. If a server stops responding, sing-box can switch to another one in the profile.
+- **[Use the built-in VPN](https://proxyworkbench.com/iphone.html#builtin).** You can also download an unsigned VPN Gate profile in Safari and use it without installing an app. Choose a server and update the list manually. If the connection drops, traffic may go outside the VPN. With either option, other people run the servers. We’re not responsible for them.
+- **[Choose countries by site](docs/start/iphone-auto-switch.md).** Select “All countries” and “Profile with controls” to choose separate countries for video, games and other groups of sites in sing-box 1.14 or Clash Mi. You can also route a connection through two servers.
+- **[Set up via Telegram](docs/start/iphone-telegram.md).** If you have a link to a bot that offers the public list, send it `/start`. Pick a country and get a profile link or a QR code for another phone. Turn on the VPN yourself in sing-box.
+- **[Add a Home Screen shortcut](https://proxyworkbench.com/my.html).** Check which country websites see. Check again to see if your IP address changed. You can save the country and time of the last check on your device.
+- **[A proxy for Telegram](https://proxyworkbench.com/telegram-proxy.html).** Pick an address on the page and confirm it in Telegram. If it stops responding, return to the page for the next one. Other apps keep their settings.
+
+**Other changes**
+
+- **[Games](docs/vpn/game-mode.md).** Find a server and measure latency and packet loss. Comparing with a direct connection outside the VPN requires your consent. If the connection drops in Game mode, you choose whether to wait or switch servers.
+- **[Calls and video](docs/vpn/site-fit.md).** Check whether a service responds through a server. The check doesn’t place a call or test full video playback. You can also pin a site to one server.
+- **[Browser extension](docs/start/extension.md).** When using free proxies, choose a country for individual sites. In Firefox you can also choose a country for just one tab.
+- **[Compare a site across countries](docs/proxies/page-from-countries.md).** See response times adjusted for proxy delay. Compare search results and see where a site asks you to prove you’re human.
+- **[Encrypted DNS](docs/vpn/protected-dns.md).** Choose a DNS service just for the VPN. With your permission, the app checks it directly outside the VPN before saving your choice.
+- **[Family](docs/start/family.md).** Set an expiry date for a guest invitation. On a computer, you can preview what a link will add and undo the import.
+- **[TV](docs/start/android-tv.md).** With your permission, your computer can look for Android TV, Google TV or Fire TV devices on your home network. Discovery and file transfer run outside the VPN. Installing the app requires separate confirmation.
+- **[Android](docs/start/phone-android.md).** The app retries failed connections less often while the screen is off.
+- **[OpenWrt routers](docs/start/openwrt-vpn.md).** A separate LuCI package lets you choose a country and block traffic if the VPN drops.
+- **[Small teams](docs/start/small-team.md).** On your own Linux server, give each team member separate access and revoke it across that person’s devices with one command.
+- **[Your own server for Apple devices](docs/start/iphone-own-server.md).** Use the command line to set up an IKEv2 server and issue a separate profile for each device. You can revoke access later.
+- **[Offline installation](docs/start/without-internet.md).** Carry the installers and a server list in a single `.pwpack` file and verify its signature offline.
+- **The desktop app now supports 24 languages.** Arabic, Persian and Urdu read from right to left.
+
 ## [4.5.0] — 2026-12-26
 
 **Каждый сайт из своей страны, и понятно, что сейчас мешает.**

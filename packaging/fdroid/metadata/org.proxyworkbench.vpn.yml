@@ -11,12 +11,13 @@ Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.
 AutoName: Workbench VPN
 Summary: One-button free VPN and proxy client without an account
 Description: |-
-  Workbench VPN is a free open-source VPN and proxy client for Android.
-  Connect with one tap using community proxy lists or your own server keys
-  (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, WireGuard).
+  Workbench VPN is a free, open-source VPN and proxy client for Android.
+  Connect to your own server or let the app check servers from public lists
+  on your network. Choose which apps use the VPN. You can also find free
+  proxies by country and check your connection.
 
-  This F-Droid build is compiled completely from source without proprietary
-  components or prebuilt third-party binaries.
+  Other people run public servers and proxies. We are not responsible for
+  them. Operators may see the sites you visit and read unencrypted traffic.
 
 RepoType: git
 Repo: https://github.com/DavidVoitenko/proxy-workbench.git

@@ -15,7 +15,7 @@
 
 ## Шаги в Microsoft Partner Center
 
-1. Откройте Microsoft Partner Center и перейдите в раздел **Microsoft Edge** (регистрация для расширений бесплатная).
+1. Откройте Microsoft Partner Center и перейдите в раздел **Microsoft Edge**.
 2. Нажмите **Create new extension** и загрузите `../packages/proxy-workbench-extension-chrome-store.zip`.
 3. В разделе **Availability** выберите нужные рынки и видимость (**Public**).
 4. В разделе **Properties**:

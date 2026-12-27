@@ -5797,7 +5797,7 @@
     'workspace.unblock.apple.proxy': "このパソコン経由",
     'workspace.unblock.apple.recommended': "自分のサーバーがない場合は sing-box がおすすめです",
     'workspace.unblock.apple.scan': "iPhoneまたはiPadに無料アプリ sing-box をインストールします。アプリで「新規プロファイル」→「QRコードをスキャン」を選び、プロファイルを保存してVPNの使用を許可してください。",
-    'workspace.unblock.apple.public': "このパソコンがなくても使えます。一覧は自動で更新されます。公開サーバーの運営者には、アクセス先のサイトがわかる場合があります。",
+    'workspace.unblock.apple.public': "このパソコンがなくても使えます。一覧は自動で更新されます。公開サーバーの運営者には、アクセス先のサイトがわかる場合があります。これらのサーバーについて、当プロジェクトは責任を負いません。",
     'workspace.unblock.apple.tv': "tvOS 17 以降のApple TVでは、iPhoneまたはiPadからこのプロファイルを読み込めます。",
     'workspace.unblock.apple.mac': "Macでは sing-box で「Remote」タイプのプロファイルを新規作成し、リンクを貼り付けてください。",
     'workspace.unblock.apple.ike': "自分のサーバーには標準搭載のVPNがおすすめです。設定後はこのパソコンがなくても使えます。自分のサーバーのプロファイルだけを使い、インストール前にアドレスと証明書を確認してください。",

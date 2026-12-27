@@ -194,6 +194,9 @@ def _ext_shim_script(snapshot: dict) -> str:
       getUILanguage: () => 'en',
       getMessage: () => '',
     }},
+    privacy: {{
+      network: {{ webRTCIPHandlingPolicy: {{ get() {{}}, set() {{}}, clear() {{}} }} }},
+    }},
     tabs: {{
       query: async () => [{{ id: 7, url: 'https://example.org/' }}],
       onRemoved: {{ addListener: () => {{}} }},
@@ -365,8 +368,8 @@ def _capture_extension(browser) -> None:
             'One button in your browser',
             'Connect through checked free proxies, your own proxy, or the local Proxy Workbench gateway.',
             [
-                'HTTPS-only safety warning for free proxies',
-                'WebRTC non-proxied UDP limited while connected',
+                'A warning before you use free proxies',
+                'Optional WebRTC limits where supported',
                 'No account, settings stay in this browser',
             ],
             'shot-01-connected-1280x800.png',
@@ -389,12 +392,12 @@ def _capture_extension(browser) -> None:
                 'supportsAuthPermission': True,
             },
             None,
-            'Pick a country or fastest',
-            'Reads the fresh checked proxy list and falls over to the next working address automatically.',
+            'Choose a country or use Fastest',
+            'If a free proxy stops responding, the extension looks for another one.',
             [
                 '24 built-in interface languages',
-                'Automatic dark, light, and system themes',
-                'Changes only this browser, not the whole PC',
+                'Light, dark, or system theme',
+                'Proxy settings apply only to this browser',
             ],
             'shot-02-countries-1280x800.png',
         ),
@@ -418,10 +421,10 @@ def _capture_extension(browser) -> None:
             "document.getElementById('settings-details').open = true;"
             "document.getElementById('settings-details').scrollIntoView({block: 'start'});",
             'Route only listed sites',
-            'Pick specific sites, add quick groups, keep banking domains direct, or import rules.',
+            'Choose individual sites or groups. Sites you exclude connect directly and can see your IP address.',
             [
                 'Quick buttons for Video, AI, and Social media',
-                'Only this site mode right from the popup',
+                'Choose a country per site with free proxies',
                 'SwitchyOmega, ZeroOmega, and AutoProxy import',
             ],
             'shot-03-site-rules-1280x800.png',
@@ -450,7 +453,7 @@ def _capture_extension(browser) -> None:
             [
                 'Works with your own HTTP or SOCKS5 proxy',
                 'Optional proxy login permission on demand',
-                'Built-in local IP and WebRTC check panel',
+                'Optional IP check via ipify and local WebRTC check',
             ],
             'shot-04-gateway-privacy-1280x800.png',
         ),
@@ -467,15 +470,16 @@ def _capture_extension(browser) -> None:
                     device_scale_factor=2,
                     color_scheme='dark',
                     locale='en-US',
+                    timezone_id='UTC',
                     reduced_motion='reduce',
                 )
                 _block_external(page, origin)
                 page.add_init_script(_ext_shim_script(snap))
                 page.goto(f'{origin}/shared/popup.html')
-                page.wait_for_timeout(450)
+                page.locator('#browser-info').filter(has_text='UTC · en-US').wait_for(state='attached')
                 if post_js:
                     page.evaluate(post_js)
-                    page.wait_for_timeout(200)
+                    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))")
                 popup_png = page.screenshot(type='png', full_page=False)
                 page.close()
                 _compose_ext_slide(browser, popup_png, title, sub, bullets, EXT_OUT / out_name)
@@ -535,7 +539,7 @@ def _capture_extension(browser) -> None:
   <div class="copy">
     <div class="eyebrow">Open-source browser extension</div>
     <h1>Proxy Workbench</h1>
-    <p>One button for checked free proxies, your own proxy, or the local gateway. Site rules, WebRTC protection, and 24 languages.</p>
+    <p>One button for checked free proxies, your own proxy, or the local gateway. Site rules, optional WebRTC controls and 24 languages.</p>
   </div>
 </body></html>"""
     _render_html_graphic(browser, marquee, (1400, 560), EXT_OUT / 'promo-marquee-1400x560.png')
