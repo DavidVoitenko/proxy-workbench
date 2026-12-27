@@ -165,6 +165,8 @@ exclude:
   - "development/vpn-macos-service.md"
   - "development/vpn-macos-status.md"
 
+  - "development/vpn-platform-evidence.md"
+  - "development/vpn-platform-evidence.ru.md"
   - "development/vpn-readiness.md"
   - "development/vpn-roadmap.ru.md"
   - "development/vpn-windows-service.md"
