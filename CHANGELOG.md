@@ -4,10 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **English gateway LAN guide.** [Read](docs/gateway/gateway-lan.md)
-
-- **Docs:** the [team-access guide](docs/gateway/team-access.md) is now available in English; the Russian original moved to `docs/gateway/team-access.ru.md`.
-- **Docs:** the [VPN platform evidence guide](docs/development/vpn-platform-evidence.md) is now available in English; the Russian original moved to `docs/development/vpn-platform-evidence.ru.md`.
+- **Документация.** На английском доступны три руководства. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
+- **Documentation.** Three guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 
 ## [4.6.0] — 2026-12-27
 

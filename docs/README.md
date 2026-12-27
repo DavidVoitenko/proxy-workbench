@@ -459,7 +459,7 @@ Native clients, optional dependencies and system services have separate installa
 | Monitor an owned service | [changedetection.io](automation/change-monitor.md) · [Crawlee for Python and JavaScript](automation/crawlee.md) · [n8n nodes](automation/n8n.md) |
 | Prepare a device | [OpenWrt package](gateway/openwrt.md) · [Offline Android kit](phone/mobile-kit.md) |
 | Connect an application | [Python clients](automation/clients.md) · [Other languages](automation/clients-other-languages.md) · [Web Bot Auth for your own service](automation/web-bot-auth.md) · [Download tools: wget, curl, aria2, yt-dlp](gateway/download-tools.md) · [Gateway traffic and metrics](gateway/gateway-stats.md) |
-| Run a scheduled or on-demand check | [Command line](program/guide.md#-command-line) · [API examples](automation/api.md) · [Guest keys](gateway/team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
+| Run a scheduled or on-demand check | [Command line](program/guide.md#-command-line) · [API examples](automation/api.md) · [Гостевые ключи](gateway/team-access.ru.md) · [Guest keys](gateway/team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](automation/docker.md) · [Workload configuration](gateway/workload-proxy.md) · [Inspect unused data](development/orphans.md) |
 | Install or release the wheel | [Python packaging](development/python-package.md) |
 | Understand external requests and local storage | [Privacy](privacy.md) · [Приватность](privacy.ru.md) |
@@ -637,7 +637,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Activate APT and Docker CLI settings](gateway/dev-clients.md#activate-apt-and-docker-in-new-shells), [pin local OCI tags](development/oci-cache.md#pin-local-tags-for-ci) or [limit an offline database copy](development/orphans.md#limit-the-active-database-on-a-stopped-copy).
 - [Watch a folder of signed presets](proxies/region-presets.md#automatic-local-updates), [prepare a community gallery](proxies/profile-gallery.md#community-repository), [check a signed desktop catalog](development/update-preflight.md) or [review package manager manifests](development/package-managers.md).
 
-- [Choose the LAN adapter](gateway/gateway-lan.md) and [review a personal or group connection](vpn/connection-review.md). Live checks require an authorized HTTPS service.
+- [Choose the LAN adapter](gateway/gateway-lan.md) ([по-русски](gateway/gateway-lan.ru.md)) and [review a personal or group connection](vpn/connection-review.md). Live checks require an authorized HTTPS service.
 - [Schedule a redirect comparison](proxies/region-report.md#monitor-redirects-continuously), [review a static response](proxies/integrity.md#read-a-result-in-my-proxies) or [model an unstable connection](development/network-lab.md).
 - [Install in LXC](gateway/proxmox.md), [connect Home Assistant](automation/home-assistant.md), [set up Docker](automation/docker.md) or [configure selected Kubernetes workloads](gateway/workload-proxy.md).
 - [Carry the app on removable media](program/portable.md), [create an offline handover](phone/family-kit.md) or [select an owned Tailscale exit](gateway/tailnet-exit.md).
@@ -693,12 +693,12 @@ See the [newest release](https://github.com/DavidVoitenko/proxy-workbench/releas
 
 ## VPN preview and offline tools
 
-[Review platform evidence](development/vpn-platform-evidence.md) · [Review wake events](vpn/vpn-wake.md) · [Update an approved pool](vpn/vpn-pool-update.md) · [Compare response files](proxies/integrity-batch.md) · [Transfer templates](proxies/export-templates.md)
+[Проверка VPN по ОС](development/vpn-platform-evidence.ru.md) · [Review platform evidence](development/vpn-platform-evidence.md) · [Review wake events](vpn/vpn-wake.md) · [Update an approved pool](vpn/vpn-pool-update.md) · [Compare response files](proxies/integrity-batch.md) · [Transfer templates](proxies/export-templates.md)
 
 | Task | Guide |
 | --- | --- |
 | Check a personal profile | [Настройка VPN](development/vpn-preview.ru.md) · [98 новых предложений](development/vpn-roadmap.ru.md) · [Trust and preflight](development/vpn-foundation.md) · [Fresh personal exits](vpn/vpn-personal.md) |
-| Verify the separate core | [Installation and rollback](development/vpn-distribution.md) · [Offline kit](proxies/offline-kit.md) · [Readiness checks](development/vpn-readiness.md) · [Platform evidence](development/vpn-platform-evidence.md) · [Local controller](development/vpn-controller.md) · [Helper command gate](development/vpn-helper.md) |
+| Verify the separate core | [Installation and rollback](development/vpn-distribution.md) · [Offline kit](proxies/offline-kit.md) · [Readiness checks](development/vpn-readiness.md) · [Local controller](development/vpn-controller.md) · [Helper command gate](development/vpn-helper.md) |
 | Use a profile on your own client | [Device exports](vpn/vpn-devices.md) · [Local subscriptions](vpn/vpn-subscription.md) · [Revocation](vpn/vpn-grants.md) · [Device usage](phone/device-usage.md) · [Listener limits](gateway/listener-usage.md) |
 | Validate personal settings | [WireGuard files](vpn/wireguard-profile.md) · [Trusted networks](gateway/trusted-networks.md) · [Developer tools](gateway/dev-clients.md) |
 | Track traffic allowances | [Per-group metrics](gateway/group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
