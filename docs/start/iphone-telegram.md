@@ -25,7 +25,7 @@ In the Mini App, tap the step numbers to mark them as done. The green button ope
 
 **Need a specific country?** Before step 2, tap **Choose a country** or send `/country`. Countries with the shortest response times at the last check appear first. The number beside each country counts responding servers. Type a name or country code. Select the country, then tap **Add our VPN**. To clear your choice, select **All countries**. In the Mini App, tap a star to save a favorite on this device. Tap again to remove it.
 
-The bot shows the time of the check in UTC. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
+The bot shows how many servers responded and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
 
 **Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
@@ -44,7 +44,7 @@ The bot runs while the owner's computer is on, for up to eight hours. Send `/sto
 ## Privacy and help
 
 - Strangers run the free servers. They can see which sites you open. Avoid passwords and banking through them.
-- This bot runs on Telegram’s servers. It uses your chat number and language to reply. For one minute it remembers the request count and the country card number. After you confirm success, the chat menu helps prevent a repeat request for a star. The bot keeps no chat log.
+- This bot runs on Telegram’s servers. It uses your chat number and language to reply. For one minute it remembers the request count. After you confirm success, the chat menu helps prevent a repeat request for a star. The bot keeps no chat log.
 - GitHub sees your IP when you open a list. Cloudflare sees it only when you request a check. Results stay in the open window’s memory. The bot never needs your phone number, password or sign-in code.
 - If Telegram does not open, use [Safari](https://proxyworkbench.com/iphone.html) or the [free Telegram proxy guide](free-telegram-proxy.md).
 
