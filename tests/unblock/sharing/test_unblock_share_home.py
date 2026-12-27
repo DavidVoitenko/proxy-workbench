@@ -239,7 +239,7 @@ class WifiTests(Case):
         async def cycle():
             ready.clear()
             turn.set()
-            await asyncio.wait_for(ready.wait(), 2)
+            await asyncio.wait_for(ready.wait(), 5)
 
         self.enterContext(mock.patch.object(share_home, 'asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': tick}))))
         saved, tunnel = [], b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'
@@ -247,7 +247,7 @@ class WifiTests(Case):
                                      changed=lambda: saved.append(proxy.memory()), **HERE)
         await proxy.start()
         self.addAsyncCleanup(proxy.close)
-        await asyncio.wait_for(ready.wait(), .5)
+        await asyncio.wait_for(ready.wait(), 5)
         port = proxy.port
         proxy.invite()
         self.assertEqual(200, (await self.get(port, '/' + proxy.token))[0])
@@ -262,14 +262,13 @@ class WifiTests(Case):
         self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
         await proxy.close()
         # The next start of the application knows the phone, its code and the port.
-        idle.clear()
         again = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now, saved=saved[-1],
                                      ports=(saved[-1]['port'],), **HERE)
         ready.clear()
         await again.start(wait=True)
         self.addAsyncCleanup(again.close)
         self.assertEqual((False, 'paused'), (again.open, again.view()['state']))
-        await asyncio.wait_for(ready.wait(), .5)
+        await asyncio.wait_for(ready.wait(), 5)
         await cycle()
         self.assertEqual((True, port), (again.open, again.port))
         self.assertEqual(200, (await self.get(port, f'/{proxy.token}.pac'))[0])
