@@ -23,6 +23,8 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 4. **Bir yol bulun ve bağlanın** düğmesine basın. Uygulama önce kendi sunucularınızı dener, başkalarının sunucularını kullanmadan önce size sorar.
 5. **Bağlandınız** veya **Açık, sunucusuz** yazmasını bekleyin; hizmeti açıp her zamanki gibi oturum açın.
 
+Genel sunucuları kabul ettikten sonra uygulama, sunucu listesinin yanındaki `opens.json` dosyasını da okur (üç saatte en fazla bir kez; 24 saatten eskiyse yok sayılır). ChatGPT, Claude, Gemini ve Copilot altında kaç ülkenin erişime izin verdiğini gösterir, örneğin **55 ülkeden 53 tanesinde açılır**. Seçtiğiniz bir ülke hizmetlerinizden birini reddederse başka ülkeler önerir ve geçiş için bir düğme sunar. Arama sırasında önce seçilen tüm hizmetlerin açıldığı ülkeler, sonra bilinmeyenler ve en son reddeden ülkeler denenir. Her sunucu kullanılmadan önce yine denetlenir ve seçtiğiniz ülke her zaman önce gelir.
+
 <img src="../assets/screenshots/open/ai-services.tr.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
 
 ## Android telefonda
@@ -46,6 +48,6 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 - **Uygulama “çalışıyor” diyor ama tarayıcı insan olup olmadığınızı soruyor.** Tarayıcıda kendiniz doğrulayın. Uygulama bunu sizin yerinize yapmaz.
 - **Çalışıyordu, sonra durdu.** Hizmet adresi engellemiştir. Yeniden **Bir yol bulun ve bağlanın** düğmesine basın.
 - **Sık sık oluyor.** Bu hizmetler birçok ücretsiz adresi engeller. [Kendi proxy'niz](own-proxy.tr.md) daha istikrarlıdır ve adresi değişmez.
-- **Terminal kullanmak sizin için daha kolaysa.** Python paketiyle `proxy-workbench unblock check` bulunduğunuz yerden kontrol eder. `proxy-workbench unblock up --auto --for chatgpt --system-proxy` ise bir yol bulup tarayıcıyı bağlar. Tüm hizmetler için `ai` yazın. Windows yükleyicisinde komut `proxy-workbench-cli` olur.
+- **Terminal kullanmak sizin için daha kolaysa.** Python paketiyle `proxy-workbench unblock check` bulunduğunuz yerden kontrol eder (güncel bir `opens.json` kayıtlıysa aynı ülke sayılarını ve önerileri de gösterir) ve `proxy-workbench unblock up --auto --for chatgpt --system-proxy` bir yol bulup tarayıcıyı bağlar. Tüm hizmetler için `ai` yazın. Windows yükleyicisinde komut `proxy-workbench-cli` olur.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

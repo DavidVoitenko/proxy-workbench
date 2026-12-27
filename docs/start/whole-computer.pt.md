@@ -39,6 +39,27 @@ Enquanto a chave estiver ligada, o aplicativo usa apenas opções que passam por
 
 Os sites que abrem direto sempre veem seu próprio endereço.
 
+## Só alguns programas
+
+No Windows e no Linux, você pode escolher como a lista de programas funciona:
+
+1. Pressione **Todos os métodos e ajustes** e depois **Escolher quais sites usam a conexão**.
+2. Em **Programas**, escolha uma das duas opções:
+   - **Estes programas sem VPN.** Eles saem direto enquanto todo o resto usa a VPN.
+   - **Só estes programas pela VPN.** Todo o resto vai direto, incluindo o DNS.
+3. Adicione os programas com **Escolher um aplicativo**. Se um programa abrir outro, como um inicializador de jogos ou um auxiliar, adicione esse arquivo também.
+4. Para **Só estes programas pela VPN**, ative também **Computador inteiro, todos os programas (VPN)** e pressione **Salvar**. Um proxy do sistema não consegue diferenciar programas.
+
+Quando **Só estes programas pela VPN** está ativado e nenhum servidor responde, apenas os programas listados perdem a conexão. Mantenha **Ficar offline se a conexão cair** marcado: assim eles também não saem direto enquanto a VPN reinicia. Um navegador configurado manualmente para a porta local do aplicativo também usa a VPN nesse modo. Com a lista vazia, o botão **Conectar** fica desativado até você adicionar um programa.
+
+No macOS, o sistema não informa de forma confiável qual programa abriu a conexão, então essa opção fica oculta lá. Use as listas de sites acima no lugar.
+
+Na linha de comando, passe `--device` e um ou mais caminhos `--only-app`:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## Se a VPN cair
 
 Para que os sites não vejam seu endereço real se a VPN cair, abra **Todos os métodos e ajustes → Escolher quais sites usam a conexão**, marque **Ficar offline se a conexão cair** e pressione **Salvar**. Os sites no navegador esperam a VPN voltar. Os programas que ignoram a VPN continuam passando direto: para eles, ative também **Todo o computador**. Fechar o aplicativo ou pressionar **Desconectar** encerra essa proteção.
@@ -51,4 +72,4 @@ Para que os sites não vejam seu endereço real se a VPN cair, abra **Todos os m
 - **O Linux não mostra a chave.** O ambiente de trabalho precisa do `pkexec`. Instale o pacote `polkit` (em alguns sistemas, `pkexec`) e abra o aplicativo novamente.
 - **Um site se recusa a abrir.** Adicione-o à lista **Todos, exceto**.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

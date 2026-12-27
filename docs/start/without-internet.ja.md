@@ -52,4 +52,4 @@ Android スマホからなら、<b>その他</b>、<b>アプリを共有</b>、<
 - <b>ページの証明書についてブラウザーに警告される。</b> ページは自分のパソコンにあるため、想定内です。番号を照合してください。
 - <b>相手が iPhone を使っている。</b> [iPhone の接続方法](phone-iphone.ja.md)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

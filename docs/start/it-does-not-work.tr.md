@@ -57,14 +57,17 @@ Adresinizi gizli tuttuğunuzda veya çift koruma kullandığınızda, izin verme
 
 ## İnsanlara danışın
 
-1. Bilgisayarda **Gelişmiş mod**'u açın, **Nasıl çalışır** bölümünü açıp **Sorun bildir** düğmesine basın. Android telefonda yukarıda anlatıldığı gibi raporu kopyalayıp 3. adıma geçin.
-2. Ne yaptığınızı anlatıp **Raporu kopyala** düğmesine basın. Paylaştıklarınızı herkes okuyabilir; bu nedenle bağlantılarınızı, parolalarınızı ve sunucu adreslerinizi yazmayın.
-3. Raporu [proje tartışmalarında](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. İstediğiniz dilde yazabilirsiniz. Ücretsiz bir GitHub hesabı gerekir; site İngilizcedir.
+1. Bilgisayarda hata kartında, bağlantı denetiminde veya **Nasıl çalışır** bölümünde **Olmadı mı? Bize yazın** düğmesine basın. Android telefonda **Henüz bağlanamadık** kartında veya **Daha fazla** bölümünde **Olmadı mı? Bize yazın** düğmesine dokunun.
+2. Neyi açmak istediğinizi ve ne olduğunu yazın. Parola, anahtar ve özel adresleri eklemeyin. Notunuzun altındaki hazır metni okuyun.
+3. **Kopyala ve Telegram’ı aç** (GitHub hesabı gerekmez) veya **Kopyala ve GitHub’ı aç** seçeneğini seçin, ardından metni sohbete veya yeni bir tartışmaya yapıştırın. İkisi de şu anda engelliyse **Yalnızca kopyala** seçeneğini seçip sonra gönderin. Uygulama kendi başına hiçbir şey göndermez.
 
 ## İşe yaramadıysa
 
 - **Sistem uygulamayı açmanıza izin vermiyor.** [Uygulamayı güvenle nasıl açacağınıza](../program/download-warnings.md#if-your-system-warns-about-a-download) bakın.
+- **Bağlandı ama hiçbir şey açılmıyor.** [Sırasıyla beş neden](connected-but-nothing-opens.tr.md).
+- **Başka bir VPN engel oluyor.** [Kapatın veya kaldırın](turn-off-vpn.tr.md).
+- **VPN ücreti kesildi mi?** [Nasıl iptal edilir](cancel-vpn-subscription.tr.md).
 - **Proxy sayısı az.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
 - **Telefondaki uygulama çalışmıyor.** [Android](phone-android.tr.md#işe-yaramadıysa) veya [iPhone](phone-iphone.tr.md#işe-yaramadıysa) sayfasına bakın.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [projeye yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

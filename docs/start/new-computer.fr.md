@@ -34,4 +34,4 @@ Un seul fichier protégé par un mot de passe emporte vos serveurs, proxys, rég
 - **L’ancien ordinateur ne démarre plus.** Vous pouvez encore accéder à son disque ? Copiez alors [le dossier de données](../program/storage.md#move-to-another-computer).
 - **Vous voulez aussi emporter les résultats des vérifications.** Copiez le dossier entier : [voici comment](../program/storage.md#move-to-another-computer).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

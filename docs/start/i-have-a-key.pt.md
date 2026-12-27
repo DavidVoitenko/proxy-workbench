@@ -44,4 +44,4 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 - **O servidor recusou sua conexão.** O link está desatualizado. Pegue outro no servidor.
 - **Você tem um proxy com usuário e senha.** Veja [meu proxy](own-proxy.pt.md).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

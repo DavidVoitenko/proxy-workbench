@@ -132,6 +132,16 @@ def _wishes(service, settings, *, unsaved=False):
     elif unsaved:
         wishes.update(hide_address=hides, chain=pair or [])
         wishes.update({name: settings[name] for name in ('shield', *APPS) if name in settings})
+    if (settings.get('once') or unsaved) and 'site_countries' in settings:
+        wishes['site_countries'] = dict(settings['site_countries'])
+    # A rule can change live, but only within the route and consent of this connection.
+    for name in ('strategy', 'without_server', 'only', 'pairs', 'strict_network'):
+        if name in settings:
+            wishes[name] = settings[name]
+    if 'allow_public' in settings:
+        wishes['allow_public'] = settings['allow_public'] and (settings.get('once') or options['allow_public'])
+    if settings.get('checked_only'):
+        wishes['checked_only'] = True
     return wishes
 
 
@@ -147,6 +157,127 @@ def clean_countries(codes):
     return sorted({code for code in map(clean, codes) if code})
 
 
+def clean_site_countries(values):
+    """Normalize per-site country rules using the same limits and checks as the core profile."""
+    from ..nodes.profile import site_countries
+    return site_countries(values)
+
+
+def site_countries_waits(service, options):
+    """Why per-site country rules wait right now, or None."""
+    if options.get('shield') == 'tor' or options.get('only') == 'tor':
+        return 'tor'
+    if options.get('shield', 'one') != 'one' or options.get('only') in ('double', 'sealed'):
+        return 'shield'
+    tor = service.tools.get('tor')
+    session = service.connection.session
+    if tor is not None and tor.node is not None and session is not None:
+        current = session.state().get('current')
+        if current and current['id'] == tor.node.key[:16]:
+            return 'tor'
+    if options.get('hide_address') or service.promise.hidden():
+        return 'hide'
+    if options.get('chain') or options.get('pairs'):
+        return 'chain'
+    if options.get('strategy') == 'manual' or service.private.get('selected'):
+        return 'pinned'
+    if options.get('without_server'):
+        return 'without_server'
+    if options.get('apps_mode') == 'only' and waits(options) is None and options.get('direct_apps'):
+        return 'apps'
+    if service.extra.get('gateway'):
+        return 'gateway'
+    return None
+
+
+def _covered_site_countries(service, settings):
+    from ..nodes.profile import Options, country_sites
+    raw = settings.get('site_countries') or {}
+    if not raw:
+        return {}
+    direct_countries = tuple(service.guard.options().get('direct_countries', ()))
+    return country_sites(Options(
+        mode=settings.get('mode', 'all'),
+        domains=tuple(settings.get('domains') or ()),
+        direct_domains=tuple(settings.get('direct_domains') or ()),
+        direct_countries=direct_countries,
+        site_countries=dict(raw),
+    ))
+
+
+def country_candidates(service, settings, code, *, exclude=(), sites=()):
+    """Verified working servers for one country under the same checks as the main connection."""
+    from ..nodes.profile import is_local, proven
+    from . import countries as service_countries
+    from .connection import is_warp
+    only_group = settings.get('only') if settings.get('only') in ('found', 'own', 'public', 'keys', 'reserve') else None
+    raw = service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
+                         only=only_group, country=code)
+    nodes = allowed(service, raw, {**settings, 'country': ''})
+    excluded = set(exclude)
+    seen = service.private.get('seen', {})
+    health = service.connection.health()
+    checks = {entry.node.key: entry.check for entry, _ in service.entries()}
+    stars = service.private.get('stars', {})
+    declined = service.sites.declined(list(sites)) if sites else frozenset()
+    ranked = []
+    for node in nodes:
+        ident = node.key[:16]
+        if ident in excluded or node.key in excluded or node.key in declined:
+            continue
+        if is_local(node.server) or is_warp(node) or not service.connection._fits(node, settings):
+            continue
+        live = health.get(ident)
+        check = checks.get(node.key)
+        if live is not None and live.get('code') is not None:
+            continue
+        if node.source != 'personal':
+            if seen.get(ident) != code:
+                continue
+            live_ok = live is not None and live.get('code') is None
+            check_ok = check is not None and check.get('ok') is True
+            if not (live_ok or check_ok):
+                continue
+        else:
+            if service_countries.of(service, node) != code:
+                continue
+            if live is None and check is not None and check.get('ok') is False:
+                continue
+        live_ok = live is not None and live.get('code') is None
+        check_ok = check is not None and check.get('ok') is True
+        delay = (live.get('delay') if live_ok else check.get('delay') if check_ok else None)
+        ranked.append((node.source != 'personal', ident not in stars, not live_ok, not check_ok,
+                       not proven(node), delay if type(delay) is int else 10**9, node))
+    ranked.sort(key=lambda item: item[:-1])
+    return [item[-1] for item in ranked]
+
+
+def resolve_country_exits(service, settings, main_nodes, *, exclude=()):
+    """Pick at most one verified working exit per active country. Returns (extra_nodes, exits)."""
+    if not settings.get('site_countries') or site_countries_waits(service, settings) is not None:
+        return (), ()
+    covered = _covered_site_countries(service, settings)
+    if not covered:
+        return (), ()
+    main_by_key = {node.key: node for node in main_nodes}
+    by_code = {}
+    for name, code in covered.items():
+        by_code.setdefault(code, []).append(name)
+    used_keys, extra_nodes, exits = set(), [], []
+    for code, sites in by_code.items():
+        chosen = next((node for node in country_candidates(service, settings, code, exclude=exclude, sites=sites)
+                       if node.key not in used_keys), None)
+        if chosen is None:
+            continue
+        used_keys.add(chosen.key)
+        if chosen.key in main_by_key:
+            exits.append(f'{code}>{chosen.key}')
+        else:
+            extra_nodes.append(chosen)
+            exits.append(f'{code}>!{chosen.key}')
+    return tuple(extra_nodes), tuple(exits)
+
+
 def one_wish(options, changes):
     """A country cannot be chosen and left out at once: the last word of the person counts."""
     country, away = ({**options, **changes}[name] for name in ('country', 'avoid_countries'))
@@ -160,13 +291,38 @@ def _away(service, settings):
     return {*service.options()['avoid_countries']} - {(settings or {}).get('country')}
 
 
-def allowed(service, nodes, settings=None):
+def web_like(node):
+    """Only web transports on fixed web ports. A separate download may use another host or port."""
+    from ..nodes.profile import is_local
+    if node.kind not in ('vless', 'vmess', 'trojan', 'anytls', 'http', 'socks5'):
+        return False
+    if node.port not in (443, 80) or is_local(node.server) or node.transport not in (
+            'tcp', 'ws', 'http', 'h2', 'grpc', 'httpupgrade', 'xhttp'):
+        return False
+    options = node.options
+    alpn = options.get('alpn', [])
+    if (options.get('ports') or options.get('port-range') or type(options.get('tls', False)) is not bool
+            or type(options.get('reality-opts', {})) is not dict or type(alpn) is not list
+            or any(item not in ('h2', 'http/1.1') for item in alpn)):
+        return False
+    if node.transport == 'xhttp':
+        xhttp = options.get('xhttp-opts', {})
+        if type(xhttp) is not dict or xhttp.get('download-settings'):
+            return False
+    # Merely attaching reality-opts to a raw connection does not enable TLS.
+    return (node.kind in ('trojan', 'anytls') or options.get('tls') is True
+            or node.transport in ('ws', 'http', 'httpupgrade', 'xhttp'))
+
+
+def allowed(service, nodes, settings=None, *, web_filter=True):
     """Without the servers of the countries to avoid, and unchecked ones when `checked_only` is on.
 
     One with an unknown place may be tried, and what the person has picked by hand stays: a country, a server, or two in a row.
     """
     from ..nodes.profile import proven
     opts = settings or service.options()
+    if web_filter and opts.get('strict_network') and opts.get('shield', 'one') == 'one' and not opts.get('chain'):
+        nodes = [node for node in nodes if web_like(node)]
     if opts.get('checked_only'):
         local_tools = {tool.node.key for tool in list(service.tools.values()) if tool.node is not None}
         nodes = [node for node in nodes if proven(node) or node.key in local_tools]
@@ -216,7 +372,7 @@ class Exit:
 def left_out(service, public):
     """Whether servers were not even tried because of these countries. Then the person can do something about it."""
     nodes = service.usable(public, country='')
-    return len(allowed(service, nodes)) < len(nodes)
+    return len(allowed(service, nodes, web_filter=False)) < len(nodes)
 
 
 # Ads and trackers ---------------------------------------------------------------
@@ -348,10 +504,20 @@ def given(service, settings=None):
     if _no_ads(service) and (rows := service.names.rows()):
         names = ('must_open', 'domains', 'direct_domains')
         listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
+                  *(site for source in (options, settings or {}) for site in (source.get('site_countries') or ())),
                   *(preset.access.site for preset in services())]
         result.update(refused_domains=rows, needed_domains=_names([*NEEDED, *listed]))
     if service.home is not None and service.home.kids:
         result['kid_domains'] = service.home.names.rows()       # Without any the devices of the children stay closed.
+    sc = options.get('site_countries') or {}
+    if sc and site_countries_waits(service, options) is None:
+        result['site_countries'] = dict(sc)
+        session = service.connection.session
+        if session is not None:
+            extra_nodes, exits = resolve_country_exits(service, options, service.connection.live_main())
+            live_keys = {node.key for node in service.connection._session_nodes()}
+            if not extra_nodes or all(node.key in live_keys for node in extra_nodes):
+                result['country_exits'] = exits
     return result
 
 
@@ -385,6 +551,48 @@ async def _renew(service, names):
         code_of(exc, 'ads.renew')
 
 
+def _site_country_rows(service, options, sc_waits):
+    raw = options.get('site_countries') or {}
+    if not raw:
+        return []
+    covered = _covered_site_countries(service, options)
+    connection = service.connection
+    session = connection.session
+    active_exits = {}
+    if session is not None:
+        if hasattr(session, 'country_exits'):
+            active_exits = session.country_exits()
+        else:
+            opts = getattr(session, 'loaded', None) or getattr(session, 'options', None)
+            health = connection.health()
+            for item in getattr(opts, 'country_exits', ()) or ():
+                code, _, raw_key = item.partition('>')
+                ident = raw_key.lstrip('!')[:16]
+                row = health.get(ident)
+                if row is None or row.get('code') is None:
+                    active_exits[code] = ident
+    rows = []
+    for name, code in raw.items():
+        server = None
+        if sc_waits is not None:
+            state = 'paused'
+        elif name not in covered:
+            state = 'ignored'
+        elif session is None:
+            state = 'saved'
+        elif code in active_exits:
+            ident = active_exits[code]
+            state = 'active'
+            with suppress(UnblockError):
+                node = service.find(ident)
+                server = dict(id=ident, name=node.name if node.source == 'personal' else None,
+                              own=node.source == 'personal')
+        else:
+            state = 'missing'
+        rows.append(dict(site=name, country=code, state=state, server=server))
+    return rows
+
+
 def view(service):
     """For the page. A path belongs to the person, and only this computer sees the page."""
     connection = service.connection
@@ -392,5 +600,13 @@ def view(service):
     # Exceptions among the sites wait as long as the address is to stay hidden, see `service_connection.everywhere`.
     wait = options['mode'] == 'except' and (
         'shield' if options.get('shield', 'one') != 'one' else 'hide' if options['hide_address'] else None) or None
+    sc_opts = dict(options)
+    if connection.session is not None:
+        for name in ('without_server', 'only', 'pairs'):
+            if name in connection.settings:
+                sc_opts[name] = connection.settings[name]
+    sc_waits = site_countries_waits(service, sc_opts) if options.get('site_countries') else None
     return dict(programs=programs(options), apps_mode=options['apps_mode'], waits=waits(options), sites_wait=wait,
-                names=len(service.names.rows()) if options['block_ads'] else 0)
+                names=len(service.names.rows()) if options['block_ads'] else 0,
+                site_countries=_site_country_rows(service, sc_opts, sc_waits),
+                site_countries_waits=sc_waits)

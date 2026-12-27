@@ -483,10 +483,10 @@ def _match(names=(), networks=(), apps=()):
     return [rule for rule in (result, {'package_name': packages} if packages else {}) if rule]
 
 
-def _rules(route, options, open_tag):
+def _rules(route, options, open_tag, countries):
     guard = route.readable and not options.allow_plain_http
     rules = [{'port': 53, 'action': 'hijack-dns'}]
-    if options.mode != 'all':
+    if options.mode != 'all' or profile.country_sites(options):
         # Only where the name is unknown. A sniffed name replaces the one from DNS, and a program can put
         # any name into the handshake: a listed site would then go out directly.
         rules.append({'ip_cidr': ['0.0.0.0/0', '::/0'], 'action': 'sniff'})
@@ -519,8 +519,20 @@ def _rules(route, options, open_tag):
     direct_names += profile.country_names(options.direct_countries)
     listed = _match(names, networks, options.apps)
     excepted = _match(direct_names, direct_networks, options.direct_apps)
+    def by_country():
+        for name, code in profile.country_sites(options).items():
+            match = {'domain_suffix': [name]}
+            if code not in countries:
+                rules.append(dict(match, action='reject'))
+                continue
+            group, link = countries[code]
+            if guard or not options.allow_plain_http and profile._readable((link.node,), options.strangers):
+                rules.append(dict(match, port=list(profile.PLAIN_PORTS), action='reject'))
+            rules.append(dict(match, outbound=group))
+
     if options.mode == 'blocked':
         direct(excepted)
+        by_country()
         if route.links:
             tunnel(listed)
         if options.desync_port is not None:
@@ -528,6 +540,7 @@ def _rules(route, options, open_tag):
             rules += [{'network': 'udp', 'port': 443, 'action': 'reject'}, {'network': 'tcp', 'action': 'sniff'},
                       {'network': 'tcp', 'protocol': 'tls', 'outbound': DIRECT, split: True}]
         return rules, DIRECT
+    by_country()
     if options.mode == 'except':
         tunnel(listed)
         direct(excepted)
@@ -615,7 +628,10 @@ def build(nodes, options) -> Rendered:
     open_tag = profile.OPEN if exits else DIRECT
     route = route._replace(readable=route.readable and any(
         link.node.source == 'public' for link in route.links if link.name not in missing))
-    rules, final = _rules(route, options, open_tag)
+    countries = profile.country_groups(route, options, missing)
+    groups.extend(dict(type='selector', tag=group, outbounds=[link.name], default=link.name)
+                  for group, link in countries.values())
+    rules, final = _rules(route, options, open_tag, countries)
     # Without a key in the profile the program looks it up under the server name.
     hidden = sorted({tls.get('server_name') or item['server'] for item in outbounds
                      if (tls := item.get('tls', {})).get('ech') and 'config' not in tls['ech']})

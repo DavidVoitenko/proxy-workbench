@@ -46,6 +46,6 @@ Büyük satırı okuyun. Ücretsiz bir sunucu bağlandığınızda çalışıp b
 
 Android telefonda **Daha fazla → Yardım → Her şey yolunda mı** bölümünü açın: önce neyi onaracağınızı gösterir. Ekranda başka bir mesaj mı var? [Çalışmıyor](it-does-not-work.tr.md) sayfasında arayın.
 
-Ücretsiz sunucular yabancılara aittir. Birini diğerinden denerken bunlar üzerinden banka açmayın ve parola girmeyin.
+Ücretsiz sunucular yabancılara aittir. Farklı sunucuları sırayla denerken bunlar üzerinden banka açmayın ve parola girmeyin.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

@@ -44,6 +44,8 @@ jobs:
       - name: Sign and verify all three pointers and the saved catalog offline
         env:
           VERIFIED_DIGESTS: ${{ steps.verify.outputs.digests }}
+          UPDATE_TRANSITION: ${{ vars.UPDATE_TRANSITION }}
+          UPDATE_PREVIOUS_SHA256: ${{ vars.UPDATE_PREVIOUS_SHA256 }}
           UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
           UPDATE_SIGNING_SEED: ${{ secrets.UPDATE_SIGNING_SEED }}
         run: |

@@ -25,14 +25,14 @@ For `open/{proxies,sources,proxy-details,gateway}`, prefer exact `.lang.webp`, t
   {%- capture dark_src -%}/assets/readme/{{ pair_lang }}/{{ mapped_pair }}-dark.webp{%- endcapture -%}
   {%- capture light_check -%}|{{ light_src }}|{%- endcapture -%}
   {%- if shots contains light_check -%}
-<picture><source media="(prefers-color-scheme: dark)" srcset="{{ dark_src | relative_url }}"><img src="{{ light_src | relative_url }}" alt="{{ include.alt | escape }}" width="960" height="640" loading="{{ include.loading | default: 'lazy' }}" decoding="async"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="{{ dark_src | relative_url }}"><img src="{{ light_src | relative_url }}" alt="{{ include.alt | escape }}" width="960" height="640" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async"></picture>
   {%- else -%}
     {%- assign folder = "/assets/screenshots/" -%}
     {%- capture own -%}{{ folder }}{{ include.name }}.{{ lang }}.webp{%- endcapture -%}
     {%- capture main -%}{{ folder }}{{ include.name }}.webp{%- endcapture -%}
     {%- if shots contains own -%}{%- assign main = own -%}{%- endif -%}
     {%- if shots contains main -%}
-<img src="{{ main | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+<img src="{{ main | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
     {%- endif -%}
   {%- endif -%}
 {%- else -%}
@@ -41,10 +41,10 @@ For `open/{proxies,sources,proxy-details,gateway}`, prefer exact `.lang.webp`, t
   {%- capture own_readme -%}|/assets/readme/{{ lang }}/{{ mapped_single }}|{%- endcapture -%}
   {%- capture main_check -%}|{{ folder }}{{ include.name }}.webp|{%- endcapture -%}
   {%- if shots contains own -%}
-<img src="{{ folder | append: include.name | append: '.' | append: lang | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+<img src="{{ folder | append: include.name | append: '.' | append: lang | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- elsif mapped_single != "" and lang != "en" and shots contains own_readme -%}
-<img src="{{ '/assets/readme/' | append: lang | append: '/' | append: mapped_single | relative_url }}" alt="{{ include.alt | escape }}" width="520" height="792" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+<img src="{{ '/assets/readme/' | append: lang | append: '/' | append: mapped_single | relative_url }}" alt="{{ include.alt | escape }}" width="520" height="792" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- elsif shots contains main_check -%}
-<img src="{{ folder | append: include.name | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+<img src="{{ folder | append: include.name | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- endif -%}
 {%- endif -%}

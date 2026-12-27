@@ -20,9 +20,9 @@ Na Nintendo Switch ani Switch 2 nie można zainstalować aplikacji VPN, ale w us
 ## Z telefonu z Androidem
 
 1. Połącz **Workbench VPN** na telefonie przez serwer. Udostępnianie nie działa w trybie bezpośrednim, bez serwera. Jak zainstalować aplikację: [Android](phone-android.pl.md).
-2. Otwórz **Więcej → Udostępnij VPN** i naciśnij **Włącz udostępnianie**. Nie zamykaj tej strony: tuż pod instrukcjami są **Adres** i **Port** (port to zwykle `8899`).
+2. Na stronie głównej naciśnij **Udostępnij VPN telewizorowi** (albo otwórz **Więcej → Udostępnij VPN**) i naciśnij **Włącz udostępnianie**. Nie zamykaj tej strony: tuż pod instrukcjami są **Adres** i **Port** (port to zwykle `8899`).
 3. Połącz Switch lub Switch 2 z tą samą siecią Wi-Fi, z hotspotem telefonu albo kablem LAN z tym samym routerem.
-4. Otwórz ustawienia serwera proxy: Menu HOME → Ustawienia konsoli → Internet → Ustawienia internetu. W sekcji Zarejestrowane sieci wybierz zapisaną sieć, wybierz Zmień ustawienia, przewiń do Ustawienia proxy i przełącz je na Wł. Jeśli nazwa opcji różni się nieco między aktualizacjami systemu Switch i Switch 2, otwórz ustawienia zapisanej sieci i poszukaj opcji Proxy.
+4. Otwórz ustawienia serwera proxy ([poradnik Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): Menu HOME → Ustawienia konsoli → Internet → Ustawienia internetu. Dla Wi-Fi wybierz swoją sieć w sekcji Zarejestrowane sieci; na Switch 2 z kablem LAN przez stację dokującą wybierz Połączenie przewodowe w sekcji Zapisane sieci. Wybierz Zmień ustawienia → Ustawienia proxy → Wł.
 5. Wpisz adres telefonu w polu Serwer, a port w polu Port. Pozostaw Automatyczne uwierzytelnianie wyłączone (nie wpisuj loginu ani hasła). Wybierz Zapisz, a potem **OK**.
 6. Połącz się z siecią albo uruchom Test połączenia. Telefon zapyta, czy urządzenie należy do Ciebie: naciśnij **Tak**. Ponownie uruchom Test połączenia na konsoli.
 
@@ -52,4 +52,4 @@ Na Nintendo Switch ani Switch 2 nie można zainstalować aplikacji VPN, ale w us
 - **eShop się otwiera, ale gra online nie działa.** Ruch z gry przez UDP omija serwer proxy. Do gier online potrzebny jest router z własnym serwerem.
 - **Po wyłączeniu udostępniania nie ma internetu.** Wyłącz Ustawienia proxy na Switchu lub Switch 2 i zapisz zmiany.
 
-Coś nie działa? Zapytaj AI albo [napisz do projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -46,7 +46,7 @@ _TOOLS = ('/usr/bin', '/bin', '/usr/local/bin', '/run/wrappers/bin')
 _PUBLIC = {socket.AF_INET: '8.8.8.8', socket.AF_INET6: '2001:4860:4860::8888'}
 #: Addresses inside `profile.ROUTE_PROBES`, which no TUN of ours takes.
 _OUTSIDE = {socket.AF_INET: ('192.0.2.1', 9), socket.AF_INET6: ('2001:db8::1', 9, 0, 0)}
-_TUNNEL = re.compile(r'(?:utun|tun|tap|wg|ppp|ipsec|tailscale|nordlynx|proton)', re.I)
+_TUNNEL = re.compile(r'(?:utun|tun|tap|wg|wireguard|ppp|ipsec|tailscale|nordlynx|proton)', re.IGNORECASE)
 _cards = {}
 
 
@@ -128,10 +128,14 @@ def _line(name, links):
 
 
 def _tunnel(name):
-    """Whether this card of Linux belongs to a VPN."""
+    """The tunnel interface or its known type, when its name says nothing."""
     card = Path('/sys/class/net') / name
-    return bool(_TUNNEL.match(name) or (card / 'tun_flags').exists()
-                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace'))
+    if _TUNNEL.match(name) or (card / 'tun_flags').exists():
+        return name
+    # sysfs uevent fits in a kernel page. Keep only the device type.
+    if 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace').splitlines():
+        return 'wireguard'
+    return None
 
 
 def behind_tunnel(address):
@@ -140,32 +144,55 @@ def behind_tunnel(address):
     family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
     with suppress(OSError):
         name = _linux_link(family, str(address))
-        return name is not None and _tunnel(name) and not _line(name, _default_links(family))
+        return name is not None and _tunnel(name) is not None and not _line(name, _default_links(family))
     return False
 
 
-def _tunnelled(family):
+def _tunnel_link(family):
     address = _PUBLIC[family]
     if sys.platform == 'darwin':
         kind = '-inet6' if family == socket.AF_INET6 else '-inet'
-        found = re.search(r'^\s*interface: (\S+)$', host._run(['/sbin/route', '-n', 'get', kind, address])[1], re.M)
-        return bool(found and _TUNNEL.match(found[1])) and not _line(found[1], _default_links(family))
-    name = _linux_link(family, _source(family, (address, 9)))
-    if name is None:
-        return False
-    return _tunnel(name) and not _line(name, _default_links(family))
+        status, text = host._run(['/sbin/route', '-n', 'get', kind, address])
+        found = re.search(r'^\s*interface: (\S{1,64})$', text[:65536], re.MULTILINE)
+        if status or not found:
+            raise OSError
+        name = found[1]
+        if not _TUNNEL.match(name):
+            return None
+    else:
+        name = _linux_link(family, _source(family, (address, 9)))
+        if not name:
+            raise OSError
+        name = _tunnel(name)
+        if not name:
+            return None
+    if name.lower().startswith('ppp') and _line(name, _default_links(family)):
+        return None
+    return name
+
+
+def tunnel_name():
+    """A fixed family name, never the private label of an interface. Empty means the lookup failed."""
+    if sys.platform == 'win32':
+        from . import elevated_windows
+        return elevated_windows.tunnel_name()
+    seen = False
+    for family in _PUBLIC:
+        with suppress(OSError):                 # No route of this kind at all.
+            name = _tunnel_link(family)
+            seen = True
+            if name:
+                for prefix, label in (('wg', 'WireGuard'), ('wireguard', 'WireGuard'), ('tailscale', 'Tailscale'),
+                                      ('nordlynx', 'NordLynx'), ('proton', 'Proton VPN'), ('ipsec', 'IPsec')):
+                    if name.lower().startswith(prefix):
+                        return label
+                return 'VPN'
+    return None if seen else ''
 
 
 def other_vpn():
     """Whether another program already leads this computer through a tunnel. Two of them break each other."""
-    if sys.platform == 'win32':
-        from . import elevated_windows
-        return elevated_windows.tunnelled()
-    for family in _PUBLIC:
-        with suppress(OSError):                 # No route of this kind at all.
-            if _tunnelled(family):
-                return True
-    return False
+    return bool(tunnel_name())
 
 
 def sees_programs():

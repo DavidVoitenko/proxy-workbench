@@ -17,12 +17,14 @@ Yabancıların işlettiği bir sunucuyu siteler ve videolar için kullanabilirsi
 
 ## Kim neyi görebilir?
 
+<!-- who-sees -->
+
 | Yöntem | Açtığınız siteleri kim görür? | Uygun olduğu işler | Uygun olmadığı işler |
 | --- | --- | --- | --- |
 | **Ücretsiz sunucu** | İşleten yabancı kişi. Adresinizi de görür. | Oturum açmadan girilen siteler ve videolar | Parolalar, banka, iş, belgeler, torrentler |
 | **Ücretsiz proxy** | Proxy'yi işleten yabancı kişi adresinizi de görür. İnternet sağlayıcınız da görür; proxy bağlantısı genellikle şifrelenmez. | Herkese açık sayfalar ve bir sitenin başka ülkeden nasıl göründüğünü kontrol etmek | Parolalar, banka, iş, belgeler, torrentler |
 | **Ücretli proxy veya VPN** | Satıcı adresinizi görür ve genellikle kimin ödeme yaptığını bilir. Proxy şifreleme kullanmıyorsa internet sağlayıcınız da görür. | Satıcıya güvenebileceğiniz her şey | Satıcıdan emin değilseniz banka işlemleri ve belgeler |
-| [**Kendi sunucunuz**](own-server.tr.md) | Barındırma şirketi sunucu trafiğinin nereye gittiğini görür ve genellikle kimin ödeme yaptığını bilir. Yabancılar yoktur. | Hesaplar, e-posta ve günlük işler. Banka, sunucu adresini reddedebilir. | Yabancılarla paylaşmak: yaptıkları her şey sizin yapmışsınız gibi görünür |
+| [**Kendi sunucunuz**](own-server.tr.md) | Barındırma şirketi sunucu trafiğinin nereye gittiğini görür ve genellikle kimin ödeme yaptığını bilir. Yabancılar yoktur. | Hesaplar, e-posta ve günlük işler. Banka, sunucu adresini reddedebilir. | Yabancılarla paylaşmak: yaptıkları her şey siz yapmışsınız gibi görünür |
 | **Sunucusuz** | Her zamanki gibi internet sağlayıcınız. | Banka dâhil normal internet kullanımı | Adresinizi gizlemek: siteler adresinizi görür |
 
 Birinin sohbette veya kanalda herkesin kullanması için paylaştığı anahtar da ücretsiz sunucudur: sunucuyu bir yabancı işletir. Uygulama böyle bir anahtarla size ait anahtarı ayırt edemez ve size aitmiş gibi kullanır.
@@ -41,7 +43,7 @@ Torrent kullanmamanızın nedeni şu: aynı dosyayı paylaşan herkes sunucunun 
 ## Uygulama neleri yapamaz?
 
 - Ücretsiz sunucuyu kimin işlettiğini ve neleri kaydettiğini söyleyemez. Kontrol, sunucunun çalıştığını gösterir; güvenilir olduğunu değil.
-- Her siteyi kontrol edemez. Sunucu, kontrol edilmeyen bir sitenin taklidini yapabilir; bunu fark ederseniz yalnızca tarayıcı uyarır.
+- Her siteyi kontrol edemez. Sunucu, kontrol edilmeyen bir sitenin taklidini yapabilir; bu durumda yalnızca tarayıcı uyarır.
 - Başka bir programa kopyaladığınız proxy'yi koruyamaz. Bu kontroller o programda çalışmaz.
 - Oturum açtığınız bir siteden kimliğinizi gizleyemez.
 - Dosyadaki virüslere veya sahte sitelere karşı koruma sağlayamaz.
@@ -55,11 +57,13 @@ Torrent kullanmamanızın nedeni şu: aynı dosyayı paylaşan herkes sunucunun 
 4. Hesap ayarlarından diğer tüm cihazlardaki oturumları kapatın.
 5. Kart bilgisi mi girdiniz? Kartın üzerindeki numarayı arayıp bankanıza ulaşın.
 
-Site adresi doğruysa ve tarayıcı **Güvenli değil** uyarısı vermediyse ya da sizi uyarmadıysa parolanızı muhtemelen kimse görmemiştir. Yine de değiştirmeniz iyi olur.
+Site adresi doğruysa ve tarayıcı onu **Güvenli değil** olarak işaretlemediyse ve uyarı vermediyse parolanızı muhtemelen kimse görmemiştir. Yine de değiştirmeniz iyi olur.
 
 ## Sizin sorumluluğunuzda olanlar
 
-- **Yasalar.** VPN ve proxy kullanımıyla ilgili yasalar ülkeden ülkeye değişir. Yaşadığınız yerdeki kuralları öğrenin; uygulamayı nasıl kullandığınızdan siz sorumlusunuz.
+- **Yasalar.** VPN ve proxy kullanımıyla ilgili yasalar ülkeden ülkeye değişir. Yaşadığınız yerdeki kuralları öğrenin; uygulamayı nasıl kullandığınızdan siz sorumlusunuz ([Yaşadığınız yerde VPN yasal mı?](is-vpn-legal.tr.md)).
+- **İş yerinde.** Ticari ve kurum içi kullanım lisanslarımız kapsamında serbesttir; önce BT yöneticinize sorun ([İş yerinde kullanabilir miyim?](use-at-work.tr.md)).
+- **Hesap ve reklam yok.** Uygulama kayıt, reklam veya belge istemez ([Kayıt, reklam veya kimlik olmadan VPN](no-account-no-ads.tr.md)).
 - **Başkalarının sunucuları.** Bu sunucular üzerinden saldırı, istenmeyen ileti veya izinsiz erişim yapmayın; çok büyük dosyalar indirmeyin. Başkaları da sunucuları kullanıyor.
 - **Garanti yoktur.** Uygulama ücretsizdir ve lisanslarında belirtildiği gibi garanti verilmeden sunulur: [bilgisayar için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) ve [Android için](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Bu sayfa hukuki tavsiye değildir. [Kullanım koşulları](../terms.md)
 
@@ -76,6 +80,8 @@ Android'de **Daha fazla → Dikkat çekmeyen bir uygulama** bölümünü açın:
 - **Uygulama kilidi.** Uygulama açılırken telefonunuzun parmak izi, yüz tanıma, PIN'i veya desenini isteyin. Kilit hemen devreye girebilir ya da uygulama arka planda 1 veya 5 dakika kaldıktan sonra devreye girebilir. Sayfalar son uygulamalar listesinde hiç görünmez. Bağlantı, hızlı ayarlar düğmesi ve bildirim düğmeleri çalışmaya devam eder; bağlantıyı kapatmanız engellenmez.
 - **Her şeyi sil.** Bir kez onaylayınca telefondaki kayıtlı tüm bağlantıları, ayarları, listeleri ve raporları siler, ardından uygulamayı yeni yüklenmiş gibi kapatır.
 
+Ne aradığınızdan emin değil misiniz? [Proxy, VPN, Tor veya DNS](vpn-proxy-tor-dns.tr.md). Bir VPN’den kurtulmak mı istiyorsunuz? [Kapatın veya kaldırın](turn-off-vpn.tr.md) ve [ödemeyi iptal edin](cancel-vpn-subscription.tr.md).
+
 Hiç yabancı sunucu kullanmamayı mı tercih edersiniz? [Güvendiğiniz birinden proxy veya VPN alın](i-have-a-key.tr.md) ya da [kendi sunucunuzu kurun](own-server.tr.md). Uygulamanın kendisinin hangi adreslere bağlandığını [Gizlilik](../privacy.md) sayfasında bulabilirsiniz.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

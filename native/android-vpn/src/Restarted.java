@@ -12,6 +12,7 @@ public final class Restarted extends BroadcastReceiver {
         String action = intent.getAction();
         boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
         if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) DiscreetStore.reconcile(context);
+        if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) TaskerControl.restore(context);
         if (updated) {
             AutoUpdate.clean(context);
             AutoUpdate.plan(context);

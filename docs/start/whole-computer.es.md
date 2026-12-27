@@ -39,6 +39,27 @@ Mientras el interruptor esté activado, la aplicación solo usará opciones a tr
 
 Los sitios que se abren directamente siempre ven su dirección.
 
+## Solo algunos programas
+
+En Windows y Linux puede elegir cómo funciona la lista de programas:
+
+1. Pulse **Todas las opciones y ajustes** y después **Elegir qué sitios pasan por la conexión**.
+2. En **Programas**, elija una de estas dos opciones:
+   - **Estos programas sin VPN.** Salen directamente mientras todo lo demás usa la VPN.
+   - **Solo estos programas por la VPN.** Todo lo demás sale directamente, incluido su DNS.
+3. Añada los programas con **Elegir un programa**. Si un programa inicia otro, como un lanzador de juegos o un proceso auxiliar, añada también ese archivo.
+4. Para **Solo estos programas por la VPN**, active también **Todo el ordenador, todos los programas (VPN)** y pulse **Guardar**. Un proxy del sistema no distingue entre programas.
+
+Cuando **Solo estos programas por la VPN** está activado y no responde ningún servidor, solo pierden conexión los programas de la lista. Deje marcado **No salir a internet si se corta la conexión**: así tampoco saldrán directamente mientras la VPN se reinicia. Un navegador configurado manualmente hacia el puerto local de la aplicación también usa la VPN en este modo. Si la lista está vacía, el botón **Conectar** permanece desactivado hasta que añada un programa.
+
+En macOS, el sistema no indica de forma fiable qué programa abrió cada conexión, así que esta opción está oculta allí. Use en su lugar las listas de sitios anteriores.
+
+En la línea de comandos, pase `--device` y una o varias rutas `--only-app`:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## Si la VPN se interrumpe
 
 Para que los sitios no vean su dirección real cuando la VPN se desconecte, abra **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**, marque **No salir a internet si se corta la conexión** y pulse **Guardar**. Los sitios del navegador esperarán a que vuelva la VPN. Los programas que ignoran la VPN seguirán conectándose por su cuenta: active también **Todo el ordenador** para incluirlos. Si cierra la aplicación o pulsa **Desconectar**, esta protección termina.
@@ -51,4 +72,4 @@ Para que los sitios no vean su dirección real cuando la VPN se desconecte, abra
 - **En Linux no aparece el interruptor.** El escritorio necesita `pkexec`. Instale el paquete `polkit` (en algunos sistemas, `pkexec`) y vuelva a abrir la aplicación.
 - **Un sitio no se abre.** Añádalo a **Todos excepto**.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

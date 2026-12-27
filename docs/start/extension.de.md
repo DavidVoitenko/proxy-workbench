@@ -127,4 +127,4 @@ Die Archive werden aus dem Ordner [extensions/browser](https://github.com/DavidV
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

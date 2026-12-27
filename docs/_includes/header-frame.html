@@ -1,0 +1,78 @@
+{%- comment -%}
+The header without the addresses of this page in other languages, which header.html puts in. It is the same for all guides of one
+entrance in one language, so it is made once for them (include_cached). It may read only its parameters and what `lang` gives.
+{%- endcomment -%}
+{%- assign lang_name = "" -%}
+{%- for item in site.languages -%}{%- if item.code == lang -%}{%- assign lang_name = item.name -%}{%- endif -%}{%- endfor -%}
+{%- assign nav_servers = t.nav.servers | default: site.data.servers[lang].nav | default: site.data.servers.en.nav -%}
+<a class="site-skip" href="#main">{{ t.nav.skip }}</a>
+<header class="site-header">
+  <div class="site-bar">
+    {% include link.html path="index" %}<a class="site-brand" href="{{ url }}">{% include mark.html %}<span>Proxy Workbench</span></a>
+    <nav class="site-nav" aria-label="{{ t.nav.main }}">
+      <ul>
+        {% include link.html path="open" %}<li><a class="is-open" href="{{ url }}"{% if include.entrance == "open" %} aria-current="{% if include.key == 'open' %}page{% else %}true{% endif %}"{% endif %}>{{ t.jobs.open }}</a></li>
+        {% include link.html path="proxies" %}<li><a class="is-proxies" href="{{ url }}"{% if include.entrance == "proxies" %} aria-current="{% if include.key == 'proxies' %}page{% else %}true{% endif %}"{% endif %}>{{ t.jobs.proxies }}</a></li>
+        {% include link.html path="servers" %}<li><a href="{{ url }}"{% if include.key == "servers" %} aria-current="page"{% endif %}>{{ nav_servers }}</a></li>
+        {% include link.html path="features" %}<li><a href="{{ url }}"{% if include.key == "features" %} aria-current="page"{% endif %}>{{ t.nav.features }}</a></li>
+        {% include link.html path="guides" %}<li><a href="{{ url }}"{% if include.key == "guides" %} aria-current="page"{% endif %}>{{ t.nav.guides }}</a></li>
+        <li><a class="site-code" href="{{ repo }}" aria-label="{{ t.footer.code }}"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></li>
+      </ul>
+    </nav>
+    {% include link.html path="download" %}<a class="site-get" href="{{ url }}"{% if include.key == "download" %} aria-current="page"{% endif %}>{{ t.nav.download }}</a>
+    <details class="site-lang">
+      <summary><span class="site-hidden">{{ t.nav.language }}: </span>{{ lang_name }}</summary>
+      <ul>[languages]</ul>
+    </details>
+    <details class="site-menu">
+      <summary class="site-menu-key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>{{ t.nav.menu | default: "Menu" }}</span></summary>
+      <div class="site-menu-plate">
+        <nav aria-label="{{ t.nav.menu | default: 'Menu' }}">
+          <ul class="site-menu-links">
+            {% include link.html path="open" %}<li><a href="{{ url }}"{% if include.entrance == "open" %} aria-current="{% if include.key == 'open' %}page{% else %}true{% endif %}"{% endif %}>{{ t.jobs.open }}</a></li>
+            {% include link.html path="proxies" %}<li><a href="{{ url }}"{% if include.entrance == "proxies" %} aria-current="{% if include.key == 'proxies' %}page{% else %}true{% endif %}"{% endif %}>{{ t.jobs.proxies }}</a></li>
+            {% include link.html path="servers" %}<li><a href="{{ url }}"{% if include.key == "servers" %} aria-current="page"{% endif %}>{{ nav_servers }}</a></li>
+            {% include link.html path="features" %}<li><a href="{{ url }}"{% if include.key == "features" %} aria-current="page"{% endif %}>{{ t.nav.features }}</a></li>
+            {% include link.html path="guides" %}<li><a href="{{ url }}"{% if include.key == "guides" %} aria-current="page"{% endif %}>{{ t.nav.guides }}</a></li>
+            {% include link.html path="start/it-does-not-work" %}{% unless url == "" %}<li><a class="is-help" href="{{ url }}">{{ t.open.stuck.heading }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></li>{% endunless %}
+            <li><a class="is-repo" href="{{ repo }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>{{ t.footer.code }}</span></a></li>
+          </ul>
+        </nav>
+        <details class="site-menu-langs">
+          <summary><span class="site-hidden">{{ t.nav.language }}: </span><span>{{ lang_name }}</span></summary>
+          <ul>[languages of the menu]</ul>
+        </details>
+      </div>
+    </details>
+  </div>
+</header>
+<script>
+  // A visitor who prefers another language of the site gets one dismissible line with a link to it,
+  // until the person chooses a language or closes the line. The choice stays in this browser.
+  (() => {
+    const short = code => code.toLowerCase().split('-')[0];
+    const links = [...document.querySelectorAll('.site-lang a, .site-menu-langs a')];
+    const chosen = 'proxy-workbench-site-lang';
+    for (const item of links) item.addEventListener('click', () => { try { localStorage.setItem(chosen, item.lang); } catch {} });
+    if (document.querySelector('.nowhere')) return;
+    try { if (localStorage.getItem(chosen)) return; } catch {}
+    const langLinks = [...document.querySelectorAll('.site-lang a')];
+    const link = (navigator.languages || []).map(code => langLinks.find(item => short(item.lang) === short(code))).find(Boolean);
+    if (!link || !link.dataset.offer) return;
+    const line = document.createElement('p'), copy = link.cloneNode(), close = document.createElement('button');
+    line.className = 'site-offer';
+    copy.textContent = link.dataset.offer;
+    close.type = 'button';
+    close.className = 'site-offer-close';
+    close.setAttribute('aria-label', {{ t.nav.close | default: "Close" | jsonify }});
+    close.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    close.addEventListener('click', () => {
+      try { localStorage.setItem(chosen, 'dismissed'); } catch {}
+      const fallback = document.querySelector('.site-brand') || document.querySelector('.site-skip');
+      if (fallback) fallback.focus({ preventScroll: true });
+      line.remove();
+    });
+    line.append(copy, close);
+    document.querySelector('.site-header').after(line);
+  })();
+</script>

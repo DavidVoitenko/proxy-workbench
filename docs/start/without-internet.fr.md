@@ -53,4 +53,4 @@ C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Par
 - **Le navigateur signale un problème de certificat pour la page.** C’est normal : la page se trouve sur votre ordinateur. Comparez le numéro.
 - **L’autre personne a un iPhone.** Consultez [Connecter un iPhone](phone-iphone.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

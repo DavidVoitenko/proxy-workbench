@@ -52,4 +52,4 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem 
 - **Przeglądarka ostrzega o certyfikacie strony.** To normalne: strona znajduje się na Twoim komputerze. Porównaj numer.
 - **Druga osoba ma iPhone’a.** Zobacz instrukcję [Połącz iPhone’a](phone-iphone.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

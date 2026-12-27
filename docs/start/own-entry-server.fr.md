@@ -44,4 +44,4 @@ Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas e
 - **Ça a fonctionné, puis ça s’est arrêté.** Rouvrez la même rubrique et relancez la vérification. L’application indique lequel des deux serveurs ne répond pas.
 - **Vous abandonnez.** Supprimez les deux serveurs sur les sites des hébergeurs, sinon vous continuerez à payer.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

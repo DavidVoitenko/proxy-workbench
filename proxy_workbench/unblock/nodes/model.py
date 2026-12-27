@@ -75,7 +75,7 @@ SECRETS = frozenset({'uuid', 'password', 'token', 'private-key', 'pre-shared-key
                      'protocol-param'})
 
 #: Control characters, and halves of surrogate pairs: those have no bytes, so neither the core nor `key` takes them.
-_UNSAFE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]')
+_UNSAFE = re.compile('[\x00-\x08\x0b-\x1f\ud800-\udfff]')
 _HOST = re.compile(r'(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?<!-)(?:\.(?!-)[A-Za-z0-9_-]{1,63}(?<!-))*\.?$')
 
 
@@ -107,14 +107,14 @@ def port(value):
     return value
 
 
-def _plain(value, depth=0):
+def _plain(value, depth=0, key=None):
     """JSON data only, bounded, so a parsed YAML or JSON object cannot carry anything else."""
     if depth > 4:
         raise UnblockError('invalid_field')
     if value is None or type(value) in (bool, int):
         return
     if type(value) is str:
-        if len(value) > MAX_TEXT or _UNSAFE.search(value):
+        if len(value) > MAX_TEXT or _UNSAFE.search(value) or ('\n' in value and key != 'private-key'):
             raise UnblockError('invalid_field')
         return
     if type(value) is list and len(value) <= MAX_ITEMS:
@@ -122,9 +122,9 @@ def _plain(value, depth=0):
             _plain(item, depth + 1)
         return
     if type(value) is dict and len(value) <= MAX_ITEMS and all(type(k) is str for k in value):
-        for key, item in value.items():
-            _plain(key, depth + 1)
-            _plain(item, depth + 1)
+        for k, item in value.items():
+            _plain(k, depth + 1)
+            _plain(item, depth + 1, k)
         return
     raise UnblockError('invalid_field')
 

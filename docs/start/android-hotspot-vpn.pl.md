@@ -44,4 +44,6 @@ Więcej szczegółów i rozwiązywanie problemów: [Telewizor, konsola albo rout
 
 Nie otwieraj banku i nie wpisuj haseł przez darmowe serwery nieznajomych ([Czy to bezpieczne?](is-it-safe.pl.md)).
 
+Drugi telefon, komputer przez kabel USB, użycie telefonu jako proxy albo trzy sposoby z iPhone’em opisuje poradnik [Udostępnij VPN z telefonu innemu telefonowi lub komputerowi](share-from-phone.pl.md).
+
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

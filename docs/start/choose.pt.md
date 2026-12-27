@@ -20,7 +20,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Neste computador:** [conectar com um botão](connect.pt.md).
 - **Só no navegador, sem instalar:** [extensão do navegador](extension.pt.md).
 - **Em um celular Android:** [o mesmo botão no celular](phone-android.pt.md).
-- **No iPhone:** [três maneiras](phone-iphone.pt.md).
+- **No iPhone:** [responda a três perguntas para escolher uma maneira](iphone.pt.md) (todas as opções: [com computador](phone-iphone.pt.md) ou [sem computador](iphone-without-computer.pt.md)).
 - **Por um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).
 - **Telegram:** [voltar a receber mensagens](telegram.pt.md).
@@ -30,6 +30,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Um país específico:** [escolher um país](choose-country.pt.md).
 - **Este servidor é bom?** [Verificar a velocidade e o endereço](check-connection.pt.md).
 - **É seguro?** [Quem vê o quê](is-it-safe.pt.md).
+- **O que é uma VPN?** [Proxy, VPN, Tor ou DNS](vpn-proxy-tor-dns.pt.md).
 - **Lista ao vivo de servidores verificados:** [servidores funcionando agora com um mapa](https://proxyworkbench.com/servers.pt.html).
 
 ## 2. Preciso de proxies, não de VPN
@@ -49,6 +50,12 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Só alguns sites funcionam, como os bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um site não abre:** [descobrir o motivo](site-does-not-open.pt.md).
 - **O aplicativo não funciona:** [encontrar a mensagem](it-does-not-work.pt.md).
+- **Conectado, mas nada abre:** [cinco motivos](connected-but-nothing-opens.pt.md).
+
+## Outra VPN
+
+- **Está atrapalhando:** [desative ou remova](turn-off-vpn.pt.md).
+- **Está cobrando dinheiro:** [cancele a assinatura](cancel-vpn-subscription.pt.md).
 
 ## O aplicativo já está instalado
 

@@ -44,4 +44,6 @@ Plus de détails et dépannage : [Télé, console ou routeur : depuis un télép
 
 N’ouvrez pas votre banque et ne saisissez pas de mots de passe via des serveurs gratuits d’inconnus ([Est-ce sûr ?](is-it-safe.fr.md)).
 
+Pour un second téléphone, un ordinateur relié par câble USB, l’utilisation du téléphone comme proxy ou les trois méthodes avec un iPhone, consultez [Partager le VPN d’un téléphone avec un autre téléphone ou un ordinateur](share-from-phone.fr.md).
+
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

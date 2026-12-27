@@ -92,7 +92,10 @@ Nothing helped? [Write to us](https://github.com/DavidVoitenko/proxy-workbench/i
 
 ## Install on the phone by cable
 
-Google has announced that in 2027 Android will ask people to wait a day before the first installation of an app from outside the store. When a computer installs the app over USB, that wait does not apply.
+Google introduced [Android Developer Verification](https://developer.android.com/developer-verification) (initial rollout in 2026 in select regions, expanding globally in 2027). When Android asks to verify an `.apk` from outside Google Play, you have two choices:
+
+1. If Android offers the advanced installation flow for unverified apps, complete the one-time setup in Developer options (including its waiting period) and install the `.apk` from our download page. Always check SHA-256 there, and never turn off malware warnings.
+2. To install over a USB cable from a computer without that waiting period, follow the steps below. Google keeps `adb` USB installation available as before.
 
 In Proxy Workbench on your computer, open **All ways and settings → Phone and other devices → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
 

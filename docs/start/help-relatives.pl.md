@@ -27,7 +27,7 @@ Dla zaawansowanych. U Ciebie strony otwierają się bez ograniczeń, ale ktoś b
 6. Windows lub macOS zapyta, czy zezwolić na połączenia przychodzące. Zgódź się.
 7. Naciśnij **Kopiuj zaproszenie** i wyślij je tylko tej osobie, wybraną metodą, o której wiesz, że działa, na przykład e-mailem.
 
-<img src="../assets/screenshots/open/help-sharing.webp" alt="Udostępnianie jest włączone. Widoczne są przyciski Kopiuj zaproszenie i Zakończ udostępnianie" width="440">
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Udostępnianie jest włączone. Widoczne są przyciski Kopiuj zaproszenie i Przestań udostępniać" width="440">
 
 Nigdy nie publikuj zaproszenia na czacie grupowym: każda osoba, która je ma, może korzystać z Twojego internetu. Nie pozwól, żeby komputer przeszedł w stan uśpienia. Aby zakończyć udostępnianie, naciśnij **Przestań udostępniać**.
 
@@ -46,4 +46,4 @@ Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub 
 - **Połączenie jest wolne.** Każda strona przechodzi przez Twoje łącze dwa razy: w obie strony.
 - **W obu miejscach strony są blokowane.** Udostępnianie nie pomoże. Jeśli masz działający serwer, [przekaż do niego dostęp](without-internet.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

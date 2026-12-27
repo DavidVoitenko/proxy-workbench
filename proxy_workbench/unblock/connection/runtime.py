@@ -21,7 +21,7 @@ from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Clo
                          _wg_key, check, expected_status, measure, rank, refused)
 from . import pins
 from ..nodes.model import UnblockError, port as _port, unique
-from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed
+from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, country_sites, proven, sealed as _sealed
 from .runtime_guests import Guests
 from .runtime_apart import SPARE, SPARE_PLAIN, Apart
 from .runtime_spare import Spare
@@ -54,6 +54,12 @@ class Timing:
     stable: float = 60.0            # A core that lived this long starts the pauses over.
     wake: float = 15.0              # A wall clock jump between two ticks means sleep.
     finish: float = 8.0             # Open connections may end on a server that still works after the traffic has left it.
+
+    def for_link(self, weak):
+        if not weak:
+            return self
+        return replace(self, probe=max(self.probe, 90), timeout=max(self.timeout, 12), spare=max(self.spare, 300),
+                       hesitate=max(self.hesitate, 3))
 
 
 # -- session ---------------------------------------------------------------
@@ -107,14 +113,30 @@ class Ruled:
         """The options without anything that goes past the servers, while the address is to stay hidden."""
         if self.rule is None or self.rule.past():
             return options
+        if getattr(options, 'two_paths', False):
+            options = replace(options, two_paths=False, site_paths=())
+        if getattr(options, 'site_countries', None) or getattr(options, 'country_exits', ()):
+            options = replace(options, site_countries={}, country_exits=())
         return replace(options, mode='all', apps=(), direct_apps=()) if getattr(options, 'mode', None) in (
             'blocked', 'except') or getattr(options, 'apps', ()) or getattr(options, 'direct_apps', ()) else options
+
+    def _document(self, nodes, options):
+        strict = self.strict(options)
+        if getattr(options, 'country_exits', ()) and not strict.country_exits:
+            # Losing the rule must never turn an auxiliary exit into a main server.
+            extra = {key[1:] for item in options.country_exits if (key := item.partition('>')[2]).startswith('!')}
+            nodes = tuple(node for node in nodes if node.key not in extra)
+        return nodes, strict
 
 
 def _pool(nodes):
     """Distinct nodes whose labels are also their names inside the configuration."""
     return tuple(unique(replace(node, name=node.name + ' (node)') if node.name in _RESERVED else node
                         for node in nodes))
+
+
+def _country_exit_keys(options):
+    return {item.partition('>')[2].lstrip('!') for item in getattr(options, 'country_exits', ())}
 
 
 def _route(options):
@@ -141,7 +163,7 @@ class Session(Guests, Apart, Spare, Ruled):
     def __init__(self, data, *, port=0, password=None, kill_switch=True, on_event=None, timing=None,
                  cores=None, profile=None, route=local_network.route_addresses, device=None):
         self.data, self.kill_switch, self.port = data, kill_switch, _port(port) if port else 0
-        self.timing = timing or Timing()
+        self.timing = self._normal = timing or Timing()
         self._password, self._on_event, self._route = password, on_event, route
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
@@ -159,6 +181,8 @@ class Session(Guests, Apart, Spare, Ruled):
 
     def _reset(self):
         self._state, self._code = 'off', None
+        self._slow = None
+        self._split = {}                        # Site selectors in use, each pointing at one approved node.
         self._thread = self._core = self._barrier = self._cores = self._stack = self._device = None
         self._asking, self._metered = False, None
         self._pool, self._live, self._named, self._health, self._refused = (), (), {}, {}, {}
@@ -179,6 +203,8 @@ class Session(Guests, Apart, Spare, Ruled):
         self._loaded = None             # The options as the running document has them, see `Ruled.strict`.
         self._spared, self._spare_at = False, None      # See `runtime_apart`, also for the next two.
         self._direct_names, self._tidy = False, 0.0
+        self._country_probe_at = 0.0
+        self._countries = {}
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -317,7 +343,8 @@ class Session(Guests, Apart, Spare, Ruled):
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
                     self._route_to(node.name)
-                elif not all(self.permitted(other, self._options) for other in self._named.values()):
+                elif getattr(self._options, 'two_paths', False) or not all(
+                        self.permitted(other, self._options) for other in self._named.values()):
                     # The core can pick any group member before the supervisor's next check.
                     self._choose([row for other in self._live if (row := self._health.get(other.key))],
                                  self._epoch, complete=True)
@@ -369,6 +396,35 @@ class Session(Guests, Apart, Spare, Ruled):
         """The servers of the running configuration, under the names that it gives them."""
         return self._live
 
+    @property
+    def options(self):
+        return self._options
+
+    @property
+    def loaded(self):
+        return self._loaded
+
+    def site_paths(self):
+        """Private. The site checks must be attributed to the servers that carried them."""
+        paths = getattr(self._loaded, 'site_paths', ())
+        active = {group.rstrip('+') for group in self._split}
+        return {name: ident for name, ident in (item.split('>') for item in paths) if 'Site-' + ident in active}
+
+    def country_exits(self):
+        """Active country exits whose node is loaded and not known to have failed."""
+        with self._lock:
+            exits = getattr(self._loaded, 'country_exits', ())
+            if not exits or self._state != 'on':
+                return {}
+            active = set(self._countries.values())
+            result = {}
+            for item in exits:
+                code, _, raw_key = item.partition('>')
+                key = raw_key.lstrip('!')
+                if key in active:
+                    result[code] = key[:16]
+            return result
+
     def routes(self):
         """Private: `Controller.routes` of the running core."""
         self._running()
@@ -389,6 +445,9 @@ class Session(Guests, Apart, Spare, Ruled):
                 state=self._state, code=self._code, host=LOOPBACK, port=self.port,
                 password=self._password is not None, kill_switch=self.kill_switch,
                 selected=chosen.key[:16] if chosen else 'auto',
+                two_paths=bool(self._state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
+                               and len(self._live) == 2 and all((row := self._health.get(node.key)) and row.ok
+                               and self.permitted(node, self._loaded) for node in self._live)),
                 current=self._row(current) if current else None,
                 nodes=[self._row(node) for node in (*self._live, *self._refused.values())], total=len(self._pool),
                 traffic=dict(up=self._traffic.up, down=self._traffic.down,
@@ -420,8 +479,10 @@ class Session(Guests, Apart, Spare, Ruled):
         """Whether a system proxy may keep pointing at the port."""
         if self._stop.is_set() or self._state == 'off':
             return False
-        # A single quick restart is not a reason to send traffic past the node.
+        loaded = self._loaded
+        # Returning the system settings would bypass even the country rules that explicitly refuse a site.
         return (self.closes or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+                or getattr(loaded, 'site_countries', None) and bool(country_sites(loaded))
                 or bool(self.waits()))
 
     def datagrams(self):
@@ -483,6 +544,8 @@ class Session(Guests, Apart, Spare, Ruled):
             now, rows = time.monotonic(), tuple(rows)
             self._health.update((row.node.key, row) for row in rows)
             self._told.update((row.node.key, now) for row in rows if row.ok)
+            if self._split and any(not row.ok for row in rows):
+                self._kick.set()
 
     def _refuse(self, nodes, silent=False):
         """Mark nodes the core does not take. The session goes on without them and does not try them again."""
@@ -557,13 +620,24 @@ class Session(Guests, Apart, Spare, Ruled):
         chain = _route(options)
         if chain:
             return tuple(node for node in pool if node.key in chain or node.key[:16] in chain)
+        pair = getattr(options, 'two_paths', False)
+        if pair and (len(pool) <= LIVE_MAX or options.site_paths or self._captured()):
+            # Keep approved site winners even when the list has gained a faster candidate.
+            winners = {item.partition('>')[2] for item in options.site_paths}
+            current = self._node(self._current)
+            if winners or current in pool:
+                return tuple(sorted(pool, key=lambda node: (node.key[:16] not in winners, node != current))[:2])
+            return pool[:2]
         if len(pool) <= LIVE_MAX:           # Empty is valid for a local bypass without any server.
             return pool
+        country_keys = _country_exit_keys(options)
         if self._captured():
-            return pool[:LIVE_MAX]          # The supervisor goes through the rest, see `_refill`.
-        rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=WANT,
-                     timeout=self.timing.timeout, cancelled=self._stop.is_set, cores=self._cores,
-                     dns=self._resolver(self._builder().build(
+            keep = [node for node in pool if node.key in country_keys]
+            head = [node for node in pool if node.key not in country_keys][:LIVE_MAX - len(keep)]
+            return tuple((*head, *keep))     # The supervisor goes through the rest, see `_refill`.
+        rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=2 if pair else WANT,
+                     timeout=self._normal.for_link(getattr(options, 'weak_link', False)).timeout,
+                     cancelled=self._stop.is_set, cores=self._cores, dns=self._resolver(self._builder().build(
                          pool, options, mixed_port=self.port, control_port=9, secret='-', password=None)))
         if self._stop.is_set():
             raise UnblockError('interrupted')
@@ -572,7 +646,11 @@ class Session(Guests, Apart, Spare, Ruled):
             raise UnblockError('no_working_node')
         self._remember(rows)
         self._refuse([row.node for row in rows if row.code == 'invalid'], silent=True)
-        return tuple(row.node for row in working)
+        picked = [row.node for row in (working[:2] if pair else working)]
+        if country_keys and not pair:
+            have = {node.key for node in picked}
+            picked.extend(node for node in pool if node.key in country_keys and node.key not in have)
+        return tuple(picked)
 
     @staticmethod
     def _resolver(config):
@@ -670,7 +748,8 @@ class Session(Guests, Apart, Spare, Ruled):
         """
         known = pins.table(nodes)               # A name whose address was forgotten meanwhile is given to nobody.
         nodes = tuple(node for node in nodes if all(name in known for name in pins.names(node)))
-        chain, strict = _route(options), self.strict(options)
+        chain = _route(options)
+        nodes, strict = self._document(nodes, options)
         options = self._hosted(nodes, strict)
         if not chain:                       # A chain is complete or it is another route.
             nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
@@ -687,6 +766,8 @@ class Session(Guests, Apart, Spare, Ruled):
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 self._keep_spare(core, config)
+                self._restore_paths(core, config, options)
+                self._countries = {}
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
                 if getattr(options, 'pairs', ()):       # Tests and the choice are about the second servers.
                     used -= {proxy.get('dialer-proxy') for proxy in config['proxies']}
@@ -724,8 +805,16 @@ class Session(Guests, Apart, Spare, Ruled):
         names = {proxies[index].get('name') for index in found}
         return [node for node in nodes if node.name in names]
 
+    def _set_timing(self, options):
+        timing = self._normal.for_link(getattr(options, 'weak_link', False))
+        if timing.spare != self.timing.spare:
+            self._warm_at = 0.0                 # The next sweep sets the deadline using the new interval.
+            self._country_probe_at = 0.0
+        self.timing = timing
+
     def _launch(self, pool, live, options):
         """A new core behind the barrier. The port moves to it only when it is ready."""
+        self._split = {}
         core = self._new_core(options)
         try:
             try:
@@ -752,6 +841,7 @@ class Session(Guests, Apart, Spare, Ruled):
             raise
         with self._lock:
             self._core, self._pool, self._live, self._options = core, pool, live, options
+            self._set_timing(options)
             self._groups, self._named, self._dns = groups, named, dns
             self._epoch += 1
             self._forget()
@@ -790,6 +880,7 @@ class Session(Guests, Apart, Spare, Ruled):
         if self._closer is not None:
             self._closer.set()
         core, self._core = self._core, None
+        self._split = {}
         if core is not None:
             core.close()
             with self._lock:
@@ -810,6 +901,8 @@ class Session(Guests, Apart, Spare, Ruled):
 
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
+        before_sites = country_sites(self._loaded) if getattr(self._loaded, 'site_countries', None) else {}
+        old_countries = {name: group.members for name, group in self._groups.items() if name.startswith('From-')}
         some = before_mode in ('blocked', 'except')
         with self._lock:
             self._epoch += 1                # From here on an answer may belong to either configuration.
@@ -848,11 +941,21 @@ class Session(Guests, Apart, Spare, Ruled):
             core.controller.close_past(OPEN)            # The same for every page that went directly until now.
         if before_mode == 'all' and getattr(self._loaded, 'mode', None) == 'blocked' and getattr(options, 'apps', ()):
             core.controller.close_connections(OPEN)     # Unlisted programs leave the VPN when switching to apps-only.
+        new_countries = {name: group.members for name, group in groups.items() if name.startswith('From-')}
+        after_sites = country_sites(self._loaded) if getattr(self._loaded, 'site_countries', None) else {}
+        changed = {site for site, code in after_sites.items() if before_sites.get(site) != code}
+        if changed:
+            core.controller.close_sites(changed)
+        for name, members in old_countries.items():
+            if (new_countries.get(name) != members or before_sites != after_sites
+                    or self._named.get(members[-1]) != named.get(members[-1])):
+                core.controller.close_connections(name)
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
         self._leave(core, 'DIRECT' if stay_direct else keep, welcome and self._state == 'on' and not self._failed)
         with self._lock:
             self._pool, self._live, self._options = pool, live, options
+            self._set_timing(options)
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
             if keep or self.closes or stay_direct:
                 self._target = keep or (REJECT if self.closes else 'DIRECT')
@@ -864,6 +967,11 @@ class Session(Guests, Apart, Spare, Ruled):
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
             self._epoch += 1
+        if keep and self._state == 'on':
+            self._route_countries()
+        elif new_countries:
+            for name in new_countries:
+                core.controller.close_connections(name)
 
     def _leave(self, core, keep, finish):
         """Close what does not go through `keep`. With `finish` it has some seconds to end by itself."""
@@ -922,6 +1030,7 @@ class Session(Guests, Apart, Spare, Ruled):
             self._core = self._barrier = self._stack = self._cores = self._thread = self._current = None
             self._device = None
             self._live, self._pool, self._named, self._refused = (), (), {}, {}
+            self._split = {}
             self._state, self._code = 'off', None
         self._first.set()
 
@@ -937,6 +1046,7 @@ class Session(Guests, Apart, Spare, Ruled):
         now = self._network()
         if now == network or now != seen:
             return network, now
+        self._slow = None
         if network - now:                   # An added protocol does not break existing connections.
             self._signal = self._signal or 'network'
         return now, now
@@ -1019,6 +1129,8 @@ class Session(Guests, Apart, Spare, Ruled):
 
     def _carriers(self):
         """Everybody whom the core may send the traffic to by itself now."""
+        if self._split:
+            return self._live
         names = self._groups[AUTO].members if AUTO in self._groups and self._target == AUTO else [self._current]
         return [node for name in names if (node := self._node(name)) is not None]
 
@@ -1037,13 +1149,25 @@ class Session(Guests, Apart, Spare, Ruled):
             return None
         if not online:
             if self._state != 'offline':
+                with self._op:
+                    self._route_countries(closed=True)
                 self._enter('offline', 'offline')
                 self._event('offline')
             self._first.set()               # Also for a reload that came while there was no network.
             return None
         if self._signal or self._state == 'offline':
+            self._slow = None
             reason, self._signal = self._signal, None
             self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
+            if getattr(self._loaded, 'country_exits', ()):
+                with self._op:
+                    if core is not self._core or self._stop.is_set():
+                        return
+                    self._route_countries(closed=True)
+                    # A DNS reload must not reopen an exit on the previous network's evidence.
+                    with self._lock:
+                        for key in _country_exit_keys(self._loaded):
+                            self._health.pop(key, None)
             # Old connections belong to the old network and would only hang.
             core.controller.close_all()
             core.controller.flush_dns()
@@ -1057,14 +1181,54 @@ class Session(Guests, Apart, Spare, Ruled):
         if self._state == 'on' and self._hurry:
             return self._race(core)
         if self._state == 'on':
+            if self._countries:
+                with self._op:
+                    self._route_countries()
+            # A spare can carry named sites. Its failed probe must not wait for the next site check.
+            if self._split:
+                with self._op:
+                    rows = [row for node in self._live if (row := self._health.get(node.key))]
+                    if core is self._core and self._split and any(not row.ok for row in rows):
+                        self._choose(rows, self._epoch, complete=True)
+                        return
             home, self._home = self._home, None
             if home is not None:
                 self._return_home(*home)
             self._look_home(core)
             self._keep_warm(core)
+            self._probe_country_exits(core)
             if time.monotonic() >= self._next:
                 self._probe(core)
         return None
+
+    def _probe_country_exits(self, core):
+        """Check at most the active per-country exit nodes on the spare cadence."""
+        now, epoch = time.monotonic(), self._epoch
+        keys = _country_exit_keys(self._loaded)
+        if not keys or now < self._country_probe_at or self._sealed_keys():
+            return
+        self._country_probe_at = now + self.timing.spare
+        targets = [(name, node) for name, node in self._named.items()
+                   if node.key in keys and name != self._current][:4]
+        if not targets:
+            return
+        expected = expected_status(self._url)
+        rows = []
+        for name, node in targets:
+            if self._stop.is_set() or core is not self._core or epoch != self._epoch:
+                return
+            try:
+                delay = core.controller.delay(name, self._url, self.timing.timeout, expected)
+                rows.append(Result(node, delay))
+            except UnblockError as exc:
+                if exc.code == 'controller_unavailable':
+                    raise
+                rows.append(Result(node, code='timeout' if exc.code == 'timeout' else 'unknown'))
+            with self._op:
+                if core is not self._core or epoch != self._epoch or self._stop.is_set():
+                    return
+                self._remember(rows[-1:])
+                self._route_countries()
 
     def _renew_dns(self, core):
         """Another network has other resolvers, and the core of a TUN was given those of the old one."""
@@ -1233,6 +1397,10 @@ class Session(Guests, Apart, Spare, Ruled):
         self._seek = False
         if self._state != 'on' and len(self._pool) > len(self._live) and not _route(self._options):
             self._refill()
+            if getattr(self._options, 'two_paths', False) and self._sweep_now and self._scans == 1:
+                # Let the first replacement answer before start() reports that the entire list is dead.
+                self._kick.set()
+                return
         with self._op:
             if reloads == self._reloads:
                 self._first.set()
@@ -1256,11 +1424,18 @@ class Session(Guests, Apart, Spare, Ruled):
                 # A chain can report a working entry before its exit.
                 return self._lost('exit_unproven' if answered else 'no_working_node') if (
                     complete or len(rows) >= len(self._named)) else None
+            if (getattr(self._loaded, 'site_paths', ()) or getattr(self._loaded, 'country_exits', ())) and (
+                    not complete and len(rows) < len(self._named)):
+                return                          # A named site may already have won on the other path.
             if self._new_names():
                 return                          # The look that follows comes here again.
             target = chosen.name if chosen else next(iter(working))
             # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
-            if (not chosen and self._ordered() and keep == self._current and keep in working
+            if not chosen and getattr(self._options, 'two_paths', False):
+                # url-test may change its decision after a later answer. Keep the first one while it still works.
+                target = self._current if self._current in working else next(
+                    row.node.name for row in rows if row.ok and row.node.name in working)
+            elif (not chosen and self._ordered() and keep == self._current and keep in working
                     and not self._may_auto(keep)):
                 # Adding spares must not undo a failover. _look_home checks preferred servers separately.
                 target = self._current
@@ -1276,19 +1451,71 @@ class Session(Guests, Apart, Spare, Ruled):
                         target = AUTO
                     elif self._ordered() and inner in working:
                         target = inner
-            self._route_to(target, broken=self._named.keys() - working.keys())
+            self._route_to(target, broken=self._named.keys() - working.keys(), working=working)
             self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False
             self._next = time.monotonic() + self.timing.probe
             self._warm_at = max(self._warm_at, time.monotonic() + self.timing.spare)    # They were all asked just now.
+            self._country_probe_at = max(self._country_probe_at, time.monotonic() + self.timing.spare)
             if self._state != 'on':
                 self._enter('on')
                 self._event('node_found', self._node(self._current))
             self._first.set()
 
-    def _route_to(self, target, broken=()):
+    def _restore_paths(self, core, config, options):
+        """A new document resets each selector. Close connections that no longer have an allowed route."""
+        if not self._split:
+            return
+        groups = {row['name']: row['proxies'] for row in config['proxy-groups']}
+        kept = {}
+        for group, name in self._split.items():
+            if (groups.get(group) == [OPEN, name] and self._still(name, options)
+                    and options.site_paths == self._loaded.site_paths):
+                core.controller.select(group, name)
+                kept[group] = name
+            else:
+                core.controller.close_connections(group)
+        self._split = kept
+
+    def _route_countries(self, *, closed=False):
+        """These groups bypass Open, so its refusal alone cannot close them."""
+        if not getattr(self._loaded, 'country_exits', ()):
+            return
+        controller, selected = self._core.controller, {}
+        if not closed and not self._chosen and (self.rule is None or self.rule.past()):
+            for group, info in self._groups.items():
+                if group.startswith('From-') and (node := self._node(info.members[-1])):
+                    if (row := self._health.get(node.key)) and row.ok and self.permitted(node, self._loaded):
+                        selected[group] = node.key
+        for group in self._countries.keys() - selected.keys():
+            controller.select(group, REJECT)
+            controller.close_connections(group)
+        for group in selected.keys() - self._countries.keys():
+            controller.select(group, self._groups[group].members[-1])
+        self._countries = selected
+
+    def _route_sites(self, working=()):
+        """A pin, a failed check or a stronger wish puts every site back under the main selector."""
+        selected = {}
+        if len(working) == 2 and not self._chosen and getattr(self._loaded, 'site_paths', ()):
+            for group, info in self._groups.items():
+                if group.startswith('Site-') and len(info.members) == 2 and info.members[0] == OPEN:
+                    name = info.members[1]
+                    if name in working and group.rstrip('+') == 'Site-' + working[name].node.key[:16]:
+                        selected[group] = name
+        controller = self._core.controller
+        for group in self._split.keys() - selected.keys():
+            controller.select(group, OPEN)
+            controller.close_connections(group)
+        for group, name in selected.items():
+            controller.select(group, name)
+        self._split = selected
+
+    def _route_to(self, target, broken=(), working=()):
         """Switch the main group and close what still uses the previous node."""
         controller = self._core.controller
         controller.select(OPEN, target)
+        self._route_sites(working)
+        self._route_countries()
         self._end_spare(self._core)
         self._target = target
         before, after = self._current, controller.current(OPEN)
@@ -1314,8 +1541,10 @@ class Session(Guests, Apart, Spare, Ruled):
 
     def _lost(self, code='no_working_node'):
         """No node answers, or none of those may be used. With the kill switch the core refuses instead of trying."""
-        if self.closes:
+        self._route_countries(closed=True)
+        if self.closes or getattr(self._options, 'two_paths', False):
             self._core.controller.select(OPEN, REJECT)
+            self._route_sites()
             self._core.controller.close_connections(OPEN)
         elif self._fail_open():
             self._core.controller.select(OPEN, 'DIRECT')
@@ -1335,29 +1564,49 @@ class Session(Guests, Apart, Spare, Ruled):
     def _refill(self):
         """Every kept node died. Look for working ones in the rest of the long list."""
         epoch, core, live = self._epoch, self._core, {node.key for node in self._live}
-        last = max((index for index, node in enumerate(self._pool) if node.key in live), default=-1)
-        rest = [node for node in (*self._pool[last + 1:], *self._pool[:last + 1])
+        # Fixed exits stay in every batch. Only the rotating part determines where to resume.
+        fixed = _country_exit_keys(self._options)
+        pool = tuple(node for node in self._pool if node.key not in fixed) if fixed else self._pool
+        keep = tuple(node for node in self._pool if node.key in fixed and node.key not in self._refused) if fixed else ()
+        last = max((index for index, node in enumerate(pool) if node.key in live), default=-1)
+        rest = [node for node in (*pool[last + 1:], *pool[:last + 1])
                 if node.key not in live and node.key not in self._refused]
         if not rest:
             return
         if self._captured():
             # The tests of a second core would enter the adapter of this one, so the next part moves in here.
-            working, chosen = (), tuple(rest[:LIVE_MAX])
-            again = last + 1 < len(self._pool)      # After a full round the usual pause applies.
+            working, chosen = (), tuple(rest[:LIVE_MAX - len(keep)])
+            again = last + 1 < len(pool)      # After a full round the usual pause applies.
         else:
+            goal = 2 if getattr(self._options, 'two_paths', False) else WANT
             working = rank(check(
-                self.data, rest, url=self._url, timeout=self.timing.timeout, want=WANT, dns=self._dns,
+                self.data, rest, url=self._url, timeout=self.timing.timeout, want=goal, dns=self._dns,
                 cancelled=lambda: self._stop.is_set() or epoch != self._epoch or self._signal or not core.alive(),
                 cores=self._cores))
             chosen, again = tuple(row.node for row in working), True
             self._event('refilled', count=len(working))
+        if getattr(self._options, 'two_paths', False):
+            chosen = chosen[:2]
+        elif chosen:
+            chosen += keep
         with self._op:
             if chosen and epoch == self._epoch and core is self._core and not self._stop.is_set():
                 self._apply(self._pool, chosen, self._options)
                 self._remember(working)
                 self._sweep_now = again
 
+    def measured(self, delay):
+        """A brief spike or two answers separated by sleep say nothing about a persistent problem."""
+        now, previous = time.monotonic(), self._slow
+        since = previous[0] if previous and now - previous[1] <= 60 else now
+        self._slow = (since, now) if type(delay) is int and delay >= 1000 else None
+
+    def weak_line(self):
+        slow = self._slow
+        return bool(slow and slow[1] - slow[0] >= 120 and time.monotonic() - slow[1] <= 60)
+
     def _passed(self, core, delay):
+        self.measured(delay)
         after = core.controller.current(OPEN)
         self._failed = self._mute = 0
         self._next = time.monotonic() + self.timing.probe

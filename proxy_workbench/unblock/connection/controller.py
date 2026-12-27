@@ -41,7 +41,7 @@ from proxy_workbench.vpn.exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
 from . import pins
 from ..nodes.model import SECRETS, UnblockError, unique
-from ..nodes.profile import with_own_dns
+from ..nodes.profile import _under, with_own_dns
 
 
 TEST_URL = 'https://www.gstatic.com/generate_204'
@@ -344,6 +344,20 @@ class Controller:
     def close_rule(self, name):
         """Close what a rule set has sent past everything else."""
         self.close_rows([row.id for row in self.connections() if row.rule == name])
+
+    def close_sites(self, suffixes):
+        """A new country rule must also reach pages already open on the old route."""
+        ids = []
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            if type(about) is not dict or about.get('type') == 'Inner':
+                continue
+            ident = row.get('id')
+            if type(ident) is str and _ID.fullmatch(ident) and any(
+                    type(host) is str and _under(host.lower().rstrip('.'), suffixes)
+                    for host in (about.get('host'), about.get('sniffHost'))):
+                ids.append(ident)
+        self.close_rows(ids)
 
     def close_past(self, group):
         """Close what goes neither through `group` nor stays in this network: the direct way is no longer allowed."""

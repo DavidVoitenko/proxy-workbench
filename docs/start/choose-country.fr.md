@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Certains sites ne s’ouvrent que pour les visiteurs de certains pays. Choisissez-en un : l’application cherche un serveur gratuit dans ce pays. Elle s’y connecte seulement quand les sites voient bien ce pays.
+Certains sites ne s’ouvrent que pour les visiteurs de certains pays. Choisissez-en un : l’application cherche un serveur gratuit dans ce pays. Elle s’y connecte seulement quand les sites voient bien ce pays. Voyez ce qui fonctionne en ce moment sur la [liste des pays en direct](free-vpn-by-country.fr.md).
 
 **Le bouton qu’il vous faut : Pays**
 
@@ -60,4 +60,4 @@ Pour laisser l’application choisir à nouveau le pays, choisissez **Le plus ra
 - **Le serveur est lent.** Appuyez sur **Un autre serveur** pour essayer le suivant dans le même pays.
 - **Vous avez besoin du même pays tous les jours.** Les serveurs gratuits apparaissent et disparaissent. [Votre propre proxy](own-proxy.fr.md) dans ce pays sera plus stable.
 
-Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

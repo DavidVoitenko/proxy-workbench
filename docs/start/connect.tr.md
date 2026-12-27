@@ -25,7 +25,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.tr.webp)
 
-**Bilmeniz gereken bir şey var.** Uygulama ücretsiz bir proxy üzerinden veya sunucusuz bir yolla bağlandığında internet sağlayıcınız hangi siteleri açtığınızı yine görür.
+> **Bilmeniz gereken bir şey var.** Uygulama ücretsiz bir proxy üzerinden veya sunucusuz bir yolla bağlandığında internet sağlayıcınız hangi siteleri açtığınızı yine görür.
 
 ## İşe yaramadıysa
 
@@ -45,7 +45,33 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 - **Sayfayı kapatın.** Bağlantı sürer. Bağlantıyı kesmek için Proxy Workbench'i yeniden açın. Mac'te saatin yanındaki menüden de kesebilirsiniz.
 - **Bilgisayarı yeniden başlatın.** **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** bölümünde **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin; uygulama açılır ve yeniden bağlanır. **Tüm bilgisayar** açıksa her seferinde sistem izin istediğinden **Bağlan** düğmesine kendiniz basın.
 - **Açılması gereken siteleri belirtin.** **Tüm yöntemler ve ayarlar**, ardından **Açılması gereken siteleri belirle** ve **Hangi siteler açılmalı?** düğmelerine basın. En fazla sekiz site yazıp **Kaydet** düğmesine basın. Uygulama hepsini açan bir yol üzerinden bağlanır.
-- **Adresinizi her zaman gizleyin.** Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
+- **Adresinizi her zaman gizleyin.** <a id="always-hide"></a>Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
+
+<a id="one-command"></a>
+
+## Tek komutla yükleyin
+
+Önce Proxy Workbench'ten çıkın. Betiği çalıştırmadan önce okumak için yalnızca `|` işaretinden önceki bölümü çalıştırın.
+
+**macOS ve Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 veya daha yenisi**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+Betik, bilgisayarınız için en son sürümü seçer ve SHA-256 özetini GitHub'daki değerle karşılaştırır. Bu işlem yayıncıyı doğrulamaz. Mac'te `~/Applications` klasörüne bakın ve [ilk açılış uyarısını okuyun](../program/download-warnings.md). Linux'ta menü girişi ve `~/.local/bin/proxy-workbench` oluşturulur. Windows, yükleyiciyi hesabınız için çalıştırır.
+
+- **Önizleme** için `| sh` yerine `| PW_DRY_RUN=1 sh` yazın. PowerShell'de önce `$env:PW_DRY_RUN='1'` komutunu çalıştırın.
+- **Sürüm seçmek** için aynı şekilde `PW_DRY_RUN` yerine `PW_VERSION` ve `1` yerine `4.2.0` gibi bir numara yazın.
+- **Verilerinizi koruyarak uygulamayı kaldırmak** için `| sh` yerine `| sh -s -- --uninstall` yazın. Yeni bir PowerShell penceresinde `$env:PW_UNINSTALL='1'` komutunu ve ardından yukarıdaki Windows komutunu çalıştırın. Ayarı temizlemek için o pencereyi kapatın. Uygulama önce sistem ayarlarını geri yükler. Bu işe yaramazsa uygulama yerinde kalır ve betik [ne yapmanız gerektiğini](remove-the-app.tr.md) söyler.
+
+Linux ve macOS'te betik, başarılı olduğunu bildirmeden önce yeni uygulamayı bir kez başlatır. Sisteminiz uygulamayı çalıştıramıyorsa betik nedenini ve neyin işe yarayacağını belirtir. Komut, uygulama [kendini güncelledikten](../program/auto-update.md) sonra da çalışmaya devam eder. Ne bu betikten ne de sürümlerimizden gelen bir dosya yerinde bırakılır.
 
 ## Deneyimli kullanıcılar için
 
@@ -53,4 +79,4 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 - **Cloudflare WARP.** Cloudflare şirketi üzerinden ücretsiz bir yol daha. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Cloudflare WARP** düğmelerine basın. **Cloudflare koşullarını kabul ediyorum** kutusunu işaretleyip **Anahtar al** düğmesine basın. Ardından **Bağlan** düğmesine yeniden basın.
 - **Daha fazlası.** [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md) veya [internetinizi paylaşın](help-relatives.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

@@ -43,4 +43,4 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 - **Um serviço de IA não aceita você.** Veja [ChatGPT e outros serviços de IA](ai-services.pt.md).
 - **Outra coisa.** Leia [não funciona: e agora?](it-does-not-work.pt.md).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

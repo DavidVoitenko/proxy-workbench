@@ -28,11 +28,11 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
    curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
    ```
 
-<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: Die Zeile „API für Ihre Programme“ mit dem Knopf „Kopieren“ -->
+<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: The line API for your programs with the button Copy -->
 
 ## Wenn Sie mehr brauchen
 
-- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../automation/api.md) (auf Englisch).
+- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **API-Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../automation/api.md) (auf Englisch).
 - **Ein KI-Agent.** Ein lokaler MCP-Server sagt ihm, wie viele Proxys funktionieren und wie weit eine Prüfung ist. Er darf nur lesen, bis Sie ihm mehr erlauben. [MCP-Anleitung](../automation/mcp-status.md) (auf Englisch)
 - **n8n.** Installieren Sie auf Ihrem eigenen n8n-Server den Community-Node `n8n-nodes-proxy-workbench`. [n8n-Anleitung](../automation/n8n.md) (auf Englisch)
 
@@ -44,4 +44,4 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 - **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../automation/docker.md) (auf Englisch).
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

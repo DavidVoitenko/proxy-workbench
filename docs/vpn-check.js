@@ -228,14 +228,18 @@
 
   const renderIp = () => {
     ipEl.textContent = state.ipShown ? state.ip : maskIp(state.ip);
+    const label = state.ipShown ? text.btn_hide_ip : text.btn_show_ip;
     ipToggle.setAttribute('aria-pressed', String(state.ipShown));
-    ipToggle.textContent = state.ipShown ? text.btn_hide_ip : text.btn_show_ip;
+    ipToggle.textContent = label;
+    ipToggle.setAttribute('aria-label', `${label}: ${text.card_ip_title || text.label_ip || 'IP'}`);
   };
 
   const renderRtcIps = () => {
     rtcIpEl.textContent = state.rtcIps.map(ip => (state.rtcShown ? ip : maskIp(ip))).join(', ');
+    const label = state.rtcShown ? text.btn_hide_ip : text.btn_show_ip;
     rtcToggle.setAttribute('aria-pressed', String(state.rtcShown));
-    rtcToggle.textContent = state.rtcShown ? text.btn_hide_ip : text.btn_show_ip;
+    rtcToggle.textContent = label;
+    rtcToggle.setAttribute('aria-label', `${label}: ${text.card_rtc_title || 'WebRTC'}`);
   };
 
   const resetAnswer = () => {
@@ -457,4 +461,476 @@
       answerBox.hidden = false;
     });
   }
+
+  // -- deep helpers start --
+  const BASH_WS_ORIGIN = 'https://bash.ws';
+  const BASH_WS_ID_MAX_BYTES = 128;
+  const BASH_WS_JSON_MAX_BYTES = 65536;
+  const BASH_WS_MAX_ROWS = 64;
+  const BASH_WS_MAX_RESOLVERS = 24;
+  const BASH_WS_TIMEOUT_MS = 8000;
+  const BASH_WS_PROBE_COUNT = 6;
+  const BASH_WS_PROBE_TIMEOUT_MS = 3500;
+  const BASH_WS_RETRY_WAIT_MS = 1200;
+
+  function parseBashWsId(raw) {
+    if (typeof raw !== 'string') return null;
+    const clean = raw.trim();
+    return /^[0-9a-f]{8,64}$/.test(clean) ? clean : null;
+  }
+
+  function cleanLabel(value, maxLen = 80) {
+    if (typeof value !== 'string') return '';
+    return value
+      .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function parseBashWsRows(raw) {
+    if (typeof raw !== 'string' || !raw.trim() || raw.length > BASH_WS_JSON_MAX_BYTES) return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (parsed && !Array.isArray(parsed) && typeof parsed === 'object' && typeof parsed.error === 'string') {
+      return { retryable: true, exit: null, resolvers: [] };
+    }
+    if (!Array.isArray(parsed)) return null;
+    const seen = new Set();
+    let exit = null;
+    const resolvers = [];
+    const limit = Math.min(parsed.length, BASH_WS_MAX_ROWS);
+    for (let i = 0; i < limit; i += 1) {
+      const row = parsed[i];
+      if (!row || typeof row !== 'object') continue;
+      const type = typeof row.type === 'string' ? row.type.trim() : '';
+      const ip = typeof row.ip === 'string' ? row.ip.trim() : '';
+      if (!isValidIp(ip)) continue;
+      const rawCountry = typeof row.country === 'string' ? row.country.trim().toUpperCase() : '';
+      const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : '';
+      const orgRaw = cleanLabel(row.org) || cleanLabel(row.asn);
+      if (type === 'ip' && !exit) {
+        exit = { ip, country, org: orgRaw };
+      } else if (type === 'dns' && resolvers.length < BASH_WS_MAX_RESOLVERS) {
+        const key = lineOf(ip);
+        if (!seen.has(key)) {
+          seen.add(key);
+          resolvers.push({ ip, country, org: orgRaw });
+        }
+      }
+    }
+    return { retryable: false, exit, resolvers };
+  }
+
+  function classifyDns(resolvers, exitCountry) {
+    if (!Array.isArray(resolvers) || !resolvers.length) return 'empty';
+    const exitCode = typeof exitCountry === 'string' && /^[A-Z]{2}$/.test(exitCountry) ? exitCountry : '';
+    if (!exitCode) return 'check';
+    let hasUnknown = false;
+    let hasMismatch = false;
+    for (const item of resolvers) {
+      const code = item && typeof item.country === 'string' && /^[A-Z]{2}$/.test(item.country) ? item.country : '';
+      if (!code) hasUnknown = true;
+      else if (code !== exitCode) hasMismatch = true;
+    }
+    if (hasMismatch) return 'mismatch';
+    return hasUnknown ? 'check' : 'match';
+  }
+
+  function classifyDeepRtc(rtc, seen) {
+    if (!rtc || typeof rtc !== 'object') return 'unavailable';
+    const ips = Array.isArray(rtc.ips) ? rtc.ips : [];
+    if (rtc.status === 'unavailable' && !ips.length) return 'unavailable';
+    if (!ips.length) return 'none';
+    if (!seen || !(seen instanceof Set) || !seen.size) return 'uncompared';
+    const extra = ips.filter(ip => !seen.has(lineOf(ip)));
+    if (extra.length) return 'leak';
+    return rtc.status === 'unavailable' ? 'unavailable' : 'same';
+  }
+  // -- deep helpers end --
+
+  const deepI18n = document.querySelector('#vc-deep-i18n');
+  const deepBtn = document.querySelector('#vc-deep-start');
+  let deepText = {};
+  if (deepI18n && deepBtn) {
+    try {
+      deepText = JSON.parse(deepI18n.textContent || '{}');
+    } catch {
+      deepText = {};
+    }
+  }
+  if (!deepI18n || !deepBtn || typeof deepText.btn_run !== 'string') return;
+
+  const del = id => document.querySelector('#vc-' + id);
+  const deepStatus = del('deep-status');
+  const deepLamp = del('deep-lamp');
+  const deepStatusText = del('deep-status-text');
+  const deepResults = del('deep-results');
+  const dnsLamp = del('dns-lamp');
+  const dnsVerdict = del('dns-verdict');
+  const dnsDetail = del('dns-detail');
+  const dnsExit = del('dns-exit');
+  const dnsListWrap = del('dns-list-wrap');
+  const dnsToggle = del('dns-toggle');
+  const dnsList = del('dns-list');
+  const dnsAdvice = del('dns-advice');
+  const deepRtcLamp = del('deep-rtc-lamp');
+  const deepRtcVerdict = del('deep-rtc-verdict');
+  const deepRtcDetail = del('deep-rtc-detail');
+  const deepRtcExtra = del('deep-rtc-extra');
+  const deepRtcIp = del('deep-rtc-ip');
+  const deepRtcToggle = del('deep-rtc-toggle');
+  const deepRtcAction = del('deep-rtc-action');
+
+  const deepState = {
+    busy: false,
+    resolvers: [],
+    dnsShown: false,
+    rtcIps: [],
+    rtcShown: false,
+  };
+
+  const setDeepStatus = (mode, msg) => {
+    deepStatus.classList.remove('is-ok', 'is-error');
+    if (mode === 'ok') {
+      deepStatus.classList.add('is-ok');
+      setLamp(deepLamp, 'on');
+    } else if (mode === 'warn') {
+      setLamp(deepLamp, 'warn');
+    } else if (mode === 'error') {
+      deepStatus.classList.add('is-error');
+      setLamp(deepLamp, 'warn');
+    } else {
+      setLamp(deepLamp, '');
+    }
+    deepStatusText.textContent = msg;
+  };
+
+  const renderDnsResolvers = () => {
+    const items = deepState.resolvers.map(item => {
+      const li = document.createElement('li');
+      li.className = 'vc-dns-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'vc-dns-meta';
+
+      const org = document.createElement('span');
+      org.className = 'vc-dns-org';
+      org.textContent = item.org || deepText.dns_unknown_org;
+      meta.appendChild(org);
+
+      const cc = document.createElement('code');
+      cc.className = 'vc-cc';
+      if (item.country) {
+        cc.setAttribute('dir', 'ltr');
+        cc.textContent = `${countryLabel(item.country)} (${item.country})`;
+      } else {
+        cc.textContent = deepText.dns_unknown_country;
+      }
+      meta.appendChild(cc);
+
+      const ip = document.createElement('code');
+      ip.className = 'vc-dns-ip';
+      ip.setAttribute('dir', 'ltr');
+      ip.textContent = deepState.dnsShown ? item.ip : maskIp(item.ip);
+
+      li.appendChild(meta);
+      li.appendChild(ip);
+      return li;
+    });
+    dnsList.replaceChildren(...items);
+    dnsToggle.setAttribute('aria-pressed', String(deepState.dnsShown));
+    dnsToggle.textContent = deepState.dnsShown ? deepText.btn_hide_ips : deepText.btn_show_ips;
+  };
+
+  const renderDeepRtcIps = () => {
+    deepRtcIp.textContent = deepState.rtcIps.map(ip => (deepState.rtcShown ? ip : maskIp(ip))).join(', ');
+    deepRtcToggle.setAttribute('aria-pressed', String(deepState.rtcShown));
+    deepRtcToggle.textContent = deepState.rtcShown ? deepText.btn_hide_ips : deepText.btn_show_ips;
+  };
+
+  async function readLimitedText(response, maxBytes, badReplyMsg) {
+    if (!response.body || typeof TransformStream !== 'function') {
+      throw Object.assign(new Error('no_stream'), { userMessage: badReplyMsg });
+    }
+    let remaining = maxBytes;
+    const limited = response.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        remaining -= chunk.byteLength;
+        if (remaining < 0) throw Object.assign(new Error('too_large'), { userMessage: badReplyMsg });
+        controller.enqueue(chunk);
+      },
+    }));
+    return new Response(limited).text();
+  }
+
+  async function fetchBashWsText(url, maxBytes, outerSignal) {
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    if (outerSignal) {
+      if (outerSignal.aborted) ctrl.abort();
+      else outerSignal.addEventListener('abort', onAbort, { once: true });
+    }
+    const timer = setTimeout(() => ctrl.abort(), BASH_WS_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+        signal: ctrl.signal,
+      });
+      if (!response.ok) {
+        const msg = String(deepText.dns_err_refused || 'HTTP {n}').replace('{n}', String(response.status));
+        throw Object.assign(new Error(msg), { userMessage: msg });
+      }
+      return await readLimitedText(response, maxBytes, deepText.dns_err_bad_reply);
+    } catch (err) {
+      if (err && err.userMessage) throw err;
+      if (err && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
+        throw Object.assign(err, { userMessage: deepText.dns_err_timeout });
+      }
+      throw Object.assign(err || new Error('network'), { userMessage: deepText.dns_err_network });
+    } finally {
+      clearTimeout(timer);
+      if (outerSignal) outerSignal.removeEventListener('abort', onAbort);
+      ctrl.abort();
+    }
+  }
+
+  function waitAbortable(ms, signal) {
+    return new Promise(resolve => {
+      if (signal && signal.aborted) return resolve();
+      const timer = setTimeout(finish, ms);
+      function finish() {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', finish);
+        resolve();
+      }
+      if (signal) signal.addEventListener('abort', finish, { once: true });
+    });
+  }
+
+  async function triggerBashWsProbes(ident, outerSignal) {
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    if (outerSignal) {
+      if (outerSignal.aborted) ctrl.abort();
+      else outerSignal.addEventListener('abort', onAbort, { once: true });
+    }
+    const timer = setTimeout(() => ctrl.abort(), BASH_WS_PROBE_TIMEOUT_MS);
+    try {
+      const tasks = [];
+      for (let i = 1; i <= BASH_WS_PROBE_COUNT; i += 1) {
+        tasks.push(
+          fetch(`https://${i}.${ident}.bash.ws/`, {
+            mode: 'no-cors',
+            cache: 'no-store',
+            credentials: 'omit',
+            redirect: 'error',
+            signal: ctrl.signal,
+          }).catch(() => {})
+        );
+      }
+      await Promise.allSettled(tasks);
+    } finally {
+      clearTimeout(timer);
+      if (outerSignal) outerSignal.removeEventListener('abort', onAbort);
+      ctrl.abort();
+    }
+  }
+
+  async function runDnsCheck(signal) {
+    const rawId = await fetchBashWsText(`${BASH_WS_ORIGIN}/id`, BASH_WS_ID_MAX_BYTES, signal);
+    const ident = parseBashWsId(rawId);
+    if (!ident) {
+      throw Object.assign(new Error('bad_id'), { userMessage: deepText.dns_err_bad_reply });
+    }
+    // Temporary subdomains trigger DNS lookups even when the TLS certificate does not match.
+    await triggerBashWsProbes(ident, signal);
+    const resultUrl = `${BASH_WS_ORIGIN}/dnsleak/test/${ident}?json`;
+    let data = parseBashWsRows(await fetchBashWsText(resultUrl, BASH_WS_JSON_MAX_BYTES, signal));
+    if (!data) {
+      throw Object.assign(new Error('bad_reply'), { userMessage: deepText.dns_err_bad_reply });
+    }
+    if (data.retryable || !data.resolvers.length) {
+      await waitAbortable(BASH_WS_RETRY_WAIT_MS, signal);
+      if (signal && signal.aborted) {
+        throw Object.assign(new Error('aborted'), { userMessage: deepText.dns_err_timeout });
+      }
+      const retryData = parseBashWsRows(await fetchBashWsText(resultUrl, BASH_WS_JSON_MAX_BYTES, signal));
+      if (retryData) data = retryData;
+    }
+    return data;
+  }
+
+  function showDnsResult(outcome, exitCountry) {
+    deepState.dnsShown = false;
+    if (!outcome.ok) {
+      setLamp(dnsLamp, 'warn');
+      dnsVerdict.textContent = outcome.message || deepText.dns_err_network;
+      dnsDetail.textContent = deepText.dns_action_text;
+      dnsExit.hidden = true;
+      deepState.resolvers = [];
+      dnsListWrap.hidden = true;
+      dnsAdvice.hidden = true;
+      return false;
+    }
+
+    const resolvers = outcome.data.resolvers;
+    const verdict = classifyDns(resolvers, exitCountry);
+    deepState.resolvers = resolvers;
+
+    if (exitCountry) {
+      dnsExit.textContent = `${deepText.dns_exit_label}: ${countryLabel(exitCountry)} (${exitCountry})`;
+      dnsExit.hidden = false;
+    } else {
+      dnsExit.hidden = true;
+    }
+
+    if (verdict === 'match') {
+      setLamp(dnsLamp, 'on');
+      dnsVerdict.textContent = deepText.dns_verdict_match;
+      dnsDetail.textContent = deepText.dns_detail_match;
+      dnsAdvice.hidden = true;
+    } else if (verdict === 'mismatch') {
+      setLamp(dnsLamp, 'warn');
+      dnsVerdict.textContent = deepText.dns_verdict_mismatch;
+      dnsDetail.textContent = deepText.dns_detail_mismatch;
+      dnsAdvice.hidden = false;
+    } else if (verdict === 'check') {
+      setLamp(dnsLamp, '');
+      dnsVerdict.textContent = deepText.dns_verdict_check;
+      dnsDetail.textContent = deepText.dns_detail_check;
+      dnsAdvice.hidden = false;
+    } else {
+      setLamp(dnsLamp, '');
+      dnsVerdict.textContent = deepText.dns_verdict_empty;
+      dnsDetail.textContent = deepText.dns_detail_empty;
+      dnsAdvice.hidden = false;
+    }
+
+    if (resolvers.length) {
+      renderDnsResolvers();
+      dnsListWrap.hidden = false;
+    } else {
+      dnsList.replaceChildren();
+      dnsListWrap.hidden = true;
+    }
+    return true;
+  }
+
+  function showDeepRtcResult(rtc, seen) {
+    deepState.rtcShown = false;
+    const verdict = classifyDeepRtc(rtc, seen);
+    if (verdict === 'leak') {
+      deepState.rtcIps = rtc.ips.filter(ip => !seen.has(lineOf(ip)));
+      setLamp(deepRtcLamp, 'warn');
+      deepRtcVerdict.textContent = deepText.rtc_verdict_leak;
+      deepRtcDetail.textContent = deepText.rtc_detail_leak;
+      renderDeepRtcIps();
+      deepRtcExtra.hidden = false;
+      deepRtcAction.hidden = false;
+    } else if (verdict === 'uncompared') {
+      deepState.rtcIps = rtc.ips.slice();
+      setLamp(deepRtcLamp, '');
+      deepRtcVerdict.textContent = deepText.rtc_verdict_uncompared;
+      deepRtcDetail.textContent = deepText.rtc_detail_uncompared;
+      renderDeepRtcIps();
+      deepRtcExtra.hidden = false;
+      deepRtcAction.hidden = true;
+    } else if (verdict === 'same') {
+      deepState.rtcIps = [];
+      setLamp(deepRtcLamp, 'on');
+      deepRtcVerdict.textContent = deepText.rtc_verdict_same;
+      deepRtcDetail.textContent = deepText.rtc_detail_same;
+      deepRtcExtra.hidden = true;
+      deepRtcAction.hidden = true;
+    } else if (verdict === 'none') {
+      deepState.rtcIps = [];
+      setLamp(deepRtcLamp, 'on');
+      deepRtcVerdict.textContent = deepText.rtc_verdict_none;
+      deepRtcDetail.textContent = deepText.rtc_detail_none;
+      deepRtcExtra.hidden = true;
+      deepRtcAction.hidden = true;
+    } else {
+      deepState.rtcIps = [];
+      setLamp(deepRtcLamp, '');
+      deepRtcVerdict.textContent = deepText.rtc_verdict_unavailable;
+      deepRtcDetail.textContent = deepText.rtc_detail_unavailable;
+      deepRtcExtra.hidden = true;
+      deepRtcAction.hidden = true;
+    }
+    return verdict !== 'unavailable';
+  }
+
+  async function runDeepCheck() {
+    if (deepState.busy) return;
+    deepState.busy = true;
+    deepBtn.disabled = true;
+    deepBtn.textContent = deepText.btn_checking;
+    deepResults.hidden = true;
+    setDeepStatus('', deepText.status_loading_dns);
+
+    const check = new AbortController();
+    try {
+      const [dnsRes, rtcRes, traceRes] = await Promise.allSettled([
+        runDnsCheck(check.signal),
+        probeWebRtc(WEBRTC_TIMEOUT_MS, check.signal),
+        fetchTrace(TRACE_URL),
+      ]);
+
+      const dnsOutcome = dnsRes.status === 'fulfilled'
+        ? { ok: true, data: dnsRes.value }
+        : { ok: false, message: (dnsRes.reason && dnsRes.reason.userMessage) || deepText.dns_err_network };
+      const rtc = rtcRes.status === 'fulfilled' ? rtcRes.value : { status: 'unavailable', ips: [] };
+      const trace = traceRes.status === 'fulfilled' ? traceRes.value : null;
+      const dnsExitInfo = dnsOutcome.ok ? dnsOutcome.data.exit : null;
+      const exitIp = trace ? trace.ip : (dnsExitInfo ? dnsExitInfo.ip : '');
+      const exitCountry = trace ? trace.loc : (dnsExitInfo ? dnsExitInfo.country : '');
+
+      let seen = new Set();
+      if (exitIp) {
+        if (trace) {
+          seen = await seenBySites(trace.ip, rtc.ips, trace.loc);
+        } else {
+          seen = new Set([lineOf(exitIp)]);
+        }
+      }
+
+      const dnsOk = showDnsResult(dnsOutcome, exitCountry);
+      const rtcOk = showDeepRtcResult(rtc, seen);
+      deepResults.hidden = false;
+
+      if (dnsOk && rtcOk) {
+        setDeepStatus('ok', deepText.status_done);
+      } else if (dnsOk || rtcOk) {
+        setDeepStatus('warn', deepText.status_partial);
+      } else {
+        setDeepStatus('error', deepText.status_failed);
+      }
+    } catch {
+      setDeepStatus('error', deepText.status_failed);
+    } finally {
+      check.abort();
+      deepState.busy = false;
+      deepBtn.disabled = false;
+      deepBtn.textContent = deepText.btn_again;
+    }
+  }
+
+  deepBtn.addEventListener('click', runDeepCheck);
+  dnsToggle.addEventListener('click', () => {
+    if (!deepState.resolvers.length) return;
+    deepState.dnsShown = !deepState.dnsShown;
+    renderDnsResolvers();
+  });
+  deepRtcToggle.addEventListener('click', () => {
+    if (!deepState.rtcIps.length) return;
+    deepState.rtcShown = !deepState.rtcShown;
+    renderDeepRtcIps();
+  });
 })();

@@ -48,4 +48,4 @@ Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouv
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite sur cette page.
 - **Vous voulez revenir en arrière.** Désactivez le proxy dans les réglages de votre programme.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

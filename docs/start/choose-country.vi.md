@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Một số trang web chỉ mở cho khách truy cập từ một số quốc gia nhất định. Hãy chọn quốc gia, ứng dụng sẽ tìm máy chủ miễn phí ở đó. Ứng dụng chỉ kết nối khi các trang web thực sự nhận ra máy chủ ở quốc gia đó.
+Một số trang web chỉ mở cho khách truy cập từ một số quốc gia nhất định. Hãy chọn quốc gia, ứng dụng sẽ tìm máy chủ miễn phí ở đó. Ứng dụng chỉ kết nối khi các trang web thực sự nhận ra máy chủ ở quốc gia đó. Xem các quốc gia đang hoạt động hiện nay trong [danh sách quốc gia trực tiếp](free-vpn-by-country.vi.md).
 
 **Nút cần chọn: Quốc gia**
 
@@ -21,7 +21,7 @@ Chương trình trên máy tính chưa có bằng tiếng Việt và hiển th�
 
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Nhấn **Country** (Quốc gia). Đã kết nối? Nhấn vào thẻ có tên quốc gia.
-3. Nhập tên quốc gia bằng tiếng Anh. Bạn cũng chỉ cần nhập hai chữ cái mã của quốc gia.
+3. Nhập tên quốc gia bằng ngôn ngữ của bạn hoặc tiếng Anh. Bạn cũng chỉ cần nhập hai chữ cái mã của quốc gia.
 4. Nhấn vào quốc gia đó. Ứng dụng kiểm tra máy chủ ở đó, mất tối đa một phút. Kết nối hiện tại vẫn hoạt động trong lúc chờ.
 5. Khi thấy **You are connected** (Đã kết nối), hãy mở trang web.
 
@@ -59,7 +59,7 @@ Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của b
 ## Nếu không hoạt động
 
 - **Không tìm thấy máy chủ hoạt động ở đó.** Nhấn **Search for more** (Tìm thêm). Trên điện thoại Android, nhấn **Tìm tiếp**. Bạn cũng có thể chọn quốc gia bên cạnh đang hoạt động.
-- **Máy chủ chậm.** Nhấn **Another server** (**Máy chủ khác**) để chuyển sang máy chủ tiếp theo trong cùng quốc gia.
-- **Bạn cần dùng một quốc gia mỗi ngày.** Máy chủ miễn phí thường xuất hiện rồi biến mất. [Proxy riêng của bạn](own-proxy.md) ở quốc gia đó ổn định hơn.
+- **Máy chủ chậm.** Nhấn **Another server** (Máy chủ khác) để chuyển sang máy chủ tiếp theo trong cùng quốc gia.
+- **Bạn cần dùng một quốc gia mỗi ngày.** Máy chủ miễn phí thường xuất hiện rồi biến mất. [Proxy riêng của bạn](own-proxy.vi.md) ở quốc gia đó ổn định hơn.
 
-Có gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

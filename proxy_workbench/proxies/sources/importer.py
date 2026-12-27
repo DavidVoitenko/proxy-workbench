@@ -304,6 +304,10 @@ class ImportSource:
             raise ImportTooLarge(
                 f'Текст импорта больше {MAX_IMPORT_BYTES // (1024 * 1024)} МБ.',
                 detail={'name': name, 'bytes': len(data), 'limit': MAX_IMPORT_BYTES})
+        if '\x00' in text:
+            raise ImportEncodingError(
+                f'Файл «{name}» двоичный, а не список прокси.',
+                detail={'name': name})
         return cls(text, name, hashlib.sha256(data).hexdigest(), len(data), channel)
 
     @classmethod
@@ -578,7 +582,7 @@ def _classify(value: str, policy: DestinationPolicy):
 def _is_json(text: str) -> bool:
     try:
         json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return False
     return True
 
@@ -782,10 +786,13 @@ def _parse_csv(text: str, mapping: ColumnMapping | None, policy: EndpointPolicy,
     delimiter = _delimiter(next((line for line in lines if line.strip()), ''))
     reader = csv.reader(io.StringIO(text, newline=''), delimiter=delimiter)
     records, start = [], 0
-    for record in reader:
-        if any(cell.strip() for cell in record):
-            records.append((start + 1, record))
-        start = reader.line_num
+    try:
+        for record in reader:
+            if any(cell.strip() for cell in record):
+                records.append((start + 1, record))
+            start = reader.line_num
+    except csv.Error as exc:
+        raise ImportFormatError(f'Импорт CSV не разобран: {exc}.', detail={'error': str(exc)}) from None
     if not records:
         return [], None, ((), ()), False, None, ()
     first = [cell.strip() for cell in records[0][1]]
@@ -824,7 +831,7 @@ def _parse_csv(text: str, mapping: ColumnMapping | None, policy: EndpointPolicy,
 def _json_items(text: str) -> list:
     try:
         data = json.loads(text)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise ImportFormatError(f'Импорт JSON не разобран: {exc}.', detail={'error': str(exc)}) from None
     if isinstance(data, dict):
         for key in _JSON_LIST_KEYS:

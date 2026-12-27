@@ -38,9 +38,9 @@ order: 2
 
 - <b>「ここからサイトを開けます」。</b> ネットワークはサイトをブロックしていません。ページを再読み込みするか、ブラウザーの拡張機能をオフにします。
 - <b>サイトは開くのに、メッセージアプリは使えない。</b> メッセージアプリは別のアドレスも使います。[接続](connect.ja.md)を押してください。
-- <b>「推定です」。</b> 一部の確認に応答がありませんでした。1分待ち、もう一度<b>調べる</b>を押します。
+- <b>「これは推測です」。</b> 一部の確認に応答がありませんでした。1分待ち、もう一度<b>調べる</b>を押します。
 - <b>銀行など一部のサイトしか開かない。</b> [許可されたサイトしか開かない](allowed-sites-only.ja.md)を読んでください。
 - <b>AIサービスに拒否される。</b> [ChatGPTなどのAIサービス](ai-services.ja.md)を見てください。
 - <b>ほかの問題。</b> [うまくいかないときの対処](it-does-not-work.ja.md)を読んでください。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

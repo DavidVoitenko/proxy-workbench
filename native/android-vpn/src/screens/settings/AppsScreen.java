@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.PassingStore;
+import org.proxyworkbench.vpn.PhoneOptions;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
@@ -62,6 +63,7 @@ public final class AppsScreen extends Screen {
 
     private Map<String, App> apps;                              // by package
     private Map<Passing.Who, Set<String>> parts;                // of the phone, see PassingLine
+    private Set<String> road;
     private final Map<String, Drawable> iconCache = new LinkedHashMap<String, Drawable>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Drawable> eldest) { return size() > MAX_ICONS; }
     };
@@ -102,6 +104,13 @@ public final class AppsScreen extends Screen {
         Parts.Flow ways = p.chips(page); // most people switch their bank off and need no other choice
         p.chip(ways, null, t("apps_except"), !only, () -> choose(false));
         p.chip(ways, null, t("apps_only"), only, () -> choose(true));
+        OpenNodes state = app.state();
+        road = PhoneOptions.outside(app, state.apps(only, state.outside, state.inside));
+        if (!road.isEmpty()) p.row(page, "apps", Parts.GREEN, t("phone_road"),
+            t("phone_road_direct"), "", () -> {
+                if (app.below(PhoneScreen.class)) app.onBackPressed();
+                else app.open(new PhoneScreen());
+            });
         if (!only) {
             LinearLayout group = null;
             for (Passing.Who who : parts.keySet()) PassingLine.add(this, p, group == null ? group = p.group(page) : group, who);
@@ -207,11 +216,15 @@ public final class AppsScreen extends Screen {
         }
         Set<String> chosen = selected();
         Passing.Who by = past(name);
-        boolean through = only == chosen.contains(name) && by == null;
+        boolean through = only == chosen.contains(name) && by == null && !road.contains(name);
         LinearLayout text = p.text(row, Lang.quoted(found.name), !through && !locked ? t("apps_direct") : found.system() ? Lang.quoted(name) : "");
         Parts.Toggle[] toggle = new Parts.Toggle[1];
         toggle[0] = p.toggle(row, through, on -> {
             boolean add = on == only;
+            if (road.contains(name)) {
+                app.notice(t("past_row", t("phone_road")));
+                return false;
+            }
             if (by != null) {
                 app.notice(t("past_row", Passing.title(by)));
                 return false;

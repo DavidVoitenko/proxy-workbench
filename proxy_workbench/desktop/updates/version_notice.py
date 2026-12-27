@@ -12,6 +12,7 @@ import httpx
 from .. import host as desktop
 from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.held import patiently
+from proxy_workbench.delivery import rollout
 
 
 LATEST_URL = 'https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/latest'
@@ -31,14 +32,14 @@ def _notes(body):
     return text if len(text) <= MAX_NOTES else text[:MAX_NOTES - 1] + '…'
 
 
-def _latest_release(transport, *, tag=None):
+def _latest_release(transport, *, tag=None, proxy=None):
     """Read only the fixed GitHub metadata resource, never URLs from its body."""
     if tag is not None and tag not in ('v3.1.0', 'v3.2.0'):
         raise ValueError('unknown release snapshot')
     url = LATEST_URL if tag is None else LATEST_URL.removesuffix('latest') + 'tags/' + tag
     headers = {'User-Agent': PRODUCT_ID, 'Accept': 'application/json', 'Accept-Encoding': 'identity'}
     deadline = time.monotonic() + 12
-    with httpx.Client(transport=transport, headers=headers, trust_env=False,
+    with httpx.Client(transport=transport, headers=headers, trust_env=False, proxy=proxy,
                       timeout=5.0, follow_redirects=False) as client:
         with client.stream('GET', url) as response:
             if response.status_code != 200 or response.headers.get('content-encoding', 'identity') != 'identity':
@@ -63,9 +64,9 @@ def _latest_release(transport, *, tag=None):
     return release
 
 
-def _latest(transport):
-    release = _latest_release(transport)
-    return release['tag_name'][1:], _notes(release.get('body'))
+def _latest(transport, *, proxy=None):
+    release = _latest_release(transport, proxy=proxy)
+    return release, _notes(release.get('body'))
 
 
 def _load(path):
@@ -105,6 +106,7 @@ class VersionNotice:
         self._state = load_state(self._path)
         self._clock = clock
         self._transport = transport
+        self._port = None
         self._current = current_version
         self._condition = threading.Condition()
         self._started = self._closed = self._checking = False
@@ -117,10 +119,12 @@ class VersionNotice:
         return DAY - age if 0 <= age < DAY else 0
 
     def status(self):
-        """Read an in-memory snapshot. This never initiates a request."""
+        """Read the local snapshot. This never initiates a request."""
         with self._condition:
             state = self._state
             version = state['version']
+            if rollout.stopped(self._path.parent, version):
+                version = self._current
             skipped = state['skipped_version']
             available = bool(version and self._remaining()
                              and desktop.compare_versions(version, self._current) > 0
@@ -168,14 +172,23 @@ class VersionNotice:
             worker.join(timeout=0.25)
 
     def _fetch(self, generation):
+        from .self_release import Problem
+
+        prior = rollout.stop_snapshot(self._path.parent)
         try:
-            version, notes = _latest(self._transport)
-        except (httpx.HTTPError, OSError, ValueError, RecursionError):
-            version, notes = '', ''
+            port = self._port() if self._port else None
+            release, notes = _latest(self._transport, proxy=f'http://127.0.0.1:{port}' if port else None)
+        except (Problem, httpx.HTTPError, OSError, ValueError, RecursionError):
+            release, notes = None, ''
         with self._condition:
             self._checking = False
             self._condition.notify_all()
             if not self._closed and generation == self._generation:
+                version = release['tag_name'][1:] if release else ''
+                if release:
+                    rule = rollout.observe(self._path.parent, release, prior=prior)
+                    if (rule and not rule[1]) or rollout.stopped(self._path.parent, version):
+                        version, notes = self._current, ''
                 # A failed check also consumes the daily slot. Keep it in memory
                 # even if the data directory became read-only during the request.
                 self._state.update(version=version, notes=notes, checked_at=int(self._clock()))

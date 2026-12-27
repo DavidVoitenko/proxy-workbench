@@ -246,6 +246,7 @@ public final class OpenStore {
         Tor.cleared(context);
         Warp.cleared(context);
         Where.cleared(context);
+        org.proxyworkbench.vpn.PhoneOptions.cleared(context);
         Checkup.cleared(context);
         for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1"}) {
             file(context, name).delete();

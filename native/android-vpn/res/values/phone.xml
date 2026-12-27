@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Phone settings</string>
+    <string name="phone_simple">Simple view</string>
+    <string name="phone_simple_hint">One large button. Tap All features to return.</string>
+    <string name="phone_full">All features</string>
+    <string name="phone_network">Remember a server for each network</string>
+    <string name="phone_network_hint">Try the last working server first. This phone remembers up to 24 networks for 30 days. Turn this off to forget the servers.</string>
+    <string name="phone_road">On the road</string>
+    <string name="phone_road_hint">These apps can go outside the VPN and see your address, even if installed later. Your other choices stay the same.\n%1$s</string>
+    <string name="phone_road_direct">Maps and music outside the VPN</string>
+    <string name="phone_road_guard">Only with VPN for all sites. Paused when you limit the VPN to selected apps, always hide your address, use two servers or Tor, or Android blocks other connections.</string>
+    <string name="phone_road_none">This setting currently adds no apps.</string>
+    <string name="phone_road_next">Outside the VPN on the next connection\n%1$s</string>
+    <string name="phone_outside">Outside the VPN now\n%1$s</string>
+    <string name="phone_data">Mobile data</string>
+    <string name="phone_save">Save mobile data</string>
+    <string name="phone_save_hint">Block ads and trackers in the VPN. Automatic server list and app updates wait for Wi-Fi. You can start either below.</string>
+    <string name="phone_ads">Data saving keeps the filter on. This switch sets what happens afterwards.</string>
+    <string name="phone_lists">Update server lists now</string>
+    <string name="phone_lists_done">Server lists checked.</string>
+    <string name="phone_tasker">Allow Tasker to control the VPN</string>
+    <string name="phone_tasker_hint">Only Tasker on this phone. Connect in the app first to give Android permission. Tasker cannot turn off a protected connection.</string>
+    <string name="phone_tasker_missing">Install or enable Tasker first.</string>
+    <string name="phone_tasker_use">In Tasker use Java Function and ContentResolver.call with %1$s. Use on or off as the method, null as the argument and a Bundle with the text field %2$s. Enter the code shown above. It disappears when you leave. Turn this option off and on for a new code.</string>
+    <string name="phone_share_wait">Waiting for the VPN and local network to resume sharing</string>
+</resources>

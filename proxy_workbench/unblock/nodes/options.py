@@ -122,7 +122,8 @@ _RECORD = r'\d{1,4}(?:[?~]\d{1,4})?(?:<\d{1,2})?'
 _FORMS = {key: re.compile(form) for keys, form in (
     (' '.join(_RANGES), r'\d{1,9}(?:-\d{1,9})?'), ('session-length', r'\d{1,3}(?:-\d{1,3})?'),
     ('x-padding-bytes', r'\d{1,5}(?:-\d{1,5})?'), ('h1 h2 h3 h4', r'\d{1,10}(?:-\d{1,10})?'),
-    ('version-hint', '(?i:tls1[23])'), ('name-cert-verify', r'(?a:[\w.:-]{1,253})'),
+    ('version-hint', '(?i:tls1[23])'), ('name-cert-verify sni servername', r'(?a:[\w.:-]{1,253})'),
+    ('method', r"[A-Za-z0-9!#$%&'*+.^_`|~-]{1,32}"),
     ('restls-script', rf'{_RECORD}(?: *, *{_RECORD}){{0,63}}')) for key in keys.split()}
 #: Object names of P-256, P-384 and P-521. Go reads an EC key only by the name of its curve.
 _CURVES = tuple(map(bytes.fromhex, ('2a8648ce3d030107', '2b81040022', '2b81040023')))
@@ -154,7 +155,7 @@ MIERU = {'multiplexing': [f'MULTIPLEXING_{name}' for name in ('DEFAULT', 'OFF', 
 _PATTERN = {(3, 2): 100, (4, 3): 12, (4, 4): 12, (5, 1): 255, (5, 2): 255, (6, 1): 4, (6, 2): 240}
 _VMESS = ('auto', 'none', 'zero', 'aes-128-cfb', 'aes-128-gcm', 'chacha20-poly1305')
 #: The core reads its configuration as YAML, where one of these breaks the whole file.
-_UNPRINTABLE = re.compile('[\x7f-\x9f\u2028\u2029\ud800-\udfff\ufeff\ufffe\uffff]')
+_UNPRINTABLE = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff\ufeff\ufffe\uffff]')
 #: Xray keeps the size of early data in the path, `/ws?ed=2048`.
 EARLY = re.compile(r'(?<=[?&])ed=(\d{1,9})(?:&|$)')
 _UUID = re.compile(r'[0-9a-f]{8}-?(?:[0-9a-f]{4}-?){3}[0-9a-f]{12}', re.I)
@@ -181,6 +182,8 @@ def _typed(value, kind, field):
             return text.strip() if _UUID.fullmatch(text.strip()) else text
         if field in ('password', 'username', 'obfs-password', 'token', 'psk', 'userkey', 'auth-str', 'seed',
                      'protocol-param'):
+            if '\n' in text:
+                raise UnblockError('invalid_field', field)
             return text
         text, form = text.strip(' +' if field in _RANGES else None), _FORMS.get(field)
         if not text or (form.fullmatch(text) if form else '\n' not in text or field == 'private-key'):

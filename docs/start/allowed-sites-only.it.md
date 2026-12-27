@@ -71,4 +71,4 @@ Noleggi due server: uno all’estero e uno nel tuo paese. Ha un costo, e paghi a
 - **Ieri funzionava.** L’elenco cambia. Riprova con l’altra rete.
 - **Devi solo chiamare o scrivere.** Per le normali telefonate e gli SMS non serve internet.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

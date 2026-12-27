@@ -9,7 +9,7 @@ order: 13
 
 # Compruebe la velocidad y la dirección
 
-[Русский](check-connection.ru.md)
+[English](check-connection.md)
 
 ¿Ya está conectado y quiere saber si el servidor es bueno? Con un botón obtendrá respuesta a tres preguntas: si va rápido, si los sitios aceptan su dirección y si algo se sale de la VPN.
 
@@ -44,4 +44,4 @@ order: 13
 - **Un sitio no le deja entrar aunque la dirección esté limpia.** Puede que rechace todas las direcciones de centros de datos. [Su propio proxy](own-proxy.es.md) con una dirección residencial suele ayudar más.
 - **Llamadas en el navegador.** La comprobación del teléfono no detecta fugas dentro del navegador. La del ordenador solo comprueba el navegador donde abre la página.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

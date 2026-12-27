@@ -127,4 +127,4 @@ Los archivos ZIP se crean a partir de la carpeta [extensions/browser](https://gi
 python3 packaging/build_extension.py --target all --out dist/extension --unpack
 ```
 
-¿Algo no funciona? Pregunte a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.proxyworkbench.vpn.state.Phone;
 
 /** One main-thread review, permission prompt and start. Only the ticket crosses Binder. */
 public final class VpnRequest {
@@ -127,6 +128,15 @@ public final class VpnRequest {
     /** What goes past the VPN by itself. */
     public Set<String> passing() { return Collections.unmodifiableSet(passing); }
 
+    /** A delayed permission result may withdraw an exception, never add one. */
+    public void retainPassing(Set<String> current) { passing.retainAll(current); }
+
+    /** A temporary road rule must not apply manual edits saved for the next connection. */
+    public String manualForReopen(String saved, Set<String> next) {
+        return Collections.disjoint(passing, Phone.ROAD.keySet()) && Collections.disjoint(next, Phone.ROAD.keySet())
+            ? saved : String.join(",", packageNames());
+    }
+
     private static String[] parse(boolean split, String input, int most) {
         if (!split && input.isEmpty()) return new String[0];
         if (!split || input.length() > 256 * most) throw new IllegalArgumentException();
@@ -190,9 +200,13 @@ public final class VpnRequest {
         } else {
             exclude.add(owner);
             for (String name : apps.keySet()) exclude.add(name);
-            for (String name : passing) {
+            for (java.util.Iterator<String> next = passing.iterator(); next.hasNext();) {
+                String name = next.next();
                 try { exclude.add(name); }
-                catch (Exception gone) { /* removed a moment ago, and then it needs no way */ }
+                catch (Exception gone) {
+                    // The road list on the home screen describes the interface actually opened.
+                    if (Phone.ROAD.containsKey(name)) next.remove();
+                }
             }
         }
     }

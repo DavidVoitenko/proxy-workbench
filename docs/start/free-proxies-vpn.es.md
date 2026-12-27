@@ -45,4 +45,4 @@ Personas desconocidas administran estos proxies. Sus dueños pueden ver su direc
 - **Funcionaba, pero ha dejado de funcionar.** Los proxies gratuitos duran horas, no meses. Vuelva a buscarlos.
 - **Necesita las direcciones.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

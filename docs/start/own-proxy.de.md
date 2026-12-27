@@ -32,7 +32,7 @@ Sie haben einen Proxy gekauft und möchten mit Computer oder Handy darüber ins 
 
 ## Eine oder mehrere Adressen
 
-- **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt. Wenn keiner Ihrer Proxys antwortet, fragt sie Sie, bevor sie einen kostenlosen Server nimmt. Bis Sie antworten, öffnen sich keine Websites.
+- **Mehrere Proxys.** Fügen Sie alle ein, einen pro Zeile. Die App nutzt den schnellsten und wechselt, wenn einer ausfällt. Wenn keiner Ihrer Proxys antwortet, fragt sie Sie, bevor sie einen kostenlosen Server nimmt.
 - **Immer dieselbe Adresse.** Öffnen Sie **Alle Wege und Einstellungen → Für Fortgeschrittene → Meine Server** und klicken Sie neben einem Proxy auf **Verwenden**. Die App bleibt dann bei diesem Proxy.
 - **Eine neue Adresse bei jeder Verbindung.** Das ist für Programme gedacht, nicht für einen Browser: [Eine Adresse für mein Programm](one-address.de.md).
 - **Eine lange Liste für Ihre Website prüfen.** Siehe [Meine eigene Liste prüfen](check-my-list.de.md).
@@ -47,4 +47,4 @@ Sie haben einen Proxy gekauft und möchten mit Computer oder Handy darüber ins 
 - **SOCKS4.** Diesen veralteten Typ kann das VPN nicht nutzen. Fragen Sie den Anbieter nach SOCKS5.
 - **Eine Website lehnt die Adresse ab.** Viele Menschen nutzen denselben Proxy. Fragen Sie nach einer anderen Adresse.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

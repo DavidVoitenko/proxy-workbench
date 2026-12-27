@@ -4,6 +4,7 @@ from contextlib import closing, redirect_stdout
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -149,6 +150,68 @@ class LocalPreview(SignedFixture):
             result = self.preview()
         self.assertEqual(result['code'], 'changed_during_check')
         self.assertFalse(result['package_verified'])
+
+    def test_known_stop_blocks_offline_preview_while_broken_marker_keeps_preview(self):
+        marker = self.data / 'update-rollout.json'
+        marker.write_text(json.dumps(dict(restricted='', stopped=[self.fields['version']])), encoding='utf-8')
+        result = self.preview()
+        self.assertFalse(result['ok'])
+        self.assertEqual(result['code'], 'catalog_unpublished')
+        marker.write_text('{', encoding='utf-8')
+        result = self.preview()
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['code'], 'preview_only')
+
+    def test_known_stop_survives_simulated_linux_tmp_under_darwin_and_windows_targets(self):
+        from proxy_workbench.base import local_files
+
+        marker = self.data / 'update-rollout.json'
+        marker.write_text(json.dumps(dict(restricted='', stopped=[self.fields['version']])), encoding='utf-8')
+
+        if os.name == 'posix':
+            real_lstat = Path.lstat
+            real_is_symlink = Path.is_symlink
+            fake_tmp = Path('/tmp/pwb-linux-stop-test/update-rollout.json')
+
+            def linux_lstat(path, *args, **kwargs):
+                if path == Path('/private') or str(path).startswith('/private/tmp/pwb-linux-stop-test'):
+                    raise FileNotFoundError(str(path))
+                if path == Path('/tmp'):
+                    return real_lstat(Path('/private/tmp') if Path('/private/tmp').exists() else path)
+                if path == fake_tmp.parent:
+                    return real_lstat(self.data)
+                return real_lstat(path, *args, **kwargs)
+
+            def linux_is_symlink(path):
+                if path == Path('/tmp'):
+                    return False
+                return real_is_symlink(path)
+
+            with (patch.object(local_files.sys, 'platform', 'darwin'),
+                  patch.object(Path, 'lstat', linux_lstat),
+                  patch.object(Path, 'is_symlink', linux_is_symlink)):
+                self.assertEqual(local_files.local_path(fake_tmp), fake_tmp)
+
+            # Also verify preview under darwin target with an unresolved macOS /var path.
+            data_path = self.data
+            if data_path.parts[:3] == ('/', 'private', 'var'):
+                data_path = Path('/var', *data_path.parts[3:])
+            self.data = data_path
+            result = self.preview(system='darwin', machine='arm64')
+            self.assertFalse(result['ok'])
+            self.assertEqual(result['code'], 'catalog_unpublished')
+
+        # Windows preview with the same unresolved /var data path must still honor the stop marker.
+        version = self.fields['version']
+        self.artifact = self.home / f'proxy-workbench-{version}-windows-x64-setup.exe'
+        stub = bytearray(256)
+        stub[:2], stub[60], stub[64:70], stub[86], stub[88:90] = b'MZ', 64, b'PE\0\0L\1', 2, b'\x0b\x01'
+        self.artifact.write_bytes(stub)
+        self.sign(url=f'{PROJECT_URL}/releases/download/v{version}/{self.artifact.name}',
+                  sha256=desktop.sha256_file(self.artifact), size=len(stub))
+        result = self.preview(system='win32', machine='AMD64')
+        self.assertFalse(result['ok'])
+        self.assertEqual(result['code'], 'catalog_unpublished')
 
 
 class IsolatedFileTransfer(unittest.TestCase):

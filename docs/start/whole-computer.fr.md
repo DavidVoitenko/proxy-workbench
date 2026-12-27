@@ -39,6 +39,27 @@ Quand l’interrupteur est activé, l’application utilise uniquement des méth
 
 Les sites qui s’ouvrent directement voient toujours votre adresse.
 
+## Seulement certains programmes
+
+Sous Windows et Linux, vous pouvez choisir le fonctionnement de la liste des programmes :
+
+1. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**.
+2. Sous **Programmes**, choisissez l’une des deux options :
+   - **Ces programmes sans VPN.** Ils se connectent directement tandis que tout le reste passe par le VPN.
+   - **Seulement ces programmes via le VPN.** Tout le reste se connecte directement, y compris son DNS.
+3. Ajoutez les programmes avec **Choisir un programme**. Si un programme en lance un autre, comme un lanceur de jeu ou un composant auxiliaire, ajoutez aussi ce fichier.
+4. Pour **Seulement ces programmes via le VPN**, activez également **Tout l’ordinateur, tous les programmes (VPN)** et appuyez sur **Enregistrer**. Un proxy système ne permet pas de distinguer les programmes.
+
+Lorsque **Seulement ces programmes via le VPN** est activé et qu’aucun serveur ne répond, seuls les programmes de la liste perdent la connexion. Laissez **Rester hors ligne si la connexion est perdue** coché : ils ne passeront pas non plus directement pendant le redémarrage du VPN. Un navigateur configuré manuellement sur le port local de l’application utilise aussi le VPN dans ce mode. Si la liste est vide, le bouton **Se connecter** reste désactivé jusqu’à ce que vous ajoutiez un programme.
+
+Sur macOS, le système n’indique pas de manière fiable à l’application quel programme a ouvert une connexion, donc ce choix y est masqué. Utilisez plutôt les listes de sites ci-dessus.
+
+En ligne de commande, passez `--device` et un ou plusieurs chemins `--only-app` :
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## Si le VPN s’arrête
 
 Pour que les sites ne voient pas votre vraie adresse si le VPN se coupe, ouvrez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Rester hors ligne si la connexion est perdue** et appuyez sur **Enregistrer**. Les sites ouverts dans le navigateur attendent alors le retour du VPN. Les programmes qui ignorent le VPN continuent de passer outre : activez aussi **Tout l’ordinateur** pour eux. Quitter l’application ou appuyer sur **Se déconnecter** désactive cette protection.
@@ -51,4 +72,4 @@ Pour que les sites ne voient pas votre vraie adresse si le VPN se coupe, ouvrez 
 - **Sous Linux, l’interrupteur n’apparaît pas.** Le bureau a besoin de `pkexec`. Installez le paquet `polkit` (ou `pkexec` sur certains systèmes), puis relancez l’application.
 - **Un site refuse de s’ouvrir.** Ajoutez-le à la liste **Tous sauf**.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -40,7 +40,7 @@ order: 16.5
 - <b>Google TV または Android TV：</b>バージョン 10 以降なら、[テレビにアプリを入れます](android-tv.ja.md)。
 - <b>Fire OS 8 以降：</b>[Fire TV にアプリを入れます](fire-tv.ja.md)。Fire OS 7 と Vega OS では動きません。対処法は[そのページ](fire-tv.ja.md#自分の-fire-tv-に対応しているか)を見てください。
 - <b>Tizen または webOS：</b>私たちのアプリはインストールできません。[Samsung と LG](tv-samsung-lg.ja.md)を見てください。
-- <b>Titan OS または VIDAA：</b>私たちのアプリは Android 向けなのでインストールできません。パソコンから HDMI ケーブルでつなぐか、[自分のサーバーを設定したルーター](tv-console-router.ja.md#上級者向けルーター)、またはテレビでゲートウェイと DNS を手動入力できる場合は[ホームゲートウェイ](home-gateway.md)を使います。
+- <b>Titan OS または VIDAA：</b>私たちのアプリは Android 向けなのでインストールできません。パソコンから HDMI ケーブルでつなぐか、[自分のサーバーを設定したルーター](tv-console-router.ja.md#上級者向けルーター)、またはテレビでゲートウェイと DNS を手動入力できる場合は[ホームゲートウェイ](home-gateway.ja.md)を使います。
 - <b>Roku：</b>アプリはインストールできず、[ネットワーク設定](https://support.roku.com/en-us/article/connect-to-wifi)で聞かれるのは接続方法、Wi-Fi ネットワーク、パスワードだけなので、ゲートウェイやプロキシの入力欄がありません。[自分のサーバーを設定したルーター](tv-console-router.ja.md#上級者向けルーター)か、[Windows のホットスポット](tv-samsung-lg.ja.md#through-a-windows-computer)を使います。
 - <b>tvOS（Apple TV）：</b>[Apple TV で VPN を使う](apple-tv.ja.md)を見てください。
 

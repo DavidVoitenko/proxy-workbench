@@ -25,9 +25,9 @@ Proxy Workbench ve **Workbench VPN** kayıt istemez, reklam göstermez; belge, e
 ## Herhangi bir ücretsiz VPN’de kontrol edilmesi gerekenler
 
 1. **Neden ücretsiz?** Bir sunucu para tutar. Uygulamanın reklamlardan, tarama verisi satmaktan veya ücretli planlardan mı kazandığına bakın. Proxy Workbench kendi ücretli sunucu filosunu işletmek yerine açık üçüncü taraf sunucu ve proxy listelerini kullanır.
-2. **Hesap olmaması görünmez olduğunuz anlamına gelmez.** Ücretsiz bir sunucuyu kim işletiyorsa IP adresinizi ve açtığınız sitelerin adlarını görür. Yabancıların sunucuları üzerinden asla parola girmeyin, bankanızı açmayın veya belge göndermeyin ([Bu güvenli mi?](is-it-safe.tr.md)).
+2. **Hesap olmaması görünmez olduğunuz anlamına gelmez.** Ücretsiz bir sunucuyu kim işletiyorsa IP adresinizi ve açtığınız sitelerin adlarını görür. Yabancıların sunucuları üzerinden asla parola girmeyin, bankanızı açmayın veya belge göndermeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 3. **Uygulama izinleri.** Android’de **Workbench VPN** yalnızca VPN izni, QR kodu taradığınızda kamera izni ve kendi güncellemeleri için izin ister. Kişiler, konum, dosyalar veya mesajlar için izin istemez ([Android kılavuzu](phone-android.tr.md)).
-4. **Açık kod ve temiz çıkış.** Kaynak kodu incelenebilen, [VPN’i kapatıp kaldırmaya](turn-off-vpn.tr.md) temiz şekilde izin veren ve güvene ihtiyaç duyduğunuzda [kendi sunucunuza](own-server.tr.md) geçmenizi sağlayan araçları tercih edin.
+4. **Açık kod ve temiz çıkış.** Kaynak kodu incelenebilen, [VPN’i temiz şekilde kapatıp kaldırmaya](turn-off-vpn.tr.md) izin veren ve güvene ihtiyaç duyduğunuzda [kendi sunucunuza](own-server.tr.md) geçmenizi sağlayan araçları tercih edin.
 
 ## Nereden başlamalı
 

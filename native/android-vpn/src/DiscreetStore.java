@@ -32,7 +32,7 @@ public final class DiscreetStore {
     private static final String[] KNOWN_PREFS = {
         "discreet", "screen", "service", "quick", "rotate", "check", "safety",
         "servers", "lists_http", "met", "reserve", "guard", "ways", "networks",
-        "project", "traffic", "update", "passing"
+        "project", "traffic", "update", "passing", "phone", "tasker"
     };
 
     private DiscreetStore() { }

@@ -13,6 +13,8 @@ order: 3
 
 C’est ainsi que vous ouvrez les sites bloqués sur un iPhone. Nous n’avons pas d’application iPhone : votre ordinateur prépare tout, puis l’iPhone lit un code. Les deux appareils doivent être sur le même Wi-Fi.
 
+Pas d’ordinateur ? [Configurez un VPN gratuit sur un iPhone sans ordinateur](iphone-without-computer.fr.md). Vous ne savez pas quelle méthode choisir ? [Répondez à trois courtes questions](iphone.fr.md).
+
 **D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur** et **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Ce qu’il vous faut | Fonctionne hors de chez vous |
@@ -65,10 +67,10 @@ Le téléphone fonctionnera ensuite sans l’ordinateur. Le code donne accès à
 - **L’application demande de l’argent tout de suite.** Comparez le nom du développeur avec celui indiqué sur la page : il existe des imitations. Certaines applications fiables sont aussi payantes ; choisissez-en une autre.
 - **Le téléphone est connecté, mais les sites ne s’ouvrent pas.** Affichez de nouveau le code et transférez une liste à jour, ou essayez la deuxième méthode.
 - **Votre proxy ne convient pas.** L’ordinateur vous l’indique et en donne la raison. Appuyez sur **Choisir une autre application**.
-- **Vous n’avez pas d’ordinateur.** L’ordinateur d’un proche suffit pour la première et la troisième méthode : le téléphone n’en a besoin qu’une seule fois.
+- **Vous n’avez pas d’ordinateur.** Suivez le [guide pour configurer un VPN gratuit sans ordinateur](iphone-without-computer.fr.md). Pour la troisième méthode avec votre propre proxy, l’ordinateur d’un proche suffit une seule fois.
 
 Ces applications sont créées par d’autres personnes, et ce projet ne les contrôle pas.
 
 Voir aussi : [DNS chiffré en un fichier et proxy Wi-Fi](iphone-dns-proxy.fr.md) · [cinq applications gratuites sans ordinateur](iphone-apps.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

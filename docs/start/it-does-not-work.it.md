@@ -56,14 +56,17 @@ Se nascondi il tuo indirizzo o usi la doppia protezione, il controllo diretto de
 
 ## Chiedere aiuto
 
-1. Sul computer, attiva **Avanzato**, apri **Come funziona** e premi **Segnala un problema**. Su un telefono Android, copia il rapporto come descritto sopra e passa al punto 3.
-2. Spiega cosa hai fatto e premi **Copia il rapporto**. Tutti possono leggere quello che pubblichi, quindi non inserire i tuoi link, le password o gli indirizzi dei server.
-3. Pubblicalo nelle [discussioni del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions). Puoi scrivere in qualsiasi lingua. Serve un account GitHub gratuito e il sito è in inglese.
+1. Sul computer, premi **Non ha funzionato? Scrivici** nella scheda di errore, nel controllo della connessione o in **Come funziona**. Su un telefono Android, tocca **Non ha funzionato? Scrivici** nella scheda **Connessione non riuscita** o in **Altro**.
+2. Scrivi cosa volevi aprire e cosa è successo. Non inserire password, chiavi o indirizzi privati. Leggi il testo pronto sotto la tua nota.
+3. Scegli **Copia e apri Telegram** (non serve un account GitHub) oppure **Copia e apri GitHub**, poi incolla il testo nella chat o in una nuova discussione. Se al momento entrambi sono bloccati, scegli **Solo copia** e invialo più tardi. L’app non invia nulla da sola.
 
 ## Se non ha funzionato
 
 - **Il sistema non ti lascia aprire l’app.** Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Sei connesso, ma non si apre nulla.** [Cinque motivi in ordine](connected-but-nothing-opens.it.md).
+- **Un’altra VPN crea conflitto.** [Disattivala o rimuovila](turn-off-vpn.it.md).
+- **Ti è stata addebitata una VPN?** [Come disdirla](cancel-vpn-subscription.it.md).
 - **Ci sono troppo pochi proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).
 - **L’app sul telefono non funziona.** Leggi [Android](phone-android.it.md#se-non-ha-funzionato) o [iPhone](phone-iphone.it.md#se-non-ha-funzionato).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

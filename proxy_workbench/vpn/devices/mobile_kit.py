@@ -103,8 +103,9 @@ def _apk(path, digest):
                 manifest = archive.getinfo('AndroidManifest.xml')
                 if not 16 <= manifest.file_size <= 4 << 20 or manifest.compress_size > 4 << 20:
                     raise VpnError('invalid_apk')
-                xml = archive.read(manifest)
-                if struct.unpack_from('<HHI', xml) != (3, 8, len(xml)):
+                with archive.open(manifest) as member:
+                    xml = member.read(manifest.file_size + 1)
+                if len(xml) != manifest.file_size or struct.unpack_from('<HHI', xml) != (3, 8, len(xml)):
                     raise VpnError('invalid_apk')
         except (KeyError, ValueError, zipfile.BadZipFile, struct.error, zlib.error, NotImplementedError):
             raise VpnError('invalid_apk') from None

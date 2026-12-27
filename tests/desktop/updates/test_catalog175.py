@@ -8,9 +8,10 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench.desktop.updates import desktop as updates, version_notice as notice
-from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.desktop.updates import desktop as updates, self_update, version_notice as notice
+from proxy_workbench.delivery import release_provenance as origin, rollout
 from tests.desktop.updates import test_desktop_updates as common
+from tests.delivery.test_rollout import metadata
 from tests.delivery.test_sign_update import VERSION
 from tests.vpn.test_vpn_distribution import CDN, Response
 from tests.support.web_support import ServerFixture
@@ -66,6 +67,96 @@ class DailyCatalog(unittest.TestCase):
         self.addCleanup(service.close)
         service.start()
         return service
+
+    def test_stop_from_another_check_hides_the_daily_cache_even_after_restart(self):
+        service = self.service()
+        service.action(ENABLE)
+        first = self.result(service, code='available')
+        saved = self.now
+        self.now += 60
+        self.release.update(metadata('stop'))
+        # A manual metadata lookup is allowed. Rechecking the signed cache is offline.
+        with patch.object(self_update.release.Release, '_client',
+                          lambda owner, proxy: httpx.Client(transport=httpx.MockTransport(self.metadata))):
+            app = rollout._packaged(self_update)(self.home, self.home, place=self_update.install.Installation('other'))
+            self.addCleanup(app.close)
+            app.look(fetch=False)
+        self.assertFalse(service.catalog.status()['available'])
+        with self.assertRaises(ValueError):
+            service.action(common.SignedUpdates.confirmation(first))
+        service.action(dict(action='catalog-check'))
+        item = self.result(service, checked_at=saved)
+        self.assertFalse(item['available'] or item['publisher_verified'])
+        self.assertEqual(item['code'], 'catalog_unpublished')
+        service.close()
+        service = self.service()
+        self.assertFalse(self.result(service, code='catalog_unpublished', checked_at=saved)['available'])
+        self.assertEqual(service.catalog._remaining(), notice.DAY - 60)
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(json.loads(self.cache.read_text())['highest'], VERSION)
+        self.now = saved + notice.DAY
+        service.start()
+        self.result(service, code='catalog_unpublished')
+        self.assertEqual(self.https.call_count, 2)
+        self.assertEqual(len(self.requests), 3)
+        self.release['body'] = 'Published again'
+        self.now += notice.DAY
+        service.start()
+        self.assertTrue(self.result(service, code='available')['available'])
+        self.assertEqual(len(self.requests), 4)
+
+    def test_confirmed_download_observes_a_new_stop_before_fetching_any_bytes(self):
+        service = self.service()
+        service.action(ENABLE)
+        request = common.SignedUpdates.confirmation(self.result(service, code='available'))
+        self.release.update(metadata('stop'))
+        self.https.side_effect = self.package_request
+        service.action(request)
+        item = self.result(service)
+        self.assertFalse(item['available'] or self.package.exists())
+        self.assertEqual(sum('/releases/tags/' in call.args[-1] for call in self.gh.call_args_list), 1)
+        self.assertEqual(self.https.call_count, 2)
+        self.assertEqual(len(self.requests), 1)
+        service.action(dict(action='catalog-check'))
+        self.assertFalse(self.result(service)['available'])
+
+    def test_stop_refuses_the_download_even_if_the_profile_becomes_read_only(self):
+        service = self.service()
+        service.action(ENABLE)
+        request = common.SignedUpdates.confirmation(self.result(service, code='available'))
+        self.release.update(metadata('stop'))
+        self.https.side_effect = self.package_request
+        with patch.object(updates.desktop, '_write_json', side_effect=OSError('full')):
+            service.action(request)
+            item = self.result(service)
+        self.assertEqual(item['code'], 'catalog_unpublished')
+        self.assertFalse(item['available'] or self.package.exists())
+        self.assertEqual(self.https.call_count, 2)
+
+    def test_only_a_well_formed_stop_for_this_version_affects_offline_checks(self):
+        service = self.service()
+        service.action(ENABLE)
+        self.result(service, code='available')
+        service.close()
+        self.failure = httpx.ConnectError('offline')
+        marker = self.home / 'update-rollout.json'
+        stopped = json.dumps(dict(restricted='', stopped=[VERSION]))
+        for raw in ('{', '[]', json.dumps(VERSION), json.dumps(dict(restricted=VERSION, stopped=['1.0.0'])),
+                    json.dumps(dict(restricted='', stopped=[VERSION, 42])),
+                    json.dumps(dict(restricted='', stopped=[VERSION, VERSION])),
+                    '{"stopped": [],' + stopped[1:], stopped + ' ' * 65536):
+            with self.subTest(length=len(raw)):
+                marker.write_text(raw)
+                service = self.service()
+                self.assertTrue(self.result(service, code='available')['available'])
+                service.close()
+        marker.write_text(stopped)
+        service = self.service()
+        self.assertFalse(self.result(service, code='catalog_unpublished')['available'])
+        marker.write_text('{')
+        service.action(dict(action='catalog-check'))
+        self.assertTrue(self.result(service, code='available')['available'])
+        self.assertEqual(len(self.requests), 1)
 
     def test_api_opt_in_checks_only_catalog_and_preserves_explicit_installer_confirmation(self):
         server = self.enterContext(closing(ServerFixture(self.home)))

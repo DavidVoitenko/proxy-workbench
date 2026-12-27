@@ -52,4 +52,4 @@ Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi l’a
 - **Il browser avvisa che il certificato della pagina non è valido.** È normale: la pagina è sul tuo computer. Controlla il numero.
 - **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.it.md).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

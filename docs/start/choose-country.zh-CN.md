@@ -9,7 +9,7 @@ order: 5
 # 选择国家或地区
 [English](choose-country.md)
 
-有些网站只对特定国家或地区的访客开放。选好国家或地区后，应用会在那里寻找免费服务器。只有网站确实能看到您选择的国家或地区时，应用才会连接。
+有些网站只对特定国家或地区的访客开放。选好国家或地区后，应用会在那里寻找免费服务器。只有网站确实能看到您选择的国家或地区时，应用才会连接。在[实时国家/地区列表](free-vpn-by-country.zh-CN.md)中查看现在哪些国家/地区可用。
 <b>要找的按钮：国家</b>
 ## 在电脑上
 1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
@@ -49,4 +49,4 @@ order: 5
 - <b>服务器速度很慢。</b> 点击 <b>更换服务器</b>，应用会尝试同一国家或地区的下一台服务器。
 - <b>每天都需要连接到同一个国家或地区。</b> 免费服务器时有时无。使用该地区的[自己的代理](own-proxy.zh-CN.md)会更稳定。
 
-遇到问题？请询问 AI，或[联系项目](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

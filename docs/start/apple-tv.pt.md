@@ -11,7 +11,7 @@ order: 20.8
 
 [English](apple-tv.md)
 
-Nosso app próprio não roda na Apple TV. Você tem duas opções principais: instalar um app grátis de VPN de terceiros na Apple TV (tvOS 17 ou mais recente) onde você adiciona seu próprio servidor ou nossa lista aberta, ou rodar nosso [gateway doméstico](home-gateway.md) em um computador Linux com cabo de rede sem instalar nada na Apple TV.
+Nosso app próprio não roda na Apple TV. Você tem duas opções principais: instalar um app grátis de VPN de terceiros na Apple TV (tvOS 17 ou mais recente) onde você adiciona seu próprio servidor ou nossa lista aberta, ou rodar nosso [gateway doméstico](home-gateway.pt.md) em um computador Linux com cabo de rede sem instalar nada na Apple TV.
 
 ## 1. App grátis da App Store na Apple TV (tvOS 17 ou mais recente)
 
@@ -31,13 +31,13 @@ Servidores grátis da lista aberta pertencem a desconhecidos que veem quais site
 
 ## 2. Gateway doméstico em Linux (sem app na Apple TV)
 
-Funciona em qualquer modelo de Apple TV, inclusive os mais antigos, sem mexer no roteador. Você precisa de um computador Linux sempre ligado, conectado ao roteador por cabo Ethernet e rodando Docker. Primeiro confira [se vai servir para mim](home-gateway.md#will-it-fit-me).
+Funciona em qualquer modelo de Apple TV, inclusive os mais antigos, sem mexer no roteador. Você precisa de um computador Linux sempre ligado, conectado ao roteador por cabo Ethernet e rodando Docker. Primeiro confira [se vai servir para mim](home-gateway.pt.md#vai-servir-para-mim).
 
-1. Inicie o contêiner e rode o comando `steps` de [VPN para a casa inteira](home-gateway.md#setup).
+1. Inicie o contêiner e rode o comando `steps` de [VPN para a casa inteira](home-gateway.pt.md#configuração).
 2. Na Apple TV, abra **Ajustes → Rede** e selecione sua conexão **Wi-Fi** ou **Ethernet**.
 3. Abra **Configurar IP**, escolha **Manual** e digite o endereço IP do aparelho, a máscara de sub-rede e o roteador (endereço do contêiner) mostrados por `steps`.
 4. Abra **Configurar DNS**, escolha **Manual** e digite o endereço do contêiner.
-5. Desative o IPv6 nas configurações do roteador para o tráfego não escapar do gateway só IPv4 ([conferir IPv6](home-gateway.md#check-ipv6)).
+5. Desative o IPv6 nas configurações do roteador para o tráfego não escapar do gateway só IPv4 ([conferir IPv6](home-gateway.pt.md#verifique-o-ipv6)).
 
 Para voltar a Apple TV à internet normal, mude **Configurar IP** e **Configurar DNS** de volta para **Automático**.
 

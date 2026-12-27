@@ -72,6 +72,7 @@
   <script src="/unblock.js" defer></script>
 </head>
 <body>
+  <a class="pw-skip-link" id="skip-to-main" href="#main-content" data-i18n="a11y.skipToMain">Skip to main content</a>
   <aside class="sidebar">
     <a class="brand" href="#">
       <span class="brand-icon">
@@ -91,7 +92,7 @@
     <nav aria-label="WORKSPACE" data-i18n-aria-label="nav.workspace">
       <button class="nav" data-tab="unblock" aria-controls="page-unblock">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/>
             <path d="M2 12h20"/>
             <path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/>
@@ -102,7 +103,7 @@
 
       <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.7 2.7L16.5 9"/>
           </svg>
         </span>
@@ -111,7 +112,7 @@
 
       <button class="nav" data-tab="results" aria-controls="page-results">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>
           </svg>
         </span>
@@ -121,7 +122,7 @@
 
       <button class="nav" data-tab="gateway" aria-controls="page-gateway">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10.5 8-4 7m7-7 4 7"/>
           </svg>
         </span>
@@ -131,7 +132,7 @@
 
       <button class="nav" data-tab="mobile" aria-controls="page-mobile">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
             <line x1="12" y1="18" x2="12.01" y2="18"/>
           </svg>
@@ -141,7 +142,7 @@
 
       <button class="nav" data-tab="sources" aria-controls="page-sources">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <ellipse cx="12" cy="5" rx="9" ry="3"/>
             <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
@@ -152,7 +153,7 @@
 
       <button class="nav" data-tab="tools" aria-controls="page-tools">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
           </svg>
         </span>
@@ -161,7 +162,7 @@
 
       <button class="nav" data-tab="pools" aria-controls="page-pools">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <ellipse cx="12" cy="12" rx="10" ry="4.5"/>
             <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/>
@@ -174,7 +175,7 @@
 
       <button class="nav" data-tab="keys" aria-controls="page-keys">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="7.5" cy="15.5" r="4.5"/>
             <path d="m10.7 12.3 8.3-8.3"/>
             <path d="m17 6 2.5 2.5"/>
@@ -187,7 +188,7 @@
 
       <button class="nav" data-tab="help" aria-controls="page-help">
         <span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/>
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
             <path d="M12 17h.01"/>
@@ -199,7 +200,7 @@
 
     <div class="sidebar-bottom">
       <div class="sidebar-status">
-        <span class="dot"></span>
+        <span class="dot" aria-hidden="true"></span>
         <span data-i18n="sidebar.local">Runs on your device</span>
       </div>
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
@@ -216,7 +217,7 @@
     </div>
   </aside>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <header>
       <button id="shell-gear" type="button" aria-label="Settings" data-i18n-aria-label="shell.settings" aria-haspopup="dialog" aria-controls="shell-menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.4-2 .9L5 4 2.5 8l2 1.8v4.4L2.5 16 5 20l2.4-1.3 2 .9L10 22h4l.6-2.4 2-.9L19 20l2.5-4-2-1.8V9.8l2-1.8L19 4l-2.4 1.3-2-.9L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg>
@@ -240,7 +241,7 @@
         </button>
         <button class="button light" id="theme-toggle"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Light theme</span></button>
         <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false">RU</button>
-        <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
+        <div class="local-badge"><span class="dot" aria-hidden="true"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
       </div>
     </header>
 
@@ -264,12 +265,14 @@
         <button type="button" id="first-run-unblock" class="pw-tile first-run-card" data-start="unblock">
           <span class="first-run-art first-run-art-open" aria-hidden="true"></span>
           <b data-i18n="workspace.unblock.first.open">Open blocked sites</b>
-          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <small data-i18n="workspace.unblock.first.openHint"></small>
+          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
         <button type="button" id="first-run-scan" class="pw-tile first-run-card" data-start="scan">
           <span class="first-run-art first-run-art-find" aria-hidden="true"></span>
           <b data-i18n="workspace.unblock.first.scan">Find proxies</b>
-          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <small data-i18n="workspace.unblock.first.scanHint"></small>
+          <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
       </div>
     </section>
@@ -285,11 +288,23 @@
 
       <section class="card" id="ob-main" aria-labelledby="ob-state">
         <!-- unblock.js moves the form into the disclosure below once the first key exists. -->
+        <button type="button" id="ob-simple" class="ob-link" hidden data-i18n="workspace.simpleView.simple">Simple view</button>
         <div id="ob-first">
           <form id="ob-add" autocomplete="off">
             <label for="ob-text" data-i18n="workspace.unblock.keyLabel">Paste a key or subscription address</label>
             <textarea id="ob-text" rows="3" maxlength="2000000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ob-text-hint"></textarea>
             <p class="hint" id="ob-text-hint" data-i18n="workspace.unblock.keyHint">You get it from a VPN service, a friend or your own server. It looks like vless://…, ss://… or https://… A proxy works too: paste it the way the seller sent it.</p>
+            <details id="ob-qr-read">
+              <summary data-i18n="workspace.serverQr.title">Read a server QR code</summary>
+              <p class="hint" data-i18n="workspace.serverQr.hint">Choose, paste or drop one PNG, JPEG or WebP here (up to 8 MB). The image stays on this computer.</p>
+              <div id="ob-qr-tools" hidden>
+                <input id="ob-qr-file" type="file" accept="image/png,image/jpeg,image/webp" data-i18n-aria-label="workspace.serverQr.file" aria-label="Choose an image with a QR code">
+                <button type="button" class="button light compact" id="ob-qr-camera" data-i18n="workspace.serverQr.camera">Use camera</button>
+                <button type="button" class="button light compact" id="ob-qr-stop" hidden data-i18n="workspace.serverQr.stop">Stop reading</button>
+                <video id="ob-qr-video" muted playsinline hidden></video>
+              </div>
+              <p class="hint" id="ob-qr-status" role="status"></p>
+            </details>
             <p class="ob-paste-badge" id="ob-paste-found" hidden role="status"></p>
             <div class="ob-actions">
               <button type="submit" class="button primary" id="ob-add-run" data-i18n="workspace.unblock.addKey">Add a key</button>
@@ -373,6 +388,8 @@
         <p class="hint" id="ob-core-note" hidden></p>
         <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
+        <div class="ob-net-conflict" id="ob-net-conflict" role="status" hidden></div>
+        <div class="ob-review ob-net-suggest" id="ob-net-suggest" role="status" hidden></div>
         <div class="ob-review" id="ob-core-file" hidden>
           <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file: the archive of the component.</p>
           <p class="ob-address" id="ob-core-file-name" dir="ltr"></p>
@@ -674,6 +691,41 @@
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
         </details>
+        <div class="ob-net-checks" id="ob-net-checks">
+          <section class="ob-net-card" id="ob-video-card" aria-labelledby="ob-video-title">
+            <h3 id="ob-video-title" data-i18n="workspace.netUi.video.title">Check video</h3>
+            <p class="hint" id="ob-video-hint" data-i18n="workspace.netUi.video.hint">Downloads up to 8 MB through the current server in 15 seconds to check whether video plays smoothly. Cloudflare or CacheFly sees the exit address.</p>
+            <div class="ob-actions">
+              <button type="button" class="button light ob-net-btn" id="ob-video-run" data-i18n="workspace.netUi.video.run">Check video</button>
+              <button type="button" class="button light ob-net-btn" id="ob-video-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </div>
+            <div class="ob-net-progress" id="ob-video-progress" hidden>
+              <progress id="ob-video-bar" max="8000000" value="0" data-i18n-aria-label="workspace.netUi.video.title" aria-label="Check video"></progress>
+              <span class="hint" id="ob-video-bytes"></span>
+            </div>
+            <p class="ob-net-verdict" id="ob-video-verdict" role="status" aria-live="polite"></p>
+            <details id="ob-video-details" hidden>
+              <summary data-i18n="workspace.netUi.details">Details</summary>
+              <dl class="ob-facts" id="ob-video-facts"></dl>
+            </details>
+          </section>
+          <section class="ob-net-card" id="ob-vpn-check-card" aria-labelledby="ob-vpn-check-title">
+            <h3 id="ob-vpn-check-title" data-i18n="workspace.netUi.vpnCheck.title">Check any VPN</h3>
+            <p class="hint" id="ob-vpn-check-hint" data-i18n="workspace.netUi.vpnCheck.hint">Checks the active VPN (including another app's) without changing settings. Uses less than 1 MB.</p>
+            <label class="check-label"><input type="checkbox" id="ob-vpn-check-show" autocomplete="off"><span data-i18n="workspace.netUi.vpnCheck.showIps">Show observed IP addresses</span></label>
+            <div class="ob-actions">
+              <button type="button" class="button light ob-net-btn" id="ob-vpn-check-run" data-i18n="workspace.netUi.vpnCheck.run">Check any VPN</button>
+              <button type="button" class="button light ob-net-btn" id="ob-vpn-check-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </div>
+            <p class="ob-net-verdict" id="ob-vpn-check-verdict" role="status" aria-live="polite"></p>
+            <dl class="ob-facts" id="ob-vpn-check-facts" hidden></dl>
+            <p class="hint" id="ob-vpn-check-advice" hidden></p>
+            <details id="ob-vpn-check-observed" hidden>
+              <summary data-i18n="workspace.netUi.vpnCheck.observedTitle">Observed addresses</summary>
+              <dl class="ob-facts" id="ob-vpn-check-observed-list"></dl>
+            </details>
+          </section>
+        </div>
       </details>
 
       <details class="card ob-group" id="ob-torrents" hidden>
@@ -802,6 +854,7 @@
         <div class="ob-job" data-ob-job="repair.inspect repair.change" hidden></div>
         <div id="ob-repair-message" role="status"></div>
         <div id="ob-repair-list"></div>
+        <section class="ob-review ob-net-av" id="ob-repair-antivirus" hidden aria-labelledby="ob-repair-av-title"><h3 id="ob-repair-av-title" hidden></h3></section>
         <section id="ob-repair-review" class="ob-review" hidden>
           <p class="ob-risk" data-i18n="workspace.unblock.repair.risk">Traffic and DNS may go directly. Select only changes you understand. Previous settings are saved before each step.</p>
           <div id="ob-repair-choices"></div>
@@ -820,6 +873,7 @@
         </form>
         <div class="ob-job" data-ob-job="diagnose whitelist.check" hidden></div>
         <div id="ob-why-result" role="status"></div>
+        <div class="ob-review ob-net-ooni" id="ob-why-ooni" hidden></div>
         <div id="ob-why-message" role="status"></div>
         <div class="ob-actions"><button type="button" class="button light" id="ob-whitelist" data-i18n="workspace.unblock.why.whitelist">Check whether only allowed sites open here</button></div>
         <details class="ob-section" id="ob-entry">
@@ -1040,6 +1094,7 @@
         <details class="ob-section" id="ob-keys">
           <summary><span data-i18n="workspace.unblock.keys.title">My keys</span></summary>
           <div class="ob-actions">
+            <button type="button" id="ob-add-server" class="button light" data-i18n="workspace.unblock.addKey">Add a server</button>
             <button type="button" class="button light" id="ob-test-all" data-i18n="workspace.unblock.keys.testAll">Check all</button>
             <button type="button" class="button light" id="ob-auto" hidden data-i18n="workspace.unblock.keys.auto">Choose automatically again</button>
             <button type="button" class="button light" id="ob-remove-bad" hidden data-i18n="workspace.unblock.keys.remove">Delete</button>
@@ -1055,6 +1110,17 @@
         <details class="ob-section" id="ob-routes">
           <summary><span data-i18n="workspace.unblock.routes.title">Which sites go through the connection</span> <span class="badge subtle" id="ob-routes-now"></span></summary>
           <form id="ob-routes-form" autocomplete="off">
+            <details id="ob-sets">
+              <summary data-i18n="workspace.siteSets.title">Ready-made site rules</summary>
+              <p class="hint" data-i18n="workspace.siteSets.hint">Choose sets and review the result before saving. The rules apply in browsers and programs that use this connection.</p>
+              <div class="ob-choices" id="ob-set-list"></div>
+            </details>
+            <div id="ob-set-plan" class="ob-review" hidden>
+              <b id="ob-set-rest"></b>
+              <p class="hint" id="ob-set-vpn"></p>
+              <p class="hint" id="ob-set-direct"></p>
+              <p class="hint" data-i18n="workspace.siteSets.personal">Your own rules below take priority. Clear the sets to return to your own rules.</p>
+            </div>
             <fieldset class="ob-choices">
               <legend class="ob-sr" data-i18n="workspace.unblock.routes.title">Which sites go through the connection</legend>
               <label><input type="radio" name="ob-mode" value="all" checked><span><b data-i18n="workspace.unblock.routes.all">Everything</b><small data-i18n="workspace.unblock.routes.allHint">All sites and programs.</small></span></label>
@@ -1063,13 +1129,27 @@
             </fieldset>
             <div id="ob-domains-box" hidden>
               <label for="ob-domains" data-i18n="workspace.unblock.routes.listBlocked">Blocked sites, one per line</label>
+              <small data-i18n="workspace.siteSets.children"></small>
               <textarea id="ob-domains" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
             </div>
             <div id="ob-direct-box" hidden>
               <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
+              <small data-i18n="workspace.siteSets.children"></small>
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
               <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
             </div>
+            <fieldset class="ob-choices" id="ob-site-countries" hidden>
+              <legend data-i18n="workspace.unblock.siteCountry.title">Open a site from a country</legend>
+              <p class="hint" id="ob-site-countries-hint" data-i18n="workspace.unblock.siteCountry.hint">Choose a country for a site. If it is empty, the site opens as before. Up to 20 sites and 4 countries.</p>
+              <p class="ob-programs-wait" id="ob-site-countries-wait" hidden></p>
+              <ul id="ob-site-countries-list" class="ob-programs ob-site-countries-list" hidden></ul>
+              <div class="ob-site-countries-add">
+                <input id="ob-site-country-host" type="text" maxlength="253" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org" data-i18n-aria-label="workspace.unblock.siteCountry.siteLabel" aria-label="Site address">
+                <select id="ob-site-country-code" data-i18n-aria-label="workspace.unblock.siteCountry.countryLabel" aria-label="Country"></select>
+                <button type="button" class="button light" id="ob-site-country-add" data-i18n="workspace.unblock.siteCountry.add">Add</button>
+              </div>
+              <div id="ob-site-countries-message" role="status"></div>
+            </fieldset>
             <fieldset class="ob-choices" id="ob-programs" hidden>
               <legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
               <div id="ob-programs-mode" class="ob-programs-mode">
@@ -1107,6 +1187,13 @@
               <div class="ob-choices">
                 <label><input type="checkbox" id="ob-use-desync"><span><b data-i18n="workspace.unblock.routes.desync">Open sites without a server when that is enough</b><small data-i18n="workspace.unblock.routes.desyncHint">Saves the traffic of your keys.</small></span></label>
               </div>
+              <fieldset class="ob-choices ob-net-modes" id="ob-net-modes" hidden>
+                <legend data-i18n="workspace.netUi.modes.title">Network modes</legend>
+                <label><input type="checkbox" id="ob-weak-link" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.weakTitle">Weak connection</b><small data-i18n="workspace.netUi.modes.weakHint">Checks servers less often and waits longer for replies to save traffic on a slow link.</small></span></label>
+                <label><input type="checkbox" id="ob-strict-network" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.strictTitle">Strict network</b><small data-i18n="workspace.netUi.modes.strictHint">Looks only for servers on web ports 443 and 80 without falling back to a direct path.</small></span></label>
+                <label><input type="checkbox" id="ob-two-paths" autocomplete="off"><span><b data-i18n="workspace.netUi.modes.twoTitle">Two paths</b><small data-i18n="workspace.netUi.modes.twoHint">Compares two servers in parallel and keeps the faster one for each required site.</small></span></label>
+                <p class="hint" id="ob-net-modes-note" hidden></p>
+              </fieldset>
               <div class="ob-fields">
                 <label><span data-i18n="workspace.unblock.strategy.title">How to choose a key</span>
                   <select id="ob-strategy">
@@ -1137,6 +1224,10 @@
               </div>
               <div id="ob-networks-message" role="status"></div>
             </fieldset>
+            <div class="ob-choices" id="ob-set-approval" hidden>
+              <label><input type="checkbox" id="ob-set-agree"><span data-i18n="workspace.siteSets.agree">I agree to open the indicated sites without the VPN. Each site will see my address.</span></label>
+            </div>
+            <p id="ob-set-warning" class="ob-programs-wait" role="status" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>
@@ -1813,7 +1904,7 @@
         </div>
         <div class="scenarios-grid one-line-grid card-stagger">
           <div class="scenario-card" data-scenario="telegram" data-i18n-title="scenario.telegramHint" title="Checks that the public web page of the service answers through the proxy. Calls and the app protocol are not measured.">
-            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-telegram"></use></svg></span></span>
+            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/art/services.svg#svc-telegram"></use></svg></span></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.telegram">Telegram web page</strong>
             </div>
@@ -1821,7 +1912,7 @@
           </div>
 
           <div class="scenario-card" data-scenario="youtube" data-i18n-title="scenario.youtubeHint" title="Checks that the page answers and measures a separate download sample in Mbit/s. Video quality is not guaranteed by this number.">
-            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-youtube"></use></svg></span></span>
+            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/art/services.svg#svc-youtube"></use></svg></span></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
             </div>
@@ -2068,7 +2159,7 @@
                     <div class="country-input-actions">
                       <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
                     </div>
                   </div>
@@ -2289,7 +2380,7 @@
             <!-- Radial Speedometer Gauge -->
             <div class="radial-gauge-container">
               <div class="radial-gauge-wrap">
-                <svg class="radial-gauge-svg" viewBox="0 0 120 120">
+                <svg class="radial-gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
                   <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
                   <circle class="gauge-fill" id="radial-progress-fill" cx="60" cy="60" r="50"></circle>
                 </svg>
@@ -2458,7 +2549,7 @@
       <div class="tool-group">
       <details class="advanced-accordion" id="page-countries">
         <summary>
-          <span class="shell-tile" data-tone="blue" aria-hidden="true"><svg class="pw-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
+          <span class="shell-tile" data-tone="blue" aria-hidden="true"><svg class="pw-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
           <span class="tool-tile-text"><b data-i18n="alltools.pageCountries.title">One page from many countries</b>
             <small data-i18n="alltools.pageCountries.line">Compare prices and see where a page opens</small></span>
         </summary>
@@ -2524,7 +2615,7 @@
                 <div class="country-input-actions">
                   <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                   </button>
                 </div>
               </div>
@@ -3144,7 +3235,7 @@
                 <p data-i18n="gateway.hint">Set 127.0.0.1:8899 as an HTTP or SOCKS5 proxy anywhere. Every TCP connection automatically rotates through the best working proxy; UDP is not supported.</p>
                 <div>
                   <a class="button primary tg-connect-big" id="gw-tg-link" target="_blank" rel="noopener" aria-disabled="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
                     </svg>
                     <span data-i18n="gateway.openTelegram">Open in Telegram Desktop</span>
@@ -3420,7 +3511,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <h2 data-i18n="own.title">Add your own list</h2>
           <p class="hint" data-i18n="own.hint">Paste addresses or choose a TXT file. Duplicates are merged automatically.</p>
           <label class="file-drop">
-            <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
@@ -3472,7 +3563,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p class="hint" data-i18n="imp.lead">TXT, URI, CSV and JSON. The preview reads the file and writes nothing: it says how many lines are valid, how many are duplicates and which line numbers are refused, and only the confirmation changes the list.</p>
 
         <label class="file-drop">
-          <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="file-drop-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
@@ -3785,7 +3876,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="card-title">
           <div class="geo-title-wrap">
             <div class="geo-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/>
                 <line x1="2" y1="12" x2="22" y2="12"/>
                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
@@ -3803,7 +3894,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </button>
           <a href="https://db-ip.com" target="_blank" rel="noopener" class="button chip geo-db-link" title="DB-IP Geolocation Database">
             <span>DB-IP</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
         </div>
         <p class="hint geo-attribution">
@@ -4819,7 +4910,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <path id="shell-area" fill="url(#spark-fill)" stroke="none"/>
             <path id="shell-line" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/><circle id="shell-tip" r="3" fill="currentColor"/>
           </svg>
-          <span class="shell-go" aria-hidden="true"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          <span class="shell-go" aria-hidden="true"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
         </button>
         <div id="shell-bar" aria-hidden="true" hidden><span></span></div>
         <div id="shell-phase"></div>
@@ -4868,8 +4959,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <div id="shell-copy-bar">
         <button type="button" id="shell-copy" class="pw-btn pw-btn-primary pw-copy-btn" disabled>
           <span class="pw-copy-icons" aria-hidden="true">
-            <svg class="shell-ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg>
-            <svg class="shell-ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            <svg class="shell-ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg>
+            <svg class="shell-ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
           </span>
           <span class="pw-copy-label-wrap">
             <span class="pw-copy-live" data-i18n="shell.copy">Copy all</span>
@@ -4918,7 +5009,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div id="shell-gateway-clients" class="shell-surface-card shell-users-card">
           <div class="shell-users-main">
             <span class="shell-users-icon" aria-hidden="true">
-              <svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.8 14.5a5 5 0 0 1 5.2 5"/></svg>
+              <svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.8 14.5a5 5 0 0 1 5.2 5"/></svg>
             </span>
             <div class="shell-users-copy">
               <strong data-i18n="shell.gatewayUsers">Who uses it</strong>

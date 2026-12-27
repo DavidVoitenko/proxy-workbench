@@ -28,7 +28,7 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
    curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
    ```
 
-<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: Programlarınız için API satırı ve Kopyala düğmesi -->
+<!-- screenshot: ../assets/screenshots/open/api-line.png | alt: The line API for your programs with the button Copy -->
 
 ## Daha fazlası gerektiğinde
 
@@ -38,10 +38,10 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 
 ## İşe yaramadıysa
 
-- **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 - **Tarayıcıda proxy yerine hata görünüyor.** Şu anda SOCKS5 proxy olmayabilir. Adresteki `socks5` sözcüğünü `all` yapın veya yeniden arama yapın.
 - **Tarayıcı adresi açamıyor.** Proxy Workbench aynı bilgisayarda çalışıyor olmalı. Bağlantı noktasını (port) uygulamadakiyle karşılaştırın.
 - **API 403 yanıtı veriyor.** Anahtarın gereken yetkisi yok. Bu yetkiye sahip başka bir anahtar oluşturun.
 - **Docker kullanıyorsunuz.** Bir kapsayıcının içinde `127.0.0.1`, kapsayıcının kendisidir. [Docker kılavuzuna](../automation/docker.md) bakın.
+- **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

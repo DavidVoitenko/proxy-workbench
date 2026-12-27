@@ -71,4 +71,4 @@ Sie mieten zwei Server: einen im Ausland und einen im eigenen Land. Das kostet G
 - **Gestern ging es noch.** Die Liste ändert sich. Versuchen Sie es noch einmal über das andere Netz.
 - **Sie möchten nur telefonieren oder schreiben.** Für normale Anrufe und SMS brauchen Sie kein Internet.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

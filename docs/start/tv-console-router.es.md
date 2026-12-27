@@ -9,20 +9,21 @@ order: 16
 
 # Un televisor, una consola o un router
 
-[Русский](tv-console-router.ru.md)
+[English](tv-console-router.md)
 
 No siempre se puede instalar una VPN en una consola o un televisor. Un proxy es una dirección de su teléfono u ordenador que envía el tráfico web a través de la VPN. Puede ayudarle el ordenador, el teléfono Android o el router. Busque su dispositivo.
 
 | Dispositivo | Qué puede ayudar | ¿Debe quedarse encendido el ordenador? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.es.md), [Nintendo Switch y Switch 2](nintendo-switch.es.md), televisor con ajustes de proxy | Una dirección y un puerto de un teléfono Android o del ordenador | Sí (o un teléfono) |
+| [Un teléfono Android anterior a la versión 10](#old-phone) | Una dirección y un puerto desde un ordenador | Sí |
 | [Android TV, Google TV, decodificadores y Fire TV](android-tv.es.md) | Nuestra aplicación directamente en el televisor | No |
-| [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows o un router | Sí, o un router |
-| [Apple TV (tvOS)](android-tv.es.md#televisores-sin-android-samsung-lg-y-otros) | Un router, duplicar toda la pantalla con AirPlay o un cable HDMI | Sí, o un router |
-| [Televisores sin Android (Samsung, LG)](android-tv.es.md#televisores-sin-android-samsung-lg-y-otros) | Un cable HDMI, duplicar toda la pantalla o un router (proxy solo en algunos modelos) | Sí, o un router |
-| Toda la casa | Un router y su propio servidor | No |
+| [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows, un router o una [pasarela Linux por cable](home-gateway.es.md) | Sí, o un router / Linux |
+| [Apple TV (tvOS)](apple-tv.es.md) | Una aplicación gratuita del App Store (tvOS 17+), una [pasarela Linux por cable](home-gateway.es.md), un router, duplicar pantalla con AirPlay o un cable HDMI | No (app/router) / Linux |
+| [Televisores sin Android (Samsung, LG)](tv-samsung-lg.es.md) | Un cable HDMI, duplicar toda la pantalla, un router o una [pasarela Linux por cable](home-gateway.es.md) (proxy solo en algunos modelos) | Sí, o un router / Linux |
+| Toda la casa | Un router y su propio servidor, o una [pasarela Linux por cable](home-gateway.es.md) | No (router) / Linux |
 
-Guías breves por dispositivo: [PlayStation](playstation.es.md) · [Nintendo Switch](nintendo-switch.es.md) · [Xbox](xbox.es.md) · [Android TV, Fire TV, Apple TV, Samsung y LG](android-tv.es.md).
+Guías breves por dispositivo: [PlayStation](playstation.es.md) · [Nintendo Switch](nintendo-switch.es.md) · [Xbox](xbox.es.md) · [Apple TV](apple-tv.es.md) · [Android TV, Fire TV, Apple TV, Samsung y LG](android-tv.es.md) · [VPN para toda la casa](home-gateway.es.md) · [Qué opción sirve para mi televisor](tv-brands.es.md) · [Fire TV Stick](fire-tv.es.md) · [Samsung y LG](tv-samsung-lg.es.md).
 
 ## PlayStation, Nintendo Switch o televisor con ajustes de proxy (desde un ordenador)
 
@@ -37,12 +38,23 @@ El ordenador muestra **Funciona a través de este ordenador.** junto al disposit
 
 La tienda, los vídeos y las descargas pasan por el ordenador. La mayoría de los juegos en línea pasan por fuera del proxy; para ellos necesita un router. Cuando apague el ordenador, desactive también el proxy en la consola o se quedará sin internet.
 
+<a id="old-phone"></a>
+
+## Un teléfono Android anterior a la versión 10
+
+1. Siga los pasos 1 a 3 anteriores en el ordenador para obtener la **Dirección** y el **Puerto**.
+2. En el teléfono, abra **Ajustes → Wi-Fi** (o **Red e Internet → Wi-Fi**). Mantenga pulsada su red Wi-Fi doméstica, o pulse su icono de ajustes, y elija **Modificar red**.
+3. Abra **Opciones avanzadas**, cambie **Proxy** a **Manual**, introduzca la **Dirección** y el **Puerto** del ordenador y pulse **Guardar**.
+4. Abra una página en el navegador del teléfono. Puede fallar la primera vez. En el ordenador, pulse **Sí, permitir** y recargue la página en el teléfono.
+
+Algunas aplicaciones ignoran el proxy de Wi-Fi y no pasan por el ordenador. Cuando el ordenador esté apagado o salga de casa, vuelva a poner **Proxy** en **Ninguno** en los mismos ajustes de Wi-Fi, o el teléfono no tendrá internet en esa red.
+
 ## Desde un teléfono Android
 
-En un Android TV, Google TV o decodificador, instale Workbench VPN directamente en el televisor. Para una PlayStation, Switch, otro televisor con un menú de proxy o una tableta conectada a la misma red Wi-Fi o a la zona Wi-Fi del teléfono, el teléfono puede compartir su VPN:
+En un Android TV, Google TV o decodificador, instale Workbench VPN directamente en el televisor. Para una PlayStation, Switch, otro televisor con un menú de proxy o una tableta conectada a la misma red Wi-Fi o a la zona Wi-Fi del teléfono, el teléfono puede compartir su VPN ([por qué el punto de acceso normal no comparte la VPN](android-hotspot-vpn.es.md)):
 
-1. Conecte Workbench VPN en el teléfono a través de un servidor. No se puede compartir en modo de conexión directa.
-2. Abra **Más → Compartir la VPN** y pulse **Compartir**. En esa página aparecen **Dirección** y **Puerto** (normalmente el puerto es `8899`).
+1. Conecte Workbench VPN en el teléfono a través de un servidor. No se puede compartir en modo directo sin servidor.
+2. En la pantalla principal pulse **Compartir la VPN con un televisor** (o abra **Más → Compartir la VPN**) y pulse **Compartir**. En esa página aparecen **Dirección** y **Puerto** (normalmente el puerto es `8899`).
 3. En el televisor, la consola o la tableta, abra los ajustes de red, conéctese a la misma red Wi-Fi o zona Wi-Fi, elija un proxy manual e introduzca esa dirección y ese puerto. Deje vacíos el usuario y la contraseña.
 4. Cuando el dispositivo se conecte, el teléfono le preguntará si es suyo. Pulse **Sí, permitir**. El dispositivo aparecerá en **Dispositivos permitidos** y solo tendrá permiso durante esta sesión.
 
@@ -64,7 +76,7 @@ El archivo `/proxy.pac` envía los sitios públicos a través del teléfono sin 
 ## Apple TV, Samsung, LG o Xbox
 
 - **Xbox (Series X|S, One):** no tiene ajustes de proxy. Use una zona Wi-Fi móvil de Windows con **Todo el ordenador**, un cable Ethernet con la conexión compartida a internet de Windows o un router. Consulte [Xbox](xbox.es.md).
-- **Apple TV (tvOS):** los modelos de consumo no tienen un menú de proxy manual en los ajustes de Wi-Fi (solo perfiles de configuración mediante MDM). Use un router con su propio servidor, duplique toda la pantalla desde un ordenador o teléfono conectado a la VPN mediante AirPlay, o use un cable HDMI.
+- **Apple TV (tvOS):** los modelos de consumo no tienen un menú de proxy manual en los ajustes de Wi-Fi (solo perfiles de configuración mediante MDM). Consulte [Apple TV a través de una VPN](apple-tv.es.md) para ver aplicaciones gratuitas del App Store (tvOS 17+), la pasarela doméstica de Linux, duplicación con AirPlay, HDMI o un router.
 - **Samsung (Tizen) y LG (webOS):** los modelos de consumo normalmente no tienen un menú de proxy (solo IP y DNS). Conecte un ordenador con un cable HDMI y duplique toda la pantalla.
 - El botón para enviar un vídeo o usar AirPlay dentro del reproductor no sirve: el televisor carga el vídeo por su cuenta y evita la VPN. Duplique toda la pantalla (algunos servicios de pago prohíben duplicarla).
 
@@ -78,4 +90,4 @@ El router necesita [un servidor propio](i-have-a-key.es.md). Los servidores grat
 - **Funcionó, pero dejó de hacerlo.** Es posible que el router haya asignado otra dirección al ordenador o al teléfono, o que se haya detenido la conexión compartida del teléfono. La página muestra la dirección actual: vuelva a introducirla en la consola.
 - **No hay internet después de detenerlo.** Desactive el proxy en los ajustes de red de la consola o el televisor.
 
-¿Algo no funciona? Pregúntele a una IA o [escriba al proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

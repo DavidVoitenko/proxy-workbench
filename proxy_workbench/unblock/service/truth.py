@@ -44,7 +44,7 @@ _KNOWN = 600.0                                  # Seconds for which an answer ab
 
 def ask_first(service, agree):
     """For a check that goes past the server. While the address is to stay hidden it needs a yes for this one time."""
-    if agree is not True and service.promise.hidden_wish():
+    if agree is not True and (service.promise.closed_wish() or service.guard.holds):
         raise UnblockError('shows_address')
 
 
@@ -439,3 +439,98 @@ async def calls_server(service, job, quickest):
 def clock_open(service):
     """Show where this computer sets its date and time."""
     open_clock()
+
+
+def _foreign_proxy(manager):
+    """Only live settings count. A saved port number alone proves no ownership."""
+    from proxy_workbench.network import system_proxy_runtime
+    if sys.platform == 'win32':
+        from proxy_workbench.network import system_proxy_windows as windows
+        if manager is None or isinstance(manager.switch.operations, windows.Operations):
+            # WinINet can use proxies which the reversible switch cannot represent, including SOCKS.
+            flags, server = windows._Native().lan()
+            if type(flags) is not int or not 1 <= flags <= 15:
+                return None
+            if flags & (windows._TYPE_SCRIPT | windows._TYPE_DETECT):
+                return True
+            if not flags & windows._TYPE_PROXY:
+                return False
+            if manager is not None:
+                status = manager.status()
+                if status.get('state') == 'active' and status.get('port'):
+                    return server != windows.Windows.target(status['port'])['ProxyServer']
+            return True
+    if manager is None and sys.platform == 'linux':
+        # The reversible GNOME switch refuses third-party proxies. Only the effective mode is needed.
+        from proxy_workbench.network import system_proxy_gnome as desktop
+        desktop._desktop_scope()
+        env, _ = desktop.CommandOperations._environment()
+        mode = desktop._command('get', 'mode', env=env)
+        return {"'none'": False, "'manual'": True, "'auto'": True}.get(mode)
+    if manager is None and sys.platform == 'darwin':
+        # The reversible switch rejects PACs and leaves SOCKS alone. Only read their enable flags here.
+        from proxy_workbench.network import system_proxy_macos
+        with system_proxy_macos._session() as native:
+            fields = native._items(native._own(native.api.SCDynamicStoreCopyProxies(None)))
+            flags = ('HTTPEnable', 'HTTPSEnable', 'SOCKSEnable', 'ProxyAutoConfigEnable', 'ProxyAutoDiscoveryEnable')
+            values = [native._scalar(fields[key]) for key in flags if key in fields]
+            if any(type(value) not in (int, bool) or value not in (0, 1) for value in values):
+                return None
+            return any(values)
+    if manager is not None:
+        adapter, operations = manager.switch.adapter, manager.switch.operations
+    else:
+        adapter, operations = system_proxy_runtime.native()
+    if operations is None:
+        return None
+    snapshot = operations.read()
+    fields = snapshot.fields
+    if snapshot.pac or snapshot.auto_detect or fields.get('mode') == 'auto':
+        return True
+    if adapter.name == 'windows':
+        enabled = fields.get('ProxyEnable', 0)
+        if type(enabled) is not int or enabled not in (0, 1):
+            return None
+    else:
+        adapter.validate(fields)
+    if not (fields.get('HTTPEnable') or fields.get('HTTPSEnable') or fields.get('ProxyEnable')
+            or fields.get('mode') == 'manual'):
+        return False
+    if manager is not None:
+        status = manager.status()
+        if status.get('state') == 'active' and status.get('port') and fields == adapter.target(status['port']):
+            return False
+    return True
+
+
+@job('network.conflicts', wait=True)
+async def conflicts(service, job):
+    """Read the selected routes and proxy before a connection, only on request."""
+    from ..connection import elevated
+
+    def idle():
+        connection = service.connection
+        if connection.session is not None or connection.starting or connection.stopping or service.auto.running:
+            raise UnblockError('already_running')
+
+    def read():
+        name, proxy = '', None
+        with suppress(OSError, ValueError, IndexError):
+            name = elevated.tunnel_name()
+        with suppress(Exception):               # Some desktops have no adapter, or will not disclose their settings.
+            manager = service.manager
+            gateway = getattr(service.application, 'system_proxy', None)
+            if manager is None and gateway is not None and gateway.status()['state'] == 'active':
+                manager = gateway
+            proxy = _foreign_proxy(manager)
+        return name, proxy
+
+    idle()
+    generation = service.connection.generation
+    name, proxy = await blocking(read)
+    idle()
+    if generation != service.connection.generation:
+        raise UnblockError('busy')
+    code = 'other_vpn' if name else 'other_proxy' if proxy else 'unknown' if name == '' or proxy is None else None
+    return dict(code=code, name=name if name and name != 'VPN' else None, proxy=proxy,
+                next={'other_vpn': 'vpn_settings', 'other_proxy': 'proxy_settings', 'unknown': 'retry'}.get(code))

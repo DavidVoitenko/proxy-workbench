@@ -726,6 +726,10 @@ def _diagnose(args):
             lines.insert(0, tr(f'Сайт ведёт на {result["redirect"]}, вывод о нём.',
                                f'The site leads to {result["redirect"]}, the verdict is about it.'))
         lines += ['- ' + say(ADVICE, row['action']) for row in result['advice']]
+        if cert := result.get('certificate'):
+            lines.append(cert['advice'])
+        if url := result.get('ooni_url'):
+            lines.append('OONI: ' + url)
         client.show(result, *lines, tr(f'Уверенность: {result["confidence"]}', f'Confidence: {result["confidence"]}'))
 
 

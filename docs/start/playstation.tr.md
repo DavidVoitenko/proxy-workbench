@@ -11,7 +11,7 @@ order: 17
 
 [English](playstation.md)
 
-PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kullanabilirsiniz. Proxy, konsolun web trafiğini VPN üzerinden gönderen telefonunuzun veya bilgisayarınızın adresidir.
+PlayStation'a VPN uygulaması yükleyemezsiniz ama proxy ayarlayabilirsiniz ([Sony kılavuzu](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)). PlayStation yalnızca IPv6 kullanan ağları desteklemez.
 
 **Gerekenler:** PS5 veya PS4 ve aynı ev Wi-Fi ağına ya da telefonun erişim noktasına bağlı bir Android telefon veya bilgisayar (ya da kabloyla aynı yönlendiriciye bağlı). Misafir Wi-Fi ağı cihazları birbirinden ayırır ve çalışmaz.
 
@@ -25,9 +25,8 @@ PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kul
 4. Konsolda proxy ayarlarını açın:
    - PS5'te **Ayarlar → Ağ → Ayarlar → İnternet Bağlantısını Ayarla** bölümüne gidin. Wi-Fi veya LAN ağınızı seçin, DualSense kumandasındaki **OPTIONS** düğmesine basın, **Gelişmiş Ayarlar**'ı seçin ve **Proxy Sunucusu**'nu açın.
    - PS4'te **Ayarlar → Ağ → İnternet Bağlantısını Ayarla** bölümüne gidin, **Wi-Fi Kullan** veya **LAN Kablosu Kullan**'ı, ardından **Özel**'i seçin. **Proxy Sunucusu** görünene kadar **IP Adresi Ayarları**'nı **Otomatik**, **DHCP Ana Bilgisayar Adı**'nı **Belirtme**, **DNS Ayarları**'nı **Otomatik** ve **MTU Ayarları**'nı **Otomatik** bırakın.
-   - Sistem güncellemesinden sonra bir menü adı farklıysa kaydedilmiş ağ ayarlarını açıp **Proxy Sunucusu**'nu bulun.
-5. **Kullan**'ı seçin ve telefonda gösterilen adresi ve bağlantı noktasını girin. PlayStation'da proxy için kullanıcı adı veya parola alanı yoktur.
-6. Konsolda **İnternet Bağlantısını Test Et**'i çalıştırın. Telefon, cihazın size ait olup olmadığını sorar: **Evet, izin verin**'e dokunun. Konsolda **İnternet Bağlantısını Test Et**'i yeniden çalıştırın.
+5. **Proxy Sunucusu**'nu **Kullan** yapın ve ilgili alanları tam olarak doldurun: **Adres** (telefonda veya bilgisayarda görünen **Adres**) ve **Bağlantı Noktası Numarası** (telefonda veya bilgisayarda görünen **Bağlantı noktası**). Giriş alanı yoktur. **Bitti**'yi seçin.
+6. Konsolda **İnternet Bağlantısını Test Et**'i çalıştırın. Telefon, cihazın size ait olup olmadığını sorar: **Evet**'e dokunun. Konsolda **İnternet Bağlantısını Test Et**'i yeniden çalıştırın.
 
 **Çalıştığını nasıl anlarsınız:** PlayStation'daki bağlantı testi başarılı olur, konsolun adresi telefondaki **İzin verilen cihazlar** bölümünde görünür ve mağaza veya video VPN ülkesinde açılır.
 
@@ -43,7 +42,7 @@ PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kul
 ## Neler VPN'den geçer, bağlantı nasıl geri alınır
 
 - PlayStation Store, video uygulamaları ve oyun indirmeleri VPN'den geçer (yalnızca TCP).
-- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy'yi atlar. Çevrimiçi oyun için [kendi sunucunuzun](i-have-a-key.tr.md) kurulu olduğu bir yönlendirici gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
+- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy'yi atlar. Çevrimiçi oyun için bir yönlendiricide [kendi sunucunuz](i-have-a-key.tr.md) veya kendi sunucunuzla kablolu bir Linux bilgisayarda [tüm ev için VPN](home-gateway.tr.md) gerekir (ücretsiz sunucular mağaza, video ve indirmelere uygundur; arkadaşlarla çevrimiçi oyuna değil). [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
 - Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi kesilirse paylaşım otomatik olarak durur. Bitirmek için cihazın yanındaki **Kes**'e veya **Paylaşımı kapat**'a dokunun.
 - Bilgisayarda erişim aynı ev ağında yeniden başlatmadan sonra da kayıtlı kalır (aynı anda en fazla 8 cihaz). Bitirmek için cihazın yanındaki **Kaldır**'ı veya **Tüm cihazlar için kapatın**'ı kullanın.
 - Paylaşım durduğunda veya bilgisayar kapalı olduğunda PlayStation'ın interneti olmaz. Aynı **Proxy Sunucusu** menüsünü açın ve **Kullanma** olarak ayarlayın.
@@ -55,4 +54,4 @@ PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kul
 - **Mağaza açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy'yi atlar. Çevrimiçi oyun için kendi sunucunuzun kurulu olduğu bir yönlendirici gerekir.
 - **Paylaşımı kapattıktan sonra internet yok.** PlayStation'da **Proxy Sunucusu**'nu yeniden **Kullanma** olarak ayarlayın.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

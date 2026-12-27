@@ -125,6 +125,21 @@ class MirrorDesktop(unittest.TestCase):
         self.assertIn('update_staged', self.win.call_args.args[0])
         self.case.verify_desktop()
 
+    def test_stop_after_selection_revokes_stage_and_blocks_offline_copy(self):
+        self.case.fetch()
+        self.start()
+        request = self.select()
+        marker = self.case.data / 'update-rollout.json'
+        marker.write_text(json.dumps(dict(restricted='', stopped=[self.fx.version])))
+        self.post(request, 400)
+        self.assertEqual(self.status()['mirror'], dict(code='catalog_unpublished'))
+        self.assertEqual(self.inspect(), dict(code='catalog_unpublished'))
+        self.host.quit.assert_not_called()
+        self.server.close()
+        self.server.close = lambda: None
+        self.assertEqual(self.case.stage()['code'], 'catalog_unpublished')
+        self.assertFalse(self.case.folder.exists())
+
     def test_only_exact_fresh_confirmation_no_browser_paths_sources_or_keys(self):
         self.case.fetch()
         self.start()

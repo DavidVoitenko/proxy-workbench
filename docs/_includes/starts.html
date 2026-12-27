@@ -1,8 +1,21 @@
 {%- comment -%}
-Every guide of one entrance in all languages: `^address~order~title~promise~language`. Reading the properties of a page is slow,
-so this list is made once for the whole site (include_cached) and chain.html and guide-list.html cut their texts out of it.
+Every guide of one entrance in all languages in the order of the entrance: `^address~order~title~promise~language`. An order may be
+14 or 14.05, so it is written as 0014 or 0014.05 to put the lines in order as text. The list is
+made once for the whole site (include_cached), and chain.html and guide-list.html cut their texts out of it.
 {%- endcomment -%}
-{%- assign group = site.pages | where: "entrance", include.entrance | sort: "order" -%}
-{%- for item in group -%}
-  {%- if item.order -%}^{{ item.url }}~{{ item.order }}~{{ item.title }}~{{ item.description }}~{{ item.lang }}{%- endif -%}
+{%- capture list -%}{%- include_cached page-rows.html -%}{%- endcapture -%}
+{%- assign list = list | split: "^" -%}
+{%- capture out -%}
+  {%- for row in list -%}
+    {%- assign cells = row | split: "~" -%}
+    {%- if cells[3] == include.entrance and cells[4] != "" -%}
+      {%- assign whole = cells[4] | split: "." | first -%}
+      {{- whole | prepend: "0000" | slice: -4, 4 }}{{ cells[4] | remove_first: whole }}!{{ cells[0] }}~{{ cells[4] }}~{{ cells[6] }}~{{ cells[7] }}~{{ cells[2] }}^
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign out = out | split: "^" | sort -%}
+{%- for row in out -%}
+  {%- assign place = row | split: "!" | first | append: "!" -%}
+  ^{{ row | remove_first: place }}
 {%- endfor -%}^

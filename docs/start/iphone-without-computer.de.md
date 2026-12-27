@@ -9,7 +9,9 @@ order: 14
 
 # Kostenloses VPN auf dem iPhone ohne Computer
 
-So öffnen Sie gesperrte Websites auf einem iPhone oder iPad, wenn Sie keinen Computer haben. Es kostet nichts. Sie brauchen eine kostenlose App aus dem App Store und die Adresse unserer offenen Serverliste, die alle 3 Stunden geprüft wird. Die App stammt von anderen Anbietern; dieses Projekt hat keinen Einfluss darauf.
+[English](iphone-without-computer.md)
+
+So öffnen Sie gesperrte Websites auf einem iPhone oder [iPad](tablet.de.md), wenn Sie keinen Computer haben. Sie wissen nicht, welcher Weg passt? [Beantworten Sie drei kurze Fragen](iphone.de.md). Es kostet nichts. Sie brauchen eine kostenlose App aus dem App Store und die Adresse unserer offenen Serverliste, die alle 3 Stunden geprüft wird. Die App stammt von anderen Anbietern; dieses Projekt hat keinen Einfluss darauf.
 
 Fremde betreiben diese Server und sehen, welche Websites Sie öffnen. Geben Sie darüber keine Passwörter ein und öffnen Sie darüber nicht Ihre Bank.
 
@@ -49,4 +51,4 @@ Um das VPN auszuschalten, tippen Sie auf denselben Schild. Karing aktualisiert d
 
 Siehe auch: [Tabelle mit fünf kostenlosen Apps](iphone-apps.de.md) · [Anleitung für ältere iPhones](iphone-old.de.md) · [Hilfe nach einem iOS-Update](iphone-after-update.de.md).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

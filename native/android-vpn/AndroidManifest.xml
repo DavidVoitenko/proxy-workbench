@@ -28,6 +28,7 @@
          television. Android Auto, the calls of the phone and many others have none. The last row finds every app that answers
          any call of Android, so QUERY_ALL_PACKAGES, which also counts as a permission, is not needed. -->
     <queries>
+        <package android:name="net.dinglisch.android.taskerm"/>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
@@ -145,6 +146,9 @@
         </activity-alias>
         <!-- Files that the person shares. Not exported: another app reads one only after it was chosen. -->
         <provider android:name=".ShareFiles" android:authorities="org.proxyworkbench.vpn.files"
+            android:exported="false" android:grantUriPermissions="true"/>
+        <!-- A URI grant to the chosen Tasker installation, revoked when control is turned off. -->
+        <provider android:name=".TaskerControl" android:authorities="org.proxyworkbench.vpn.tasker"
             android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".TunnelService" android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE"

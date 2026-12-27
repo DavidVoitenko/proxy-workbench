@@ -28,7 +28,7 @@ Eine `.mobileconfig`-Datei verschlüsselt DNS-Anfragen über Cloudflare (`cloudf
 3. Tippen Sie auf **Einstellung laden** und auf **Erlauben**.
 4. Öffnen Sie innerhalb von 8 Minuten **Einstellungen → Profil geladen** und tippen Sie auf **Installieren** ([Apple](https://support.apple.com/102400)).
 
-Um das Profil später zu entfernen, öffnen Sie **Einstellungen → Allgemein → VPN & Geräteverwaltung** und tippen Sie auf **Profil entfernen** ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Es gibt noch keine Taste in der Desktop-App und keinen direkten `.mobileconfig`-Download auf der Website: Derzeit funktioniert es nur über das Terminal. Mehr dazu: [Connect phones from the computer](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
+Um das Profil später zu entfernen, öffnen Sie **Einstellungen → Allgemein → VPN & Geräteverwaltung** und tippen Sie auf **Profil entfernen** ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Es gibt noch keine Taste in der Desktop-App und keinen direkten `.mobileconfig`-Download auf der Website: Derzeit funktioniert es nur über das Terminal. Mehr dazu: [Handys über den Computer verbinden](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
 
 ## Einzeiliger Proxy im WLAN
 
@@ -37,10 +37,10 @@ Damit laufen Safari und die meisten iPhone-Apps über die Proxy Workbench-Verbin
 1. Öffnen Sie am Computer **Internet**, drücken Sie **Verbinden** und warten Sie auf **Sie sind verbunden**.
 2. Drücken Sie **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → iPhone → Ohne App, über dieses WLAN**. (Terminal: `proxy-workbench unblock share --wifi`.)
 3. Scannen Sie den QR-Code mit dem iPhone und tippen Sie auf **Adresse kopieren**.
-4. Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“, öffnen Sie ganz unten **Proxy konfigurieren**, wählen Sie **Automatisch**, fügen Sie die Adresse in **URL** ein und tippen Sie auf **Speichern**.
+4. Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“, öffnen Sie ganz unten **Proxy konfigurieren**, wählen Sie **Automatisch**, fügen Sie die Adresse in **URL** ein und tippen Sie auf **Sichern**.
 5. Kehren Sie zur Seite auf dem Handy zurück und tippen Sie auf **Prüfen**.
 
-**Grenzen:** Das funktioniert nur, solange der Computer im selben WLAN eingeschaltet bleibt (es gibt keinen einzeiligen Fernproxy ohne Computer in der Nähe). Anrufe, Spiele, E-Mails und manche Messenger laufen am Computer vorbei. Wenn Sie fertig sind, stellen Sie **Proxy konfigurieren** zurück auf **Ausgeschaltet**, sonst stocken Websites, sobald der Computer aus ist. Mehr dazu: [Ein iPhone verbinden: drei Möglichkeiten](phone-iphone.de.md#2-ohne-apps-über-dieses-wlan).
+**Grenzen:** Das funktioniert nur, solange der Computer im selben WLAN eingeschaltet bleibt (es gibt keinen einzeiligen Fernproxy ohne Computer in der Nähe). Anrufe, Spiele, E-Mails und manche Messenger laufen am Computer vorbei. Wenn Sie fertig sind, stellen Sie **Proxy konfigurieren** zurück auf **Aus**, sonst stocken Websites, sobald der Computer aus ist. Mehr dazu: [Ein iPhone verbinden: drei Möglichkeiten](phone-iphone.de.md#2-ohne-apps-über-dieses-wlan).
 
 Wenn Ihr Computer kostenlose Server nutzt, betreiben Fremde sie und sehen, welche Websites Sie öffnen. Geben Sie darüber keine Passwörter ein und öffnen Sie darüber nicht Ihre Bank.
 

@@ -35,17 +35,17 @@ Nie zamykaj Proxy Workbench, gdy korzysta z niego Twój program. Możesz zamkną
 ## Gdy potrzebujesz więcej
 
 - **Innego adresu po błędzie, co kilka minut albo od razu na żądanie.** Zobacz [Automatyczna zmiana wyjścia](../gateway/exit-rotation.md).
-- **Tego samego adresu przez pewien czas.** Wpisz nazwę sesji jako login. Zobacz [podręcznik](../program/manual.en.md#gateway) (po angielsku).
+- **Tego samego adresu przez pewien czas.** Dodaj nazwę sesji do loginu. Zobacz [podręcznik](../program/manual.en.md#gateway) (po angielsku).
 - **Osobnego portu dla każdego kraju lub zadania.** Zobacz [Porty grupowe](../gateway/group-ports.md) (po angielsku).
 - **Własnych i płatnych proxy.** Dodaj je w sekcji [Moje proxy](../proxies/personal.md) (po angielsku) i włącz [w tych samych ustawieniach](../gateway/exit-rotation.md).
 
 ## Jeśli się nie udało
 
 - **„Proxy w puli” pokazuje 0.** Tę informację znajdziesz w **Więcej ustawień**. W tej chwili nie działa żadne proxy. Wyszukaj je albo sprawdź ponownie.
-- **Nazwy po lewej stronie są inne.** Masz włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do widoku prostego opisanego na tej stronie.
 - **Program w ogóle nie może się połączyć.** Porównaj adres, port, login i hasło z tymi w aplikacji i sprawdź, czy **Brama** jest włączona. Spróbuj drugiego typu, HTTP albo SOCKS5.
 - **Jedne strony się otwierają, a inne nie.** Proxy otwierające jedną stronę może być zablokowane na innej. Sprawdź proxy na potrzebnej Ci stronie.
 - **Twój program to skrypt.** Zobacz gotowe przykłady dla [kilku języków](../automation/clients-other-languages.md) (po angielsku) albo [podłącz go do API](api-mcp-n8n.pl.md).
+- **Nazwy po lewej stronie są inne.** Masz włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do widoku prostego opisanego na tej stronie.
 - **Chcesz wrócić do poprzednich ustawień.** Wyłącz proxy w ustawieniach swojego programu.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -289,6 +289,10 @@ public final class MainActivity extends Activity {
 
     public Screen top() { return stack.get(stack.size() - 1); }
 
+    public boolean below(Class<? extends Screen> page) {
+        return stack.size() > 1 && page.isInstance(stack.get(stack.size() - 2));
+    }
+
     public void tab(int destination) {
         if (Navigation.tab(top()) == destination) { place(0); return; }
         if (destination == 0) { home("", Ui.IDLE); return; }
@@ -345,7 +349,7 @@ public final class MainActivity extends Activity {
                 light.frame(body.getTop() + t, body.getTop() + b));
             place.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
             body.addView(place,new LinearLayout.LayoutParams(-1,0,1));
-            if (destination >= 0) {
+            if (destination >= 0 && !(screen instanceof HomeScreen && PhoneOptions.simple(this))) {
                 LinearLayout.LayoutParams bar = Ui.wide(ui.dp(4));
                 bar.leftMargin = bar.rightMargin = ui.dp(10);
                 bar.bottomMargin = ui.dp(9);

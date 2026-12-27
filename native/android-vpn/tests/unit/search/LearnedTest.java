@@ -32,6 +32,50 @@ public final class LearnedTest {
         Learned odd = Learned.read("a SUBMARINE - 0 5\nb OWN - x 5\nc\n\nd WARP - 0 " + NOW + "\n");
         expect(odd.size() == 1 && odd.of("d", NOW).way == Way.WARP);
         expect(all.put(null, Learned.Memory.NONE).size() == 2);
+        OpenNodes.Node second = OpenNodes.parse("trojan://x@second.example:443").nodes.get(0);
+        Learned choices = Learned.read("home PUBLIC DATAGRAMS 2 " + NOW + "\n");
+        expect(choices.of("home", NOW).preferred(NOW) == null);
+        choices.put("home", choices.of("home", NOW).carried(server.key, NOW));
+        choices.put("cell", Learned.Memory.NONE.carried(second.key, NOW));
+        String saved = choices.save();
+        expect(!saved.contains("example") && !saved.contains("192.0.2"));
+        choices = Learned.read(saved);
+        expect(choices.of("home", NOW).preferred(NOW).equals(server.key));
+        expect(choices.of("cell", NOW).preferred(NOW).equals(second.key));
+        expect(choices.of("cell", NOW).preferred(NOW - 1) == null);
+        // Other successful probes do not extend the lifetime of a server.
+        choices.put("home", choices.of("home", NOW).with(Way.OWN, null, NOW + DAY));
+        expect(choices.of("home", NOW + 30 * DAY).preferred(NOW + 30 * DAY) == null);
+        Learned expired = Learned.read(choices.save());
+        expect(expired.prune(NOW + 30 * DAY));
+        expect(!expired.save().contains(server.key) && !expired.save().contains(second.key));
+        expect(expired.size() == 1 && expired.of("home", NOW + 30 * DAY).way == Way.OWN);
+        expect(!expired.prune(NOW + 30 * DAY));
+        OpenNodes list = OpenNodes.of(java.util.Arrays.asList(second, server));
+        OpenNodes reordered = list.first(choices.of("home", NOW + DAY).preferred(NOW + DAY));
+        expect(reordered.nodes.get(0).key.equals(server.key) && list.nodes.get(0).key.equals(second.key));
+        expect(list.first("missing") == list && list.first(null) == list);
+        choices.forgetServers();
+        expect(!choices.save().contains(server.key) && !choices.save().contains(second.key));
+        expect(choices.of("home", NOW + DAY).form == 2 && choices.of("home", NOW + DAY).way == Way.OWN);
+        expect(!choices.save().contains("cell ")); // This network had only a server.
+        // A new server must not refresh an unrelated 4.4 search result or change it on disable.
+        String legacy = "home PUBLIC DATAGRAMS 2 " + NOW + "\n";
+        Learned old = Learned.read(legacy);
+        old.put("home", old.of("home", NOW).carried(server.key, NOW + 29 * DAY));
+        Learned reset = Learned.read(old.save());
+        reset.forgetServers();
+        expect(reset.save().equals(legacy));
+        expect(old.prune(NOW + 30 * DAY));
+        Learned.Memory current = old.of("home", NOW + 30 * DAY);
+        expect(current.way == null && current.kind == null && current.form == 0);
+        expect(server.key.equals(current.preferred(NOW + 30 * DAY)));
+        old.forgetServers();
+        expect(old.size() == 0);
+        expect(Learned.read("x PUBLIC - 0 1 link 1\n").size() == 0);
+        expect(Learned.read(saved + new String(new char[8193])).size() == 0);
+        for (int i = 0; i < 30; i++) choices.put("id" + i, Learned.Memory.NONE.carried(server.key, NOW));
+        expect(Learned.read(choices.save()).size() == 24 && choices.of("cell", NOW).preferred(NOW) == null);
         System.out.println("Memory of networks OK");
     }
 }

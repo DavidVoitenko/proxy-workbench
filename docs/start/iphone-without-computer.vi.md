@@ -9,7 +9,9 @@ order: 14
 
 # VPN miễn phí trên iPhone không cần máy tính
 
-Đây là cách mở các trang web bị chặn trên iPhone hoặc iPad khi bạn không có máy tính. Cách này hoàn toàn miễn phí. Bạn cần một ứng dụng miễn phí trên App Store và địa chỉ danh sách máy chủ công khai của chúng tôi, được kiểm tra cứ 3 giờ một lần. Ứng dụng do người khác phát triển và dự án này không kiểm soát.
+[English](iphone-without-computer.md)
+
+Đây là cách mở các trang web bị chặn trên iPhone hoặc [iPad](tablet.vi.md) khi bạn không có máy tính. Không chắc cách nào phù hợp? [Trả lời ba câu hỏi ngắn](iphone.vi.md). Cách này hoàn toàn miễn phí. Bạn cần một ứng dụng miễn phí trên App Store và địa chỉ danh sách máy chủ công khai của chúng tôi, được kiểm tra cứ 3 giờ một lần. Ứng dụng do người khác phát triển và dự án này không kiểm soát.
 
 Người lạ vận hành các máy chủ này và thấy bạn mở những trang web nào. Đừng nhập mật khẩu hay mở ngân hàng qua các máy chủ này.
 
@@ -44,7 +46,9 @@ Người lạ vận hành các máy chủ này và thấy bạn mở những tra
 - **Ứng dụng báo không thể thêm hồ sơ.** Bên cạnh **Sao chép liên kết** trên trang máy chủ có liên kết **bản phản chiếu** chứa cùng danh sách ở một địa chỉ khác. Nhấn giữ vào liên kết đó, sao chép rồi thêm vào ứng dụng thay thế.
 - **Ứng dụng kết nối mãi không xong, hoặc trước đây dùng được rồi ngừng.** Các máy chủ miễn phí trong danh sách có thể đã ngừng hoạt động, nên hãy lấy danh sách mới. Trong Hiddify, chạm nút có hai mũi tên trên thẻ hồ sơ. Trong Karing, mở **Cấu hình của tôi** (My Profiles) rồi chạm biểu tượng đám mây có mũi tên. Vẫn không được? Sao chép liên kết của quốc gia khác rồi thêm vào theo cách tương tự. Trong Karing, nhập một tên khác vào ô **Ghi chú**.
 - **Đã kết nối nhưng một trang web không mở được.** Hãy tự chọn máy chủ khác. Trong Hiddify, chạm thẻ máy chủ bên dưới nút lớn. Trong Karing, chạm dòng máy chủ ở dưới cùng.
-- **Không có cả Hiddify lẫn Karing trong App Store.** Việc có ứng dụng hay không tùy thuộc vào quốc gia của tài khoản Apple. Nếu có máy tính, bạn có thể thử [ba cách dùng máy tính](phone-iphone.md), trong đó có cách không cần cài ứng dụng nào.
+- **Không có cả Hiddify lẫn Karing trong App Store.** Việc có ứng dụng hay không tùy thuộc vào quốc gia của tài khoản Apple. Nếu có máy tính, bạn có thể thử [ba cách dùng máy tính](phone-iphone.vi.md), trong đó có cách không cần cài ứng dụng nào.
 - **Ứng dụng yêu cầu trả tiền.** Cả Hiddify Proxy & VPN lẫn Karing đều miễn phí. Hãy kiểm tra tên nhà phát triển trên App Store (Holistic Resilience đối với Hiddify, Supernova Nebula LLC đối với Karing): có những ứng dụng giả mạo trông rất giống.
 
-Có gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Xem thêm: [bảng năm ứng dụng miễn phí](iphone-apps.vi.md) · [hướng dẫn cho iPhone đời cũ](iphone-old.vi.md) · [hỗ trợ sau khi cập nhật iOS](iphone-after-update.vi.md).
+
+Có điều gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

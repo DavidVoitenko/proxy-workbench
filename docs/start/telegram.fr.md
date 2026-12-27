@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-Sur un ordinateur, vous n’avez pas besoin de serveur. L’application fait passer Telegram par l’adresse utilisée par son propre site web, sans serveur appartenant à quelqu’un d’autre. Votre fournisseur peut voir cette adresse. Telegram chiffre lui-même vos messages, comme toujours. Cette méthode concerne les messages. Pour les appels, [connectez-vous en un clic](connect.fr.md) et activez [**Tout l’ordinateur**](whole-computer.fr.md).
+Sur un ordinateur, vous n’avez pas besoin de serveur. L’application lance un proxy web local sur `127.0.0.1` (MTProto/SOCKS5) et fait passer Telegram dans un TLS WebSocket vers le point d’entrée web officiel (`web.telegram.org`, [transports MTProto de Telegram](https://core.telegram.org/mtproto/mtproto-transports)), sans serveur appartenant à quelqu’un d’autre. Lorsqu’un contournement sans serveur est actif, elle achemine ce point d’entrée web par ce biais, et si les adresses web échouent pendant que le VPN est connecté, elle se rabat sur le VPN actif. Votre fournisseur peut voir cette adresse. Telegram chiffre lui-même vos messages, comme toujours. Cette méthode concerne les messages. Pour les appels, [connectez-vous en un clic](connect.fr.md) et activez [**Tout l’ordinateur**](whole-computer.fr.md). Vous préférez un proxy SOCKS5 vérifié ? Consultez [des proxys gratuits fonctionnels pour Telegram](free-telegram-proxy.fr.md).
 
 **Le bouton qu’il vous faut : Activer pour Telegram**
 
@@ -20,7 +20,7 @@ Sur un ordinateur, vous n’avez pas besoin de serveur. L’application fait pas
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Solutions gratuites : sans serveur, Telegram** et **Telegram**.
 3. Cliquez sur **Activer pour Telegram**. Quand le bouton devient **Ouvrir dans Telegram**, cliquez de nouveau dessus.
-4. Telegram affiche une petite fenêtre au sujet d’un serveur proxy, avec l’adresse `127.0.0.1`. C’est votre ordinateur. Cliquez sur **Connect Proxy**.
+4. Telegram affiche une petite fenêtre au sujet d’un serveur proxy, avec l’adresse `127.0.0.1`. C’est votre ordinateur. Cliquez sur **Connecter le proxy** (« Connect Proxy »).
 5. Vos discussions se mettent à jour au bout de quelques secondes.
 
 <img src="../assets/screenshots/open/telegram-on.fr.webp" alt="Telegram est activé et le bouton Ouvrir dans Telegram est visible" width="440">
@@ -47,4 +47,4 @@ Dans Telegram, ouvrez **Réglages → Avancé → Type de connexion** et choisis
 - **Telegram s’est arrêté après la fermeture de l’application ou le redémarrage de l’ordinateur.** Lancez l’application, revenez au même endroit et appuyez de nouveau sur **Activer pour Telegram**. Telegram se reconnecte tout seul. Vous pouvez aussi désactiver le proxy comme indiqué plus haut.
 - **Rien ne fonctionne.** Votre réseau bloque peut-être aussi le site de Telegram. Dans ce cas, [connectez-vous en un clic](connect.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

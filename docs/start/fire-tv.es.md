@@ -13,7 +13,7 @@ order: 20.6
 
 **El botón que necesita: Conectar**
 
-## Si sirve para mi Fire TV
+## ¿Sirve para mi Fire TV?
 
 Abra Configuración → Mi Fire TV (o Dispositivo y software) → Acerca de y mire la versión del sistema.
 

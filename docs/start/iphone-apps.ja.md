@@ -16,7 +16,7 @@ order: 14.5
 | アプリ（開発元） | 料金 | iOS バージョン | サーバーページから一覧を追加する方法 |
 | --- | --- | --- | --- |
 | [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532)（Holistic Resilience） | 無料 | iOS 15.5 以降 | 国の行にある<b>Hiddify</b>をタップ（ワンタップ）、または<b>リンクをコピー</b>して <b>+ → Clipboard</b> |
-| [Karing](https://apps.apple.com/app/id6472431552)（SUPERNOVA NEBULA LLC） | 無料 | iOS 15.0 以降 | <b>リンクをコピー</b>し、<b>マイプロファイル → クリップボードからインポート</b>を開き、<b>備考</b>を入力してチェックマークをタップ |
+| [Karing](https://apps.apple.com/app/id6472431552)（SUPERNOVA NEBULA LLC） | 無料 | iOS 15.0 以降 | <b>リンクをコピー</b>し、<b>マイプロファイル</b>（My Profiles）→ <b>クリップボードからインポート</b>（Import From Clipboard）を開き、<b>備考</b>（Remark）を入力してチェックマークをタップ |
 | [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)（Flyfrog LLC） | 無料 | iOS 15.0 以降 | <b>リンクをコピー</b>し、アプリ内で <b>+</b> をタップしてクリップボードのサブスクリプションリンクを貼り付け |
 | [Streisand](https://apps.apple.com/app/id6450534064)（ARCADIA ODYSSEY INC.） | 無料 | iOS 15.0 以降 | <b>リンクをコピー</b>し、アプリ内で <b>+</b> をタップしてクリップボードからサブスクリプションリンクを読み込み |
 | [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690)（techlaim） | 無料 | iOS 15.0 以降 | <b>リンクをコピー</b>し、構成タブで <b>+</b> をタップしてサブスクリプションを追加しリンクを貼り付け |

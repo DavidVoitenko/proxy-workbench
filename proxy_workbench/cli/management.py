@@ -7,7 +7,7 @@ from __future__ import annotations
 #: Commands that talk to the modules through :class:`Workbench` instead of
 #: driving a scan.  They run under the same data lock, on the same database.
 MANAGEMENT_COMMANDS = ('import', 'source', 'api-key', 'pool', 'schedule', 'profile',
-                       'preset', 'backup', 'geo', 'diagnose')
+                       'preset', 'backup', 'geo', 'diagnose', 'where')
 
 
 def management_command(args):
@@ -28,6 +28,9 @@ def management_command(args):
     action = (args.items or [''])[0]
     source_check = args.command == 'source' and action == 'check'
     try:
+        if args.command == 'where':
+            from proxy_workbench.cli import where
+            return where.run(args)
         if args.command == 'diagnose' and action == 'vpn-error':
             from proxy_workbench.unblock.diagnosis.windows_errors import CODES
             if len(args.items) != 2 or args.items[1] not in CODES:
@@ -36,6 +39,60 @@ def management_command(args):
             code = args.items[1]
             advice = tr(*CODES[code])
             return emit(args, dict(code=code, advice=advice), f'{code}  {advice}')
+        if args.command == 'diagnose' and action == 'antivirus':
+            if len(args.items) != 1:
+                raise WorkbenchError(tr('Команда diagnose antivirus не принимает аргументы.',
+                                        'diagnose antivirus takes no extra arguments.'), 'E_VALIDATION_FIELD')
+            from proxy_workbench.repair import antivirus
+            from proxy_workbench.repair.host import Host
+            host = Host()
+            brands = antivirus.detect(host)
+            info = antivirus.guidance(host.platform, brands)
+            lines = [info['advice']]
+            lines.extend(f"{item['name']}: {item['steps']}" for item in info['products'])
+            return emit(args, dict(platform=host.platform, **info), '\n'.join(lines))
+        if args.command == 'diagnose' and action == 'vpn-check':
+            from proxy_workbench.unblock.diagnosis import vpn_check
+            from proxy_workbench.unblock.nodes.model import UnblockError
+            if len(args.items) not in (1, 2) or (len(args.items) == 2 and args.items[1] != 'show'):
+                raise WorkbenchError(tr('Используйте: diagnose vpn-check [show] --yes',
+                                        'Use: diagnose vpn-check [show] --yes'), 'E_VALIDATION_FIELD')
+            if not getattr(args, 'yes', False):
+                raise WorkbenchError(tr('Проверка отправит до 13 запросов через систему. Если VPN не защищает этот путь, сайты увидят ваш адрес. Для согласия повторите с --yes.',
+                                        'The check sends up to 13 requests via the system. If the VPN does not cover this route, sites will see your address. Run again with --yes to agree.'),
+                                     'E_CONFIRM_REQUIRED')
+            before = None
+            if getattr(args, 'input', None):
+                if len(args.input) != 1:
+                    raise WorkbenchError(tr('Укажите один файл --input с базовыми адресами JSON.',
+                                            'Pass one --input JSON file with baseline addresses.'), 'E_VALIDATION_FIELD')
+                try:
+                    parsed = vpn_check.read_json(args.input[0], 16384)
+                    vpn_check.baseline(parsed)
+                    before = parsed
+                except (OSError, ValueError, RecursionError, UnblockError):
+                    raise WorkbenchError(tr('Некорректный файл --input для базовых адресов.',
+                                            'Invalid --input baseline file.'), 'E_VALIDATION_FIELD')
+            try:
+                result = vpn_check.check_system(args.data, before=before, show=len(args.items) == 2)
+            except UnblockError as exc:
+                if exc.code in ('busy', 'address_visible'):
+                    raise WorkbenchError(tr('Проверка остановлена. Не удалось подтвердить, что защита разрешает запросы через систему.',
+                                            'Check stopped. Could not confirm that protection allows requests via the system.'),
+                                         'E_DIAGNOSE_' + exc.code.upper()) from None
+                raise WorkbenchError(exc.code, 'E_DIAGNOSE_' + exc.code.upper())
+            lines = [
+                f"{tr('Маршрут', 'Route')}: {result['route']}",
+                f"IPv4: {result['ipv4']}",
+                f"IPv6: {result['ipv6']}",
+                f"DNS: {result['dns']}",
+                f"{tr('Сертификаты', 'Certificates')}: {result['certificate']['state']}",
+            ]
+            if result['certificate'].get('advice'):
+                lines.append(result['certificate']['advice'])
+            if 'observed' in result:
+                lines.append(f"{tr('Наблюдаемые адреса', 'Observed addresses')}: {result['observed']}")
+            return emit(args, result, '\n'.join(lines))
         if args.command == 'schedule' and action == 'preview':
             return _cmd_schedule(None, args, action)
         with Workbench(args.data) as workbench:

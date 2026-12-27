@@ -36,6 +36,12 @@ const messages = {
 
 // @include start-choice.js
 
+// @include site-sets.js
+
+// @include server-qr.js
+
+// @include network-ui.js
+
 // @include safe.js
 
 // @include navigation-and-targets.js
@@ -80,6 +86,7 @@ const messages = {
 // @include api-keys.js
 // @include diagnostics.js
 // @include guard.js
+// @include a11y.js
 
 // ---------------------------------------------------------------------------
 // The background layer

@@ -9,7 +9,9 @@ order: 14
 
 # iPhone-da kompütersiz pulsuz VPN
 
-Kompüteriniz olmadıqda iPhone və ya iPad-də bloklanmış saytlar belə açılır. Bu pulsuzdur. Sizə App Store-dan pulsuz tətbiq və hər 3 saatdan bir yoxlanılan açıq server siyahımızın ünvanı lazımdır. Tətbiqi başqaları hazırlayır və bu layihə ona nəzarət etmir.
+[English](iphone-without-computer.md)
+
+Kompüteriniz olmadıqda iPhone və ya [iPad](tablet.az.md)-də bloklanmış saytlar belə açılır. Hansı yolun uyğun olduğuna əmin deyilsiniz? [Üç qısa suala cavab verin](iphone.az.md). Bu pulsuzdur. Sizə App Store-dan pulsuz tətbiq və hər 3 saatdan bir yoxlanılan açıq server siyahımızın ünvanı lazımdır. Tətbiqi başqaları hazırlayır və bu layihə ona nəzarət etmir.
 
 Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlar vasitəsilə parol daxil etməyin və bankınızı açmayın.
 
@@ -44,7 +46,9 @@ VPN-i söndürmək üçün həmin qalxana toxunun. Karing siyahını hər 12 saa
 - **Tətbiq profil əlavə etməyin alınmadığını bildirir.** Serverlər səhifəsində **Kopyalayın** düyməsinin yanında eyni siyahını başqa ünvanda saxlayan **güzgü** keçidi var. Barmağınızı onun üzərində saxlayın, keçidi kopyalayın və əsas keçidin əvəzinə tətbiqə onu əlavə edin.
 - **Qoşulma bitmir, yaxud əvvəl işləyirdi və dayandı.** Siyahınızdakı pulsuz serverlər artıq bağlanmış ola bilər, ona görə yeni siyahı götürün. Hiddify-da profil kartındakı iki oxlu düyməyə toxunun. Karing-də **My Profiles** bölməsini açın və oxlu bulud işarəsinə toxunun. Dəyişiklik olmadı? Başqa ölkənin keçidini kopyalayın və eyni qaydada əlavə edin. Karing-də bunun üçün **Remark** sahəsinə başqa ad yazın.
 - **Qoşulub, amma sayt açılmır.** Başqa serveri özünüz seçin. Hiddify-da böyük düymənin altındakı server kartına toxunun. Karing-də ən aşağıdakı server sətrinə toxunun.
-- **App Store-unuzda nə Hiddify, nə də Karing var.** Mövcudluq Apple hesabınızın ölkəsindən asılıdır. Kompüterdən istifadə imkanınız varsa, ümumiyyətlə tətbiqsiz üsul da daxil olmaqla [kompüterlə üç üsulu](phone-iphone.md) sınayın.
+- **App Store-unuzda nə Hiddify, nə də Karing var.** Mövcudluq Apple hesabınızın ölkəsindən asılıdır. Kompüterdən istifadə imkanınız varsa, ümumiyyətlə tətbiqsiz üsul da daxil olmaqla [kompüterlə üç üsulu](phone-iphone.az.md) sınayın.
 - **Tətbiq pul istəyir.** Həm Hiddify Proxy & VPN, həm də Karing pulsuzdur. App Store-da tərtibatçının adını yoxlayın (Hiddify üçün Holistic Resilience, Karing üçün Supernova Nebula LLC): oxşar saxta tətbiqlər olur.
 
-Nəsə işləmir? Süni intellektdən soruşun və ya [layihəyə yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Həmçinin baxın: [beş pulsuz tətbiq cədvəli](iphone-apps.az.md) · [köhnə iPhone təlimatı](iphone-old.az.md) · [iOS yeniləməsindən sonra kömək](iphone-after-update.az.md).
+
+Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">تنظیمات گوشی</string>
+    <string name="phone_simple">نمای ساده</string>
+    <string name="phone_simple_hint">یک دکمهٔ بزرگ. برای برگشت، روی «همهٔ امکانات» بزنید.</string>
+    <string name="phone_full">همهٔ امکانات</string>
+    <string name="phone_network">به‌خاطر سپردن سرور برای هر شبکه</string>
+    <string name="phone_network_hint">ابتدا آخرین سرور کارکرده امتحان می‌شود. این گوشی تا ۲۴ شبکه را به مدت ۳۰ روز به یاد می‌سپارد. برای فراموش کردن سرورها خاموش کنید.</string>
+    <string name="phone_road">در راه</string>
+    <string name="phone_road_hint">این برنامه‌ها می‌توانند بیرون از VPN بروند و آدرس شما را ببینند، حتی اگر بعداً نصب شوند. بقیهٔ انتخاب‌های شما مثل قبل می‌ماند.\n%1$s</string>
+    <string name="phone_road_direct">نقشه و موسیقی بیرون از VPN</string>
+    <string name="phone_road_guard">فقط وقتی VPN برای همهٔ سایت‌هاست. اگر VPN را به برنامه‌های انتخاب‌شده محدود کنید، همیشه آدرستان را پنهان کنید، از دو سرور یا Tor استفاده کنید یا Android اتصال‌های دیگر را مسدود کند، متوقف می‌شود.</string>
+    <string name="phone_road_none">این گزینه اکنون برنامه‌ای اضافه نمی‌کند.</string>
+    <string name="phone_road_next">بیرون از VPN در اتصال بعدی\n%1$s</string>
+    <string name="phone_outside">اکنون بیرون از VPN\n%1$s</string>
+    <string name="phone_data">اینترنت همراه</string>
+    <string name="phone_save">صرفه‌جویی در اینترنت همراه</string>
+    <string name="phone_save_hint">تبلیغات و ردیاب‌ها را در VPN مسدود می‌کند. فهرست سرورها و برنامه فقط با Wi-Fi خودکار به‌روز می‌شوند. هر دو را می‌توانید پایین همین‌جا شروع کنید.</string>
+    <string name="phone_ads">صرفه‌جویی در اینترنت، فیلتر را روشن نگه می‌دارد. این گزینه مشخص می‌کند بعد از آن چه شود.</string>
+    <string name="phone_lists">به‌روزرسانی فهرست سرورها</string>
+    <string name="phone_lists_done">فهرست سرورها بررسی شد.</string>
+    <string name="phone_tasker">اجازه به Tasker برای کنترل VPN</string>
+    <string name="phone_tasker_hint">فقط Tasker روی همین گوشی. اول در برنامه وصل شوید تا مجوز Android داده شود. Tasker نمی‌تواند اتصال دارای محافظت بیشتر را خاموش کند.</string>
+    <string name="phone_tasker_missing">ابتدا Tasker را نصب یا فعال کنید.</string>
+    <string name="phone_tasker_use">در Tasker از Java Function و ContentResolver.call با %1$s استفاده کنید. متد را on یا off، آرگومان را null و یک Bundle با فیلد متنی %2$s بگذارید. کد بالا را وارد کنید. هنگام خروج پاک می‌شود. برای کد تازه، این گزینه را خاموش و دوباره روشن کنید.</string>
+    <string name="phone_share_wait">در انتظار VPN و شبکهٔ محلی برای ادامهٔ اشتراک‌گذاری</string>
+</resources>

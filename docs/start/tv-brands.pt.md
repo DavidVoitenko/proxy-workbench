@@ -40,7 +40,7 @@ A tabela traz exemplos, e a oferta varia conforme o país e o ano. Confie no que
 - **Google TV ou Android TV:** na versão 10 ou mais recente, [instale nosso app na TV](android-tv.pt.md).
 - **Fire OS 8 ou mais recente:** [instale nosso app no Fire TV](fire-tv.pt.md). Fire OS 7 e Vega OS não rodam o app; [essa página](fire-tv.pt.md#vai-servir-no-meu-fire-tv) explica o que fazer.
 - **Tizen ou webOS:** nosso app não instala nesses sistemas. Veja [Samsung e LG](tv-samsung-lg.pt.md).
-- **Titan OS ou VIDAA:** nosso app é para Android e não instala ali. Use um cabo HDMI vindo de um computador, um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou o [gateway doméstico](home-gateway.md) se a TV deixar digitar gateway e DNS manualmente.
+- **Titan OS ou VIDAA:** nosso app é para Android e não instala ali. Use um cabo HDMI vindo de um computador, um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou o [gateway doméstico](home-gateway.pt.md) se a TV deixar digitar gateway e DNS manualmente.
 - **Roku:** nosso app não instala, e a [configuração de rede](https://support.roku.com/en-us/article/connect-to-wifi) pede só o tipo de conexão, o Wi-Fi e a senha, sem lugar para gateway ou proxy. Use um [roteador com seu próprio servidor](tv-console-router.pt.md#para-quem-entende-do-assunto-um-roteador) ou um [ponto de acesso do Windows](tv-samsung-lg.pt.md#through-a-windows-computer).
 - **tvOS (Apple TV):** veja [Apple TV pela VPN](apple-tv.pt.md).
 

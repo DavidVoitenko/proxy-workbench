@@ -13,17 +13,17 @@ order: 10
 
 Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a internet a través de él, como con una VPN. No tiene que reescribir nada: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» y un enlace de Telegram.
 
-**El botón que necesita: Compruebe y conecte**
+**El botón que necesita: Comprobar y conectar**
 
 ## En un ordenador
 
 1. Copie todo lo que le envió el vendedor.
 2. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **Tengo mi propio proxy** y pegue lo que ha copiado en el campo.
-4. Pulse **Compruebe y conecte**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
+4. Pulse **Comprobar y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
 5. Cuando aparezca **Está conectado**, mire el país. Si el mensaje del vendedor indicaba un país y los sitios ven otro, la aplicación se lo indicará.
 
-<img src="../assets/screenshots/open/own-proxy-checked.es.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Compruebe y conecte" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.es.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Comprobar y conectar" width="440">
 
 ## En un teléfono
 
@@ -32,7 +32,7 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 
 ## Una dirección o varias
 
-- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla. Si no responde ninguno de sus proxies, le preguntará antes de usar un servidor gratuito. Hasta que responda, no se abrirá ningún sitio.
+- **Varios proxies.** Péguelos todos, uno por línea. La aplicación usa el más rápido y pasa al siguiente si uno falla. Si no responde ninguno de sus proxies, le preguntará antes de usar un servidor gratuito.
 - **Siempre la misma dirección.** Abra **Todas las opciones y ajustes → Para usuarios con experiencia → Mis servidores** y pulse **Usar** junto a un proxy. La aplicación seguirá usando ese.
 - **Una dirección nueva en cada conexión.** Es para programas, no para el navegador: [Una dirección para mi programa](one-address.es.md).
 - **Comprobar una lista larga en su sitio.** Consulte [Comprobar mi propia lista](check-my-list.es.md).
@@ -47,4 +47,4 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 - **SOCKS4.** La VPN no puede usar este tipo antiguo. Pida al vendedor uno SOCKS5.
 - **Un sitio rechaza la dirección.** Muchas personas usan el mismo proxy. Pida otra dirección.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

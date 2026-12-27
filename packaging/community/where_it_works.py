@@ -25,13 +25,19 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
-from proxy_workbench.unblock.diagnosis import field_report
+from proxy_workbench.unblock.diagnosis import field_data, field_report
 from proxy_workbench.unblock.nodes.model import UnblockError
 from report_form import countries, questions
 
 
 TABLE = ROOT / 'packaging' / 'readme' / 'works.json'
 SITE_TABLE = ROOT / 'docs' / 'works.json'
+NETWORKS_TABLE = ROOT / 'docs' / 'networks.json'
+NETWORKS_SCHEMA = 1
+MAX_INPUT_BYTES = 32 * 1024 * 1024
+MAX_ISSUES = field_data.MAX_REPORTS
+MAX_NETWORK_ROWS = 5000
+STATUSES = ('works', 'unstable', 'fails')
 MINIMUM = 5
 WEEKS = 8
 #: The answers of the form, by the English half of the choice.
@@ -146,12 +152,235 @@ def site_payload(table, names=None, *, minimum=MINIMUM):
     return dict(updated=(table or {}).get('updated') if rows else None, rows=rows)
 
 
+def _clean_network_row(item, minimum, few):
+    """Validate one operator-method aggregate row from a Cell or untrusted dict."""
+    if isinstance(item, field_data.Cell):
+        data = item.row()
+    elif isinstance(item, dict):
+        data = item
+    else:
+        return None
+    country = data.get('country')
+    operator = data.get('operator')
+    region = data.get('region')
+    network = data.get('network')
+    whitelist = data.get('whitelist')
+    method = data.get('method')
+    works = data.get('works')
+    unstable = data.get('unstable')
+    fails = data.get('fails')
+    latency = data.get('latency')
+    first = data.get('first')
+    last = data.get('last')
+    last_works = data.get('last_works')
+    if (
+        type(country) is not str
+        or country not in field_report.COUNTRIES
+        or (operator is not None and (type(operator) is not str or operator.endswith('-other') or operator not in field_report.operators(country)))
+        or (region is not None and (operator is None or type(region) is not str or region not in field_report.regions(country)))
+        or type(network) is not str
+        or network not in field_report.NETWORKS
+        or type(whitelist) is not str
+        or whitelist not in field_report.WHITELIST
+        or type(method) is not str
+        or method not in field_report.METHODS
+        or type(latency) not in (str, type(None))
+        or (latency is not None and latency not in field_report.LATENCY)
+        or any(type(val) is not int or not 0 <= val <= field_data.MAX_REPORTS for val in (works, unstable, fails))
+        or type(first) is not str
+        or type(last) is not str
+        or type(last_works) not in (str, type(None))
+    ):
+        return None
+    reports = works + unstable + fails
+    if reports < minimum:
+        return None
+    try:
+        first_day = field_data._week(first)
+        last_day = field_data._week(last)
+        if first_day > last_day:
+            return None
+        if (last_works is None) != (works == 0):
+            return None
+        if last_works is not None:
+            lw_day = field_data._week(last_works)
+            if not first_day <= lw_day <= last_day:
+                return None
+    except ValueError:
+        return None
+    return {
+        'country': country,
+        'operator': operator,
+        'region': region,
+        'network': network,
+        'whitelist': whitelist,
+        'method': method,
+        'status': field_data.cell_status(works, unstable, fails),
+        'works': works,
+        'unstable': unstable,
+        'fails': fails,
+        'reports': reports,
+        'few': reports < few,
+        'latency': latency,
+        'first': first,
+        'last': last,
+        'last_works': last_works,
+    }
+
+
+def networks_payload(source, *, minimum=MINIMUM, few=field_data.FEW, weeks=WEEKS, max_rows=MAX_NETWORK_ROWS):
+    """Build the open JSON table for docs/networks.html, strictly validating every field."""
+    if type(minimum) is not int:
+        raise ValueError('invalid minimum')
+    if type(few) is not int:
+        raise ValueError('invalid few threshold')
+    if type(weeks) is not int or not 1 <= weeks <= 52:
+        raise ValueError('invalid window')
+    if type(max_rows) is not int or max_rows < 1:
+        raise ValueError('invalid max_rows')
+    minimum = max(MINIMUM, minimum)
+    few = max(minimum, few)
+
+    if isinstance(source, field_data.Merged):
+        summary_obj = source.summary
+        raw_rows = summary_obj.cells
+        candidate_updated = summary_obj.date
+    elif isinstance(source, field_data.Summary):
+        raw_rows = source.cells
+        candidate_updated = source.date
+    elif isinstance(source, dict):
+        raw_rows = source.get('rows')
+        if not isinstance(raw_rows, (list, tuple)):
+            raw_rows = ()
+        candidate_updated = source.get('updated')
+    else:
+        raw_rows = ()
+        candidate_updated = None
+
+    dedup = {}
+    for item in raw_rows:
+        cleaned = _clean_network_row(item, minimum, few)
+        if cleaned is None:
+            continue
+        place = (
+            cleaned['country'],
+            cleaned['operator'],
+            cleaned['region'],
+            cleaned['network'],
+            cleaned['whitelist'],
+            cleaned['method'],
+        )
+        dedup.setdefault(place, cleaned)
+
+    rows = list(dedup.values())
+    if len(rows) > max_rows:
+        rows.sort(key=lambda r: (-r['reports'], -r['works'], r['country'], r['operator'] or '', r['region'] or '', r['method']))
+        rows = rows[:max_rows]
+    rows.sort(
+        key=lambda r: (
+            r['country'],
+            r['operator'] or '',
+            r['region'] or '',
+            r['network'],
+            r['whitelist'],
+            STATUSES.index(r['status']),
+            -r['works'],
+            -r['reports'],
+            field_report.METHODS.index(r['method']),
+        )
+    )
+
+    updated = None
+    if rows and type(candidate_updated) is str:
+        try:
+            updated = field_data._day(candidate_updated).isoformat()
+        except ValueError:
+            updated = None
+
+    return {
+        'schema': NETWORKS_SCHEMA,
+        'updated': updated,
+        'minimum': minimum,
+        'few': few,
+        'window_weeks': weeks,
+        'rows': rows,
+    }
+
+
+def count_operators(issues, *, now=None, minimum=MINIMUM, weeks=WEEKS):
+    """Aggregate accepted app field reports into the open operator table payload."""
+    if not isinstance(issues, (list, tuple)):
+        raise ValueError('issues must be a list')
+    if len(issues) > MAX_ISSUES:
+        raise ValueError('too many issues')
+    now = field_report.clock(now)
+    oldest = now - timedelta(weeks=weeks)
+    summary = Counter()
+    items = []
+    ordered = []
+    for issue in issues:
+        if type(issue) is not dict or type(issue.get('number')) is not int:
+            summary['unreadable'] += 1
+            continue
+        ordered.append(issue)
+    ordered.sort(key=lambda item: item['number'])
+
+    for issue in ordered:
+        labels = issue.get('labels') or ()
+        if isinstance(labels, (list, tuple)) and any(
+            type(label) is dict and label.get('name') in ('invalid', 'duplicate') for label in labels
+        ):
+            summary['taken out'] += 1
+            continue
+        created_raw = issue.get('createdAt')
+        if type(created_raw) is not str:
+            summary['older'] += 1
+            continue
+        try:
+            created = datetime.fromisoformat(created_raw.replace('Z', '+00:00'))
+            if created.tzinfo is None:
+                raise ValueError
+            created = created.astimezone(timezone.utc)
+        except ValueError:
+            summary['older'] += 1
+            continue
+        if not oldest <= created <= now + timedelta(days=1):
+            summary['older'] += 1
+            continue
+        body = issue.get('body')
+        if type(body) is not str or not body.strip() or len(body) > field_report.MAX_TEXT * 2:
+            summary['unreadable'] += 1
+            continue
+        if not body.lstrip().startswith(field_report.TITLE):
+            summary['short_form'] += 1
+            continue
+        author = issue.get('author')
+        login = author.get('login') if type(author) is dict and type(author.get('login')) is str else ''
+        items.append((body, f"github:{(login or 'ghost').lower()}"))
+
+    merged = field_data.merge(items, now=now, minimum=minimum, weeks=weeks)
+    payload = networks_payload(merged, minimum=minimum, weeks=weeks)
+    skipped = {**merged.skipped}
+    for key, val in summary.items():
+        if val:
+            skipped[key] = skipped.get(key, 0) + val
+    op_summary = {
+        'used': merged.used,
+        'cells': len(payload['rows']),
+        'skipped': skipped,
+        'review': list(merged.review),
+    }
+    return payload, op_summary
+
+
 def _write_if_changed(path: Path, payload: dict) -> bool:
+    meta_keys = ('schema', 'minimum', 'few', 'window_weeks')
     if path.is_file():
         try:
             existing = json.loads(path.read_text(encoding='utf-8'))
             if isinstance(existing, dict) and existing.get('rows') == payload['rows']:
-                return False
+                if all(existing.get(k) == payload.get(k) for k in meta_keys if k in payload):
+                    return False
         except (OSError, UnicodeError, ValueError):
             pass
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -159,14 +388,25 @@ def _write_if_changed(path: Path, payload: dict) -> bool:
     return True
 
 
+def _read_issues_file(path: Path):
+    with open(path, 'rb') as stream:
+        raw = stream.read(MAX_INPUT_BYTES + 1)
+    if len(raw) > MAX_INPUT_BYTES:
+        raise ValueError('reports file too large')
+    return json.loads(raw.decode('utf-8'))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('reports', type=Path, help='the answer of gh issue list')
-    parser.add_argument('--write', action='store_true', help='write packaging/readme/works.json and docs/works.json')
+    parser.add_argument('--write', action='store_true', help='write packaging/readme/works.json, docs/works.json and docs/networks.json')
     parser.add_argument('--out', type=Path, default=TABLE, help='output path for README works.json')
     parser.add_argument('--site-out', type=Path, default=SITE_TABLE, help='output path for site docs/works.json')
+    parser.add_argument('--networks-out', type=Path, default=NETWORKS_TABLE, help='output path for site docs/networks.json')
     args = parser.parse_args(argv)
-    table, summary = count(json.loads(args.reports.read_text(encoding='utf-8')))
+    issues = _read_issues_file(args.reports)
+    table, summary = count(issues)
+    networks, op_summary = count_operators(issues)
     text = json.dumps(table, ensure_ascii=False, indent=1) + '\n'
     print(json.dumps(summary), file=sys.stderr)
     if not args.write:
@@ -177,6 +417,9 @@ def main(argv=None):
     site = site_payload(table)
     if _write_if_changed(args.site_out, site):
         print(f'Written: {args.site_out}')
+    if _write_if_changed(args.networks_out, networks):
+        print(f'Written: {args.networks_out}')
+    print(json.dumps({'operators': op_summary}), file=sys.stderr)
     return 0
 
 

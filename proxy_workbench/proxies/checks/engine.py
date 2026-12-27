@@ -366,7 +366,8 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
     """Fetch the latest DB-IP Lite CSV (country by default); returns the month downloaded."""
     from proxy_workbench.proxies.sources.http import (
         DEFAULT_SOURCE_MAX_REDIRECTS, SOURCE_REDIRECT_STATUSES, SourceFetchError,
-        _iter_decoded_chunks, _validate_source_destination,
+        _is_blocked_source_hostname, _is_blocked_source_ip, _iter_decoded_chunks,
+        _source_ip_literal, _validate_source_destination,
     )
     error = None
     url = url or geoip.DOWNLOAD_URL
@@ -377,11 +378,19 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
             not_found = False
             initial_parsed = urlsplit(current_url)
             initial_is_https = initial_parsed.scheme == 'https'
+            initial_host = (initial_parsed.hostname or '').split('%', 1)[0]
             try:
-                initial_addr = ipaddress.ip_address((initial_parsed.hostname or '').split('%', 1)[0])
+                initial_addr = ipaddress.ip_address(initial_host)
                 allow_private_target = initial_addr.is_loopback
             except ValueError:
+                initial_addr = None
                 allow_private_target = False
+            if not allow_private_target:
+                if (initial_parsed.scheme not in ('http', 'https') or not initial_host
+                        or _is_blocked_source_hostname(initial_host)
+                        or (initial_addr is not None and _is_blocked_source_ip(initial_addr))
+                        or (initial_addr is None and _source_ip_literal(initial_host) is not None)):
+                    raise ValueError('GEOIP_UNSAFE_REDIRECT')
             for redirect_count in range(DEFAULT_SOURCE_MAX_REDIRECTS + 1):
                 async with client.stream('GET', current_url, headers={'Accept-Encoding': 'identity'}) as response:
                     if response.status_code in SOURCE_REDIRECT_STATUSES:
@@ -419,10 +428,8 @@ async def download_geoip(path, timeout=60, url=None, validate=None):
                 validate(bytes(body))
                 path = Path(path)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                temp = path.with_name(path.name + '.tmp')
                 with geoip.country_update(path):
-                    temp.write_bytes(body)
-                    temp.replace(path)
+                    geoip.replace_file(path, body)
                 return month
             if not not_found:
                 raise ValueError('GEOIP_UNSAFE_REDIRECT')

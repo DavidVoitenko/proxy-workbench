@@ -35,8 +35,8 @@ Nicht in der Liste? Prüfen Sie, welcher Apple Account auf der Quittung steht. V
 
 Eine Erstattung ist nicht garantiert: Sie hängt vom Kauf und vom Land ab.
 
-- **Apple:** Melden Sie sich unter [reportaproblem.apple.com](https://reportaproblem.apple.com/) an, wählen Sie **Erstattung anfordern**, geben Sie den Grund an, wählen Sie den Artikel aus und senden Sie die Anfrage ab. Eine Antwort dauert meist 24 bis 48 Stunden. Eine noch ausstehende Abbuchung kann noch nicht erstattet werden ([Apple](https://support.apple.com/en-us/118223)).
-- **Google Play, innerhalb von 48 Stunden nach dem Kauf:** Vielleicht erhalten Sie eine Erstattung von Google. Klicken Sie auf [play.google.com](https://play.google.com/) auf Ihr Profilbild, dann auf **Zahlungen und Abos**, **Budget & Bestellverlauf** und neben der Bestellung auf **Problem melden** ([Google](https://support.google.com/googleplay/answer/15574897)). Danach schreiben Sie an den Hersteller der App ([Regeln](https://support.google.com/googleplay/answer/15574908)).
+- **Apple:** Melden Sie sich unter [reportaproblem.apple.com](https://reportaproblem.apple.com/) an, wählen Sie **Rückerstattung anfordern**, geben Sie den Grund an, wählen Sie den Artikel aus und senden Sie die Anfrage ab. Eine Antwort dauert meist 24 bis 48 Stunden. Eine noch ausstehende Abbuchung kann noch nicht erstattet werden ([Apple](https://support.apple.com/en-us/118223)).
+- **Google Play, innerhalb von 48 Stunden nach dem Kauf:** Vielleicht erhalten Sie eine Erstattung von Google. Klicken Sie auf [play.google.com](https://play.google.com/) auf Ihr Profilbild, dann auf **Zahlungen und Abos**, **Budget & Bestellverlauf** und neben der Bestellung auf **Problem melden** ([Google](https://support.google.com/googleplay/answer/15574897)). Später schreiben Sie an den Hersteller der App ([Regeln](https://support.google.com/googleplay/answer/15574908)).
 - **Eine Abbuchung, die Sie nicht selbst gemacht haben,** können Sie Google innerhalb von 120 Tagen melden ([Google](https://support.google.com/googleplay/answer/2479637)).
 
 Erstattung und Kündigung sind zwei verschiedene Dinge: Kündigen Sie zusätzlich.

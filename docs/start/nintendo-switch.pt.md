@@ -20,9 +20,9 @@ Não dá para instalar um app de VPN no Nintendo Switch ou Switch 2, mas as conf
 ## Com um celular Android
 
 1. Conecte o **Workbench VPN** no celular por um servidor. O modo direto, sem servidor, não pode ser compartilhado. Veja como instalar o app: [Android](phone-android.pt.md).
-2. Abra **Mais → Compartilhar VPN** e toque em **Ativar**. Deixe esta tela aberta: os campos **Endereço** e **Porta** ficam logo abaixo das etapas (a porta geralmente é `8899`).
+2. Na tela principal, toque em **Compartilhar VPN com uma TV** (ou abra **Mais → Compartilhar VPN**) e toque em **Ativar**. Deixe esta tela aberta: os campos **Endereço** e **Porta** ficam logo abaixo das etapas (a porta geralmente é `8899`).
 3. Conecte o Switch ou Switch 2 à mesma rede Wi-Fi, ao ponto de acesso do celular ou por cabo de rede ao mesmo roteador.
-4. Abra as configurações de proxy: Menu HOME → Configuração do console → Internet → Configurações de internet. Em Redes registradas, selecione sua rede salva, escolha Alterar configurações, role até Configurações de proxy e mude para Ativado. Se o nome de uma opção variar um pouco entre as atualizações do sistema do Switch e do Switch 2, abra as configurações da rede salva e procure Proxy.
+4. Abra as configurações de proxy ([guia da Nintendo](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): Menu HOME → Configuração do console → Internet → Configurações de internet. No Wi-Fi, escolha sua rede em Redes registradas; no Switch 2 com cabo LAN pelo dock, escolha Conexão com fio em Redes salvas. Escolha Alterar configurações → Configurações de proxy → Ativado.
 5. Digite o endereço do celular em Servidor e a porta em Porta. Deixe Autenticação automática desativada (os campos de usuário e senha devem ficar vazios). Selecione Salvar e depois **OK**.
 6. Conecte-se à rede ou inicie o teste de conexão. O celular perguntará se o aparelho é seu: toque em **Sim, permitir**. Faça o teste de conexão no console mais uma vez.
 
@@ -52,4 +52,4 @@ Não dá para instalar um app de VPN no Nintendo Switch ou Switch 2, mas as conf
 - **A eShop abre, mas o jogo online não.** O tráfego de jogos por UDP passa fora do proxy. Para jogar online, você precisa de um roteador com seu próprio servidor.
 - **Sem internet depois de desativar o compartilhamento.** Desative Configurações de proxy no Switch ou Switch 2 e salve.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

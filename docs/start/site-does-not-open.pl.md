@@ -43,4 +43,4 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 - **Usługa AI odmawia Ci dostępu.** Zobacz [ChatGPT i inne usługi AI](ai-services.pl.md).
 - **Coś innego.** Przeczytaj [Nie działa: co teraz](it-does-not-work.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

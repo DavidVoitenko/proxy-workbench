@@ -1,0 +1,75 @@
+{%- comment -%}Add exact width, height, loading="lazy", and decoding="async" to doc images to prevent layout shift.{%- endcomment -%}
+{%- assign img_parts = include.html | split: "<img " -%}
+{{- img_parts[0] -}}
+{%- for part in img_parts offset: 1 -%}
+  {%- assign img_tag = part | split: ">" | first -%}
+  {%- assign img_extra = "" -%}
+  {%- unless img_tag contains "loading=" -%}
+    {%- assign img_extra = img_extra | append: 'loading="lazy" ' -%}
+  {%- endunless -%}
+  {%- unless img_tag contains "decoding=" -%}
+    {%- assign img_extra = img_extra | append: 'decoding="async" ' -%}
+  {%- endunless -%}
+  {%- assign has_w = false -%}{%- assign has_h = false -%}
+  {%- if img_tag contains "width=" -%}{%- assign has_w = true -%}{%- endif -%}
+  {%- if img_tag contains "height=" -%}{%- assign has_h = true -%}{%- endif -%}
+  {%- unless has_w and has_h -%}
+    {%- assign img_src = "" -%}
+    {%- if img_tag contains 'src="' -%}
+      {%- assign img_src = img_tag | split: 'src="' | last | split: '"' | first | split: "?" | first -%}
+    {%- endif -%}
+    {%- assign img_w = "" -%}{%- assign img_h = "" -%}
+    {%- if img_src contains "open/ai-services.it.webp" or img_src contains "open/ai-services.zh-CN.webp" -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1834 -%}
+    {%- elsif img_src contains "open/allowed-check.ru.webp" -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1120 -%}
+    {%- elsif img_src contains "open/phone-qr.ru.webp" -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 2172 -%}
+    {%- elsif img_src contains "open/why-result.ru.webp" -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 2100 -%}
+    {%- elsif img_src contains "open/ai-services." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1876 -%}
+    {%- elsif img_src contains "open/allowed-check." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1090 -%}
+    {%- elsif img_src contains "open/android-countries." or img_src contains "open/android-on." or img_src contains "open/android-own-proxy." -%}
+      {%- assign img_w = 1080 -%}{%- assign img_h = 2400 -%}
+    {%- elsif img_src contains "open/connected." or img_src contains "open/gateway." or img_src contains "open/proxies." or img_src contains "open/quick-start-found." or img_src contains "open/sources." or img_src contains "open/whole-computer." -%}
+      {%- assign img_w = 1440 -%}{%- assign img_h = 900 -%}
+    {%- elsif img_src contains "open/countries." or img_src contains "open/speed-check." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 3000 -%}
+    {%- elsif img_src contains "open/free-proxies." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1506 -%}
+    {%- elsif img_src contains "open/handoff-page." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 2826 -%}
+    {%- elsif img_src contains "open/help-sharing." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1040 -%}
+    {%- elsif img_src contains "open/own-proxy-checked." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1282 -%}
+    {%- elsif img_src contains "open/own-server-added." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 1352 -%}
+    {%- elsif img_src contains "open/phone-qr." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 2116 -%}
+    {%- elsif img_src contains "open/telegram-on." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 552 -%}
+    {%- elsif img_src contains "open/why-result." -%}
+      {%- assign img_w = 1136 -%}{%- assign img_h = 2018 -%}
+    {%- elsif img_src contains "assets/icon.png" -%}
+      {%- assign img_w = 256 -%}{%- assign img_h = 256 -%}
+    {%- elsif img_src contains "assets/social-preview.png" -%}
+      {%- assign img_w = 1280 -%}{%- assign img_h = 640 -%}
+    {%- endif -%}
+    {%- if img_w != "" and img_h != "" -%}
+      {%- if has_w -%}
+        {%- assign decl_w = img_tag | split: 'width="' | last | split: '"' | first | plus: 0 -%}
+        {%- if decl_w > 0 -%}
+          {%- assign half_w = img_w | divided_by: 2 -%}
+          {%- assign calc_h = decl_w | times: img_h | plus: half_w | divided_by: img_w -%}
+          {%- capture img_extra -%}{{ img_extra }}height="{{ calc_h }}" {% endcapture -%}
+        {%- endif -%}
+      {%- else -%}
+        {%- capture img_extra -%}{{ img_extra }}width="{{ img_w }}" height="{{ img_h }}" {% endcapture -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endunless -%}
+  {{- "<img " -}}{{ img_extra }}{{ part }}
+{%- endfor -%}

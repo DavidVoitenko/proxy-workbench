@@ -25,13 +25,13 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.fr.webp)
 
-**À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
+> **À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
 
 ## Si ça n’a pas marché
 
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
 - **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une heure et demie, l’application détecte un nouveau réseau et relance seule la recherche. Rien ne se passe ? Appuyez sur **Réessayer**.
-- **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement »**
+- **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement. »**
 - **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits vont et viennent. Si vous avez acheté un proxy, [connectez-vous avec lui](own-proxy.fr.md).
 - **Un site ne s’ouvre toujours pas.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md).
 - **Un programme ne passe pas par le VPN.** Activez [**Tout l’ordinateur**](whole-computer.fr.md).
@@ -45,7 +45,33 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 - **Fermer la page.** La connexion reste active. Pour vous déconnecter, rouvrez Proxy Workbench. Sur Mac, le menu près de l’horloge permet aussi de le faire.
 - **Redémarrer l’ordinateur.** Cochez **Se connecter au démarrage de l’ordinateur** dans **Toutes les méthodes et réglages → Choisir les sites passant par la connexion** : l’application démarre et se connecte de nouveau. Avec **Tout l’ordinateur** activé, appuyez vous-même sur **Se connecter** : le système demande une autorisation à chaque fois.
 - **Indiquer les sites qui doivent s’ouvrir.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Indiquer les sites qui doivent s’ouvrir** et **Quels sites doivent s’ouvrir ?** Saisissez-en jusqu’à huit et appuyez sur **Enregistrer**. L’application ne se connecte qu’avec une solution qui les ouvre tous.
-- **Toujours cacher votre adresse.** Certaines solutions ouvrent un site sans serveur, qui voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions. Les appels dans le navigateur et certains programmes peuvent tout de même contourner le VPN : activez aussi [**Tout l’ordinateur**](whole-computer.fr.md).
+- **Toujours cacher votre adresse.** <a id="always-hide"></a>Certaines solutions ouvrent un site sans serveur, qui voit alors votre adresse. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse** et appuyez sur **Enregistrer**. L’application ignorera ces solutions. Les appels dans le navigateur et certains programmes peuvent tout de même contourner le VPN : activez aussi [**Tout l’ordinateur**](whole-computer.fr.md).
+
+<a id="one-command"></a>
+
+## Installer en une commande
+
+Fermez d’abord Proxy Workbench. Pour lire le script avant de le lancer, exécutez uniquement la partie avant `|`.
+
+**macOS et Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 ou plus récent**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+Le script choisit la dernière version pour votre ordinateur et vérifie son SHA-256 par rapport à GitHub. Cela ne vérifie pas l’éditeur. Sur Mac, regardez dans `~/Applications` et [lisez l’avertissement du premier lancement](../program/download-warnings.md). Sous Linux, le script ajoute une entrée dans le menu et `~/.local/bin/proxy-workbench`. Sous Windows, il lance l’installateur pour votre compte.
+
+- **Aperçu** : remplacez `| sh` par `| PW_DRY_RUN=1 sh`. Dans PowerShell, exécutez d’abord `$env:PW_DRY_RUN='1'`.
+- **Choisir une version** : de la même façon, remplacez `PW_DRY_RUN` par `PW_VERSION` et `1` par un numéro comme `4.2.0`.
+- **Supprimer l’application en gardant vos données** : remplacez `| sh` par `| sh -s -- --uninstall`. Dans une nouvelle fenêtre PowerShell, exécutez `$env:PW_UNINSTALL='1'` puis la commande Windows ci-dessus. Fermez cette fenêtre pour effacer le réglage. L’application rétablit d’abord les réglages du système. Si cela échoue, elle reste installée et le script indique [quoi faire](remove-the-app.fr.md).
+
+Sous Linux et macOS, le script lance une fois la nouvelle application avant d’indiquer que tout a réussi. Si votre système ne peut pas l’exécuter, il indique la raison et la solution. La commande fonctionne toujours après une [mise à jour automatique](../program/auto-update.md) de l’application. Un fichier qui ne vient ni de ce script ni d’une de nos versions reste en place.
 
 ## Pour les utilisateurs avertis
 
@@ -53,4 +79,4 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 - **Cloudflare WARP.** Une autre solution gratuite, proposée par l’entreprise Cloudflare. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Cloudflare WARP**. Cochez **J’accepte les conditions de Cloudflare**, puis appuyez sur **Obtenir une clé**. Ensuite, appuyez de nouveau sur **Se connecter**.
 - **Plus.** [Connecter votre propre serveur](i-have-a-key.fr.md) ou [partager votre internet](help-relatives.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

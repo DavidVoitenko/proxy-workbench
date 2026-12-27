@@ -41,4 +41,4 @@ Przeglądarka i wszystkie pozostałe programy będą łączyć się jak dotychcz
 - **Przy pozycji jest napis „nie znaleziono”.** Po aktualizacji program zmienił lokalizację. Usuń pozycję i wybierz program ponownie.
 - **Program nie ma pola proxy.** Łatwiej będzie wybrać [**Cały komputer**](whole-computer.pl.md) i wskazać listę programów, które mają działać poza VPN.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

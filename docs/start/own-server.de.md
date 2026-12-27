@@ -42,8 +42,8 @@ Für Fortgeschrittene. Sie mieten einen kleinen Server in einem anderen Land. Di
 - **„Server konnte nicht verwendet werden.“** Prüfen Sie die Adresse. Manche Anbieter verwenden statt `root` einen anderen Namen, zum Beispiel `ubuntu`. Tragen Sie ihn bei **Benutzer** ein.
 - **Sie haben nur ein Passwort bekommen.** Öffnen Sie auf der Hosting-Seite die Serverkonsole und melden Sie sich an. Führen Sie diesen Befehl aus und ersetzen Sie `LINE` durch Ihre Zeile: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **Die Hosting-Seite zeigt keinen Fingerabdruck.** Führen Sie in derselben Konsole `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` aus.
-- **„Diese Tarnseite ist nicht geeignet.“** Geben Sie eine andere große Website ein.
+- **„Diese Website eignet sich nicht zur Tarnung.“** Geben Sie eine andere große Website ein.
 - **Es ging erst und dann nicht mehr.** Klicken Sie auf **Server prüfen**. Wenn er funktioniert, ist vielleicht seine Adresse gesperrt. Fragen Sie den Hosting-Anbieter nach einer anderen.
 - **Sie brauchen den Server nicht mehr.** Klicken Sie auf **Vom Server entfernen**. Löschen Sie danach den Server auf der Hosting-Seite, sonst bezahlen Sie weiter.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

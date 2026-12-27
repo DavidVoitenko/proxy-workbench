@@ -27,7 +27,7 @@ Minimum iOS sürümleri ve ücretsiz fiyatlandırma App Store üzerinden kontrol
 
 1. [Fair VPN](https://apps.apple.com/app/id1533873488) (iOS 12+) veya [OneClick](https://apps.apple.com/app/id1545555197) (iOS 14+) yükleyin. Uygulamanın bulunabilirliği Apple hesabınızın ülkesine bağlıdır.
 2. [Sunucular sayfasını](https://proxyworkbench.com/servers.tr.html) açın ve kendi ülkeniz dışındaki bir ülkenin bağlantısını kopyalayın ya da kendi sunucu anahtarınızı yapıştırın. Eski uygulamalar yeni protokolleri (REALITY veya Hysteria2 gibi) atlayabilir; bu nedenle düz VLESS, VMess, Trojan veya Shadowsocks kayıtlarını ya da kendi sunucunuzu tercih edin.
-3. iPhone’a hiçbir uygulama yüklenmiyorsa bir bilgisayardan **Uygulamasız, bu Wi‑Fi üzerinden** yöntemini ([rehber](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide)) veya bir Linux [ev ağ geçidi](home-gateway.md) kullanın. İkisi de Wi-Fi bulunan herhangi bir iOS sürümünde çalışır.
+3. iPhone’a hiçbir uygulama yüklenmiyorsa bir bilgisayardan **Uygulamasız, bu Wi‑Fi üzerinden** yöntemini ([rehber](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide)) veya bir Linux [ev ağ geçidi](home-gateway.tr.md) kullanın. İkisi de Wi-Fi bulunan herhangi bir iOS sürümünde çalışır.
 
 Bu uygulamaları başkaları yapar ve bu proje onları denetlemez. Ücretli bir kopya yüklememek için App Store’da geliştirici adını kontrol edin.
 

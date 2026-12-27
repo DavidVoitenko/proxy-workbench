@@ -9,7 +9,9 @@ order: 14
 
 # 不用电脑在 iPhone 上使用免费 VPN
 
-没有电脑时，可以通过这种方式在 iPhone 或 iPad 上打开被屏蔽的网站。完全免费。您只需要一个 App Store 中的免费应用，以及我们每 3 小时检查一次的公开服务器列表地址。应用由其他人开发，本项目无法控制它。
+[English](iphone-without-computer.md)
+
+没有电脑时，可以通过这种方式在 iPhone 或 [iPad](tablet.zh-CN.md) 上打开被屏蔽的网站。不确定哪种方式适合您？[回答三个简短问题](iphone.zh-CN.md)。完全免费。您只需要一个 App Store 中的免费应用，以及我们每 3 小时检查一次的公开服务器列表地址。应用由其他人开发，本项目无法控制它。
 
 这些服务器由陌生人运行，他们能看到您访问了哪些网站。请不要通过它们输入密码或打开银行网站。
 
@@ -49,4 +51,4 @@ order: 14
 
 另请参阅：[五款免费应用对比表](iphone-apps.zh-CN.md) · [较旧的 iPhone 指南](iphone-old.zh-CN.md) · [iOS 更新后无法使用的排查](iphone-after-update.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

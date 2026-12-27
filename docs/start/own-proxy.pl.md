@@ -47,4 +47,4 @@ Kupiłeś proxy i chcesz, żeby komputer lub telefon łączył się przez nie z 
 - **SOCKS4.** VPN nie obsługuje tego starszego rodzaju. Poproś sprzedawcę o SOCKS5.
 - **Strona odrzuca ten adres.** Wiele osób używa tego samego proxy. Poproś o inny adres.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Bəzi saytlar yalnız müəyyən ölkələrdən gələn ziyarətçilər üçün açılır. Ölkə seçin, tətbiq orada işləyən server axtarsın. Saytlar həqiqətən həmin ölkədən qoşulduğunuzu görəndə bağlantı qurulur.
+Bəzi saytlar yalnız müəyyən ölkələrdən gələn ziyarətçilər üçün açılır. Ölkə seçin, tətbiq orada işləyən server axtarsın. Saytlar həqiqətən həmin ölkədən qoşulduğunuzu görəndə bağlantı qurulur. Hazırda nəyin işlədiyini [canlı ölkələr siyahısında](free-vpn-by-country.az.md) görün.
 
 **Lazım olan düymə: Ölkə**
 
@@ -59,7 +59,7 @@ Tətbiqin ölkəni yenidən seçməsi üçün kompüterdə **The fastest one** (
 ## İşləmirsə
 
 - **İşləyən server tapılmadı.** Kompüterdə **Search for more** (Daha çox axtar), Android telefonda **Axtarışa davam et** düyməsinə basın. Yaxud indi işləyən yaxın ölkələrdən birini seçin.
-- **Server yavaşdır.** Eyni ölkədəki növbəti serverə keçmək üçün **Another server** (**Başqa server**) düyməsinə basın.
-- **Hər gün eyni ölkə lazımdır.** Pulsuz serverlər gəlib-gedir. Həmin ölkədəki [öz proxy serveriniz](own-proxy.md) daha sabit işləyər.
+- **Server yavaşdır.** Eyni ölkədəki növbəti serverə keçmək üçün **Another server** (Başqa server) düyməsinə basın.
+- **Hər gün eyni ölkə lazımdır.** Pulsuz serverlər gəlib-gedir. Həmin ölkədəki [öz proxy serveriniz](own-proxy.az.md) daha sabit işləyər.
 
-Nəsə işləmir? Süni intellektdən soruşun və ya [layihə komandasına yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

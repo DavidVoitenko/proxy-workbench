@@ -28,7 +28,7 @@ Un profilo `.mobileconfig` cifra le richieste DNS tramite Cloudflare (`cloudflar
 3. Tocca **Scarica l’impostazione** e **Consenti**.
 4. Entro 8 minuti apri **Impostazioni → Profilo scaricato** e tocca **Installa** ([Apple](https://support.apple.com/102400)).
 
-Per rimuovere il profilo in seguito, apri **Impostazioni → Generali → VPN e gestione dispositivi** e tocca **Rimuovi profilo** ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Non c’è ancora un pulsante nell’app desktop né un download diretto `.mobileconfig` sul sito: per ora funziona solo dal terminale. Maggiori dettagli: [Connect phones from the computer](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone).
+Per rimuovere il profilo in seguito, apri **Impostazioni → Generali → VPN e gestione dispositivi** e tocca **Rimuovi profilo** ([Apple](https://support.apple.com/guide/personal-safety/ips327569a75/web)). Non c’è ancora un pulsante nell’app desktop né un download diretto `.mobileconfig` sul sito: per ora funziona solo dal terminale. Maggiori dettagli: [Connettere i telefoni dal computer](../phone/phones-from-the-computer.md#encrypt-dns-requests-on-my-iphone) (in inglese).
 
 ## Proxy su una riga in Wi-Fi
 
@@ -40,7 +40,7 @@ Questo fa passare Safari e la maggior parte delle app dell’iPhone attraverso l
 4. Apri **Impostazioni → Wi-Fi**, tocca la “i” accanto alla tua rete, apri **Configura proxy** in fondo, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
 5. Torna alla pagina sul telefono e tocca **Controlla**.
 
-**Limiti:** funziona solo mentre il computer resta acceso sulla stessa rete Wi-Fi (non esiste un proxy remoto su una riga senza un computer vicino). Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Quando hai finito, rimetti **Configura proxy** su **Spento**, altrimenti i siti si bloccano quando il computer è spento. Maggiori dettagli: [Connetti un iPhone: tre modi](phone-iphone.it.md#2-senza-app-con-questa-rete-wi-fi).
+**Limiti:** funziona solo mentre il computer resta acceso sulla stessa rete Wi-Fi (non esiste un proxy remoto su una riga senza un computer vicino). Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Quando hai finito, rimetti **Configura proxy** su **No**, altrimenti i siti si bloccano quando il computer è spento. Maggiori dettagli: [Connetti un iPhone: tre modi](phone-iphone.it.md#2-senza-app-con-questa-rete-wi-fi).
 
 Se il computer usa server gratuiti, questi sono gestiti da sconosciuti che vedono quali siti apri. Non inserire password e non aprire la banca tramite loro.
 

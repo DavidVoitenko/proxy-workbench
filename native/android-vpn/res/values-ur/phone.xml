@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">فون کی ترتیبات</string>
+    <string name="phone_simple">سادہ منظر</string>
+    <string name="phone_simple_hint">ایک بڑا بٹن۔ واپس جانے کے لیے “تمام خصوصیات” پر ٹیپ کریں۔</string>
+    <string name="phone_full">تمام خصوصیات</string>
+    <string name="phone_network">ہر نیٹ ورک کے لیے سرور یاد رکھیں</string>
+    <string name="phone_network_hint">پہلے آخری بار کام کرنے والا سرور آزمائیں۔ یہ فون 30 دن کے لیے 24 نیٹ ورکس تک یاد رکھتا ہے۔ سرور بھلانے کے لیے اسے بند کریں۔</string>
+    <string name="phone_road">سفر میں</string>
+    <string name="phone_road_hint">یہ ایپس VPN سے باہر جا کر آپ کا پتہ دیکھ سکتی ہیں، چاہے بعد میں انسٹال ہوں۔ آپ کے باقی انتخابات وہی رہیں گے۔\n%1$s</string>
+    <string name="phone_road_direct">نقشے اور موسیقی VPN سے باہر</string>
+    <string name="phone_road_guard">صرف تمام ویب سائٹس کے VPN کے ساتھ۔ جب VPN کو منتخب ایپس تک محدود کیا ہو، آپ ہمیشہ پتہ چھپاتے ہوں، دو سرور یا Tor استعمال کرتے ہوں، یا Android دوسرے کنکشن روکتا ہو، تو یہ رکا رہتا ہے۔</string>
+    <string name="phone_road_none">یہ ترتیب فی الحال کوئی ایپ شامل نہیں کرتی۔</string>
+    <string name="phone_road_next">اگلے کنکشن پر VPN سے باہر\n%1$s</string>
+    <string name="phone_outside">ابھی VPN سے باہر\n%1$s</string>
+    <string name="phone_data">موبائل ڈیٹا</string>
+    <string name="phone_save">موبائل ڈیٹا بچائیں</string>
+    <string name="phone_save_hint">VPN میں اشتہار اور ٹریکر روکیں۔ سروروں کی فہرستوں اور ایپ کی خودکار اپ ڈیٹس Wi-Fi کا انتظار کرتی ہیں۔ دونوں کو نیچے سے شروع کر سکتے ہیں۔</string>
+    <string name="phone_ads">ڈیٹا بچانے کے دوران فلٹر چالو رہتا ہے۔ یہ سوئچ طے کرتا ہے کہ اس کے بعد کیا ہو۔</string>
+    <string name="phone_lists">سروروں کی فہرستیں ابھی اپ ڈیٹ کریں</string>
+    <string name="phone_lists_done">سروروں کی فہرستیں جانچ لی گئیں۔</string>
+    <string name="phone_tasker">Tasker کو VPN کنٹرول کرنے کی اجازت دیں</string>
+    <string name="phone_tasker_hint">صرف اس فون پر Tasker کے لیے۔ Android کی اجازت دینے کے لیے پہلے ایپ میں کنیکٹ کریں۔ Tasker محفوظ کنکشن بند نہیں کر سکتا۔</string>
+    <string name="phone_tasker_missing">پہلے Tasker انسٹال کریں یا چالو کریں۔</string>
+    <string name="phone_tasker_use">Tasker میں Java Function اور %1$s کے ساتھ ContentResolver.call استعمال کریں۔ طریقہ on یا off، دلیل null اور ٹیکسٹ فیلڈ %2$s والا Bundle استعمال کریں۔ اوپر دکھایا گیا کوڈ درج کریں۔ باہر نکلنے پر یہ غائب ہو جائے گا۔ نئے کوڈ کے لیے یہ اختیار بند کر کے دوبارہ چالو کریں۔</string>
+    <string name="phone_share_wait">شیئرنگ دوبارہ شروع کرنے کے لیے VPN اور مقامی نیٹ ورک کا انتظار ہے</string>
+</resources>

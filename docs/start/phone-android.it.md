@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer né un account. È pensata per telefoni con Android 10 o successivo.
+Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer né un account. È pensata per telefoni e [tablet](tablet.it.md) con Android 10 o successivo.
 
 **Il pulsante che ti serve: Connetti**
 
@@ -37,8 +37,9 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 - **Cosa si apre con questo server.** Tocca **Altro**, poi **Cosa si apre**. L’app verifica YouTube, Telegram, Instagram, i servizi di IA e altri. Tocca un servizio che non si è aperto per cercare un server che lo apra.
 - **Protezione.** Tocca **Altro**, poi **Protezione**. Scegli **Standard** (un server), **Sigillata** (un server con Cloudflare WARP dietro, così chi gestisce il server non vede i siti e Cloudflare non vede il tuo indirizzo) oppure **Doppia** (due server in due paesi). [Scopri di più](../vpn/double-protection.md)
 - **Reti in cui si aprono solo i siti consentiti.** Tocca **Altro**, poi **Reti chiuse**. Vedrai se ti trovi in una rete di questo tipo e se la riserva di server è pronta. [Scopri di più](allowed-sites-only.it.md)
-- **Condividere con una TV o una console.** Tocca **Altro**, poi **Condividi la VPN** per condividere via Wi-Fi o hotspot la VPN del telefono con una PlayStation, Switch o TV che abbia un menu proxy. [Scopri di più](tv-console-router.it.md)
-- **Lasciare fuori la banca.** Tocca **Altro**, poi **App che usano la VPN** e disattiva la banca nell’elenco.
+- **Condividere la VPN con una TV o una console.** Mentre sei connesso tramite un server, tocca **Condividi la VPN con una TV** nella schermata principale (oppure **Altro**, poi **Condividi la VPN**) per condividere via Wi-Fi o hotspot la VPN del telefono con una PlayStation, Switch, portatile, tablet o TV con un menu proxy. [Perché un normale hotspot aggira la VPN](android-hotspot-vpn.it.md) · [Scopri di più](tv-console-router.it.md)
+- **Lasciare fuori la banca.** Tocca **Altro**, poi **App che usano la VPN** e disattiva la banca nell’elenco. Lì trovi tutte le app del telefono e la ricerca le individua per nome.
+- **Android Auto, messaggi, chiamate Wi-Fi e pagamenti.** Con la VPN attiva spesso smettono di funzionare. Dopo la connessione, la schermata principale chiede una volta se lasciarli fuori dalla VPN: tocca **Lascia fuori dalla VPN**. Con **Solo quelli bloccati** escono dalla VPN da soli. [Cosa esattamente e quando](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Giochi e chiamate.** Tocca **Altro**, poi **Giochi e chiamate**. Vedrai il tempo di risposta del server e i pacchetti persi per giochi e chiamate, potrai cercare un server con meno ritardo e lasciare che solo un gioco scelto usi la VPN. Una VPN raramente riduce il ping; aiuta quando un gioco o i suoi server sono bloccati.
 - **Il tuo proxy.** Tocca **Altro**, poi **Il mio server o proxy**. Incolla la riga del venditore e tocca **Verifica e connetti**. [Scopri di più](own-proxy.it.md)
 - **ChatGPT e altri servizi di IA.** Tocca **Altro**, poi **Per i servizi di IA**. Scegli quelli che ti servono: l’app cerca un server che li accetti. [Scopri di più](ai-services.it.md)
@@ -82,9 +83,33 @@ Guarda cosa scrive il telefono.
 - **«App non installata poiché il pacchetto è in conflitto con un pacchetto esistente».** Sul telefono c’è già un’app Workbench VPN presa altrove. Disinstallala e installa il file dalla nostra pagina.
 - **Un telefono Samsung non ti lascia installare o aggiornare.** C’è di mezzo la protezione Auto Blocker. Apri **Impostazioni**, poi **Sicurezza e privacy**, poi **Auto Blocker**. Disattivala, installa l’app e riattivala.
 - **Il telefono dice che questa origine non può installare app.** Tocca **Impostazioni** in quel messaggio e permetti al browser di installare. Poi togli di nuovo il permesso.
+- **Il telefono ti fa aspettare o blocca un’app fuori dallo store.** Puoi [installare sul telefono via cavo](#by-cable) da Proxy Workbench su un computer tramite USB.
 - **Spazio esaurito.** Libera almeno 200 MB.
 
 Non ha aiutato niente? [Scrivici](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): modello del telefono, versione di Android e parole sullo schermo.
+
+<a id="by-cable"></a>
+
+## Installa sul telefono via cavo
+
+Google ha introdotto [Android Developer Verification](https://developer.android.com/developer-verification) (avvio iniziale nel 2026 in alcuni paesi, estensione globale nel 2027). Quando Android chiede di verificare un file `.apk` scaricato fuori da Google Play, hai due scelte:
+
+1. Se Android offre la procedura avanzata per le app non verificate, completa la configurazione unica nelle Opzioni sviluppatore (incluso il periodo di attesa) e installa il file `.apk` dalla nostra pagina di download. Controlla sempre lo SHA-256 lì indicato e non disattivare gli avvisi sui malware.
+2. Per installare tramite cavo USB da un computer senza quel periodo di attesa, segui i passaggi qui sotto. Google mantiene disponibile come prima l’installazione USB tramite `adb`.
+
+In Proxy Workbench sul computer, apri **Tutti i metodi e le impostazioni → Telefono e altri dispositivi → Telefono Android**, poi premi **Installa sul telefono via cavo**. La scheda controlla il telefono e mostra a che punto sei.
+
+1. **Collega il telefono con il cavo.** Usa un cavo USB che trasporta dati, non solo corrente.
+2. **Attiva il debug USB.**
+   - **Android:** **Impostazioni → Informazioni sul telefono** → tocca 7 volte **Numero build** → torna a **Impostazioni → Sistema → Opzioni sviluppatore** → attiva **Debug USB**.
+   - **Samsung:** **Impostazioni → Informazioni sul telefono → Informazioni software** → tocca 7 volte **Numero build**, poi **Opzioni sviluppatore → Debug USB** (se Samsung blocca l’installazione, disattiva **Auto Blocker** in **Sicurezza e privacy**).
+   - **Xiaomi:** **Impostazioni → Informazioni sul telefono** → tocca 7 volte **Versione SO**, poi **Impostazioni aggiuntive → Opzioni sviluppatore** → attiva **Debug USB** e **Installa tramite USB**.
+3. **Consenti questo computer sul telefono.** Sblocca lo schermo e tocca **Consenti** quando il telefono chiede del debug USB.
+4. **Premi Installa.** Il programma chiede al telefono il tipo di processore, scarica l’APK di rilascio adatto solo dopo che premi il pulsante e controlla sia lo SHA-256 sia il certificato di firma del progetto.
+
+Se il computer non ha Android Platform Tools (`adb`), la scheda mostra il link ufficiale di Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Scarica lo ZIP, estrailo nella cartella **Download** così che `platform-tools` si trovi al suo interno e premi **Ricontrolla** (oppure metti `platform-tools` nella cartella standard dell’SDK Android: `%USERPROFILE%\AppData\Local\Android\Sdk\` su Windows, `~/Library/Android/sdk/` su macOS, `~/Android/Sdk/` su Linux). Il programma non scarica mai `adb` di nascosto.
+
+Il telefono deve avere Android 10 o successivo. Se è già installata la stessa versione o una più recente, la scheda te lo indica. Una copia firmata da altri non viene mai rimossa automaticamente. Dopo aver installato e aperto l’app sul telefono, disattiva di nuovo il **Debug USB** nelle **Opzioni sviluppatore**.
 
 ## Se non ha funzionato
 
@@ -92,6 +117,9 @@ Non ha aiutato niente? [Scrivici](https://github.com/DavidVoitenko/proxy-workben
 - **«Connessione non riuscita».** Tocca **Riprova**. Se c’è il pulsante **Scegli un’altra rete**, prova quello.
 - **Un sito non si apre.** Tocca **Altro**, poi **Un sito non si apre?**. Scrivi il suo indirizzo.
 - **È attiva un’altra VPN.** Android ne permette una sola. Disattiva l’altra.
+- **Android Auto non si avvia, oppure non arrivano le chat RCS e le chiamate Wi-Fi.** Tocca **Altro**, poi **App che usano la VPN**, e disattiva **Android Auto** o **SMS, chat RCS e chiamate Wi-Fi** sopra l’elenco. [Scopri di più](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay o una banca chiedono altre conferme o bloccano l’account.** Non accedere tramite un server gratuito. Attiva [**Banche, pagamenti e account venditore**](../phone/phone-extras.md#banks-payments-and-seller-accounts), e questi siti passeranno fuori dalla VPN.
+- **Un’app non compare nell’elenco.** Attiva **Mostra app di sistema** sopra l’elenco oppure scrivi il nome. [Scopri di più](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Si aprono solo pochi siti, per esempio le banche.** Leggi [Si aprono solo i siti consentiti](allowed-sites-only.it.md).
 
 ## Per chi se ne intende
@@ -100,4 +128,4 @@ Non ha aiutato niente? [Scrivici](https://github.com/DavidVoitenko/proxy-workben
 - **Il tuo server.** Il campo in **Altro → Il mio server o proxy** accetta anche link come `vless://…`. [Il tuo server](i-have-a-key.it.md)
 - **I server del computer.** Sul computer premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, scegli **Android** e inquadra il codice: porta all’app. Premi **L’app è installata**. Scansiona il codice successivo, con i tuoi server, direttamente nell’app: **Altro → Il mio server o proxy → Inquadra un codice QR**.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

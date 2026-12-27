@@ -372,10 +372,11 @@ class Listener(unittest.TestCase):
         provider = self.data / 'current.list'
         provider.write_text(entry)
         args = ['--provider', provider, 'serve', '--workbench-data', self.data, '--passphrase-stdin', *self.select,
-                '--port', str(self.port), '--seconds', '1', '--json', '--types', 'http', '-s']
+                '--seconds', '1', '--json', '--types', 'http', '-s']
 
         def invoke(*extra, error=None):
-            cmd = [sys.executable, '-B', '-m', 'proxy_workbench', 'proxybroker', *args, *extra]
+            port = self.upstream.getsockname()[1] if error else 0
+            cmd = [sys.executable, '-B', '-m', 'proxy_workbench', 'proxybroker', *args, '--port', str(port), *extra]
             done = subprocess.run(cmd, input=vault.PASSWORD+'\n', capture_output=True, text=True,
                                   cwd=files.ROOT, timeout=15, check=False)
             self.assertEqual(done.returncode, 2 if error else 0, done.stderr)
@@ -384,12 +385,14 @@ class Listener(unittest.TestCase):
             if error:
                 self.assertEqual(json.loads(done.stderr), {'error': error})
                 self.assertFalse(done.stdout)
-            else:
-                self.assertEqual(json.loads(done.stdout)['address'], f'http://127.0.0.1:{self.port}')
-                self.assertIn('loopback listener ready', done.stderr)
-                self.assertIn('loopback listener stopped', done.stderr)
+                return
+            address = json.loads(done.stdout)['address']
+            self.assertRegex(address, r'^http://127\.0\.0\.1:[1-9][0-9]{0,4}$')
+            bound_port = int(address.rsplit(':', 1)[1])
+            self.assertIn('loopback listener ready', done.stderr)
+            self.assertIn('loopback listener stopped', done.stderr)
             with self.assertRaises(OSError):
-                socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                socket.create_connection(('127.0.0.1', bound_port), timeout=1).close()
 
         invoke('--data', '-', error='invalid_arguments')
         invoke('-ssl', '1', error='invalid_arguments')

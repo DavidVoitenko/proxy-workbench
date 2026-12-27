@@ -44,4 +44,4 @@ Você está conectado e quer saber se o servidor é bom? Um botão responde a tr
 - **Um site não aceita você, embora o endereço esteja limpo.** Ele pode recusar todos os endereços de centros de dados. [Seu próprio proxy](own-proxy.pt.md) com um endereço residencial costuma ajudar mais.
 - **Chamadas no navegador.** A verificação no celular não detecta vazamentos dentro de um navegador. No computador, ela verifica apenas o navegador em que você abrir a página.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -71,4 +71,4 @@ order: 3
 - **昨天还能用。** 名单会变化。再换个网络试一次。
 - **只需要打电话或发短信。** 普通电话和短信不需要互联网。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

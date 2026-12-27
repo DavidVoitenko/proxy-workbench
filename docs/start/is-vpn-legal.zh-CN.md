@@ -32,6 +32,6 @@ order: 4.7
 - 这台设备归您个人所有，还是由雇主或学校管理？
 - 您是否打算登录禁止使用共享地址的银行、支付服务或工作账号？
 
-如果您不确定当地法律，请在使用任何 VPN 或代理前咨询您所在国家/地区的合资格律师。
+如果您不确定当地法律，请在使用任何 VPN 或代理前咨询您所在国家/地区的有执业资格的律师。
 
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
