@@ -19,7 +19,7 @@ Sie möchten sehen, was eine App, ein Abo oder ein Gerät in anderen Ländern ko
    - **Spotify**: [Land oder Region wählen](https://www.spotify.com/select-your-country-region/) und [Länder- oder Regionseinstellungen](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Abos und Preise](https://help.netflix.com/en/node/24926) (nutzen Sie die Länderauswahl ganz unten auf der Hilfeseite).
    - **Steam**: [Regeln zum Shop-Land](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) und [Steamworks-Preisübersicht](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play und YouTube**: [Regeln für das Google-Play-Land](https://support.google.com/googleplay/answer/7431675) und [YouTube-Mitgliedschaftspreise nach Region](https://support.google.com/youtube/answer/6306576).
+   - **Google Play und YouTube**: [Regeln für das Google-Play-Land](https://support.google.com/googleplay/answer/7431675) und [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Suchen Sie in anderen Shops zuerst ganz unten auf der Seite nach einer Länder- oder Währungsauswahl, bevor Sie ein VPN oder einen Proxy einschalten.
 4. Wenn eine öffentliche Shop-Seite den Preis trotzdem per IP verbirgt und Sie mehrere Länder gleichzeitig vergleichen möchten, nutzen Sie [Eine Seite aus vielen Ländern](../proxies/page-from-countries.md) in Proxy Workbench.
 5. Lesen Sie vor dem Kauf die endgültigen Zahlungsregeln: Angegebene Preise enthalten eventuell keine Steuern, Versandkosten oder Bankgebühren, und digitale Stores verlangen meist eine lokale Zahlungsmethode und begrenzen, wie oft Sie das Land wechseln können.

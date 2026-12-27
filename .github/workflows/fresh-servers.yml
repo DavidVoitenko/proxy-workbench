@@ -189,6 +189,17 @@ jobs:
             echo "::warning::Proxy check failed (exit $rc); keeping the previous proxies.txt on branch servers."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+      # The table of the page proxies-lists. Without a new one the previous table stays.
+      - name: Compare the open proxy lists
+        run: |
+          rc=0
+          batch="$RUNNER_TEMP/lists-batch"
+          python packaging/fresh_proxy_lists.py --engine "$RUNNER_TEMP/engine" --out-dir "$batch" --budget 240 || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            mv "$batch/proxy-lists.json" "$RUNNER_TEMP/fresh/"
+          else
+            echo "::warning::The open proxy lists were not compared (exit $rc); the previous table stays."
+          fi
       - name: Decide whether to publish
         id: check
         env:

@@ -19,7 +19,7 @@ Bir tətbiqin, abunəliyin və ya cihazın başqa ölkələrdə neçəyə olduğ
    - **Spotify**: [Ölkənizi və ya regionunuzu seçin](https://www.spotify.com/select-your-country-region/) və [Ölkə və ya region ayarları](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Planlar və qiymətlər](https://help.netflix.com/en/node/24926) (kömək səhifəsinin aşağısındakı ölkə seçicisindən istifadə edin).
    - **Steam**: [Mağaza ölkə qaydaları](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) və [Steamworks qiymət icmalı](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play və YouTube**: [Google Play ölkə qaydaları](https://support.google.com/googleplay/answer/7431675) və [regionlara görə YouTube üzvlük qiymətləri](https://support.google.com/youtube/answer/6306576).
+   - **Google Play və YouTube**: [Google Play ölkə qaydaları](https://support.google.com/googleplay/answer/7431675) və [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Digər mağazalarda VPN və ya proksi yandırmazdan əvvəl səhifənin aşağısında ölkə və ya valyuta seçicisinə baxın.
 4. Açıq mağaza səhifəsi qiyməti yenə IP-yə görə gizlədirsə və eyni anda bir neçə ölkəni müqayisə etmək istəyirsinizsə, Proxy Workbench-də [Bir çox ölkədən bir səhifə](../proxies/page-from-countries.md) alətindən istifadə edin.
 5. Rəqəmə güvənməzdən əvvəl yekun ödəniş qaydalarını oxuyun: göstərilən qiymətlərə vergilər, çatdırılma və ya bank konvertasiya haqları daxil olmaya bilər, rəqəmsal mağazalar isə adətən yerli ödəniş üsulu tələb edir və ölkəni nə qədər tez-tez dəyişə biləcəyinizi məhdudlaşdırır.
