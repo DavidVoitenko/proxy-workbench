@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Potrzebujesz tego na telefonie"
-        text: "Android · Workbench VPN. iPhone · Nie mamy własnej aplikacji w App Store. Zainstaluj bezpłatną aplikację sing-box i dodaj nasz profil."
+        text: "Android ma własną aplikację z tym samym przyciskiem. iPhone: Zainstaluj aplikację, dodaj profil i włącz VPN. Nie potrzebujesz komputera."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,25 +182,32 @@ open:
     way: "Sposób"
     sees: "Kto widzi, jakie strony otwierasz"
     hides: "Czy strony widzą Twój adres IP?"
+    price: "Cena"
     items:
       - way: "Darmowe serwery i proxy"
         sees: "Obca osoba. Przy darmowym proxy także Twój dostawca internetu. Nie wpisuj haseł i nie wchodź na stronę banku."
         hides: "Nie, widzą adres serwera"
+        price: "Za darmo"
       - way: "Własne proxy"
         sees: "Sprzedawca i Twój dostawca internetu"
         hides: "Nie, widzą adres serwera"
+        price: "Cena sprzedawcy"
       - way: "Bez serwera"
         sees: "Twój dostawca internetu, tak jak dotąd"
         hides: "Tak"
+        price: "Za darmo"
       - way: "Własny serwer"
         sees: "Ty. Firma hostingowa wie, kto wynajmuje serwer, i widzi, dokąd idzie jego ruch."
         hides: "Nie, widzą adres serwera"
+        price: "Opłata co miesiąc"
       - way: "Tor"
         sees: "Żaden pojedynczy serwer nie widzi naraz Ciebie i strony. Dostawca internetu może zauważyć, że używasz Tora."
         hides: "Nie, widzą adres serwera Tor"
+        price: "Za darmo, wolno"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Nie, widzą adres Cloudflare z okolic Twojego regionu"
+        price: "Za darmo"
     note: "Adres IP to numer Twojego połączenia. Wskazuje dostawcę internetu i przybliżone miasto, ale nie ulicę ani mieszkanie."
     more: "Więcej o bezpieczeństwie i co zrobić po wpisaniu hasła"
   stuck:

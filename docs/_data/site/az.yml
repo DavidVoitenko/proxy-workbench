@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda lazımdır"
-        text: "Android · Workbench VPN. iPhone · App Store-da öz tətbiqimiz yoxdur. Pulsuz sing-box tətbiqini quraşdırın və profilimizi əlavə edin."
+        text: "Android-də eyni düyməli ayrıca tətbiq var. iPhone: Tətbiqi quraşdırın, profil əlavə edin və VPN-i yandırın. Kompüter lazım deyil."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -181,25 +181,32 @@ open:
     way: "Yol"
     sees: "Açdığınız saytları kim görür"
     hides: "Saytlar IP ünvanınızı görür?"
+    price: "Qiymət"
     items:
       - way: "Pulsuz serverlər və proxy-lər"
         sees: "Başqası. Pulsuz proxy-də provayderiniz də. Parol yazmayın, bankı açmayın."
         hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Pulsuz"
       - way: "Öz proxy-niz"
         sees: "Satıcı və provayderiniz"
         hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Satıcının qiyməti"
       - way: "Serversiz"
         sees: "Əvvəlki kimi provayderiniz"
         hides: "Bəli"
+        price: "Pulsuz"
       - way: "Öz serveriniz"
         sees: "Siz. Hostinq şirkəti onu kimin icarəyə götürdüyünü və trafikin hara getdiyini bilir."
         hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Aylıq icarə"
       - way: "Tor"
         sees: "Heç bir server həm sizi, həm saytı görmür. Provayderiniz Tor istifadə etdiyinizi görə bilər."
         hides: "Xeyr, Tor serverinin ünvanını görürlər"
+        price: "Pulsuz, yavaş"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Xeyr, təxminən bölgənizdəki Cloudflare ünvanını görürlər"
+        price: "Pulsuz"
     note: "IP ünvanı bağlantınızın nömrəsidir. Provayderinizi və təxminən şəhərinizi göstərir, küçənizi və evinizi yox."
     more: "Təhlükəsizlik haqqında ətraflı və artıq parol daxil etmisinizsə nə etməli"
   stuck:

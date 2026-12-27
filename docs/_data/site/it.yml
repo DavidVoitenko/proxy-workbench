@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
-        text: "Android · Workbench VPN. iPhone · Non abbiamo un’app sull’App Store. Installa l’app gratuita sing-box e aggiungi il nostro profilo."
+        text: "Android ha la sua app con lo stesso pulsante. iPhone: Installa l’app, aggiungi un profilo e attiva la VPN. Non serve un computer."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,25 +182,32 @@ open:
     way: "Come ti colleghi"
     sees: "Chi vede quali siti apri"
     hides: "I siti vedono il tuo indirizzo IP?"
+    price: "Prezzo"
     items:
       - way: "Server e proxy gratuiti"
         sees: "Uno sconosciuto. Con un proxy gratuito anche il tuo operatore. Non inserire password e non aprire la banca."
         hides: "No, vedono l’indirizzo del server"
+        price: "Gratis"
       - way: "Il tuo proxy"
         sees: "Il venditore e il tuo operatore"
         hides: "No, vedono l’indirizzo del server"
+        price: "Il prezzo chiesto dal venditore"
       - way: "Senza server"
         sees: "Il tuo provider, come prima"
         hides: "Sì"
+        price: "Gratis"
       - way: "Il tuo server"
         sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
         hides: "No, vedono l’indirizzo del server"
+        price: "Noleggio mensile"
       - way: "Tor"
         sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo provider può accorgersi che usi Tor."
         hides: "No, vedono l’indirizzo di un server Tor"
+        price: "Gratis, lento"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, vedono un indirizzo Cloudflare più o meno della tua zona"
+        price: "Gratis"
     note: "L’indirizzo IP è il numero della tua connessione. Mostra il tuo operatore e più o meno la tua città, non la via o casa tua."
     more: "Tutto sulla sicurezza e cosa fare se hai già inserito una password"
   stuck:

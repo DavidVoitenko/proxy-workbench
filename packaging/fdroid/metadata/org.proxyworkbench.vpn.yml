@@ -6,7 +6,7 @@ AuthorName: Proxy Workbench contributors
 WebSite: https://proxyworkbench.com
 SourceCode: https://github.com/DavidVoitenko/proxy-workbench
 IssueTracker: https://github.com/DavidVoitenko/proxy-workbench/issues
-Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md
+Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/HEAD/CHANGELOG.md
 
 AutoName: Workbench VPN
 Summary: One-button free VPN and proxy client without an account

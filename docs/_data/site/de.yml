@@ -121,7 +121,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Sie brauchen es auf dem Handy"
-        text: "Android · Workbench VPN. iPhone · Wir haben keine eigene App im App Store. Installieren Sie die kostenlose App sing-box und fügen Sie unser Profil hinzu."
+        text: "Für Android gibt es eine eigene App mit demselben Knopf. iPhone: Installieren Sie die App, fügen Sie ein Profil hinzu und schalten Sie das VPN ein. Sie brauchen keinen Computer."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -183,25 +183,32 @@ open:
     way: "Weg"
     sees: "Wer sieht, welche Webseiten Sie öffnen"
     hides: "Sehen Webseiten Ihre IP-Adresse?"
+    price: "Preis"
     items:
       - way: "Kostenlose Server und Proxys"
         sees: "Ein Fremder. Bei einem kostenlosen Proxy auch Ihr Anbieter. Geben Sie keine Passwörter ein und öffnen Sie nicht die Seite Ihrer Bank."
         hides: "Nein, sie sehen die Adresse des Servers"
+        price: "Kostenlos"
       - way: "Ihr eigener Proxy"
         sees: "Der Anbieter und Ihr Internetanbieter"
         hides: "Nein, sie sehen die Adresse des Servers"
+        price: "Der Preis des Anbieters"
       - way: "Ohne Server"
         sees: "Ihr Internetanbieter, wie bisher"
         hides: "Ja"
+        price: "Kostenlos"
       - way: "Ihr eigener Server"
         sees: "Sie selbst. Die Firma, die den Server vermietet, weiß, wer ihn mietet, und sieht, wohin seine Daten gehen."
         hides: "Nein, sie sehen die Adresse des Servers"
+        price: "Monatliche Miete"
       - way: "Tor"
         sees: "Kein einzelner Server sieht sowohl Sie als auch die Website. Ihr Internetanbieter bemerkt möglicherweise, dass Sie Tor benutzen."
         hides: "Nein, sie sehen die Adresse eines Tor-Servers"
+        price: "Kostenlos, langsam"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Nein, sie sehen eine Cloudflare-Adresse nahe Ihrer Region"
+        price: "Kostenlos"
     note: "Eine IP-Adresse ist die Nummer Ihrer Verbindung. Sie zeigt Ihren Anbieter und ungefähr die Stadt, nicht aber Straße oder Wohnung."
     more: "Alles zur Sicherheit – und was zu tun ist, wenn Sie schon ein Passwort eingegeben haben"
   stuck:

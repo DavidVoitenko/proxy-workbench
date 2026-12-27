@@ -121,7 +121,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Você precisa disso no celular"
-        text: "Android · Workbench VPN. iPhone · Não temos um app próprio na App Store. Instale o app gratuito sing-box e adicione nosso perfil."
+        text: "O Android tem um aplicativo próprio com o mesmo botão. iPhone: Instale o app, adicione um perfil e ative a VPN. Não precisa de computador."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -183,25 +183,32 @@ open:
     way: "Opção"
     sees: "Quem vê quais sites você abre"
     hides: "Os sites veem o seu endereço IP?"
+    price: "Preço"
     items:
       - way: "Servidores e proxies grátis"
         sees: "Um desconhecido. Com um proxy grátis, seu provedor também. Não digite senhas nem acesse seu banco."
         hides: "Não, eles veem o endereço do servidor"
+        price: "Grátis"
       - way: "Seu próprio proxy"
         sees: "O vendedor e seu provedor"
         hides: "Não, eles veem o endereço do servidor"
+        price: "O preço do vendedor"
       - way: "Sem servidor"
         sees: "O seu provedor, como antes"
         hides: "Sim"
+        price: "Grátis"
       - way: "Seu próprio servidor"
         sees: "Você. A empresa de hospedagem sabe quem aluga o servidor e vê para onde vai o tráfego dele."
         hides: "Não, eles veem o endereço do servidor"
+        price: "Aluguel mensal"
       - way: "Tor"
         sees: "Nenhum servidor vê você e o site ao mesmo tempo. O seu provedor pode perceber que você usa o Tor."
         hides: "Não, eles veem o endereço de um servidor do Tor"
+        price: "Grátis, lento"
       - way: "Cloudflare WARP"
         sees: "A Cloudflare"
         hides: "Não, eles veem um endereço da Cloudflare perto da sua região"
+        price: "Grátis"
     note: "O endereço IP é o número da sua conexão. Ele mostra seu provedor e, mais ou menos, sua cidade — não a sua rua nem a sua casa."
     more: "Tudo sobre segurança e o que fazer se você já digitou uma senha"
   stuck:

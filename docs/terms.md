@@ -17,7 +17,7 @@ We have no iPhone or iPad app of our own in the App Store. You can [add our prof
 
 The programs run on your own device. The code is open: anybody can read it, build it and change it.
 
-Volunteers maintain the project. You can use the app without a project account.
+One person, Davyd Voitenko, keeps the project in free time, together with volunteers who send changes. It sells nothing, shows no advertising in the app and needs no account. A donation is a thank-you: it buys no service, no priority and no promise.
 
 There is no contract for a service here. We try to help, but nobody has to keep the app, a list or a server working, answer a question or release a new version.
 

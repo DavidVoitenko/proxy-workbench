@@ -121,7 +121,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Lo necesita en un teléfono"
-        text: "Android · Workbench VPN. iPhone · No tenemos una aplicación propia en el App Store. Instala la aplicación gratuita sing-box y añade nuestro perfil."
+        text: "Android tiene una aplicación propia con el mismo botón. iPhone: Instale la app, añada un perfil y active la VPN. No necesita ordenador."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -183,25 +183,32 @@ open:
     way: "Forma de conectarse"
     sees: "Quién ve qué sitios abre usted"
     hides: "¿Ven los sitios su dirección IP?"
+    price: "Precio"
     items:
       - way: "Servidores gratuitos y proxies"
         sees: "Un desconocido. Con un proxy gratis, también su proveedor de internet. No escriba contraseñas ni abra su banco."
         hides: "No, ven la dirección del servidor"
+        price: "Gratis"
       - way: "Su propio proxy"
         sees: "El vendedor y su proveedor de internet"
         hides: "No, ven la dirección del servidor"
+        price: "El precio que pida el proveedor"
       - way: "Sin servidor"
         sees: "Su proveedor de internet, como antes"
         hides: "Sí"
+        price: "Gratis"
       - way: "Su propio servidor"
         sees: "Usted. La empresa de alojamiento sabe quién lo alquila y ve adónde va el tráfico del servidor."
         hides: "No, ven la dirección del servidor"
+        price: "Alquiler mensual"
       - way: "Tor"
         sees: "Ningún servidor ve a la vez quién es usted y qué sitio abre. Su proveedor puede notar que usa Tor."
         hides: "No, ven la dirección de un servidor de Tor"
+        price: "Gratis, lento"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, ven una dirección de Cloudflare cercana a su zona"
+        price: "Gratis"
     note: "Una dirección IP es el número de su conexión. Muestra su proveedor de internet y, aproximadamente, su ciudad, pero no su calle ni su casa."
     more: "Seguridad al detalle y qué hacer si ya escribió una contraseña"
   stuck:

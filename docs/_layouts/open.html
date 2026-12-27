@@ -150,10 +150,10 @@ layout: base
     <p class="entry-intro">{{ p.who.text }}</p>
     <div class="paper sheet">
       <table class="stacking who-table">
-        <thead><tr><th scope="col">{{ p.who.way }}</th><th scope="col">{{ p.who.sees }}</th><th scope="col">{{ p.who.hides }}</th></tr></thead>
+        <thead><tr><th scope="col">{{ p.who.way }}</th><th scope="col">{{ p.who.sees }}</th><th scope="col">{{ p.who.hides }}</th><th scope="col">{{ p.who.price }}</th></tr></thead>
         <tbody>
           {%- for item in p.who.items %}
-          <tr><th scope="row">{{ item.way }}</th><td data-label="{{ p.who.sees }}">{{ item.sees }}</td><td data-label="{{ p.who.hides }}">{{ item.hides }}</td></tr>
+          <tr><th scope="row">{{ item.way }}</th><td data-label="{{ p.who.sees }}">{{ item.sees }}</td><td data-label="{{ p.who.hides }}">{{ item.hides }}</td><td data-label="{{ p.who.price }}">{{ item.price }}</td></tr>
           {%- endfor %}
         </tbody>
       </table>

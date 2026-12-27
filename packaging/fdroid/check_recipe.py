@@ -337,6 +337,10 @@ def run_fdroid_lint(metadata_path=METADATA_PATH, *, runner=None, fdroid_bin=None
             'repo_description: Local lint check\n',
             encoding='utf-8',
         )
+        # An empty repository knows no categories. These two are named in the main F-Droid repository.
+        (workspace / 'config').mkdir()
+        (workspace / 'config/categories.yml').write_text(
+            'Connectivity: {name: Connectivity}\nInternet: {name: Internet}\n', encoding='utf-8')
         shutil.copyfile(metadata_path, workspace / 'metadata' / metadata_path.name)
         try:
             result = run(

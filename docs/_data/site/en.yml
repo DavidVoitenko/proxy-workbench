@@ -126,7 +126,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "You need it on a phone"
-        text: "Android · Workbench VPN. iPhone · We have no app of our own in the App Store. Install the free sing-box app and add our profile."
+        text: "Android has its own app with the same button. iPhone: Install the app, add a profile and turn on VPN. No computer needed."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -188,25 +188,32 @@ open:
     way: "Way"
     sees: "Who sees which sites you open"
     hides: "Do sites see your IP address?"
+    price: "Price"
     items:
       - way: "Free servers and proxies"
         sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
         hides: "No, they see the server’s address"
+        price: "Free"
       - way: "Your own proxy"
         sees: "The seller and your provider"
         hides: "No, they see the server’s address"
+        price: "What the seller asks"
       - way: "Without a server"
         sees: "Your provider, as before"
         hides: "Yes"
+        price: "Free"
       - way: "Your own server"
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s address"
+        price: "Monthly rent"
       - way: "Tor"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
         hides: "No, they see a Tor server’s address"
+        price: "Free, slow"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, they see a Cloudflare address near your region"
+        price: "Free"
     note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
     more: "Safety in full, and what to do if you already typed a password"
   stuck:

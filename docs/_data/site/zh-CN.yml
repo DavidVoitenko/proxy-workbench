@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android · Workbench VPN. iPhone · 我们在 App Store 没有自己的应用。请安装免费的 sing-box，再添加我们提供的配置。"
+        text: "Android 有自己的应用，按钮也一样。 iPhone: 安装应用，添加配置，再开启 VPN。无需电脑。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,25 +182,32 @@ open:
     way: "方式"
     sees: "谁能看到您打开了哪些网站"
     hides: "网站能看到您的 IP 地址吗？"
+    price: "费用"
     items:
       - way: "免费服务器和代理"
         sees: "陌生人。使用免费代理时，您的网络服务提供商也能看到。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
+        price: "免费"
       - way: "您自己的代理"
         sees: "卖家和您的网络服务提供商"
         hides: "看不到，网站看到的是服务器的地址"
+        price: "由卖家定价"
       - way: "不用服务器"
         sees: "您的运营商，和以前一样"
         hides: "能看到"
+        price: "免费"
       - way: "您自己的服务器"
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
+        price: "每月付租金"
       - way: "Tor"
         sees: "没有哪一台服务器能同时看到您和网站。您的运营商可能会发现您在使用 Tor。"
         hides: "看不到，网站看到的是 Tor 服务器的地址"
+        price: "免费，速度慢"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "看不到，网站看到的是您所在地区附近的 Cloudflare 地址"
+        price: "免费"
     note: "IP 地址是您网络连接的编号。通过它大致能看出您的运营商和所在城市，但看不到街道或住址。"
     more: "详细了解安全性，以及已经输入密码该怎么办"
   stuck:

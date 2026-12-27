@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "スマホで使いたい"
-        text: "Android · Workbench VPN. iPhone · App Storeに当プロジェクト独自のアプリはありません。無料のsing-boxをインストールし、こちらのプロファイルを追加してください。"
+        text: "Android には同じボタンの専用アプリがあります。 iPhone: アプリを入れ、プロファイルを追加してVPNをオンにします。パソコンは不要です。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,25 +182,32 @@ open:
     way: "方法"
     sees: "どのサイトを開いたかが見える人"
     hides: "サイトにあなたの IP アドレスは見えますか？"
+    price: "料金"
     items:
       - way: "無料サーバーとプロキシ"
         sees: "見知らぬ人。無料プロキシでは、プロバイダーにも見えます。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "無料"
       - way: "自分のプロキシ"
         sees: "販売元とプロバイダー"
         hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "販売元の料金"
       - way: "サーバーなし"
         sees: "これまでどおり、あなたのプロバイダー"
         hides: "はい"
+        price: "無料"
       - way: "自分のサーバー"
         sees: "あなた自身。サーバーを貸している会社にも、誰が借りているかと、サーバーの通信先がわかります。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "毎月のレンタル料"
       - way: "Tor"
         sees: "あなたとサイトの両方が見えるサーバーは、1 つもありません。Tor を使っていることは、プロバイダーに気づかれるかもしれません。"
         hides: "いいえ。見えるのは Tor サーバーのアドレスです"
+        price: "無料、低速"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "いいえ。見えるのはお住まいの地域に近い Cloudflare のアドレスです"
+        price: "無料"
     note: "IP アドレスは接続に割り当てられた番号です。プロバイダーとおおよその都市は分かりますが、通りや部屋番号までは分かりません。"
     more: "安全性の詳しい説明と、パスワードを入力してしまったときの対処"
   stuck:

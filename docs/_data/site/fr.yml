@@ -122,7 +122,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Vous en avez besoin sur un téléphone"
-        text: "Android · Workbench VPN. iPhone · Nous n’avons pas d’application sur l’App Store. Installez l’application gratuite sing-box et ajoutez notre profil."
+        text: "Android a sa propre application avec le même bouton. iPhone: Installez l’app, ajoutez un profil et activez le VPN. Pas besoin d’ordinateur."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -184,25 +184,32 @@ open:
     way: "Solution"
     sees: "Qui voit quels sites vous ouvrez"
     hides: "Les sites voient-ils votre adresse IP ?"
+    price: "Prix"
     items:
       - way: "Serveurs et proxys gratuits"
         sees: "Un inconnu. Avec un proxy gratuit, votre fournisseur d’accès aussi. Ne saisissez pas de mots de passe et n’allez pas sur le site de votre banque."
         hides: "Non, ils voient celle du serveur"
+        price: "Gratuit"
       - way: "Votre propre proxy"
         sees: "Le vendeur et votre fournisseur d’accès"
         hides: "Non, ils voient celle du serveur"
+        price: "Le prix fixé par le vendeur"
       - way: "Sans serveur"
         sees: "Votre fournisseur d’accès, comme avant"
         hides: "Oui"
+        price: "Gratuit"
       - way: "Votre propre serveur"
         sees: "Vous. L’hébergeur sait qui le loue et voit où va son trafic."
         hides: "Non, ils voient celle du serveur"
+        price: "Location au mois"
       - way: "Tor"
         sees: "Aucun serveur ne voit à la fois qui vous êtes et quel site vous ouvrez. Votre fournisseur d’accès peut remarquer que vous utilisez Tor."
         hides: "Non, ils voient celle d’un serveur Tor"
+        price: "Gratuit, lent"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Non, ils voient une adresse Cloudflare proche de votre région"
+        price: "Gratuit"
     note: "Une adresse IP est le numéro de votre connexion. Elle indique votre fournisseur d’accès et à peu près votre ville, mais ni votre rue ni votre logement."
     more: "Tout sur la sécurité, et que faire si vous avez déjà saisi un mot de passe"
   stuck:

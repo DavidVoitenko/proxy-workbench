@@ -76,7 +76,8 @@ html:not(.js) .stage-plug { display: none; }
 .sheet .stacking tbody tr:last-child > * { border-bottom: 0; }
 .sheet .who-table thead th:first-child { width: 22%; }
 .sheet .who-table thead th:nth-child(2) { width: 38%; }
-.sheet .who-table thead th:last-child { width: 40%; }
+.sheet .who-table thead th:nth-child(3) { width: 23%; }
+.sheet .who-table thead th:last-child { width: 17%; }
 .sheet-note { margin: 1rem 0 0; max-width: 68ch; }
 
 /* 5. Proxies: collect, check, use alternating along a straight central cable. */

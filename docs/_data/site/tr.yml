@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android · Workbench VPN. iPhone · App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin."
+        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone: Uygulamayı yükleyin, profili ekleyin ve VPN’i açın. Bilgisayar gerekmez."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,25 +182,32 @@ open:
     way: "Yol"
     sees: "Hangi siteleri açtığınızı kim görür"
     hides: "Siteler IP adresinizi görür mü?"
+    price: "Ücret"
     items:
       - way: "Ücretsiz sunucular ve proxy’ler"
         sees: "Tanımadığınız biri. Ücretsiz proxy kullanıyorsanız internet sağlayıcınız da görür. Parola girmeyin, bankanızı açmayın."
         hides: "Hayır, sunucunun adresini görürler"
+        price: "Ücretsiz"
       - way: "Kendi proxy’niz"
         sees: "Satıcı ve internet sağlayıcınız"
         hides: "Hayır, sunucunun adresini görürler"
+        price: "Satıcının istediği ücret"
       - way: "Sunucusuz"
         sees: "Eskisi gibi internet sağlayıcınız"
         hides: "Evet"
+        price: "Ücretsiz"
       - way: "Kendi sunucunuz"
         sees: "Siz. Sunucuyu kiraladığınız şirket, kiracının kim olduğunu bilir ve sunucu trafiğinin nereye gittiğini görür."
         hides: "Hayır, sunucunun adresini görürler"
+        price: "Aylık kira"
       - way: "Tor"
         sees: "Hiçbir sunucu sizi ve siteyi aynı anda görmez. İnternet sağlayıcınız Tor kullandığınızı fark edebilir."
         hides: "Hayır, bir Tor sunucusunun adresini görürler"
+        price: "Ücretsiz, yavaş"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Hayır, bölgeniz civarından bir Cloudflare adresi görürler"
+        price: "Ücretsiz"
     note: "IP adresi, bağlantınızın numarasıdır. İnternet sağlayıcınızı ve yaklaşık şehrinizi gösterir; sokağınızı veya evinizi göstermez."
     more: "Güvenlik hakkında ayrıntılar ve zaten parola girdiyseniz ne yapmalı"
   stuck:
