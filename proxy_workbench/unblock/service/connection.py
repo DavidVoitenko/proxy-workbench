@@ -969,6 +969,9 @@ class Connection:
                     if generation == self.generation or not self.holding:
                         await self._give_up(code, settings, held and card)      # Else a newer wish goes on with a closed internet.
                 elif gone:
+                    # _end publishes the stopped state before it returns.
+                    if generation == self.generation:
+                        self.code, self.reason = code, reason
                     await self._end()
                 elif generation == self.generation:
                     self.settings = before          # A failed reload keeps the old ones.
