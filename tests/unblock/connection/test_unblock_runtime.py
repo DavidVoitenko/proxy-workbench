@@ -462,7 +462,8 @@ class FakeCase(unittest.TestCase):
     def setUp(self):
         # Fake .test servers must not accumulate enough traffic to start real router probes.
         line = controller.pace.Pace()
-        line._watch = line._witnesses = lambda: None
+        line._watch = lambda: None
+        line._witnesses = lambda timeout=1.2: None
         self.enterContext(mock.patch.object(controller.pace, 'CURRENT', line))
         self.folder = Path(tempfile.mkdtemp(prefix='pwb-test-'))
         self.addCleanup(shutil.rmtree, self.folder, True)
