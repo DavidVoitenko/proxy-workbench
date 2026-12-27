@@ -108,7 +108,6 @@ russian_pages:
   - "gateway/proxmox.md"
   - "proxies/quick-find.md"
   - "automation/run-stream-recovery.md"
-  - "gateway/team-access.md"
   - "vpn/wireguard-profile.md"
 
 optional_front_matter:

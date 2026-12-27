@@ -1,8 +1,9 @@
-# Гостевой доступ к коллекциям и пулам
+# Guest access to collections and pools
+[Русский](team-access.ru.md)
 
-Владелец запускает `team-access` локально в папке данных Workbench. Каждому гостю выдаётся отдельный ключ API v1 на чтение. В примерах замените пути и идентификаторы на свои.
+The owner runs `team-access` locally in the Workbench data folder. Each guest is issued a separate read-only API v1 key. In the examples, replace the paths and identifiers with your own.
 
-## 1. Проверьте выбор
+## 1. Preview the selection
 
 ```sh
 python -m proxy_workbench team-access preview \
@@ -12,21 +13,21 @@ python -m proxy_workbench team-access preview \
   --rate-limit-window 60 --max-concurrency 2
 ```
 
-Укажите хотя бы одну публичную коллекцию или один пул. Параметры `--collection` и `--pool` можно повторять. Если указаны оба, включите в выбор базовую коллекцию каждого пула. Пустой выбор, шаблоны, приватные и архивные коллекции, личные доступы и адреса с учётными данными блокируют выдачу.
+Specify at least one public collection or one pool. The `--collection` and `--pool` options can be repeated. If both are specified, include the base collection of each pool in the selection. An empty selection, templates, private and archive collections, personal access, and addresses with account data block issuance.
 
-Программа открывает базу только на чтение. Ответ JSON содержит идентификаторы, ревизии и количество участников в `objects`, права в `permissions`, область в `scope`, хеш состава `scope_revision` и подтверждение `confirm`. Программа не выводит названия коллекций и содержимое политик. При предпросмотре и выдаче программа сверяет разрешённые гостям операции с таблицей маршрутов без отправки запросов к серверу. Несовместимость блокирует выдачу с кодом `server_scope_violation`.
+The program opens the database read-only. The JSON response contains identifiers, revisions, and member counts in `objects`, rights in `permissions`, the scope in `scope`, a hash of the composition in `scope_revision`, and the `confirm` confirmation. The program does not print collection names or policy contents. During preview and issuance, the program checks the operations allowed to guests against the route table without sending requests to the server. An incompatibility blocks issuance with the `server_scope_violation` code.
 
-| Параметр | Допустимое значение | По умолчанию |
+| Option | Allowed value | Default |
 | --- | --- | --- |
-| `--guest` | 1–48 символов, буквы, цифры, пробел, точка, дефис, подчёркивание | Обязателен |
-| `--ttl-seconds` | 60–2592000 секунд | 86400 |
-| `--rate-limit-requests` | 1–600 запросов за окно | 60 |
-| `--rate-limit-window` | 1–3600 секунд | 60 |
-| `--max-concurrency` | 1–16 одновременных запросов | 2 |
+| `--guest` | 1–48 characters: letters, digits, space, dot, hyphen, underscore | Required |
+| `--ttl-seconds` | 60–2592000 seconds | 86400 |
+| `--rate-limit-requests` | 1–600 requests per window | 60 |
+| `--rate-limit-window` | 1–3600 seconds | 60 |
+| `--max-concurrency` | 1–16 simultaneous requests | 2 |
 
-## 2. Сохраните ключ один раз
+## 2. Save the key once
 
-Передайте значение `confirm` из предпросмотра, повторив тот же выбор. В примере параметры лимитов совпадают со значениями по умолчанию.
+Pass the `confirm` value from the preview, repeating the same selection. In the example, the limit options match the defaults, so they are not repeated.
 
 ```sh
 python -m proxy_workbench team-access issue \
@@ -35,29 +36,29 @@ python -m proxy_workbench team-access issue \
   --confirm CONFIRM_HEX --secret-out /secure/alice-key.json
 ```
 
-Для `--secret-out` укажите новый локальный файл вне папки данных и всех её подпапок. Родительская папка должна существовать. На macOS и Linux выберите свою папку без права записи для группы и остальных пользователей. Файл получит права `0600`. В Windows требуется файловая система с поддержкой ACL. Программа задаёт и проверяет защищённый список доступа только для текущего пользователя.
+For `--secret-out`, specify a new local file outside the data folder and all of its subfolders. The parent folder must already exist. On macOS and Linux, choose your own folder without write permission for the group and other users. The file will receive `0600` permissions. On Windows, a file system with ACL support is required. The program sets and verifies a protected access list for the current user only.
 
-Секрет находится в поле `secret` приватного JSON-файла. Он не выводится в консоли и не пишется в аудит. Пока программа не записала, не синхронизировала и не проверила файл, ключ недоступен другим соединениям. При ошибке транзакция с ключом и записью аудита откатывается. Если файл подменили, программа не удаляет подмену. После аварийного прерывания может остаться файл с недействующим ключом. Статус можно проверить через `list`.
+The secret is in the `secret` field of the private JSON file. It is not printed to the console and is not written to the audit log. Until the program has written and synchronized the file, the key is not available to other connections. If a transaction error or an emergency interruption occurs, a file may remain but the key will not be issued. You can check the status with `list`.
 
-Подтверждение связано с папкой данных, гостем, выбранными объектами, их составом и ревизией, лимитами и историей выдачи. Если они изменились, выполните новый предпросмотр. Одновременно у гостя может быть только один действующий ключ. Повторный запуск с тем же подтверждением возвращает `already_issued`, не создаёт вторую запись и не восстанавливает утраченный секрет. При потере файла отзовите ключ и повторите выдачу с новым подтверждением.
+The confirmation is bound to the data folder, the guest, the selected objects, their composition and revision, the limits, and the issuance history. If they have changed, run a new preview. A guest can have only one active key at a time. A repeat run returns `already_issued`, does not create a second key, and does not restore a lost secret. If the file is lost, revoke the key and repeat with a new confirmation.
 
-## 3. Используйте API v1
+## 3. Use API v1
 
-Гость передаёт секрет в заголовке `Authorization: Bearer <secret>`. Доступны только следующие запросы GET в пределах выбранных объектов.
+The guest passes the secret in the `Authorization: Bearer <secret>` header. Only the following `GET` requests within the selected objects are available.
 
-| Права | Маршруты |
+| Rights | Routes |
 | --- | --- |
 | `collections.read` | `/v1/collections`, `/v1/collections/{id}`, `/v1/collections/{id}/members` |
 | `read.results` | `/v1/results`, `/v1/results/random`, `/v1/results/top` |
 | `pools.read` | `/v1/pools`, `/v1/pools/{id}`, `/v1/pools/{id}/status`, `/v1/pools/{id}/members` |
 
-Выбор коллекции даёт первые два права. Выбор пула даёт только третье. Запрещены изменение данных, аренда адресов, экспорт, запуск проверок, выборка по произвольным идентификаторам, административные операции и доступ к личным данным.
+Selecting a collection grants the first two rights. Selecting a pool grants only the third. Changing data, renting addresses, launching checks, selecting by arbitrary identifiers, administrative operations, and access to personal data are forbidden.
 
-При каждом запросе сервер сверяет права и состав доступных объектов в одном снимке базы. Изменение состава, ревизии или настроек выбранных объектов, перевод коллекции в приватную, архивация или появление личного доступа блокируют чтение. Для опубликованных результатов сервер также сверяет каждую строку с текущим составом коллекции. Для доступа к новому составу отзовите старый ключ и заново подтвердите выбор.
+On every request, the server checks the rights and the composition of the available objects in a single database snapshot. A change in the composition, revision, or settings, moving a collection to private, archiving it, or the appearance of personal access blocks access to the published results with the current collection composition. For access, revoke the old key and issue a new one with the new selection.
 
-Чужой объект возвращает HTTP 404. При запрете операции или изменении состава сервер возвращает 403, при превышении лимита 429, после отзыва или истечения срока действия ключа 401.
+Someone else's object returns HTTP 404. When an operation is forbidden or the composition has changed, the server returns 403; when the limit is exceeded, 429; after the key is revoked or expires, 401.
 
-## 4. Проверьте и отзовите ключ
+## 4. Check and revoke a key
 
 ```sh
 python -m proxy_workbench team-access list --data /path/to/data
@@ -65,6 +66,6 @@ python -m proxy_workbench team-access list --data /path/to/data --guest Alice --
 python -m proxy_workbench team-access revoke --data /path/to/data --key-id KEY_ID
 ```
 
-Список содержит только гостевые ключи без секретов и верификаторов. Доступны состояния `all`, `active`, `expired`, `revoked`, `disabled`. Для отзыва подставьте поле `id` из списка. Повторный отзыв безопасен. Ключи владельца, подписок и интеграций защищены от отзыва этой командой. Аудит `key.create` и `key.revoke` указывает локального владельца CLI (`local-owner`).
+The list contains only guest keys, without secrets or verifiers. The `all`, `active`, `expired`, `revoked`, and `disabled` states are available. To revoke, substitute the `id` field from the list. Revoking again is safe. Owner keys, signatures, and integrations are protected from revocation by this command. In the audit log, `key.create` and `key.revoke` indicate the local owner CLI (`local-owner`).
 
-Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Didn't work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or on [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
