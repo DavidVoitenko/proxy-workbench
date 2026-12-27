@@ -505,7 +505,8 @@ class Wall:
             elif key == 'fwmark' and re.fullmatch('0x[0-9a-f]{1,8}', value):
                 words[i] = str(int(value, 16))
             elif key == 'ipproto':
-                words[i] = {'udp': '17', 'tcp': '6'}.get(value, value)
+                # iproute2 -Numeric can print "ipproto ipproto-17" even for UDP.
+                words[i] = {'udp': '17', 'tcp': '6', 'ipproto-17': '17', 'ipproto-6': '6'}.get(value, value)
         return family, int(pref), *words
 
     def _list(self, family):

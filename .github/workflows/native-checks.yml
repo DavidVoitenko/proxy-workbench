@@ -12,6 +12,8 @@ name: Native checks
 #
 # A red run is a finding about the program or about the system image, never about main as such.
 on:
+  push:
+    branches: [ci/native46]
   schedule:
     # Two hours after nightly.yml, which also needs the macOS machines.
     - cron: '23 3 * * *'

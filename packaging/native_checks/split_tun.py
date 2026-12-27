@@ -47,6 +47,7 @@ SERVICE_NAME = 'service.pwb-check.test'
 KINDS = ('vless', 'vmess', 'trojan', 'ss', 'ss2022', 'hysteria2', 'tuic')
 LIMIT = 900
 _KEYCHAIN = '/Library/Keychains/System.keychain'
+_USER_KEYCHAIN = str(Path.home() / 'Library/Keychains/login.keychain-db')
 _TRUST_RIGHT = 'com.apple.trust-settings.admin'
 _HEAD = 8192
 
@@ -192,8 +193,11 @@ class Guard:
                 for attempt in range(entry['attempts']):
                     if attempt:
                         time.sleep(self.pause)
-                    if not _command(argv, entry['stdin'], entry['seconds'])[0]:
+                    status, detail = _command(argv, entry['stdin'], entry['seconds'])
+                    if not status:
                         break
+                    if entry['label'] == 'profile':
+                        print(detail, file=sys.stderr)
                 else:
                     clean = False
             if entry['applied'] and not clean:
@@ -350,12 +354,26 @@ def add_trust(machine, authority):
         return
     tool = '/usr/bin/security'
     # Without a console user this right would open a dialog. Put the exact rule back afterwards.
-    saved = subprocess.run([tool, 'authorizationdb', 'read', _TRUST_RIGHT], capture_output=True, timeout=20,
-                           text=True, check=True).stdout
-    machine.change('trust_rule', [tool, 'authorizationdb', 'write', _TRUST_RIGHT, 'allow'],
-                   [[tool, 'authorizationdb', 'write', _TRUST_RIGHT]], undo_stdin=saved)
-    machine.change('trust', [tool, 'add-trusted-cert', '-d', '-r', 'trustRoot', '-k', _KEYCHAIN, path],
-                   [[tool, 'remove-trusted-cert', '-d', path], [tool, 'delete-certificate', '-Z', digest, _KEYCHAIN]])
+    def read_rule():
+        return subprocess.run([tool, 'authorizationdb', 'read', _TRUST_RIGHT], capture_output=True, timeout=20,
+                              text=True, check=True).stdout
+
+    saved = read_rule()
+    keychain = _KEYCHAIN
+    try:
+        machine.change('trust_rule', [tool, 'authorizationdb', 'write', _TRUST_RIGHT, 'allow'],
+                       [[tool, 'authorizationdb', 'write', _TRUST_RIGHT]], undo_stdin=saved)
+    except CheckFailed as exc:
+        if exc.code != 'trust_rule_failed' or exc.detail != 'NO (-60005)' or read_rule() != saved:
+            raise
+        machine.ask('forget', label='trust_rule')
+        # The runner image forbids changing this rule. Keep verification intact in
+        # the user's keychain, whose entry can be removed without that authorization.
+        keychain = _USER_KEYCHAIN
+        print('Unchanged authorization rule (-60005), using the user keychain', file=sys.stderr)
+    machine.change('trust', [tool, 'add-trusted-cert', '-d', '-r', 'trustRoot', '-k', keychain, path],
+                   [[tool, 'remove-trusted-cert', '-d', '-k', keychain, path],
+                    [tool, 'delete-certificate', '-Z', digest, keychain]])
 
 
 # ---------------------------------------------------------------- certificates and the TLS service

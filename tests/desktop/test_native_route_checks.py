@@ -215,7 +215,7 @@ class SystemChanges(unittest.TestCase):
     def test_mac_trust_rule_is_put_back_byte_for_byte(self):
         authority = SimpleNamespace(root='/work/root.pem', fingerprint='ab' * 20)
         saved = '<plist>original</plist>\n'
-        with patch.object(tun, 'sys', SimpleNamespace(platform='darwin')), \
+        with patch.object(tun, 'sys', SimpleNamespace(platform='darwin', stderr=sys.stderr)), \
                 patch.object(tun.subprocess, 'run', return_value=SimpleNamespace(stdout=saved)):
             tun.add_trust(self.machine, authority)
         rule, trust = self.changes
@@ -223,6 +223,28 @@ class SystemChanges(unittest.TestCase):
         self.assertEqual((rule[2], rule[3]), ([rule[1][:-1]], dict(undo_stdin=saved)))
         self.assertEqual([command[1] for command in trust[2]], ['remove-trusted-cert', 'delete-certificate'])
         self.assertIn('ab' * 20, trust[2][1])
+
+    def test_mac_trust_rule_refusal_uses_a_removable_user_keychain(self):
+        authority = SimpleNamespace(root='/work/root.pem', fingerprint='ab' * 20)
+        saved = '<plist>original</plist>\n'
+        changes, forgotten = [], []
+
+        class Machine:
+            def change(self, label, do, undo, **options):
+                if label == 'trust_rule':
+                    raise tun.CheckFailed('trust_rule_failed', 'NO (-60005)')
+                changes.append((label, do, undo, options))
+
+            def ask(self, operation, **fields):
+                forgotten.append((operation, fields))
+                return dict(ok=True)
+
+        with patch.object(tun, 'sys', SimpleNamespace(platform='darwin', stderr=sys.stderr)), \
+                patch.object(tun.subprocess, 'run', return_value=SimpleNamespace(stdout=saved)):
+            tun.add_trust(Machine(), authority)
+        self.assertEqual(forgotten, [('forget', {'label': 'trust_rule'})])
+        self.assertIn(str(Path.home() / 'Library/Keychains/login.keychain-db'), changes[0][1])
+        self.assertIn('-k', changes[0][2][0])
 
 
 class Nodes(unittest.TestCase):
@@ -738,6 +760,15 @@ class SSHSession(unittest.TestCase):
             ('identity', ('*S-1:F',), True), ('known_hosts', ('*S-1:F',), True),
             ('identity', ('*S-1-1-0:R',), False), ('identity', ('*S-1:F',), True)])
         self.assertEqual({call.args[1:] for call in remove.call_args_list}, {(shell._SYSTEM, shell._ADMINS)})
+
+    def test_ssh_account_removes_owner_only_files_before_profile_deletion(self):
+        request = dict(identity='test', known_hosts='host', sid='S-1', user='u', root='r', answers={})
+        with patch.dict(os.environ, USERPROFILE=str(self.home)), patch.object(shell, 'grant'), \
+                patch.object(shell, 'remove'), patch.object(shell.Session, 'once',
+                return_value=(2, {'code': 'private_identity_required'})), \
+                patch.object(shell, 'exercise', side_effect=tun.CheckFailed('session_failed')):
+            failure(self, 'session_failed', shell.as_user, request)
+        self.assertEqual(list((self.home / 'pwb-keys').iterdir()), [])
 
     def test_server_configuration_and_pinned_key_formats(self):
         (private, public), text = shell.key_pair(), shell.sshd_config(self.home, 'pwbuser')

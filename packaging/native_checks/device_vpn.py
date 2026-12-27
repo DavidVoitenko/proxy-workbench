@@ -917,6 +917,17 @@ def check_linux_rules(parent_namespace):
             command('nft', '-s', 'list', 'ruleset') if shutil.which('nft') else None]
 
     before = snapshot()
+
+    def restored(code):
+        try:
+            wait(lambda: snapshot() == before, code, seconds=3)
+        except CheckFailed:
+            for name, old, new in zip(('rules4', 'rules6', 'table4', 'table6', 'filter4', 'filter6',
+                                       'handle', 'nft'), before, snapshot()):
+                if old != new:
+                    say(f'{name}: {str(old)[:1600]} -> {str(new)[:3000]}')
+            raise
+
     with tempfile.TemporaryDirectory() as folder:
         wall = Wall(Path(folder))
         wall.clear()
@@ -933,7 +944,7 @@ def check_linux_rules(parent_namespace):
             require(wall._filter._lookup(sock) != before[6], 'missing_private_table')
         wall.build((), False, None)
         wall.clear()
-        wait(lambda: snapshot() == before, 'linux_rules_not_restored', seconds=3)
+        restored('linux_rules_not_restored')
 
         class Broken(Wall):
             def _ip(self, family, verb, *args):
@@ -947,7 +958,7 @@ def check_linux_rules(parent_namespace):
             require('ipv6 rule' in str(exc.detail), 'wrong_failure')
         else:
             raise CheckFailed('missed_failure')
-        wait(lambda: snapshot() == before, 'linux_partial_rollback', seconds=3)
+        restored('linux_partial_rollback')
 
         child = os.fork()
         if not child:
@@ -960,7 +971,7 @@ def check_linux_rules(parent_namespace):
         watcher = Wall(Path(folder))
         require(watcher.recover(), 'linux_missing_receipt')
         watcher.clear()
-        wait(lambda: snapshot() == before, 'linux_watchdog_cleanup', seconds=3)
+        restored('linux_watchdog_cleanup')
     return 0
 
 
