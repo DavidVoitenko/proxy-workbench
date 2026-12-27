@@ -10,12 +10,34 @@ Ready-made files you can copy and adapt: check configurations, client snippets a
 | `service.example.json` | An example service-check configuration: targets, expected status and text, and reputation settings. | — |
 | `workspace-plan.json`, `workspace-plan.yaml` | The same declarative plan for bootstrapping a new data directory from one local file, in JSON and YAML. | [Declarative Workspace Plan](../docs/automation/workspace-plan.md) |
 | `api/` | Nine read-only requests for the local control API, for VS Code (REST Client) and JetBrains editors. | [Ready-made API requests](api/README.md) |
-| `converters/` | Small scripts that turn proxy lines into the format another tool expects, including Playwright, Prometheus `file_sd`, Surge, 3proxy, nginx stream, Telegram SOCKS5 links, Quantumult X, Glider and curl. | [Extra export formats](../docs/proxies/export-formats.md) |
+| `converters/` | Small scripts that turn proxy lines into the format another tool expects, including Playwright, Prometheus `file_sd`, Surge, [3proxy](converters/threeproxy.py), [ZeroOmega](converters/zeroomega.py), nginx stream, Telegram SOCKS5 links, Quantumult X, Glider and curl. | [Extra export formats](../docs/proxies/export-formats.md) |
 | `gateway-clients/` | Minimal Java, C#, PHP and Puppeteer examples for sending a request through the local gateway. | [Local gateway client examples](../docs/gateway/gateway-clients.md) |
 | `gallery/` | Sample check-profile files for the local profile gallery. | [Локальная галерея профилей проверки](../docs/proxies/profile-gallery.md) (Russian) |
 | `github-action/` | Workflow files that check your own proxy list on a schedule and publish the result as a badge. | [GitHub Action](../docs/automation/github-action.md) |
 | `notebooks/` | A notebook that reads a private check-history export with pandas and Matplotlib, with invented sample data. | [Private history export](../docs/development/research-report.md) |
 | `proxybroker/` | Scripts that keep a ProxyBroker-style queue while reading your own checked endpoints from Workbench results. | [Migrate a ProxyBroker queue](../docs/automation/proxybroker.md) |
 | `workload-proxy/` | Compose and Kubernetes files for sending only selected services and containers through the proxy. | [Proxy for selected Compose services and Kubernetes containers](../docs/gateway/workload-proxy.md) |
+
+## Convert a proxy list
+
+From the repository root, pass a UTF-8 file with one proxy URL per line.
+Use a new output file for each command. Check the exit status before using it.
+
+```sh
+python examples/converters/threeproxy.py proxies.txt > local-3proxy.cfg
+python examples/converters/zeroomega.py proxies.txt > profiles.bak
+```
+
+Both commands accept HTTP, SOCKS4 and SOCKS5 URLs with an explicit port.
+Put IPv6 addresses in brackets. Both skip malformed lines and duplicates.
+If no usable proxy remains, the command exits with status 1.
+
+- **3proxy** listens on `127.0.0.1:3128` and chooses one of the first 1000 distinct
+  proxies per connection. It skips URLs with a login and treats `socks5h` as
+  `socks5`, so DNS lookups can happen locally.
+- **ZeroOmega** creates one fixed profile per proxy. HTTP passwords are stored
+  in plain text. Keep the file private. SOCKS URLs with a login are skipped.
+  Restoring replaces the extension settings. Use **Import/Export → Make backup**
+  first, then **Restore from file** and select a profile.
 
 All code examples and sample configurations in this folder are under the [MIT License](../COPYRIGHT.md). You may copy, change and use them freely.
