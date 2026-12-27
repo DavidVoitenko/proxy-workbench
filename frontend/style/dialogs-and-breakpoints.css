@@ -52,7 +52,7 @@
 #detail-editor .edit-tag-field { flex: 1 1 180px; }
 #edit-tags .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 #edit-note { width: 100%; min-height: 72px; resize: vertical; }
-#edit-length { display: block; text-align: right; }
+#edit-length { display: block; text-align: end; }
 #edit-latest, #edit-readonly { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 170px; overflow: auto; }
 #edit-conflict { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 #edit-status:empty, #edit-tags:empty { display: none; }
@@ -77,7 +77,7 @@
   overflow-wrap: anywhere;
   color: var(--ink-secondary);
 }
-#start-guide strong { color: var(--ink); margin-right: 4px; }
+#start-guide strong { color: var(--ink); margin-inline-end: 4px; }
 #start-guide .button { text-decoration: none; }
 #start-guide [data-guide="hide"] { margin-inline-start: auto; }
 
@@ -107,7 +107,7 @@
 #compare-scroll td {
   min-width: 154px;
   padding: 9px 12px;
-  text-align: left;
+  text-align: start;
   border-bottom: 1px solid var(--line);
 }
 #compare-scroll th {
@@ -123,9 +123,9 @@
 #compare-scroll th[scope="row"],
 #compare-scroll thead th:first-child {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   min-width: 120px;
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
 }
 #compare-scroll thead th:first-child { z-index: 12; }
 #compare-scroll th[scope="colgroup"] { background: var(--bg-surface-elevated); }
@@ -507,12 +507,12 @@
   height: 7px;
   border-radius: 50%;
   background: var(--teal);
-  margin-right: 6px;
+  margin-inline-end: 6px;
   animation: pulse 1.6s infinite;
 }
 
 /* Chips, Flags & Code Badges */
-.chip-flag { margin-right: 4px; }
+.chip-flag { margin-inline-end: 4px; }
 .chip-code { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
 .code-badge, .text-badge {
   font-family: var(--font-mono);
@@ -525,8 +525,8 @@
 }
 .status-code-label { font-size: 10px; color: var(--muted); }
 .status-code-num { font-family: var(--font-mono); font-weight: 700; color: var(--ink); }
-.service-chip-plus { color: var(--teal); font-weight: 700; margin-right: 4px; }
-.details-icon { margin-right: 4px; font-size: 12px; }
+.service-chip-plus { color: var(--teal); font-weight: 700; margin-inline-end: 4px; }
+.details-icon { margin-inline-end: 4px; font-size: 12px; }
 .rep-stat-val { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Target Accordion Advanced Animations & Layouts */
@@ -696,7 +696,7 @@ details[open] .target-accordion-chevron {
   }
 
   main {
-    margin-left: 180px;
+    margin-inline-start: 180px;
     padding: 20px 24px;
   }
 

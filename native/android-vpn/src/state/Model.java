@@ -51,6 +51,12 @@ public final class Model extends Moment {
 
     private Model() { }
 
+    /** Releases cached country rows when the UI is hidden or memory is low. */
+    public static void trimMemory() {
+        countriesKey = null;
+        countriesCache = java.util.Collections.emptyList();
+    }
+
     // ---- The main page ----
 
     public static Now now(MainActivity app) {

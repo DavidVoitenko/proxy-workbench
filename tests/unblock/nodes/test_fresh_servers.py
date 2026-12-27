@@ -455,11 +455,12 @@ class WorkflowContract(unittest.TestCase):
         secret_refs = re.findall(r'secrets\.[A-Za-z0-9_]+', WORKFLOW)
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
-        self.assertEqual(len(timeouts), 3)
+        self.assertEqual(len(timeouts), 4)  # due, collect, sign and publish
         self.assertLessEqual(sum(timeouts), 40)
 
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
-        collect = head.split('\n  collect:\n', 1)[1]
+        collect, sign = head.split('\n  collect:\n', 1)[1].split('\n  sign:\n', 1)
+        self.assertNotIn('secrets.', collect)
         self.assertNotIn('secrets.', publish)
         self.assertIn('SEEDTOOL_SPEED_BUDGET=0', collect)
         self.assertIn('--prev-dir "$RUNNER_TEMP/prev-survival"', collect)
@@ -480,22 +481,29 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('--name live-check', collect)
         self.assertIn('--live "$RUNNER_TEMP/nightly/live.json"', collect)
         self.assertLess(collect.index('packaging/fresh_readme.py'), collect.index('packaging/fresh_report.py'))
-        self.assertLess(collect.index('packaging/fresh_report.py'), collect.index('packaging/fresh_sign.py sign'))
-        self.assertIn('packaging/fresh_sign.py sign', collect)
-        self.assertIn('Sign branch manifest', collect)
-        sign_block = collect.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
+        self.assertLess(head.index('packaging/fresh_report.py'), head.index('packaging/fresh_sign.py sign'))
+        self.assertIn('needs: collect', sign)
+        self.assertIn('contents: read', sign)
+        self.assertNotIn(': write', sign)
+        self.assertIn('persist-credentials: false', sign)
+        self.assertIn('packaging/fresh_sign.py sign', sign)
+        self.assertIn('Sign branch manifest', sign)
+        sign_block = sign.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
         self.assertIn('LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}', sign_block)
         self.assertNotIn('secrets.', sign_block.split('run: |', 1)[1])
+        for file in ('manifest.txt', 'manifest.sig'):
+            self.assertIn(f'test -s "$RUNNER_TEMP/publish/{file}"', sign_block)
+            self.assertIn(f'test -s "$WORK/{file}"', publish.split('git init', 1)[0])
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
-        self.assertIn('needs: collect', publish)
+        self.assertIn('needs: [collect, sign]', publish)
         self.assertIn('contents: write', publish)
         self.assertNotIn('actions/checkout', publish)
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
         files = re.search(r'for f in (.+?); do', publish)[1].split()
-        self.assertCountEqual(files, ('fresh.txt', 'reliable.txt', 'iphone.json', 'iphone.yaml', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json',
+        self.assertCountEqual(files, ('fresh.txt', 'reliable.txt', 'iphone.json', 'iphone.yaml', 'proxies.txt', 'fresh.json', 'proxies.json', 'proxy-lists.json', 'history.json',
                                       'life.json', 'stability.json', 'opens.json', 'report.json', 'manifest.txt', 'manifest.sig',
                                       'README.md', 'servers', 'proxies'))
 

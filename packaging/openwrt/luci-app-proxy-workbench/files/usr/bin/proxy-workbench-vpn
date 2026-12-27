@@ -1,0 +1,570 @@
+#!/bin/sh
+# One-button VPN controller for OpenWrt (POSIX sh, no external runtime).
+set -eu
+
+LIBEXEC="${PWB_LIBEXEC:-/usr/libexec/proxy-workbench-vpn}"
+KEY_DIR="${PWB_KEY_DIR:-/usr/share/proxy-workbench-vpn/keys}"
+RUN_DIR="${PWB_RUN_DIR:-/var/run/proxy-workbench-vpn}"
+CACHE_DIR="${PWB_CACHE_DIR:-/tmp/proxy-workbench-vpn}"
+INIT_SCRIPT="${PWB_INIT_SCRIPT:-/etc/init.d/proxy-workbench-vpn}"
+SKIP_PROCD="${PWB_SKIP_PROCD:-0}"
+CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
+MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-5}"
+VERIFY_MANIFEST="${PWB_VERIFY_MANIFEST:-0}"
+MAX_FETCH_BYTES=2097152
+
+DEFAULT_LIST_URLS="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers
+https://raw.githack.com/DavidVoitenko/proxy-workbench/servers
+https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers"
+
+LIST_URLS="${PWB_LIST_URLS:-$DEFAULT_LIST_URLS}"
+
+die() {
+	printf '%s\n' "proxy-workbench-vpn: $1" >&2
+	exit 1
+}
+
+json_escape() {
+	awk -v s="$1" 'BEGIN {
+		gsub(/\\/, "\\\\", s)
+		gsub(/"/, "\\\"", s)
+		gsub(/\t/, "\\t", s)
+		gsub(/\r/, "", s)
+		gsub(/\n/, " ", s)
+		printf "%s", s
+	}'
+}
+
+uci_get() {
+	val=$(uci -q get "proxy_workbench_vpn.main.$1" 2>/dev/null || true)
+	if [ -n "$val" ]; then
+		printf '%s' "$val"
+	else
+		printf '%s' "$2"
+	fi
+}
+
+validate_country() {
+	case "$1" in
+		auto) return 0 ;;
+		[A-Z][A-Z]) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+validate_port() {
+	case "$1" in
+		''|0*|*[!0-9]*|??????*) return 1 ;;
+	esac
+	[ "$1" -ge 1024 ] && [ "$1" -le 65535 ]
+}
+
+validate_tun() {
+	printf '%s' "$1" | awk '/^[A-Za-z0-9_-]+$/ && length($0) <= 15 { ok=1 } END { exit (ok ? 0 : 1) }'
+}
+
+validate_route_table() {
+	case "$1" in
+		''|0*|*[!0-9]*|????*) return 1 ;;
+	esac
+	[ "$1" -ge 1 ] && [ "$1" -le 252 ]
+}
+
+validate_fwmark() {
+	printf '%s' "$1" | awk '/^(0[xX][0-9a-fA-F]+|[0-9]+)$/ && length($0) <= 10 { ok=1 } END { exit (ok ? 0 : 1) }'
+}
+
+find_bin() {
+	name="$1"
+	override="$2"
+	if [ -n "$override" ]; then
+		if [ -x "$override" ]; then
+			printf '%s' "$override"
+			return 0
+		fi
+		return 1
+	fi
+	if command -v "$name" >/dev/null 2>&1; then
+		command -v "$name"
+		return 0
+	fi
+	return 1
+}
+
+resolve_core() {
+	pref="$1"
+	sb_bin=$(find_bin "sing-box" "${PWB_BIN_SINGBOX:-}" || true)
+	mh_bin=$(find_bin "mihomo" "${PWB_BIN_MIHOMO:-}" || true)
+	case "$pref" in
+		sing-box)
+			[ -n "$sb_bin" ] || return 1
+			printf 'sing-box %s\n' "$sb_bin"
+			;;
+		mihomo)
+			[ -n "$mh_bin" ] || return 1
+			printf 'mihomo %s\n' "$mh_bin"
+			;;
+		auto)
+			if [ -n "$sb_bin" ]; then
+				printf 'sing-box %s\n' "$sb_bin"
+			elif [ -n "$mh_bin" ]; then
+				printf 'mihomo %s\n' "$mh_bin"
+			else
+				return 1
+			fi
+			;;
+		*)
+			return 1
+			;;
+	esac
+}
+
+fetch_https() {
+	url="$1"
+	dest="$2"
+	case "$url" in
+		https://*) ;;
+		*) return 1 ;;
+	esac
+	if command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -q -T 15 -O "$dest" "$url" >/dev/null 2>&1 || return 1
+	elif command -v curl >/dev/null 2>&1; then
+		curl -fsSL --proto '=https' --proto-redir '=https' --max-time 15 --max-filesize "$MAX_FETCH_BYTES" -o "$dest" "$url" >/dev/null 2>&1 || return 1
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -T 15 -O "$dest" "$url" >/dev/null 2>&1 || return 1
+	else
+		return 1
+	fi
+	[ -f "$dest" ] && [ ! -L "$dest" ] || return 1
+	sz=$(wc -c < "$dest" | tr -d ' \t\r\n')
+	[ "$sz" -gt 0 ] && [ "$sz" -le "$MAX_FETCH_BYTES" ] || return 1
+}
+
+probe_proxy() {
+	port="$1"
+	proxy_url="http://127.0.0.1:$port"
+	if command -v uclient-fetch >/dev/null 2>&1; then
+		http_proxy="$proxy_url" https_proxy="$proxy_url" uclient-fetch -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+	elif command -v curl >/dev/null 2>&1; then
+		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -x "$proxy_url" -o /dev/null "$CHECK_URL" >/dev/null 2>&1
+	elif command -v wget >/dev/null 2>&1; then
+		http_proxy="$proxy_url" https_proxy="$proxy_url" wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+	else
+		return 1
+	fi
+}
+
+write_state() {
+	st="$1"
+	err="$2"
+	country="$3"
+	core="$4"
+	label="$5"
+	host="$6"
+	kill_sw="$7"
+	verified="$8"
+	updated=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+
+	mkdir -p "$RUN_DIR"
+	tmp_st=$(mktemp "$RUN_DIR/.state.XXXXXX")
+	chmod 0644 "$tmp_st"
+	cat > "$tmp_st" <<EOF
+{"state":"$(json_escape "$st")","error":"$(json_escape "$err")","country":"$(json_escape "$country")","core":"$(json_escape "$core")","server_label":"$(json_escape "$label")","server_host":"$(json_escape "$host")","kill_switch":$( [ "$kill_sw" = "1" ] && printf 'true' || printf 'false' ),"list_verified":$( [ "$verified" = "1" ] && printf 'true' || printf 'false' ),"updated_at":"$(json_escape "$updated")"}
+EOF
+	mv -f "$tmp_st" "$RUN_DIR/state.json"
+}
+
+acquire_lock() {
+	mkdir -p "$RUN_DIR"
+	LOCK_DIR="$RUN_DIR/lock"
+	if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+		die "another operation is in progress"
+	fi
+}
+
+release_lock() {
+	if [ -n "${LOCK_DIR:-}" ] && [ -d "$LOCK_DIR" ]; then
+		rmdir "$LOCK_DIR" 2>/dev/null || true
+	fi
+}
+
+stop_pid_file() {
+	pidfile="$1"
+	if [ -f "$pidfile" ]; then
+		pid=$(cat "$pidfile" 2>/dev/null || true)
+		case "$pid" in
+			''|*[!0-9]*) ;;
+			*)
+				if kill -0 "$pid" 2>/dev/null; then
+					kill "$pid" 2>/dev/null || true
+					i=0
+					while [ "$i" -lt 20 ] && kill -0 "$pid" 2>/dev/null; do
+						sleep 0.1 2>/dev/null || sleep 1
+						i=$((i + 1))
+					done
+					kill -9 "$pid" 2>/dev/null || true
+				fi
+				;;
+		esac
+		rm -f "$pidfile"
+	fi
+}
+
+stop_core() {
+	if [ "$SKIP_PROCD" != "1" ] && [ -x "$INIT_SCRIPT" ]; then
+		"$INIT_SCRIPT" stop >/dev/null 2>&1 || true
+	fi
+	stop_pid_file "$RUN_DIR/core.pid"
+	stop_pid_file "$RUN_DIR/probe.pid"
+}
+
+start_core_process() {
+	core_name="$1"
+	core_bin="$2"
+	cfg_file="$3"
+	pid_file="$4"
+	log_file="$5"
+
+	if [ "$core_name" = "sing-box" ]; then
+		"$core_bin" run -c "$cfg_file" >"$log_file" 2>&1 &
+	else
+		"$core_bin" -f "$cfg_file" >"$log_file" 2>&1 &
+	fi
+	pid=$!
+	printf '%s\n' "$pid" > "$pid_file"
+}
+
+list_rel_path() {
+	country="$1"
+	if [ "$country" = "auto" ]; then
+		printf 'fresh.txt'
+	else
+		printf 'servers/%s.txt' "$country"
+	fi
+}
+
+fetch_and_verify_list() {
+	country="$1"
+	out_verified="$2"
+	rel_path=$(list_rel_path "$country")
+	cache_raw="$CACHE_DIR/$(printf '%s' "$rel_path" | tr '/' '_').raw"
+	mkdir -p "$CACHE_DIR"
+
+	tmp_raw=$(mktemp "$CACHE_DIR/.raw.XXXXXX")
+	tmp_man=$(mktemp "$CACHE_DIR/.man.XXXXXX")
+	tmp_sig=$(mktemp "$CACHE_DIR/.sig.XXXXXX")
+	cleanup_fetch() {
+		rm -f "$tmp_raw" "$tmp_man" "$tmp_sig"
+	}
+
+	ok=0
+	OLD_IFS="$IFS"
+	IFS='
+'
+	for base in $LIST_URLS; do
+		IFS="$OLD_IFS"
+		base="${base%/}"
+		[ -n "$base" ] || continue
+		if fetch_https "$base/$rel_path" "$tmp_raw"; then
+			if PWB_KEY_DIR="$KEY_DIR" "$LIBEXEC/verify-list.sh" verify-list "$rel_path" "$tmp_raw" "$out_verified" >/dev/null 2>&1; then
+				if [ "$VERIFY_MANIFEST" = "1" ]; then
+					if fetch_https "$base/manifest.txt" "$tmp_man" && fetch_https "$base/manifest.sig" "$tmp_sig"; then
+						if PWB_KEY_DIR="$KEY_DIR" "$LIBEXEC/verify-list.sh" verify-manifest "$tmp_man" "$tmp_sig" "$rel_path" "$tmp_raw" >/dev/null 2>&1; then
+							cp "$tmp_raw" "$cache_raw"
+							ok=1
+							break
+						fi
+					fi
+				else
+					cp "$tmp_raw" "$cache_raw"
+					ok=1
+					break
+				fi
+			fi
+		fi
+		IFS='
+'
+	done
+	IFS="$OLD_IFS"
+
+	if [ "$ok" -eq 0 ] && [ -f "$cache_raw" ] && [ ! -L "$cache_raw" ]; then
+		if PWB_KEY_DIR="$KEY_DIR" "$LIBEXEC/verify-list.sh" verify-list "$rel_path" "$cache_raw" "$out_verified" >/dev/null 2>&1; then
+			ok=1
+		fi
+	fi
+
+	cleanup_fetch
+	[ "$ok" -eq 1 ]
+}
+
+extract_candidates() {
+	list_file="$1"
+	limit="$2"
+	awk -v max="$limit" '
+	/^(trojan|vless|ss|hysteria2|hy2):\/\// {
+		print $0
+		n++
+		if (n >= max) exit 0
+	}' "$list_file"
+}
+
+cmd_refresh() {
+	country=$(uci_get country auto)
+	validate_country "$country" || die "invalid country code"
+	verified_file="$CACHE_DIR/verified-$(printf '%s' "$country").txt"
+	mkdir -p "$CACHE_DIR"
+	if fetch_and_verify_list "$country" "$verified_file"; then
+		printf '{"ok":true,"country":"%s"}\n' "$(json_escape "$country")"
+		return 0
+	fi
+	printf '{"ok":false,"error":"list_verify_failed"}\n'
+	return 1
+}
+
+cmd_connect() {
+	acquire_lock
+	trap 'release_lock' EXIT HUP INT TERM
+
+	country=$(uci_get country auto)
+	kill_sw=$(uci_get kill_switch 1)
+	core_pref=$(uci_get core auto)
+	probe_port=$(uci_get probe_port 10809)
+	tun_name=$(uci_get tun_name pwb0)
+	fwmark=$(uci_get fwmark 0x100)
+	route_table=$(uci_get route_table 105)
+
+	validate_country "$country" || { write_state error invalid_country "$country" "" "" "" "$kill_sw" 0; die "invalid country code"; }
+	case "$kill_sw" in 0|1) ;; *) kill_sw=1 ;; esac
+	validate_port "$probe_port" || { write_state error invalid_port "$country" "" "" "" "$kill_sw" 0; die "invalid probe port"; }
+	validate_tun "$tun_name" || { write_state error invalid_tun "$country" "" "" "" "$kill_sw" 0; die "invalid tun name"; }
+	validate_fwmark "$fwmark" || { write_state error invalid_fwmark "$country" "" "" "" "$kill_sw" 0; die "invalid fwmark"; }
+	validate_route_table "$route_table" || { write_state error invalid_route_table "$country" "" "" "" "$kill_sw" 0; die "invalid route table"; }
+	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=5 ;; esac
+
+	resolved=$(resolve_core "$core_pref" || true)
+	if [ -z "$resolved" ]; then
+		write_state error core_missing "$country" "" "" "" "$kill_sw" 0
+		die "neither sing-box nor mihomo is installed"
+	fi
+	core_name="${resolved%% *}"
+	core_bin="${resolved#* }"
+	cfg_ext="yaml"
+	[ "$core_name" = "sing-box" ] && cfg_ext="json"
+
+	write_state connecting "" "$country" "$core_name" "" "" "$kill_sw" 0
+
+	mkdir -p "$CACHE_DIR" "$RUN_DIR"
+	verified_file="$CACHE_DIR/verified-${country}.txt"
+	if ! fetch_and_verify_list "$country" "$verified_file"; then
+		write_state error list_verify_failed "$country" "$core_name" "" "" "$kill_sw" 0
+		die "server list verification failed"
+	fi
+
+	candidates_file="$RUN_DIR/candidates.txt"
+	extract_candidates "$verified_file" "$MAX_CANDIDATES" > "$candidates_file"
+	if [ ! -s "$candidates_file" ]; then
+		rm -f "$candidates_file"
+		write_state error no_working_server "$country" "$core_name" "" "" "$kill_sw" 1
+		die "no supported servers in verified list"
+	fi
+
+	probe_cfg="$RUN_DIR/probe.$cfg_ext"
+	active_cfg="$RUN_DIR/config.$cfg_ext"
+	probe_log="$RUN_DIR/probe.log"
+	core_log="$RUN_DIR/core.log"
+
+	# Stop any previous core before probing.
+	stop_core
+
+	found=0
+	sel_host=""
+	sel_label=""
+
+	while IFS= read -r uri; do
+		[ -n "$uri" ] || continue
+		meta=$("$LIBEXEC/config-gen.sh" "$core_name" "$uri" "$probe_port" "$tun_name" "$fwmark" "$probe_cfg" 2>/dev/null || true)
+		[ -n "$meta" ] || continue
+		cand_host=$(printf '%s\n' "$meta" | sed -n 's/^host=//p')
+		cand_label=$(printf '%s\n' "$meta" | sed -n 's/^label=//p')
+
+		start_core_process "$core_name" "$core_bin" "$probe_cfg" "$RUN_DIR/probe.pid" "$probe_log"
+		probe_pid=$(cat "$RUN_DIR/probe.pid" 2>/dev/null || true)
+		# Give the core a short moment to bind the local probe port.
+		tries=0
+		probe_ok=0
+		while [ "$tries" -lt 6 ]; do
+			if [ -z "$probe_pid" ] || ! kill -0 "$probe_pid" 2>/dev/null; then
+				break
+			fi
+			if probe_proxy "$probe_port"; then
+				probe_ok=1
+				break
+			fi
+			sleep 0.2 2>/dev/null || sleep 1
+			tries=$((tries + 1))
+		done
+		stop_pid_file "$RUN_DIR/probe.pid"
+		if [ "$probe_ok" -eq 1 ]; then
+			sel_host="$cand_host"
+			sel_label="$cand_label"
+			found=1
+			break
+		fi
+	done < "$candidates_file"
+
+	rm -f "$candidates_file" "$probe_log"
+
+	if [ "$found" -eq 0 ]; then
+		rm -f "$probe_cfg"
+		write_state error no_working_server "$country" "$core_name" "" "" "$kill_sw" 1
+		die "no working server found"
+	fi
+
+	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml"
+	chmod 0600 "$probe_cfg"
+	mv -f "$probe_cfg" "$active_cfg"
+	printf '%s\n' "$core_name" > "$RUN_DIR/active_core"
+	printf '%s\n' "$sel_host" > "$RUN_DIR/server_host"
+
+	# Start persistent core.
+	if [ "$SKIP_PROCD" != "1" ] && [ -x "$INIT_SCRIPT" ]; then
+		uci set proxy_workbench_vpn.main.enabled='1'
+		uci commit proxy_workbench_vpn
+		if ! "$INIT_SCRIPT" start >/dev/null 2>&1; then
+			uci set proxy_workbench_vpn.main.enabled='0'
+			uci commit proxy_workbench_vpn
+			rm -f "$active_cfg" "$RUN_DIR/active_core" "$RUN_DIR/server_host"
+			"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
+			write_state error core_start_failed "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
+			die "failed to start service"
+		fi
+	else
+		start_core_process "$core_name" "$core_bin" "$active_cfg" "$RUN_DIR/core.pid" "$core_log"
+		if ! "$LIBEXEC/firewall.sh" apply "$tun_name" "$sel_host" "$kill_sw" "$fwmark" "$route_table" >/dev/null 2>&1; then
+			stop_pid_file "$RUN_DIR/core.pid"
+			"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
+			rm -f "$active_cfg" "$RUN_DIR/active_core" "$RUN_DIR/server_host" "$core_log"
+			write_state error firewall_failed "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
+			die "failed to apply firewall rules"
+		fi
+		uci set proxy_workbench_vpn.main.enabled='1'
+		uci commit proxy_workbench_vpn
+	fi
+
+	write_state connected "" "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
+	printf '{"ok":true,"state":"connected","core":"%s","country":"%s","server_label":"%s"}\n' \
+		"$(json_escape "$core_name")" "$(json_escape "$country")" "$(json_escape "$sel_label")"
+}
+
+cmd_disconnect() {
+	acquire_lock
+	trap 'release_lock' EXIT HUP INT TERM
+
+	country=$(uci_get country auto)
+	kill_sw=$(uci_get kill_switch 1)
+	fwmark=$(uci_get fwmark 0x100)
+	route_table=$(uci_get route_table 105)
+
+	uci set proxy_workbench_vpn.main.enabled='0' >/dev/null 2>&1 || true
+	uci commit proxy_workbench_vpn >/dev/null 2>&1 || true
+
+	stop_core
+	"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
+	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml" "$RUN_DIR/probe.json" "$RUN_DIR/probe.yaml" \
+		"$RUN_DIR/active_core" "$RUN_DIR/server_host" "$RUN_DIR/candidates.txt" "$RUN_DIR/probe.log" "$RUN_DIR/core.log"
+
+	write_state disconnected "" "$country" "" "" "" "$kill_sw" 0
+	printf '{"ok":true,"state":"disconnected"}\n'
+}
+
+cmd_status() {
+	country=$(uci_get country auto)
+	kill_sw=$(uci_get kill_switch 1)
+	core_pref=$(uci_get core auto)
+	enabled=$(uci_get enabled 0)
+
+	sb_ok=false
+	mh_ok=false
+	find_bin "sing-box" "${PWB_BIN_SINGBOX:-}" >/dev/null 2>&1 && sb_ok=true
+	find_bin "mihomo" "${PWB_BIN_MIHOMO:-}" >/dev/null 2>&1 && mh_ok=true
+
+	fw_state="inactive"
+	if "$LIBEXEC/firewall.sh" status >/dev/null 2>&1; then
+		fw_state="active"
+	fi
+
+	state_json='{"state":"disconnected","error":"","country":"","core":"","server_label":"","server_host":"","kill_switch":true,"list_verified":false,"updated_at":""}'
+	if [ -f "$RUN_DIR/state.json" ] && [ ! -L "$RUN_DIR/state.json" ]; then
+		state_json=$(cat "$RUN_DIR/state.json")
+	fi
+
+	printf '{"enabled":%s,"country":"%s","kill_switch":%s,"core_pref":"%s","firewall":"%s","cores":{"sing-box":%s,"mihomo":%s},"runtime":%s}\n' \
+		"$( [ "$enabled" = "1" ] && printf 'true' || printf 'false' )" \
+		"$(json_escape "$country")" \
+		"$( [ "$kill_sw" = "1" ] && printf 'true' || printf 'false' )" \
+		"$(json_escape "$core_pref")" \
+		"$(json_escape "$fw_state")" \
+		"$sb_ok" "$mh_ok" "$state_json"
+}
+
+cmd_countries() {
+	list_file="$CACHE_DIR/verified-auto.txt"
+	if [ -f "$list_file" ] && [ ! -L "$list_file" ]; then
+		codes=$(awk '
+		/^(trojan|vless|ss|hysteria2|hy2):\/\// {
+			pos = index($0, "#")
+			if (pos == 0) next
+			frag = substr($0, pos + 1)
+			# Extract two-letter uppercase token if present in fragment (e.g. %20DE%20 or _DE_).
+			if (match(frag, /(^|[^A-Za-z])[A-Z][A-Z]([^A-Za-z]|$)/)) {
+				tok = substr(frag, RSTART, RLENGTH)
+				gsub(/[^A-Z]/, "", tok)
+				if (length(tok) == 2 && !seen[tok]++) {
+					print tok
+				}
+			}
+		}' "$list_file" | sort)
+	else
+		codes=""
+	fi
+	if [ -z "$codes" ]; then
+		codes="AT
+CH
+DE
+ES
+FI
+FR
+GB
+JP
+NL
+PL
+RO
+SE
+SG
+US"
+	fi
+	printf '["auto"'
+	for cc in $codes; do
+		case "$cc" in
+			[A-Z][A-Z]) printf ',"%s"' "$cc" ;;
+		esac
+	done
+	printf ']\n'
+}
+
+cmd_cleanup() {
+	"$LIBEXEC/cleanup.sh" "${1:-prerm}"
+}
+
+[ "$#" -ge 1 ] || die "usage: proxy-workbench-vpn <connect|disconnect|status|refresh|countries|cleanup>"
+action="$1"
+shift
+case "$action" in
+	connect) cmd_connect "$@" ;;
+	disconnect) cmd_disconnect "$@" ;;
+	status) cmd_status "$@" ;;
+	refresh) cmd_refresh "$@" ;;
+	countries) cmd_countries "$@" ;;
+	cleanup) cmd_cleanup "$@" ;;
+	*) die "unknown command" ;;
+esac

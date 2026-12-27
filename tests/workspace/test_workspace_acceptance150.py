@@ -2,6 +2,7 @@
 from contextlib import closing, redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -104,12 +105,12 @@ class WorkspaceAcceptance(unittest.TestCase):
         args = ('--data', str(self.target), '--yaml', str(EXAMPLE.with_suffix('.yaml')))
         preview = self.cli('plan', *args)
         approved = (*args, '--confirm', preview['plan_id'], '--approve-policy', preview['policy_id'])
-        replace = Path.replace
+        replace = os.replace
         disk_usage = shutil.disk_usage
         reader = store._connect_immutable_ro
 
         def fail_settings(path, target):
-            if path.name == 'gui-settings.json.tmp':
+            if Path(target).name == 'gui-settings.json':
                 raise OSError('synthetic write failure')
             return replace(path, target)
 
@@ -124,7 +125,7 @@ class WorkspaceAcceptance(unittest.TestCase):
 
         # Use the same CLI dispatcher in process only to inject filesystem failures.
         for owner, method, fault, code in (
-            (Path, 'replace', fail_settings, 'storage_failed'),
+            (os, 'replace', fail_settings, 'storage_failed'),
             (shutil, 'disk_usage', no_space, 'storage_failed'),
             (store, '_connect_immutable_ro', fail_final_read, 'verification_failed'),
         ):

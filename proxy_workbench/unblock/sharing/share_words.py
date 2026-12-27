@@ -349,6 +349,8 @@ _TEXTS = dict(
 _LATER = dict(
     w_allow=dict(en='Now look at the computer and press “Yes, allow”. This page then goes on by itself.',
                  ru='Теперь посмотрите на компьютер и нажмите «Да, разрешить». Эта страница откроется дальше сама.'),
+    profile_vpn_note=dict(en='This profile adds a built-in IKEv2 VPN. It sends your traffic through your server. Remove it in Settings at any time.',
+                          ru='Этот профиль добавляет встроенный VPN (IKEv2). Трафик пойдёт через ваш сервер. Удалить профиль можно в «Настройках» в любой момент.'),
 )
 WORDS = {language: {**dict(zip(_KEYS, texts, strict=True)),
                     **{key: words[language] for key, words in _LATER.items() if language in words}}

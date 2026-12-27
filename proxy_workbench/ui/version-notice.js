@@ -438,7 +438,7 @@
         const active = data?.checking || data?.catalog?.checking ||
           ['looking', 'downloading', 'installing'].includes(data?.own?.phase);
         if (!active && data?.own && restarting && data.own.phase !== 'ready') restarting = null;
-        if (data?.own || data?.enabled || data?.catalog?.enabled || data?.catalog?.available || active || !data) {
+        if (!document.hidden && (data?.own || data?.enabled || data?.catalog?.enabled || data?.catalog?.available || active || !data)) {
           timer = setTimeout(() => update(), active || payload?.enabled ? 1000 : 60000);
         }
       }
@@ -453,8 +453,10 @@
     if (dialog.open) details();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) delete installFlow.waiting;
-    else update();
+    if (document.hidden) {
+      clearTimeout(timer);
+      delete installFlow.waiting;
+    } else update();
   });
   update();
 })();

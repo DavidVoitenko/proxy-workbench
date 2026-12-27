@@ -30,6 +30,7 @@ jobs:
       contents: read
       actions: read
     outputs:
+      snapshot: ${{ steps.snapshot.outputs.artifact-id }}
       publish: ${{ steps.ready.outputs.publish }}
       base: ${{ steps.previous.outputs.commit }}
       started: ${{ steps.start.outputs.started }}
@@ -83,22 +84,6 @@ jobs:
           elif [ "$DRY_RUN" != true ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Sign only the updates and the complete manifest
-        if: steps.probe.outputs.publish == 'true'
-        env:
-          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
-        run: |
-          set -eu
-          python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/updates" --base-dir snapshot
-          test -s "$RUNNER_TEMP/updates/manifest.sig"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: steps.probe.outputs.publish == 'true'
-        with:
-          name: keep-fresh
-          path: ${{ runner.temp }}/updates
-          retention-days: 1
-          if-no-files-found: error
-          overwrite: true
       - name: Yield to a running or pending full renewal
         if: steps.probe.outputs.publish == 'true'
         id: ready
@@ -109,10 +94,84 @@ jobs:
           busy=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fresh-servers.yml/runs?per_page=20" \
             --jq 'any(.workflow_runs[]; .status != "completed")')
           if [ "$busy" = false ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: snapshot
+        if: steps.ready.outputs.publish == 'true'
+        with:
+          name: unsigned-updates
+          path: ${{ runner.temp }}/updates
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # Sign against the checked commit on a clean runner, even if the branch has moved.
+  sign:
+    needs: check
+    if: needs.check.outputs.publish == 'true' && needs.check.outputs.snapshot != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.seal.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies for signing and validation
+        run: |
+          python -m pip install --no-cache-dir --only-binary=:all: \
+            "$(grep '^cryptography==' requirements.txt)" "$(grep '^httpx\[socks\]==' requirements.txt)"
+      - name: Require one unsigned snapshot
+        env:
+          BASE: ${{ needs.check.outputs.base }}
+          SNAPSHOT: ${{ needs.check.outputs.snapshot }}
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$SNAPSHOT" =~ ^[1-9][0-9]{0,19}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.base }}
+          path: snapshot
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.check.outputs.snapshot }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/updates
+      - name: Sign only the updates and the complete manifest
+        env:
+          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+        run: |
+          set -eu
+          python -I packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/updates" --base-dir snapshot
+          test -s "$RUNNER_TEMP/updates/manifest.txt"
+          test -s "$RUNNER_TEMP/updates/manifest.sig"
+      - name: Seal publication files
+        id: seal
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          unsafe=$(find updates \( -name '.*' -o ! \( -type f -o -type d \) \) -print -quit)
+          test -z "$unsafe"
+          tar -cf snapshot.tar -C updates .
+          digest=$(sha256sum snapshot.tar)
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: upload
+        with:
+          name: keep-fresh
+          path: ${{ runner.temp }}/snapshot.tar
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
 
   publish:
-    needs: check
-    if: needs.check.outputs.publish == 'true'
+    needs: [check, sign]
+    if: needs.check.outputs.publish == 'true' && needs.sign.outputs.signed != ''
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions:
@@ -123,10 +182,56 @@ jobs:
       group: fresh-servers
       cancel-in-progress: false
     steps:
+      - name: Require one publication artifact
+        env:
+          ARTIFACT: ${{ needs.sign.outputs.signed }}
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+        run: |
+          # An empty selector would download every artifact of the run.
+          [[ "$ARTIFACT" =~ ^[1-9][0-9]{0,19}$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: keep-fresh
-          path: ${{ runner.temp }}/updates
+          artifact-ids: ${{ needs.sign.outputs.signed }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/download
+      - name: Check publication files
+        env:
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          # A digest binds the download to the build. Do not trust tar paths or metadata.
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib, io, os, re, tarfile
+          root = Path('updates')
+          archive = Path('download/snapshot.tar')
+          if archive.parent.is_symlink() or archive.is_symlink() or not archive.is_file():
+              raise SystemExit('Invalid snapshot archive')
+          with archive.open('rb') as stream:
+              data = stream.read((20 << 20) + 1)
+          if len(data) > 20 << 20 or hashlib.sha256(data).hexdigest() != os.environ['EXPECTED']:
+              raise SystemExit('Invalid snapshot digest or size')
+          root.mkdir()
+          total = 0
+          with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as bundle:
+              for index, item in enumerate(bundle):
+                  name = item.name.removeprefix('./')
+                  if index > 2050:
+                      raise SystemExit('Too many files')
+                  if item.isdir() and name in ('.', 'servers'):
+                      continue
+                  total += item.size
+                  if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse is not None
+                          or not 0 <= item.size <= 4 << 20 or total > 16 << 20
+                          or not re.fullmatch(r'manifest\.(txt|sig)|iphone\.(json|yaml)|reliable\.txt|servers/[A-Z]{2}\.(reliable\.txt|json|yaml)', name)):
+                      raise SystemExit('Unexpected snapshot member')
+                  path = root / name
+                  path.parent.mkdir(exist_ok=True)
+                  with bundle.extractfile(item) as source, path.open('xb') as target:
+                      target.write(source.read())
+          PY
       - name: Apply the signed updates to a single parentless snapshot
         env:
           BASE: ${{ needs.check.outputs.base }}
@@ -167,7 +272,8 @@ jobs:
             # Reapply over an unrelated change only. A newer list needs a new check and signature.
             if [ "$head" != "$BASE" ] && { ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
               ! git diff --quiet "$BASE" "$head" -- fresh.txt fresh.json reliable.txt iphone.json iphone.yaml \
-                servers proxies proxies.txt opens.json report.json life.json stability.json manifest.txt manifest.sig; }; then
+                servers proxies proxies.txt proxies.json proxy-lists.json history.json opens.json report.json life.json stability.json \
+                manifest.txt manifest.sig .gitattributes .gitmodules .gitignore; }; then
               echo "::notice::The checked snapshot was superseded. Keeping the newer one."
               exit 0
             fi

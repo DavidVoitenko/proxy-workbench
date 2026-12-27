@@ -3,7 +3,7 @@
 <resources>
     <string name="service_works">işləyir</string>
     <string name="service_human">insan olduğunuzu təsdiqləməyinizi istəyir</string>
-    <string name="service_country">bu ünvanın olduğu ölkədə əlçatan deyil</string>
+    <string name="service_country">bu ünvanın ölkəsində əlçatan deyil</string>
     <string name="service_refused">bu ünvanı qəbul etmir</string>
     <string name="service_silent">cavab vermir</string>
     <string name="trouble_services_silent">Seçdiyiniz xidmətlərin işlədiyi server tapılmadı</string>

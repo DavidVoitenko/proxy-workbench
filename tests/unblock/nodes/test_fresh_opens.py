@@ -16,6 +16,7 @@ import tempfile
 from textwrap import dedent
 import types
 import unittest
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 

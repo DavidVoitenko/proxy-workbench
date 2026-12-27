@@ -227,7 +227,14 @@ class NodeTest(Codes):
                  {'host': 'exit.example.net', 'download-settings': {}}),
                 (dict(bare, network='grpc'), 'servername', 'exit.example.net')):
             with self.subTest(options=options):
-                self.assertEqual(self.node(options)[field], expected)
+                if options.get('xhttp-opts', {}).get('download-settings') == 'text':
+                    # New imports refuse this shape. A legacy node still needs the same tunnel repair.
+                    with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+                        Node.build(options, 'Mine')
+                    repaired = t.to_node(7000, settings(target_kind='node', upstream=Node('Mine', options)))
+                    self.assertEqual(repaired.options[field], expected)
+                else:
+                    self.assertEqual(self.node(options)[field], expected)
 
     def test_separate_downloads_stay_in_the_tunnel(self):
         def split(**leg):

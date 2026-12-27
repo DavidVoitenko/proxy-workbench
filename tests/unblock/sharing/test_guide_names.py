@@ -35,7 +35,9 @@ ELSEWHERE = dict(
         |Set up|Use setup script|Wi-Fi|Ethernet|Edit|IP assignment|Automatic (DHCP)|Subscriptions|Cancel Subscription
         |Cancel subscription|Request a refund|Payments & subscriptions|Budget & order history|Report a problem|Happ - Proxy Utility for TV
         |About|Safari|Profile Downloaded|Remove Profile|App store|Add-ons|Proxy Workbench Home|Configuration|Config Manage
-        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''',
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
+        |System type|More info|Run anyway|Extract all|Privacy & Security|Open Anyway|GNOME|KDE Plasma|Services
+        |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data|New Profile|Scan QR Code''',
     ru='''Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -56,7 +58,10 @@ ELSEWHERE = dict(
         |Изменить|Назначение IP|Автоматически (DHCP)|Подписки|Отменить подписку|Запросить возврат средств|Платежи и подписки
         |Бюджет и история заказов|Сообщить о проблеме|Happ - Proxy Utility for TV|Settings|Network|Configure IP|Manual|Configure DNS|Automatic
         |Об этом устройстве|Safari|Профиль загружен|Магазин приложений|Дополнения|Proxy Workbench Home|Конфигурацию|Запустить|Config Manage|Upload
-        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''')
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
+        |Выполнить в любом случае|Извлечь всё|Yes|No|Пуск|Конфиденциальность и безопасность|Всё равно открыть
+        |GNOME|KDE Plasma|Службы|О системе|Advertise exit node|Exit Node|Открыть для сети|Сетевая игра
+        |Прямое подключение|Данные и хранилище|New Profile|Scan QR Code''')
 
 
 def stars(line):
@@ -94,6 +99,8 @@ def shown(code):
     # The page that the phone shows to a television or a computer beside it.
     words = json.loads((ROOT / 'native/android-vpn/engine/beside_words.json').read_text(encoding='utf-8'))[code]
     found |= {f'phone.page.{key}': text for key, text in words.items()}
+    # The button of the page of the site that checks any VPN.
+    found['site.check'] = loads_own_texts((DOCS / '_data/vpn_check_deep.yml').read_bytes())[code]['btn_run']
     return {key: plain(text) for key, text in found.items()}
 
 
@@ -116,8 +123,12 @@ def quoted(line):
 def extension(code):
     """The words of the browser extension, and those of the browsers on the way to it."""
     own = json.loads((ROOT / 'extensions/browser/_locales' / code / 'messages.json').read_text(encoding='utf-8'))
-    browsers = dict(en='Developer mode|Load unpacked|Load Temporary Add-on', ru='Режим разработчика|Загрузить распакованное расширение|Загрузить временное дополнение')
+    browsers = dict(en='Developer mode|Load unpacked|Load Temporary Add-on|Reload',
+                    ru='Режим разработчика|Загрузить распакованное расширение|Загрузить временное дополнение|Перезагрузить')
     shown = [item['message'].replace('$1', '3').replace('$2', '12') for item in own.values()]
+    extra = (ROOT / 'extensions/browser/shared/country-text.js').read_text(encoding='utf-8')
+    block = re.search(rf'(?ms)^  {code}: \{{(.*?)^  \}}', extra)[1]
+    shown.extend(plain(ast.literal_eval(text)) for text in re.findall(rf'extplus_\w+: ({STRING})', block))
     return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
 
 
@@ -134,15 +145,33 @@ def iphone(code):
 
 def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
-    if guide.startswith('extension'):
+    if guide.startswith('openwrt-vpn'):
+        app = ROOT / 'packaging/openwrt/luci-app-proxy-workbench'
+        menu = app / 'files/usr/share/luci/menu.d/luci-app-proxy-workbench.json'
+        title = json.loads(menu.read_text(encoding='utf-8'))['admin/services/proxy-workbench']['title']
+        view = (app / 'htdocs/luci-static/resources/view/proxy-workbench/vpn.js').read_text(encoding='utf-8')
+        labels = re.findall(r"_\('([^']+)'\)", view)
+        if guide.endswith('.ru.md'):
+            po = (app / 'po/ru/proxy-workbench.po').read_text(encoding='utf-8')
+            translations = dict(re.findall(r'msgid "([^"]+)"\nmsgstr "([^"]+)"', po))
+            labels = [translations.get(label, label) for label in labels]
+        return [title, *labels]
+    if guide.startswith(('extension', 'free-vpn-browser')):
         return extension('ru' if guide.endswith('.ru.md') else 'en')
+    if guide.startswith('iphone-telegram'):
+        from proxy_workbench.integrations import telegram_bot
+        code = 'ru' if guide.endswith('.ru.md') else 'en'
+        words = json.loads((ROOT / 'packaging/telegram-bot/dialog.json').read_text(encoding='utf-8'))[code]
+        external = ('Открыть в Safari', 'Добавить профиль') if code == 'ru' else ('Open in Safari', 'Add Profile')
+        return [telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external,
+                *(words[key] for key in ('add', 'country', 'all', 'share', 'help', 'qr'))]
     if guide.startswith('free-telegram-proxy'):
         page = (DOCS / 'pages' / guide.replace('free-', '').replace('.md', '.html')).read_text(encoding='utf-8')
         found = re.findall(r'<(?:a|button|strong)\b[^>]*>([^<{]+)', page)
         telegram = ('Данные и память|Настройки прокси|Прокси|Тип соединения|Использовать прокси' if '.ru.' in guide else
                     'Data and Storage|Proxy Settings|Proxy|Connection Type|Use Proxy').split('|')
         return [plain(text).strip(' ·') for text in found] + telegram + list(pages.values())
-    if guide.startswith(('iphone-auto-switch', 'iphone-home-screen')):
+    if guide.startswith(('iphone-auto-switch', 'iphone-home-screen', 'iphone-without-computer')):
         code = 'ru' if guide.endswith('.ru.md') else 'en'
         return [plain(text) for text in iphone(code)] + list(pages.values())
     phone = guide.startswith('phone-android') or 'Android' in part

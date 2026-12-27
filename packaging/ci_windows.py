@@ -38,11 +38,11 @@ def environment(home):
 def offline(folder):
     """No program of this folder reaches any other computer. It needs the administrator, which a CI runner is."""
     netsh = str(Path(os.environ['SystemRoot']) / 'System32' / 'netsh.exe')
-    rule = 'name=pw-delivery-offline'
-    for name in kit.SUBSYSTEMS:
-        subprocess.run([netsh, 'advfirewall', 'firewall', 'add', 'rule', rule, 'dir=out', 'action=block',
-                        f'program={folder / name}'], check=True, timeout=60)
+    rule = f'name=pw-delivery-offline-{os.getpid()}'
     try:
+        for name in kit.SUBSYSTEMS:
+            subprocess.run([netsh, 'advfirewall', 'firewall', 'add', 'rule', rule, 'dir=out', 'action=block',
+                            f'program={folder / name}'], check=True, timeout=60)
         yield
     finally:
         subprocess.run([netsh, 'advfirewall', 'firewall', 'delete', 'rule', rule], check=True, timeout=60)
@@ -115,7 +115,12 @@ def launch(folder, env, *, portable):
     if (paths['frozen'] is not True or paths['writable'] is not True or Path(paths['executable']) != cli
             or any(paths['layout'][key] != value for key, value in expected.items())):
         raise CheckError(f'Unexpected executable or profile for {cli}')
-    doctor = json.loads(run('doctor', '--json', '--api-port', '0', '--gateway-port', '0'))
+    try:
+        doctor = json.loads(run('doctor', '--json', '--api-port', '0', '--gateway-port', '0'))
+    except subprocess.CalledProcessError as exc:
+        checks = json.loads(exc.output)['checks']
+        failures = [(row['name'], row['code']) for row in checks if row['ok'] is not True]
+        raise CheckError(f'Offline doctor failed ({exc.returncode}): {failures}') from None
     if (doctor['ok'] is not True or doctor['internet_checked'] is not False
             or not any(c['name'] == 'resources' and c['ok'] is True and c['detail'] == 'frozen'
                        for c in doctor['checks'])):

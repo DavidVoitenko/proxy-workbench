@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -339,7 +340,11 @@ class WorkbenchTests(unittest.IsolatedAsyncioTestCase):
 
     def test_atomic_retries_transient_replace_denial(self):
         target = self.home / 'progress.json'
-        real_replace = Path.replace
+        from proxy_workbench.base import held
+        # Exercise the Windows sharing-violation policy even on a POSIX test runner.
+        self.enterContext(mock.patch.object(held, 'TRIES', 40))
+        self.enterContext(mock.patch.object(held, 'PAUSE', 0))
+        real_replace = os.replace
         calls = []
 
         def flaky_replace(source, destination):
@@ -348,17 +353,22 @@ class WorkbenchTests(unittest.IsolatedAsyncioTestCase):
                 raise PermissionError('file is open in another process')
             return real_replace(source, destination)
 
-        with mock.patch.object(Path, 'replace', flaky_replace):
+        with mock.patch.object(os, 'replace', flaky_replace):
             p.atomic(target, '{"checked": 1}')
         self.assertEqual(len(calls), 3)
         self.assertEqual(target.read_text(encoding='utf-8'), '{"checked": 1}')
 
         def always_denied(source, destination):
+            calls.append(destination)
             raise PermissionError('still locked')
 
-        with mock.patch.object(Path, 'replace', always_denied), mock.patch.object(p.time, 'sleep'):
+        calls.clear()
+        with mock.patch.object(os, 'replace', always_denied), mock.patch.object(p.time, 'sleep'):
             with self.assertRaises(PermissionError):
                 p.atomic(target, '{}')
+        self.assertEqual(calls, [target] * held.BRIEF)
+        self.assertEqual(target.read_text(encoding='utf-8'), '{"checked": 1}')
+        self.assertFalse(list(self.home.glob('.pwb-tmp-*')))
 
     def test_legacy_publication_retries_locks_and_rolls_back_on_persistent_denial(self):
         exports = self.home / 'exports'

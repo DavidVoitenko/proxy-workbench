@@ -16,7 +16,7 @@
   /* ---------- Search ---------- */
   .shell-home-tools { max-width: 1120px; }
   .tools-search { position: relative; display: flex; align-items: center; }
-  .tools-search > svg { position: absolute; left: 22px; color: var(--shell-accent); pointer-events: none; }
+  .tools-search > svg { position: absolute; inset-inline-start: 22px; color: var(--shell-accent); pointer-events: none; }
   #tools-query {
     width: 100% !important; min-height: 66px !important; margin: 0 !important; padding: 0 60px !important; border: 1px solid var(--shell-edge-strong) !important; border-radius: 22px !important;
     background: var(--shell-glass) !important; box-shadow: var(--shell-shade) !important; color: var(--ink) !important; font: 500 19px/1.3 var(--font) !important;
@@ -25,7 +25,7 @@
   #tools-query::-webkit-search-cancel-button { display: none; }
   #tools-query:focus-visible { outline: 2px solid var(--shell-accent) !important; outline-offset: 2px; }
   #tools-clear {
-    position: absolute; right: 11px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px;
+    position: absolute; inset-inline-end: 11px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px;
     background: transparent; color: var(--ink-secondary); cursor: pointer;
   }
   #tools-clear:hover { background: var(--shell-edge); color: var(--ink); }
@@ -47,7 +47,7 @@
   .tools-experts > p { margin: 0; font: 450 17px/1.45 var(--font); color: var(--ink-secondary); }
   .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 318px), 1fr)); gap: 12px; }
   .tool-tile, .try-more-tile {
-    display: flex; align-items: center; justify-content: flex-start !important; gap: 15px; min-width: 0; min-height: 92px; margin: 0; padding: 15px 18px; text-align: left !important;
+    display: flex; align-items: center; justify-content: flex-start !important; gap: 15px; min-width: 0; min-height: 92px; margin: 0; padding: 15px 18px; text-align: start !important;
     border: 1px solid var(--shell-edge); border-radius: 20px; background: var(--shell-glass); box-shadow: var(--shell-shade); color: var(--ink); cursor: pointer;
     transition: border-color 160ms var(--shell-out), transform 220ms var(--shell-out);
   }
@@ -74,7 +74,7 @@
   #tool-return-close { width: 44px; padding: 0; background: transparent; color: var(--ink-secondary); }
   #tool-return-close:hover { background: var(--shell-edge); color: var(--ink); }
   #tool-return p { flex: 1; min-width: 0; margin: 0; font: 450 15px/1.4 var(--font); color: var(--ink-secondary); }
-  #tool-return b { margin-right: 6px; color: var(--ink); font-weight: 650; }
+  #tool-return b { margin-inline-end: 6px; color: var(--ink); font-weight: 650; }
   /* A panel has its own button to close it. The bar stays below its head, also after the panel was scrolled. */
   dialog #tool-return { top: 90px; z-index: 2; margin: 0 0 16px; }
   dialog #tool-return-close { display: none !important; }
@@ -84,15 +84,15 @@
   /* ---------- Narrow windows ---------- */
   @media (width < 768px) {
     main > header > .nav[data-tab="tools"] {
-      display: grid !important; place-items: center; flex: none; width: 48px !important; height: 48px !important; min-height: 0 !important; margin: 0 -6px 0 auto !important; padding: 0 !important;
+      display: grid !important; place-items: center; flex: none; width: 48px !important; height: 48px !important; min-height: 0 !important; margin-block: 0 !important; margin-inline: auto -6px !important; padding: 0 !important;
       border: 0 !important; border-radius: 14px !important; background: transparent !important; color: var(--shell-sub) !important; box-shadow: none !important; cursor: pointer;
     }
     main > header > .nav[data-tab="tools"].active { background: var(--teal-pale) !important; color: var(--shell-accent) !important; }
     main > header > .nav[data-tab="tools"] > span:first-child { display: grid !important; }
     main > header > .nav[data-tab="tools"] svg { width: 22px !important; height: 22px !important; }
     main > header > .nav[data-tab="tools"] > span[data-i18n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    #tools-query { min-height: 60px !important; padding: 0 54px 0 52px !important; font-size: 17px !important; border-radius: 19px !important; }
-    .tools-search > svg { left: 18px; }
+    #tools-query { min-height: 60px !important; padding-block: 0 !important; padding-inline: 52px 54px !important; font-size: 17px !important; border-radius: 19px !important; }
+    .tools-search > svg { inset-inline-start: 18px; }
     .tools-jump { gap: 7px; }
     .tools-jump button { padding: 0 14px; font-size: 14px; }
     #tools-groups { gap: 26px; }
@@ -105,7 +105,7 @@
     .try-more { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     #tool-return { flex-wrap: wrap; top: calc(var(--top-height) + 4px); margin: 4px 0 12px; }
     #tool-return p { order: 3; flex-basis: 100%; padding: 0 8px 6px; font-size: 14px; }
-    #tool-return-close { margin-left: auto; }
+    #tool-return-close { margin-inline-start: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     .tool-here { animation: none !important; outline: 3px solid var(--shell-accent) !important; outline-offset: 3px; }

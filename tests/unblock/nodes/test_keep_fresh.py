@@ -18,6 +18,7 @@ import unittest
 from unittest import mock
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location('keep_fresh', ROOT / 'packaging/keep_fresh.py')
@@ -274,6 +275,35 @@ class ShortRenewal(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertFalse(self.out.exists())
 
+    def test_full_and_partial_signatures_still_open_in_44_and_45(self):
+        # signed_list and opens.verify_manifest_file are identical in both releases.
+        from proxy_workbench.unblock.nodes import opens, signed_list
+
+        self.snapshot(120)
+        original = contents(self.before)
+        self.assertEqual(self.cli(self.engine), 0, self.log.getvalue())
+        stamp = '2026-12-25T10:30:00Z'
+        self.assertEqual(self.sign(self.out, '--base-dir', str(self.before), '--time', stamp), 0)
+        updated = original | contents(self.out)
+        public = (self.key.public_key().public_bytes_raw().hex(),)
+        now = opens.parse_utc(stamp)
+        for snapshot in (original, updated):
+            manifest, signature = snapshot['manifest.txt'], snapshot['manifest.sig']
+            self.assertTrue(manifest.startswith(b'version 1\n'))
+            for name in ('fresh.txt', 'servers/DE.txt', 'reliable.txt', 'servers/DE.reliable.txt', 'opens.json'):
+                if name == 'servers/DE.reliable.txt' and snapshot is original:
+                    continue
+                raw = snapshot[name]
+                self.assertTrue(opens.verify_manifest_file(name, raw, manifest, signature, keys=public, now=now), name)
+                self.assertFalse(opens.verify_manifest_file(name, raw + b'x', manifest, signature, keys=public, now=now))
+                if name.endswith('.txt'):
+                    self.assertTrue(raw.startswith(f'# signed 1 {name} '.encode()))
+                    body = signed_list.proved(name, raw, public)
+                    self.assertEqual(body, raw.split(b'\n', 1)[1])
+                    self.assertTrue(signed_list.whole(raw, body, now=now))
+        self.assertEqual(original['fresh.txt'], updated['fresh.txt'])
+        self.assertNotEqual(original['reliable.txt'], updated['reliable.txt'])
+
     def test_partial_signing_preserves_the_full_snapshot_and_proves_all_outputs(self):
         self.snapshot()
         before = contents(self.before)
@@ -383,7 +413,8 @@ def step(name):
 
 class WorkflowContract(unittest.TestCase):
     def test_only_the_short_write_shares_the_lock_and_the_signer_is_separate(self):
-        check, publish = WORKFLOW.split('\n  publish:\n', 1)
+        head, publish = WORKFLOW.split('\n  publish:\n', 1)
+        check, sign_job = head.split('\n  sign:\n', 1)
         self.assertIn("cron: '22,52 * * * *'", check)
         self.assertIn('RANDOM', step('Spread scheduled checks'))
         self.assertIn('default: true', check)
@@ -398,8 +429,18 @@ class WorkflowContract(unittest.TestCase):
         self.assertNotIn('contents: write', check)
         self.assertNotIn('checkout@', publish)
         self.assertEqual(WORKFLOW.count('secrets.'), 1)
-        signer = check.split('      - name: Sign only', 1)[1].split('\n      - ', 1)[0]
-        self.assertIn("if: steps.probe.outputs.publish == 'true'", signer)
+        self.assertNotIn('secrets.', check)
+        self.assertIn("if: steps.probe.outputs.publish == 'true'", check)
+        self.assertIn("if: steps.ready.outputs.publish == 'true'", check)
+        self.assertIn("if: needs.check.outputs.publish == 'true' && needs.check.outputs.snapshot != ''", sign_job)
+        self.assertIn('ref: ${{ needs.check.outputs.base }}', sign_job)
+        self.assertIn('artifact-ids: ${{ needs.check.outputs.snapshot }}', sign_job)
+        self.assertIn('contents: read', sign_job)
+        self.assertNotIn(': write', sign_job)
+        self.assertNotIn('group: fresh-servers', sign_job)
+        self.assertIn('needs: [check, sign]', publish)
+        signer = sign_job.split('      - name: Sign only', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn('python -I packaging/fresh_sign.py sign', signer)
         self.assertIn('LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}', signer)
         self.assertIn('--base-dir snapshot', signer)
         self.assertNotIn('LIST_SIGNING_KEY', publish)

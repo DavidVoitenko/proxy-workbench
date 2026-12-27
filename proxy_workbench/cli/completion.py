@@ -233,6 +233,7 @@ def _grammar(names):
     from proxy_workbench.proxies.own.search import signed_find
     from proxy_workbench.proxies.jobs import watch as watch_jobs, stage_inputs
     from proxy_workbench.network import tailnet_exit
+    from proxy_workbench.vpn import peers as vpn_peers
     from proxy_workbench.sites import reference_pack
     from proxy_workbench.network.corporate import personal_ca as corporate_personal_ca
     flags(stage_inputs._parser(), 'stage-inputs')
@@ -240,6 +241,7 @@ def _grammar(names):
     flags(signed_find._parser(), 'signed-find')
     flags(watch_jobs._parser(), 'watch-jobs')
     flags(tailnet_exit._parser(), 'tailnet-exit')
+    flags(vpn_peers._parser(), 'peers')
     from proxy_workbench.vpn import observe as vpn_observe
     flags(vpn_observe._parser(), 'vpn-observe')
     flags(reference_pack._parser(), 'reference-pack')
@@ -277,6 +279,8 @@ def _grammar(names):
     from proxy_workbench.proxies.providers import allowlist as provider_allowlist
     from proxy_workbench.proxies.sources import sample as source_sample
     flags(omega_profile._parser(), 'omega-profile')
+    from proxy_workbench.gateway import chat_proxy
+    flags(chat_proxy._parser(), 'chat-proxy')
     from proxy_workbench.integrations import whatsapp_proxy
     flags(whatsapp_proxy._parser(), 'whatsapp-proxy')
     from proxy_workbench.vpn.wireguard import port as wireguard_port
@@ -319,6 +323,10 @@ def _grammar(names):
     flags(region_run._parser(), 'region-run')
     from . import page_countries
     flags(page_countries.parser(), 'page-from-countries')
+    from proxy_workbench.integrations import places
+    from proxy_workbench.proxies.sources import polite_hints
+    flags(places._parser(), 'places')
+    flags(polite_hints._parser(), 'polite-check')
     flags(exit_sample._parser(), 'exit-sample')
     from proxy_workbench.network.corporate import setup as corporate_setup
     flags(corporate_setup._parser(), 'corporate-setup')

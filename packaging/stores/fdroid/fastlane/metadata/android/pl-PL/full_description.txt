@@ -1,0 +1,11 @@
+Połącz się przez własny serwer lub pozwól aplikacji sprawdzić, które serwery z publicznych list działają w Twojej sieci.
+
+Przy pierwszym połączeniu Android poprosi o zgodę na utworzenie połączenia VPN za pomocą VpnService. Ty wybierasz, które aplikacje korzystają z VPN.
+
+- Połącz się przez własne proxy
+- Znajdź darmowe proxy według kraju i połącz się przez jedno z nich
+- Android TV i Google TV. Ta sama aplikacja obsługiwana pilotem.
+
+Serwerami i proxy z publicznych list zarządzają inne osoby. Nie odpowiadamy za nie. Operatorzy mogą widzieć adresy odwiedzanych stron i czytać niezaszyfrowane dane.
+
+GPL-3.0-only · https://proxyworkbench.com

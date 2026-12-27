@@ -47,6 +47,7 @@ Additional commands (use COMMAND --help)
   mcp-status                                    run an MCP monitor or create a shared budget
   owner-har                                    record an approved signed GET and compare a private HAR
   redirect-report, har-export, har-compare      inspect, export and compare HAR files offline
+  chat-proxy                                   preview, start or remove a WhatsApp or Signal proxy on Linux
   whatsapp-proxy                               manage an official chat proxy on a private Linux host
   proxybroker                                  read saved results or serve one private account
   source-sample                                resume a saved sample
@@ -63,6 +64,8 @@ Additional commands (use COMMAND --help)
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-run, region-report     test your site and compare regional results
   page-from-countries                         compare page prices and watch for changes
+  places                                      export OpenStreetMap places (ODbL-1.0) to CSV/JSON
+  polite-check                                find API, RSS and sitemap hints and sign with Web Bot Auth
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
   route-policy, pac-review                      preview PAC decisions and import destination rules
@@ -85,6 +88,7 @@ Additional commands (use COMMAND --help)
   vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
   vpn-compat                                    compare subscribed devices with a server snapshot
   vpn-grants                                    review or revoke local device grants
+  peers                                         one-time WireGuard invites for one port, games or home exit
   Device VPN is not enabled by these commands.
 
 set PROXY_WORKBENCH_LANG=ru for Russian messages."""
@@ -128,6 +132,7 @@ EPILOG_RU = """примеры:
   mcp-status                                    запуск MCP и общий лимит для процессов агента
   owner-har                                    запись согласованного подписанного GET и сравнение с HAR
   redirect-report, har-export, har-compare      анализ, экспорт и сравнение локальных файлов HAR
+  chat-proxy                                   план, запуск и удаление прокси WhatsApp или Signal на Linux
   whatsapp-proxy                               официальный прокси WhatsApp на своём сервере Linux
   proxybroker                                  сохранённые результаты или порт личной записи
   source-sample                                продолжение сохранённой выборки
@@ -144,6 +149,8 @@ EPILOG_RU = """примеры:
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
   page-from-countries                         цены и доступность страницы по странам
+  places                                      заведения района из OpenStreetMap (ODbL-1.0) в CSV/JSON
+  polite-check                                поиск API, RSS и карты сайта и подпись Web Bot Auth
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
   route-policy, pac-review                      проверка PAC и импорт правил назначения
@@ -157,6 +164,7 @@ EPILOG_RU = """примеры:
   exit-sample                                   проверка стабильности выхода на своём HTTPS-сервисе
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
+  peers                                         одноразовые приглашения WireGuard для порта, игры или выхода через дом
   orphans                                        архив и возврат адресов на отдельной копии
   corporate-ca, corporate-chain, corporate-check сертификаты и проверка одного HTTPS-адреса
   settings-transfer                             шифрование, расшифровка и объединение представлений

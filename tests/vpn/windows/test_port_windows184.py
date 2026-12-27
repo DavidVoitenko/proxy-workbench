@@ -177,7 +177,7 @@ class Probe(unittest.TestCase):
         binary = self.folder / 'fixture.exe'
         binary.write_bytes(b'fixture')
         binary.chmod(0o600)
-        self.pin = (binary, hashlib.sha256(b'fixture').hexdigest(), 'v1.19.35')
+        self.pin = (binary, hashlib.sha256(b'fixture').hexdigest(), 'v1.19.36')
         self.enterContext(patch.object(win.vpn_distribution, 'resolve_pinned', return_value=self.pin))
         self.enterContext(patch.object(desktop_updates_install, '_pin', side_effect=lambda path: nullcontext()))
         self.start = self.enterContext(patch.object(win.subprocess, 'Popen', side_effect=self.launch))
@@ -249,7 +249,7 @@ class Probe(unittest.TestCase):
         self.assertFalse(self.exe.exists())
 
     def test_cli_loopback_only(self):
-        self.invoke(dict(ok=True, version='v1.19.35', child_stopped=True, socks5=True, controller=True))
+        self.invoke(dict(ok=True, version='v1.19.36', child_stopped=True, socks5=True, controller=True))
         self.assertEqual([request[2] for request in self.core.requests], [False, True])
         self.assertEqual(self.results, [False, True])
 

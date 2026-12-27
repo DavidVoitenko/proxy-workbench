@@ -147,7 +147,7 @@
     <string name="key_unverified">이 서버의 소유자를 확인할 수 없어요. 다른 서버가 더 안전해요.</string>
     <string name="key_use">이 서버만 사용</string>
     <string name="key_use_hint">이 서버가 응답하지 않아도 앱이 다른 서버로 바꾸지 않아요.</string>
-    <string name="keys_auto">자동 선택으로 전환</string>
+    <string name="keys_auto">다시 자동으로 선택</string>
     <string name="keys_automatic">앱이 작동하는 서버를 자동으로 선택해요.</string>
     <string name="keys_check">모두 확인</string>
     <string name="keys_delete_all">모든 서버 삭제</string>
@@ -195,7 +195,7 @@
     <string name="share_what">공유할 항목</string>
     <string name="share_wifi_hint">인터넷이 필요 없어요</string>
     <string name="site_another">다른 사이트 확인</string>
-    <string name="site_blocked">네트워크에서 이 사이트를 차단해요</string>
+    <string name="site_blocked">이 네트워크에서 이 사이트를 차단하고 있어요</string>
     <string name="site_blocked_more">연결을 사용하면 보통 열려요</string>
     <string name="site_change">다른 국가를 선택하고 다시 연결하세요.</string>
     <string name="site_few">여기서는 일부 사이트만 열려요</string>
@@ -251,7 +251,7 @@
     <string name="theme">테마</string>
     <string name="theme_dark">어둡게</string>
     <string name="theme_light">밝게</string>
-    <string name="license">GPL-3.0 무료 소프트웨어. 코어: Mihomo 1.19.35.</string>
+    <string name="license">GPL-3.0 무료 소프트웨어. 코어: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s분</string>
     <string name="more">더보기</string>
     <string name="more_check">확인</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">잠금 해제</string>
     <string name="pool_unlocked">보호된 파일의 잠금을 해제했어요.</string>
     <string name="pool_unreadable">저장된 풀을 읽을 수 없어요. “풀 삭제”를 누른 다음 파일을 다시 열어 주세요.</string>
-    <string name="public_risk">다른 사람이 운영하는 서버예요. 운영자는 어떤 사이트를 여는지 볼 수 있고 보호되지 않은 페이지를 읽을 수 있어요. 비밀번호를 입력하거나 은행 앱을 열지 마세요.</string>
+    <string name="public_risk">낯선 사람이 운영하는 서버예요. 운영자는 어떤 사이트를 여는지 볼 수 있고 보호되지 않은 페이지를 읽을 수 있어요. 비밀번호를 입력하거나 은행 사이트를 열지 마세요.</string>
     <string name="quic">동영상이 더 빨리 시작될 수 있지만 서버 없이 사이트가 덜 열려요</string>
     <string name="receive_add">서버를 확인하고 추가</string>
     <string name="receive_check">파일 확인</string>

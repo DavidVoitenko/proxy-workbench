@@ -56,6 +56,8 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
+    from proxy_workbench.base import vault as os_vault
+    os_vault.disable_core_dumps()
     layout = resolve_layout()
     try:
         ensure_layout(layout)
@@ -85,8 +87,8 @@ def main(argv=None):
             return deferred
         # A first launch after handoff must see the exact stopped workspace.
         # The common GUI entry checks it before starting any workspace services.
-        from .updates import desktop_receipt as desktop_updates_receipt
-        if not desktop_updates_receipt.pending(layout.data):
+        from .artifacts import first_launch_pending
+        if not first_launch_pending(layout.data):
             host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()
@@ -104,6 +106,9 @@ def main(argv=None):
             updater.hold()
     finally:
         host.release()
+    if host._handover_lease is not None and not updater.held:
+        host._handover_lease.abort()
+        host._handover_lease = None
     if broken:
         return self_update.start_again(given, environment, updater.place)
     # Only the normal return path reaches this point, after both listeners,
@@ -129,6 +134,8 @@ def _host_command(argv):
     )
 
     command = argv[0]
+    from proxy_workbench.base import vault as os_vault
+    os_vault.disable_core_dumps()
     layout = resolve_layout()
     if command == '--print-paths':
         print(json.dumps(describe_environment(layout), ensure_ascii=sys.platform == 'win32', indent=2), flush=True)
@@ -176,6 +183,10 @@ def _host_command(argv):
         print(json.dumps(answer, ensure_ascii=False, indent=2, default=str), flush=True)
         return 0 if answer.get('ok') else 2
     if command == '--quit':
+        if '--for-setup' in argv:
+            if sys.platform != 'win32' or len(argv) != 3 or argv[1] != '--for-setup' or not argv[2]:
+                return 2
+            return _quit_running(layout, reason='uninstall', expected_program=argv[2])
         return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
     if command == '--new-gateway-password':
         return _new_gateway_password(layout)
@@ -200,7 +211,7 @@ def _host_command(argv):
     return 0
 
 
-def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command'):
+def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command', expected_program=None):
     """Ask the running instance to quit, and wait until it has let go of its folder.
 
     The menu bar's Quit item does the same over the same channel.  Windows has
@@ -215,6 +226,15 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command'):
     if running is None:
         print(tr('Приложение не запущено.', 'The application is not running.'), flush=True)
         return 0
+    if expected_program is not None:
+        # A ZIP copy can own the same profile while an antivirus holds the installed EXE.
+        from .updates.self_install import _process
+        try:
+            image = _process(running.pid)
+            if not image or not os.path.samefile(image[1], expected_program):
+                return 2
+        except (OSError, ValueError, OverflowError):
+            return 2
     answer = control_request(running.control, running.token, dict(action='quit', reason=reason))
     if not answer.get('bye'):
         print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',

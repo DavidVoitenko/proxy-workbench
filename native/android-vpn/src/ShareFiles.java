@@ -72,12 +72,18 @@ public final class ShareFiles extends ContentProvider {
         try {
             if (file.getStatSize() > 0 && channel.position(0).position() == 0) return channel;
         } catch (IOException stream) { /* A pipe has no position, so it is read as a stream below and never as a channel. */ }
-        File copy = create(context, "received.bin");
-        try (FileInputStream input = source; FileOutputStream target = new FileOutputStream(copy)) {
-            Handoff.receive(input, target, Handoff.MAX_BUNDLE);
+        File copy = null;
+        try {
+            try (FileInputStream input = source) {
+                copy = create(context, "received.bin");
+                try (FileOutputStream target = new FileOutputStream(copy)) {
+                    Handoff.receive(input, target, Handoff.MAX_BUNDLE);
+                }
+            }
             return new FileInputStream(copy).getChannel();
         } finally {
-            copy.delete(); // the open channel keeps the content until it is closed
+            // The open channel keeps the content until it is closed.
+            if (copy != null && copy.delete()) copy.getParentFile().delete();
         }
     }
 

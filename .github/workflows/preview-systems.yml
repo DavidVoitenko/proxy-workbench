@@ -1,0 +1,49 @@
+name: Preview systems
+
+on:
+  schedule:
+    - cron: '37 6 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.images.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prefer public previews, otherwise identify the newest available runners
+        id: images
+        shell: bash
+        run: |
+          curl --disable --proto '=https' --max-filesize 262144 --max-time 30 --retry 2 -fsS \
+            https://raw.githubusercontent.com/actions/runner-images/main/README.md |
+            python3 packaging/preview_runners.py >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    name: ${{ matrix.runner }} / ${{ matrix.track }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -c "import platform; print(platform.platform(), platform.machine())"
+      - run: python -m pip install --requirement requirements.txt
+      - name: Launch Desktop and check it with the local mock
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python packaging/smoke.py python -m proxy_workbench

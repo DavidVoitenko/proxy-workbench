@@ -73,7 +73,7 @@
     <string name="entry_network">سيتصل هذا الهاتف من شبكتك بعدة مواقع معروفة. هل تتابع؟</string>
     <string name="entry_show">يمكن قراءة هذا الرمز بالكاميرا</string>
     <string name="entry_target">سيتصل هذا الهاتف بـ %1$s وعدة مواقع معروفة من شبكتك. هل تتابع؟</string>
-    <string name="entry_title">طلب مني أحدهم التحقق</string>
+    <string name="entry_title">طلب مني أحدهم الفحص</string>
     <string name="entry_vpn">VPN يعمل، لذا لن يكون التحقق صحيحًا. أوقفه وحاول مجددًا.</string>
     <string name="entry_wifi">الهاتف ليس على شبكة الهاتف المحمول الآن. أوقف Wi-Fi، وإلا فسيتم التحقق من شبكة أخرى.</string>
     <string name="error_busy">انتظر قليلًا: VPN قيد التشغيل.</string>
@@ -109,7 +109,7 @@
     <string name="give_hotspot">إعدادات الشبكة</string>
     <string name="give_keys_hint">سيبقى هذا الخادم لدى الشخص حتى تغيّر كلمة المرور على الخادم نفسه.</string>
     <string name="give_no_network">شغّل Wi-Fi أو نقطة اتصال ليتمكن الهاتف الآخر من الاتصال بهذا الهاتف.</string>
-    <string name="give_page">مشاركة عبر Wi-Fi</string>
+    <string name="give_page">المشاركة عبر Wi-Fi</string>
     <string name="give_page_code">رمز بعنوان الصفحة</string>
     <string name="give_password">أخبره بكلمة المرور مباشرة، ولا ترسلها مع الملف أو الرموز.</string>
     <string name="give_place">الرمز %1$s من %2$s</string>
@@ -147,7 +147,7 @@
     <string name="key_unverified">لا يثبت هذا الخادم هويته. استخدام خادم آخر أكثر أمانًا.</string>
     <string name="key_use">استخدم هذا فقط</string>
     <string name="key_use_hint">لن ينتقل التطبيق إلى خادم آخر، حتى لو توقف هذا عن الاستجابة.</string>
-    <string name="keys_auto">اختر تلقائيًا مجددًا</string>
+    <string name="keys_auto">الاختيار تلقائيًا مجددًا</string>
     <string name="keys_automatic">يختار التطبيق خادمًا يعمل تلقائيًا.</string>
     <string name="keys_check">تحقق من الكل</string>
     <string name="keys_delete_all">حذف كل الخوادم</string>
@@ -171,7 +171,7 @@
     <string name="own_lead">ليس لديك خادم؟ لا تحتاج إليه: يعثر التطبيق على خوادم مجانية تلقائيًا.</string>
     <string name="own_line">الصق رابطًا أو سطرًا</string>
     <string name="own_paste">الصق الرابط</string>
-    <string name="own_yours">خوادمك</string>
+    <string name="own_yours">خوادمك الخاصة</string>
     <string name="review_add">إضافة واتصال</string>
     <string name="review_checking">جارٍ التحقق من عمله…</string>
     <string name="review_silent">لا يستجيب الآن</string>
@@ -195,7 +195,7 @@
     <string name="share_what">ما الذي تريد مشاركته؟</string>
     <string name="share_wifi_hint">لا حاجة إلى الإنترنت</string>
     <string name="site_another">تحقق من موقع آخر</string>
-    <string name="site_blocked">تحجب شبكتك هذا الموقع</string>
+    <string name="site_blocked">تحظر شبكتك هذا الموقع</string>
     <string name="site_blocked_more">يفتح عادة عبر الاتصال</string>
     <string name="site_change">اختر بلدًا آخر ثم اتصل مجددًا.</string>
     <string name="site_few">لا تفتح كل المواقع هنا</string>
@@ -209,9 +209,9 @@
     <string name="site_still">هذا الخادم لا يفتح الموقع</string>
     <string name="site_still_more">جرّب بلدًا آخر</string>
     <string name="site_through">افتح عبر Workbench</string>
-    <string name="site_title">هل تعذّر فتح الموقع؟</string>
+    <string name="site_title">هل تعذّر فتح موقع؟</string>
     <string name="site_unknown">السبب غير واضح</string>
-    <string name="site_visit">افتح الموقع</string>
+    <string name="site_visit">فتح الموقع</string>
     <string name="site_wait">يطلب الموقع الانتظار</string>
     <string name="support_title">المساعدة</string>
     <string name="trouble_no_network">لا توجد شبكة. شغّل Wi-Fi أو بيانات الهاتف.</string>
@@ -227,7 +227,7 @@
     <string name="trouble_no_space">تعذر الحفظ. تحقق من المساحة الخالية.</string>
     <string name="trouble_damaged">تعذرت قراءة الخوادم المحفوظة.</string>
     <string name="trouble_unknown">تعذر الاتصال.</string>
-    <string name="help_retry">حاول مجددًا</string>
+    <string name="help_retry">المحاولة مجددًا</string>
     <string name="help_sign_in">تسجيل الدخول</string>
     <string name="help_other_network">اختر شبكة أخرى</string>
     <string name="help_fastest">اختر أسرع بلد</string>
@@ -236,7 +236,7 @@
     <string name="help_allow_others">استخدم خوادم عامة</string>
     <string name="help_settings">افتح إعدادات VPN</string>
     <string name="help_reset">احذف وابدأ من جديد</string>
-    <string name="step_network">جارٍ التحقق من الشبكة</string>
+    <string name="step_network">جارٍ فحص الشبكة</string>
     <string name="step_servers">جارٍ البحث عن خوادم تعمل</string>
     <string name="step_sites">جارٍ فتح المواقع</string>
     <string name="note_visible">ترى المواقع عنوانك مجددًا</string>
@@ -251,7 +251,7 @@
     <string name="theme">المظهر</string>
     <string name="theme_dark">داكن</string>
     <string name="theme_light">فاتح</string>
-    <string name="license">برنامج مجاني بموجب GPL-3.0. المكوّن الأساسي: Mihomo 1.19.35.</string>
+    <string name="license">برنامج مجاني بموجب GPL-3.0. المكوّن الأساسي: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s دقيقة</string>
     <string name="more">المزيد</string>
     <string name="more_check">تحقق</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">فتح القفل</string>
     <string name="pool_unlocked">فُتح قفل الملف المحمي.</string>
     <string name="pool_unreadable">تعذّرت قراءة المجموعة المحفوظة. اضغط «حذف المجموعة»، ثم افتح الملف مجددًا.</string>
-    <string name="public_risk">يدير هذه الخوادم أشخاص لا تعرفهم. يمكن للمالك معرفة المواقع التي تفتحها وقراءة الصفحات غير المحمية. لا تُدخل كلمات مرور ولا تفتح تطبيق البنك من خلالها.</string>
+    <string name="public_risk">يدير هذه الخوادم غرباء. يرى المالك المواقع التي تفتحها ويمكنه قراءة الصفحات غير المحمية. لا تُدخل كلمات مرور ولا تفتح موقع مصرفك من خلالها.</string>
     <string name="quic">قد يبدأ الفيديو أسرع، لكن فتح المواقع دون خادم أقل نجاحًا</string>
     <string name="receive_add">مراجعة الخوادم وإضافتها</string>
     <string name="receive_check">فحص الملف</string>
@@ -405,7 +405,7 @@
     <string name="receive_hint">افتحه هنا. لا حاجة إلى الإنترنت.</string>
     <string name="receive_keys">يتضمن: %1$s</string>
     <string name="receive_other">هذا الملف مخصص للكمبيوتر. لا يفحصه الهاتف.</string>
-    <string name="receive_title">وصلني ملف</string>
+    <string name="receive_title">تلقّيت ملفًا</string>
     <string name="receive_unsealed">الملف بلا كلمة مرور، لذا قد يغيّره أحد أثناء نقله.</string>
     <string name="region_cn_central_south">الوسط والجنوب</string>
     <string name="region_cn_east">الشرق</string>

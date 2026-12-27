@@ -14,7 +14,8 @@ import re
 import ssl
 from urllib.parse import urlsplit
 
-from .model import FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, host as check_host, port
+from . import modern
+from .model import IMPORT_FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, host as check_host, port
 
 
 #: What broken input raises inside the parsers. Callers replace it with a code.
@@ -76,12 +77,12 @@ OPTIONS = _schema(
     'private-key-passphrase udp-relay-mode congestion-controller',
     'alterId heartbeat-interval request-timeout max-udp-relay-packet-size max-open-streams mtu version '
     'persistent-keepalive idle-session-check-interval idle-session-timeout min-idle-session udp-over-tcp-version '
-    'udp-over-stream-version obfs-min-packet-size obfs-max-packet-size',
+    'udp-over-stream-version obfs-min-packet-size obfs-max-packet-size insecure-concurrency idle-timeout tunnel-timeout',
     'udp tfo mptcp tls skip-cert-verify global-padding authenticated-length udp-over-tcp disable-sni reduce-rtt '
-    'fast-open remote-dns-resolve udp-over-stream reuse',
+    'fast-open remote-dns-resolve udp-over-stream reuse disable-reuse',
     texts='alpn dns allowed-ips host-key host-key-algorithms',
     port='raw', reserved='raw', plugin_opts='raw', obfs_opts='raw', headers='map', reality_opts=_REALITY,
-    ech_opts=_ECH, realm_opts=_REALM, mkcp_opts=_schema(
+    ech_opts=_ECH, realm_opts=_REALM, shadow_tls_opts=_schema('password', 'version'), mkcp_opts=_schema(
         'seed header', 'mtu tti uplink-capacity downlink-capacity write-buffer read-buffer', 'congestion'),
     ws_opts=_schema('path early-data-header-name', 'max-early-data',
                     'v2ray-http-upgrade v2ray-http-upgrade-fast-open', headers='map'),
@@ -217,6 +218,12 @@ def _table(value, schema, field):
     """Known keys with their own types. Empty values equal the core's defaults and are dropped."""
     if type(value) is not dict:
         raise UnblockError('invalid_field', field)
+    if field == 'reality-opts':
+        hybrid = modern.reality_flag(value)
+        if hybrid is not None:
+            value = {**value, modern.HYBRID: hybrid}
+    if field == 'download-settings':
+        value = modern.check_download(value)
     result = {}
     for key, item in value.items():
         key = str(key).replace('_', '-')
@@ -275,7 +282,11 @@ def literal(text):
 def _check_tls(o, fields, always=False):
     """TLS keys of an outbound or of XHTTP download settings."""
     reality, ech = o.pop('reality-opts', {}), o.pop('ech-opts', {})
+    if reality.get(modern.HYBRID) and not reality.get('public-key'):
+        raise UnblockError('invalid_reality')
     if reality.get('public-key'):
+        if o.get('tls') is False:
+            raise UnblockError('invalid_reality')
         reality['public-key'] = key32(reality['public-key'], 'invalid_reality', urlsafe=True)
         if not re.fullmatch(r'(?:[0-9a-fA-F]{2}){0,8}', reality.get('short-id', '')):
             raise UnblockError('invalid_reality')
@@ -302,6 +313,8 @@ def _check_tls(o, fields, always=False):
             if not raw:
                 raise UnblockError('invalid_ech')
             ech = {'enable': True, 'config': base64.b64encode(raw).decode()}
+        elif 'query-server-name' in ech:
+            ech['query-server-name'] = check_host(ech['query-server-name'])
         o['ech-opts'] = ech
 
 
@@ -368,6 +381,8 @@ def _check_transport(o):
                 down[key] = value
             else:
                 down.pop(key, None)
+    if net == 'xhttp':
+        modern.check_xhttp(o, down)
     if not down:                        # Nothing may be left of it, and then of the whole table.
         xhttp.pop('download-settings', None)
     if not xhttp:
@@ -667,9 +682,7 @@ def _check_hops(o):
         o['ports'] = _ranges(o['ports'])
         o.setdefault('port', int(re.match(r'\d+', o['ports'])[0]))
     if 'hop-interval' in o:
-        o['hop-interval'] = o['hop-interval'].lower().replace('s', '')
-        if not re.fullmatch(r'\d{1,9}(?:-\d{1,9})?', o['hop-interval']):
-            raise UnblockError('invalid_field', 'hop-interval')
+        o['hop-interval'] = modern.hop_interval(o['hop-interval'])
 
 
 def _check_tuic(o):
@@ -715,8 +728,7 @@ def _check_wireguard(o):
     if not all(literal(item) or _DNS.fullmatch(item) for item in o.get('dns', ())):
         raise UnblockError('invalid_field', 'dns')
     awg = o.get('amnezia-wg-option', {})
-    if awg.get('jc', 0) > 128 or max(awg.get(key, 0) for key in ('jmin', 'jmax', 's1', 's2', 's3', 's4')) > 65535:
-        raise UnblockError('invalid_field', 'amnezia-wg-option')
+    modern.check_awg(awg)
     if 'header-protection-key' in awg:
         awg['header-protection-key'] = key32(awg['header-protection-key'], 'invalid_credentials')
 
@@ -765,7 +777,7 @@ def _sealed(kind, text):
     return False
 
 
-_CHECKS = {'vless': _check_vless, 'vmess': _check_vmess, 'trojan': _check_trojan, 'ss': _check_ss,
+_CHECKS = {'naive': modern.check_naive, 'vless': _check_vless, 'vmess': _check_vmess, 'trojan': _check_trojan, 'ss': _check_ss,
            'hysteria2': _check_hysteria2, 'tuic': _check_tuic, 'wireguard': _check_wireguard, 'ssh': _check_ssh,
            'hysteria': _check_hysteria, 'ssr': _check_ssr, 'snell': _check_snell, 'mieru': _check_mieru}
 
@@ -784,17 +796,22 @@ def _ranges(value):
 def make(options, name='', source='personal') -> Node:
     """A node with canonical options that the core accepts."""
     kind = options.get('type')
-    if type(kind) is not str or kind not in FIELDS:
+    if type(kind) is not str or kind not in IMPORT_FIELDS:
         raise UnblockError('unsupported_type')
+    fields = IMPORT_FIELDS[kind]
     given = {str(key).replace('_', '-'): value for key, value in options.items() if value not in (None, '', False)}
+    if kind == 'naive':
+        modern.naive_fields(given, fields | {'name', 'servername', 'dialer-proxy'})
+    if 'shadow-tls-opts' in given and type(given['shadow-tls-opts']) is not dict:
+        raise UnblockError('unsupported_field', 'shadow-tls-opts')
     own, other = ('servername', 'sni') if kind in ('vless', 'vmess') else ('sni', 'servername')
     if other in given:
         given.setdefault(own, given[other])
         del given[other]
-    lost = sorted(_CORE_ONLY.intersection(given) - FIELDS[kind])
+    lost = sorted(_CORE_ONLY.intersection(given) - fields)
     if lost:
         raise UnblockError('unsupported_field', lost[0])
-    o = _table({key: value for key, value in given.items() if key in FIELDS[kind]}, OPTIONS, 'options')
+    o = _table({key: value for key, value in given.items() if key in fields}, OPTIONS, 'options')
     if any(not o.get(key) for key in _REQUIRED.get(kind, ())):
         raise UnblockError('invalid_credentials')
     if o.get('ip-version') not in (None, 'dual', 'ipv4', 'ipv6', 'ipv4-prefer', 'ipv6-prefer'):
@@ -809,9 +826,11 @@ def make(options, name='', source='personal') -> Node:
         raise UnblockError('invalid_field', 'protocol')
     if kind in _CHECKS:
         _CHECKS[kind](o)
-    _check_tls(o, FIELDS[kind], always=kind == 'trojan')
+    _check_tls(o, fields, always=kind == 'trojan')
     if kind in _NETWORKS:
         _check_transport(o)
+    if 'shadow-tls-opts' in given:
+        modern.check_shadow(o)
     if kind in ('vless', 'vmess', 'http', 'socks5') and not o.get('tls'):
         if o.get('network') != 'xhttp' or o.get('alpn') != ['http/1.1']:    # XHTTP takes its version from here.
             o.pop('alpn', None)

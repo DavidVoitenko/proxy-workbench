@@ -386,7 +386,8 @@ class SmartCountryCombobox {
   }
 
   renderList() {
-    if (!this.listScroll) return;
+    // open() rebuilds from the current input and language.
+    if (!this.isOpen || !this.listScroll) return;
     const focused = this.listScroll.contains(document.activeElement)
       ? [...this.listScroll.querySelectorAll('.country-item')].indexOf(document.activeElement) : -1;
     this.listScroll.setAttribute('role', 'listbox');
@@ -410,7 +411,9 @@ class SmartCountryCombobox {
 
     if (!q) {
       const popular = filtered.filter(c => c.popular);
-      const all = [...filtered].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
+      const byName = new Intl.Collator(lang);
+      const all = filtered.map(country => ({country, name: getCountryName(country.code)}))
+        .sort((a, b) => byName.compare(a.name, b.name));
 
       const popGroupTitle = document.createElement('div');
       popGroupTitle.className = 'country-group-title';
@@ -424,7 +427,7 @@ class SmartCountryCombobox {
       allGroupTitle.textContent = t('geo.allGroup');
       this.listScroll.appendChild(allGroupTitle);
 
-      all.forEach(c => this.listScroll.appendChild(this.createCountryRow(c)));
+      all.forEach(({country}) => this.listScroll.appendChild(this.createCountryRow(country)));
     } else {
       filtered.forEach(c => this.listScroll.appendChild(this.createCountryRow(c)));
     }

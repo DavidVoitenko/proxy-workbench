@@ -142,7 +142,8 @@ def kept(service):
     """Public servers that stay in the list when other ones come: those that work here, the favourites, and those that
     have opened the sites that the person needs.
     """
-    stars = {*service.private.get('stars', {}), *service.opened.order()}
+    stars = {*service.private.get('stars', {}), *service.opened.order(), *service.pins.saved().values(),
+             service.private.get('selected')}
     return [entry.node for entry, public in service.entries() if 'public' in entry.groups and (
         public['id'] in stars or entry.check and entry.check['ok'])]
 
@@ -877,14 +878,15 @@ async def find_for_site(service, job, country):
                 have.add(node.key)
     from .connection import is_warp
     ensure_allowed()
-    candidates = service_rules.allowed(service, candidates, settings)
+    candidates = service_rules.allowed(service, candidates, dict(settings, game_mode=False))
     candidates = [node for node in candidates if not profile.is_local(node.server) and not is_warp(node)]
     candidates = service.shield.unseen(candidates[:MORE_PORTION])
     if not candidates:
         return dict(country=country, found=0, checked=0, need_public=not allow_public)
 
     assigned = [site for site, code in (settings.get('site_countries') or {}).items() if code == country]
-    needed = list(dict.fromkeys(assigned[:service_sites.MAX_SITES] or service_sites.blocked_sites.SITES))
+    reserved = service.pins._expanded(service.pins.saved())
+    needed = list(service_sites.main_sites(assigned[:service_sites.MAX_SITES], reserved))
     probe_settings = {**settings, 'country': country, 'site_countries': {}}
     options = service.connection.options(probe_settings)
     progress_total = len(candidates)

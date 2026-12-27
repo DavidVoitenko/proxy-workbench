@@ -224,8 +224,10 @@ class NetworkManager(Backend):
         return done.out
 
     def _active(self):
-        rows = (line.split(':', 2) for line in self._nmcli('-f', 'UUID,TYPE,DEVICE', 'connection', 'show',
-                                                           '--active').splitlines())
+        listing = self._nmcli('-f', 'UUID,TYPE,DEVICE', 'connection', 'show', '--active')
+        if listing is None:
+            raise UnblockError('read_failed')
+        rows = (line.split(':', 2) for line in listing.splitlines())
         return {row[0]: row[2] for row in rows if len(row) == 3 and row[1] in self._TYPES and row[2]}
 
     def missed(self, keys):
@@ -242,19 +244,30 @@ class NetworkManager(Backend):
 
     def read(self, keys=None):
         wanted = [f'{item}/{name}' for item in self._active() for name in self._FIELDS] if keys is None else keys
-        fields = {}
+        fields, deleted = {}, set()
         for key in wanted:
             item, _, name = key.partition('/')
+            if item in deleted:
+                continue
             value = self._nmcli('-g', name, 'connection', 'show', 'uuid', item)
-            if value is not None:
+            if value is None:
+                if keys is None:
+                    raise UnblockError('read_failed')
+                deleted.add(item)
+            else:
                 fields[key] = self._clean(name, value)
+        # A profile can disappear halfway through a read. Never restore half of it.
+        if deleted:
+            return {key: value for key, value in fields.items() if key.partition('/')[0] not in deleted}
         if keys is None:
             if not fields:
                 raise UnblockError('no_network')
             # NetworkManager refuses DNS servers in every other mode, such as 'disabled', 'link-local' and 'shared'.
             for item in {key.partition('/')[0] for key in fields}:
                 for family in ('ipv4', 'ipv6'):
-                    method = self._nmcli('-g', family + '.method', 'connection', 'show', 'uuid', item) or ''
+                    method = self._nmcli('-g', family + '.method', 'connection', 'show', 'uuid', item)
+                    if method is None:
+                        raise UnblockError('read_failed')
                     if method.strip() not in ('auto', 'dhcp', 'manual'):
                         fields.pop(f'{item}/{family}.dns'), fields.pop(f'{item}/{family}.ignore-auto-dns')
         return fields
@@ -455,7 +468,14 @@ def _resolved_in_use(runner, tool, etc):
     try:
         # The file can also list the servers themselves. Programs then ask them
         # directly and in plain text, whatever systemd-resolved does.
-        text = Path(etc).read_text('utf-8', 'replace')
+        # /etc/resolv.conf is usually a symlink to the resolver's current stub file.
+        with os.fdopen(os.open(etc, os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0)), 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return False
+            data = stream.read(65537)
+        if len(data) > 65536:
+            return False
+        text = data.decode('utf-8', 'replace')
         return set(re.findall(r'^\s*nameserver\s+(\S+)', text, re.M)) == {'127.0.0.53'}
     except OSError:
         return False

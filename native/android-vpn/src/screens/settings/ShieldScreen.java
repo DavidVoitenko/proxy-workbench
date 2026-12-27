@@ -73,7 +73,7 @@ public final class ShieldScreen extends Screen {
         LinearLayout who = p.card(page);
         TextView whoTitle = p.words(who, t("seal_who_title"), 16, 650, ui.text());
         whoTitle.setPadding(0, 0, 0, p.dp(8));
-        whoTitle.setAccessibilityHeading(true);
+        Ui.heading(whoTitle);
         Route preview = Route.preview(ui, who, level, animateNow);
         String whoText = t(sealed ? "seal_who_sealed" : two ? "seal_who_two" : "seal_who_one");
         preview.setContentDescription(whoText);

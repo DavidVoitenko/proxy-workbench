@@ -55,6 +55,8 @@ _BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_
 _PATIENT = 4.0
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
+_owners = weakref.WeakValueDictionary()
+_owners_lock = threading.Lock()
 
 
 class Private:
@@ -140,6 +142,9 @@ class Service:
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
         self._guard = self._shield = self._opens = self._opened = self._hours = None
+        self._game = self._pins = self._country_hours = None
+        from ..connection.warm import WarmCore
+        self.warm = WarmCore(self.data)
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
@@ -176,7 +181,8 @@ class Service:
             except OSError:
                 raise UnblockError('store_unwritable') from None
             self._lock = lock
-            atexit.register(_close, weakref.ref(self))
+            with _owners_lock:
+                _owners[id(self)] = self
             if self._want_control:
                 self._listen()
         with suppress(UnblockError):        # Without free space the next start does it.
@@ -190,6 +196,7 @@ class Service:
         self.uploads.sweep()
         self.opened.clean()
         self.hours.clean()
+        self.country_hours.clean()
         if self._want_control:
             self.loop.submit(self.opened.keep())
             from .devices import come_back
@@ -266,16 +273,17 @@ class Service:
         asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
         from .shield import LATER
+        from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
         connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
         await connection.obey()
         try:
             for pause in self.returns:
-                await asyncio.sleep(pause)
+                await service_wake.wait(self, pause)
                 for _ in range(120):
                     if await blocking(self.network):
                         break
-                    await asyncio.sleep(1)
+                    await service_wake.wait(self, 1)
                 if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
@@ -360,9 +368,12 @@ class Service:
             if self._closed:
                 return
             self._closed = True
+            with _owners_lock:
+                _owners.pop(id(self), None)
             server, self._server = self._server, None
         self.jobs.cancel_all()
         self.confirm.clear()
+        self.warm.close()
         if self._lock is not None:
             with suppress(Exception):
                 self.loop.run(self._shut(), 210 if self.essential else 60)
@@ -382,6 +393,10 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        self.warm.close()
+        from . import fast as service_fast
+        with suppress(Exception):
+            await service_fast.close_trace_clients()
         await self.guard.close()
         with suppress(Exception):
             await self.many.close()
@@ -544,6 +559,14 @@ class Service:
             return self._auto
 
     @property
+    def game(self):
+        with self._life:
+            if self._game is None:
+                from .game import Game
+                self._game = Game(self)
+            return self._game
+
+    @property
     def guard(self):
         with self._life:
             if self._guard is None:
@@ -598,6 +621,28 @@ class Service:
                 from .fit import Hours
                 self._hours = Hours(self)
             return self._hours
+
+    @property
+    def pins(self):
+        with self._life:
+            if self._pins is None:
+                from .fit_more import Pins
+                self._pins = Pins(self)
+            return self._pins
+
+    @property
+    def country_hours(self):
+        with self._life:
+            if self._country_hours is None:
+                from .fast import CountryMemory
+                self._country_hours = CountryMemory(self)
+            return self._country_hours
+
+    def warm_up(self):
+        """Pre-warm an idle core in the background when the window opens and no session runs yet."""
+        if (self.warm.enabled and not self._closed and self.connection.session is None
+                and self.core()['installed']):
+            self.warm.schedule()
 
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
@@ -659,6 +704,9 @@ class Service:
             self.store.record(rows, network=self.network())
         with suppress(UnblockError):
             self.hours.learn(rows)
+        from . import countries as service_countries
+        with suppress(UnblockError):
+            self.country_hours.learn(rows, lambda node: service_countries.of(self, node))
 
     # What was measured in this network
 
@@ -771,7 +819,7 @@ class Service:
         session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
                           password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
                           on_event=self._session_event, timing=self._timing,
-                          device=False if self.extra.get('gateway') else None)
+                          device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
@@ -784,6 +832,8 @@ class Service:
         """
         with suppress(UnblockError):
             settings = self.connection.settings if self.connection.session is not None else self.options()
+            if settings.get('game_mode'):
+                return False
             if self._chosen_order(settings):
                 return True
             stars, selected = self.private.get('stars', {}), self.private.get('selected')
@@ -815,10 +865,10 @@ class Service:
         return None
 
     def _session_event(self, row):
-        if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):
+        if row['event'] in ('offline', 'core_stopped', 'core_restarted'):
             if self._shield is not None:
                 self._shield.invalidate()
-            if row['event'] in ('offline', 'network_changed', 'woke'):
+            if row['event'] == 'offline':
                 if self._lists is not None:
                     self._lists._found.clear()
                 if self._auto is not None:
@@ -826,6 +876,9 @@ class Service:
                     self.exits.moved()
                     self._auto.unmeasured()
                     self.guard.seen.pop('address', None)
+        if row['event'] in ('online', 'network_changed', 'woke'):
+            from . import wake as service_wake
+            service_wake.on_session_event(self, row['event'])
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
@@ -922,9 +975,10 @@ class Service:
         self.loop.submit(self._watch())
 
     async def _watch(self):
+        from . import wake as service_wake
         due = time.monotonic() + 600
         while True:
-            await asyncio.sleep(self.tick)
+            await service_wake.wait(self, self.tick)
             for tool in list(self.tools.values()):
                 if tool.refresh is not None:
                     with suppress(Exception):
@@ -939,6 +993,8 @@ class Service:
                 await self.notices.tick()
                 await service_rules.follow(self)
                 await self.truth.tick()
+                self.game.tick()
+                await self.pins.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if self.home is not None:
@@ -1013,6 +1069,7 @@ class Service:
         if 'must_open' in changes:
             self.opened.clean()
         self.hours.clean()
+        self.country_hours.clean()
         if changes.get('use_warp') is False:
             from ..ways import warp
             warp.delete_accounts(self.folder)
@@ -1110,21 +1167,61 @@ class Service:
         restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
-        tools['proxies'] = self.proxies.view()
+        from proxy_workbench.base.vault import ProfileVault
+        vault_info = ProfileVault(self.data).status(probe=False)
+        vault_error = None
+        try:
+            tools['proxies'] = self.proxies.view()
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            vault_error = exc.code
+            tools['proxies'] = {}
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}
-        subscriptions = [dict(
-            id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
-            error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
-            expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
-        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=self.rows(), subscriptions=subscriptions,
+        try:
+            if vault_error is not None:
+                raise UnblockError(vault_error)
+            nodes = self.rows()
+            subscriptions = [dict(
+                id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
+                error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
+                expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
+            pins_view = self.pins.view()
+            game_view = self.game.view()
+        except UnblockError as exc:
+            if exc.code not in ('vault_locked', 'vault_key_lost'):
+                raise
+            nodes, subscriptions = [], []
+            pins_view = dict(enabled=False, paused=None, items=[], waiting=[])
+            opts = self.options()
+            game_view = dict(
+                enabled=bool(opts.get('game_mode')),
+                active=False,
+                nat=None,
+                ping=None,
+                baseline=None,
+                silent=None,
+                holds=False,
+                minecraft=dict(
+                    enabled=bool(opts.get('minecraft_direct')),
+                    apps=[],
+                    servers=[],
+                    waits=None,
+                    active=False,
+                ),
+                unsuitable=[],
+            )
+            vault_info = dict(vault_info, state=exc.code.removeprefix('vault_'))
+        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=nodes, subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
-                    truth=self.truth.view(), shield=self.shield.view(),
+                    truth=self.truth.view(), pins=pins_view, shield=self.shield.view(), game=game_view,
+                    vault=vault_info,
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),
                                opened=len(self.opened.order())),
@@ -1135,10 +1232,14 @@ class Service:
                     dns_recovery=self.dns_recovery)
 
 
-def _close(reference):
-    service = reference()
-    if service is not None:
-        service.close()
+@atexit.register
+def _close_owners():
+    # One handler for the process. Closing a folder can also close other services.
+    with _owners_lock:
+        owners = list(_owners.values())
+    for service in reversed(owners):
+        with suppress(Exception):
+            service.close()
 
 
 def ask(folder, payload, *, timeout=90.0):

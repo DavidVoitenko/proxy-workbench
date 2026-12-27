@@ -27,6 +27,7 @@ def _running(service):
 
 
 def _make(service, saved, minutes, place, accepted):
+    from ..sharing import apple_actions
     from ..sharing.share_home import PORTS, WifiProxy
 
     def fits():
@@ -43,6 +44,8 @@ def _make(service, saved, minutes, place, accepted):
     ports = (port, *PORTS) if type(port) is int and 1024 <= port <= 65535 else PORTS
     proxy = WifiProxy(lambda: _upstream(service), minutes=minutes, ports=ports, saved=saved, changed=changed,
                       fits=fits, **place)
+    # A restored profile has the same consent bit, but the live protection may have changed.
+    proxy.profile_direct = lambda: apple_actions._direct_allowed(service)
     proxy.accepted = accepted
     return proxy
 

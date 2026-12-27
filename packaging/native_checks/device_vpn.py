@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+from collections import deque
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
 import faulthandler
 import hashlib
@@ -30,6 +31,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import signal
 import socket
 import struct
@@ -253,7 +255,7 @@ class Sniffer:
     """Every packet on the real network card. Windows has nothing suitable built in, so there it sees nothing."""
 
     def __init__(self):
-        self.leaks, self._stop, self._tool = [], threading.Event(), None
+        self.leaks, self._stop, self._tool = deque(maxlen=20), threading.Event(), None
         self.active = sys.platform != 'win32'
 
     def __enter__(self):
@@ -263,7 +265,7 @@ class Sniffer:
             self._thread = threading.Thread(target=self._linux, daemon=True)
         elif sys.platform == 'darwin':
             link = re.search(r'interface: (\S+)', output('/sbin/route', '-n', 'get', TARGET))[1]
-            self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '-i', link, '-s', '0',
+            self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '--immediate-mode', '-i', link, '-s', '0',
                                            f'host {TARGET} or host {TARGET6} or port 53'],
                                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             self._thread = threading.Thread(target=self._mac, daemon=True)
@@ -280,18 +282,22 @@ class Sniffer:
                 # A packet that went into the adapter just before its end: the card has no name any more, but its type
                 # came with the packet, and no real card is of this one (ARPHRD_NONE).
                 gone = not link and hardware == 65534
-                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and any(item in data for item in wanted):
+                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and (
+                        wanted[0] in data.lower() or any(item in data for item in wanted[1:])):
                     self.leaks.append(f'{link or hardware} {data[:60].hex()}')      # 4 is outgoing.
 
     def _mac(self):
         for row in self._tool.stdout:
             text = row.decode('utf-8', 'replace')
-            if LABEL in text or TARGET in text or TARGET6 in text:
+            if LABEL in text.lower() or TARGET in text or TARGET6 in text:
                 self.leaks.append(text.strip())
 
     def check(self, code):
+        if not self.active:
+            return
         time.sleep(.5)
-        require(not self.leaks, code, '\n'.join(self.leaks[:20]))
+        require(self._thread.is_alive(), 'capture_stopped', code)
+        require(not self.leaks, code, '\n'.join(self.leaks.copy()))
 
     def __exit__(self, *_):
         self._stop.set()
@@ -300,6 +306,10 @@ class Sniffer:
             self._tool.wait(5)
         if self.active:
             self._thread.join(3)
+            if self._tool is not None:
+                self._tool.stdout.close()
+            else:
+                self._sock.close()
 
 
 # ---------------------------------------------------------------- programs that ignore every proxy
@@ -324,7 +334,16 @@ def reply(host, exit_, root, label):
 
 def ask_the_system(name):
     with suppress(OSError):
-        socket.gethostbyname(name)
+        return socket.gethostbyname(name)
+
+
+def first_address(name):
+    """A missing OS reply must fail the current scenario before the job's watchdog intervenes."""
+    answer = []
+    worker = threading.Thread(target=lambda: answer.append(ask_the_system(name)), daemon=True)
+    worker.start()
+    worker.join(5)
+    return answer[0] if answer else None
 
 
 def lookup(server, name, seconds=5):
@@ -421,6 +440,7 @@ def diagnose(data, rows, **more):
 def begin(found, rows, **more):
     from proxy_workbench.unblock.nodes.model import UnblockError
     say('starting')
+    started = time.monotonic()
     try:
         state = found.start(rows, options(**more))
     except UnblockError as exc:
@@ -430,6 +450,7 @@ def begin(found, rows, **more):
         raise CheckFailed('start_failed', detail) from None
     require((state['state'], state['device']) == ('on', 'on'), 'not_connected', json.dumps(
         {key: state[key] for key in ('state', 'code', 'device', 'nodes', 'events')}, default=str))
+    say(f'connected in {(time.monotonic() - started) * 1000:.1f} ms')
     return state
 
 
@@ -569,15 +590,21 @@ def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
     say('pages without encryption end at the application, everything is back')
 
 
-def check_lists(data, rows, exit_, root, before):
+def check_lists(data, rows, exit_, root, before, sniffer):
     """One site through the server, everything else as without a VPN: from the core itself, then from the bypass."""
     for name, helper in (('core', nullcontext()), ('bypass', local_bypass())):
-        with helper as port, session(data, kill_switch=True) as found:
-            begin(found, rows[:1], mode='blocked', domains=(SERVICE,), desync_port=port)
-            reply(SERVICE, exit_, root, rows[0].name)
-            for address in PUBLIC:
-                require(inside(source(TARGET)), 'traffic_not_captured')
-                wait(lambda: reaches_outside(address), f'direct_site_closed_{name}', 20)
+        try:
+            with helper as port, session(data, kill_switch=True) as found:
+                begin(found, rows[:1], mode='blocked', domains=(SERVICE,), desync_port=port)
+                # The previous scenario may have cached SERVICE. The first question after node_found must be fresh.
+                address = first_address(f'{name}.{SERVICE}')
+                require(inside(address), f'first_dns_past_the_vpn_{name}', str(address))
+                reply(SERVICE, exit_, root, rows[0].name)
+                for address in PUBLIC:
+                    require(inside(source(TARGET)), 'traffic_not_captured')
+                    wait(lambda: reaches_outside(address), f'direct_site_closed_{name}', 20)
+        finally:
+            sniffer.check(f'packets_of_lists_{name}')
         restored(before, 'not_restored_after_lists')
         say(f'one site through the server, the others past it through the {name}')
 
@@ -854,6 +881,100 @@ def application(test_url):
 
 # ---------------------------------------------------------------- the time limit
 
+def check_linux_rules(parent_namespace):
+    """Exercise real iproute2 and netfilter only inside the disposable runner's new network namespace."""
+    disposable(('linux',))
+    here = os.stat('/proc/self/ns/net').st_ino
+    require(here not in (parent_namespace, os.stat('/proc/1/ns/net').st_ino), 'network_namespace_required')
+    from proxy_workbench.unblock.connection import elevated_linux as linux
+    from proxy_workbench.unblock.connection.elevated_linux import Wall
+    from proxy_workbench.unblock.nodes.model import UnblockError
+
+    def command(*args):
+        return subprocess.run(args, check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+
+    command('ip', 'link', 'set', 'lo', 'up')
+    for family in ('-4', '-6'):
+        for number in ('8700', '8750', '8999', '9001'):
+            command('ip', family, 'rule', 'add', 'pref', number, 'lookup', '99', 'proto', '4')
+        command('ip', family, 'route', 'add', 'blackhole', 'default', 'table', '2022')
+    # Ubuntu images with only iptables-nft still have the real nf_tables kernel API.
+    foreign = linux.Filter()
+    foreign._name = name = 'proxy-workbench-device'
+    with foreign._open() as sock:
+        foreign._send(sock, (0, 0x600, [linux._pack(1, name)]),
+                      (3, 0x400, [linux._pack(1, name), linux._pack(3, 'other')]),
+                      (6, 0xC00, linux._rule_in(name, 'other', [], linux.ACCEPT)))
+    for tool in ('iptables', 'ip6tables'):
+        command(tool, '-w', '3', '-A', 'OUTPUT', '-o', 'lo', '-j', 'ACCEPT')
+
+    def snapshot():
+        with foreign._open() as sock:
+            handle = foreign._lookup(sock)
+        return [command('ip', family, '-N', '-d', 'rule', 'show') for family in ('-4', '-6')] + [
+            command('ip', family, 'route', 'show', 'table', '2022') for family in ('-4', '-6')] + [
+            command('iptables', '-S'), command('ip6tables', '-S'), handle,
+            command('nft', '-s', 'list', 'ruleset') if shutil.which('nft') else None]
+
+    before = snapshot()
+
+    def restored(code):
+        try:
+            wait(lambda: snapshot() == before, code, seconds=3)
+        except CheckFailed:
+            for name, old, new in zip(('rules4', 'rules6', 'table4', 'table6', 'filter4', 'filter6',
+                                       'handle', 'nft'), before, snapshot()):
+                if old != new:
+                    say(f'{name}: {str(old)[:1600]} -> {str(new)[:3000]}')
+            raise
+
+    with tempfile.TemporaryDirectory() as folder:
+        wall = Wall(Path(folder))
+        wall.clear()
+        tun = {}
+        wall.prepare(tun)
+        require(tun['iproute2-table-index'] != 2022 and tun['iproute2-rule-index'] > 9001, 'routing_collision')
+        wall.build(('198.51.100.7/32',), True, None)
+        current = snapshot()
+        for family in range(2):
+            for row in before[family].splitlines():
+                require(row in current[family].splitlines(), 'lost_rule', repr(row))
+        require(current[2:7] == before[2:7], 'wrong_firewall_or_table')
+        with wall._filter._open() as sock:
+            require(wall._filter._lookup(sock) != before[6], 'missing_private_table')
+        wall.build((), False, None)
+        wall.clear()
+        restored('linux_rules_not_restored')
+
+        class Broken(Wall):
+            def _ip(self, family, verb, *args):
+                if family == 6 and verb == 'add' and 'fwmark' in args:
+                    return 2, 'interrupted'
+                return super()._ip(family, verb, *args)
+
+        try:
+            Broken(Path(folder)).build((), False, None)
+        except UnblockError as exc:
+            require('ipv6 rule' in str(exc.detail), 'wrong_failure')
+        else:
+            raise CheckFailed('missed_failure')
+        restored('linux_partial_rollback')
+
+        child = os.fork()
+        if not child:
+            try:
+                Wall(Path(folder)).build((), False, None)
+            except (UnblockError, OSError):
+                os._exit(1)
+            os._exit(0)               # No close, like a killed administrator.
+        require(os.waitpid(child, 0)[1] == 0 and snapshot()[0] != before[0], 'no_abandoned_rules')
+        watcher = Wall(Path(folder))
+        require(watcher.recover(), 'linux_missing_receipt')
+        watcher.clear()
+        restored('linux_watchdog_cleanup')
+    return 0
+
+
 def rescue(pid, seconds):
     """A process of its own. After the limit it ends the check and takes back what is left."""
     time.sleep(seconds)
@@ -866,11 +987,10 @@ def rescue(pid, seconds):
     if sys.platform == 'darwin':
         output('/sbin/pfctl', '-a', ANCHOR, '-F', 'rules')
     elif sys.platform == 'linux':
-        for family in ('-4', '-6'):
-            for row in output('ip', family, 'rule').splitlines():
-                number = row.partition(':')[0]
-                if number.isdigit() and 8700 <= int(number) <= 9010:
-                    output('ip', family, 'rule', 'del', 'pref', number)
+        from proxy_workbench.unblock.connection import elevated_host, elevated_linux
+        wall = elevated_linux.Wall(elevated_host.Posix()._place())
+        if wall.recover():
+            wall.clear()
     return 0
 
 
@@ -893,6 +1013,11 @@ def run(archive=None):
     faulthandler.dump_traceback_later(150, repeat=True)     # Where it hangs, if it does.
     require(elevated.administrator(), 'administrator_required')
     require(elevated.available() == dict(platform=elevated.PLATFORM, how='direct'), 'wrong_way')
+    if sys.platform == 'linux':
+        disposable(('linux',))
+        subprocess.run(['unshare', '--net', '--', sys.executable, '-B', str(Path(__file__).resolve()),
+                        '--linux-rules', str(os.stat('/proc/self/ns/net').st_ino)], check=True, timeout=60)
+        say('foreign Linux rules and routes preserved in a private network namespace')
     with tempfile.TemporaryDirectory(prefix='pwb-device-check-') as work, ExitStack() as stack:
         data, (binary, _, version) = split_tun.prepare_core(work, archive)
         authority = split_tun.Authority(work, (SERVICE,))
@@ -908,17 +1033,25 @@ def run(archive=None):
         sniffer = stack.enter_context(Sniffer())
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
-            check_lists(data, rows, exit_, authority.root, before)
+            sniffer.check('packets_after_connection')
+            check_lists(data, rows, exit_, authority.root, before, sniffer)
             check_stopped_pages(data, rows, server, exit_, authority.root, before, sniffer)
+            sniffer.check('packets_after_stopped_pages')
             check_local_helper(data, binary, exit_, before, work)
+            sniffer.check('packets_of_local_helper')
             check_killed_application(data, rows, before)
+            sniffer.check('packets_of_killed_application')
             check_killed_administrator(data, rows, before)
+            sniffer.check('packets_of_killed_administrator')
             if sys.platform == 'linux':
                 check_way_in(data, rows, before)
+                sniffer.check('packets_of_way_in')
             with pushed_routes() as pushed:
                 if pushed:
                     check_pushed_routes(data, rows, exit_, authority.root, sniffer)
+                    sniffer.check('packets_after_pushed_routes')
                 check_kill_switch(data, rows, server, exit_, authority.root, observe(), sniffer)
+                sniffer.check('packets_after_kill_switch')
             restored(before, 'not_restored_at_the_end')
             if sys.platform == 'win32':
                 check_other_account()
@@ -936,7 +1069,10 @@ def main(argv=None):
     parser.add_argument('--rescue', type=int, help=argparse.SUPPRESS)
     parser.add_argument('--application', help=argparse.SUPPRESS)
     parser.add_argument('--as-user', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--linux-rules', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.linux_rules is not None:
+        return check_linux_rules(args.linux_rules)
     if args.as_user:
         import windows_login
         return windows_login.child_main(args.as_user, as_user)

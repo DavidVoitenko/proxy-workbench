@@ -12,16 +12,13 @@ import math
 import re
 from pathlib import Path
 
-from proxy_workbench.proxies.checks import anonymity
-from proxy_workbench.proxies.checks.geography import geoip
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
 from proxy_workbench.base.branding import REQUEST_PROFILES
 from proxy_workbench.base.maintenance import exclusive_lock
-from proxy_workbench.proxies.checks.reputation import normalize_zones
+from .documents import atomic_write
 
 
 def defaults():
+    from proxy_workbench.proxies.sources import catalog as source_catalog
     selection = source_catalog.default_settings()
     return dict(settings_version=3, targets=[dict(name='example.com', url='https://example.com/', statuses=[200],
                              contains='Example Domain', headers={}, method='GET')],
@@ -34,7 +31,7 @@ def defaults():
                                 timeout=2.5, strict=False),
                 anonymity=dict(judge_url=''), min_anonymity='any',
                 connect_timeout=4, fail_fast=True, check_certificates=True, protocol='all', max_latency=0, countries='', want=0,
-                detect_protocols=False, watch=0, prefilter=512, exclude_hosting=False, speedtest=dict(url='', max_bytes=core.SPEEDTEST_BYTES),
+                detect_protocols=False, watch=0, prefilter=512, exclude_hosting=False, speedtest=dict(url='', max_bytes=5_000_000),
                 collection='')
 
 
@@ -43,6 +40,10 @@ def _valid_target_list(targets):
 
 
 def validate(settings):
+    from proxy_workbench.proxies.checks import anonymity, engine as core
+    from proxy_workbench.proxies.checks.geography import geoip
+    from proxy_workbench.proxies.checks.reputation import normalize_zones
+    from proxy_workbench.proxies.sources import catalog as source_catalog
     from .app import defaults
     if not isinstance(settings, dict):
         raise ValueError('Ожидаются настройки проверки.')
@@ -190,7 +191,7 @@ def _write_imported_settings(data, settings, sync_denylist, previous_denylist):
     from .app import _write_settings
     denylist = data / 'denylist.txt'
     if sync_denylist:
-        core.atomic(denylist, settings['denylist'])
+        atomic_write(denylist, settings['denylist'])
     try:
         _write_settings(data, settings)
     except OSError:
@@ -198,7 +199,7 @@ def _write_imported_settings(data, settings, sync_denylist, previous_denylist):
             if previous_denylist is None:
                 denylist.unlink(missing_ok=True)
             else:
-                core.atomic(denylist, previous_denylist)
+                atomic_write(denylist, previous_denylist)
         raise
 
 
@@ -212,6 +213,8 @@ def save_settings(data, payload):
     """
     from .app import _write_settings, validate
     if isinstance(payload, dict) and payload.get('sources_edited') is True:
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         payload = source_catalog.reconcile_source_text(payload, core.sources_catalog(data))
     settings = validate(payload)
     with _settings_lock(data):
@@ -277,6 +280,7 @@ def _settings_changes(before, after):
 
 class SettingsMixin:
     def _read_settings(self):
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         from .app import defaults, validate
         settings_path = self.data/'gui-settings.json'
         try:
@@ -317,6 +321,7 @@ class SettingsMixin:
         return result
 
     def _prepare_settings(self, payload):
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         from .app import validate
         if isinstance(payload, dict) and 'denylist' not in payload:
             payload = dict(payload)
@@ -330,7 +335,7 @@ class SettingsMixin:
         settings = self._prepare_settings(payload)
         with self.mutex, _settings_lock(self.data):
             _write_settings(self.data, settings)
-            core.atomic(self.data/'denylist.txt', settings['denylist'])
+            atomic_write(self.data/'denylist.txt', settings['denylist'])
         return settings
 
     def export_settings(self, payload):
@@ -340,6 +345,8 @@ class SettingsMixin:
         return self._prepare_settings(payload)
 
     def _import_candidate(self, current, incoming):
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         supported = current.keys() - {'settings_version'}
         if not isinstance(incoming, dict) or supported.isdisjoint(incoming):
             raise ValueError(INVALID_SETTINGS_FILE)

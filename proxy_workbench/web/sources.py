@@ -10,13 +10,8 @@ import sqlite3
 import time
 from contextlib import contextmanager, suppress
 
-import httpx
-
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
-from proxy_workbench.proxies.sources import management as source_management
 from proxy_workbench.base.branding import SOURCE_CATALOG_URL, SOURCES_URL
-from .documents import read_json
+from .documents import atomic_write, read_json
 from .settings import defaults
 from .views import _MISSING
 
@@ -61,6 +56,7 @@ SUPPORT_STATUSES = ('supported', 'needs-auth', 'needs-adapter', 'unsupported', '
 
 
 def _known_source(catalog, settings, source_id):
+    from proxy_workbench.proxies.sources import catalog as source_catalog
     if source_catalog.source_by_id(catalog, source_id) is not None:
         return True
     selection = settings.get('source_selection') or {}
@@ -70,6 +66,7 @@ def _known_source(catalog, settings, source_id):
 def public_source(value, *, keyed=True):
     if not isinstance(value, str):
         return ''
+    from proxy_workbench.proxies.checks import engine as core
     parts = value.strip().split(None, 1)
     if len(parts) == 2 and parts[0] in core.SOURCE_KINDS:
         label = parts[0] + ' ' + core.public_url(parts[1])
@@ -82,7 +79,9 @@ def public_source(value, *, keyed=True):
 
 
 def public_sources(values, *, keyed=True):
-    return [public_source(value, keyed=keyed) for value in values] if isinstance(values, list) else []
+    if not isinstance(values, list) or not values:
+        return []
+    return [public_source(value, keyed=keyed) for value in values]
 
 
 class SourceCatalogMixin:
@@ -100,6 +99,7 @@ class SourceCatalogMixin:
         return state if isinstance(state, dict) else {}
 
     def source_document(self):
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         """Last accepted remote catalog, or the bundled one when there is none.
 
         Named apart from :meth:`catalog` on purpose: that one is the *service*
@@ -143,6 +143,7 @@ class SourceCatalogMixin:
                 db.close()
 
     def source_view(self, query=None):
+        from proxy_workbench.proxies.sources import management as source_management
         """The catalog as the page asks for it, plus a support-status filter.
 
         `source_management.parse_query` validates the filters it knows and
@@ -225,6 +226,7 @@ class SourceCatalogMixin:
         return counts
 
     def source_row(self, source_id):
+        from proxy_workbench.proxies.sources import management as source_management
         if not isinstance(source_id, str) or not source_id or len(source_id) > 64:
             raise ValueError('Некорректный ID источника.')
         with self.source_db() as db:
@@ -238,6 +240,7 @@ class SourceCatalogMixin:
         return self.save(settings)
 
     def apply_set(self, payload):
+        from proxy_workbench.proxies.sources import management as source_management
         """Opt in to one catalog set.  Nothing is added implicitly."""
         set_id = (payload or {}).get('set')
         if not isinstance(set_id, str) or not set_id:
@@ -252,6 +255,7 @@ class SourceCatalogMixin:
                     disabled=saved['source_selection']['download_disabled_ids'])
 
     def toggle_source(self, payload):
+        from proxy_workbench.proxies.sources import management as source_management
         """One source: pause or resume its download.  Never changes the set.
 
         `ids` instead of `id` is a whole group, saved once: pausing leaves the set as it is,
@@ -269,6 +273,7 @@ class SourceCatalogMixin:
                     in_set=source_id in saved['source_selection']['selected_ids'])
 
     def _toggle_group(self, payload):
+        from proxy_workbench.proxies.sources import management as source_management
         ids, disabled = payload['ids'], payload.get('disabled')
         if (not isinstance(ids, list) or not 0 < len(ids) <= source_management.MAX_ROWS
                 or not all(isinstance(item, str) and item for item in ids) or 'id' in payload):
@@ -287,6 +292,7 @@ class SourceCatalogMixin:
         return dict(settings=self._save_selection(result), ids=ids, download_disabled=disabled)
 
     def select_source(self, payload):
+        from proxy_workbench.proxies.sources import management as source_management
         source_id, selected = _source_id_flag(payload, 'selected')
         settings = self.settings()
         if not _known_source(self.source_document(), settings, source_id):
@@ -298,6 +304,7 @@ class SourceCatalogMixin:
                     in_set=source_id in saved['source_selection']['selected_ids'])
 
     def remove_source(self, payload):
+        from proxy_workbench.proxies.sources import management as source_management
         """Remove a source from the active set.  Cache and history are kept."""
         source_id = _source_id(payload)
         settings = self.settings()
@@ -309,6 +316,7 @@ class SourceCatalogMixin:
                     in_set=source_id in saved['source_selection']['selected_ids'])
 
     def add_source_url(self, payload):
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         """Add one of the user's own URLs with an explicitly chosen format."""
         payload = payload or {}
         url = payload.get('url')
@@ -338,6 +346,7 @@ class SourceCatalogMixin:
                     adapter=descriptor['adapter']['kind'], added=True)
 
     def _preview_plan(self, payload, settings):
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         """Resolve a preview request to one concrete plan, without writing it."""
         payload = payload or {}
         source_id = payload.get('id')
@@ -363,6 +372,7 @@ class SourceCatalogMixin:
         return source_id, item, payload.get('allow_private') is True
 
     def preview_source(self, payload, *, proposal=False):
+        from proxy_workbench.proxies.sources import catalog as source_catalog, management as source_management
         """Availability and format check. Never writes candidates or settings.
 
         The check runs the collector's own fetch path -- the same destination
@@ -428,6 +438,7 @@ class SourceCatalogMixin:
 
         def work():
             from proxy_workbench.proxies.checks import engine as proxytool
+            from proxy_workbench.proxies.sources import catalog as source_catalog
             url = os.environ.get('PROXY_WORKBENCH_SOURCES_URL', SOURCE_CATALOG_URL)
             try:
                 job['stage'] = 'downloading'
@@ -450,9 +461,9 @@ class SourceCatalogMixin:
                 if not isinstance(incoming, dict):
                     raise ValueError('Каталог источников недоступен.')
                 diff = source_catalog.catalog_diff(current, incoming)
-                core.atomic(self.data/self.CATALOG_FILE, json.dumps(incoming, ensure_ascii=False))
+                atomic_write(self.data/self.CATALOG_FILE, json.dumps(incoming, ensure_ascii=False))
                 self._catalog_cache = incoming
-                core.atomic(self.data/self.CATALOG_STATE_FILE, json.dumps(
+                atomic_write(self.data/self.CATALOG_STATE_FILE, json.dumps(
                     {'etag': answer.get('etag'), 'last_modified': answer.get('last_modified'),
                      'body_sha256': answer.get('body_sha256'),
                      'fetched_at': time.time()}, ensure_ascii=False))
@@ -474,6 +485,8 @@ class SourceCatalogMixin:
 
     def prune_sources(self, payload):
         """Drop sources that delivered only non-working fresh profile checks."""
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog, management as source_management
         from .app import validate
         settings = validate(payload)
         catalog = self.source_document()
@@ -503,6 +516,8 @@ class SourceCatalogMixin:
 
     def update_sources(self, payload):
         """Add sources that were published after this version; never re-adds removed built-ins."""
+        import httpx
+        from proxy_workbench.proxies.checks import engine as core
         from .app import validate
         settings = validate(payload)
         try:

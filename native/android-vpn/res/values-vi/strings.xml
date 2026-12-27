@@ -251,7 +251,7 @@
     <string name="theme">Giao diện</string>
     <string name="theme_dark">Tối</string>
     <string name="theme_light">Sáng</string>
-    <string name="license">Phần mềm miễn phí theo GPL-3.0. Lõi: Mihomo 1.19.35.</string>
+    <string name="license">Phần mềm miễn phí theo GPL-3.0. Lõi: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s phút</string>
     <string name="more">Thêm</string>
     <string name="more_check">Kiểm tra</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">Mở khóa</string>
     <string name="pool_unlocked">Đã mở khóa tệp được bảo vệ.</string>
     <string name="pool_unreadable">Không đọc được nhóm máy chủ đã lưu. Chạm “Xóa nhóm máy chủ”, rồi mở lại tệp.</string>
-    <string name="public_risk">Người lạ vận hành các máy chủ này. Chủ máy chủ biết bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua các máy chủ này.</string>
+    <string name="public_risk">Người lạ vận hành các máy chủ này. Chủ máy chủ thấy bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc mở ngân hàng qua chúng.</string>
     <string name="quic">Video có thể bắt đầu nhanh hơn, nhưng trang web ít mở được hơn nếu không có máy chủ</string>
     <string name="receive_add">Xem máy chủ rồi thêm</string>
     <string name="receive_check">Kiểm tra tệp</string>

@@ -20,7 +20,7 @@ def read(path):
         raw = stream.read(1024 * 1024 + 1)
     if len(raw) > 1024 * 1024:
         raise ValueError('oversized source')
-    return raw.decode('utf-8')
+    return raw.decode('utf-8').replace('\r\n', '\n')
 
 
 def dialogs():
@@ -46,17 +46,16 @@ def dialogs():
             if path.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError('oversized UI pack')
             app, _ = read_pack(path, lang)
-            lines.update(setup=app['workspace.unblock.buy.run'], install=app['workspace.familySteps.install'],
-                         share=app['workspace.github.tell'],
+            lines.update(install=app['workspace.familySteps.install'], share=app['workspace.github.tell'],
                          country=app['workspace.unblock.siteCountry.chooseCountry'],
                          all=app['workspace.unblock.countries.all'])
         labels['country'] = lines.pop('country')
         labels['help'] = lines.pop('help', labels['help'])
-        lines.setdefault('stale', iphone.get(lang, iphone['en'])['status_stale'])
+        lines.setdefault('stale', iphone[code]['status_stale'])
         ui.update(labels=labels, guide=guide,
                   checked=texts['checked_prefix'], working=texts['history_col_servers'],
                   now=texts['just_now'], servers=texts['map_tip_servers'],
-                  page=bot.SITE + ('iphone.ru.html' if lang == 'ru' else 'iphone.html'))
+                  page=bot.SITE + ('iphone.html' if code == 'en' else f'iphone.{code}.html'))
         # Text packs cannot override URLs, actions or the language identifier.
         yield lang, {**lines, **ui}
 

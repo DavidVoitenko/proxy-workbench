@@ -1,0 +1,146 @@
+{
+  "en-US": {
+    "readme_code": "en",
+    "title": "Workbench VPN",
+    "short_description": "Free VPN and proxy checks. Use your own server or choose from public lists.",
+    "full_description": "Connect through your own server or allow the app to test servers from public lists on your network.\n\nWhen you first connect, Android asks for permission to set up a VPN using VpnService. You can choose which apps use it.\n\n- Connect through your own proxy\n- Find free proxies, by country, and connect through one\n- Android TV and Google TV. The same app, with the remote.\n\nOther people run the public servers and proxies. We’re not responsible for them. Operators may see which sites you visit and read unencrypted traffic.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "ru-RU": {
+    "readme_code": "ru",
+    "title": "Workbench VPN",
+    "short_description": "Бесплатный VPN и проверка прокси. Свой сервер или сервер из открытого списка.",
+    "full_description": "Подключитесь через свой сервер или разрешите программе проверить, какие серверы из открытых списков доступны в вашей сети.\n\nПри первом подключении Android попросит разрешить создание VPN через системную службу VpnService. Вы можете выбрать, какие приложения будут использовать VPN.\n\n- Подключиться через свой прокси\n- Найти бесплатные прокси по странам и подключиться через них\n- Android TV и Google TV. То же приложение, с пультом.\n\nСерверами и прокси из открытых списков управляют другие люди. Мы за них не отвечаем. Владельцы могут видеть адреса сайтов и читать данные, переданные без шифрования.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "uk": {
+    "readme_code": "uk",
+    "title": "Workbench VPN",
+    "short_description": "Безкоштовний VPN і перевірка проксі. Власний сервер або сервер зі списку.",
+    "full_description": "Під’єднайтеся через власний сервер або дозвольте програмі перевірити з вашої мережі сервери з відкритих списків.\n\nПід час першого підключення Android попросить дозволу створити VPN через VpnService. Ви вибираєте, які застосунки використовують VPN.\n\n- Підключатися через власний проксі\n- Знайти безкоштовні проксі за країнами й підключитися через один із них\n- Android TV і Google TV. Той самий застосунок, керувати можна пультом.\n\nСерверами й проксі з відкритих списків керують інші люди. Ми за них не відповідаємо. Власники можуть бачити адреси сайтів і читати незашифровані дані.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "pl-PL": {
+    "readme_code": "pl",
+    "title": "Workbench VPN",
+    "short_description": "Bezpłatny VPN i testy proxy. Własny serwer lub serwery z publicznych list.",
+    "full_description": "Połącz się przez własny serwer lub pozwól aplikacji sprawdzić, które serwery z publicznych list działają w Twojej sieci.\n\nPrzy pierwszym połączeniu Android poprosi o zgodę na utworzenie połączenia VPN za pomocą VpnService. Ty wybierasz, które aplikacje korzystają z VPN.\n\n- Połącz się przez własne proxy\n- Znajdź darmowe proxy według kraju i połącz się przez jedno z nich\n- Android TV i Google TV. Ta sama aplikacja obsługiwana pilotem.\n\nSerwerami i proxy z publicznych list zarządzają inne osoby. Nie odpowiadamy za nie. Operatorzy mogą widzieć adresy odwiedzanych stron i czytać niezaszyfrowane dane.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "de-DE": {
+    "readme_code": "de",
+    "title": "Workbench VPN",
+    "short_description": "Kostenloses VPN und Proxy-Tests mit eigenen oder öffentlichen Servern.",
+    "full_description": "Nutzen Sie Ihren eigenen Server oder erlauben Sie der App, Server aus öffentlichen Listen von Ihrem Netzwerk aus zu testen.\n\nBeim ersten Verbindungsaufbau bittet Android um Erlaubnis, über VpnService ein VPN einzurichten. Sie wählen, welche Apps das VPN nutzen.\n\n- Über den eigenen Proxy verbinden\n- Kostenlose Proxys nach Land finden und sich über einen davon verbinden\n- Android TV und Google TV. Dieselbe App, mit der Fernbedienung.\n\nDie Server und Proxys aus öffentlichen Listen werden von Dritten betrieben. Wir sind dafür nicht verantwortlich. Die Betreiber können sehen, welche Websites Sie besuchen, und unverschlüsselte Daten lesen.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "fr-FR": {
+    "readme_code": "fr",
+    "title": "Workbench VPN",
+    "short_description": "VPN gratuit et test de proxys. Serveur personnel ou listes publiques.",
+    "full_description": "Utilisez votre serveur ou autorisez l’application à tester les serveurs de listes publiques depuis votre réseau.\n\nÀ la première connexion, Android vous demande l’autorisation de créer un VPN via VpnService. Vous choisissez les applications qui utilisent le VPN.\n\n- Se connecter avec votre propre proxy\n- Trouver des proxys gratuits et les vérifier sur vos sites\n- Android TV et Google TV. La même application, avec la télécommande.\n\nDes tiers gèrent les serveurs et les proxys des listes publiques. Nous n’en sommes pas responsables. Leurs opérateurs peuvent voir les sites consultés et lire les données non chiffrées.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "es-ES": {
+    "readme_code": "es",
+    "title": "Workbench VPN",
+    "short_description": "VPN gratis y pruebas de proxies. Servidor propio o listas públicas.",
+    "full_description": "Conéctese a través de su propio servidor o permita que la aplicación pruebe servidores de listas públicas desde su red.\n\nLa primera vez que se conecte, Android le pedirá permiso para crear una VPN mediante VpnService. Usted elige qué aplicaciones usan la VPN.\n\n- Conectarse mediante su propio proxy\n- Buscar proxies gratis por país y conectarse a través de uno\n- Android TV y Google TV. La misma aplicación, con el mando a distancia.\n\nOtras personas gestionan los servidores y proxies de las listas públicas. No nos hacemos responsables de ellos. Sus operadores pueden ver qué sitios visita y leer datos sin cifrar.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "pt-BR": {
+    "readme_code": "pt",
+    "title": "Workbench VPN",
+    "short_description": "VPN grátis e testes de proxy. Use seu servidor ou escolha em listas públicas.",
+    "full_description": "Conecte-se pelo seu servidor ou permita que o aplicativo teste servidores de listas públicas a partir da sua rede.\n\nNa primeira conexão, o Android pede permissão para criar uma VPN pelo VpnService. Você escolhe quais aplicativos usam a VPN.\n\n- Conectar usando seu próprio proxy\n- Encontrar proxies grátis por país e conectar por um deles\n- Android TV e Google TV. O mesmo aplicativo, com o controle remoto.\n\nOs servidores e proxies das listas públicas são administrados por terceiros. Não nos responsabilizamos por eles. Os operadores podem ver os sites que você visita e ler dados sem criptografia.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "it-IT": {
+    "readme_code": "it",
+    "title": "Workbench VPN",
+    "short_description": "VPN gratuita e test dei proxy. Usa il tuo server o scegli da elenchi pubblici.",
+    "full_description": "Connettiti tramite il tuo server o consenti all’app di provare dalla tua rete i server degli elenchi pubblici.\n\nAlla prima connessione Android chiede il permesso di creare una VPN tramite VpnService. Scegli tu quali app usano la VPN.\n\n- Connettersi con un proxy tuo\n- Trova proxy gratuiti per paese e connettiti tramite uno\n- Android TV e Google TV. La stessa app, con il telecomando.\n\nI server e i proxy degli elenchi pubblici sono gestiti da terzi. Non ne siamo responsabili. I gestori possono vedere quali siti visiti e leggere i dati non cifrati.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "tr-TR": {
+    "readme_code": "tr",
+    "title": "Workbench VPN",
+    "short_description": "Ücretsiz VPN ve proxy testi. Kendi sunucunuzu veya açık listeleri kullanın.",
+    "full_description": "Kendi sunucunuz üzerinden bağlanın veya uygulamanın herkese açık listelerdeki sunucuları ağınızdan sınamasına izin verin.\n\nİlk bağlantıda Android, VpnService ile VPN kurmak için izin ister. VPN’i hangi uygulamaların kullanacağını siz seçersiniz.\n\n- Kendi proxy’niz üzerinden bağlanın\n- Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin\n- Android TV ve Google TV. Kumandayla aynı uygulama.\n\nAçık listelerdeki sunucuları ve proxy’leri başkaları yönetir. Bunlardan biz sorumlu değiliz. İşletmeciler ziyaret ettiğiniz siteleri görebilir ve şifrelenmemiş verileri okuyabilir.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "ja-JP": {
+    "readme_code": "ja",
+    "title": "Workbench VPN",
+    "short_description": "無料VPNとプロキシの接続テスト。自分のサーバーも公開リストのサーバーも使用できます。",
+    "full_description": "自分のサーバー経由で接続できます。許可すると、公開リストのサーバーにお使いのネットワークから接続できるかをアプリが確認します。\n\n初回接続時に、AndroidがVpnServiceを使ったVPN接続の許可を求めます。VPNを使うアプリは自分で選べます。\n\n- 自分のプロキシ経由で接続する\n- 国別に無料プロキシを探し、接続\n- Android TV と Google TV。 リモコンで同じアプリを使えます。\n\n公開リストのサーバーとプロキシは第三者が運営しており、当プロジェクトはそれらに責任を負いません。運営者にはアクセス先のサイトや暗号化されていない通信内容が見える場合があります。\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "zh-CN": {
+    "readme_code": "zh-CN",
+    "title": "Workbench VPN",
+    "short_description": "免费 VPN 和代理检测。可使用自己的服务器，也可从公开列表中选择。",
+    "full_description": "你可以通过自己的服务器连接，也可以授权应用从你的网络测试公开列表中的服务器。\n\n首次连接时，Android 会请求授权，以便通过 VpnService 建立 VPN 连接。你可以选择哪些应用使用 VPN。\n\n- 通过自己的代理连接\n- 按国家/地区查找免费代理，并通过其中一个连接\n- Android TV 和 Google TV。 同一个应用，可用遥控器操作。\n\n公开列表中的服务器和代理由第三方运营，我们不对这些服务器和代理负责。运营方可能看到你访问的网站，也可能读取未经加密的数据。\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "fa-IR": {
+    "readme_code": "fa",
+    "title": "Workbench VPN",
+    "short_description": "VPN رایگان و آزمایش پروکسی با سرور خودتان یا سرورهای فهرست‌های عمومی",
+    "full_description": "از طریق سرور خودتان وصل شوید یا اجازه دهید برنامه از شبکهٔ شما سرورهای فهرست‌های عمومی را آزمایش کند.\n\nهنگام اولین اتصال، اندروید برای راه‌اندازی VPN از طریق VpnService از شما اجازه می‌خواهد. خودتان انتخاب می‌کنید کدام برنامه‌ها از VPN استفاده کنند.\n\n- اتصال از راه پروکسی خودتان\n- پیدا کردن پروکسی‌های رایگان بر اساس کشور و اتصال از راه یکی از آن‌ها\n- Android TV و Google TV. همان برنامه، با کنترل از راه دور.\n\nسرورها و پروکسی‌های فهرست‌های عمومی را دیگران اداره می‌کنند و ما مسئول آن‌ها نیستیم. گردانندگان می‌توانند نشانی سایت‌هایی را که باز می‌کنید ببینند و داده‌های رمزگذاری‌نشده را بخوانند.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "ar": {
+    "readme_code": "ar",
+    "title": "Workbench VPN",
+    "short_description": "VPN مجاني وفحص للخوادم الوكيلة. استخدم خادمك أو اختر من القوائم العامة.",
+    "full_description": "اتصل عبر خادمك أو اسمح للتطبيق باختبار خوادم من القوائم العامة عبر شبكتك.\n\nعند الاتصال لأول مرة، يطلب منك Android الإذن بإعداد اتصال VPN عبر VpnService. أنت تختار التطبيقات التي تستخدم VPN.\n\n- اتصل عبر البروكسي الخاص بك\n- اعثر على بروكسيات مجانية حسب البلد واتصل بأحدها\n- Android TV وGoogle TV. التطبيق نفسه، مع جهاز التحكم عن بُعد.\n\nيدير آخرون الخوادم والخوادم الوكيلة في القوائم العامة، ولسنا مسؤولين عنها. قد يرى مشغّلوها المواقع التي تزورها ويقرؤون البيانات غير المشفّرة.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "hi-IN": {
+    "readme_code": "hi",
+    "title": "Workbench VPN",
+    "short_description": "मुफ़्त VPN और प्रॉक्सी जाँच। अपना सर्वर चुनें या सार्वजनिक सूची से लें।",
+    "full_description": "अपने सर्वर से जुड़ें या ऐप को अपने नेटवर्क से सार्वजनिक सूचियों के सर्वर जाँचने की अनुमति दें।\n\nपहली बार कनेक्ट करते समय Android, VpnService के ज़रिए VPN सेट अप करने की अनुमति माँगता है। आप चुन सकते हैं कि कौन से ऐप VPN इस्तेमाल करें।\n\n- अपने प्रॉक्सी से कनेक्ट करें\n- देश के हिसाब से मुफ़्त प्रॉक्सी खोजें और किसी एक से कनेक्ट करें\n- Android TV और Google TV। वही ऐप, रिमोट से चलाएँ।\n\nसार्वजनिक सूचियों के सर्वर और प्रॉक्सी दूसरे लोग चलाते हैं। हम इनके लिए ज़िम्मेदार नहीं हैं। इन्हें चलाने वाले आपकी खोली हुई साइटों के पते देख सकते हैं और बिना एन्क्रिप्शन वाला डेटा पढ़ सकते हैं।\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "id": {
+    "readme_code": "id",
+    "title": "Workbench VPN",
+    "short_description": "VPN gratis dan uji proksi. Gunakan server sendiri atau pilih dari daftar publik.",
+    "full_description": "Hubungkan lewat server Anda sendiri atau izinkan aplikasi menguji server dari daftar publik melalui jaringan Anda.\n\nSaat pertama kali terhubung, Android meminta izin untuk menyiapkan VPN melalui VpnService. Anda memilih aplikasi yang menggunakan VPN.\n\n- Terhubung lewat proxy Anda sendiri\n- Cari proxy gratis berdasarkan negara, lalu hubungkan lewat salah satunya\n- Android TV dan Google TV. Aplikasi yang sama, dengan kendali jarak jauh.\n\nServer dan proksi dari daftar publik dikelola pihak lain. Kami tidak bertanggung jawab atas server dan proksi tersebut. Pengelolanya mungkin bisa melihat situs yang Anda kunjungi dan membaca data yang tidak dienkripsi.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "vi": {
+    "readme_code": "vi",
+    "title": "Workbench VPN",
+    "short_description": "VPN miễn phí và kiểm tra proxy. Dùng máy chủ riêng hoặc danh sách công khai.",
+    "full_description": "Kết nối qua máy chủ riêng hoặc cho phép ứng dụng kiểm tra máy chủ trong danh sách công khai từ mạng của bạn.\n\nKhi kết nối lần đầu, Android sẽ xin phép thiết lập VPN qua VpnService. Bạn có thể chọn ứng dụng nào dùng VPN.\n\n- Kết nối qua proxy riêng của bạn\n- Tìm proxy miễn phí theo quốc gia rồi kết nối qua proxy\n- Android TV và Google TV. Cùng ứng dụng đó, dùng điều khiển từ xa.\n\nMáy chủ và proxy trong danh sách công khai do bên khác quản lý. Chúng tôi không chịu trách nhiệm về các máy chủ và proxy này. Người quản lý có thể thấy những trang web bạn truy cập và đọc dữ liệu chưa mã hoá.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "ko-KR": {
+    "readme_code": "ko",
+    "title": "Workbench VPN",
+    "short_description": "무료 VPN과 프록시 검사. 내 서버를 사용하거나 공개 목록에서 서버를 선택하세요.",
+    "full_description": "내 서버를 통해 연결하거나 앱이 현재 네트워크에서 공개 목록의 서버를 테스트하도록 허용하세요.\n\n처음 연결할 때 Android에서 VpnService로 VPN을 설정할 권한을 요청합니다. VPN을 사용할 앱을 직접 선택할 수 있습니다.\n\n- 내 프록시로 연결\n- 국가별 무료 프록시를 찾아 연결\n- Android TV와 Google TV. 같은 앱을 리모컨으로 사용할 수 있어요.\n\n공개 목록의 서버와 프록시는 다른 사람이 운영하며 저희가 책임지지 않습니다. 운영자는 방문한 사이트의 주소를 확인하고 암호화되지 않은 데이터를 읽을 수 있습니다.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "ur": {
+    "readme_code": "ur",
+    "title": "Workbench VPN",
+    "short_description": "مفت VPN اور پراکسی کی جانچ۔ اپنا سرور یا عوامی فہرست کا سرور چنیں۔",
+    "full_description": "اپنے سرور سے جڑیں یا ایپ کو اپنے نیٹ ورک سے عوامی فہرستوں کے سرور جانچنے کی اجازت دیں۔\n\nپہلی بار کنکشن بناتے وقت Android آپ سے VpnService کے ذریعے VPN قائم کرنے کی اجازت مانگتا ہے۔ آپ چن سکتے ہیں کہ کون سی ایپس VPN استعمال کریں۔\n\n- اپنی پراکسی کے ذریعے کنیکٹ کریں\n- ملک کے حساب سے مفت پراکسی ڈھونڈیں اور ان میں سے کسی کے ذریعے کنیکٹ کریں\n- Android TV اور Google TV. وہی ایپ، ریموٹ کے ساتھ۔\n\nعوامی فہرستوں کے سرور اور پراکسی دوسرے لوگ چلاتے ہیں۔ ہم ان کے ذمہ دار نہیں ہیں۔ ان کے منتظمین آپ کی کھولی ہوئی سائٹس کے پتے دیکھ سکتے ہیں اور غیر مرموز ڈیٹا پڑھ سکتے ہیں۔\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "bn-BD": {
+    "readme_code": "bn",
+    "title": "Workbench VPN",
+    "short_description": "বিনামূল্যে VPN ও প্রক্সি পরীক্ষা। নিজের বা প্রকাশ্য তালিকার সার্ভার নিন।",
+    "full_description": "নিজের সার্ভার দিয়ে সংযোগ করুন অথবা আপনার নেটওয়ার্ক থেকে প্রকাশ্য তালিকার সার্ভার পরীক্ষা করার অনুমতি দিন।\n\nপ্রথমবার সংযোগ করার সময় Android, VpnService দিয়ে VPN চালু করার অনুমতি চাইবে। কোন অ্যাপগুলো VPN ব্যবহার করবে তা আপনি বেছে নিতে পারেন।\n\n- নিজের প্রক্সি দিয়ে সংযোগ করুন\n- দেশ অনুযায়ী বিনামূল্যের প্রক্সি খুঁজে, একটি দিয়ে সংযোগ করুন\n- Android TV ও Google TV। একই অ্যাপ, রিমোট দিয়ে চালান।\n\nপ্রকাশ্য তালিকার সার্ভার ও প্রক্সি অন্যরা চালান। এগুলোর দায়িত্ব আমাদের নয়। পরিচালকেরা আপনার খোলা সাইটের ঠিকানা দেখতে এবং এনক্রিপ্ট না করা ডেটা পড়তে পারেন।\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "uz": {
+    "readme_code": "uz",
+    "title": "Workbench VPN",
+    "short_description": "Bepul VPN va proksi tekshiruvi. O‘z serveringiz yoki ochiq ro‘yxatdan tanlang.",
+    "full_description": "O‘z serveringiz orqali ulaning yoki ilovaga ochiq ro‘yxatlardagi serverlarni tarmog‘ingizdan tekshirishga ruxsat bering.\n\nBirinchi ulanishda Android VpnService orqali VPN sozlashga ruxsat so‘raydi. Qaysi ilovalar VPNdan foydalanishini o‘zingiz tanlaysiz.\n\n- O‘z proksingiz orqali ulanish\n- Bepul proksilarni mamlakat bo‘yicha topish va ulardan biri orqali ulanish\n- Android TV va Google TV. Xuddi shu ilova, pult bilan boshqariladi.\n\nOchiq ro‘yxatlardagi server va proksilarni boshqalar boshqaradi. Biz ular uchun javob bermaymiz. Ularni boshqaruvchilar siz ochgan saytlar manzilini ko‘rishi va shifrlanmagan ma’lumotlarni o‘qishi mumkin.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "kk": {
+    "readme_code": "kk",
+    "title": "Workbench VPN",
+    "short_description": "Тегін VPN және прокси тексеру. Өз серверіңізді не ашық тізімнен бірін таңдаңыз.",
+    "full_description": "Өз серверіңіз арқылы қосылыңыз немесе қолданбаға ашық тізімдердегі серверлерді желіңізден тексеруге рұқсат беріңіз.\n\nАлғаш қосылғанда Android жүйесі VpnService арқылы VPN орнатуға рұқсат сұрайды. VPN-ды қай қолданбалар пайдаланатынын өзіңіз таңдайсыз.\n\n- Өз проксиіңіз арқылы қосылу\n- Тегін проксилерді ел бойынша тауып, біреуі арқылы қосылу\n- Android TV және Google TV. Пультпен басқарылатын сол қолданба.\n\nАшық тізімдердегі серверлер мен проксилерді басқа адамдар басқарады. Біз оларға жауап бермейміз. Иелері сіз кірген сайттардың мекенжайларын көріп, шифрланбаған деректерді оқи алады.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "az-AZ": {
+    "readme_code": "az",
+    "title": "Workbench VPN",
+    "short_description": "Pulsuz VPN və proksi yoxlaması. Öz serverinizi və ya açıq siyahıdan seçin.",
+    "full_description": "Öz serverinizlə qoşulun və ya tətbiqə açıq siyahılardakı serverləri şəbəkənizdən yoxlamağa icazə verin.\n\nİlk qoşulmada Android VpnService vasitəsilə VPN qurmaq üçün icazə istəyir. Hansı tətbiqlərin VPN-dən istifadə edəcəyini siz seçirsiniz.\n\n- Öz proxy-nizlə qoşulun\n- Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun\n- Android TV və Google TV. Pultla idarə olunan eyni tətbiq.\n\nAçıq siyahılardakı server və proksiləri başqa şəxslər idarə edir. Biz onlara görə məsuliyyət daşımırıq. Onların sahibləri daxil olduğunuz saytların ünvanlarını görə və şifrələnməmiş məlumatları oxuya bilərlər.\n\nGPL-3.0-only · https://proxyworkbench.com"
+  },
+  "my-MM": {
+    "readme_code": "my",
+    "title": "Workbench VPN",
+    "short_description": "အခမဲ့ VPN နှင့် ပရောက်စီ စစ်ဆေးမှု။ ကိုယ်ပိုင်ဆာဗာ သို့မဟုတ် အများသုံးစာရင်း။",
+    "full_description": "ကိုယ်ပိုင်ဆာဗာမှတစ်ဆင့် ချိတ်ဆက်ပါ။ သို့မဟုတ် အများသုံးစာရင်းထဲမှ ဆာဗာများကို သင့်ကွန်ရက်မှ စစ်ဆေးရန် အက်ပ်ကို ခွင့်ပြုပါ။\n\nပထမအကြိမ် ချိတ်ဆက်ချိန်တွင် Android က VpnService ဖြင့် VPN စနစ်ထည့်သွင်းရန် ခွင့်ပြုချက် တောင်းမည်။ VPN သုံးမည့် အက်ပ်များကို သင်ရွေးနိုင်သည်။\n\n- ကိုယ်ပိုင် ပရောက်စီမှတစ်ဆင့် ချိတ်ဆက်ပါ\n- နိုင်ငံအလိုက် အခမဲ့ ပရောက်စီများကို ရှာပြီး တစ်ခုမှတစ်ဆင့် ချိတ်ဆက်ပါ\n- Android TV နှင့် Google TV. အဝေးထိန်းခလုတ်ဖြင့် သုံးနိုင်သော အလားတူအက်ပ်။\n\nအများသုံးစာရင်းထဲမှ ဆာဗာနှင့် ပရောက်စီများကို အခြားသူများက စီမံသည်။ ၎င်းတို့အတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။ စီမံသူများက သင်ဝင်ကြည့်သည့် ဆိုက်လိပ်စာများကို မြင်နိုင်ပြီး ကုဒ်မဝှက်ထားသော ဒေတာများကို ဖတ်နိုင်သည်။\n\nGPL-3.0-only · https://proxyworkbench.com"
+  }
+}

@@ -87,6 +87,11 @@ def autostart_command(*, platform=None, executable=None, layout=None):
                       else Path(executable or image or desktop.sys.executable).absolute())
         args = () if desktop.frozen() else (str(Path(desktop.LOGIN_SCRIPT).resolve()),)
         return (program, *args, '--background', '--data', str(layout.data.resolve()))
+    if platform == 'darwin' and layout is not None:
+        program = str(Path(executable or desktop.sys.executable).absolute())
+        args = () if desktop.frozen() else ('-m', 'proxy_workbench.desktop')
+        profile = ('--data', str(layout.data.resolve())) if layout.mode == 'environment' else ()
+        return (program, *args, '--background', *profile)
     program = str(Path(executable or desktop.sys.executable).resolve())
     if desktop.frozen():
         return (program, '--background')
@@ -166,11 +171,8 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
         return AutostartStatus(platform, False, False, path, command, tr(
             'запуск при входе на этой платформе не настроен',
             'start at login is not configured for this platform'))
-    if path is None or not path.is_file():
-        return AutostartStatus('darwin', True, False, path, command, tr(
-            'запуск при входе выключен', 'start at login is off'))
-    return AutostartStatus('darwin', True, True, path, command, tr(
-        'запуск при входе включён', 'start at login is on'))
+    from .macos_login import status
+    return status(path, command)
 
 
 def _launch_agent_plist(command, *, environment=None, working_directory=None,
@@ -304,7 +306,7 @@ def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=F
 def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None,
                      gateway=False, tray_enabled=None):
     """Write the login item.  Only ever called from an explicit user action."""
-    from .host import autostart_status, frozen, journal, macos_bundle, sys, update_preferences
+    from .host import autostart_status, journal, sys, update_preferences
 
     platform = sys.platform if platform is None else platform
     if platform == 'win32':
@@ -324,13 +326,8 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
             'X-GNOME-Autostart-enabled=true', '',
         ]))
     elif platform == 'darwin':
-        path = autostart_path(platform=platform, environ=environ)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _write_text(path, _launch_agent_plist(
-            command,
-            environment=_login_environment(layout, platform),
-            working_directory=(Path(PACKAGE).parent if not frozen() else macos_bundle()),
-            stdout=layout.logs / 'autostart.log', stderr=layout.logs / 'autostart.log'))
+        from .macos_login import change
+        return change(layout, True, environ, executable, now)
     else:
         raise DesktopError(tr('Запуск при входе на этой платформе не поддерживается.',
                               'Start at login is not supported on this platform.'))
@@ -350,6 +347,9 @@ def disable_autostart(layout, *, platform=None, environ=None, now=None, executab
     platform = sys.platform if platform is None else platform
     if platform == 'win32':
         return _set_windows_login(layout, False, executable, now, tray_enabled)
+    if platform == 'darwin':
+        from .macos_login import change
+        return change(layout, False, environ, executable, now)
     if platform == 'linux':
         current = autostart_status(layout, platform=platform, environ=environ)
         if not current.supported:

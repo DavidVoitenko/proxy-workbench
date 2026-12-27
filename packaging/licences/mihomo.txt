@@ -1,11 +1,12 @@
-Mihomo 1.19.35: the parts of other authors inside this program
+Mihomo 1.19.36: the parts of other authors inside this program
 
 Mihomo is a separate program under the GNU General Public License, version 3, by MetaCubeX and contributors.
-Its source code: https://github.com/MetaCubeX/mihomo/tree/v1.19.35
+Its source code: https://github.com/MetaCubeX/mihomo/tree/v1.19.36
 Its authors build it with .github/workflows/build.yml of that source. Before that they fill the empty file component/ca/ca-certificates.crt
 with the certificate authorities that Ubuntu trusts. That list comes from Mozilla and is under the MPL-2.0.
 
 Name | Version | License | Source
+github.com/a8m/envsubst | v1.4.2 | MIT | https://github.com/a8m/envsubst
 github.com/ajg/form | v1.7.1 | BSD-3-Clause | https://github.com/ajg/form
 github.com/andybalholm/brotli | v1.1.1 | MIT | https://github.com/andybalholm/brotli
 github.com/bahlo/generic-list-go | v0.2.0 | BSD-3-Clause | https://github.com/bahlo/generic-list-go
@@ -15,11 +16,13 @@ github.com/coreos/go-iptables | v0.8.0 | Apache-2.0 | https://github.com/coreos/
 github.com/dlclark/regexp2 | v1.12.0 | MIT | https://github.com/dlclark/regexp2
 github.com/dunglas/httpsfv | v1.0.2 | BSD-3-Clause | https://github.com/dunglas/httpsfv
 github.com/easytier/easytier/easytier-go | v0.0.0-20261111015056-2abb1676b475 | LGPL-3.0-only | https://github.com/easytier/easytier
-github.com/enfein/mieru/v3 | v3.40.0 | BSD-2-Clause AND GPL-3.0-only AND MIT | https://github.com/enfein/mieru
+github.com/elliotchance/orderedmap | v1.9.0 | MIT | https://github.com/elliotchance/orderedmap
+github.com/enfein/mieru/v3 | v3.41.0 | BSD-2-Clause AND GPL-3.0-only AND MIT | https://github.com/enfein/mieru
 github.com/ericlagergren/aegis | v0.0.0-20250325060835-cd0defd64358 | BSD-2-Clause | https://github.com/ericlagergren/aegis
 github.com/ericlagergren/polyval | v0.0.0-20220411101811-e25bc10ba391 | BSD-2-Clause | https://github.com/ericlagergren/polyval
 github.com/ericlagergren/siv | v0.0.0-20220507050439-0b757b3aa5f1 | BSD-3-Clause | https://github.com/ericlagergren/siv
 github.com/ericlagergren/subtle | v0.0.0-20220507045147-890d697da010 | BSD-3-Clause | https://github.com/ericlagergren/subtle
+github.com/fatih/color | v1.18.0 | MIT | https://github.com/fatih/color
 github.com/fsnotify/fsnotify | v1.9.0 | BSD-3-Clause | https://github.com/fsnotify/fsnotify
 github.com/fxamacker/cbor/v2 | v2.9.0 | MIT | https://github.com/fxamacker/cbor
 github.com/gaukas/godicttls | v0.0.4 | BSD-3-Clause | https://github.com/gaukas/godicttls
@@ -39,6 +42,8 @@ github.com/jsimonetti/rtnetlink | v1.4.0 | MIT | https://github.com/jsimonetti/r
 github.com/klauspost/compress | v1.17.9 | Apache-2.0 AND BSD-3-Clause AND MIT | https://github.com/klauspost/compress
 github.com/klauspost/cpuid/v2 | v2.2.6 | MIT | https://github.com/klauspost/cpuid
 github.com/klauspost/reedsolomon | v1.12.3 | MIT | https://github.com/klauspost/reedsolomon
+github.com/mattn/go-colorable | v0.1.14 | MIT | https://github.com/mattn/go-colorable
+github.com/mattn/go-isatty | v0.0.24 | MIT | https://github.com/mattn/go-isatty
 github.com/mdlayher/netlink | v1.7.2 | MIT | https://github.com/mdlayher/netlink
 github.com/mdlayher/socket | v0.5.1 | MIT | https://github.com/mdlayher/socket
 github.com/metacubex/age | v0.0.0-20260603010618-28d156b4ea78 | BSD-3-Clause | https://github.com/metacubex/age
@@ -65,15 +70,16 @@ github.com/metacubex/kcp-go | v0.0.0-20260105040817-550693377604 | MIT | https:/
 github.com/metacubex/mhurl | v0.1.0 | BSD-3-Clause | https://github.com/metacubex/mhurl
 github.com/metacubex/mipstack | v0.0.0-20261019124225-9a80a07eaeb9 | MPL-2.0 | https://github.com/metacubex/mipstack
 github.com/metacubex/mlkem | v0.1.0 | BSD-3-Clause | https://github.com/metacubex/mlkem
+github.com/metacubex/naiveproxy-go | v0.0.0-20261223031852-b6ff08cb6b1f | BSD-3-Clause | https://github.com/metacubex/naiveproxy-go
 github.com/metacubex/nftables | v0.0.0-20260426003805-208c2c1ba2cb | Apache-2.0 | https://github.com/metacubex/nftables
 github.com/metacubex/protobuf-go | v0.0.0-20260306035419-7ceee0674686 | BSD-3-Clause | https://github.com/metacubex/protobuf-go
 github.com/metacubex/qpack | v0.6.0 | MIT | https://github.com/metacubex/qpack
 github.com/metacubex/quic-go | v0.61.1-0.20260727080200-2548683b76f4 | MIT | https://github.com/metacubex/quic-go
 github.com/metacubex/randv2 | v0.2.0 | GPL-3.0-only | https://github.com/metacubex/randv2
 github.com/metacubex/restls-client-go | v0.1.9 | BSD-3-Clause | https://github.com/metacubex/restls-client-go
-github.com/metacubex/sevenzip | v1.6.4 | BSD-3-Clause | https://github.com/metacubex/sevenzip
-github.com/metacubex/sing | v0.5.9 | GPL-3.0-or-later | https://github.com/metacubex/sing
-github.com/metacubex/sing-mux | v0.3.12 | GPL-3.0-or-later | https://github.com/metacubex/sing-mux
+github.com/metacubex/sevenzip | v1.6.6-alpha.1 | BSD-3-Clause | https://github.com/metacubex/sevenzip
+github.com/metacubex/sing | v0.5.11 | GPL-3.0-or-later | https://github.com/metacubex/sing
+github.com/metacubex/sing-mux | v0.3.14 | GPL-3.0-or-later | https://github.com/metacubex/sing-mux
 github.com/metacubex/sing-quic | v0.0.0-20260904234848-1c242664697a | GPL-3.0-or-later | https://github.com/metacubex/sing-quic
 github.com/metacubex/sing-shadowsocks | v0.2.14 | GPL-3.0-or-later | https://github.com/metacubex/sing-shadowsocks
 github.com/metacubex/sing-shadowsocks2 | v0.2.8 | GPL-3.0-or-later | https://github.com/metacubex/sing-shadowsocks2
@@ -81,15 +87,16 @@ github.com/metacubex/sing-tun | v0.4.30 | GPL-3.0-or-later | https://github.com/
 github.com/metacubex/sing-vmess | v0.2.5 | GPL-3.0-or-later | https://github.com/metacubex/sing-vmess
 github.com/metacubex/sing-wireguard | v0.0.0-20261002050126-e5fa1a607406 | GPL-3.0-only | https://github.com/metacubex/sing-wireguard
 github.com/metacubex/smux | v0.0.0-20260105030934-d0c8756d3141 | MIT | https://github.com/metacubex/smux
-github.com/metacubex/ssh | v0.1.0 | BSD-3-Clause | https://github.com/metacubex/ssh
+github.com/metacubex/ssh | v0.1.1 | BSD-3-Clause | https://github.com/metacubex/ssh
 github.com/metacubex/tailscale | v0.0.0-20260821153257-ff0ecd818181 | BSD-2-Clause AND BSD-3-Clause | https://github.com/metacubex/tailscale
 github.com/metacubex/tailscale-wireguard-go | v0.0.0-20260725073821-e61ab99cede2 | MIT | https://github.com/metacubex/tailscale-wireguard-go
-github.com/metacubex/tfo-go | v0.0.0-20261026151606-08d83ec08c84 | MIT | https://github.com/metacubex/tfo-go
+github.com/metacubex/tfo-go | v0.0.0-20261223020103-e3b22b78be54 | MIT | https://github.com/metacubex/tfo-go
 github.com/metacubex/tls | v0.1.9 | BSD-3-Clause | https://github.com/metacubex/tls
 github.com/metacubex/utls | v1.9.0-alpha.1 | BSD-3-Clause | https://github.com/metacubex/utls
-github.com/metacubex/wazero | v0.0.0-20261211153333-8380624ed325 | Apache-2.0 | https://github.com/metacubex/wazero
+github.com/metacubex/wazero | v0.0.0-20261217195645-b15c98c172b5 | Apache-2.0 | https://github.com/metacubex/wazero
 github.com/metacubex/wireguard-go | v0.0.0-20250820062549-a6cecdd7f57f | MIT | https://github.com/metacubex/wireguard-go
 github.com/metacubex/yamux | v0.0.0-20250918083631-dd5f17c0be49 | BSD-3-Clause AND MPL-2.0 | https://github.com/metacubex/yamux
+github.com/metacubex/yq | v0.0.0-20261215123954-15828c78238c | MIT | https://github.com/metacubex/yq
 github.com/metacubex/zerotier-go | v0.0.0-20260813124750-13fa6f45da5f | MPL-2.0 | https://github.com/metacubex/zerotier-go
 github.com/miekg/dns | v1.1.63 | BSD-3-Clause | https://github.com/miekg/dns
 github.com/mitchellh/go-ps | v1.0.0 | MIT | https://github.com/mitchellh/go-ps
@@ -97,7 +104,7 @@ github.com/mroth/weightedrand/v2 | v2.1.0 | MIT | https://github.com/mroth/weigh
 github.com/oasisprotocol/deoxysii | v0.0.0-20220228165953-2091330c22b7 | MIT | https://github.com/oasisprotocol/deoxysii
 github.com/openacid/low | v0.1.21 | MIT | https://github.com/openacid/low
 github.com/oschwald/maxminddb-golang | v1.12.0 | ISC | https://github.com/oschwald/maxminddb-golang
-github.com/pierrec/lz4/v4 | v4.1.27 | BSD-3-Clause | https://github.com/pierrec/lz4
+github.com/pierrec/lz4/v4 | v4.1.30 | BSD-3-Clause | https://github.com/pierrec/lz4
 github.com/pires/go-proxyproto | v0.8.0 | Apache-2.0 | https://github.com/pires/go-proxyproto
 github.com/rasky/go-lzo | v0.0.0-20200203143853-96a758eda86e | GPL-2.0-or-later | https://github.com/rasky/go-lzo
 github.com/RyuaNerin/go-krypto | v1.3.0 | MIT | https://github.com/RyuaNerin/go-krypto
@@ -108,13 +115,14 @@ github.com/sina-ghaderi/poly1305 | v0.0.0-20220724002748-c5926b03988b | GPL-3.0-
 github.com/sina-ghaderi/rabaead | v0.0.0-20220730151906-ab6e06b96e8c | GPL-3.0-only | https://github.com/sina-ghaderi/rabaead
 github.com/sina-ghaderi/rabbitio | v0.0.0-20220730151941-9ce26f4f872e | Apache-2.0 | https://github.com/sina-ghaderi/rabbitio
 github.com/sirupsen/logrus | v1.9.4 | MIT | https://github.com/sirupsen/logrus
+github.com/spf13/pflag | v1.1.0 | BSD-3-Clause | https://github.com/spf13/pflag
 github.com/stangelandcl/ppmd | v0.1.1 | MIT | https://github.com/stangelandcl/ppmd
 github.com/tailscale/certstore | v0.1.1-0.20260409135935-3638fb84b77d | MIT | https://github.com/tailscale/certstore
 github.com/tailscale/go-winio | v0.0.0-20231025203758-c4f33415bf55 | MIT | https://github.com/tailscale/go-winio
 github.com/tailscale/hujson | v0.0.0-20221223112325-20486734a56a | BSD-3-Clause | https://github.com/tailscale/hujson
 github.com/tailscale/peercred | v0.0.0-20250107143737-35a0c7bd7edc | BSD-3-Clause | https://github.com/tailscale/peercred
 github.com/u-root/uio | v0.0.0-20230220225925-ffce2a382923 | BSD-3-Clause | https://github.com/u-root/uio
-github.com/ulikunitz/xz | v0.5.15 | BSD-3-Clause | https://github.com/ulikunitz/xz
+github.com/ulikunitz/xz | v0.5.17 | BSD-3-Clause | https://github.com/ulikunitz/xz
 github.com/vishvananda/netns | v0.0.5 | Apache-2.0 | https://github.com/vishvananda/netns
 github.com/vmihailenco/msgpack/v5 | v5.4.1 | BSD-2-Clause | https://github.com/vmihailenco/msgpack
 github.com/vmihailenco/tagparser/v2 | v2.0.0 | BSD-2-Clause | https://github.com/vmihailenco/tagparser
@@ -143,7 +151,31 @@ github.com/rasky/go-lzo: The author took over the license of the original LZO by
 
 Go: The run-time and the standard library, with the changes that MetaCubeX makes for older systems: https://github.com/MetaCubeX/go
 
-==== 1 ==== github.com/ajg/form v1.7.1
+==== 1 ==== github.com/a8m/envsubst v1.4.2
+
+MIT License
+
+Copyright (c) 2017 envsubst contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== 2 ==== github.com/ajg/form v1.7.1
 
 Copyright (c) 2014 Alvaro J. Genial. All rights reserved.
 
@@ -173,7 +205,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 2 ==== github.com/andybalholm/brotli v1.1.1
+==== 3 ==== github.com/andybalholm/brotli v1.1.1
 
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
 
@@ -195,7 +227,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 3 ==== github.com/bahlo/generic-list-go v0.2.0, github.com/metacubex/edwards25519 v1.2.0, github.com/metacubex/restls-client-go v0.1.9, github.com/metacubex/utls v1.9.0-alpha.1, github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49
+==== 4 ==== github.com/bahlo/generic-list-go v0.2.0, github.com/metacubex/edwards25519 v1.2.0, github.com/metacubex/restls-client-go v0.1.9, github.com/metacubex/utls v1.9.0-alpha.1, github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49
 
 Copyright (c) 2009 The Go Authors. All rights reserved.
 
@@ -225,7 +257,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 4 ==== github.com/bodgit/plumbing v1.3.0
+==== 5 ==== github.com/bodgit/plumbing v1.3.0
 
 BSD 3-Clause License
 
@@ -257,7 +289,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 5 ==== github.com/bodgit/windows v1.0.1, github.com/metacubex/sevenzip v1.6.4
+==== 6 ==== github.com/bodgit/windows v1.0.1, github.com/metacubex/sevenzip v1.6.6-alpha.1
 
 BSD 3-Clause License
 
@@ -289,7 +321,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 6 ==== github.com/coreos/go-iptables v0.8.0, github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
+==== 7 ==== github.com/coreos/go-iptables v0.8.0, github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
 
 Apache License
 Version 2.0, January 2004
@@ -483,7 +515,7 @@ third-party archives.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 7 ==== github.com/coreos/go-iptables v0.8.0
+==== 8 ==== github.com/coreos/go-iptables v0.8.0
 
 CoreOS Project
 Copyright 2018 CoreOS, Inc
@@ -491,7 +523,7 @@ Copyright 2018 CoreOS, Inc
 This product includes software developed at CoreOS, Inc.
 (http://www.coreos.com/).
 
-==== 8 ==== github.com/dlclark/regexp2 v1.12.0
+==== 9 ==== github.com/dlclark/regexp2 v1.12.0
 
 The MIT License (MIT)
 
@@ -515,7 +547,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 9 ==== github.com/dunglas/httpsfv v1.0.2
+==== 10 ==== github.com/dunglas/httpsfv v1.0.2
 
 Copyright (c) 2020 Kévin Dunglas. All rights reserved.
 
@@ -545,7 +577,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 10 ==== github.com/easytier/easytier/easytier-go v0.0.0-20261111015056-2abb1676b475
+==== 11 ==== github.com/easytier/easytier/easytier-go v0.0.0-20261111015056-2abb1676b475
 
                    GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -713,7 +745,31 @@ apply, that proxy's public statement of acceptance of any version is
 permanent authorization for you to choose that version for the
 Library.
 
-==== 11 ==== github.com/enfein/mieru/v3 v3.40.0, github.com/metacubex/randv2 v0.2.0, github.com/metacubex/sing-wireguard v0.0.0-20261002050126-e5fa1a607406, github.com/sina-ghaderi/poly1305 v0.0.0-20220724002748-c5926b03988b, github.com/sina-ghaderi/rabaead v0.0.0-20220730151906-ab6e06b96e8c
+==== 12 ==== github.com/elliotchance/orderedmap v1.9.0
+
+MIT License
+
+Copyright (c) 2020 Elliot Chance
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== 13 ==== github.com/enfein/mieru/v3 v3.41.0, github.com/metacubex/randv2 v0.2.0, github.com/metacubex/sing-wireguard v0.0.0-20261002050126-e5fa1a607406, github.com/sina-ghaderi/poly1305 v0.0.0-20220724002748-c5926b03988b, github.com/sina-ghaderi/rabaead v0.0.0-20220730151906-ab6e06b96e8c
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -1390,7 +1446,7 @@ the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 
-==== 12 ==== github.com/enfein/mieru/v3 v3.40.0
+==== 14 ==== github.com/enfein/mieru/v3 v3.41.0
 
 MIT License
 
@@ -1414,7 +1470,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 13 ==== github.com/enfein/mieru/v3 v3.40.0, github.com/sirupsen/logrus v1.9.4
+==== 15 ==== github.com/enfein/mieru/v3 v3.41.0, github.com/sirupsen/logrus v1.9.4
 
 The MIT License (MIT)
 
@@ -1438,7 +1494,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 14 ==== github.com/enfein/mieru/v3 v3.40.0
+==== 16 ==== github.com/enfein/mieru/v3 v3.41.0
 
 The MIT License (MIT)
 
@@ -1486,7 +1542,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 15 ==== github.com/ericlagergren/aegis v0.0.0-20250325060835-cd0defd64358
+==== 17 ==== github.com/ericlagergren/aegis v0.0.0-20250325060835-cd0defd64358
 
 BSD 2-Clause License
 
@@ -1514,7 +1570,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 16 ==== github.com/ericlagergren/polyval v0.0.0-20220411101811-e25bc10ba391
+==== 18 ==== github.com/ericlagergren/polyval v0.0.0-20220411101811-e25bc10ba391
 
 BSD 2-Clause License
 
@@ -1542,7 +1598,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 17 ==== github.com/ericlagergren/siv v0.0.0-20220507050439-0b757b3aa5f1, github.com/ericlagergren/subtle v0.0.0-20220507045147-890d697da010
+==== 19 ==== github.com/ericlagergren/siv v0.0.0-20220507050439-0b757b3aa5f1, github.com/ericlagergren/subtle v0.0.0-20220507045147-890d697da010
 
 BSD 3-Clause License
 
@@ -1574,7 +1630,30 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 18 ==== github.com/fsnotify/fsnotify v1.9.0
+==== 20 ==== github.com/fatih/color v1.18.0
+
+The MIT License (MIT)
+
+Copyright (c) 2013 Fatih Arslan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==== 21 ==== github.com/fsnotify/fsnotify v1.9.0
 
 Copyright © 2012 The Go Authors. All rights reserved.
 Copyright © fsnotify Authors. All rights reserved.
@@ -1602,7 +1681,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 19 ==== github.com/fxamacker/cbor/v2 v2.9.0
+==== 22 ==== github.com/fxamacker/cbor/v2 v2.9.0
 
 MIT License
 
@@ -1626,7 +1705,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 20 ==== github.com/gaukas/godicttls v0.0.4, github.com/metacubex/utls v1.9.0-alpha.1
+==== 23 ==== github.com/gaukas/godicttls v0.0.4, github.com/metacubex/utls v1.9.0-alpha.1
 
 BSD 3-Clause License
 
@@ -1657,7 +1736,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 21 ==== github.com/go-ole/go-ole v1.3.0
+==== 24 ==== github.com/go-ole/go-ole v1.3.0
 
 The MIT License (MIT)
 
@@ -1681,7 +1760,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 22 ==== github.com/gobwas/httphead v0.1.0
+==== 25 ==== github.com/gobwas/httphead v0.1.0
 
 The MIT License (MIT)
 
@@ -1705,7 +1784,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 23 ==== github.com/gobwas/pool v0.2.1
+==== 26 ==== github.com/gobwas/pool v0.2.1
 
 The MIT License (MIT)
 
@@ -1729,7 +1808,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 24 ==== github.com/gobwas/ws v1.4.0
+==== 27 ==== github.com/gobwas/ws v1.4.0
 
 The MIT License (MIT)
 
@@ -1753,7 +1832,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 25 ==== github.com/gofrs/uuid/v5 v5.4.0
+==== 28 ==== github.com/gofrs/uuid/v5 v5.4.0
 
 Copyright (C) 2013-2018 by Maxim Bublis <b@codemonkey.ru>
 
@@ -1776,7 +1855,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 26 ==== github.com/golang/snappy v1.0.0, github.com/klauspost/compress v1.17.9
+==== 29 ==== github.com/golang/snappy v1.0.0, github.com/klauspost/compress v1.17.9
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 
@@ -1806,7 +1885,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 27 ==== github.com/google/btree v1.1.3, github.com/google/pprof v0.0.0-20240727154555-813a5fbdbec8, github.com/metacubex/nftables v0.0.0-20260426003805-208c2c1ba2cb, github.com/sina-ghaderi/rabbitio v0.0.0-20220730151941-9ce26f4f872e
+==== 30 ==== github.com/google/btree v1.1.3, github.com/google/pprof v0.0.0-20240727154555-813a5fbdbec8, github.com/metacubex/nftables v0.0.0-20260426003805-208c2c1ba2cb, github.com/sina-ghaderi/rabbitio v0.0.0-20220730151941-9ce26f4f872e
 
                                  Apache License
                            Version 2.0, January 2004
@@ -2010,7 +2089,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 28 ==== github.com/google/pprof v0.0.0-20240727154555-813a5fbdbec8
+==== 31 ==== github.com/google/pprof v0.0.0-20240727154555-813a5fbdbec8
 
 Copyright 2009-2017 Andrea Leofreddi <a.leofreddi@vleo.net>. All rights reserved.
 
@@ -2040,7 +2119,7 @@ The views and conclusions contained in the software and documentation are those 
 authors and should not be interpreted as representing official policies, either expressed
 or implied, of Andrea Leofreddi.
 
-==== 29 ==== github.com/hashicorp/golang-lru/v2 v2.0.7
+==== 32 ==== github.com/hashicorp/golang-lru/v2 v2.0.7
 
 Copyright (c) 2014 HashiCorp, Inc.
 
@@ -2407,7 +2486,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
       With Secondary Licenses", as defined by
       the Mozilla Public License, v. 2.0.
 
-==== 30 ==== github.com/hashicorp/golang-lru/v2 v2.0.7
+==== 33 ==== github.com/hashicorp/golang-lru/v2 v2.0.7
 
 This license applies to simplelru/list.go
 
@@ -2439,7 +2518,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 31 ==== github.com/insomniacslk/dhcp v0.0.0-20250109001534-8abf58130905
+==== 34 ==== github.com/insomniacslk/dhcp v0.0.0-20250109001534-8abf58130905
 
 BSD 3-Clause License
 
@@ -2471,7 +2550,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 32 ==== github.com/josharian/native v1.1.0
+==== 35 ==== github.com/josharian/native v1.1.0
 
 Copyright 2020 Josh Bleecher Snyder
 
@@ -2481,7 +2560,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 33 ==== github.com/jsimonetti/rtnetlink v1.4.0
+==== 36 ==== github.com/jsimonetti/rtnetlink v1.4.0
 
 MIT License
 ===========
@@ -2494,7 +2573,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 34 ==== github.com/klauspost/compress v1.17.9
+==== 37 ==== github.com/klauspost/compress v1.17.9
 
 Copyright (c) 2012 The Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -2801,7 +2880,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 35 ==== github.com/klauspost/compress v1.17.9
+==== 38 ==== github.com/klauspost/compress v1.17.9
 
                                  Apache License
                            Version 2.0, January 2004
@@ -3005,7 +3084,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 36 ==== github.com/klauspost/compress v1.17.9
+==== 39 ==== github.com/klauspost/compress v1.17.9
 
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
 Copyright (c) 2019 Klaus Post. All rights reserved.
@@ -3036,7 +3115,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 37 ==== github.com/klauspost/compress v1.17.9, github.com/pierrec/lz4/v4 v4.1.27
+==== 40 ==== github.com/klauspost/compress v1.17.9, github.com/pierrec/lz4/v4 v4.1.30
 
 Copyright (c) 2015, Pierre Curto
 All rights reserved.
@@ -3066,7 +3145,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 38 ==== github.com/klauspost/compress v1.17.9
+==== 41 ==== github.com/klauspost/compress v1.17.9
 
 The MIT License (MIT)
 
@@ -3091,7 +3170,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 39 ==== github.com/klauspost/compress v1.17.9
+==== 42 ==== github.com/klauspost/compress v1.17.9
 
 Copyright (c) 2016 Caleb Spare
 
@@ -3116,7 +3195,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 40 ==== github.com/klauspost/cpuid/v2 v2.2.6
+==== 43 ==== github.com/klauspost/cpuid/v2 v2.2.6
 
 The MIT License (MIT)
 
@@ -3140,7 +3219,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 41 ==== github.com/klauspost/reedsolomon v1.12.3
+==== 44 ==== github.com/klauspost/reedsolomon v1.12.3
 
 The MIT License (MIT)
 
@@ -3165,7 +3244,43 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 42 ==== github.com/mdlayher/netlink v1.7.2
+==== 45 ==== github.com/mattn/go-colorable v0.1.14
+
+The MIT License (MIT)
+
+Copyright (c) 2016 Yasuhiro Matsumoto
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== 46 ==== github.com/mattn/go-isatty v0.0.24
+
+Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>
+
+MIT License (Expat)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==== 47 ==== github.com/mdlayher/netlink v1.7.2
 
 # MIT License
 
@@ -3177,7 +3292,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 43 ==== github.com/mdlayher/socket v0.5.1
+==== 48 ==== github.com/mdlayher/socket v0.5.1
 
 # MIT License
 
@@ -3189,7 +3304,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 44 ==== github.com/metacubex/age v0.0.0-20260603010618-28d156b4ea78
+==== 49 ==== github.com/metacubex/age v0.0.0-20260603010618-28d156b4ea78
 
 Copyright 2019 The age Authors
 Copyright 2019 Google LLC
@@ -3221,7 +3336,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 45 ==== github.com/metacubex/amneziawg-go v0.0.0-20260908071407-0c1c6f40ecd7
+==== 50 ==== github.com/metacubex/amneziawg-go v0.0.0-20260908071407-0c1c6f40ecd7
 
 Copyright (C) 2017-2025 WireGuard LLC. All Rights Reserved.
 
@@ -3243,7 +3358,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 46 ==== github.com/metacubex/ascon v0.1.0
+==== 51 ==== github.com/metacubex/ascon v0.1.0
 
 Copyright (c) 2019 Cloudflare. All rights reserved.
 
@@ -3303,7 +3418,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 47 ==== github.com/metacubex/bart v0.29.0
+==== 52 ==== github.com/metacubex/bart v0.29.0
 
 MIT License
 
@@ -3327,7 +3442,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 48 ==== github.com/metacubex/bbolt v0.0.0-20260706163408-d4ec34ad7c48
+==== 53 ==== github.com/metacubex/bbolt v0.0.0-20260706163408-d4ec34ad7c48
 
 The MIT License (MIT)
 
@@ -3350,7 +3465,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 49 ==== github.com/metacubex/blake3 v0.1.0
+==== 54 ==== github.com/metacubex/blake3 v0.1.0
 
 The MIT License (MIT)
 
@@ -3374,7 +3489,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 50 ==== github.com/metacubex/chacha v0.1.5
+==== 55 ==== github.com/metacubex/chacha v0.1.5
 
 MIT License
 
@@ -3398,7 +3513,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 51 ==== github.com/metacubex/chacha v0.1.5
+==== 56 ==== github.com/metacubex/chacha v0.1.5
 
 The MIT License (MIT)
 
@@ -3422,7 +3537,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 52 ==== github.com/metacubex/chi v0.1.1
+==== 57 ==== github.com/metacubex/chi v0.1.1
 
 Copyright (c) 2015-present Peter Kieltyka (https://github.com/pkieltyka), Google Inc.
 
@@ -3445,7 +3560,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 53 ==== github.com/metacubex/connect-ip-go v0.0.0-20260727083417-67ccdb0cf771
+==== 58 ==== github.com/metacubex/connect-ip-go v0.0.0-20260727083417-67ccdb0cf771
 
 Copyright 2024 Marten Seemann
 
@@ -3455,7 +3570,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 54 ==== github.com/metacubex/cpu v0.1.2, github.com/metacubex/hkdf v0.1.0, github.com/metacubex/hpke v0.1.0, github.com/metacubex/http v0.1.8, github.com/metacubex/jls-tls v0.0.0-20260723084315-67adc0e2f796, github.com/metacubex/mhurl v0.1.0, github.com/metacubex/mlkem v0.1.0, github.com/metacubex/ssh v0.1.0, github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181, github.com/metacubex/tls v0.1.9, Go 1.26.12, golang.org/x/crypto v0.33.0, golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e, golang.org/x/net v0.35.0, golang.org/x/sync v0.11.0, golang.org/x/sys v0.30.0, golang.org/x/term v0.29.0, golang.org/x/text v0.22.0, golang.org/x/time v0.10.0
+==== 59 ==== github.com/metacubex/cpu v0.1.2, github.com/metacubex/hkdf v0.1.0, github.com/metacubex/hpke v0.1.0, github.com/metacubex/http v0.1.8, github.com/metacubex/jls-tls v0.0.0-20260723084315-67adc0e2f796, github.com/metacubex/mhurl v0.1.0, github.com/metacubex/mlkem v0.1.0, github.com/metacubex/ssh v0.1.1, github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181, github.com/metacubex/tls v0.1.9, Go 1.26.12, golang.org/x/crypto v0.33.0, golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e, golang.org/x/net v0.35.0, golang.org/x/sync v0.11.0, golang.org/x/sys v0.30.0, golang.org/x/term v0.29.0, golang.org/x/text v0.22.0, golang.org/x/time v0.10.0
 
 Copyright 2009 The Go Authors.
 
@@ -3485,7 +3600,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 55 ==== github.com/metacubex/fswatch v0.1.1, github.com/metacubex/sing v0.5.9, github.com/metacubex/sing-mux v0.3.12, github.com/metacubex/sing-quic v0.0.0-20260904234848-1c242664697a, github.com/metacubex/sing-shadowsocks v0.2.14, github.com/metacubex/sing-shadowsocks2 v0.2.8, github.com/metacubex/sing-tun v0.4.30, github.com/metacubex/sing-vmess v0.2.5
+==== 60 ==== github.com/metacubex/fswatch v0.1.1, github.com/metacubex/sing v0.5.11, github.com/metacubex/sing-mux v0.3.14, github.com/metacubex/sing-quic v0.0.0-20260904234848-1c242664697a, github.com/metacubex/sing-shadowsocks v0.2.14, github.com/metacubex/sing-shadowsocks2 v0.2.8, github.com/metacubex/sing-tun v0.4.30, github.com/metacubex/sing-vmess v0.2.5
 
 Copyright (C) 2022 by nekohasekai <contact-sagernet@sekai.icu>
 
@@ -3502,7 +3617,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-==== 56 ==== github.com/metacubex/gopacket v1.1.20-0.20230608035415-7e2f98a3e759
+==== 61 ==== github.com/metacubex/gopacket v1.1.20-0.20230608035415-7e2f98a3e759
 
 Copyright (c) 2012 Google, Inc. All rights reserved.
 Copyright (c) 2009-2011 Andreas Krennmair. All rights reserved.
@@ -3533,7 +3648,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 57 ==== github.com/metacubex/gvisor v0.0.0-20260922041103-e2cbcd6e7400
+==== 62 ==== github.com/metacubex/gvisor v0.0.0-20260922041103-e2cbcd6e7400
 
                                  Apache License
                            Version 2.0, January 2004
@@ -3789,7 +3904,7 @@ Some files carry the "BSD" license, noted at the top of each file:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-==== 58 ==== github.com/metacubex/jls-quic-go v0.0.0-20260727080412-732f2fc9a34d, github.com/metacubex/quic-go v0.61.1-0.20260727080200-2548683b76f4
+==== 63 ==== github.com/metacubex/jls-quic-go v0.0.0-20260727080412-732f2fc9a34d, github.com/metacubex/quic-go v0.61.1-0.20260727080200-2548683b76f4
 
 MIT License
 
@@ -3813,7 +3928,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 59 ==== github.com/metacubex/jsonv2 v0.0.0-20260721082349-16b4998c8f89
+==== 64 ==== github.com/metacubex/jsonv2 v0.0.0-20260721082349-16b4998c8f89
 
 Copyright (c) 2020 The Go Authors. All rights reserved.
 
@@ -3843,7 +3958,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 60 ==== github.com/metacubex/kcp-go v0.0.0-20260105040817-550693377604
+==== 65 ==== github.com/metacubex/kcp-go v0.0.0-20260105040817-550693377604
 
 The MIT License (MIT)
 
@@ -3867,7 +3982,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 61 ==== github.com/metacubex/mipstack v0.0.0-20261019124225-9a80a07eaeb9, github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
+==== 66 ==== github.com/metacubex/mipstack v0.0.0-20261019124225-9a80a07eaeb9, github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
 
 Mozilla Public License Version 2.0
 ==================================
@@ -4243,7 +4358,37 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
 
-==== 62 ==== github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686
+==== 67 ==== github.com/metacubex/naiveproxy-go v0.0.0-20261223031852-b6ff08cb6b1f
+
+// Copyright 2015 The Chromium Authors. All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//    * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//    * Neither the name of Google Inc. nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==== 68 ==== github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686
 
 Copyright (c) 2018 The Go Authors. All rights reserved.
 
@@ -4273,7 +4418,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 63 ==== github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686, Go 1.26.12, golang.org/x/crypto v0.33.0, golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e, golang.org/x/net v0.35.0, golang.org/x/sync v0.11.0, golang.org/x/sys v0.30.0, golang.org/x/term v0.29.0, golang.org/x/text v0.22.0, golang.org/x/time v0.10.0
+==== 69 ==== github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686, Go 1.26.12, golang.org/x/crypto v0.33.0, golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e, golang.org/x/net v0.35.0, golang.org/x/sync v0.11.0, golang.org/x/sys v0.30.0, golang.org/x/term v0.29.0, golang.org/x/text v0.22.0, golang.org/x/time v0.10.0
 
 Additional IP Rights Grant (Patents)
 
@@ -4298,7 +4443,7 @@ infringement, or inducement of patent infringement, then any patent
 rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
-==== 64 ==== github.com/metacubex/qpack v0.6.0
+==== 70 ==== github.com/metacubex/qpack v0.6.0
 
 Copyright 2019 Marten Seemann
 
@@ -4308,7 +4453,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== 65 ==== github.com/metacubex/restls-client-go v0.1.9
+==== 71 ==== github.com/metacubex/restls-client-go v0.1.9
 
 Copyright (c) 2023, 3andne
 All rights reserved.
@@ -4337,7 +4482,7 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
-==== 66 ==== github.com/metacubex/smux v0.0.0-20260105030934-d0c8756d3141
+==== 72 ==== github.com/metacubex/smux v0.0.0-20260105030934-d0c8756d3141
 
 MIT License
 
@@ -4361,7 +4506,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 67 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
+==== 73 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
 
 BSD 3-Clause License
 
@@ -4392,7 +4537,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 68 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
+==== 74 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
 
 Additional IP Rights Grant (Patents)
 
@@ -4419,7 +4564,7 @@ infringement, then any patent rights granted to you under this License
 for this implementation of Tailscale shall terminate as of the date
 such litigation is filed.
 
-==== 69 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
+==== 75 ==== github.com/metacubex/tailscale v0.0.0-20260821153257-ff0ecd818181
 
 Copyright (c) 2013, John Beisley <johnbeisleyuk@gmail.com>
 All rights reserved.
@@ -4445,7 +4590,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 70 ==== github.com/metacubex/tailscale-wireguard-go v0.0.0-20260725073821-e61ab99cede2, github.com/metacubex/wireguard-go v0.0.0-20250820062549-a6cecdd7f57f
+==== 76 ==== github.com/metacubex/tailscale-wireguard-go v0.0.0-20260725073821-e61ab99cede2, github.com/metacubex/wireguard-go v0.0.0-20250820062549-a6cecdd7f57f
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
@@ -4465,7 +4610,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 71 ==== github.com/metacubex/tfo-go v0.0.0-20261026151606-08d83ec08c84
+==== 77 ==== github.com/metacubex/tfo-go v0.0.0-20261223020103-e3b22b78be54
 
 MIT License
 
@@ -4489,7 +4634,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 72 ==== github.com/metacubex/wazero v0.0.0-20261211153333-8380624ed325
+==== 78 ==== github.com/metacubex/wazero v0.0.0-20261217195645-b15c98c172b5
 
                                  Apache License
                            Version 2.0, January 2004
@@ -4693,12 +4838,12 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 73 ==== github.com/metacubex/wazero v0.0.0-20261211153333-8380624ed325
+==== 79 ==== github.com/metacubex/wazero v0.0.0-20261217195645-b15c98c172b5
 
 wazero
 Copyright 2020-2023 wazero authors
 
-==== 74 ==== github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49
+==== 80 ==== github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49
 
 Mozilla Public License, version 2.0
 
@@ -5063,7 +5208,31 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
       With Secondary Licenses", as defined by
       the Mozilla Public License, v. 2.0.
 
-==== 75 ==== github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
+==== 81 ==== github.com/metacubex/yq v0.0.0-20261215123954-15828c78238c
+
+The MIT License (MIT)
+
+Copyright (c) 2017 Mike Farah
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== 82 ==== github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
 
 This project contains a clean Go translation of portions of the ZeroTierOne
 network virtualization engine.
@@ -5074,7 +5243,7 @@ Reference source: https://github.com/zerotier/ZeroTierOne
 Translated files retain the Mozilla Public License 2.0 notices required by the
 upstream project. See LICENSE for the applicable license.
 
-==== 76 ==== github.com/miekg/dns v1.1.63
+==== 83 ==== github.com/miekg/dns v1.1.63
 
 Copyright 2009 The Go Authors. All rights reserved. Use of this source code
 is governed by a BSD-style license that can be found in the LICENSE file.
@@ -5086,7 +5255,7 @@ governed by a BSD-style license that can be found in the LICENSE file.
 Copyright 2014 CloudFlare. All rights reserved. Use of this source code is
 governed by a BSD-style license that can be found in the LICENSE file.
 
-==== 77 ==== github.com/miekg/dns v1.1.63
+==== 84 ==== github.com/miekg/dns v1.1.63
 
 BSD 3-Clause License
 
@@ -5118,7 +5287,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 78 ==== github.com/mitchellh/go-ps v1.0.0
+==== 85 ==== github.com/mitchellh/go-ps v1.0.0
 
 The MIT License (MIT)
 
@@ -5142,7 +5311,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 79 ==== github.com/mroth/weightedrand/v2 v2.1.0
+==== 86 ==== github.com/mroth/weightedrand/v2 v2.1.0
 
 MIT License
 
@@ -5166,7 +5335,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 80 ==== github.com/oasisprotocol/deoxysii v0.0.0-20220228165953-2091330c22b7
+==== 87 ==== github.com/oasisprotocol/deoxysii v0.0.0-20220228165953-2091330c22b7
 
 Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>
 Copyright (c) 2017 Yawning Angel <yawning at schwanenlied dot me>
@@ -5192,7 +5361,7 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 81 ==== github.com/openacid/low v0.1.21
+==== 88 ==== github.com/openacid/low v0.1.21
 
 MIT License
 
@@ -5216,7 +5385,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 82 ==== github.com/oschwald/maxminddb-golang v1.12.0
+==== 89 ==== github.com/oschwald/maxminddb-golang v1.12.0
 
 ISC License
 
@@ -5234,7 +5403,7 @@ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
-==== 83 ==== github.com/pires/go-proxyproto v0.8.0
+==== 90 ==== github.com/pires/go-proxyproto v0.8.0
 
                                  Apache License
                            Version 2.0, January 2004
@@ -5438,7 +5607,7 @@ PERFORMANCE OF THIS SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 84 ==== github.com/rasky/go-lzo v0.0.0-20200203143853-96a758eda86e
+==== 91 ==== github.com/rasky/go-lzo v0.0.0-20200203143853-96a758eda86e
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -5780,7 +5949,7 @@ consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 
-==== 85 ==== github.com/RyuaNerin/go-krypto v1.3.0
+==== 92 ==== github.com/RyuaNerin/go-krypto v1.3.0
 
 MIT License
 
@@ -5804,7 +5973,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 86 ==== github.com/safchain/ethtool v0.3.0, go4.org/mem v0.0.0-20240501181205-ae6ca9944745
+==== 93 ==== github.com/safchain/ethtool v0.3.0, go4.org/mem v0.0.0-20240501181205-ae6ca9944745
 
                                  Apache License
                            Version 2.0, January 2004
@@ -6008,7 +6177,7 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 87 ==== github.com/sagernet/netlink v0.0.0-20240612041022-b9a21c07ac6a, github.com/vishvananda/netns v0.0.5
+==== 94 ==== github.com/sagernet/netlink v0.0.0-20240612041022-b9a21c07ac6a, github.com/vishvananda/netns v0.0.5
 
                                  Apache License
                            Version 2.0, January 2004
@@ -6202,7 +6371,7 @@ SOFTWARE.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-==== 88 ==== github.com/samber/lo v1.53.0
+==== 95 ==== github.com/samber/lo v1.53.0
 
 MIT License
 
@@ -6226,7 +6395,38 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 89 ==== github.com/stangelandcl/ppmd v0.1.1
+==== 96 ==== github.com/spf13/pflag v1.1.0
+
+Copyright (c) 2012 Alex Ogier. All rights reserved.
+Copyright (c) 2012 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==== 97 ==== github.com/stangelandcl/ppmd v0.1.1
 
 The MIT License (MIT)
 
@@ -6251,7 +6451,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 90 ==== github.com/tailscale/certstore v0.1.1-0.20260409135935-3638fb84b77d
+==== 98 ==== github.com/tailscale/certstore v0.1.1-0.20260409135935-3638fb84b77d
 
 MIT License
 
@@ -6275,7 +6475,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 91 ==== github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
+==== 99 ==== github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
 
 The MIT License (MIT)
 
@@ -6299,7 +6499,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 92 ==== github.com/tailscale/hujson v0.0.0-20221223112325-20486734a56a
+==== 100 ==== github.com/tailscale/hujson v0.0.0-20221223112325-20486734a56a
 
 Copyright (c) 2019 Tailscale Inc. All rights reserved.
 
@@ -6329,7 +6529,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 93 ==== github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc
+==== 101 ==== github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc
 
 BSD 3-Clause License
 
@@ -6361,7 +6561,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 94 ==== github.com/u-root/uio v0.0.0-20230220225925-ffce2a382923
+==== 102 ==== github.com/u-root/uio v0.0.0-20230220225925-ffce2a382923
 
 BSD 3-Clause License
 
@@ -6393,7 +6593,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 95 ==== github.com/ulikunitz/xz v0.5.15
+==== 103 ==== github.com/ulikunitz/xz v0.5.17
 
 Copyright (c) 2014-2022  Ulrich Kunitz
 All rights reserved.
@@ -6422,7 +6622,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 96 ==== github.com/vmihailenco/msgpack/v5 v5.4.1
+==== 104 ==== github.com/vmihailenco/msgpack/v5 v5.4.1
 
 Copyright (c) 2013 The github.com/vmihailenco/msgpack Authors.
 All rights reserved.
@@ -6450,7 +6650,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 97 ==== github.com/vmihailenco/tagparser/v2 v2.0.0
+==== 105 ==== github.com/vmihailenco/tagparser/v2 v2.0.0
 
 Copyright (c) 2019 The github.com/vmihailenco/tagparser Authors.
 All rights reserved.
@@ -6478,7 +6678,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 98 ==== github.com/x448/float16 v0.8.4
+==== 106 ==== github.com/x448/float16 v0.8.4
 
 MIT License
 
@@ -6502,7 +6702,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 99 ==== github.com/Yawning/aez v0.0.0-20211027044916-e49e68abd344
+==== 107 ==== github.com/Yawning/aez v0.0.0-20211027044916-e49e68abd344
 
 Creative Commons Legal Code
 
@@ -6626,7 +6826,7 @@ express Statement of Purpose.
     party to this document and has no duty or obligation with respect to
     this CC0 or use of the Work.
 
-==== 100 ==== github.com/yosida95/uritemplate/v3 v3.0.2
+==== 108 ==== github.com/yosida95/uritemplate/v3 v3.0.2
 
 Copyright (C) 2016, Kohei YOSHIDA <https://yosida95.com/>. All rights reserved.
 
@@ -6654,7 +6854,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== 101 ==== gitlab.com/go-extension/aes-ccm v0.0.0-20230221065045-e58665ef23c7
+==== 109 ==== gitlab.com/go-extension/aes-ccm v0.0.0-20230221065045-e58665ef23c7
 
 MIT License
 
@@ -6678,7 +6878,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 102 ==== gitlab.com/yawning/bsaes.git v0.0.0-20190805113838-0a714cd429ec
+==== 110 ==== gitlab.com/yawning/bsaes.git v0.0.0-20190805113838-0a714cd429ec
 
 Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>
 Copyright (c) 2017 Yawning Angel <yawning at schwanenlied dot me>
@@ -6703,7 +6903,7 @@ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== 103 ==== go.uber.org/automaxprocs v1.6.0
+==== 111 ==== go.uber.org/automaxprocs v1.6.0
 
 Copyright (c) 2017 Uber Technologies, Inc.
 
@@ -6725,7 +6925,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== 104 ==== go.yaml.in/yaml/v3 v3.0.5
+==== 112 ==== go.yaml.in/yaml/v3 v3.0.5
 
 This project is covered by two different licenses: MIT and Apache.
 
@@ -6777,7 +6977,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-==== 105 ==== go.yaml.in/yaml/v3 v3.0.5
+==== 113 ==== go.yaml.in/yaml/v3 v3.0.5
 
 Copyright 2011-2016 Canonical Ltd.
 
@@ -6793,7 +6993,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-==== 106 ==== go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
+==== 114 ==== go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
 
 Copyright (c) 2020 The Inet.af AUTHORS. All rights reserved.
 

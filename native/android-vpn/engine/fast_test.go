@@ -322,9 +322,74 @@ func BenchmarkFlowRelay(b *testing.B) {
 
 // A phone with little memory gets a tight heap, any other one more room, and an unreadable size is not taken for a small phone.
 func TestLeanFollowsTheMemoryOfThePhone(t *testing.T) {
-	for text, want := range map[string]int64{"MemTotal:        1932412 kB\nMemFree: 1 kB": 72 << 20, "MemTotal:  7812040 kB\n": 160 << 20, "": 160 << 20, "nothing": 160 << 20} {
+	for text, want := range map[string]int64{
+		"MemTotal:        1932412 kB\nMemFree: 1 kB": 48 << 20,
+		"MemTotal:        2621440 kB\nMemFree: 1 kB": 72 << 20,
+		"MemTotal:  7812040 kB\n":                   160 << 20,
+		"":                                          160 << 20,
+		"nothing":                                   160 << 20,
+	} {
 		if _, limit := lean(text); limit != want {
 			t.Fatal(text, limit)
 		}
+	}
+}
+
+func TestDefaultGlanceIntervals(t *testing.T) {
+	if glance < 15*time.Second {
+		t.Fatalf("glance = %v, want >= 15s", glance)
+	}
+	if glanceAsleep < 5*time.Minute {
+		t.Fatalf("glanceAsleep = %v, want >= 5m", glanceAsleep)
+	}
+}
+
+func TestPilotAsleepWakesOnStirred(t *testing.T) {
+	oldGlance, oldAsleep, oldBusy := glance, glanceAsleep, glanceBusy
+	oldState := asleep.Load()
+	glance, glanceAsleep, glanceBusy = 200*time.Millisecond, 500*time.Millisecond, 15*time.Millisecond
+	setScreen(false)
+	defer func() {
+		glance, glanceAsleep, glanceBusy = oldGlance, oldAsleep, oldBusy
+		setScreen(!oldState)
+	}()
+
+	p := &pilot{
+		exits:  make(chan located, 1),
+		rings:  make(chan rung, 1),
+		proofs: make(chan finding, 1),
+	}
+	done := make(chan bool, 1)
+	start := time.Now()
+	go func() { done <- p.wait() }()
+	time.Sleep(10 * time.Millisecond)
+	select {
+	case stirred <- struct{}{}:
+	default:
+	}
+	select {
+	case asked := <-done:
+		if asked {
+			t.Fatalf("stirred should not force asked=true probe")
+		}
+		if elapsed := time.Since(start); elapsed > 150*time.Millisecond {
+			t.Fatalf("pilot.wait stayed asleep for %v after stirred", elapsed)
+		}
+	case <-time.After(250 * time.Millisecond):
+		t.Fatalf("pilot.wait did not wake on stirred while asleep")
+	}
+}
+
+func TestTrimMemoryRateLimit(t *testing.T) {
+	old := lastTrimNs.Swap(0)
+	defer lastTrimNs.Store(old)
+	trimMemory()
+	first := lastTrimNs.Load()
+	if first == 0 {
+		t.Fatalf("trimMemory did not record timestamp")
+	}
+	trimMemory()
+	if second := lastTrimNs.Load(); second != first {
+		t.Fatalf("trimMemory ignored 30s rate limit: %d -> %d", first, second)
 	}
 }

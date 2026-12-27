@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 from . import bundle as gallery_bundle, git as gallery_git, profiles as profile_gallery
-from proxy_workbench.base import module_tree
+from proxy_workbench.base import module_tree, vault
 from proxy_workbench.gateway.rotation import pools
 from proxy_workbench.base.paths import PACKAGE
 
@@ -19,8 +19,8 @@ _ROOT = PACKAGE.parent
 _GALLERY = Path('examples/gallery')
 _TEMPLATES = Path('packaging/gallery_repository')
 # Include the offline checker's import closure, never a working tree or user data.
-# The database opens pools only when a stored policy needs them.
-_ROOTS = (gallery_bundle, gallery_git, pools, profile_gallery)
+# The database loads vault for private file permissions and pools for stored policies.
+_ROOTS = (gallery_bundle, gallery_git, pools, profile_gallery, vault)
 _FILES = ('LICENSE', 'packaging/check_gallery.py', 'proxy_workbench/data/service_sets.json')
 
 

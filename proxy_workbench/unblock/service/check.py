@@ -368,11 +368,13 @@ async def video(service, job):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         paths = service.sites.active_paths()
         excluded = {name for name, ident in paths.items() if ident != current['id']}
-        countries = (connection.extras or {}).get('site_countries', {})
+        from ..nodes.profile import site_rules
+        countries = site_rules(getattr(session, 'loaded', None))
 
         def check():
             if (job.stopped() or connection.stopping or generation != connection.generation
                     or session is not connection.session or service.exits.here() != here or paths != service.sites.active_paths()
+                    or countries != site_rules(getattr(session, 'loaded', None))
                     or (session.state()['current'] or {}).get('id') != current['id']):
                 raise asyncio.CancelledError
 

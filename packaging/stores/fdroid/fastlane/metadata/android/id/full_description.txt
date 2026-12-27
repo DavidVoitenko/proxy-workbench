@@ -1,0 +1,11 @@
+Hubungkan lewat server Anda sendiri atau izinkan aplikasi menguji server dari daftar publik melalui jaringan Anda.
+
+Saat pertama kali terhubung, Android meminta izin untuk menyiapkan VPN melalui VpnService. Anda memilih aplikasi yang menggunakan VPN.
+
+- Terhubung lewat proxy Anda sendiri
+- Cari proxy gratis berdasarkan negara, lalu hubungkan lewat salah satunya
+- Android TV dan Google TV. Aplikasi yang sama, dengan kendali jarak jauh.
+
+Server dan proksi dari daftar publik dikelola pihak lain. Kami tidak bertanggung jawab atas server dan proksi tersebut. Pengelolanya mungkin bisa melihat situs yang Anda kunjungi dan membaca data yang tidak dienkripsi.
+
+GPL-3.0-only · https://proxyworkbench.com

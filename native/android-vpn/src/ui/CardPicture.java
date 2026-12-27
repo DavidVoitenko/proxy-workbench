@@ -135,7 +135,7 @@ public final class CardPicture {
 
     private float measure(String text, float size, int weight) {
         pen.setTextSize(size);
-        pen.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        pen.setTypeface(Ui.weight(weight));
         return pen.measureText(text);
     }
 

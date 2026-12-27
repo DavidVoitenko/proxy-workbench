@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import closing, redirect_stderr, redirect_stdout
+from contextlib import asynccontextmanager, closing, redirect_stderr, redirect_stdout
 import datetime
 import io
 import json
@@ -98,7 +98,7 @@ def _handle_destination(conn, server, host):
             mode = server.extra_mode
             is_target = False
             if mode == 'hang':
-                time.sleep(2.5)
+                server.stop_event.wait(2.5)
                 return
             if mode == 'silent':
                 return
@@ -135,7 +135,7 @@ def _handle_destination(conn, server, host):
                     server.close_event.set()
             else:
                 # Extra probes must perform TLS handshake only and never send an HTTP request.
-                secure.settimeout(0.3)
+                secure.settimeout(0.05)
                 try:
                     data = secure.recv(1024)
                 except OSError:
@@ -229,7 +229,7 @@ class _ConnectProxyHandler(StreamRequestHandler):
                 if self.server.extra_mode == 'hang' and is_witness:
                     with self.server.lock:
                         self.server.extra_hits[host] = self.server.extra_hits.get(host, 0) + 1
-                    time.sleep(3.5)
+                    self.server.stop_event.wait(3.5)
                     return
                 self.wfile.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
                 self.wfile.flush()
@@ -361,21 +361,18 @@ class _Socks5ProxyHandler(StreamRequestHandler):
 
 
 class CertForgeryTests(unittest.TestCase):
-    def setUp(self):
-        guard = self.enterContext(offline_network())
-        self.addCleanup(self.assertEqual, guard, [])
-        self.addCleanup(guard.collect_children)
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+    @classmethod
+    def setUpClass(cls):
+        cls._cert_dir = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
         ca_cert, ca_key = issue('Loopback Test Root CA')
         stranger_cert, stranger_key = issue('Stranger Forging CA')
-        self.trust = ssl.create_default_context(cadata=pem((ca_cert, ca_key)).decode())
-        self.enterContext(patch.object(proxytool, 'TLS', self.trust))
+        cls.trust = ssl.create_default_context(cadata=pem((ca_cert, ca_key)).decode())
 
         target_cert, target_key = _make_leaf(ca_cert, ca_key, TARGET_HOST)
-        self.target_tls = _server_tls(self.home, 'target', target_cert, target_key)
+        cls.target_tls = _server_tls(cls._cert_dir, 'target', target_cert, target_key)
         wrong_cert, wrong_key = _make_leaf(ca_cert, ca_key, 'wrong-site.example')
-        self.wrong_name_tls = _server_tls(self.home, 'wrong', wrong_cert, wrong_key)
-        self.self_signed_tls = _server_tls(self.home, 'stranger', stranger_cert, stranger_key)
+        cls.wrong_name_tls = _server_tls(cls._cert_dir, 'wrong', wrong_cert, wrong_key)
+        cls.self_signed_tls = _server_tls(cls._cert_dir, 'stranger', stranger_cert, stranger_key)
         weak_key = rsa.generate_private_key(65537, 1024)
         now = datetime.datetime.now(datetime.timezone.utc)
         weak_sub = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Weak Forging CA')])
@@ -391,14 +388,21 @@ class CertForgeryTests(unittest.TestCase):
             .add_extension(x509.SubjectAlternativeName([x509.DNSName('www.wikipedia.org')]), critical=False)
             .sign(weak_key, hashes.SHA256())
         )
-        self.weak_key_tls = _server_tls(self.home, 'weak-key', weak_cert, weak_key, seclevel0=True)
-        self.honest_tls = {}
-        self.expired_tls = {}
+        cls.weak_key_tls = _server_tls(cls._cert_dir, 'weak-key', weak_cert, weak_key, seclevel0=True)
+        cls.honest_tls = {}
+        cls.expired_tls = {}
         for idx, host in enumerate(probe_transport.CERT_FORGERY_HOSTS):
             cert, key = _make_leaf(ca_cert, ca_key, host)
-            self.honest_tls[host] = _server_tls(self.home, f'honest-{idx}', cert, key)
+            cls.honest_tls[host] = _server_tls(cls._cert_dir, f'honest-{idx}', cert, key)
             ecert, ekey = _make_leaf(ca_cert, ca_key, host, days_before=-10, days_after=-1)
-            self.expired_tls[host] = _server_tls(self.home, f'expired-{idx}', ecert, ekey)
+            cls.expired_tls[host] = _server_tls(cls._cert_dir, f'expired-{idx}', ecert, ekey)
+
+    def setUp(self):
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+        self.addCleanup(guard.collect_children)
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.object(proxytool, 'TLS', self.trust))
 
     def start_proxy(self, scheme='http', mode='honest', *, require_auth=False,
                     connect_delay=0.0, target_delay=0.0, target_routes=None, ignore_close_notify=False):
@@ -411,6 +415,7 @@ class CertForgeryTests(unittest.TestCase):
         server = ThreadingTCPServer(('127.0.0.1', 0), handler)
         server.allow_reuse_address = True
         server.lock = threading.Lock()
+        server.stop_event = threading.Event()
         server.target_tls = self.target_tls
         server.honest_tls = self.honest_tls
         server.expired_tls = self.expired_tls
@@ -430,11 +435,12 @@ class CertForgeryTests(unittest.TestCase):
         server.conn_times = []
         server.extra_hits = {}
         server.extra_bytes = []
-        thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+        thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()
         self.addCleanup(server.server_close)
         self.addCleanup(thread.join, 3)
         self.addCleanup(server.shutdown)
+        self.addCleanup(server.stop_event.set)
         return server, f'{scheme}://127.0.0.1:{server.server_address[1]}'
 
     def _config(self, **extra):
@@ -705,8 +711,8 @@ class CertForgeryTests(unittest.TestCase):
         conn_h.close()
 
     def test_slow_connect_forging_proxy_is_still_refused(self):
-        server, proxy = self.start_proxy('http', 'self_signed', connect_delay=0.9)
-        args = SimpleNamespace(attempts=1, timeout=2.5, connect_timeout=0.5, max_bytes=65536)
+        server, proxy = self.start_proxy('http', 'self_signed', connect_delay=0.35)
+        args = SimpleNamespace(attempts=1, timeout=1.5, connect_timeout=0.15, max_bytes=65536)
         cfg = proxytool.validate_targets([dict(url=f'https://{TARGET_HOST}/')], args)
         row = asyncio.run(proxytool.check_proxy(proxy, cfg, proxytool.Rate(0)))
         self.assertFalse(row['is_working'], row)
@@ -742,7 +748,7 @@ class CertForgeryTests(unittest.TestCase):
         with (patch.object(pace, 'outside', return_value=True),
               patch.object(pace.CURRENT, 'turn', side_effect=record_turn),
               patch.object(pace.CURRENT, 'begin', side_effect=record_begin)):
-            asyncio.run(proxytool.scan(conn, self._config(), workers=2, rate=4, max_per_host=1,
+            asyncio.run(proxytool.scan(conn, self._config(), workers=2, rate=20, max_per_host=1,
                                        progress=False, min_success=1.0, run_state=state))
         self.assertEqual(srv1.max_inflight_witness, 1)
         self.assertEqual(srv2.max_inflight_witness, 1)
@@ -837,6 +843,7 @@ class CertForgeryTests(unittest.TestCase):
 
     def test_personal_pair_check_runs_witness_once_outside_deadline(self):
         import hashlib
+        from proxy_workbench.proxies.own import pair
         routes = {'/': b'ok', '/a.txt': b'hello', '/b.js': b'var x=1;'}
         secrets_mod = __import__('proxy_workbench.base.secrets', fromlist=['SessionVault', 'AccessStore', 'parse_endpoint'])
         origin = f'https://{TARGET_HOST}'
@@ -851,8 +858,23 @@ class CertForgeryTests(unittest.TestCase):
         }
         rules = proxytool.Denylist.empty()
 
-        # Case A: slow main page + hanging witnesses -> passed and matched (not timeout/unverified).
-        slow_srv, _ = self.start_proxy('http', 'hang', target_delay=0.9, target_routes=routes)
+        # Observe the actual deadline scopes instead of spending part of the budget on a sleep.
+        completed = []
+
+        @asynccontextmanager
+        async def measured(deadline):
+            async with asyncio.timeout_at(deadline):
+                yield
+            completed.append(deadline)
+
+        witness = personal_check._check_cert_forgery
+
+        async def after_pair(*args, **kwargs):
+            self.assertEqual(len(completed), 3)
+            self.assertEqual(len(set(completed)), 1)
+            return await witness(*args, **kwargs)
+
+        slow_srv, _ = self.start_proxy('http', 'hang', target_routes=routes)
         conn_a = personal._connect(self.home / 'pair-a.sqlite3')
         self.addCleanup(conn_a.close)
         store_a = secrets_mod.AccessStore(conn_a, secrets_mod.SessionVault())
@@ -862,12 +884,16 @@ class CertForgeryTests(unittest.TestCase):
         conn_a.execute('INSERT INTO endpoints VALUES(?,?)', (ep_a_id, ep_a.canonical))
         acc_a = store_a.create(ep_a_id, ep_a.scheme, mode='none')
         cfg_a = personal_check.check_config(f'{origin}/', status=200)
-        cfg_a['timeout'] = 1.6
-        cfg_a['connect_timeout'] = 0.8
+        cfg_a['timeout'] = 0.6
+        cfg_a['connect_timeout'] = 0.3
         cfg_a['targets'][0]['reference_pair'] = pair_cfg
-        with patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'):
+        clock = SimpleNamespace(get_running_loop=asyncio.get_running_loop, timeout_at=measured)
+        with (patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'),
+              patch.object(pair, 'asyncio', clock),
+              patch.object(personal_check, '_check_cert_forgery', side_effect=after_pair) as check):
             res_a = asyncio.run(personal_check.check_one(
                 store_a, acc_a, ep_a, cfg_a, proxytool.Rate(0), rules, check_certificates=True))
+        check.assert_awaited_once()
         self.assertEqual(res_a[0], 'passed', res_a)
         self.assertEqual(res_a.reference_status, 'matched')
         self.assertFalse(res_a.cert_forged)

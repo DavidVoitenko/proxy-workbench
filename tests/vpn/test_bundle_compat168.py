@@ -93,10 +93,11 @@ class BundleMinimumTests(unittest.TestCase):
         self.assertTrue(self.cli(*args, *minimum, *confirm)['written'])
 
     def test_too_old_never_sees_the_candidate_other_client_can_publish(self):
+        pinned = next(iter(vpn_distribution._pins('linux-amd64')))[1:]
         target = 'sing-box@1.13.5'
         args = [*self.pin(target, banner='sing-box version 1.13.5', name='old'),
-                *self.pin(), '--confirm-client-check',
-                '--minimum-client', target, '1.14.0', '--minimum-client', 'clash', '1.19.35']
+                *self.pin(banner=f'Mihomo Meta v{pinned} PRIVATE-extra'), '--confirm-client-check',
+                '--minimum-client', target, '1.14.0', '--minimum-client', 'clash', pinned]
         plan = self.cli(*args)
         old, current = plan['clients']
         self.assertEqual(old['client_check']['installed_version'], '1.13.5')
@@ -104,7 +105,7 @@ class BundleMinimumTests(unittest.TestCase):
         self.assertFalse(old['ready'])
         self.assertIsNone(old['filename'])
         report = current['client_check']
-        self.assertEqual(report['minimum_version'], next(iter(vpn_distribution._pins('linux-amd64')))[1:])
+        self.assertEqual(report['minimum_version'], pinned)
         self.assertEqual(report['versioned_fields'], ['proxy-groups', 'rules'])
         self.assertEqual(report['status'], 'passed')
         self.cli(*args, '--confirm', plan['confirmation'])

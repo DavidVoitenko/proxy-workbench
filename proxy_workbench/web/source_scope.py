@@ -5,10 +5,6 @@ import sqlite3
 import time
 from contextlib import suppress
 
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.checks import engine as core
-from proxy_workbench.proxies.sources import catalog as source_catalog
-
 
 # The scope exclusions live in `db.candidate_scope_exclusion` (migration 18).
 # The file below is only where a build from before that migration kept them, and
@@ -34,6 +30,8 @@ class SourceScopeMixin:
     # exclusion is real where the user meets it.
 
     def source_scope_keys(self, source_id):
+        from proxy_workbench.proxies.checks import engine as core
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         """The ``candidate_seen`` keys of one source, resolved from the catalog.
 
         A catalog source is stored under its own id -- that is what makes the
@@ -72,6 +70,8 @@ class SourceScopeMixin:
         return source_id, sorted(keys)
 
     def recover_source(self, payload):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.sources import catalog as source_catalog
         """Clear the failure state of one source and re-check it once.
 
         Recovery is a state transition with evidence behind it: the runtime
@@ -128,6 +128,7 @@ class SourceScopeMixin:
                     name=item.get('name') or source_id, check=report)
 
     def import_scope_sidecar(self):
+        from proxy_workbench.base.storage import db as schema
         """Move exclusions written by a build without the table into it, once.
 
         The previous storage was `gui-scope-exclusions.json`; the table arrived
@@ -160,6 +161,7 @@ class SourceScopeMixin:
         return len(legacy)
 
     def scope_exclusion_rows(self):
+        from proxy_workbench.base.storage import db as schema
         """The exclusions as they are stored, newest last, bounded.
 
         Read through `db.scope_exclusions`, so a row written by anything else
@@ -192,6 +194,8 @@ class SourceScopeMixin:
                     storage='database')
 
     def exclude_source_scope(self, payload):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """Exclude the addresses one source delivered from the current scope.
 
         Only *exclusive* addresses go by default: an address another source
@@ -257,6 +261,7 @@ class SourceScopeMixin:
                     sample=[{'proxy': value, 'shared': value in shared} for value in added[:20]])
 
     def clear_scope_exclusions(self, payload):
+        from proxy_workbench.base.storage import db as schema
         """Remove exclusions, either all of them or those of one source."""
         payload = payload or {}
         source_id = payload.get('source')

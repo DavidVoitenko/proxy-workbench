@@ -64,11 +64,11 @@
 
   /* Safe-area padding and zero horizontal blowout on main content */
   main {
-    margin-left: 0 !important;
+    margin-inline-start: 0 !important;
     width: 100% !important;
     max-width: 100vw !important;
-    padding-left: calc(14px + env(safe-area-inset-left, 0px)) !important;
-    padding-right: calc(14px + env(safe-area-inset-right, 0px)) !important;
+    padding-inline-start: calc(14px + env(safe-area-inset-left, 0px)) !important;
+    padding-inline-end: calc(14px + env(safe-area-inset-right, 0px)) !important;
     padding-top: 14px !important;
     padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box !important;
@@ -409,14 +409,14 @@
   #page-scan .target-status-input {
     width: 100% !important;
     height: 36px !important;
-    padding-left: 36px !important;
-    padding-right: 6px !important;
+    padding-inline-start: 36px !important;
+    padding-inline-end: 6px !important;
     font-size: 12px !important;
   }
 
   #page-scan .target-col-actions {
     flex: 0 0 auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     display: flex !important;
     align-items: center !important;
     gap: 6px !important;
@@ -765,14 +765,14 @@
     width: 100% !important;
     height: 44px !important;
     min-height: 44px !important;
-    padding-left: 36px !important;
+    padding-inline-start: 36px !important;
     font-size: 13px !important;
     box-sizing: border-box !important;
   }
 
   #page-results .results-tb-search .search-icon {
     font-size: 14px !important;
-    left: 12px !important;
+    inset-inline-start: 12px !important;
   }
 
   /* Filter chips horizontal scroll with subtle edge-fade */
@@ -836,7 +836,7 @@
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
-    margin-left: 0 !important;
+    margin-inline-start: 0 !important;
   }
 
   #page-results #export.btn-export-main,
@@ -944,7 +944,7 @@
     min-width: 44px !important;
     max-width: 44px !important;
     background: var(--pw-bold-card, var(--bg-card, #0f1622)) !important;
-    border-right: 1px solid var(--pw-bold-border, var(--line, rgba(255, 255, 255, 0.08))) !important;
+    border-inline-end: 1px solid var(--pw-bold-border, var(--line, rgba(255, 255, 255, 0.08))) !important;
     box-shadow: 4px 0 10px -3px rgba(0, 0, 0, 0.5) !important;
   }
 

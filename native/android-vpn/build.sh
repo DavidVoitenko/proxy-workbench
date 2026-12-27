@@ -63,7 +63,7 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   cd engine
   go mod download
   go mod verify
-  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,with_low_memory,no_fake_tcp
+  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,with_low_memory,no_fake_tcp,no_naive
   go test -count=1 -mod=readonly -tags $tags -timeout 900s .
   # The calls of Snowflake need the list of network interfaces, which Android gives to nobody in the usual way. The library
   # that reads it another way (github.com/wlynxg/anet) reaches into the package net, so the linker must let it.
@@ -88,7 +88,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
+for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.PowerGuideTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.PowerBudgetTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" PWB_DIRECT_SITES="$out/direct_sites.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 java -cp "$out/jvm" org.proxyworkbench.vpn.servers.LocalPageTest

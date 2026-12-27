@@ -1,7 +1,8 @@
 """The same choices as a sing-box profile for a phone: sing-box, Hiddify, Karing.
 
 Needs sing-box 1.12 or newer: typed DNS servers, AnyTLS and TLS fragmentation
-appeared there. Only fields of 1.12.0 are written, and none that 1.14 removed.
+appeared there. By default only fields of 1.12.0 are written, and none that
+1.14 removed. Pass target_114=True to opt into the newer outbound fields.
 
 Differences from the Mihomo profile that come from sing-box itself:
 
@@ -30,7 +31,7 @@ from dataclasses import dataclass, field
 import re
 from typing import NamedTuple
 
-from . import profile
+from . import modern, profile
 from .model import UnblockError
 
 
@@ -106,15 +107,18 @@ def _tls(node, options, first, server_name=None, quic=False):
     reality = given.get('reality-opts')
     ech = given.get('ech-opts') or {}
     if ech.get('enable') and not reality:               # Mihomo ignores the pair, sing-box refuses it
-        if ech.get('query-server-name'):
-            raise UnblockError('unsupported_ech')
         tls['ech'] = {'enabled': True}
+        if ech.get('query-server-name'):
+            tls['ech']['query_server_name'] = ech['query-server-name']
         if ech.get('config'):
             tls['ech']['config'] = ['-----BEGIN ECH CONFIGS-----', ech['config'], '-----END ECH CONFIGS-----']
     if quic:
         return {'tls': tls}
     browser = given.get('client-fingerprint') or ''
     if reality:
+        if reality.get(modern.HYBRID):
+            # sing-box has no equivalent REALITY switch. Its uTLS hello selects the groups.
+            raise UnblockError('unsupported_security')
         tls['reality'] = {'enabled': True, 'public_key': reality['public-key'],
                           'short_id': str(reality.get('short-id', ''))}
     if reality or browser not in ('', 'none'):
@@ -309,16 +313,22 @@ def _hysteria(node, options, first):
     return result
 
 
-def _hysteria2(node, options, first):
+def _hysteria2(node, options, first, target_114=False):
     given = node.options
     if given.get('realm-opts'):
         raise UnblockError('unsupported_transport')     # sing-box 1.14 brought it.
     result = _quic(node, options, first)
+    if target_114 and 'hop_interval' in result and '-' in given['hop-interval']:
+        result['hop_interval_max'] = _seconds(given['hop-interval'].split('-')[1])
     result['password'] = given.get('password', '')
     if given.get('obfs'):
-        if given['obfs'] != 'salamander':
+        if given['obfs'] != 'salamander' and not (target_114 and given['obfs'] == 'gecko'):
             raise UnblockError('unsupported_obfs')
-        result['obfs'] = {'type': 'salamander', 'password': given.get('obfs-password', '')}
+        result['obfs'] = {'type': given['obfs'], 'password': given.get('obfs-password', '')}
+        if given['obfs'] == 'gecko':
+            for key in ('min-packet-size', 'max-packet-size'):
+                if 'obfs-' + key in given:
+                    result['obfs'][key.replace('-', '_')] = given['obfs-' + key]
     return result
 
 
@@ -361,6 +371,8 @@ def _tuic(node, options, first):
 
 def _anytls(node, options, first):
     given = node.options
+    if given.get('disable-reuse'):
+        raise UnblockError('unsupported_field', 'disable-reuse')
     result = dict(_tls(node, options, first), password=given['password'])
     for key in ('idle-session-check-interval', 'idle-session-timeout'):
         if given.get(key):
@@ -423,6 +435,20 @@ def _wireguard(node, options, first):
     return result
 
 
+def _naive(node, options, first):
+    given = node.options
+    if given.get('idle-timeout') or given.get('tunnel-timeout') or first and options.fragment:
+        raise UnblockError('unsupported_field', 'naive')
+    result = dict(_tls(node, options, first), username=given['username'], password=given['password'])
+    if node.over_udp:
+        result['quic'] = True
+    if given.get('insecure-concurrency'):
+        result['insecure_concurrency'] = given['insecure-concurrency']
+    if given.get('udp-over-tcp') and profile.carries_udp(node):
+        result['udp_over_tcp'] = {'enabled': True, 'version': given.get('udp-over-tcp-version', 1)}
+    return result
+
+
 def _absent(node, options, first):
     """ShadowsocksR left sing-box in 1.6, Snell came in 1.14, and Mieru was never there."""
     raise UnblockError('unsupported_protocol')
@@ -433,13 +459,24 @@ _CONVERTERS = {'vless': _v2ray, 'vmess': _v2ray, 'trojan': _v2ray, 'ss': _shadow
                'http': _plain_proxy, 'wireguard': _wireguard, 'ssr': _absent, 'snell': _absent, 'mieru': _absent}
 
 
-def _convert(link, options, taken):
+def _convert(link, options, taken, target_114=False):
     """The outbound of one node and, for ShadowTLS, the second one it goes through."""
     node, given = link.node, link.node.options
     if profile.is_local(node.server):
         raise UnblockError('local_only')                # a helper on this computer
+    if given.get('shadow-tls-opts'):
+        raise UnblockError('unsupported_plugin')
+    if not target_114 and node.kind == 'naive':
+        raise UnblockError('unsupported_version')
+    if not target_114 and (given.get('ech-opts') or {}).get('query-server-name'):
+        raise UnblockError('unsupported_ech')
     try:
-        body = _CONVERTERS[node.kind](node, options, link.via is None)
+        if node.kind == 'naive':
+            body = _naive(node, options, link.via is None)
+        elif target_114 and node.kind == 'hysteria2':
+            body = _hysteria2(node, options, link.via is None, target_114=True)
+        else:
+            body = _CONVERTERS[node.kind](node, options, link.via is None)
     except UnblockError:
         raise
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -460,7 +497,7 @@ def _convert(link, options, taken):
     kind = body.pop('type', {'ss': 'shadowsocks'}.get(node.kind, node.kind))
     cover = body.pop('cover', None)
     main = {'type': kind, 'tag': link.name, **address, **body}
-    if node.kind not in ('http', 'ssh', 'anytls') and not profile.carries_udp(node):
+    if node.kind not in ('http', 'ssh', 'anytls', 'naive') and not profile.carries_udp(node):
         main['network'] = 'tcp'
     if cover is None:
         return [dict(main, **dial)]
@@ -483,10 +520,10 @@ def _match(names=(), networks=(), apps=()):
     return [rule for rule in (result, {'package_name': packages} if packages else {}) if rule]
 
 
-def _rules(route, options, open_tag, countries):
+def _rules(route, options, open_tag, countries, pins=None):
     guard = route.readable and not options.allow_plain_http
     rules = [{'port': 53, 'action': 'hijack-dns'}]
-    if options.mode != 'all' or profile.country_sites(options):
+    if options.mode != 'all' or profile.country_sites(options) or profile.pinned_sites(options):
         # Only where the name is unknown. A sniffed name replaces the one from DNS, and a program can put
         # any name into the handshake: a listed site would then go out directly.
         rules.append({'ip_cidr': ['0.0.0.0/0', '::/0'], 'action': 'sniff'})
@@ -519,20 +556,21 @@ def _rules(route, options, open_tag, countries):
     direct_names += profile.country_names(options.direct_countries)
     listed = _match(names, networks, options.apps)
     excepted = _match(direct_names, direct_networks, options.direct_apps)
-    def by_country():
-        for name, code in profile.country_sites(options).items():
+
+    def by_site():
+        for name, target in profile.site_targets(options, countries, pins or {}):
             match = {'domain_suffix': [name]}
-            if code not in countries:
+            if not target:
                 rules.append(dict(match, action='reject'))
                 continue
-            group, link = countries[code]
+            group, link = target
             if guard or not options.allow_plain_http and profile._readable((link.node,), options.strangers):
                 rules.append(dict(match, port=list(profile.PLAIN_PORTS), action='reject'))
             rules.append(dict(match, outbound=group))
 
     if options.mode == 'blocked':
         direct(excepted)
-        by_country()
+        by_site()
         if route.links:
             tunnel(listed)
         if options.desync_port is not None:
@@ -540,7 +578,7 @@ def _rules(route, options, open_tag, countries):
             rules += [{'network': 'udp', 'port': 443, 'action': 'reject'}, {'network': 'tcp', 'action': 'sniff'},
                       {'network': 'tcp', 'protocol': 'tls', 'outbound': DIRECT, split: True}]
         return rules, DIRECT
-    by_country()
+    by_site()
     if options.mode == 'except':
         tunnel(listed)
         direct(excepted)
@@ -552,7 +590,7 @@ def _dns_server(tag, found, **extra):
     if found.scheme == 'system':
         return dict(type='local', tag=tag)
     server = dict(type=found.scheme, tag=tag, server=found.host, server_port=found.port, **extra)
-    if found.scheme == 'https':
+    if found.scheme in ('https', 'h3'):
         server['path'] = found.path
     if not found.literal:
         server['domain_resolver'] = 'dns-nodes'
@@ -561,11 +599,11 @@ def _dns_server(tag, found, **extra):
 
 def _dns(options, open_tag, hidden):
     encrypted = [profile.resolver(value) for value in options.dns]
-    chosen = [profile.resolver(value, plain=True) for value in options.direct_dns]
+    chosen = [] if options.dns_guard else [profile.resolver(value, plain=True) for value in options.direct_dns]
     # The first server is asked before anything works, so its own address has to be a number.
     literal = [item for item in (*chosen, *encrypted) if item.literal or item.scheme == 'system']
     nodes = (literal or [profile.resolver(profile.DEFAULT_DNS[0])])[0]
-    through = {'detour': open_tag} if options.dns_upstream_via_proxy and open_tag != DIRECT else {}
+    through = {'detour': open_tag} if (options.dns_guard or options.dns_upstream_via_proxy) and open_tag != DIRECT else {}
     fake = {'type': 'fakeip', 'tag': 'dns-fake', 'inet4_range': _FAKE}
     if options.ipv6:
         fake['inet6_range'] = _FAKE6
@@ -587,7 +625,7 @@ def _dns(options, open_tag, hidden):
             'rules': rules, 'final': 'dns-open', 'strategy': 'prefer_ipv4' if options.ipv6 else 'ipv4_only'}
 
 
-def build(nodes, options) -> Rendered:
+def build(nodes, options, *, target_114=False) -> Rendered:
     """A profile to import, and the nodes that sing-box has no equivalent for."""
     route, skipped, outbounds, endpoints = profile.plan(list(nodes), options), [], [], []
     if options.mode == 'blocked' and options.desync_port is None and not _match(
@@ -597,7 +635,7 @@ def build(nodes, options) -> Rendered:
     under_wireguard = {link.via for link in route.links if link.node.kind == 'wireguard'}
     for link in route.links:
         try:
-            parts = _convert(link, options, taken)
+            parts = _convert(link, options, taken, target_114)
         except UnblockError as exc:
             if options.chain:       # a shorter chain would be a different promise
                 raise UnblockError('chain_unsupported', exc.code) from None
@@ -631,9 +669,12 @@ def build(nodes, options) -> Rendered:
     countries = profile.country_groups(route, options, missing)
     groups.extend(dict(type='selector', tag=group, outbounds=[link.name], default=link.name)
                   for group, link in countries.values())
-    rules, final = _rules(route, options, open_tag, countries)
+    pins = profile.pin_groups(route, options, missing)
+    groups.extend(dict(type='selector', tag=group, outbounds=[link.name], default=link.name)
+                  for group, link in pins.values())
+    rules, final = _rules(route, options, open_tag, countries, pins)
     # Without a key in the profile the program looks it up under the server name.
-    hidden = sorted({tls.get('server_name') or item['server'] for item in outbounds
+    hidden = sorted({tls['ech'].get('query_server_name') or tls.get('server_name') or item['server'] for item in outbounds
                      if (tls := item.get('tls', {})).get('ech') and 'config' not in tls['ech']})
     config = {
         'log': {'level': 'warn'},
@@ -647,4 +688,7 @@ def build(nodes, options) -> Rendered:
     }
     if endpoints:
         config['endpoints'] = endpoints
+    if options.dns_guard:
+        from . import dns_guard
+        dns_guard.sing_box(config, options)
     return Rendered(config, tuple(skipped))

@@ -31,7 +31,10 @@ from proxy_workbench.vpn import distribution as vpn_distribution      # noqa: E4
 LICENSE = ROOT / 'native' / 'android-vpn' / 'LICENSE'       # The text of the GPL-3.0, the same bytes as in the tag.
 NOTICES = 'mihomo-LICENSE.txt', 'mihomo-SOURCE.txt'
 #: The commit behind the tag of each version. It is the checksum of the source: the authors publish no other one.
-COMMITS = {'v1.19.35': 'af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0'}
+COMMITS = {
+    'v1.19.35': 'af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0',
+    'v1.19.36': 'd3dadabf36a8bc9b957f3b023e2b41d47cc17cd0',
+}
 SOURCE = '''Mihomo {version}: the network component of Proxy Workbench
 {line}
 

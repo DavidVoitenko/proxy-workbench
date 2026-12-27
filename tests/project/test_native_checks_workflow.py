@@ -101,6 +101,14 @@ class Workflow(unittest.TestCase):
         for module in ('friend', 'runtime', 'warp', 'whitelist'):
             self.assertIn(name, next((ROOT / 'tests').rglob(f'test_unblock_{module}.py')).read_text(encoding='utf-8'))
 
+    def test_pinned_core_builds_the_loopback_peer_offline_on_both_systems(self):
+        job = JOBS['pinned-core']
+        self.assertIn('os: [ubuntu-24.04, windows-2025]', job)
+        self.assertIn('go-version-file: native/android-vpn/engine/go.mod', job)
+        self.assertIn('working-directory: native/android-vpn/engine', job)
+        self.assertLess(job.index('go list -mod=readonly'), job.index('python packaging/core_tests.py'))
+        self.assertIn('github.com/metacubex/amneziawg-go/device_v1', job)
+
     def test_the_appimage_rehearsal_equals_the_release(self):
         release = RELEASE.split('\n  linux-appimage:\n', 1)[1].split('\n  linux-desktop:\n', 1)[0]
         rows = set(re.findall(r'- os: (\S+)\n +arch: (\S+)', release))

@@ -37,6 +37,18 @@ NOTE = {
     'tr': 'Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.',
     'ja': 'これはデモです。実際の接続はなく、データは架空のものです。',
     'zh': '这是演示：没有真实连接，数据均为虚构。',
+    'ar': 'هذا عرض تجريبي ببيانات وهمية. لن يتصل البرنامج بالشبكة.',
+    'fa': 'این یک نمایش آزمایشی است. داده\u200cها ساختگی\u200cاند و اتصالی برقرار نمی\u200cشود.',
+    'hi': 'यह डेमो है। कनेक्शन नहीं बनता और सभी आँकड़े काल्पनिक हैं।',
+    'id': 'Ini demo. Tidak ada koneksi sungguhan dan semua data hanya contoh.',
+    'vi': 'Đây là bản minh họa. Không có kết nối thật và mọi dữ liệu đều là ví dụ.',
+    'ko': '체험판입니다. 실제로 연결되지 않으며 표시되는 데이터는 예시입니다.',
+    'ur': 'یہ صرف ایک نمونہ ہے۔ اصل رابطہ قائم نہیں ہوتا اور تمام اعداد و شمار فرضی ہیں۔',
+    'bn': 'এটি একটি ডেমো। আসলে কোনো সংযোগ তৈরি হয় না। সব তথ্যই উদাহরণ।',
+    'uz': 'Bu namoyish. Haqiqiy ulanish o‘rnatilmaydi, barcha ma’lumotlar misol uchun berilgan.',
+    'kk': 'Бұл таныстыру нұсқасы. Нақты байланыс орнатылмайды, барлық дерек мысал ретінде берілген.',
+    'az': 'Bu, nümayiş versiyasıdır. Həqiqi bağlantı qurulmur, bütün məlumatlar nümunədir.',
+    'my': 'ဤသည်မှာ သရုပ်ပြမှုသာ ဖြစ်သည်။ အမှန်တကယ် ချိတ်ဆက်မည် မဟုတ်ပါ။ အချက်အလက်များသည် နမူနာများသာ ဖြစ်သည်။',
 }
 SITE_URL = 'https://proxyworkbench.com/'
 SITE = {
@@ -52,6 +64,18 @@ SITE = {
     'tr': 'Web sitesine',
     'ja': 'サイトへ',
     'zh': '访问网站',
+    'ar': 'إلى الموقع',
+    'fa': 'رفتن به سایت',
+    'hi': 'वेबसाइट पर जाएँ',
+    'id': 'Ke situs web',
+    'vi': 'Đến trang web',
+    'ko': '웹사이트로 이동',
+    'ur': 'ویب سائٹ پر جائیں',
+    'bn': 'ওয়েবসাইটে যান',
+    'uz': 'Saytga o‘tish',
+    'kk': 'Сайтқа өту',
+    'az': 'Sayta keç',
+    'my': 'ဝဘ်ဆိုက်သို့ သွားရန်',
 }
 RELEASES = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest'
 NOTICES = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md'

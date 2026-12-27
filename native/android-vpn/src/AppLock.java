@@ -59,6 +59,7 @@ public final class AppLock {
     }
 
     private static boolean api29BiometricReady(Context context) {
+        if (Build.VERSION.SDK_INT < 29) return false;
         BiometricManager bm = context.getSystemService(BiometricManager.class);
         return bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
     }
@@ -246,7 +247,7 @@ public final class AppLock {
         frame.setBackgroundColor(ui.dark ? 0xFF080C12 : 0xFFF4F7F8);
         frame.setClickable(true);
         frame.setFocusable(true);
-        frame.setAccessibilityPaneTitle(Lang.t("discreet_locked_title"));
+        if (Build.VERSION.SDK_INT >= 28) frame.setAccessibilityPaneTitle(Lang.t("discreet_locked_title"));
 
         LinearLayout col = new LinearLayout(app);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -266,7 +267,7 @@ public final class AppLock {
 
         TextView heading = ui.heading(col, Lang.t("discreet_locked_title"), 26);
         heading.setGravity(Gravity.CENTER);
-        heading.setAccessibilityHeading(true);
+        Ui.heading(heading);
 
         TextView hint = ui.type(col, Lang.t("discreet_locked_hint"), 16, 400);
         hint.setTextColor(ui.muted());

@@ -61,8 +61,32 @@
             <label class="check-label"><input type="checkbox" value="webhook"><span>Webhook</span></label>
             <p class="hint" data-i18n="pageCountries.setup">Telegram and webhook need setup. The link and history are saved on this computer.</p>
           </div>
+          <div class="page-ext-options">
+            <label class="check-label"><input type="checkbox" id="page-with-views">
+              <span data-i18n="pageCountries.ext.withViews">Compare ads, human checks and search results</span>
+            </label>
+            <div id="page-search-box" class="page-search-box" hidden>
+              <label><span data-i18n="pageCountries.ext.searchQuery">Search query (optional)</span>
+                <input id="page-search-query" type="text" autocomplete="off" maxlength="160" data-i18n-placeholder="pageCountries.ext.searchPlaceholder" placeholder="Words to look up in search">
+              </label>
+              <label><span data-i18n="pageCountries.ext.searchEngine">Search engine</span>
+                <select id="page-search-engine">
+                  <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="bing">Bing</option>
+                  <option value="google">Google</option>
+                </select>
+              </label>
+              <label><span data-i18n="pageCountries.ext.searchUrl">Custom search link (optional)</span>
+                <input id="page-search-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.org/search?q={q}">
+              </label>
+            </div>
+            <label class="check-label"><input type="checkbox" id="page-with-speed">
+              <span data-i18n="pageCountries.ext.withSpeed">Measure response speed (median, minus proxy delay)</span>
+            </label>
+          </div>
           <button type="button" class="button primary" id="page-run" data-i18n="pageCountries.check" disabled>Compare</button>
           <p class="hint" id="page-status" role="status"></p>
+          <div id="page-summary" class="page-summary" hidden></div>
           <div class="page-table" id="page-rows"></div>
           <div class="button-row" id="page-save" hidden>
             <button type="button" class="button light" id="page-csv">CSV</button>
@@ -77,6 +101,35 @@
             <h3 data-i18n="pageCountries.watches" data-tool-exclude>Pages you watch</h3>
             <div id="page-watches"></div>
           </section>
+          <details class="page-subtool" id="page-owner-box">
+            <summary data-i18n="pageCountries.ext.ownerTitle">For site owners: do VPN visitors see the site or a check loop?</summary>
+            <div class="page-subtool-body">
+              <p class="hint" data-i18n="pageCountries.ext.ownerHint">Checks the link above across the chosen countries. Shows whether visitors see the page, a one-time check, an endless check loop or a block. Respects robots.txt.</p>
+              <label class="check-label"><input type="checkbox" id="page-owner-direct">
+                <span data-i18n="pageCountries.ext.ownerDirect">Also check directly from this connection (sends one request past proxies)</span>
+              </label>
+              <button type="button" class="button light" id="page-owner-run" data-i18n="pageCountries.ext.ownerRun" disabled>Check for VPN visitors</button>
+              <p class="hint" id="page-owner-status" role="status"></p>
+              <div id="page-owner-summary" class="page-summary" hidden></div>
+              <div class="page-table" id="page-owner-rows"></div>
+              <div class="button-row" id="page-owner-save" hidden>
+                <button type="button" class="button light" id="page-owner-csv">CSV</button>
+                <button type="button" class="button light" id="page-owner-json">JSON</button>
+              </div>
+            </div>
+          </details>
+          <details class="page-subtool" id="page-bl-box">
+            <summary data-i18n="pageCountries.ext.blTitle">Check my address in blacklists (DNSBL)</summary>
+            <div class="page-subtool-body">
+              <p class="hint" data-i18n="pageCountries.ext.blHint">Runs only when you press the button. Checks public DNSBL lists, explains what a listing means and shows how to get removed. Nothing is saved to disk.</p>
+              <label><span data-i18n="pageCountries.ext.blIp">Public address to check (leave empty for current visible address)</span>
+                <input id="page-bl-ip" type="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="198.51.100.1">
+              </label>
+              <button type="button" class="button light" id="page-bl-run" data-i18n="pageCountries.ext.blRun">Check blacklists</button>
+              <p class="hint" id="page-bl-status" role="status"></p>
+              <div id="page-bl-result" class="page-bl-result" hidden></div>
+            </div>
+          </details>
         </div>
       </details>
       </div>

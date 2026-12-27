@@ -29,6 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
+from . import modern
 from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
@@ -120,7 +121,7 @@ class Options:
     test_url: str = 'https://www.gstatic.com/generate_204'
     interval: int = 300
     tolerance: int = 50
-    dns: tuple = DEFAULT_DNS            # DoH or DoT, asked through the VPN
+    dns: tuple = DEFAULT_DNS            # DoH, DoH3, DoT or DoQ, asked through the VPN
     direct_dns: tuple = ()              # asked outside it: direct sites and names of the nodes
     near_dns: tuple = ()                # resolvers of this very network by address, with a TUN; `Session` finds them
     tun: bool = False
@@ -152,10 +153,17 @@ class Options:
 
     weak_link: bool = False
     two_paths: bool = False
+    game_mode: bool = False
     site_paths: tuple = ()             # 'site>server id', from the two successful site checks of this session
 
     site_countries: dict[str, str] = field(default_factory=dict, hash=False)
     country_exits: tuple = ()          # 'CC>key', with ! before a key used only for this country
+    site_pins: dict[str, str] = field(default_factory=dict, hash=False)
+    pin_exits: tuple = ()              # 'id16>key', with ! before a key used only for pinned sites
+    nearby: bool = False              # desktop discovery or isolation, selected by direct_private
+    trial: tuple = ()                  # One approved server and its temporary TLS settings.
+    dns_guard: bool = False
+    dns_search: tuple = ()             # Suffixes the system may append before asking the tunnel.
 
     def __post_init__(self):
         for item in fields(self):
@@ -170,6 +178,10 @@ class Options:
                               ('fragment', FRAGMENTS)):
             if getattr(self, name) not in tuple(allowed):
                 raise UnblockError('invalid_option', name)
+        if self.trial and (len(self.trial) != 2 or not re.fullmatch('[a-f0-9]{16}', self.trial[0])
+                           or self.trial[1] not in ('records', 'chrome', 'firefox')
+                           or (self.trial[1] == 'records' and (not self.fragment or self.mode == 'blocked'))):
+            raise UnblockError('invalid_option', 'trial')
         if self.two_paths and (self.strategy != 'auto' or self.pairs or self.chain or self.proving):
             raise UnblockError('invalid_option', 'two_paths')
         if self.site_paths and (not self.two_paths or len(self.site_paths) > 8):
@@ -190,6 +202,16 @@ class Options:
                 raise UnblockError('invalid_option', 'country_exits')
             codes.add(code)
             keys.add(key.lstrip('!'))
+        object.__setattr__(self, 'site_pins', site_pins(self.site_pins))
+        pin_ids, pin_keys = set(), set()
+        for item in self.pin_exits:
+            ident, _, key = item.partition('>')
+            bare = key.lstrip('!')
+            if (ident not in self.site_pins.values() or not re.fullmatch('!?[a-f0-9]{64}', key)
+                    or bare[:16] != ident or ident in pin_ids or bare in pin_keys):
+                raise UnblockError('invalid_option', 'pin_exits')
+            pin_ids.add(ident)
+            pin_keys.add(bare)
         if self.pairs and self.chain:
             raise UnblockError('invalid_option', 'pairs')
         for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
@@ -201,11 +223,18 @@ class Options:
             object.__setattr__(self, 'plain_port', port(self.plain_port))
         if not _is_url(self.test_url):
             raise UnblockError('invalid_test_url')
-        if not self.dns:
+        if not self.dns or self.dns_guard and (self.gateway or len(self.dns) > 8):
             raise UnblockError('invalid_dns')
+        if self.dns_search:
+            from proxy_workbench.network.dns import guard
+            if guard.suffixes(self.dns_search) != self.dns_search:
+                raise UnblockError('invalid_dns')
+            if not self.dns_guard:
+                object.__setattr__(self, 'dns_search', ())
         # Fail while the form is open, not when the tunnel starts.
         for value in self.dns:
-            resolver(value)
+            if not resolver(value).literal and self.dns_guard:
+                raise UnblockError('invalid_dns')
         for value in self.direct_dns:
             resolver(value, plain=True)
         if any(resolver(value, plain=True).scheme != 'udp' for value in self.near_dns):
@@ -262,18 +291,27 @@ class Resolver(NamedTuple):
 
     @property
     def url(self):
+        return self.via('')
+
+    def via(self, fragment):
         if self.scheme == 'system':
             return 'system'
         name = f'[{self.host}]' if ':' in self.host else self.host
-        return f'{self.scheme}://{name}:{self.port}{self.path}'
+        scheme = self.scheme
+        if scheme == 'h3':
+            scheme = 'https'
+            fragment += ('&' if fragment else '#') + 'h3=true'
+        return f'{scheme}://{name}:{self.port}{self.path}{fragment}'
 
 
-_DNS_PORTS = {'https': 443, 'tls': 853}
+_DNS_PORTS = {'https': 443, 'h3': 443, 'tls': 853, 'quic': 853}
 _PLAIN_PORTS = {**_DNS_PORTS, 'udp': 53, 'tcp': 53}
 
 
 def resolver(value, plain=False):
-    """Parse a DoH or DoT address. `plain` also admits 'system' and unencrypted DNS by address."""
+    """Parse encrypted DNS. `plain` also admits 'system' and unencrypted DNS by address."""
+    if type(value) is not str:
+        raise UnblockError('invalid_dns')
     if plain and value == 'system':
         return Resolver('system', '', 0, '')
     ports = _PLAIN_PORTS if plain else _DNS_PORTS
@@ -287,11 +325,13 @@ def resolver(value, plain=False):
                 BAD_ESCAPE.search(value)):
             raise ValueError
         parts = urlsplit(value)
+        if parts.scheme not in ports or parts.port == 0 or parts.netloc.endswith(':') or '%' in parts.netloc:
+            raise ValueError
         found = Resolver(parts.scheme, host(parts.hostname), port(parts.port or ports[parts.scheme]),
                          parts.path)
     except (ValueError, KeyError, UnblockError):
         raise UnblockError('invalid_dns') from None
-    if found.scheme == 'https':
+    if found.scheme in ('https', 'h3'):
         return found if len(found.path) > 1 else found._replace(path='/dns-query')
     if found.path not in ('', '/') or (found.scheme in ('udp', 'tcp') and not found.literal):
         raise UnblockError('invalid_dns')
@@ -455,6 +495,80 @@ def country_groups(route, options, missing=()):
     return result
 
 
+def site_pins(values):
+    """Domain -> 16-hex server id. Strict DNS suffixes only, never local names or addresses."""
+    if type(values) is not dict or len(values) > 20:
+        raise UnblockError('invalid_option', 'site_pins')
+    result = {}
+    for raw, ident in values.items():
+        if type(raw) is not str or len(raw) > 253 or not raw.isprintable() or raw != raw.strip(' []'):
+            raise UnblockError('invalid_domain')
+        try:
+            name = host(raw).rstrip('.')
+        except UnblockError:
+            raise UnblockError('invalid_domain') from None
+        if (name in result or '.' not in name or ':' in name or name.rpartition('.')[2].isdigit()
+                or _under(name, ('localhost', *LOCAL_NAMES))):
+            raise UnblockError('invalid_domain')
+        if type(ident) is not str or not re.fullmatch('[a-f0-9]{16}', ident):
+            raise UnblockError('invalid_option', 'site_pins')
+        result[name] = ident
+    return result
+
+
+def pinned_sites(options):
+    """Pinned sites covered by the VPN. Protection modes and explicit direct rules take priority."""
+    if (not options.site_pins or options.chain or options.pairs or options.proving or options.gateway
+            or options.strategy == 'manual' or _only_apps(options)):
+        return {}
+    listed = targets(options.domains)[0] if options.mode == 'blocked' else ()
+    direct = (*targets(options.direct_domains)[0], *country_names(options.direct_countries)) if options.mode != 'all' else ()
+    return {name: options.site_pins[name] for name in sorted(options.site_pins, key=len, reverse=True)
+            if (options.mode != 'blocked' or _under(name, listed)) and not _under(name, direct)}
+
+
+def pin_groups(route, options, missing=()):
+    """A single pinned exit per server id. Unresolved sites get only a refusal."""
+    sites = pinned_sites(options)
+    if not sites:
+        return {}
+    known = {link.node.key: link for link in route.links if link.name not in missing}
+    result = {}
+    taken = {link.name for link in route.links} | {group for group, _ in country_groups(route, options, missing).values()}
+    for item in options.pin_exits:
+        ident, _, key = item.partition('>')
+        link = known.get(key.lstrip('!'))
+        if link is None or ident not in sites.values() or is_local(link.node.server):
+            continue
+        group = 'Pin-' + ident
+        while group in taken:
+            group += '+'
+        taken.add(group)
+        result[ident] = group, link
+    return result
+
+
+def site_rules(options):
+    """Match the longest suffix of each kind. A narrower rule cannot erase the other choice."""
+    countries = country_sites(options) if getattr(options, 'site_countries', None) else {}
+    pins = pinned_sites(options) if getattr(options, 'site_pins', None) else {}
+
+    def match(name, choices):
+        return next((value for suffix, value in choices.items() if _under(name, (suffix,))), None)
+
+    return {name: (match(name, countries), match(name, pins)) for name in sorted(pins | countries, key=len, reverse=True)}
+
+
+def site_targets(options, countries, pins):
+    """An overlapping pin and country must agree on one available server."""
+    for name, (code, ident) in site_rules(options).items():
+        country, pin = countries.get(code), pins.get(ident)
+        if code and ident and (not country or not pin or country[1].node.key != pin[1].node.key):
+            yield name, None
+        else:
+            yield name, country or pin
+
+
 def country_names(codes):
     """Top-level domains of the countries."""
     result = {}
@@ -534,9 +648,11 @@ def encrypted(node, shared=False):
     traffic of some kinds to whoever knows it, so then only a key or a checked certificate of the server counts.
     """
     options = node.options
-    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
-        return True
     if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
+        return True
+    if modern.download_unverified(options) or modern.unencrypted(node):
+        return False
+    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
     if node.kind == 'mieru' and not shared:
         return True
@@ -552,7 +668,7 @@ def _certified(node):
     options = node.options
     # For TUIC the core stops checking the certificate as soon as the name is hidden.
     unchecked = options.get('skip-cert-verify') or options.get('disable-sni')
-    return node.security == 'tls' and (not unchecked or bool(options.get('fingerprint')))
+    return node.security == 'tls' and not options.get('shadow-tls-opts') and (not unchecked or bool(options.get('fingerprint')))
 
 
 _MODERN_SS = re.compile(
@@ -578,6 +694,8 @@ def proven(node):
 def way_encrypted(node):
     """Whether traffic to this server is encrypted, even if the server identity is not checked."""
     options = node.options
+    if modern.unencrypted(node):
+        return False
     if node.security != 'none' or node.kind in ('wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls'):
         return True
     if node.kind == 'snell':
@@ -654,12 +772,19 @@ def plan(nodes, options):
     away = visitors(options)
     pool = named([node for node in nodes if node.key not in away] if away else nodes)
     active_codes = set(country_sites(options).values())
-    extra = {key[1:] for item in options.country_exits if (key := item.partition('>')[2]).startswith('!')}
-    inactive_extra = {key[1:] for item in options.country_exits
-                      if (code := item.partition('>')[0]) not in active_codes
-                      and (key := item.partition('>')[2]).startswith('!')}
+    active_pins = set(pinned_sites(options).values())
+    country_extra = {key[1:] for item in options.country_exits if (key := item.partition('>')[2]).startswith('!')}
+    pin_extra = {key[1:] for item in options.pin_exits if (key := item.partition('>')[2]).startswith('!')}
+    active_extra = (
+        {key[1:] for item in options.country_exits
+         if (code := item.partition('>')[0]) in active_codes and (key := item.partition('>')[2]).startswith('!')}
+        | {key[1:] for item in options.pin_exits
+           if (ident := item.partition('>')[0]) in active_pins and (key := item.partition('>')[2]).startswith('!')}
+    )
+    inactive_extra = (country_extra | pin_extra) - active_extra
     if inactive_extra:
         pool = tuple(node for node in pool if node.key not in inactive_extra)
+    extra = country_extra | pin_extra
     if options.pairs:
         return _paired(pool, options.pairs)
     if not options.chain:
@@ -735,7 +860,10 @@ def guests(nodes, options, *, taken=()):
             while name in used:
                 name += '+'
             used.add(name)
-            rows.append(with_own_dns(node.outbound(name, via), _numeric(map(resolver, options.dns))))
+            proxy = with_own_dns(node.outbound(name, via), _numeric(map(resolver, options.dns)))
+            if udp_default(node):
+                proxy.setdefault('udp', True)
+            rows.append(proxy)
             via = name
         rules.append(f'IN-USER,{login},{via}')
     return rows, rules
@@ -759,9 +887,9 @@ def _outbounds(route, options):
     result, own = [], _numeric(map(resolver, options.dns))
     for link in route.links:
         via = link.via
-        if via is None and options.fragment and fragmentable(link.node):
-            via = DESYNC
         proxy = with_own_dns(link.node.outbound(link.name, via), own)
+        if via is None:
+            trial_proxy(proxy, link.node, options)
         if options.pairs and link.via is not None and _asked_for(link.node):
             proxy['udp'] = False
         if udp_default(link.node):
@@ -775,6 +903,19 @@ def _outbounds(route, options):
     if _guarded(route, options) and options.plain_port is not None:
         result.append(dict(name=STOPPED, type='socks5', server=LOOPBACK, port=options.plain_port, udp=False))
     return result
+
+
+def trial_proxy(proxy, node, options):
+    # Apply changes to the outbound only: selections, pin proofs and stored keys keep their identity.
+    if options.trial:
+        ident, method = options.trial
+        if node.key[:16] != ident:
+            return
+        if method in ('chrome', 'firefox'):
+            proxy['client-fingerprint'] = method
+            return
+    if options.fragment and fragmentable(node):
+        proxy['dialer-proxy'] = DESYNC
 
 
 def fragmentable(node):
@@ -845,6 +986,8 @@ def _groups(route, options):
             groups.append(dict(name=group, type='select', proxies=[OPEN, target]))
     for group, link in country_groups(route, options).values():
         groups.append(dict(name=group, type='select', proxies=[link.name], **{'empty-fallback': 'REJECT'}))
+    for group, link in pin_groups(route, options).values():
+        groups.append(dict(name=group, type='select', proxies=[link.name], **{'empty-fallback': 'REJECT'}))
     if past_a_closed_gateway(options):
         groups.append({'name': SPARE, 'type': 'select', 'proxies': [OPEN, 'DIRECT']})
         if _guarded(route, options):
@@ -907,14 +1050,13 @@ class _Rules:
         for rule, tail in self._conditions(name, **match) if name else (('MATCH', ''),):
             self.through(rule, tail)
 
-    def countries(self, route, options):
-        groups = country_groups(route, options)
-        for name, code in country_sites(options).items():
+    def sites(self, route, options):
+        for name, target in site_targets(options, country_groups(route, options), pin_groups(route, options)):
             rule = f'DOMAIN-SUFFIX,{name}'
-            if code not in groups:
+            if not target:
                 self.lines.append(rule + ',REJECT')
                 continue
-            group, link = groups[code]
+            group, link = target
             guard = not options.allow_plain_http and _readable((link.node,), options.strangers)
             self.through(rule, target=group, guard=guard)
 
@@ -1008,7 +1150,7 @@ def _rules(route, options):
     direct_names += country_names(options.direct_countries)
     if options.mode == 'blocked':
         rules.direct('direct', udp=not only_apps, whose=mine, names=direct_names, networks=direct_networks, apps=options.direct_apps)
-        rules.countries(route, options)
+        rules.sites(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         if only_apps:
             rules.through(PORT_TYPES)
@@ -1018,7 +1160,7 @@ def _rules(route, options):
         add('MATCH,DIRECT')
         return rules
     if options.mode == 'except':
-        rules.countries(route, options)
+        rules.sites(route, options)
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         rules.direct('direct', names=direct_names, networks=direct_networks, apps=options.direct_apps)
         if options.geoip:
@@ -1026,7 +1168,7 @@ def _rules(route, options):
             rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
     else:
         rules.direct('direct', apps=options.direct_apps)
-        rules.countries(route, options)
+        rules.sites(route, options)
     if past_a_closed_gateway(options):
         # The container itself looks for the next server, and with the adapter in place its questions come from there.
         for item in (TUN_NETWORKS[0], *spared(options)):
@@ -1055,7 +1197,7 @@ def _dns(options):
         dns = {
             'enable': True, 'ipv6': options.ipv6, 'prefer-h3': False, 'use-hosts': True, 'use-system-hosts': False,
             'listen': '0.0.0.0:53', 'enhanced-mode': 'redir-host',
-            'nameserver': [item.url + through for item in upstream], 'default-nameserver': literal,
+            'nameserver': [item.via(through) for item in upstream], 'default-nameserver': literal,
             'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
         }
         policy = {}
@@ -1085,7 +1227,7 @@ def _dns(options):
         'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.18.0.1/16',
         # Windows probes this name to decide whether there is a network at all.
         'fake-ip-filter': ['dns.msftncsi.com', 'www.msftncsi.com', 'www.msftconnecttest.com'],
-        'nameserver': [item.url + through for item in encrypted], 'default-nameserver': literal,
+        'nameserver': [item.via(through) for item in encrypted], 'default-nameserver': literal,
         'proxy-server-nameserver': nodes, 'direct-nameserver': direct,
     }
     if options.ipv6:
@@ -1193,7 +1335,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # Two sites can share an address, and then the last question about it has named the wrong one. For a child's device
         # the name in the connection itself counts.
         'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices
-                                                                  or options.site_paths or country_sites(options)),
+                                                                  or options.site_paths or country_sites(options)
+                                                                  or pinned_sites(options)),
                     'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},
@@ -1201,10 +1344,16 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'proxies': [*_outbounds(route, options), *more], 'proxy-groups': _groups(route, options),
         'rule-providers': rules.sets, 'rules': [*first, *rules.lines],
     })
+    if options.nearby:
+        from ..connection import nearby
+        nearby.configure(config, options)
+    if options.dns_guard:
+        from . import dns_guard
+        dns_guard.configure(config, options)
     return config
 
 
-def sealed(config, *, allow_direct=False):
+def sealed(config, *, allow_direct=False, hold=False):
     """Leave no direct way out of the group that carries protected traffic, and allow refusing it."""
     groups = {group['name']: group for group in config.get('proxy-groups') or ()}
     if config.get('mode', 'rule') != 'rule' or OPEN not in groups:    # The group of 'global' starts at DIRECT.
@@ -1223,11 +1372,14 @@ def sealed(config, *, allow_direct=False):
         raise UnblockError('invalid_core_config')
     if 'REJECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('REJECT')
+    if hold:
+        groups[OPEN]['proxies'].remove('REJECT')
+        groups[OPEN]['proxies'].insert(0, 'REJECT')
     if allow_direct and 'DIRECT' not in groups[OPEN]['proxies']:
         groups[OPEN]['proxies'].append('DIRECT')
-    # The supervisor opens an independent country selector only after a successful probe.
+    # The supervisor opens an independent site selector only after a successful probe.
     for name, group in groups.items():
-        if name.startswith('From-') and 'REJECT' not in group['proxies']:
+        if name.startswith(('From-', 'Pin-')) and 'REJECT' not in group['proxies']:
             group['proxies'].insert(0, 'REJECT')
     return config
 

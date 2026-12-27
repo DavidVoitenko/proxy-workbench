@@ -48,6 +48,14 @@ class OfflineGuardTests(unittest.TestCase):
                     call()
             self.assertEqual(len(attempts), len(calls))
 
+    def test_cached_router_is_also_offline_for_a_running_watcher(self):
+        from proxy_workbench.network import pace
+        with patch.object(pace, 'answer_time', side_effect=AssertionError('router queried')) as probe:
+            with offline_network() as attempts:
+                self.assertIsNone(pace.answer_time('192.0.2.1'))
+            self.assertIs(pace.answer_time, probe)
+            self.assertEqual(attempts, [])
+
     def test_localhost_and_wildcard_listeners_are_confined_to_loopback(self):
         original = socket.socket.connect
         with offline_network() as attempts, socket.socket() as server:

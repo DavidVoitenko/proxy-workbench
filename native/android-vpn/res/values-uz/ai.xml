@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">Sun’iy intellekt xizmatlari</string>
-    <string name="ai_few">Faqat keraklilarini tanlang: ular qancha ko‘p bo‘lsa, hammaga mos bitta server topish shuncha qiyin.</string>
+    <string name="ai_title">Sun’iy intellekt xizmatlari uchun</string>
+    <string name="ai_few">Faqat keraklilarini tanlang: ular qancha ko‘p bo‘lsa, hammasi uchun bitta server topish shuncha qiyin.</string>
     <string name="ai_from">Manzilingizdan</string>
     <string name="ai_through">Ulanish orqali</string>
     <string name="ai_seek">Server topish va ulanish</string>

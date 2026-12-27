@@ -3393,7 +3393,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -4264,7 +4264,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'wifi'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
@@ -4310,6 +4310,7 @@
     countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
     networkUi.applyState(view);
+    gameUi?.applyState(view);
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -5077,6 +5078,7 @@
 
   const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
     'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'warp.reregister': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
+    'strong.install': 'server', 'strong.preview': 'server', 'stealth.find': 'test',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
@@ -6664,7 +6666,10 @@
       notice(area, {key, tone: 'good'});
     } catch { notice(area, {key: 'copyFailed', tone: 'bad'}); }
   }
+  const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
+    notice, copy, saveFile, openSection, day});
   function renderTools() {
+    family.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -6836,7 +6841,8 @@
     }
     renderPhoneRoad();
   }
-  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
+  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys, task, jobs,
+    winhot: () => tools().winhot,
     work: run => work('phone', run), notice: content => notice('phone', content), act, inThisNetwork, render: () => render(), busy: () => working.has('phone'),
     wifi: () => tools().wifi, road: () => road, iosWay: () => iosWay, connected: () => session().phase === 'connected', connectFirst,
     goodKeys: keys => { const good = keys.filter(item => item.last?.ok); return (good.length ? good : keys).map(item => item.id); }});
@@ -7286,6 +7292,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   async function makeKey(line, command, lines, button) {
     const made = await act('server.create_key');
     forgetOwn();
+    choices.reset();
     el('own-identity').value = made.path;
     el(line).textContent = made.public;
     el(command).textContent = made.command;
@@ -7305,6 +7312,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     openSection('own');
     // The form is filled in already. What happens now stands below it, outside a small window.
     const look = id => el(id).scrollIntoView({block: 'nearest', behavior: 'instant'});
+    if (choices.strong()) return choices.preview();
     const asked = previewOwn();
     look('own-message');
     await asked;
@@ -8232,6 +8240,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   function renderAll() {
     renderHero();
     renderJobs();
+    choices.render();
     renderRoutes();
     renderRules();
     renderNetworks();
@@ -8270,8 +8279,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
+    window.pwbVault?.sync(view, leaveBridge);
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard', 'country']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }
@@ -8296,7 +8306,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   el('text').addEventListener('input', updatePasteBadge);
   const stopQr = setupServerQr(el, isSubscription);
+  const choices = setupNetworkChoices({el, click, node, task, work, notice, copy, picture, siteName, forgetOwn, label, jobs,
+    dirty: () => routesDirty, ownBusy: () => working.has('own')});
   const networkUi = setupNetworkUi(refresh);
+  const gameUi = setupGameUi(refresh);
   click('add-server', openAdd);
   click('add-only', () => { addConnectMode = false; work('main', () => submitKeys()); });
   submit('add', () => {
@@ -8618,7 +8631,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     });
     if (review) previewHelp();
   });
-  submit('own-form', previewOwn);
+  submit('own-form', () => choices.strong() ? choices.preview() : previewOwn());
   el('own-form').addEventListener('input', forgetOwn);
   click('server-key', () => work('own', () => makeKey('server-key-line', 'server-key-command', 'server-key-lines', 'server-key-copy')));
   click('buy-key', () => work('buy', () => makeKey('buy-line', 'buy-command', 'buy-lines', 'buy-copy')));
@@ -8742,7 +8755,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), vault: () => window.pwbVault?.open(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();

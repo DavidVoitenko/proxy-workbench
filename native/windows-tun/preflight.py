@@ -23,12 +23,12 @@ from proxy_workbench.vpn.exits import VpnError
 
 
 # Offset, signed image length (including certificate table), SHA-256 in the
-# pinned v1.19.35 cores. The x64 image also contains nested ARM64 PEs.
+# pinned v1.19.36 cores. The x64 image also contains nested ARM64 PEs.
 # Review each slice again on pin changes. Never search for or load a sidecar.
 _WINTUN = {
-    'amd64': (52927616, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
-    'amd64-compatible': (52983936, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
-    'arm64': (48352608, 222488, 'f7ba89005544be9d85231a9e0d5f23b2d15b3311667e2dad0debd344918a3f80'),
+    'amd64': (59081024, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
+    'amd64-compatible': (59139904, 427552, 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'),
+    'arm64': (54124544, 222488, 'f7ba89005544be9d85231a9e0d5f23b2d15b3311667e2dad0debd344918a3f80'),
 }
 
 

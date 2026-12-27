@@ -182,7 +182,7 @@ public final class MainActivity extends Activity {
             right = insets.getSystemWindowInsetRight();
             bottom = insets.getSystemWindowInsetBottom();
             keyboard(bottom > ui.dp(160)); // no bar of the system is as high
-            DisplayCutout cutout = insets.getDisplayCutout();
+            DisplayCutout cutout = Build.VERSION.SDK_INT >= 28 ? insets.getDisplayCutout() : null;
             if (cutout != null) {
                 left = Math.max(left, cutout.getSafeInsetLeft());
                 top = Math.max(top, cutout.getSafeInsetTop());
@@ -268,6 +268,14 @@ public final class MainActivity extends Activity {
         interrupted = top().working();
         top().leave();
         super.onStop();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            org.proxyworkbench.vpn.state.Model.trimMemory();
+            Known.trimMemory(false);
+        }
     }
 
     @Override protected void onDestroy() {
@@ -376,7 +384,7 @@ public final class MainActivity extends Activity {
                 page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(170).start();
             } else ui.enter(page,0,true);
         }
-        page.setAccessibilityPaneTitle(screen.title());
+        if (Build.VERSION.SDK_INT >= 28) page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
         remote.arrive(screen, !changed, back);
@@ -726,8 +734,11 @@ public final class MainActivity extends Activity {
 
     /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
     public void networks() {
-        try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
-        catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); return; }
+            catch (RuntimeException missing) { /* Fall through to wireless settings. */ }
+        }
+        launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic");
     }
 
     private void begin() {
@@ -791,8 +802,14 @@ public final class MainActivity extends Activity {
                 refused(SystemClock.elapsedRealtime() - asked < UNSEEN_MS);
             }
         } else if (request == PICK && result == RESULT_OK && data != null && data.getData() != null) {
-            top().picked(data.getData());
+            if (document(data.getData())) top().picked(data.getData());
+            else say(Problem.text("invalid_file"), Ui.BAD);
         }
+    }
+
+    // A file URI would be opened with this app's access to its own private files.
+    private static boolean document(Uri uri) {
+        return uri != null && "content".equals(uri.getScheme()) && !android.text.TextUtils.isEmpty(uri.getAuthority());
     }
 
     /**
@@ -802,7 +819,7 @@ public final class MainActivity extends Activity {
     public void clipboard(java.util.function.Consumer<String> then) {
         ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
         ClipData.Item item = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0);
-        if (item == null || item.getText() != null || item.getUri() == null) {
+        if (item == null || item.getText() != null || !document(item.getUri())) {
             pasted(item == null || item.getText() == null ? "" : item.getText().toString(), then);
             return;
         }
@@ -817,7 +834,7 @@ public final class MainActivity extends Activity {
     }
 
     private void pasted(String text, java.util.function.Consumer<String> then) {
-        if (text.trim().isEmpty() || text.length() > OpenNodes.MAX_BYTES) say(Lang.t("clipboard_empty"), Ui.WAIT);
+        if (text.length() > OpenNodes.MAX_BYTES || text.trim().isEmpty()) say(Lang.t("clipboard_empty"), Ui.WAIT);
         else then.accept(text);
     }
 
@@ -855,22 +872,16 @@ public final class MainActivity extends Activity {
     private void handle(Intent intent) {
         setIntent(new Intent()); // the text of a key must not live on in the task
         if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
-        if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
-            if (!AutoUpdate.fromNotice(this, intent)) return;
-            home("", Ui.IDLE);
-            open(new UpdateScreen(true));
-            return;
-        }
-        if (PauseAlarm.ASK_PAUSE.equals(intent.getAction())) {
-            if (!TunnelService.fromPauseNotice(intent)) return;
-            home("", Ui.IDLE);
-            PauseSheet.askNotificationPause(this);
-            return;
-        }
+        boolean update = AutoUpdate.OPEN.equals(intent.getAction());
+        boolean pause = PauseAlarm.ASK_PAUSE.equals(intent.getAction());
         Uri file = null;
         String text = null;
         try {
-            if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            if (update) {
+                if (!AutoUpdate.fromNotice(this, intent)) return;
+            } else if (pause) {
+                if (!TunnelService.fromPauseNotice(intent)) return;
+            } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
                 Uri data = intent.getData();
                 if (data != null && "content".equals(data.getScheme())) file = data;
                 else if (data != null) text = data.toString();
@@ -881,9 +892,11 @@ public final class MainActivity extends Activity {
         } catch (RuntimeException broken) {
             return; // a parcel of a hostile app
         }
-        if (file == null && text == null) return;
+        if (!update && !pause && file == null && text == null) return;
         home("", Ui.IDLE);
-        if (file != null) openFile(file);
+        if (update) open(new UpdateScreen(true));
+        else if (pause) PauseSheet.askNotificationPause(this);
+        else if (file != null) openFile(file);
         else take(text, false);
     }
 
@@ -930,11 +943,20 @@ public final class MainActivity extends Activity {
 
     /** A .pwopen bundle, a protected pool.pwb, plain text or a picture of a code. */
     public void openFile(Uri uri) {
-        if (!"content".equals(uri.getScheme())) {
+        if (!document(uri)) {
             say(Problem.text("invalid_file"), Ui.BAD);
             return;
         }
-        top().run(() -> read(uri), null, new Look.Answer<Object>() {
+        android.os.CancellationSignal cancelled = new android.os.CancellationSignal();
+        top().run(() -> {
+            Object found = read(uri);
+            // Screen drops a late result. The bundle still owns its open channel.
+            if (found instanceof Handoff) cancelled.setOnCancelListener(() -> {
+                try { ((Handoff) found).close(); }
+                catch (IOException ignored) { }
+            });
+            return found;
+        }, cancelled::cancel, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
                 else if (found instanceof Handoff) open(((Handoff) found).hasPhoneMove() ? new MoveScreen((Handoff) found) : new ReceiveScreen((Handoff) found));
@@ -952,7 +974,7 @@ public final class MainActivity extends Activity {
         SeekableByteChannel file = ShareFiles.open(this, uri);
         try {
             ByteBuffer head = ByteBuffer.allocate(4);
-            while (head.hasRemaining() && file.read(head) >= 0) { /* Four bytes tell a ZIP from the rest. */ }
+            while (head.hasRemaining() && file.read(head) > 0) { /* Four bytes tell a ZIP from the rest. */ }
             file.position(0);
             if (head.getInt(0) == 0x504B0304) {
                 Handoff bundle = new Handoff(file);

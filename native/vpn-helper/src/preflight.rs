@@ -18,7 +18,7 @@ use std::time::Duration;
 pub const PROFILE: &[u8] = include_bytes!("preflight.json");
 pub const PIN: &str = "3def35689740cff0cab7af9a2947aac9230ee81b68dd0658f38d0273358cc302";
 pub const CORE: &str = "mihomo";
-const VERSION: &str = "v1.19.35";
+const VERSION: &str = "v1.19.36";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Build {
@@ -31,38 +31,38 @@ const RELEASES: [(&str, Build, u64, &str); 6] = [
     (
         "darwin-arm64",
         Build::Standard,
-        56733090,
-        "059cdc6ea7b10b4fdbf61be6541160a833a095f53ba1618aec3363a8c37c0f05",
+        62707602,
+        "ab7097e9c93227b6f60db8640b3a5057d87e6120ccaaced8f3a4f2381569618d",
     ),
     (
         "darwin-amd64",
         Build::Standard,
-        60832800,
-        "83649fde02efe951e6256e67b657ee69784984480fe9c98710fc599a2ece1c7d",
+        67137824,
+        "a4b9f3608978cf383ec40ab542ffc0112e44e8ecf00ae7c61f57801040449506",
     ),
     (
         "darwin-amd64",
         Build::Compatible,
-        60890144,
-        "fd30b232d11f0e3c7e5ac049bbf26bf84d9aeecca5de528eb739a84e2ddb18ed",
+        67195168,
+        "4bdfa50e6260f0a72618efc580674a3d9367bc81ee3d5ebba0ed02a4c400537f",
     ),
     (
         "linux-arm64",
         Build::Standard,
-        57344126,
-        "482a2c247334e892356598d956d492067d100cc7cc874145b0e0c96e4529db13",
+        63111294,
+        "12cbf5bb870769a50ca876c75220569ccb415e2aac1c2a0c23c289a1a5c778f5",
     ),
     (
         "linux-amd64",
         Build::Standard,
-        61939838,
-        "0f3f476f9d3ae85bc8f95fe397af7ab822a1c4548a66a2e60d5de176d0c92f4a",
+        68096126,
+        "63e07c9ba9de49c6f5433bfeb4690a4b79e7542f1c8f50f14d708b3399fbeff9",
     ),
     (
         "linux-amd64",
         Build::Compatible,
-        61997182,
-        "ca4825ba317d5c3bdc0822e64216c0f103fa58e4d80e1b2ee38f4e6f073526d4",
+        68161662,
+        "9c927c23d633c486dd22badbc093a7f4d1bf95460925e37a0c85cb7fb6efc169",
     ),
 ];
 
@@ -319,15 +319,15 @@ mod tests {
     #[test]
     fn only_a_complete_pinned_version_token_on_the_first_line_is_accepted() {
         assert!(version_ok(
-            b"Mihomo Meta v1.19.35 darwin arm64 with go\nUse tags: with_gvisor\n"
+            b"Mihomo Meta v1.19.36 darwin arm64 with go\nUse tags: with_gvisor\n"
         ));
         for bad in [
-            "Mihomo Meta v1.19.350",
-            "Mihomo Meta v1.19.35-rc",
-            "Mihomo Meta v1.19.34",
-            "Other Meta v1.19.35",
-            "error\nMihomo Meta v1.19.35",
-            "Mihomo Meta\nv1.19.35",
+            "Mihomo Meta v1.19.360",
+            "Mihomo Meta v1.19.36-rc",
+            "Mihomo Meta v1.19.35",
+            "Other Meta v1.19.36",
+            "error\nMihomo Meta v1.19.36",
+            "Mihomo Meta\nv1.19.36",
         ] {
             assert!(!version_ok(bad.as_bytes()));
         }

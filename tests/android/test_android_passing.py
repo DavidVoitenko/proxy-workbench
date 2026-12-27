@@ -85,7 +85,7 @@ class Apps(unittest.TestCase):
         self.assertLess(check.index('blocked = now;'), check.index('main.post(TunnelService::settle);'))    # one try for every change
         screen = self.service[self.service.index('BroadcastReceiver screenState'):self.service.index('@Override public void onCreate()')]
         self.assertIn('connection.recheck();', screen[screen.index('ACTION_SCREEN_ON'):])
-        reconcile = self.service[self.service.index('Runnable reconcile = () -> {'):self.service.index('private void reconsider()')]
+        reconcile = self.service[self.service.index('Runnable reconcile = () -> {'):self.service.index('private void reconsider(boolean checkBeside)')]
         self.assertIn('recheck();', reconcile)
         self.assertIn('recheck();', method(self.service, 'public void status(int index, String... words)'))
         self.assertIn('request.outdated(PassingStore.apps(TunnelService.this, nodes), isLockdownEnabled())', self.service)

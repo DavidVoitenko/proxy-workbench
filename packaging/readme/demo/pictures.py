@@ -220,7 +220,8 @@ EDGES = """() => {
   const box = panel.getBoundingClientRect();
   const low = Math.max(...[...panel.querySelectorAll('*')].filter(item => item.checkVisibility() && item.childElementCount === 0)
     .map(item => item.getBoundingClientRect().bottom));
-  return {x: box.x, y: 0, width: box.width, height: Math.min(box.bottom, Math.ceil(low) + 28)};
+  // CDP clips in document coordinates, even when the panel is fixed to a scrolled window.
+  return {x: box.x + window.scrollX, y: window.scrollY, width: box.width, height: Math.min(box.bottom, Math.ceil(low) + 28)};
 }"""
 
 

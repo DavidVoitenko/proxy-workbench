@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">برای سرویس‌های هوش مصنوعی</string>
-    <string name="ai_few">فقط موارد لازم را انتخاب کنید؛ هرچه تعدادشان بیشتر باشد، پیدا کردن یک سرور برای همه سخت‌تر است.</string>
+    <string name="ai_few">فقط سرویس‌های موردنیاز را انتخاب کنید: هرچه بیشتر باشند، پیدا کردن یک سرور برای همه سخت‌تر است.</string>
     <string name="ai_from">از آدرس شما</string>
     <string name="ai_through">از راه اتصال</string>
     <string name="ai_seek">پیدا کردن سرور و اتصال</string>

@@ -37,7 +37,7 @@ class MihomoHost(unittest.TestCase):
         return flags
 
     def policy_file(self, **minimum):
-        self.policy.write_text(json.dumps(dict(schema=1, serverVersion='1.14.9',
+        self.policy.write_text(json.dumps(dict(schema=1, serverVersion='1.14.11',
                                                minClientVer=minimum or {'mihomo': '1.19.35'})))
         self.policy.chmod(0o600)
 

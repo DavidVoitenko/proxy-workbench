@@ -456,6 +456,34 @@ class Rollout(unittest.TestCase):
         app.close()
         self.assertFalse(app.wanted())
 
+    def test_packaged_handover_honours_rejection_and_never_awaits_a_missing_child(self):
+        app = self.app()
+        with patch.object(updates.SelfUpdate, '_came_up', return_value=False) as wait:
+            rejected = lambda: True
+            self.assertFalse(app._came_up(None, abort=rejected))
+            wait.assert_not_called()
+            child = object()
+            self.assertFalse(app._came_up(child, abort=rejected))
+            wait.assert_called_once_with(child, abort=rejected)
+
+    def test_withdrawal_during_handover_returns_the_core_to_the_old_application(self):
+        from proxy_workbench.desktop.updates import handover
+        self.release = dict(metadata(), body='Notes')
+        app = self.prepared(leave=lambda: True, start=lambda *args: None)
+        app.install()
+        lease = object()
+        app.attach_handover(lease)
+        app.close()
+        self.assertTrue(app.hold())
+        with (patch.object(install, 'copy_data', side_effect=lambda *args: rollout.observe(self.home, metadata('stop'))),
+              patch.object(install.Exchange, 'apply') as exchange, patch.object(handover, 'HandoverCoordinator') as transfer):
+            self.assertEqual(app.finish(), 0)
+        exchange.assert_not_called()
+        transfer.assert_called_once_with(self.home, lease)
+        transfer.return_value.publish.assert_called_once_with('rollback')
+        transfer.return_value.wait_accepted.assert_called_once()
+        transfer.return_value.close.assert_called_once()
+
     def test_stop_during_backup_blocks_the_exchange(self):
         self.release = dict(metadata(), body='Notes')
         app = self.prepared()

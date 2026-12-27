@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">AI 서비스용</string>
-    <string name="ai_few">필요한 것만 고르세요. 많을수록 모두에 맞는 서버를 찾기 어려워요.</string>
+    <string name="ai_few">필요한 서비스만 선택하세요. 많을수록 모두를 여는 서버 하나를 찾기 어려워요.</string>
     <string name="ai_from">내 주소에서</string>
     <string name="ai_through">연결을 통해</string>
     <string name="ai_seek">서버를 찾아 연결</string>

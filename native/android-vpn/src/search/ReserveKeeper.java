@@ -185,10 +185,16 @@ public final class ReserveKeeper {
         if (empty(context)) merge(context, Known.seeds(context).limited(Look.region(context)));
     }
 
+    @SuppressWarnings("deprecation")
     static boolean roaming(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
-        return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+        if (networks == null) return false;
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+            return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+        }
+        android.net.NetworkInfo info = networks.getActiveNetworkInfo();
+        return info != null && info.isRoaming();
     }
 
     public static boolean metered(Context context) {
@@ -218,7 +224,7 @@ public final class ReserveKeeper {
         // Networks with approved sites are found most on mobile data, so a phone that has nothing else needs a reserve too.
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
-        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY + jitter)) return;
+        if (small && (roaming(context) || age >= 0 && age < 3 * Reserve.DAY + jitter)) return;
         next = now + (small ? 6 : 1) * PAUSE_MS;
         collect(context.getApplicationContext(), network, small, false);
     }

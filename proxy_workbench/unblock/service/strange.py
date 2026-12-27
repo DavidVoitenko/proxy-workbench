@@ -134,13 +134,14 @@ class Strange:
             self._running = False
 
     async def _watch(self):
+        from . import wake as service_wake
         try:
             while self.wanted() and not self._service._closed:
                 try:
                     await self.step()
                 except Exception as exc:        # The next look may be a better one.
                     report(exc, 'networks')
-                await asyncio.sleep(self.look)
+                await service_wake.wait(self._service, self.look)
         finally:
             self._running = False
 

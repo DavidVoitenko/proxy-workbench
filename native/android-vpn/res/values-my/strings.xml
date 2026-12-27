@@ -3,7 +3,7 @@
 <resources>
     <string name="add">ထည့်ရန်</string>
     <string name="add_file">ဖိုင်ဖွင့်ရန်</string>
-    <string name="add_key">ဆာဗာထည့်ရန်</string>
+    <string name="add_key">ဆာဗာ ထည့်ရန်</string>
     <string name="add_scan">QR ကုဒ်ဖတ်ရန်</string>
     <string name="advice_cdn_front">ဆာဗာလိပ်စာကို ပိတ်ထားသော်လည်း အခြားလိပ်စာတစ်ခုက တူညီသောဆာဗာသို့ ညွှန်ပို့နိုင်သည်။</string>
     <string name="advice_chain">တိုက်ရိုက်လမ်းကြောင်း ပိတ်ထားလျှင် ကြားခံဆာဗာတစ်ခုက ကူညီနိုင်သည်။</string>
@@ -116,7 +116,7 @@
     <string name="give_place">ကုဒ် %1$s / %2$s</string>
     <string name="give_sealing">ဆာဗာများကို စကားဝှက်ဖြင့် ကာကွယ်နေသည်…</string>
     <string name="give_served">ဒေါင်းလုဒ်လုပ်ထားသောဖိုင်များ - %1$s။ %2$s မိနစ်အတွင်း စာမျက်နှာပိတ်မည်။</string>
-    <string name="give_stop">မျှဝေခြင်းရပ်ရန်</string>
+    <string name="give_stop">မျှဝေခြင်း ရပ်ရန်</string>
     <string name="health_all_closed">အဲဒီအချိန်အထိ ဝဘ်ဆိုက်များ မဖွင့်နိုင်ပါ။</string>
     <string name="health_allowed_only">ဒီမှာ ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်နိုင်သည်</string>
     <string name="health_allowed_only_more">ဒီကွန်ရက်မှာ ခွင့်ပြုထားတဲ့ ဝဘ်ဆိုက်တွေပဲ ဖွင့်နိုင်သည်။ အိမ်က Wi-Fi လို အခြားကွန်ရက် သို့မဟုတ် ဒီလိုကန့်သတ်ချက်အတွက် ပြုလုပ်ထားတဲ့ ဆာဗာကို စမ်းပါ။</string>
@@ -172,7 +172,7 @@
     <string name="own_lead">မရှိဘူးလား။ ကိစ္စမရှိပါ၊ အက်ပ်က အခမဲ့ဆာဗာတွေကို ကိုယ်တိုင်ရှာပေးမည်။</string>
     <string name="own_line">လင့်ခ် သို့မဟုတ် စာကြောင်းကို ကူးထည့်ပါ</string>
     <string name="own_paste">လင့်ခ်ကို ကူးထည့်ရန်</string>
-    <string name="own_yours">ကိုယ်ပိုင်ဆာဗာများ</string>
+    <string name="own_yours">သင့်ဆာဗာများ</string>
     <string name="review_add">ထည့်ပြီး ချိတ်ဆက်ရန်</string>
     <string name="review_checking">အလုပ်လုပ်မလုပ် စစ်နေသည်…</string>
     <string name="review_silent">အခု တုံ့ပြန်မှုမရှိပါ</string>
@@ -196,7 +196,7 @@
     <string name="share_what">ဘာကို မျှဝေမလဲ</string>
     <string name="share_wifi_hint">အင်တာနက်မလိုပါ</string>
     <string name="site_another">အခြားဝဘ်ဆိုက် စစ်ရန်</string>
-    <string name="site_blocked">သင့်ကွန်ရက်က ဒီဝဘ်ဆိုက်ကို ပိတ်ထားသည်</string>
+    <string name="site_blocked">သင့်ကွန်ရက်က ဤဝဘ်ဆိုက်ကို ပိတ်ထားသည်</string>
     <string name="site_blocked_more">ချိတ်ဆက်မှုမှတစ်ဆင့် ပုံမှန်အားဖြင့် ဖွင့်နိုင်သည်</string>
     <string name="site_change">အခြားနိုင်ငံရွေးပြီး ပြန်ချိတ်ဆက်ပါ။</string>
     <string name="site_few">ဒီမှာ ဝဘ်ဆိုက်အားလုံး မဖွင့်နိုင်ပါ</string>
@@ -212,7 +212,7 @@
     <string name="site_through">Workbench မှတစ်ဆင့် ဖွင့်ရန်</string>
     <string name="site_title">ဝဘ်ဆိုက် မဖွင့်ဘူးလား။</string>
     <string name="site_unknown">အကြောင်းရင်း မသိရသေးပါ</string>
-    <string name="site_visit">ဝဘ်ဆိုက်ဖွင့်ရန်</string>
+    <string name="site_visit">ဝဘ်ဆိုက် ဖွင့်ရန်</string>
     <string name="site_wait">ဝဘ်ဆိုက်က စောင့်ခိုင်းနေသည်</string>
     <string name="support_title">အကူအညီ</string>
     <string name="trouble_no_network">ကွန်ရက်မရှိပါ။ Wi-Fi သို့မဟုတ် မိုဘိုင်းဒေတာဖွင့်ပါ။</string>
@@ -286,7 +286,7 @@
     <string name="theme">အပြင်အဆင်</string>
     <string name="theme_dark">အမှောင်</string>
     <string name="theme_light">အလင်း</string>
-    <string name="license">GPL-3.0 လိုင်စင်ဖြင့် အခမဲ့ဆော့ဖ်ဝဲ။ အဓိကအစိတ်အပိုင်း: Mihomo 1.19.35.</string>
+    <string name="license">GPL-3.0 လိုင်စင်ဖြင့် အခမဲ့ဆော့ဖ်ဝဲ။ အဓိကအစိတ်အပိုင်း: Mihomo 1.19.36.</string>
     <string name="minutes">%1$s မိနစ်</string>
     <string name="more">နောက်ထပ်</string>
     <string name="more_check">စစ်ဆေးရန်</string>
@@ -430,7 +430,7 @@
     <string name="pool_unlock">ဖွင့်ရန်</string>
     <string name="pool_unlocked">ကာကွယ်ထားသော ဖိုင်ကို ဖွင့်ပြီးပါပြီ။</string>
     <string name="pool_unreadable">သိမ်းထားသော ဆာဗာအစုကို ဖတ်မရပါ။ “စာရင်းဖျက်ရန်” ကိုနှိပ်ပြီး ဖိုင်ကို ပြန်ဖွင့်ပါ။</string>
-    <string name="public_risk">ဤဆာဗာများကို သူစိမ်းများက စီမံထားသည်။ ပိုင်ရှင်သည် သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မြင်နိုင်ပြီး မကာကွယ်ထားသော စာမျက်နှာများကို ဖတ်နိုင်သည်။ ၎င်းတို့မှတစ်ဆင့် စကားဝှက်မထည့်ပါနှင့်၊ ဘဏ်ဝဘ်ဆိုက်ကို မဖွင့်ပါနှင့်။</string>
+    <string name="public_risk">ဤဆာဗာများကို သူစိမ်းများက လည်ပတ်ထားသည်။ ပိုင်ရှင်က သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မြင်နိုင်ပြီး ကာကွယ်မထားသော စာမျက်နှာများကို ဖတ်နိုင်သည်။ ၎င်းတို့မှတစ်ဆင့် စကားဝှက်ထည့်ခြင်း သို့မဟုတ် ဘဏ်ဖွင့်ခြင်း မလုပ်ပါနှင့်။</string>
     <string name="quic">ဗီဒီယို ပိုစောစော စတင်နိုင်သော်လည်း ဆာဗာမရှိလျှင် ဝဘ်ဆိုက်များ ဖွင့်ရခက်နိုင်သည်</string>
     <string name="receive_add">ဆာဗာများကို ကြည့်ပြီး ထည့်ရန်</string>
     <string name="receive_check">ဖိုင်ကို စစ်ဆေးရန်</string>
@@ -440,7 +440,7 @@
     <string name="receive_hint">ဤနေရာတွင် ဖွင့်ပါ။ အင်တာနက် မလိုပါ။</string>
     <string name="receive_keys">အတွင်းတွင်: %1$s</string>
     <string name="receive_other">ဤဖိုင်သည် ကွန်ပျူတာအတွက် ဖြစ်သည်။ ဖုန်းက ၎င်းကို စစ်ဆေးမည်မဟုတ်ပါ။</string>
-    <string name="receive_title">ဖိုင်တစ်ခု လက်ခံရရှိသည်</string>
+    <string name="receive_title">ဖိုင်တစ်ခု ရရှိထားသည်</string>
     <string name="receive_unsealed">ဖိုင်တွင် စကားဝှက်မရှိသောကြောင့် လမ်းတစ်လျှောက်တွင် တစ်စုံတစ်ယောက်က ပြောင်းလဲနိုင်သည်။</string>
     <string name="region_cn_central_south">အလယ်ပိုင်းနှင့် တောင်ပိုင်း</string>
     <string name="region_cn_east">အရှေ့ပိုင်း</string>

@@ -338,12 +338,17 @@ def _history(cache, public, version, stage=None):
     return highest, stamp
 
 
-def _request(version, pin, target=None):
+def _artifact_name(version, pin, target=None):
     if not check.VERSION.fullmatch(version) or desktop.compare_versions(version, check.PRODUCT_VERSION) <= 0:
         raise check.Refusal('newer_stable_version_required')
     if not re.fullmatch('[a-f0-9]{64}', pin):
         raise check.Refusal('invalid_digest')
     name = check._target(version) if target is None else f'proxy-workbench-{version}-{check.FETCH_TARGETS[target]}'
+    return name
+
+
+def _request(version, pin, target=None):
+    name = _artifact_name(version, pin, target)
     if os.name == 'nt' and sys.version_info < (3, 13):
         raise check.Refusal('private_storage_unavailable')
     return name

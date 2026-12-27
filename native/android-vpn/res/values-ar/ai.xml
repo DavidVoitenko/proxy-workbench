@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">لخدمات الذكاء الاصطناعي</string>
-    <string name="ai_few">اختر ما تحتاج إليه فقط: كلما زاد عددها، صعُب العثور على خادم واحد يناسبها كلها.</string>
+    <string name="ai_few">اختر ما تحتاج إليه فقط: كلما زاد العدد صعب العثور على خادم واحد يفتحها جميعًا.</string>
     <string name="ai_from">من عنوانك</string>
     <string name="ai_through">عبر الاتصال</string>
     <string name="ai_seek">ابحث عن خادم واتصل</string>

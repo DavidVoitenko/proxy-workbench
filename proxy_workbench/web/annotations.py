@@ -9,11 +9,6 @@ import secrets
 import time
 from contextlib import closing
 
-from proxy_workbench.proxies.results import annotation_transfer
-from proxy_workbench.proxies.results import bulk_marks
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.results import mark_scope
-from proxy_workbench.proxies.checks import engine as core
 from .actions import BULK_SCOPES
 from .documents import digest_of
 from .http import MAX_BODY
@@ -43,6 +38,7 @@ class UndoBlocked(ValueError):
 
 class AnnotationsMixin:
     def add_denylist(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         from .app import MAX_SELECTION
         if not isinstance(payload, dict):
             raise ValueError('Ожидается JSON объект.')
@@ -123,6 +119,8 @@ class AnnotationsMixin:
 
     @staticmethod
     def _annotation_visible(conn, plan, proxy):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """A visible published result may be annotated even after its TTL."""
         if (not plan['published'] or not plan['profile'] or not in_results(conn, plan, [proxy])
                 or core.normalize_custom(proxy) != proxy):
@@ -149,6 +147,7 @@ class AnnotationsMixin:
 
     @staticmethod
     def _annotation_request(payload):
+        from proxy_workbench.proxies.checks import engine as core
         if not isinstance(payload, dict):
             raise ValueError('Ожидается JSON объект.')
         proxy = payload.get('proxy')
@@ -180,6 +179,7 @@ class AnnotationsMixin:
         return proxy, changes, versions
 
     def export_annotations(self, payload):
+        from proxy_workbench.proxies.results import annotation_transfer
         if not isinstance(payload, dict) or set(payload) - {'include_notes'}:
             raise ValueError('Некорректные параметры копии пометок.')
         include = payload.get('include_notes', False)
@@ -193,6 +193,7 @@ class AnnotationsMixin:
         return result
 
     def import_annotations(self, payload, *, apply=False):
+        from proxy_workbench.proxies.results import annotation_transfer
         if not isinstance(payload, dict) or set(payload) - {'document', 'fields', 'note_mode', 'preview_token'}:
             raise ValueError('Некорректные параметры переноса пометок.')
         incoming = payload.get('document')
@@ -219,6 +220,7 @@ class AnnotationsMixin:
             return dict(counts=counts, history=history)
 
     def results_marks(self, payload, *, apply=False):
+        from proxy_workbench.proxies.results import bulk_marks, mark_scope
         """Preview or confirm one field edit against the current Results selection."""
         if not isinstance(payload, dict):
             raise ValueError(_INVALID_MARKS)

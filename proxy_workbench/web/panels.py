@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import re
 
-from proxy_workbench.proxies.own import desk as personal
+from .documents import loaded_errors
 from .http import MAX_BODY
 
 
@@ -261,7 +261,8 @@ class OwnerPanelsMixin:
             return self.respond(404, dict(code='unavailable'))
         try:
             result = handler(self.app, payload)
-        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError, UnblockError) as exc:
+        except (VpnError, RetryError, RenewalPanelError, UnblockError,
+                *loaded_errors(('proxy_workbench.proxies.own.desk', 'PersonalError'))) as exc:
             code = exc.code
             if not isinstance(code, str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,63}', code):
                 code = 'unavailable'

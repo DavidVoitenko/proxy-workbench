@@ -868,7 +868,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
           title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
+          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
           actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();

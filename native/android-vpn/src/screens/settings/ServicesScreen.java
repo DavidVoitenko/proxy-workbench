@@ -98,7 +98,7 @@ public final class ServicesScreen extends Screen {
         header.setBaselineAligned(false);
         header.setPadding(0, p.dp(20), 0, p.dp(4));
         TextView heading = p.words(header, title, 17, 700, p.dark ? 0xFFD9E6E3 : 0xFF23443A);
-        heading.setAccessibilityHeading(true);
+        Ui.heading(heading);
         heading.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         heading.setLayoutParams(Ui.share());
         TextView count = p.words(header, summary, 14, 600, ui.muted());

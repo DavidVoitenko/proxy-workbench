@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.proxyworkbench.vpn.search.AutoWay;
+import org.proxyworkbench.vpn.search.Pairs;
+import org.proxyworkbench.vpn.search.Verify;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Json;
@@ -312,6 +314,54 @@ public final class OpenNodesTest {
         {"anytls://p@a.example:8443?hpkp=abababababababababababababababababababababababababababababababab#n",
             "71a1148ee88fac1ed54d0775c2857f0a891d440bcb1646aecde23795e5c2e97f"},
     };
+
+    private static void shadowTls() throws Exception {
+        String suffix = "://u@a.example:443?security=shadowtls&sni=b.example&shadow-tls-password=outer%26secret&fp=firefox";
+        for (String kind : new String[]{"trojan", "anytls", "vless", "vmess"}) {
+            OpenNodes.Node node = one(kind + suffix);
+            Map<String, Object> cover = Json.object(node.options.get("shadow-tls-opts"));
+            expect("outer&secret".equals(cover.get("password")) && Long.valueOf(3).equals(cover.get("version")));
+            expect(node.detail().contains("ShadowTLS") && !node.detail().contains("outer"));
+            expect(node.closed() == kind.equals("vmess") && Verify.checked(node) == kind.equals("vmess"));
+            expect(!Pairs.sealed(node.options, false) && Pairs.sealed(node.options, true) == kind.equals("vmess"));
+            expect(one(kind + suffix + "&shadow-tls-version=1").options.containsKey("shadow-tls-opts"));
+        }
+        same(one("vless" + suffix).key, "1403aa7bb35ec16e4b5f2ce767bb07a02e10e16d0cddf265c0bc17096c690fb6");
+        same(one("anytls" + suffix + "&disable-reuse=1").key, "23fb2f3bab2cfc0e73f581ba9598783411be6d4e4e6c61a8c10c20efb32bbb20");
+        same(one("anytls://u@a.example?disable-reuse=0").key, one("anytls://u@a.example").key);
+        OpenNodes.Node pinned = one("trojan" + suffix + "&pcs=" + PIN);
+        expect(pinned.unverified() && !Verify.checked(pinned));
+        same(one("trojan" + suffix + "&pcs=chrome").key, one("trojan" + suffix).key);
+        OpenNodes.Node browser = one("trojan" + suffix.replace("&fp=firefox", "&utls=0&pcs=firefox"));
+        expect(!browser.options.containsKey("fingerprint") && browser.unverified());
+        same(browser.options.get("client-fingerprint"), "firefox");
+        OpenNodes.Node own = one("vless" + suffix + "&encryption=mlkem768x25519plus.native.1rtt.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8");
+        expect(own.closed() && Verify.checked(own) && Pairs.sealed(own.options, false));
+        OpenNodes publicList = OpenNodes.EMPTY.add(OpenNodes.parse("vmess" + suffix + "\ntrojan" + suffix).ofStrangers());
+        expect(publicList.nodes.size() == 1 && !Verify.checked(publicList.nodes.get(0)));
+        expect(!Verify.checked(OpenNodes.restore(publicList.save()).nodes.get(0)));
+        OpenNodes personal = publicList.add(OpenNodes.parse("vmess" + suffix));
+        expect(Verify.checked(personal.nodes.get(0)));
+        Map<String, Object> pair = new HashMap<>(one("trojan://p@exit.example:443").options);
+        pair.put(Pairs.BEFORE, personal.nodes.get(0).options);
+        OpenNodes.Import sharedExit = OpenNodes.own(Collections.singletonList(OpenNodes.Node.build(pair, "pair"))).ofStrangers();
+        expect(Verify.checked(personal.add(sharedExit).nodes.get(1)));
+        expect(!Verify.checked(publicList.add(sharedExit).nodes.get(1)));
+        String vless = "vless" + suffix;
+        OpenNodes.Import links = OpenNodes.parse(String.join("\n", vless, vless + "&shadow-tls-version=9",
+            vless + "&pbk=" + KEY, vless + "&type=xhttp&alpn=h3", "vmess" + suffix + "&type=kcp",
+            "trojan://u@a.example:443?security=shadowtls", "anytls://u@a.example?disable-reuse=bad",
+            vless.replace("shadowtls", "tls"), vless + "&pcs=abcd"));
+        expect(links.nodes.size() == 1 && links.skipped == 8);
+        String base = "{\"type\":\"vless\",\"uuid\":\"u\",\"server\":\"a.example\",\"port\":443,\"tls\":true,";
+        String shadow = "\"shadow-tls-opts\":{\"password\":\"p\"}}";
+        OpenNodes.Import pool = OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[" + base + shadow + ","
+            + base + "\"shadow-tls-opts\":{\"version\":3}}," + base + "\"shadow-tls-opts\":true},"
+            + base + "\"reality-opts\":{\"public-key\":\"abc\"}," + shadow + ","
+            + base.replace("true", "false") + shadow + "]}");
+        expect(pool.nodes.size() == 1 && pool.skipped == 4);
+        same(Json.object(pool.nodes.get(0).options.get("shadow-tls-opts")).get("version"), 2L);
+    }
 
     private static void desktop() {
         for (String[] pair : DESKTOP) {
@@ -932,6 +982,7 @@ public final class OpenNodesTest {
         proxies();
         hostile();
         links();
+        shadowTls();
         desktop();
         lists();
         transfer();

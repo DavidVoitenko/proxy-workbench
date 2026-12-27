@@ -244,6 +244,10 @@ def _connect(path, *, read_only=False, expected=None):
             page_size = int(conn.execute("PRAGMA page_size").fetchone()[0])
             checkpoint_pages = max(1, _WAL_CHECKPOINT_BYTES // page_size)
             conn.execute(f"PRAGMA wal_autocheckpoint={checkpoint_pages}")
+            from proxy_workbench.base import vault as os_vault
+            os_vault.restrict_path(path, 0o600)
+            for suffix in ('-wal', '-shm'):
+                os_vault.restrict_path(path.with_name(path.name + suffix), 0o600)
     except (DbError, OSError, sqlite3.Error):
         # A file that is not a database fails right here; the handle must not leak.
         conn.close()

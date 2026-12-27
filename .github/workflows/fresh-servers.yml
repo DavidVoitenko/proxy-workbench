@@ -29,9 +29,11 @@ env:
 
 jobs:
   due:
-    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    if: >-
+      github.repository == 'DavidVoitenko/proxy-workbench' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     permissions:
       contents: read
     outputs:
@@ -48,8 +50,9 @@ jobs:
           run=true
           if [ "$EVENT" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/commits/servers" --jq .commit.committer.date || true)
-            if [ -n "$last" ] && [ "$(( $(date +%s) - $(date -d "$last" +%s) ))" -lt 9900 ]; then
-              run=false
+            if [ -n "$last" ] && stamp=$(date -d "$last" +%s); then
+              age=$(( $(date +%s) - stamp ))
+              if (( age >= 0 && age < 9900 )); then run=false; fi
             fi
             echo "Published: ${last:-never}. Renew now: $run"
           fi
@@ -64,8 +67,10 @@ jobs:
       contents: read
       actions: read
     outputs:
+      base: ${{ steps.previous.outputs.base }}
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
+      snapshot: ${{ steps.snapshot.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -84,6 +89,7 @@ jobs:
           (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
             -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
       - name: Check survival of previous list
+        id: previous
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -96,10 +102,25 @@ jobs:
             cd "$PREV"
             git init -q
             git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-            if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$URL" servers >/dev/null 2>&1; then
-              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers && git checkout -q FETCH_HEAD || true
-            fi
           )
+          rc=0
+          GIT_TERMINAL_PROMPT=0 git -C "$PREV" ls-remote --exit-code --heads "$URL" servers >/dev/null || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            (
+              cd "$PREV"
+              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers
+              git checkout -q FETCH_HEAD
+              base=$(git rev-parse HEAD)
+              [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+              echo "base=$base" >> "$GITHUB_OUTPUT"
+            )
+            env -u GH_TOKEN python packaging/keep_fresh.py --prev-dir "$PREV" --verify-previous
+            env -u GH_TOKEN python packaging/fresh_iphone.py --screen-lists --dir "$PREV"
+          elif [ "$rc" -eq 2 ]; then
+            echo "base=absent" >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
+          fi
           if [ -s "$PREV/fresh.txt" ]; then
             SEEDTOOL_SPEED_BUDGET=0 env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
           fi
@@ -107,11 +128,21 @@ jobs:
         id: servers
         run: |
           set +e
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
+          batch="$RUNNER_TEMP/server-batch"
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
           rc=$?
+          if [ "$rc" -eq 0 ]; then
+            python packaging/fresh_iphone.py --screen-lists --dir "$batch" --least 100
+            rc=$?
+          fi
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 0 ]; then
+            # The summary can exist before the collector finishes its country lists.
+            mv "$batch/fresh.txt" "$batch/fresh.json" "$RUNNER_TEMP/fresh/"
+            for file in reliable.txt servers life.json stability.json; do
+              if [ -e "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
+            done
             echo "ok=true" >> "$GITHUB_OUTPUT"
           elif [ "$rc" -eq 2 ]; then
             echo "::notice::Too few servers answered; keeping the previous fresh.txt on branch servers."
@@ -125,21 +156,31 @@ jobs:
         run: |
           set -eu
           rc=0
-          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
+          batch="$RUNNER_TEMP/opens-batch"
+          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$batch" --budget 240 || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
           elif [ "$rc" -ne 0 ]; then
             echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
+          elif [ -s "$batch/opens.json" ]; then
+            mv "$batch/opens.json" "$RUNNER_TEMP/fresh/"
           fi
       - name: Collect and check free proxies
         id: proxies
         run: |
           set +e
-          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$RUNNER_TEMP/fresh" --budget 540 --least 20 --telegram
+          batch="$RUNNER_TEMP/proxy-batch"
+          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$batch" --budget 540 --least 20 --telegram
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # Telegram has its own check. Rejected proxy batches can still report totals.
+          for file in telegram.json proxy-check.json; do
+            if [ -f "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
+          done
           if [ "$rc" -eq 0 ]; then
+            mv "$batch/proxies.txt" "$batch/proxies.json" "$RUNNER_TEMP/fresh/"
+            if [ -d "$batch/proxies" ]; then mv "$batch/proxies" "$RUNNER_TEMP/fresh/"; fi
             echo "ok=true" >> "$GITHUB_OUTPUT"
           elif [ "$rc" -eq 2 ]; then
             echo "::notice::Too few proxies answered; keeping the previous proxies.txt on branch servers."
@@ -189,6 +230,7 @@ jobs:
         if: steps.check.outputs.publish == 'true'
         env:
           REPORT_JSDELIVR: '1'
+          PREVIOUS: ${{ steps.previous.outputs.base }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -208,8 +250,13 @@ jobs:
             if [ "$rc" -eq 0 ]; then
               GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers
               git checkout -q FETCH_HEAD
+              if [ -n "${PREVIOUS+x}" ]; then
+                [[ "$PREVIOUS" =~ ^[0-9a-f]{40}$ ]]
+                test "$(git rev-parse HEAD)" = "$PREVIOUS"
+              fi
               echo "Loaded previous servers branch snapshot."
             elif [ "$rc" -eq 2 ]; then
+              test "${PREVIOUS-absent}" = absent
               echo "No previous servers branch snapshot found."
             else
               echo "Failed to check whether branch servers exists (exit $rc)." >&2
@@ -218,6 +265,9 @@ jobs:
           )
           # A part that is kept from the last time also loses the servers whose owners asked for it.
           env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
+          if [ -s "$PREV/manifest.sig" ]; then
+            env -u GH_TOKEN python packaging/fresh_iphone.py --screen-lists --dir "$PREV"
+          fi
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           # The report is an extra. Whatever happens to it, the lists of this run are published.
           rc=0
@@ -231,41 +281,152 @@ jobs:
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"
           test -s "$OUT/servers/badge.svg"
-      - name: Sign branch manifest
-        if: steps.check.outputs.publish == 'true'
-        env:
-          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
-        run: |
-          set -eu
-          python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
-          test -s "$RUNNER_TEMP/publish/manifest.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: snapshot
         if: steps.check.outputs.publish == 'true'
         with:
-          name: fresh-servers
+          name: unsigned-servers
           path: ${{ runner.temp }}/publish
           retention-days: 1
           if-no-files-found: error
           overwrite: true
 
-  publish:
+  # Never expose signing credentials on the machine that visited third-party servers.
+  sign:
     needs: collect
-    if: needs.collect.outputs.publish == 'true'
+    if: needs.collect.outputs.publish == 'true' && needs.collect.outputs.snapshot != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.seal.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies for signing and validation
+        run: |
+          python -m pip install --no-cache-dir --only-binary=:all: \
+            "$(grep '^cryptography==' requirements.txt)" "$(grep '^httpx\[socks\]==' requirements.txt)"
+      - name: Require one unsigned snapshot
+        env:
+          SNAPSHOT: ${{ needs.collect.outputs.snapshot }}
+        run: |
+          [[ "$SNAPSHOT" =~ ^[1-9][0-9]{0,19}$ ]]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.collect.outputs.snapshot }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/publish
+      - name: Sign branch manifest
+        env:
+          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+        run: |
+          set -eu
+          python -I packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
+          test -s "$RUNNER_TEMP/publish/manifest.txt"
+          test -s "$RUNNER_TEMP/publish/manifest.sig"
+      - name: Verify the new snapshot with the keys the clients trust
+        run: python packaging/keep_fresh.py --prev-dir "$RUNNER_TEMP/publish" --verify-publication
+      - name: Seal publication files
+        id: seal
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          unsafe=$(find publish \( -name '.*' -o ! \( -type f -o -type d \) \) -print -quit)
+          test -z "$unsafe"
+          tar -cf snapshot.tar -C publish .
+          digest=$(sha256sum snapshot.tar)
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: upload
+        with:
+          name: fresh-servers
+          path: ${{ runner.temp }}/snapshot.tar
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [collect, sign]
+    if: needs.collect.outputs.publish == 'true' && needs.sign.outputs.signed != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
     permissions:
       contents: write
     steps:
+      - name: Require one publication artifact
+        env:
+          ARTIFACT: ${{ needs.sign.outputs.signed }}
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+        run: |
+          # An empty selector would download every artifact of the run.
+          [[ "$ARTIFACT" =~ ^[1-9][0-9]{0,19}$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: fresh-servers
-          path: ${{ runner.temp }}/publish-servers
+          artifact-ids: ${{ needs.sign.outputs.signed }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/download
+      - name: Check publication files
+        env:
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          # A digest binds the download to the build. Do not trust tar paths or metadata.
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib, io, os, re, tarfile
+          root = Path('publish-servers')
+          allowed = re.compile(
+              r'README\.md|manifest\.(?:sig|txt)|(?:fresh|proxies)\.(?:txt|json)|reliable\.txt|'
+              r'(?:life|stability|history|opens|report|proxy-lists)\.json|iphone\.(?:json|yaml)|'
+              r'proxies/(?:(?:http|socks5|telegram|[A-Z]{2})\.txt|(?:countries|telegram)\.json)|'
+              r'servers/(?:[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)|(?:badge|checked|countries)(?:\.ru)?\.svg|'
+              r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE))')
+          archive = Path('download/snapshot.tar')
+          if archive.parent.is_symlink() or archive.is_symlink() or not archive.is_file():
+              raise SystemExit('Invalid snapshot archive')
+          with archive.open('rb') as stream:
+              data = stream.read((20 << 20) + 1)
+          if len(data) > 20 << 20 or hashlib.sha256(data).hexdigest() != os.environ['EXPECTED']:
+              raise SystemExit('Invalid snapshot digest or size')
+          root.mkdir()
+          total = 0
+          with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as bundle:
+              for index, item in enumerate(bundle):
+                  name = item.name.removeprefix('./')
+                  if index > 2050:
+                      raise SystemExit('Too many files')
+                  if item.isdir() and name in ('.', 'servers', 'proxies'):
+                      continue
+                  total += item.size
+                  if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse is not None
+                          or not 0 <= item.size <= 4 << 20 or total > 16 << 20
+                          or not allowed.fullmatch(name)):
+                      raise SystemExit('Unexpected snapshot member')
+                  path = root / name
+                  path.parent.mkdir(exist_ok=True)
+                  with bundle.extractfile(item) as source, path.open('xb') as target:
+                      target.write(source.read())
+          PY
       - name: Replace the orphan servers branch with a single commit
         env:
+          BASE: ${{ needs.collect.outputs.base }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          [[ "$BASE" = absent || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [ "$BASE" = absent ]; then BASE=''; fi
           WORK="$RUNNER_TEMP/publish-servers"
+          test -s "$WORK/manifest.txt"
+          test -s "$WORK/manifest.sig"
           test -s "$WORK/fresh.json"
           test -s "$WORK/README.md"
           cd "$WORK"
@@ -273,11 +434,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt reliable.txt iphone.json iphone.yaml proxies.txt fresh.json proxies.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt reliable.txt iphone.json iphone.yaml proxies.txt fresh.json proxies.json proxy-lists.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"
-          GIT_TERMINAL_PROMPT=0 git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers
+          GIT_TERMINAL_PROMPT=0 git push --force-with-lease="refs/heads/servers:$BASE" "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers
       - name: Fail the run if one collector crashed
         if: needs.collect.outputs.hard_fail == 'true'
         run: |

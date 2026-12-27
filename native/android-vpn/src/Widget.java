@@ -161,10 +161,22 @@ public final class Widget extends AppWidgetProvider {
     }
 
     private static void toggle(Context context) {
+        act(context, false);
+    }
+
+    static void connectOnly(Context context) {
+        act(context, true);
+    }
+
+    private static void act(Context context, boolean shortcut) {
         WidgetFace face = face(context);
+        boolean asked = AutoRun.asked(context);
         // Same rule as QuickTile: prepare() is only called when no other VPN runs.
-        boolean permitted = !face.on && !"vpn".equals(Look.link(context)) && VpnService.prepare(context) == null;
-        switch (face.tap(AutoRun.asked(context), permitted, permitted && TunnelService.startable(context))) {
+        boolean permitted;
+        try { permitted = !face.on && asked && !"vpn".equals(Look.link(context)) && VpnService.prepare(context) == null; }
+        catch (RuntimeException unavailable) { permitted = false; }
+        boolean saved = permitted && TunnelService.startable(context);
+        switch (shortcut ? face.shortcut(asked, permitted, saved) : face.tap(asked, permitted, saved)) {
             case STOP:
                 KeyguardManager keys = context.getSystemService(KeyguardManager.class);
                 if (keys != null && keys.isKeyguardLocked()) {
@@ -179,24 +191,12 @@ public final class Widget extends AppWidgetProvider {
                 }
                 break;
             case RESUME:
-                PauseAlarm.cancel(context);
-                start(context);
-                break;
             case START:
-                PauseAlarm.clearPauseIfPaused(context);
-                start(context);
+                // TunnelService clears the pause once the tunnel is established.
+                if (!TunnelService.quickStart(context)) open(context);
                 break;
             default:
                 open(context);
-        }
-    }
-
-    private static void start(Context context) {
-        AutoRun.searchNext(context);
-        try {
-            context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN));
-        } catch (RuntimeException refused) {
-            open(context);
         }
     }
 

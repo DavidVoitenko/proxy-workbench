@@ -2,9 +2,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">ishlaydi</string>
-    <string name="service_human">odam ekaningizni tasdiqlashingizni so‘raydi</string>
+    <string name="service_human">inson ekaningizni tasdiqlashni so‘raydi</string>
     <string name="service_country">bu manzil mamlakatida mavjud emas</string>
-    <string name="service_refused">bu manzilni qabul qilmaydi</string>
+    <string name="service_refused">bu manzilni rad etadi</string>
     <string name="service_silent">javob bermayapti</string>
     <string name="trouble_services_silent">Tanlangan xizmatlar ishlaydigan server topilmadi</string>
     <string name="help_any_server">Istalgan server bo‘ladi</string>

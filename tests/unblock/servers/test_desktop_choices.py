@@ -151,6 +151,83 @@ class Choices(unittest.TestCase):
         self.assertNotIn('Germany', row_text)
         self.assertNotIn('Checked ', row_text)
 
+    def test_optional_network_choices_require_a_press_and_fit_a_phone(self):
+        from playwright.sync_api import expect
+        self.stub.state['options'].update(weak_link=False, strict_network=False, two_paths=False)
+        self.stub.replies.update({
+            'stealth.find': dict(ok=True, code='found', suspect='sni_blocked', method='records', confirm='trial'),
+            'dnsguard.status': dict(ok=True, provider='off'),
+            'dnsguard.set': lambda body: dict(ok=True, checked=body['provider'] != 'off', provider=body['provider'], ms=28),
+            'strong.status': dict(ok=False, code='program_missing'),
+        })
+        page = self.page
+        page.set_viewport_size(dict(width=390, height=844))
+        self.open('routes')
+        page.locator('#ob-routes-more').evaluate('(row) => row.open = true')
+        expect(page.locator('#ob-stealth-find')).to_be_visible()
+        self.assertNotIn('stealth.find', self.stub.actions())
+        page.locator('#ob-stealth-find').click()
+        expect(page.locator('#ob-stealth-use')).to_be_visible()
+        self.assertNotIn('stealth.use', self.stub.actions())
+        page.locator('#ob-stealth-forget').click()
+        expect(page.locator('#ob-stealth-use')).to_be_hidden()
+        self.open('dns')
+        select = page.locator('#ob-dnsguard-service')
+        expect(select).to_be_enabled()
+        expect(select).to_have_value('off')
+        select.select_option('quad9')
+        self.assertNotIn('dnsguard.set', self.stub.actions())
+        page.locator('#ob-dnsguard-save').click()
+        expect(page.locator('#ob-dnsguard-message')).to_contain_text('28')
+        select.select_option('off')
+        page.locator('#ob-dnsguard-save').click()
+        expect(page.locator('#ob-dnsguard-save')).to_be_hidden()
+        self.assertEqual([row['provider'] for row in self.stub.calls if row['action'] == 'dnsguard.set'], ['quad9', 'off'])
+        self.open('own')
+        variant = page.locator('#ob-own-variant')
+        expect(variant).to_have_value('normal')
+        variant.select_option('strong')
+        expect(page.locator('#ob-strong-message')).to_contain_text('Go')
+        self.assertNotIn('strong.preview', self.stub.actions())
+        page.locator('#ob-strong-normal').click()
+        expect(variant).to_have_value('normal')
+        expect(page.locator('#ob-own-form')).to_be_visible()
+        self.assertTrue(page.locator('#ob-panel').evaluate('(panel) => panel.scrollWidth <= panel.clientWidth'))
+
+    def test_three_entrances_need_a_matching_review_and_clear_both_codes_on_close(self):
+        from playwright.sync_api import expect
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'
+        self.stub.replies.update({
+            'strong.status': dict(ok=True, available=True),
+            'strong.preview': dict(ok=True, confirm='reviewed', port=443, awg_port=51820,
+                                   version='fixture', cover='example.org', fingerprint='example'),
+            'strong.install': dict(ok=True, folder='fixture', kits={
+                device: dict(text=device, qr=svg) for device in ('computer', 'phone')}),
+        })
+        self.open('own')
+        page = self.page
+        page.locator('#ob-own-variant').select_option('strong')
+        page.locator('#ob-own-host').fill('vpn.example.org')
+        page.locator('#ob-own-identity').fill('example')
+        preview = page.locator('#ob-own-form button[type=submit]')
+        preview.click()
+        expect(page.locator('#ob-strong-review')).to_contain_text('51820')
+        install = page.locator('#ob-strong-install')
+        expect(install).to_be_disabled()
+        page.locator('#ob-strong-agree').check()
+        page.locator('#ob-own-host').fill('another.example.org')
+        expect(install).to_be_hidden()
+        self.assertNotIn('strong.install', self.stub.actions())
+        preview.click()
+        expect(install).to_be_disabled()
+        page.locator('#ob-strong-agree').check()
+        install.click()
+        expect(page.locator('#ob-strong-kits img')).to_have_count(2)
+        self.assertEqual([row for row in self.stub.calls if row['action'] == 'strong.install'],
+                         [dict(action='strong.install', confirm='reviewed', agree=True)])
+        page.keyboard.press('Escape')
+        expect(page.locator('#ob-strong-kits img')).to_have_count(0)
+
     def test_site_sets_preview_consent_precedence_and_exact_restore(self):
         from playwright.sync_api import expect
         personal_options = dict(

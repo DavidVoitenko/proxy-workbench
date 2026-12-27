@@ -1,0 +1,11 @@
+Utilisez votre serveur ou autorisez l’application à tester les serveurs de listes publiques depuis votre réseau.
+
+À la première connexion, Android vous demande l’autorisation de créer un VPN via VpnService. Vous choisissez les applications qui utilisent le VPN.
+
+- Se connecter avec votre propre proxy
+- Trouver des proxys gratuits et les vérifier sur vos sites
+- Android TV et Google TV. La même application, avec la télécommande.
+
+Des tiers gèrent les serveurs et les proxys des listes publiques. Nous n’en sommes pas responsables. Leurs opérateurs peuvent voir les sites consultés et lire les données non chiffrées.
+
+GPL-3.0-only · https://proxyworkbench.com

@@ -75,7 +75,7 @@ public final class AutoUpdate {
     public static void on(Context context, boolean on) {
         memory(context).edit().putBoolean("on", on).apply();
         plan(context);
-        if (!on && running != null) running.cancel();
+        if (!on) stop();
     }
 
     /** The disposable test build has another name and certificate, and no release belongs to it. */
@@ -92,13 +92,23 @@ public final class AutoUpdate {
         } else {
             boolean wifi = PhoneOptions.saving(context);
             JobInfo old = jobs.getPendingJob(DAILY);
-            if (old != null && old.getRequiredNetwork() != null
-                    && old.getRequiredNetwork().hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == wifi) return;
+            if (old != null) {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    if (old.getRequiredNetwork() != null
+                            && old.getRequiredNetwork().hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == wifi) return;
+                } else {
+                    int wanted = wifi ? JobInfo.NETWORK_TYPE_UNMETERED : JobInfo.NETWORK_TYPE_ANY;
+                    if (old.getNetworkType() == wanted) return;
+                }
+            }
             JobInfo.Builder job = new JobInfo.Builder(DAILY, new ComponentName(context, UpdateJob.class))
                 .setPeriodic(DAY_MS).setPersisted(true);
-            if (wifi) job.setRequiredNetwork(new NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build());
+            if (wifi) {
+                if (Build.VERSION.SDK_INT >= 28) job.setRequiredNetwork(new NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build());
+                else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED);
+            }
             else job.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
             jobs.schedule(job.build());
         }
@@ -138,7 +148,10 @@ public final class AutoUpdate {
         else night(context, end);
     }
 
-    public static void stop() { if (running != null) running.cancel(); }
+    public static void stop() {
+        Look.Download task = running;
+        if (task != null) task.cancel();
+    }
 
     private static boolean connecting() { return TunnelService.starting() || AutoRun.view().running(); }
 
@@ -264,14 +277,19 @@ public final class AutoUpdate {
     private static void step(Context context) throws IOException {
         Look.Download ask = network(context, 60_000, false, null);
         if (ask == null) return;
-        Updates.Found found = check(context, running = ask);
+        running = ask;
+        if (!on(context)) return;
+        Updates.Found found = check(context, ask);
         boolean refused = found.version != null && found.version.equals(memory(context).getString("refused", null));
-        if (found.version == null || refused) return;
+        if (!on(context) || found.version == null || refused) return;
         if (next(context, found.version) == Updates.Step.TAKE) {
             Look.Download file = network(context, 15 * 60_000L, false, null);
             if (file == null) return;
-            take(context, found, running = file);
+            running = file;
+            if (!on(context)) return;
+            take(context, found, file);
         }
+        if (!on(context)) return;
         switch (next(context, found.version)) {
             case TELL: note(context, Lang.t("update_found", found.version), Lang.t("update_data"), "data " + found.version); break;
             case NIGHT: tonight(context); break;
@@ -287,6 +305,7 @@ public final class AutoUpdate {
 
     /** Android 12 is the first one that lets an app replace itself without a question. */
     private static boolean silent(Context context) {
+        if (!on(context)) return false;
         // A package replacement would end the session and lose the guests.
         if (TunnelService.sharing()) return false;
         if (connecting() || TunnelService.active >= 0 && (TunnelService.protectsSession(context) || TunnelService.health.pair))
@@ -355,20 +374,29 @@ public final class AutoUpdate {
         wish.setSize(file.length());
         if (Build.VERSION.SDK_INT >= 31) wish.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int id = installer.createSession(wish);
-        try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (OutputStream output = session.openWrite("app", 0, file.length())) {
-                Updates.copyVerified(file, output, expectedSha256);
-                session.fsync(output);
+        PackageInstaller.Session opened;
+        try { opened = installer.openSession(id); }
+        catch (IOException | RuntimeException failed) {
+            installer.abandonSession(id);
+            throw failed;
+        }
+        try (PackageInstaller.Session session = opened) {
+            try {
+                try (OutputStream output = session.openWrite("app", 0, file.length())) {
+                    Updates.copyVerified(file, output, expectedSha256);
+                    session.fsync(output);
+                }
+                // Android writes its answer into this intent, so it must be able to.
+                int change = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+                PendingIntent result = PendingIntent.getBroadcast(context, id, new Intent(context, Installed.class).setPackage(context.getPackageName()),
+                    PendingIntent.FLAG_UPDATE_CURRENT | change);
                 if (automatic && !silent(context)) throw new IOException();
+                session.commit(result.getIntentSender());
             } catch (IOException | RuntimeException failed) {
                 session.abandon();
                 if (failed instanceof OpenNodes.Failure) clean(context);
                 throw failed;
             }
-            // Android writes its answer into this intent, so it must be able to.
-            int change = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
-            session.commit(PendingIntent.getBroadcast(context, 0, new Intent(context, Installed.class).setPackage(context.getPackageName()),
-                PendingIntent.FLAG_UPDATE_CURRENT | change).getIntentSender());
         }
     }
 
@@ -428,6 +456,7 @@ public final class AutoUpdate {
     }
 
     private static void ask(Context context) {
+        if (!on(context)) return;
         String version = ready(context);
         if (version != null) note(context, Lang.t("update_new_ready"), Lang.t("update_note_ready", version), "ready " + version);
     }

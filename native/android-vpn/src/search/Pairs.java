@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.ShadowTls;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.state.Json;
 
@@ -142,6 +143,7 @@ public final class Pairs {
         Object network = item.get("network"), alpn = item.get("alpn"), more = item.get("xhttp-opts");
         if (item.containsKey("ech-opts") || "kcp".equals(network) || alpn instanceof List && ((List<?>) alpn).contains("h3")
             || more instanceof Map && ((Map<?, ?>) more).containsKey("download-settings")) return false;
+        if (item.containsKey("shadow-tls-opts")) return ShadowTls.protectedInside(item, own);
         boolean tls = Boolean.TRUE.equals(item.get("tls")); // Reality has it as well, and the core leaves an empty key out
         String cipher = String.valueOf(item.get("cipher")).toLowerCase(java.util.Locale.ROOT);
         String encryption = String.valueOf(item.getOrDefault("encryption", "none"));

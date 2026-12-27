@@ -49,6 +49,10 @@ ALIASES = {
 # Every code the interface can receive. A code outside this list becomes `unavailable`, and its
 # name goes to the log. tests/unblock/service/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
+access_not_active already_bound api_unavailable
+finish_rotation_first firewall_required go_build_failed no_rotation output_exists source_checkout_required
+device_exists device_not_found domain_required
+invalid_access invalid_cert_mode invalid_device invalid_platform too_many_accesses
 account_failed account_required activation_callback_failed adb_command_failed adb_server_required
 adb_server_version_mismatch address_ambiguous address_attached address_changed
 address_lost_after_switch address_not_allowed address_not_found address_open address_required address_slot_taken
@@ -122,7 +126,7 @@ old_address_gone one_owner openssh_required ordinary_user_required other_country
 own_proxies_unavailable own_server_forges own_silent pac_in_use package_state_unavailable passed_here password_error password_required
 past_stopped pkexec_missing plan_not_found plan_outdated plan_required platform_mismatch port_busy port_conflict
 port_in_use port_map_failed port_requires_admin port_unavailable power ppp_disconnected ppp_status precheck_failed
-primary_user_required private_conf_required private_key_stdin_required private_storage_unavailable probe_inconclusive problem
+primary_user_required private_conf_required private_key_stdin_required private_storage_unavailable probe_inconclusive problem profile_too_large
 profile_without_proxy program_changed program_missing program_not_connected program_not_found program_start_failed
 program_too_large protocol_not_offered proxies_running_low proxy_address_refused proxy_busy proxy_certificate
 proxy_closed proxy_forbids proxy_kind_needed proxy_login_needed proxy_login_wrong proxy_no_https proxy_no_way
@@ -143,7 +147,7 @@ session session_busy session_required settings_changed shield_on shows_address s
 single_profile_and_service_required site_captcha site_country site_error site_rate_limited site_refused
 site_refuses_all site_stopped_opening site_unclear site_unreachable sites_not_open sni_blocked socks4
 socks4_unsupported socks_local_only source_empty ssh_auth_failed ssh_storage ssh_unavailable stage stale_preview
-stale_review start_failed state stop_first stopped storage_failed store_locked subdomain_required subscription_empty
+stale_review start_failed state stop_first stopped storage_failed store_locked subdomain_required subscription_device_required subscription_empty
 subscription_failed subscription_link success summary_from_future summary_invalid summary_mismatch summary_not_saved
 summary_outdated summary_unavailable summary_untrusted switch_failed switch_requires_consent system_proxy_changed
 system_proxy_failed system_proxy_needs_open_port system_proxy_restored system_proxy_unsupported system_timeout
@@ -166,7 +170,7 @@ unsupported_field unsupported_flow unsupported_key_file unsupported_link unsuppo
 unsupported_pin unsupported_platform unsupported_plugin unsupported_protocol unsupported_scheme unsupported_security
 unsupported_settings unsupported_system unsupported_tls unsupported_transport unsupported_type unsupported_version
 until untrusted_version unverified up upload_damaged upload_incomplete upload_missing upload_out_of_order user_exists
-user_not_found vault_locked vault_unavailable vpn_is_on warp_account_gone warp_amnezia_incompatible
+user_not_found vault_key_lost vault_locked vault_unavailable vpn_is_on warp_account_gone warp_amnezia_incompatible
 warp_invalid_account warp_invalid_response warp_no_endpoint warp_not_allowed warp_rate_limited warp_rejected
 warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret whitelist_off whitelist_only
 whitelist_unclear windows_check_unavailable withdrawn wizard_changed wizard_file_damaged wizard_file_newer
@@ -464,6 +468,10 @@ class Confirmations:
         if self._clock() >= saved[1]:
             raise UnblockError('confirm_expired')
         return saved[2]
+
+    def discard(self, action):
+        with self._lock:
+            self._plans.pop(action, None)
 
     def clear(self):
         with self._lock:

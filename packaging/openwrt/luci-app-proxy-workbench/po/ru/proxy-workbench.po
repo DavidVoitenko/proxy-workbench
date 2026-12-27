@@ -1,0 +1,91 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Action failed: %s"
+msgstr "Не удалось выполнить действие: %s"
+
+msgid "Active"
+msgstr "Включена"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Auto (fastest verified)"
+msgstr "Авто (проверенный список)"
+
+msgid "Block traffic if the VPN drops"
+msgstr "Блокировать трафик при обрыве VPN"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Connected"
+msgstr "Подключено"
+
+msgid "Connecting"
+msgstr "Подключение"
+
+msgid "Core"
+msgstr "Ядро"
+
+msgid "Could not apply firewall protection."
+msgstr "Не удалось включить защиту от обрыва."
+
+msgid "Could not start the VPN core."
+msgstr "Не удалось запустить ядро VPN."
+
+msgid "Country"
+msgstr "Страна"
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Disconnected"
+msgstr "Отключено"
+
+msgid "Drop protection"
+msgstr "Защита при обрыве"
+
+msgid "Error"
+msgstr "Ошибка"
+
+msgid "Inactive"
+msgstr "Выключена"
+
+msgid "Install sing-box or mihomo first."
+msgstr "Сначала установите sing-box или mihomo."
+
+msgid "Last error"
+msgstr "Последняя ошибка"
+
+msgid "No working server responded."
+msgstr "Ни один рабочий сервер не ответил."
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Not checked"
+msgstr "Не проверено"
+
+msgid "One-button VPN using verified server lists. Traffic stops if the tunnel drops while protection is on."
+msgstr "VPN одной кнопкой по проверенному списку серверов. Когда защита включена, трафик останавливается при обрыве туннеля."
+
+msgid "Server"
+msgstr "Сервер"
+
+msgid "Server list"
+msgstr "Список серверов"
+
+msgid "Server list signature check failed."
+msgstr "Проверка подписи списка серверов не прошла."
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "Verified signature"
+msgstr "Подпись проверена"
+
+msgid "Warning"
+msgstr "Внимание"

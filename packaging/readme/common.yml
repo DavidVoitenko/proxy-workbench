@@ -163,6 +163,12 @@ links:
     id: "https://proxyworkbench.com/demo.html?lang=id"
     vi: "https://proxyworkbench.com/demo.html?lang=vi"
     ko: "https://proxyworkbench.com/demo.html?lang=ko"
+    ur: "https://proxyworkbench.com/demo.html?lang=ur"
+    bn: "https://proxyworkbench.com/demo.html?lang=bn"
+    uz: "https://proxyworkbench.com/demo.html?lang=uz"
+    kk: "https://proxyworkbench.com/demo.html?lang=kk"
+    az: "https://proxyworkbench.com/demo.html?lang=az"
+    my: "https://proxyworkbench.com/demo.html?lang=my"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
   live_servers:
@@ -215,6 +221,38 @@ links:
   export:
     default: "docs/program/manual.en.md#export"
     ru: "docs/program/manual.ru.md#export"
+  start_which_free_vpn:
+    default: docs/start/which-free-vpn.md
+  start_free_vpn_windows:
+    default: docs/start/free-vpn-windows.md
+  start_free_vpn_mac:
+    default: docs/start/free-vpn-mac.md
+  start_free_vpn_linux:
+    default: docs/start/free-vpn-linux.md
+  start_free_vpn_android:
+    default: docs/start/free-vpn-android.md
+  start_free_vpn_browser:
+    default: docs/start/free-vpn-browser.md
+  start_free_vpn_tv:
+    default: docs/start/free-vpn-tv.md
+  start_free_vpn_for_games:
+    default: docs/start/free-vpn-for-games.md
+  start_free_vpn_for_students:
+    default: docs/start/free-vpn-for-students.md
+  start_mac:
+    default: docs/start/mac.md
+  start_iphone_own_server:
+    default: docs/start/iphone-own-server.md
+  start_openwrt_vpn:
+    default: docs/start/openwrt-vpn.md
+  start_home_exit:
+    default: docs/start/home-exit.md
+  start_home_pc_remote:
+    default: docs/start/home-pc-remote.md
+  start_family:
+    default: docs/start/family.md
+  start_minecraft_with_friend:
+    default: docs/start/minecraft-with-friend.md
   start_choose:
     default: docs/start/choose.md
   start_connect:
@@ -255,6 +293,103 @@ links:
     default: docs/start/phone-android.md
     en: "docs/start/phone-android.md#what-else-the-app-can-do"
     ru: "docs/start/phone-android.ru.md#что-ещё-умеет-приложение"
+  game_mode:
+    default: docs/vpn/game-mode.md
+  nearby_devices:
+    default: docs/vpn/nearby-devices.md
+  site_country:
+    default: docs/vpn/site-country.md
+  network_modes:
+    default: docs/vpn/network-modes.md
+  trust_and_checks:
+    default: docs/vpn/trust-and-checks.md
+  certificate_errors:
+    default: docs/vpn/certificate-errors.md
+  encryption:
+    default: docs/vpn/encryption.md
+  site_fit:
+    default: docs/vpn/site-fit.md
+  protected_dns:
+    default: docs/vpn/protected-dns.md
+  server_lists:
+    default: docs/vpn/server-lists.md
+  whatsapp_proxy:
+    default: docs/gateway/whatsapp-proxy.md
+  proxy_checker:
+    default: docs/proxies/proxy-checker.md
+  source_discovery:
+    default: docs/proxies/source-discovery.md
+  export_formats:
+    default: docs/proxies/export-formats.md
+  scheduled_export:
+    default: docs/proxies/scheduled-export.md
+  page_from_countries:
+    default: docs/proxies/page-from-countries.md
+  polite_collection:
+    default: docs/proxies/polite-collection.md
+  free_proxy_list_api:
+    default: docs/automation/free-proxy-list-api.md
+  polite_data:
+    default: docs/automation/polite-data.md
+  osm_places:
+    default: docs/automation/osm-places.md
+  data_collection_tools:
+    default: docs/automation/data-collection-tools.md
+  n8n_proxy_workflow:
+    default: docs/automation/n8n-proxy-workflow.md
+  free_proxies_not_working:
+    default: docs/proxies/free-proxies-not-working.md
+  check_proxies_against_website:
+    default: docs/proxies/check-proxies-against-website.md
+  gateway_clients:
+    default: docs/gateway/gateway-clients.md
+  android_emulator:
+    default: docs/automation/android-emulator.md
+  watch_ai_traffic:
+    default: docs/automation/watch-ai-traffic.md
+  developer_tools:
+    default: docs/automation/developer-tools.md
+  windows_proxy_407:
+    default: docs/automation/windows-proxy-407.md
+  shells_winhttp_excel:
+    default: docs/automation/shells-winhttp-excel.md
+  browsers_and_scrapers:
+    default: docs/automation/browsers-and-scrapers.md
+  python_requests_rotating_proxy:
+    default: docs/automation/python-requests-rotating-proxy.md
+  scrapy_rotating_proxies:
+    default: docs/automation/scrapy-rotating-proxies.md
+  playwright_rotating_proxy:
+    default: docs/automation/playwright-rotating-proxy.md
+  n8n_rotating_proxy:
+    default: docs/automation/n8n-rotating-proxy.md
+  free_proxies_android_clash:
+    default: docs/phone/free-proxies-android-clash.md
+  iphone_setup:
+    default: "https://proxyworkbench.com/iphone.html"
+    ru: "https://proxyworkbench.com/iphone.ru.html"
+    uk: "https://proxyworkbench.com/iphone.uk.html"
+    pl: "https://proxyworkbench.com/iphone.pl.html"
+    de: "https://proxyworkbench.com/iphone.de.html"
+    fr: "https://proxyworkbench.com/iphone.fr.html"
+    es: "https://proxyworkbench.com/iphone.es.html"
+    pt: "https://proxyworkbench.com/iphone.pt.html"
+    it: "https://proxyworkbench.com/iphone.it.html"
+    tr: "https://proxyworkbench.com/iphone.tr.html"
+    ja: "https://proxyworkbench.com/iphone.ja.html"
+    zh-CN: "https://proxyworkbench.com/iphone.zh-CN.html"
+    fa: "https://proxyworkbench.com/iphone.fa.html"
+    ar: "https://proxyworkbench.com/iphone.ar.html"
+    hi: "https://proxyworkbench.com/iphone.hi.html"
+    id: "https://proxyworkbench.com/iphone.id.html"
+    vi: "https://proxyworkbench.com/iphone.vi.html"
+    ko: "https://proxyworkbench.com/iphone.ko.html"
+    ur: "https://proxyworkbench.com/iphone.ur.html"
+    bn: "https://proxyworkbench.com/iphone.bn.html"
+    uz: "https://proxyworkbench.com/iphone.uz.html"
+    kk: "https://proxyworkbench.com/iphone.kk.html"
+    az: "https://proxyworkbench.com/iphone.az.html"
+    my: "https://proxyworkbench.com/iphone.my.html"
   start_iphone:
     default: docs/start/iphone.md
   start_iphone_pc:
@@ -545,6 +680,18 @@ links:
   plans:
     default: "docs/development/next.md#en"
     ru: "docs/development/next.md#ru"
+    ar: docs/development/next.ar.md
+    az: docs/development/next.az.md
+    bn: docs/development/next.bn.md
+    fa: docs/development/next.fa.md
+    hi: docs/development/next.hi.md
+    id: docs/development/next.id.md
+    kk: docs/development/next.kk.md
+    ko: docs/development/next.ko.md
+    my: docs/development/next.my.md
+    ur: docs/development/next.ur.md
+    uz: docs/development/next.uz.md
+    vi: docs/development/next.vi.md
     uk: docs/development/next.uk.md
     de: docs/development/next.de.md
     es: docs/development/next.es.md
@@ -600,13 +747,17 @@ downloads:
     files:
       - text: asset.apk
         name: "workbench-vpn-{version}-android-arm64.apk"
+      - label: ARMv7
+        name: "workbench-vpn-{version}-android-armv7.apk"
+      - label: x86_64
+        name: "workbench-vpn-{version}-android-x86_64.apk"
       - text: asset.howto
         link: start_android
       - text: asset.tv
   - system: system.iphone
     files:
       - text: asset.iphone
-        link: start_iphone
+        link: iphone_setup
   - system: system.windows
     files:
       - text: asset.installer

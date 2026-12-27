@@ -477,13 +477,13 @@ func TestListsBackoffAndConditionalGet(t *testing.T) {
 	}
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}
 	direct := func() dialing { return via(bypass) }
-	body1, whole1, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/1", good + "/1"}, direct, nil, false)
-	if !whole1 || len(body1) == 0 || !h.cooling(busy+"/1") || h.cooling(good+"/1") {
-		t.Fatalf("first race failed: whole=%v len=%d busyCool=%v goodCool=%v", whole1, len(body1), h.cooling(busy+"/1"), h.cooling(good+"/1"))
+	body1, info1 := task.raceMeta(context.Background(), h, []string{busy + "/1", good + "/1"}, direct, nil, false)
+	if !info1.Whole || info1.From != 1 || len(body1) == 0 || !h.cooling(busy+"/1") || h.cooling(good+"/1") {
+		t.Fatalf("first race failed: whole=%v len=%d busyCool=%v goodCool=%v", info1.Whole, len(body1), h.cooling(busy+"/1"), h.cooling(good+"/1"))
 	}
-	body2, whole2, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/2", good + "/2"}, direct, nil, false)
-	if !whole2 || len(body2) == 0 || busyHits.Load() != 1 || mirrorHits.Load() != 2 {
-		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), whole2)
+	body2, info2 := task.raceMeta(context.Background(), h, []string{busy + "/2", good + "/2"}, direct, nil, false)
+	if !info2.Whole || info2.From != 1 || len(body2) == 0 || busyHits.Load() != 1 || mirrorHits.Load() != 2 {
+		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), info2.Whole)
 	}
 
 	// Second gather sends If-None-Match / If-Modified-Since and receives NotModified frame with size 0.

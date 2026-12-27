@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">ဉာဏ်ရည်တု ဝန်ဆောင်မှုများ</string>
-    <string name="ai_few">လိုအပ်တာတွေကိုပဲ ရွေးပါ။ များလေလေ အားလုံးသုံးနိုင်မယ့် ဆာဗာတစ်ခု ရှာရခက်လေလေပါ။</string>
+    <string name="ai_title">AI ဝန်ဆောင်မှုများအတွက်</string>
+    <string name="ai_few">လိုအပ်သည်များကိုသာ ရွေးပါ: များလေလေ အားလုံးအတွက် ဆာဗာတစ်ခုတည်း ရှာရခက်လေလေဖြစ်သည်။</string>
     <string name="ai_from">သင့်လိပ်စာမှ</string>
     <string name="ai_through">ချိတ်ဆက်မှုမှတစ်ဆင့်</string>
     <string name="ai_seek">ဆာဗာရှာပြီး ချိတ်ဆက်ရန်</string>

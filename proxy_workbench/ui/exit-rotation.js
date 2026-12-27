@@ -202,9 +202,9 @@
   }
   function schedule() {
     clearTimeout(timer);
-    if (currentTab === 'gateway' && data?.state) timer = setTimeout(() => {
+    if (!document.hidden && currentTab === 'gateway' && data?.state) timer = setTimeout(() => {
       // A poll must not close an open list or move the focus while a person chooses.
-      if (document.hidden || root.contains(document.activeElement) && document.activeElement !== now) schedule();
+      if (root.contains(document.activeElement) && document.activeElement !== now) schedule();
       else act({action: 'status'});
     }, 5000);
   }
@@ -219,6 +219,10 @@
     if (currentTab === 'gateway') act({action: 'status'});
   });
   document.addEventListener('pwb:language', () => { if (data) { drawOrder(order.value); draw(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(timer);
+    else if (currentTab === 'gateway' && data?.state) act({action: 'status'});
+  });
   drawOrder('public');
   if (currentTab === 'gateway') act({action: 'status'});
 })();

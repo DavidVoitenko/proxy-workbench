@@ -5,7 +5,7 @@ import json
 import sqlite3
 import time
 
-from proxy_workbench.proxies.checks import engine as core
+from .documents import atomic_write
 
 
 EVENTS_FILE = 'gui-events.jsonl'
@@ -46,7 +46,7 @@ class EventLogMixin:
             return
         kept = lines[-EVENT_RETENTION:]
         try:
-            core.atomic(self.events_path, ''.join(kept))
+            atomic_write(self.events_path, ''.join(kept))
             self.event_floor = min((json.loads(line).get('seq', 0) for line in kept
                                     if line.strip()), default=0)
         except (OSError, ValueError):

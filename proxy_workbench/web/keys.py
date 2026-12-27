@@ -4,10 +4,8 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from .api import server as api
-from .api import keys as apikeys
-from proxy_workbench.proxies.checks import engine as core
 from proxy_workbench.base.i18n import tr
+from .documents import loaded_errors
 
 
 class KeyManagementMixin:
@@ -39,7 +37,7 @@ class KeyManagementMixin:
         """
         try:
             admins = self.key_admins()
-        except (ValueError, OSError, sqlite3.Error, apikeys.ApiKeyError):
+        except (ValueError, OSError, sqlite3.Error, *loaded_errors(('proxy_workbench.web.api.keys', 'ApiKeyError'))):
             return []
         if not admins:
             return [tr('Ключей API нет: выпустите первый на странице «Ключи» в интерфейсе.',
@@ -49,6 +47,7 @@ class KeyManagementMixin:
 
     def keys(self):
         if self._key_manager is None:
+            from .api import server as api
             manager = api.key_manager(self.data)
             if manager is None:
                 raise ValueError('Локальная база недоступна; ключи создать нельзя.')
@@ -89,6 +88,7 @@ class KeyManagementMixin:
         return found
 
     def key_admin_actor(self, secret=None):
+        from .api import keys as apikeys
         manager = self.keys()
         if secret:
             try:
@@ -107,6 +107,8 @@ class KeyManagementMixin:
             raise ValueError(self.key_error(exc)) from None
 
     def keys_view(self, payload=None):
+        from .api import keys as apikeys
+        from proxy_workbench.proxies.checks import engine as core
         """The keys page: every key but never a secret, plus what may be granted."""
         payload = payload or {}
         manager = self.keys()
@@ -133,6 +135,7 @@ class KeyManagementMixin:
         return body
 
     def key_bootstrap(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         """Mint the first administrator through the local trusted surface."""
         payload = payload or {}
         manager = self.keys()
@@ -157,6 +160,7 @@ class KeyManagementMixin:
         return value * 86400
 
     def key_create(self, payload):
+        from .api import keys as apikeys
         """Issue a key with exactly the rights and the scope the user chose."""
         payload = payload or {}
         manager = self.keys()
@@ -185,6 +189,7 @@ class KeyManagementMixin:
         return issued.as_json()
 
     def key_action(self, payload):
+        from .api import keys as apikeys
         """Rotate, disable, enable, revoke or delete one key."""
         payload = payload or {}
         manager = self.keys()

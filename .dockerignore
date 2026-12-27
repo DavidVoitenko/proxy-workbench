@@ -159,6 +159,9 @@ proxy_workbench/vpn/clients/**
 !proxy_workbench/vpn/devices/
 proxy_workbench/vpn/devices/**
 !proxy_workbench/vpn/devices/*.py
+!proxy_workbench/vpn/home/
+proxy_workbench/vpn/home/**
+!proxy_workbench/vpn/home/*.py
 !proxy_workbench/vpn/linux/
 proxy_workbench/vpn/linux/**
 !proxy_workbench/vpn/linux/*.py

@@ -12,8 +12,10 @@ class ServerErrorLanguageTests(unittest.TestCase):
     def setUpClass(cls):
         source = ws.APP_JS.read_text(encoding='utf-8')
         packs = '\n'.join(path.read_text(encoding='utf-8') for path in sorted((ws.APP_JS.parent / 'i18n').glob('*.js')))
-        cls.script = ('const assert = require("node:assert/strict"); const window = {}; let lang = "en";\n'
-                      + ws.js_slice('const messages = {', '// Built-in languages live', source) + packs
+        decoder = ws.js_slice('function flattenLangPack(', 'function ensureLangPack(',
+                              (ws.APP_JS.parent / 'language-menu.js').read_text(encoding='utf-8'))
+        cls.script = ('const assert = require("node:assert/strict"); const window = {__PW_LANGS: {}, __PW_LANGS_PACKED: {}}; let lang = "en";\n'
+                      + ws.js_slice('const messages = {', '// Built-in languages live', source) + decoder + packs
                       + ws.js_slice('function t(key, values={})', 'function applyI18n(', source)
                       + ws.js_slice('async function requestApi(', '/* Proxy Workbench — Micro-Interaction Kit', source))
 
@@ -21,7 +23,6 @@ class ServerErrorLanguageTests(unittest.TestCase):
         with offline_network() as attempts:
             ws.node_ok(self.script + r"""
 const raw = 'PRIVATE-MARKER /Users/private/path https://login:password@fixture.invalid/?token=hidden';
-const languages = {...messages, ...window.__PW_LANGS};
 const UNCHANGED = Symbol('unchanged');
 let response, calls = 0;
 async function guiFetch() {
@@ -40,12 +41,16 @@ async function failure(body, status=400, path='/api/demo') {
   assert.fail('failure expected');
 }
 (async()=>{
+for (const code of Object.keys(window.__PW_LANGS_PACKED || {})) {
+  assert.equal(await decodeLangPack(code), true, 'failed to decode ' + code);
+}
+const languages = {...messages, ...window.__PW_LANGS};
 """ + checks + '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
             self.assertFalse(attempts)
 
     def test_api_codes_and_unknown_fallback_use_the_selected_pack(self):
         self.run_js(r"""
-assert.equal(Object.keys(languages).length, 12);
+assert.equal(Object.keys(languages).length, 24);
 for (const [locale, pack] of Object.entries(languages)) {
   lang = locale;
   for (const key of [...Object.values(serverErrorKeys), ...Object.values(legacyServerKeys),
@@ -74,19 +79,20 @@ for (const [locale, pack] of Object.entries(languages)) {
         self.run_js(r"""
 for (const [locale, pack] of Object.entries(languages)) {
   lang = locale;
+  const pick = key => pack[key] || messages.en[key];
   const source = serverLog('Источник 4: строк 19, заблокировано 3, страниц 2, ошибка SOURCE_DNS_ERROR');
   assert.equal(source,serverLog('Source 4: rows 19, blocked 3, pages 2, error SOURCE_DNS_ERROR'));
-  assert.ok(source.includes('SOURCE_DNS_ERROR') && source.includes(pack['targetHealth.tip.dns']));
+  assert.ok(source.includes('SOURCE_DNS_ERROR') && source.includes(pick('targetHealth.tip.dns')));
   for (const digit of ['4','19','3','2']) assert.ok(source.includes(digit));
   const pause = serverLog('Цель 2 вернула HTTP 429. Незавершённые проверки отложены. Повторите не раньше чем через 73 с.');
   assert.equal(pause,serverLog('Target 2 returned HTTP 429. Unfinished checks were deferred. Wait at least 73 seconds before retrying.'));
   assert.ok(pause.includes(t('error.retryAfter',{seconds:73})));
-  assert.ok(pause.includes(pack['targetHealth.tip.rate_limit']));
-  assert.ok(serverLog('Ошибка: TLS_CERT_INVALID: ' + raw).includes(pack['targetHealth.tip.tls']));
+  assert.ok(pause.includes(pick('targetHealth.tip.rate_limit')));
+  assert.ok(serverLog('Ошибка: TLS_CERT_INVALID: ' + raw).includes(pick('targetHealth.tip.tls')));
   const text = serverLog(['Ошибка экспорта: ' + raw, 'Error: ' + raw, 'Warning: ' + raw,
     'Источник 8: строк 15, заблокировано 0, страниц 1, ошибка ' + raw, raw].join('\n'));
   assert.doesNotMatch(text,/PRIVATE-MARKER|fixture\.invalid|\/Users\/|password/);
-  assert.ok(text.endsWith(pack['error.logHidden']));
+  assert.ok(text.endsWith(pick('error.logHidden')));
 }
 """)
 

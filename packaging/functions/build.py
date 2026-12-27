@@ -6,7 +6,8 @@
     python packaging/functions/build.py --missing FILE     also write the functions without a good guide to FILE
 
 vpn, proxies, gateway, phone and system are the five areas. A function has an id, a group, a level (simple or expert),
-its name and one sentence in both languages, the place in the program and its guide. groups.json has the English names,
+its name and one sentence in both languages, the place in the program and its guide. Add where_en alongside where
+to publish the location in both languages. groups.json has the English names,
 guides.json the guides that were written after the lists: they count more than what a list says, edits.json doubles and
 better words. An unfinished function counts when the tree of its author is no longer in `waiting` there.
 A page is written only when all five areas are there: half a list would look like all of it.
@@ -24,12 +25,12 @@ FIELDS = ('id', 'group', 'level', 'ru', 'en', 'what_ru', 'what_en', 'where', 'gu
 PAGE = 'docs/program/functions'
 MAP = 'docs/development/functions-data.js'
 TEXT = {
-    'en': dict(title='All functions', other='[Русский](functions.ru.md)', count='{count} functions of version {version}, taken from its code. First those for everybody, then those for experienced people.',
+    'en': dict(title='All functions', other='[Русский](functions.ru.md)', count='Version {version} includes {count:,} functions. Everyday tasks come first, followed by advanced tools.',
                simple='For everybody', expert='For experienced people',
-               areas=('The VPN on the computer', 'Proxies', 'The gateway and the API', 'The Android app', 'The program itself')),
-    'ru': dict(title='Все функции', other='[English](functions.md)', count='Функций в версии {version}: {count}, они собраны по коду программы. Сначала те, что нужны всем, потом для опытных.',
+               areas=('VPN and connected devices', 'Proxies', 'The gateway and the API', 'The Android app', 'The program itself')),
+    'ru': dict(title='Все функции', other='[English](functions.md)', count='В списке для версии {version} всего {count} {noun}. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.',
                simple='Для всех', expert='Для опытных',
-               areas=('VPN на компьютере', 'Прокси', 'Шлюз и API', 'Приложение для Android', 'Сама программа')),
+               areas=('VPN и другие устройства', 'Прокси', 'Шлюз и API', 'Приложение для Android', 'Сама программа')),
 }
 
 
@@ -51,6 +52,7 @@ def load(folder):
         path = folder / f'{area}.json'
         if path.is_file():
             found[area] = [{key: row[key] for key in FIELDS} | edits['change'].get(row['id'], {})
+                           | ({'where_en': row['where_en']} if 'where_en' in row else {})
                            | {'group': edits['groups'].get(area, {}).get(row['group'], row['group'])}
                            | ({'guide': guides[row['id']], 'guide_ok': True} if row['id'] in guides else {})
                            for row in json.loads(path.read_text(encoding='utf-8')) if row['id'] not in edits['drop'] and here(area, row, edits['waiting'])]
@@ -85,11 +87,20 @@ def problems(areas, groups):
     return list(dict.fromkeys(found))
 
 
+def function_word(count):
+    if 11 <= count % 100 <= 14:
+        return 'функций'
+    if count % 10 == 1:
+        return 'функция'
+    return 'функции' if 2 <= count % 10 <= 4 else 'функций'
+
+
 def render(code, areas, groups, version):
     text, rows = TEXT[code], [row for area in AREAS for row in areas[area]]
-    page_title = f'All {len(rows):,} functions' if code == 'en' else f'Все {len(rows)} функций'
+    noun = function_word(len(rows))
+    page_title = f'All {len(rows):,} functions' if code == 'en' else f'Все функции ({len(rows)})'
     blocks = [f'---\ntitle: "{page_title}"\n---\n\n<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->', f'# {text["title"]}', text['other'],
-              text['count'].format(count=len(rows), version=version),
+              text['count'].format(count=len(rows), version=version, noun=noun),
               '\n'.join(f'- {text[level]}: ' + ' · '.join(f'[{title}](#{level}-{area})' for area, title in zip(AREAS, text['areas'])
                                                           if any(row['level'] == level for row in areas[area])) for level in ('simple', 'expert'))]
     for level in ('simple', 'expert'):
@@ -106,7 +117,11 @@ def render(code, areas, groups, version):
                         name = f'[{row[code]}]({"../" + page.relative_to(ROOT / "docs").as_posix()})' if page else row[code]
                         if page and code == 'en' and page.name.endswith('.ru.md'):
                             name += ' (in Russian)'
-                        lines.append(f'- {name}. {row["what_" + code]}')
+                        place = ''
+                        if row.get('where_en'):
+                            location = row['where_en'] if code == 'en' else row['where']
+                            place = f' · `{location}`'
+                        lines.append(f'- {name}. {row["what_" + code]}{place}')
                 blocks += [f'**{group if code == "ru" else groups[group]}**', '\n'.join(lines)]
     return '\n\n'.join(blocks).replace('](../program/', '](') + '\n'
 
@@ -131,12 +146,24 @@ def map_data(areas):
     for number, area in enumerate(AREAS):
         for row in areas[area]:
             page = guide(row['guide'], 'ru') if row['guide_ok'] else None
-            rows.append([row['id'], number, row['group'], row['ru'], row['what_ru'], page.name if page else ''])
+            place = ' · ' + row['where'] if row.get('where_en') else ''
+            rows.append([row['id'], number, row['group'], row['ru'], row['what_ru'] + place, page.name if page else ''])
             names.add(rows[-1][-1])
     lines = ',\n'.join('  ' + json.dumps(row, ensure_ascii=False) for row in rows)
     return ('// Generated by packaging/functions/build.py from the lists beside it.\n'
             f'const functionItems = [\n{lines}\n];\n'
             f'const guidePages = {json.dumps(pages(names), ensure_ascii=False, indent=1)};\n')
+
+
+def catalog_version(product_version):
+    """The release tables can be ready before the application version changes."""
+    roadmap = (ROOT / 'docs/development/roadmap-data.js').read_text(encoding='utf-8')
+    items = json.loads(roadmap.removeprefix('const roadmapItems = ').removesuffix(';\n'))
+    releases = [item['next'] for item in items if item.get('next') and item['status'] in ('review', 'verified')]
+    latest = max((tuple(map(int, version.split('.'))) for version in releases), default=())
+    if latest > tuple(map(int, product_version.split('.')[:2])):
+        return f'{latest[0]}.{latest[1]}.0'
+    return product_version
 
 
 def main(argv=None):
@@ -165,8 +192,9 @@ def main(argv=None):
         print('No page yet, these areas are missing:', ', '.join(absent))
         return 0
     stale = []
+    version = catalog_version(PRODUCT_VERSION)
     for code in TEXT:
-        path, text = ROOT / (PAGE + ('.md' if code == 'en' else f'.{code}.md')), render(code, areas, groups, PRODUCT_VERSION)
+        path, text = ROOT / (PAGE + ('.md' if code == 'en' else f'.{code}.md')), render(code, areas, groups, version)
         if not path.is_file() or path.read_text(encoding='utf-8') != text:
             stale.append(path.name)
             if not args.check:

@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import re
 
-from proxy_workbench.proxies.checks import service_catalog as servicecatalog
-
 
 # The user's own service sets.  A pinned set is a snapshot of definitions
 # the catalog published once: later catalog updates must not change it silently,
@@ -24,6 +22,7 @@ class ServiceSetsMixin:
 
     def catalog(self, query=None):
         """Categories, services and sets, with search and multi-selection."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         query = query or {}
         one = lambda key, default='': str((query.get(key) or [default])[0] or default)
         try:
@@ -60,6 +59,7 @@ class ServiceSetsMixin:
 
     def service_catalog(self, path=None):
         """The validated manifest, loaded once per process: it cannot change."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         cached = self._service_catalog
         if cached is None:
             cached = self._service_catalog = servicecatalog.load_catalog(path)
@@ -101,6 +101,7 @@ class ServiceSetsMixin:
 
     def pinned_set(self):
         """The snapshot the current form was built from, if it is still readable."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         stored = self.service_sets.read()
         pinned = stored.get('pinned')
         if not isinstance(pinned, dict):
@@ -112,6 +113,7 @@ class ServiceSetsMixin:
 
     def service_set_detail(self, payload):
         """One set with its services, their probes, and the update diff."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         payload = payload or {}
         set_id = str(payload.get('set') or '').strip()
         if not set_id:
@@ -142,6 +144,7 @@ class ServiceSetsMixin:
 
     def apply_service_set(self, payload):
         """Apply a set: its complete field inventory plus the targets it measures."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         from .app import validate
         payload = payload or {}
         set_id = str(payload.get('set') or '').strip()
@@ -165,6 +168,7 @@ class ServiceSetsMixin:
 
     def resolve_set(self, catalog, set_id, payload):
         """A catalog set, a saved set, or a multi-selection the user named."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         stored = self.service_sets.read()
         snapshot = (stored.get('sets') or {}).get(set_id)
         if isinstance(snapshot, dict):
@@ -187,6 +191,7 @@ class ServiceSetsMixin:
 
     def save_service_set(self, payload):
         """Save the current selection as the user's own set."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         payload = payload or {}
         set_id = str(payload.get('id') or '').strip()
         title = str(payload.get('title') or '').strip()
@@ -217,6 +222,7 @@ class ServiceSetsMixin:
 
     def stored_set(self, set_id):
         """The user's saved snapshot of one set, or None."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         snapshot = (self.service_sets.read().get('sets') or {}).get(set_id)
         if not isinstance(snapshot, dict):
             return None
@@ -227,6 +233,7 @@ class ServiceSetsMixin:
 
     def update_service_set(self, payload):
         """Show the diff first, then apply it: a definition never changes silently."""
+        from proxy_workbench.proxies.checks import service_catalog as servicecatalog
         payload = payload or {}
         set_id = str(payload.get('set') or '').strip()
         pinned = self.stored_set(set_id) if set_id else None

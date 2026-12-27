@@ -20,6 +20,7 @@ import httpx
 from proxy_workbench.proxies.checks import engine as proxytool
 from proxy_workbench.proxies.sources import catalog as source_catalog
 from proxy_workbench.web import app as gui
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -421,7 +422,10 @@ class IndependenceAndMerge(unittest.TestCase):
 class WorkflowAndCatalogIntegration(unittest.TestCase):
     def test_workflow_budgets_sequence_and_independence(self):
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
-        self.assertEqual(len(timeouts), 3)
+        self.assertEqual(re.findall(r'^  (\w+):$', WORKFLOW.split('jobs:', 1)[1], re.M),
+                         ['due', 'collect', 'sign', 'publish', 'next'])
+        self.assertEqual(len(timeouts), 4)
+        self.assertTrue(all(t > 0 for t in timeouts))
         self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
         self.assertLessEqual(sum(timeouts), 36)
         self.assertIn('packaging/fresh_servers.py', WORKFLOW)

@@ -163,7 +163,7 @@ class ServerFixture:
     def __init__(self, home):
         self.home = Path(home)
         self.server = gui.make_server(self.home)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True)
         self.thread.start()
         self.client = httpx.Client(base_url=f'http://127.0.0.1:{self.server.server_port}', trust_env=False,
                                    headers={'X-Workbench-Token': self.server.app.token}, timeout=30)

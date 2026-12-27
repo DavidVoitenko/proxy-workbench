@@ -122,7 +122,7 @@ UI_ASSETS = {
                     'workspace-panel', 'outage-retry', 'renewal-panel', 'device-bundle',
                     'phone-control', 'grants-panel', 'host-vpn', 'wireguard-panel', 'wireguard-port', 'node-port', 'ssh-port', 'purchase-claim',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'line-check', 'result-card',
-                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'leave',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'leave', 'vault',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'own-proxies', 'unblock',
                     'personal-ca-panel', 'observe-panel', 'device-replacement', 'dns-gateway', 'corporate-pac', 'unblock', 'home-devices',
                     'exit-rotation', 'antidetect', 'ipv6-prefix', 'appsec-tools',

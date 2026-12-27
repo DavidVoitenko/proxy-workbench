@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -268,6 +269,9 @@ class TrayTokenTransportTests(unittest.TestCase):
                     return 0
 
             proc = FakeProc()
+            if os.name == 'nt':
+                # The macOS helper renames an open log. Windows cannot simulate that operation.
+                self.enterContext(mock.patch.object(desktop_tray, 'os', mock.Mock(wraps=os, replace=mock.Mock())))
 
             def fake_popen(argv, **kwargs):
                 captured['argv'] = list(argv)

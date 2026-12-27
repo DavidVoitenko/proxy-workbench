@@ -23,6 +23,7 @@ import subprocess
 import threading
 import time
 
+from proxy_workbench.network.dns import guard
 from ..nodes import profile
 from .elevated_host import FOLDER, MAX_REQUEST, Channel
 from ..nodes.model import UnblockError
@@ -440,6 +441,7 @@ _APP, _FLAGS, _LINK, _REMOTE, _PORT, _PROTOCOL, _ICMP = map(_guid, (
     'c35a604d-d22b-4e1a-91b4-68f674ee674b', '3971ef2b-623e-4f9a-8cb1-6e79b806b9a7',
     '0c1ba1af-5765-453f-af22-a8f791ac775b'))
 _SUBLAYER = _guid('9fe5f78b-891c-4384-ad56-8ae654465d71')
+_REPLACEMENT = _guid('feaaffb3-c272-40e1-a138-cc4a1f2de6fc')
 _BLOCK, _PERMIT = 0x1001, 0x1002
 
 
@@ -448,6 +450,8 @@ class Wall:
 
     def __init__(self, core):
         self._core, self._engine, self._now, self._keep, self._link = str(core), None, None, [], None
+        self._layer = _SUBLAYER
+        self.dns_guard = False
 
     def _call(self, name, *arguments):
         if error := getattr(_dll('fwpuclnt'), name)(*arguments):
@@ -470,47 +474,65 @@ class Wall:
 
     def _add(self, action, weight, family, *conditions):
         rows = (_Condition * max(1, len(conditions)))(*conditions)
-        row = _Filter(name='Proxy Workbench kill switch', layer=_LAYERS[family], sublayer=_SUBLAYER,
+        row = _Filter(name='Proxy Workbench kill switch', layer=_LAYERS[family], sublayer=self._layer,
                       weight=_Value(1, weight), count=len(conditions), conditions=c.addressof(rows), action=action)
         self._call('FwpmFilterAdd0', self._engine, c.byref(row), None, None)
 
-    def build(self, outside, lan, _folder):
-        wanted = tuple(outside), lan
+    def build(self, outside, lan, _folder, everything=True):
+        wanted = tuple(outside), lan, everything, self.dns_guard
         if wanted == self._now:
             return
-        self.clear()
+        # A dynamic session owns its filters. Commit the new ones before releasing a guarded session.
+        if not self._now or not self._now[-1]:
+            self.clear()
+        previous, layer_before = self._engine, self._layer
         engine, session = w.HANDLE(), _Session(name='Proxy Workbench', flags=1, wait=5000)      # Dynamic.
         self._call('FwpmEngineOpen0', None, 0xFFFFFFFF, None, c.byref(session), c.byref(engine))
+        self._layer = _REPLACEMENT if previous is not None and layer_before is _SUBLAYER else _SUBLAYER
         self._engine, app = engine, c.c_void_p()
         try:
             self._call('FwpmGetAppIdFromFileName0', self._core, c.byref(app))
             self._call('FwpmTransactionBegin0', engine, 0)
-            layer = _Sublayer(key=_SUBLAYER, name='Proxy Workbench kill switch', weight=0xFFF0)
+            layer = _Sublayer(key=self._layer, name='Proxy Workbench kill switch', weight=0xFFF0)
             self._call('FwpmSubLayerAdd0', engine, c.byref(layer), None)
+            scope = [self._condition(_PORT, 0, 2, 53)] if not everything and not self.dns_guard else []
             for family in _LAYERS:
-                self._add(_BLOCK, 0, family)
-                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value))
-                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1))                # Loopback.
+                if everything:
+                    self._add(_BLOCK, 0, family)
+                self._add(_PERMIT, 15, family, self._condition(_APP, 0, 12, app.value), *scope)
+                self._add(_PERMIT, 14, family, self._condition(_FLAGS, 6, 3, 1), *scope)        # Loopback.
                 for protocol in (6, 17):
-                    self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
-                              self._condition(_PORT, 0, 2, 53))
+                    for port in guard.PORTS if self.dns_guard else (53,):
+                        self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
+                                  self._condition(_PORT, 0, 2, port))
+                    if self.dns_guard:
+                        for ip in guard.BROWSER_IPS:
+                            if (':' in ip) == (family == 6):
+                                self._add(_BLOCK, 9, family, self._condition(_PROTOCOL, 0, 1, protocol),
+                                          self._condition(_PORT, 0, 2, 443), self._network(ip))
+                if not everything:
+                    continue
                 self._add(_PERMIT, 8, family, self._condition(_PROTOCOL, 0, 1, 17),
                           self._condition(_PORT, 0, 2, 67 if family == 4 else 547))
                 near = [*outside, *(profile.PRIVATE_NETWORKS if lan else ())]
                 for network in (item for item in near if (':' in item) == (family == 6)):
                     self._add(_PERMIT, 7, family, self._network(network))
             # Neighbour discovery. The type of ICMPv6 stands where the local port would, and one of the three is enough.
-            self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
-                      *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
+            if everything:
+                self._add(_PERMIT, 8, 6, self._condition(_PROTOCOL, 0, 1, 58),
+                          *(self._condition(_ICMP, 0, 2, kind) for kind in (133, 135, 136)))
             self._call('FwpmTransactionCommit0', engine)
         except BaseException:
-            self.clear()
+            self._engine, self._layer = previous, layer_before
+            _dll('fwpuclnt').FwpmEngineClose0(engine)
             raise
         finally:
             self._keep.clear()
             if app.value:
                 _dll('fwpuclnt').FwpmFreeMemory0(c.byref(app))
-        self._now = wanted
+        if previous is not None:
+            _dll('fwpuclnt').FwpmEngineClose0(previous)
+        self._now, self._link = wanted, None
 
     def opened(self):
         """Let traffic into the adapter of the core. A new core creates another one under the same name."""
@@ -522,12 +544,15 @@ class Wall:
                 raise UnblockError('tun_failed')
             time.sleep(.1)
         if luid.value != self._link:
+            scope = [self._condition(_PORT, 0, 2, 53)] if not self._now[2] and not self._now[3] else []
             for family in _LAYERS:
-                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)))
+                self._add(_PERMIT, 13, family, self._condition(_LINK, 0, 4, c.addressof(luid)), *scope)
             self._link = luid.value
 
     def open(self, _outside):
-        self.clear()
+        # Cover the time before the core installs DNS hijacking, including on an adapter change.
+        self.build((), False, None, everything=False)
+        return True
 
     def drop(self):
         self.clear()

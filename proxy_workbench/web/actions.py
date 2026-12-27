@@ -9,9 +9,7 @@ import re
 import sqlite3
 from contextlib import closing, nullcontext
 
-from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base import http_outcomes
-from proxy_workbench.proxies.checks import engine as core
 from .result_pages import PAGE_SIZE_MAX, FRESHNESS_FRESH, in_results
 from .result_scope import PAGE_SIZE
 from .settings import _settings_lock, _write_imported_settings
@@ -30,6 +28,7 @@ class ResultActionsMixin:
     # -- bulk scope -------------------------------------------------------
 
     def _action_rows(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         """Resolve only signed measurements in the current filtered view."""
         changed = 'Область изменилась: обновите таблицу и повторите действие.'
         values, scope, query = payload.get('proxies'), payload.get('scope'), payload.get('query')
@@ -73,6 +72,8 @@ class ResultActionsMixin:
         return plan, rows, cfg
 
     def _recheck_rows(self, plan, rows, cfg, scope, *, pending=None):
+        from proxy_workbench.base.storage import db as schema
+        from proxy_workbench.proxies.checks import engine as core
         """Run one bounded, frozen queue immediately without publishing an export."""
         from .app import QUICK_TEST_DEADLINE_S
         from proxy_workbench.proxies.jobs import runner as jobrunner, store as jobs
@@ -205,6 +206,7 @@ class ResultActionsMixin:
                     stop_reason=state.get('stop_reason'))
 
     def _row_action(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         from proxy_workbench.proxies.jobs import store as jobs
         op = payload['op']
         if op == 'copy':
@@ -253,6 +255,7 @@ class ResultActionsMixin:
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.') from None
 
     def resolve_scope(self, payload):
+        from proxy_workbench.proxies.checks import engine as core
         """Server-side scope resolution: the browser sends a filter, not rows."""
         from .app import MAX_BULK_SELECTION, MAX_SELECTION
         scope = (payload or {}).get('scope')

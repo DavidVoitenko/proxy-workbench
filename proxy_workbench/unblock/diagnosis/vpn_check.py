@@ -198,6 +198,7 @@ async def check(*, agree=False, before=None, show=False, proxy=None, guard=lambd
     try:
         async with asyncio.timeout(20), _client(proxy, 'public') as client:
             way = _Questions(client, guard)
+            way.vpn_dns = line_check.guard_check.for_proxy(proxy)
             system = not proxy and not {'https', 'all'} & getproxies().keys()
             four, six, rows = await asyncio.gather(
                 line_check.seen(way), line_check.seen(way, line_check.TRACE6),

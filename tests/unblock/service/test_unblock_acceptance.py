@@ -150,7 +150,9 @@ class TruthTests(Case):
         self.connect('One', system_proxy=True)
         until(lambda: self.view()['system_proxy'])
         self.assertEqual(self.see('sites', 'way', 'system_proxy_wanted'), ('connection', 'key', True))
-        self.sessions[0].phase = 'no_node'
+        # Keep the fake server down even if a pending configuration refresh calls settle() again.
+        self.sessions[0].alive = set()
+        self.sessions[0].look()
         until(lambda: self.see('system_proxy') == (False,))     # The settings went back: sites open past us.
         self.assertEqual(self.see('phase', 'sites', 'way', 'system_proxy_wanted'), ('reconnecting', 'direct', None, True))
 
@@ -181,14 +183,21 @@ class TruthTests(Case):
 
     def test_a_key_revoked_during_a_connection(self):
         self.connect('One')
+        until(self.service.connection.steady)
         self.assertIsNone(self.view()['code'])
-        self.sessions[0].phase = 'no_node'
+
+        def available(alive):
+            # Another tick may settle the fake session again from the set of live nodes.
+            base.Session.alive = {'One'} if alive else set()
+            self.sessions[0].look()
+
+        available(False)
         until(lambda: self.see('phase', 'code') == ('reconnecting', 'auth'))
-        self.sessions[0].phase = 'on'
+        available(True)
         until(lambda: self.see('phase', 'code') == ('connected', None))
         base.Session.answer = 'timeout'
         until(lambda: self.service.connection._why is None)
-        self.sessions[0].phase = 'no_node'
+        available(False)
         until(lambda: self.service.connection._why is not None)
         self.assertEqual(self.see('phase', 'code'), ('reconnecting', None))
 

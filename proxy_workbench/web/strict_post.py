@@ -7,13 +7,8 @@ import re
 import sqlite3
 from contextlib import closing, nullcontext, suppress
 
-from proxy_workbench.proxies.checks import check_plan
-from proxy_workbench.base.storage import db as schema
-from proxy_workbench.proxies.results import mark_scope
-from proxy_workbench.proxies.own import desk as personal
-from proxy_workbench.proxies.results import quality
-from proxy_workbench.proxies.own.search import selection_collection
 from .annotations import AnnotationChanged, _INVALID_MARKS, _MARKS_CHANGED
+from .documents import loaded_errors
 from .http import MAX_BODY
 from .panels import _OWNER_JSON_LIMITS, _OWNER_PANELS
 from .settings import _valid_target_list
@@ -64,6 +59,7 @@ _INVALID_TARGET_QUERY = 'Проверьте параметры диагност�
 
 class StrictPostMixin:
     def _check_plan(self, payload):
+        from proxy_workbench.proxies.checks import check_plan
         from .app import defaults, validate
         # Accept only the unsaved settings needed for a review. No access to
         # the user's source catalog, list of addresses or current job.
@@ -193,7 +189,8 @@ class StrictPostMixin:
                 return self.respond(409, dict(code='busy'))
             except (ValueError, TimeoutError) as exc:
                 return self.respond(400, dict(code=str(exc) if str(exc) in ('watch_limit', 'lookup') else 'invalid_page'))
-            except (OSError, sqlite3.Error, schema.DbError, RuntimeError):
+            except (OSError, sqlite3.Error, RuntimeError,
+                    *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
                 return self.respond(503, dict(code='unavailable'))
             return self.respond(200, result)
         if path == '/api/owner-archive':
@@ -478,7 +475,8 @@ class StrictPostMixin:
                             profile_gallery.E_GALLERY_SHADOW: 'conflict'}.get(exc.code, 'invalid_request')
                     return self.respond(400 if code == 'invalid_request' else 409,
                                         dict(error='Profile not installed.', code=code))
-                except (ValueError, sqlite3.Error, schema.DbError, RuntimeError, OSError):
+                except (ValueError, sqlite3.Error, RuntimeError, OSError,
+                        *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
                     return self.respond(409, dict(error='Profile unavailable.', code='unavailable'))
                 return self.respond(200, result)
             if path == '/api/group-ports':
@@ -508,6 +506,7 @@ class StrictPostMixin:
         if path.startswith('/api/personal/'):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            from proxy_workbench.proxies.own import desk as personal
             try:
                 if path == '/api/personal/vpn-session':
                     if (self.server.server_address[0] != '127.0.0.1'
@@ -603,6 +602,7 @@ class StrictPostMixin:
         if path == '/api/results/target-issues':
             return self._target_response(self.app.results_target_issues, payload)
         if path in _SELECTION_ROUTES:
+            from proxy_workbench.proxies.own.search import selection_collection
             try:
                 result = self.app.collection_from_selection(payload, apply=_SELECTION_ROUTES[path])
             except selection_collection.InvalidSelection:
@@ -613,20 +613,24 @@ class StrictPostMixin:
                     AttributeError, IndexError, OverflowError, RecursionError):
                 error = selection_collection.Conflict()
                 return self.respond(409, dict(code=error.code, error=str(error)))
-            except (ValueError, RuntimeError, sqlite3.Error, schema.DbError, OSError):
+            except (ValueError, RuntimeError, sqlite3.Error, OSError,
+                    *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
                 return self.respond(500, dict(error='Не удалось прочитать базу или сохранить коллекцию. '
                                                     'Проверьте доступ к базе и повторите попытку.'))
             return self.respond(200, result)
         if path in _MARK_ROUTES:
             try:
                 result = self.app.results_marks(payload, apply=_MARK_ROUTES[path])
-            except (AnnotationChanged, mark_scope.ScopeChanged):
+            except (AnnotationChanged,
+                    *loaded_errors(('proxy_workbench.proxies.results.mark_scope', 'ScopeChanged'))):
                 return self.respond(409, dict(code='marks_changed', error=_MARKS_CHANGED))
             except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError, OverflowError):
                 return self.respond(400, dict(error=_INVALID_MARKS))
-            except (OSError, sqlite3.Error, schema.DbError):
+            except (OSError, sqlite3.Error,
+                    *loaded_errors(('proxy_workbench.base.storage.db', 'DbError'))):
                 return self.respond(500, dict(error='Не удалось прочитать результаты или сохранить пометки и историю.'))
             return self.respond(200, result)
+        from proxy_workbench.proxies.results import quality
         try:
             result = quality.changes(self.app, payload)
         except quality.InvalidSelection as exc:

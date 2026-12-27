@@ -1,0 +1,146 @@
+{
+  "en": {
+    "bcp47": "en-US",
+    "title": "Proxy Workbench",
+    "summary": "One button to connect this browser through checked free proxies, your own proxy, or the local Proxy Workbench gateway.",
+    "description": "One button to connect this browser through checked free proxies, your own proxy, or the local Proxy Workbench gateway.\nChanges this browser only, not the whole computer. It is not a system VPN.\n\n- All sites / Listed sites only\n- Only this site / Only this tab\n- Free checked: Country by site / Country for this tab\n- Import rules (SwitchyOmega / ZeroOmega / AutoProxy)\n- Limit WebRTC while connected\n\nGateway: Uses Proxy Workbench running on this computer (default 127.0.0.1:8899).\nSettings stay in this browser.\nWebRTC can still show your real address if the browser blocks this setting.\nCheck IP and WebRTC: ipify sees this page’s IP. The request may go directly. WebRTC checks local addresses only.\n\nOther people run the public servers and proxies. We’re not responsible for them. Operators may see which sites you visit and read unencrypted traffic."
+  },
+  "ru": {
+    "bcp47": "ru-RU",
+    "title": "Proxy Workbench",
+    "summary": "Одна кнопка для подключения браузера через проверенные бесплатные прокси, свой прокси или локальный шлюз Proxy Workbench.",
+    "description": "Одна кнопка для подключения браузера через проверенные бесплатные прокси, свой прокси или локальный шлюз Proxy Workbench.\nМеняет адрес только для этого браузера, не для всего компьютера. Это не системный VPN.\n\n- Все сайты / Только из списка\n- Только этот сайт / Только эта вкладка\n- Бесплатные: Страна для сайта / Страна для этой вкладки\n- Перенести правила (SwitchyOmega / ZeroOmega / AutoProxy)\n- Ограничивать WebRTC при подключении\n\nШлюз: Использует Proxy Workbench на этом компьютере (по умолчанию 127.0.0.1:8899).\nНастройки остаются в этом браузере.\nWebRTC может показать настоящий адрес, если браузер запретил менять эту настройку.\nПроверить IP и WebRTC: ipify увидит IP этой страницы. Запрос может пойти напрямую. Для WebRTC проверяем только местные адреса.\n\nСерверами и прокси из открытых списков управляют другие люди. Мы за них не отвечаем. Владельцы могут видеть адреса сайтов и читать данные, переданные без шифрования."
+  },
+  "uk": {
+    "bcp47": "uk",
+    "title": "Proxy Workbench",
+    "summary": "Одна кнопка для підключення браузера через перевірені безкоштовні проксі, власний проксі або локальний шлюз Proxy Workbench.",
+    "description": "Одна кнопка для підключення браузера через перевірені безкоштовні проксі, власний проксі або локальний шлюз Proxy Workbench.\nЗмінює адресу проксі лише для цього браузера, не для всього комп’ютера. Це не системний VPN.\n\n- Усі сайти / Лише сайти зі списку\n- Лише цей сайт / Лише ця вкладка\n- Перевірені безкоштовні: Країна для сайту / Країна для цієї вкладки\n- Перенести правила (SwitchyOmega / ZeroOmega / AutoProxy)\n- Обмежувати WebRTC під час з’єднання\n\nЛокальний шлюз: Використовує Proxy Workbench на цьому комп’ютері (типова адреса 127.0.0.1:8899).\nНалаштування залишаються в цьому браузері.\nWebRTC усе ще може показати вашу справжню адресу, якщо браузер блокує це налаштування.\nПеревірити IP і WebRTC: ipify побачить IP цієї сторінки. Запит може піти напряму. Для WebRTC перевіряємо лише місцеві адреси.\n\nСерверами й проксі з відкритих списків керують інші люди. Ми за них не відповідаємо. Власники можуть бачити адреси сайтів і читати незашифровані дані."
+  },
+  "pl": {
+    "bcp47": "pl-PL",
+    "title": "Proxy Workbench",
+    "summary": "Jednym przyciskiem połącz przeglądarkę przez sprawdzone darmowe proxy, własne proxy lub lokalną bramę Proxy Workbench.",
+    "description": "Jednym przyciskiem połącz przeglądarkę przez sprawdzone darmowe proxy, własne proxy lub lokalną bramę Proxy Workbench.\nZmiany dotyczą tylko tej przeglądarki, nie całego komputera. To nie jest systemowy VPN.\n\n- Wszystkie strony / Tylko wskazane strony\n- Tylko ta strona / Tylko ta karta\n- Darmowe sprawdzone: Kraj dla witryny / Kraj dla tej karty\n- Importuj reguły (SwitchyOmega / ZeroOmega / AutoProxy)\n- Ogranicz WebRTC podczas połączenia\n\nLokalna brama: Korzysta z Proxy Workbench uruchomionego na tym komputerze (domyślnie 127.0.0.1:8899).\nUstawienia zostają w tej przeglądarce.\nWebRTC może nadal ujawnić Twój prawdziwy adres, jeśli przeglądarka blokuje to ustawienie.\nSprawdź IP i WebRTC: ipify zobaczy IP tej strony. Żądanie może iść bezpośrednio. WebRTC sprawdza tylko adresy lokalne.\n\nSerwerami i proxy z publicznych list zarządzają inne osoby. Nie odpowiadamy za nie. Operatorzy mogą widzieć adresy odwiedzanych stron i czytać niezaszyfrowane dane."
+  },
+  "de": {
+    "bcp47": "de-DE",
+    "title": "Proxy Workbench",
+    "summary": "Mit einer Taste leiten Sie diesen Browser über geprüfte kostenlose Proxys, Ihren Proxy oder das lokale Proxy Workbench-Gateway.",
+    "description": "Mit einer Taste leiten Sie diesen Browser über geprüfte kostenlose Proxys, Ihren Proxy oder das lokale Proxy Workbench-Gateway.\nÄndert nur diesen Browser, nicht den ganzen Computer. Es ist kein System-VPN.\n\n- Alle Websites / Nur aufgelistete Websites\n- Nur diese Website / Nur dieser Tab\n- Kostenlose geprüfte Proxys: Land pro Website / Land für diesen Tab\n- Regeln importieren (SwitchyOmega / ZeroOmega / AutoProxy)\n- WebRTC bei Verbindung einschränken\n\nLokales Gateway: Verwendet Proxy Workbench auf diesem Computer (Standard: 127.0.0.1:8899).\nEinstellungen bleiben in diesem Browser.\nWebRTC kann weiterhin Ihre echte Adresse anzeigen, wenn der Browser diese Einstellung blockiert.\nIP und WebRTC prüfen: ipify sieht die IP dieser Seite. Die Anfrage kann direkt erfolgen. WebRTC prüft nur lokale Adressen.\n\nDie Server und Proxys aus öffentlichen Listen werden von Dritten betrieben. Wir sind dafür nicht verantwortlich. Die Betreiber können sehen, welche Websites Sie besuchen, und unverschlüsselte Daten lesen."
+  },
+  "fr": {
+    "bcp47": "fr-FR",
+    "title": "Proxy Workbench",
+    "summary": "Un bouton pour connecter ce navigateur à des proxys gratuits vérifiés, à votre proxy ou à la passerelle locale Proxy Workbench.",
+    "description": "Un bouton pour connecter ce navigateur à des proxys gratuits vérifiés, à votre proxy ou à la passerelle locale Proxy Workbench.\nL’extension ne modifie que ce navigateur, pas tout l’ordinateur. Ce n’est pas un VPN système.\n\n- Tous les sites / Sites indiqués uniquement\n- Ce site uniquement / Cet onglet uniquement\n- Gratuits vérifiés: Pays par site / Pays pour cet onglet\n- Importer des règles (SwitchyOmega / ZeroOmega / AutoProxy)\n- Limiter WebRTC pendant la connexion\n\nPasserelle locale: Utilise Proxy Workbench sur cet ordinateur (127.0.0.1:8899 par défaut).\nLes réglages restent dans ce navigateur.\nWebRTC peut tout de même révéler votre adresse réelle si le navigateur bloque ce réglage.\nVérifier IP et WebRTC: ipify voit l’IP de cette page. La requête peut passer en direct. WebRTC ne vérifie que les adresses locales.\n\nDes tiers gèrent les serveurs et les proxys des listes publiques. Nous n’en sommes pas responsables. Leurs opérateurs peuvent voir les sites consultés et lire les données non chiffrées."
+  },
+  "es": {
+    "bcp47": "es-ES",
+    "title": "Proxy Workbench",
+    "summary": "Conecte este navegador con un botón mediante proxies gratuitos comprobados, su proxy o la pasarela local de Proxy Workbench.",
+    "description": "Conecte este navegador con un botón mediante proxies gratuitos comprobados, su proxy o la pasarela local de Proxy Workbench.\nCambia la conexión de este navegador, no la de todo el ordenador. No es una VPN del sistema.\n\n- Todos los sitios / Solo los sitios de la lista\n- Solo este sitio / Solo esta pestaña\n- Gratuitos comprobados: País por sitio / País para esta pestaña\n- Importar reglas (SwitchyOmega / ZeroOmega / AutoProxy)\n- Limitar WebRTC al conectar\n\nPasarela local: Usa Proxy Workbench en este ordenador (dirección predeterminada: 127.0.0.1:8899).\nLos ajustes se quedan en este navegador.\nWebRTC aún puede mostrar su dirección real si el navegador bloquea este ajuste.\nComprobar IP y WebRTC: ipify verá la IP de esta página. La solicitud puede ir directa. WebRTC solo comprueba direcciones locales.\n\nOtras personas gestionan los servidores y proxies de las listas públicas. No nos hacemos responsables de ellos. Sus operadores pueden ver qué sitios visita y leer datos sin cifrar."
+  },
+  "pt_BR": {
+    "bcp47": "pt-BR",
+    "title": "Proxy Workbench",
+    "summary": "Conecte este navegador com proxies grátis verificados, seu proxy ou o gateway local do Proxy Workbench.",
+    "description": "Conecte este navegador com proxies grátis verificados, seu proxy ou o gateway local do Proxy Workbench.\nAltera apenas este navegador, não o computador inteiro. Não é uma VPN do sistema.\n\n- Todos os sites / Só sites da lista\n- Só este site / Só esta guia\n- Grátis verificados: País por site / País para esta aba\n- Importar regras (SwitchyOmega / ZeroOmega / AutoProxy)\n- Limitar WebRTC durante a conexão\n\nGateway local: Usa o Proxy Workbench em execução neste computador (127.0.0.1:8899 por padrão).\nAs configurações ficam neste navegador.\nO WebRTC ainda pode mostrar seu endereço real se o navegador bloquear esta configuração.\nVerificar IP e WebRTC: O ipify verá o IP desta página. A solicitação pode ir direto. O WebRTC só verifica endereços locais.\n\nOs servidores e proxies das listas públicas são administrados por terceiros. Não nos responsabilizamos por eles. Os operadores podem ver os sites que você visita e ler dados sem criptografia."
+  },
+  "it": {
+    "bcp47": "it-IT",
+    "title": "Proxy Workbench",
+    "summary": "Un pulsante per connettere questo browser tramite proxy gratuiti verificati, un tuo proxy o il gateway locale Proxy Workbench.",
+    "description": "Un pulsante per connettere questo browser tramite proxy gratuiti verificati, un tuo proxy o il gateway locale Proxy Workbench.\nModifica solo questo browser, non tutto il computer. Non è una VPN di sistema.\n\n- Tutti i siti / Solo siti nell’elenco\n- Solo questo sito / Solo questa scheda\n- Gratuiti verificati: Paese per sito / Paese per questa scheda\n- Importa regole (SwitchyOmega / ZeroOmega / AutoProxy)\n- Limita WebRTC durante la connessione\n\nGateway locale: Usa Proxy Workbench su questo computer (127.0.0.1:8899 per impostazione predefinita).\nLe impostazioni restano in questo browser.\nWebRTC può comunque mostrare il tuo indirizzo reale se il browser blocca questa impostazione.\nVerifica IP e WebRTC: ipify vedrà l’IP di questa pagina. La richiesta può passare direttamente. WebRTC controlla solo gli indirizzi locali.\n\nI server e i proxy degli elenchi pubblici sono gestiti da terzi. Non ne siamo responsabili. I gestori possono vedere quali siti visiti e leggere i dati non cifrati."
+  },
+  "tr": {
+    "bcp47": "tr-TR",
+    "title": "Proxy Workbench",
+    "summary": "Tarayıcıyı denetlenmiş ücretsiz proxy'ler, kendi proxy'niz veya yerel Proxy Workbench ağ geçidi üzerinden tek düğmeyle bağlayın.",
+    "description": "Tarayıcıyı denetlenmiş ücretsiz proxy'ler, kendi proxy'niz veya yerel Proxy Workbench ağ geçidi üzerinden tek düğmeyle bağlayın.\nYalnızca bu tarayıcıyı etkiler, bilgisayarın tamamını değil. Sistem VPN'i değildir.\n\n- Tüm siteler / Yalnızca listedeki siteler\n- Yalnızca bu site / Yalnızca bu sekme\n- Ücretsiz ve denetlenmiş: Siteye göre ülke / Bu sekmenin ülkesi\n- Kuralları içe aktar (SwitchyOmega / ZeroOmega / AutoProxy)\n- Bağlantı sırasında WebRTC’yi sınırla\n\nAğ geçidi: Bu bilgisayarda çalışan Proxy Workbench'i kullanır (varsayılan: 127.0.0.1:8899).\nAyarlar bu tarayıcıda kalır.\nTarayıcı bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir.\nIP ve WebRTC’yi denetle: ipify bu sayfanın IP adresini görür. İstek doğrudan gidebilir. WebRTC yalnızca yerel adresleri denetler.\n\nAçık listelerdeki sunucuları ve proxy’leri başkaları yönetir. Bunlardan biz sorumlu değiliz. İşletmeciler ziyaret ettiğiniz siteleri görebilir ve şifrelenmemiş verileri okuyabilir."
+  },
+  "ja": {
+    "bcp47": "ja-JP",
+    "title": "Proxy Workbench",
+    "summary": "確認済み無料プロキシ、自分のプロキシ、またはローカルゲートウェイ経由で、このブラウザーをワンクリックで接続します。",
+    "description": "確認済み無料プロキシ、自分のプロキシ、またはローカルゲートウェイ経由で、このブラウザーをワンクリックで接続します。\nこのブラウザーだけに適用されます。パソコン全体には適用されず、システムVPNでもありません。\n\n- すべてのサイト / リストにあるサイトのみ\n- このサイトのみ / このタブのみ\n- 確認済み無料プロキシ: サイトごとの国 / このタブの国\n- ルールを読み込む (SwitchyOmega / ZeroOmega / AutoProxy)\n- 接続中は WebRTC を制限\n\nローカルゲートウェイ: このパソコンで実行中のProxy Workbenchを使います（既定は127.0.0.1:8899）。\n設定はこのブラウザ内に保存されます。\nブラウザーがこの設定をブロックすると、WebRTCから実際のアドレスが見えることがあります。\nIP と WebRTC を確認: ipify にこのページの IP が伝わります。直接接続する場合があります。WebRTC はローカルアドレスのみ確認します。\n\n公開リストのサーバーとプロキシは第三者が運営しており、当プロジェクトはそれらに責任を負いません。運営者にはアクセス先のサイトや暗号化されていない通信内容が見える場合があります。"
+  },
+  "zh_CN": {
+    "bcp47": "zh-CN",
+    "title": "Proxy Workbench",
+    "summary": "一键让此浏览器通过已检测的免费代理、自己的代理或本地 Proxy Workbench 网关连接。",
+    "description": "一键让此浏览器通过已检测的免费代理、自己的代理或本地 Proxy Workbench 网关连接。\n仅更改此浏览器的连接地址，不影响整台电脑。这不是系统 VPN。\n\n- 所有网站 / 仅限列表中的网站\n- 仅此网站 / 仅此标签页\n- 免费且已检测: 按网站选择国家/地区 / 此标签页的国家/地区\n- 导入规则 (SwitchyOmega / ZeroOmega / AutoProxy)\n- 连接时限制 WebRTC\n\n本地网关: 使用此电脑上运行的 Proxy Workbench（默认地址 127.0.0.1:8899）。\n设置保存在此浏览器中。\n如果浏览器阻止此设置，WebRTC 仍可能显示您的真实地址。\n检查 IP 和 WebRTC: ipify 会看到此页面的 IP。请求可能直连。WebRTC 仅检查本地地址。\n\n公开列表中的服务器和代理由第三方运营，我们不对这些服务器和代理负责。运营方可能看到你访问的网站，也可能读取未经加密的数据。"
+  },
+  "fa": {
+    "bcp47": "fa-IR",
+    "title": "Proxy Workbench",
+    "summary": "با یک دکمه، مرورگر را از راه پروکسی‌های رایگانِ بررسی‌شده، پروکسی خودتان یا درگاه محلی Proxy Workbench وصل کنید.",
+    "description": "با یک دکمه، مرورگر را از راه پروکسی‌های رایگانِ بررسی‌شده، پروکسی خودتان یا درگاه محلی Proxy Workbench وصل کنید.\nفقط این مرورگر تغییر می‌کند، نه کل رایانه. این VPN سیستمی نیست.\n\n- همهٔ سایت‌ها / فقط سایت‌های فهرست‌شده\n- فقط این سایت / فقط این زبانه\n- رایگان و بررسی‌شده: کشور برای هر سایت / کشور این زبانه\n- ورود قوانین (SwitchyOmega / ZeroOmega / AutoProxy)\n- محدود کردن WebRTC هنگام اتصال\n\nدرگاه: از Proxy Workbench روی این رایانه استفاده می‌کند (پیش‌فرض: 127.0.0.1:8899).\nتنظیمات در این مرورگر می‌ماند.\nاگر مرورگر این تنظیم را مسدود کند، WebRTC هنوز می‌تواند نشانی واقعی شما را نشان دهد.\nبررسی IP و WebRTC: ipify نشانی IP این صفحه را می‌بیند. درخواست ممکن است مستقیم برود. WebRTC فقط نشانی‌های محلی را بررسی می‌کند.\n\nسرورها و پروکسی‌های فهرست‌های عمومی را دیگران اداره می‌کنند و ما مسئول آن‌ها نیستیم. گردانندگان می‌توانند نشانی سایت‌هایی را که باز می‌کنید ببینند و داده‌های رمزگذاری‌نشده را بخوانند."
+  },
+  "ar": {
+    "bcp47": "ar",
+    "title": "Proxy Workbench",
+    "summary": "زر واحد لتوصيل هذا المتصفح عبر بروكسيات مجانية مفحوصة أو بروكسيك أو بوابة Proxy Workbench المحلية.",
+    "description": "زر واحد لتوصيل هذا المتصفح عبر بروكسيات مجانية مفحوصة أو بروكسيك أو بوابة Proxy Workbench المحلية.\nيغيّر هذا المتصفح فقط، لا الكمبيوتر كله. ليس VPN للنظام.\n\n- كل المواقع / المواقع المدرجة فقط\n- هذا الموقع فقط / علامة التبويب هذه فقط\n- مجاني مفحوص: البلد لكل موقع / البلد لعلامة التبويب هذه\n- استيراد القواعد (SwitchyOmega / ZeroOmega / AutoProxy)\n- تقييد WebRTC أثناء الاتصال\n\nالبوابة: يستخدم Proxy Workbench على هذا الكمبيوتر (الافتراضي 127.0.0.1:8899).\nتبقى الإعدادات في هذا المتصفح.\nقد يكشف WebRTC عنوانك الحقيقي إذا منع المتصفح هذا الإعداد.\nفحص IP وWebRTC: يرى ipify عنوان IP لهذه الصفحة. قد يمر الطلب مباشرة. يفحص WebRTC العناوين المحلية فقط.\n\nيدير آخرون الخوادم والخوادم الوكيلة في القوائم العامة، ولسنا مسؤولين عنها. قد يرى مشغّلوها المواقع التي تزورها ويقرؤون البيانات غير المشفّرة."
+  },
+  "hi": {
+    "bcp47": "hi-IN",
+    "title": "Proxy Workbench",
+    "summary": "जाँचे गए मुफ़्त प्रॉक्सी, अपने प्रॉक्सी या स्थानीय Proxy Workbench गेटवे से ब्राउज़र जोड़ें।",
+    "description": "जाँचे गए मुफ़्त प्रॉक्सी, अपने प्रॉक्सी या स्थानीय Proxy Workbench गेटवे से ब्राउज़र जोड़ें।\nबदलाव सिर्फ़ इस ब्राउज़र में होता है, पूरे कंप्यूटर में नहीं। यह सिस्टम VPN नहीं है।\n\n- सभी साइटें / सिर्फ़ सूची वाली साइटें\n- सिर्फ़ यह साइट / सिर्फ़ यह टैब\n- जाँचे गए मुफ़्त: हर साइट का देश / इस टैब का देश\n- नियम आयात करें (SwitchyOmega / ZeroOmega / AutoProxy)\n- कनेक्शन के दौरान WebRTC सीमित करें\n\nगेटवे: इस कंप्यूटर पर चल रहे Proxy Workbench का इस्तेमाल करता है (डिफ़ॉल्ट 127.0.0.1:8899)।\nसेटिंग इसी ब्राउज़र में रहती हैं।\nअगर ब्राउज़र यह सेटिंग रोकता है, तो WebRTC आपका असली पता दिखा सकता है।\nIP और WebRTC जाँचें: ipify को इस पेज का IP दिखेगा। अनुरोध सीधे जा सकता है। WebRTC सिर्फ़ स्थानीय पते जाँचता है।\n\nसार्वजनिक सूचियों के सर्वर और प्रॉक्सी दूसरे लोग चलाते हैं। हम इनके लिए ज़िम्मेदार नहीं हैं। इन्हें चलाने वाले आपकी खोली हुई साइटों के पते देख सकते हैं और बिना एन्क्रिप्शन वाला डेटा पढ़ सकते हैं।"
+  },
+  "id": {
+    "bcp47": "id",
+    "title": "Proxy Workbench",
+    "summary": "Satu tombol untuk menghubungkan peramban lewat proxy gratis terverifikasi, proxy Anda, atau gerbang Proxy Workbench lokal.",
+    "description": "Satu tombol untuk menghubungkan peramban lewat proxy gratis terverifikasi, proxy Anda, atau gerbang Proxy Workbench lokal.\nHanya mengubah browser ini, bukan seluruh komputer. Ini bukan VPN sistem.\n\n- Semua situs / Hanya situs dalam daftar\n- Hanya situs ini / Hanya tab ini\n- Gratis terverifikasi: Negara per situs / Negara untuk tab ini\n- Impor aturan (SwitchyOmega / ZeroOmega / AutoProxy)\n- Batasi WebRTC saat terhubung\n\nGerbang: Menggunakan Proxy Workbench di komputer ini (setelan awal 127.0.0.1:8899).\nSetelan tetap di peramban ini.\nWebRTC masih dapat menampilkan alamat asli Anda jika browser memblokir pengaturan ini.\nPeriksa IP dan WebRTC: ipify melihat IP halaman ini. Permintaan bisa lewat langsung. WebRTC hanya memeriksa alamat lokal.\n\nServer dan proksi dari daftar publik dikelola pihak lain. Kami tidak bertanggung jawab atas server dan proksi tersebut. Pengelolanya mungkin bisa melihat situs yang Anda kunjungi dan membaca data yang tidak dienkripsi."
+  },
+  "vi": {
+    "bcp47": "vi",
+    "title": "Proxy Workbench",
+    "summary": "Một nút để kết nối trình duyệt qua proxy miễn phí đã kiểm tra, proxy riêng hoặc cổng Proxy Workbench trên máy.",
+    "description": "Một nút để kết nối trình duyệt qua proxy miễn phí đã kiểm tra, proxy riêng hoặc cổng Proxy Workbench trên máy.\nChỉ thay đổi trình duyệt này, không ảnh hưởng cả máy tính. Đây không phải VPN hệ thống.\n\n- Mọi trang web / Chỉ trang web trong danh sách\n- Chỉ trang này / Chỉ thẻ này\n- Miễn phí, đã kiểm tra: Quốc gia theo trang web / Quốc gia cho thẻ này\n- Nhập quy tắc (SwitchyOmega / ZeroOmega / AutoProxy)\n- Giới hạn WebRTC khi kết nối\n\nCổng: Dùng Proxy Workbench đang chạy trên máy này (mặc định 127.0.0.1:8899).\nCài đặt được giữ trong trình duyệt này.\nWebRTC vẫn có thể để lộ địa chỉ thật nếu trình duyệt chặn cài đặt này.\nKiểm tra IP và WebRTC: ipify thấy IP của trang này. Yêu cầu có thể đi trực tiếp. WebRTC chỉ kiểm tra địa chỉ cục bộ.\n\nMáy chủ và proxy trong danh sách công khai do bên khác quản lý. Chúng tôi không chịu trách nhiệm về các máy chủ và proxy này. Người quản lý có thể thấy những trang web bạn truy cập và đọc dữ liệu chưa mã hoá."
+  },
+  "ko": {
+    "bcp47": "ko-KR",
+    "title": "Proxy Workbench",
+    "summary": "확인된 무료 프록시, 내 프록시 또는 로컬 Proxy Workbench 게이트웨이를 통해 브라우저를 연결하는 버튼 하나",
+    "description": "확인된 무료 프록시, 내 프록시 또는 로컬 Proxy Workbench 게이트웨이를 통해 브라우저를 연결하는 버튼 하나\n이 브라우저에만 적용돼요. 컴퓨터 전체에 적용되는 시스템 VPN은 아니에요.\n\n- 모든 사이트 / 목록에 있는 사이트만\n- 이 사이트만 / 이 탭만\n- 확인된 무료 프록시: 사이트별 국가 / 이 탭의 국가\n- 규칙 가져오기 (SwitchyOmega / ZeroOmega / AutoProxy)\n- 연결 중 WebRTC 제한\n\n게이트웨이: 이 컴퓨터에서 실행 중인 Proxy Workbench를 사용해요 (기본값 127.0.0.1:8899).\n설정은 이 브라우저에 보관됩니다.\n브라우저에서 이 설정을 바꿀 수 없으면 WebRTC가 실제 주소를 표시할 수 있어요.\nIP 및 WebRTC 확인: ipify에 이 페이지의 IP가 표시됩니다. 요청이 직접 전송될 수 있습니다. WebRTC는 로컬 주소만 확인합니다.\n\n공개 목록의 서버와 프록시는 다른 사람이 운영하며 저희가 책임지지 않습니다. 운영자는 방문한 사이트의 주소를 확인하고 암호화되지 않은 데이터를 읽을 수 있습니다."
+  },
+  "ur": {
+    "bcp47": "ur",
+    "title": "Proxy Workbench",
+    "summary": "ایک بٹن سے براؤزر کو آزمودہ مفت پراکسی، اپنی پراکسی یا مقامی Proxy Workbench گیٹ وے کے ذریعے کنیکٹ کریں۔",
+    "description": "ایک بٹن سے براؤزر کو آزمودہ مفت پراکسی، اپنی پراکسی یا مقامی Proxy Workbench گیٹ وے کے ذریعے کنیکٹ کریں۔\nیہ صرف اس براؤزر کا پتہ بدلتا ہے، پورے کمپیوٹر کا نہیں۔ یہ سسٹم VPN نہیں ہے۔\n\n- تمام ویب سائٹس / صرف فہرست والی ویب سائٹس\n- صرف یہ سائٹ / صرف یہ ٹیب\n- آزمودہ مفت: ہر سائٹ کا ملک / اس ٹیب کا ملک\n- اصول درآمد کریں (SwitchyOmega / ZeroOmega / AutoProxy)\n- کنکشن کے دوران WebRTC محدود کریں\n\nگیٹ وے: اس کمپیوٹر پر چلتے Proxy Workbench کو استعمال کرتا ہے (طے شدہ پتہ 127.0.0.1:8899)۔\nترتیبات اسی براؤزر میں رہتی ہیں۔\nاگر براؤزر یہ ترتیب بدلنے سے روکے تو WebRTC آپ کا اصلی پتہ دکھا سکتا ہے۔\nIP اور WebRTC چیک کریں: ipify اس صفحے کا IP دیکھے گا۔ درخواست براہ راست جا سکتی ہے۔ WebRTC صرف مقامی پتے دیکھتا ہے۔\n\nعوامی فہرستوں کے سرور اور پراکسی دوسرے لوگ چلاتے ہیں۔ ہم ان کے ذمہ دار نہیں ہیں۔ ان کے منتظمین آپ کی کھولی ہوئی سائٹس کے پتے دیکھ سکتے ہیں اور غیر مرموز ڈیٹا پڑھ سکتے ہیں۔"
+  },
+  "bn": {
+    "bcp47": "bn-BD",
+    "title": "Proxy Workbench",
+    "summary": "এক বোতামে যাচাই করা বিনামূল্যের প্রক্সি, নিজের প্রক্সি বা স্থানীয় Proxy Workbench গেটওয়ে দিয়ে ব্রাউজার সংযোগ করুন।",
+    "description": "এক বোতামে যাচাই করা বিনামূল্যের প্রক্সি, নিজের প্রক্সি বা স্থানীয় Proxy Workbench গেটওয়ে দিয়ে ব্রাউজার সংযোগ করুন।\nশুধু এই ব্রাউজারের ঠিকানা বদলায়, পুরো কম্পিউটারের নয়। এটি সিস্টেম VPN নয়।\n\n- সব সাইট / শুধু তালিকার সাইট\n- শুধু এই সাইট / শুধু এই ট্যাব\n- যাচাই করা বিনামূল্যের: সাইট অনুযায়ী দেশ / এই ট্যাবের দেশ\n- নিয়ম আমদানি করুন (SwitchyOmega / ZeroOmega / AutoProxy)\n- সংযোগের সময় WebRTC সীমিত করুন\n\nগেটওয়ে: এই কম্পিউটারে চালু Proxy Workbench ব্যবহার করে (পূর্বনির্ধারিত 127.0.0.1:8899)।\nসেটিংস এই ব্রাউজারেই থাকে।\nব্রাউজার এই সেটিং বদলাতে না দিলে WebRTC আপনার আসল ঠিকানা দেখাতে পারে।\nIP ও WebRTC পরীক্ষা করুন: ipify এই পৃষ্ঠার IP দেখবে। অনুরোধ সরাসরি যেতে পারে। WebRTC শুধু স্থানীয় ঠিকানা দেখে।\n\nপ্রকাশ্য তালিকার সার্ভার ও প্রক্সি অন্যরা চালান। এগুলোর দায়িত্ব আমাদের নয়। পরিচালকেরা আপনার খোলা সাইটের ঠিকানা দেখতে এবং এনক্রিপ্ট না করা ডেটা পড়তে পারেন।"
+  },
+  "uz": {
+    "bcp47": "uz",
+    "title": "Proxy Workbench",
+    "summary": "Brauzerni tekshirilgan bepul server, o‘z serveringiz yoki mahalliy Proxy Workbench shlyuzi orqali bir tugmada ulang.",
+    "description": "Brauzerni tekshirilgan bepul server, o‘z serveringiz yoki mahalliy Proxy Workbench shlyuzi orqali bir tugmada ulang.\nFaqat shu brauzer sozlamasi o‘zgaradi, butun kompyuterniki emas. Bu tizim VPN’i emas.\n\n- Barcha saytlar / Faqat ruxsat berilgan saytlar\n- Faqat shu sayt / Faqat shu varaq\n- Tekshirilgan bepul: Har bir sayt uchun mamlakat / Bu varaq uchun mamlakat\n- Qoidalarni import qilish (SwitchyOmega / ZeroOmega / AutoProxy)\n- Ulanish vaqtida WebRTC ni cheklash\n\nShlyuz: Bu kompyuterda ishlayotgan Proxy Workbench’dan foydalanadi (standart manzil 127.0.0.1:8899).\nSozlamalar shu brauzerda qoladi.\nBrauzer bu sozlamani o‘zgartirishga ruxsat bermasa, WebRTC haqiqiy manzilingizni ko‘rsatishi mumkin.\nIP va WebRTC ni tekshirish: ipify bu sahifaning IP manzilini koʻradi. Soʻrov bevosita ketishi mumkin. WebRTC faqat mahalliy manzillarni tekshiradi.\n\nOchiq ro‘yxatlardagi server va proksilarni boshqalar boshqaradi. Biz ular uchun javob bermaymiz. Ularni boshqaruvchilar siz ochgan saytlar manzilini ko‘rishi va shifrlanmagan ma’lumotlarni o‘qishi mumkin."
+  },
+  "kk": {
+    "bcp47": "kk",
+    "title": "Proxy Workbench",
+    "summary": "Браузерді бір түймемен тексерілген тегін прокси, өз проксиіңіз немесе жергілікті Proxy Workbench шлюзі арқылы қосыңыз.",
+    "description": "Браузерді бір түймемен тексерілген тегін прокси, өз проксиіңіз немесе жергілікті Proxy Workbench шлюзі арқылы қосыңыз.\nБұл бүкіл компьютерді емес, тек осы браузерді өзгертеді. Бұл жүйелік VPN емес.\n\n- Барлық сайт / Тізімдегі сайттар ғана\n- Тек осы сайт / Тек осы қойынды\n- Тексерілген тегін прокси: Әр сайтқа ел таңдау / Осы қойындының елі\n- Ережелерді импорттау (SwitchyOmega / ZeroOmega / AutoProxy)\n- Қосылғанда WebRTC қызметін шектеу\n\nШлюз: Осы компьютерде іске қосылған Proxy Workbench қолданылады (әдепкісі 127.0.0.1:8899).\nБаптаулар осы браузерде қалады.\nБраузер бұл баптауды өзгертуге тыйым салса, WebRTC нақты мекенжайыңызды көрсете алады.\nIP және WebRTC тексеру: ipify осы беттің IP мекенжайын көреді. Сұрау тікелей өтуі мүмкін. WebRTC тек жергілікті мекенжайларды тексереді.\n\nАшық тізімдердегі серверлер мен проксилерді басқа адамдар басқарады. Біз оларға жауап бермейміз. Иелері сіз кірген сайттардың мекенжайларын көріп, шифрланбаған деректерді оқи алады."
+  },
+  "az": {
+    "bcp47": "az-AZ",
+    "title": "Proxy Workbench",
+    "summary": "Brauzeri bir düymə ilə yoxlanmış pulsuz proksilər, öz proksiniz və ya lokal Proxy Workbench şlüzü ilə qoşun.",
+    "description": "Brauzeri bir düymə ilə yoxlanmış pulsuz proksilər, öz proksiniz və ya lokal Proxy Workbench şlüzü ilə qoşun.\nYalnız bu brauzerin ünvanını dəyişir, bütün kompüterin yox. Sistem VPN-i deyil.\n\n- Bütün saytlar / Yalnız siyahıdakı saytlar\n- Yalnız bu sayt / Yalnız bu vərəq\n- Yoxlanmış pulsuz: Hər sayt üçün ölkə / Bu vərəq üçün ölkə\n- Qaydaları idxal et (SwitchyOmega / ZeroOmega / AutoProxy)\n- Qoşulduqda WebRTC-ni məhdudlaşdır\n\nŞlüz: Bu kompüterdə işləyən Proxy Workbench-dən istifadə edir (standart: 127.0.0.1:8899).\nAyarlar bu brauzerdə qalır.\nBrauzer bu ayarı dəyişməyə icazə verməsə, WebRTC həqiqi ünvanınızı göstərə bilər.\nIP və WebRTC-ni yoxla: ipify bu səhifənin IP ünvanını görür. Sorğu birbaşa gedə bilər. WebRTC yalnız yerli ünvanları yoxlayır.\n\nAçıq siyahılardakı server və proksiləri başqa şəxslər idarə edir. Biz onlara görə məsuliyyət daşımırıq. Onların sahibləri daxil olduğunuz saytların ünvanlarını görə və şifrələnməmiş məlumatları oxuya bilərlər."
+  },
+  "my": {
+    "bcp47": "my-MM",
+    "title": "Proxy Workbench",
+    "summary": "စစ်ဆေးထားသော အခမဲ့ပရောက်စီ၊ ကိုယ်ပိုင်ပရောက်စီ သို့မဟုတ် Proxy Workbench စက်တွင်းဂိတ်ဝေးဖြင့် ဘရောက်ဇာကို တစ်ချက်နှိပ်၍ ချိတ်ဆက်ပါ။",
+    "description": "စစ်ဆေးထားသော အခမဲ့ပရောက်စီ၊ ကိုယ်ပိုင်ပရောက်စီ သို့မဟုတ် Proxy Workbench စက်တွင်းဂိတ်ဝေးဖြင့် ဘရောက်ဇာကို တစ်ချက်နှိပ်၍ ချိတ်ဆက်ပါ။\nဤဘရောက်ဇာတစ်ခုတည်းကိုသာ ပြောင်းသည်၊ ကွန်ပျူတာတစ်ခုလုံးကို မပြောင်းပါ။ စနစ်တစ်ခုလုံးသုံး VPN မဟုတ်ပါ။\n\n- ဝဘ်ဆိုက်အားလုံး / စာရင်းပါ ဝဘ်ဆိုက်များသာ\n- ဤဆိုက်သာ / ဤတဘ်သာ\n- စစ်ဆေးထားသော အခမဲ့ပရောက်စီများ: ဆိုက်အလိုက် နိုင်ငံ / ဤတက်ဘ်အတွက် နိုင်ငံ\n- စည်းမျဉ်းများ ထည့်သွင်းရန် (SwitchyOmega / ZeroOmega / AutoProxy)\n- ချိတ်ဆက်စဉ် WebRTC ကန့်သတ်ရန်\n\nဂိတ်ဝေး: ဤကွန်ပျူတာတွင် လုပ်ဆောင်နေသော Proxy Workbench ကို သုံးသည် (မူလ 127.0.0.1:8899)။\nဆက်တင်များ ဤဘရောက်ဇာတွင် ကျန်နေမည်။\nဘရောက်ဇာက ဤဆက်တင်ကို ပိတ်ထားလျှင် WebRTC က သင့်လိပ်စာအစစ်ကို ပြနိုင်သည်။\nIP နှင့် WebRTC စစ်ရန်: ipify က ဤစာမျက်နှာ၏ IP ကို မြင်မည်။ တောင်းဆိုမှု တိုက်ရိုက်သွားနိုင်သည်။ WebRTC သည် ဒေသတွင်းလိပ်စာများသာ စစ်သည်။\n\nအများသုံးစာရင်းထဲမှ ဆာဗာနှင့် ပရောက်စီများကို အခြားသူများက စီမံသည်။ ၎င်းတို့အတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။ စီမံသူများက သင်ဝင်ကြည့်သည့် ဆိုက်လိပ်စာများကို မြင်နိုင်ပြီး ကုဒ်မဝှက်ထားသော ဒေတာများကို ဖတ်နိုင်သည်။"
+  }
+}

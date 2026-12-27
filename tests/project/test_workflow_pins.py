@@ -11,10 +11,9 @@ ACTION = ROOT / 'action.yml'
 
 PINNED_RE = re.compile(r'^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@([0-9a-f]{40})\s+#\s+v\d+(?:\.\d+)*(?:[-+][A-Za-z0-9.-]+)?$')
 USES_RE = re.compile(r'^\s*(?:-\s*)?uses:\s*(.+?)\s*$')
-PUSH_CHECKOUT_ALLOWLIST = frozenset({('where-it-works.yml', 'count')})
 UNSAFE_RUN_EXPR_RE = re.compile(
     r'\$\{\{[^}]*\b(?:secrets\.|github\.actor\b|github\.triggering_actor\b|github\.head_ref\b|'
-    r'github\.event\.|inputs\.)[^}]*\}\}'
+    r'github\.(?:ref|ref_name|base_ref)\b|github\.event\.|inputs\.)[^}]*\}\}'
 )
 
 
@@ -174,8 +173,6 @@ class WorkflowSecurityTests(unittest.TestCase):
             for job_name, job_text in _jobs(path.read_text(encoding='utf-8')).items():
                 for step in _steps(job_text):
                     if 'uses: actions/checkout@' not in step:
-                        continue
-                    if (path.name, job_name) in PUSH_CHECKOUT_ALLOWLIST:
                         continue
                     if not re.search(r'^\s+persist-credentials:\s*false\s*$', step, re.M):
                         missing.append(f'{path.name}:{job_name}')

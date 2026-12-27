@@ -15,7 +15,6 @@ import sys
 import time
 from contextlib import closing
 
-from .api import keys as apikeys
 from proxy_workbench.base import http_outcomes
 
 
@@ -176,6 +175,7 @@ class SavedViewsMixin:
         return dict(name=name.strip(), query=query, columns=columns)
 
     def _check_view_credentials(self, views):
+        from .api import keys as apikeys
         from proxy_workbench.base import diagnostics
 
         for view in views:
