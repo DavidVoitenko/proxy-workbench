@@ -529,6 +529,21 @@ assert.equal(seen.size,LIMIT);
 assert.ok(seen.has(1));
 """)
 
+    def test_limit_covers_a_full_minute_even_across_a_window_boundary(self):
+        self.worker("""
+let now = 100000;
+Date.now = () => now;
+await worker.fetch(request(1),fake);
+now += 59999;
+for (let i=2;i<=LIMIT;i++) await worker.fetch(request(i),fake);
+now++;
+await Promise.all([worker.fetch(request(100),fake), worker.fetch(request(101),fake)]);
+assert.equal(calls.length,LIMIT+1);
+now += 59999;
+await worker.fetch(request(102),fake);
+assert.equal(calls.length,LIMIT+2);
+""")
+
     def test_duplicate_delivery_cannot_acknowledge_an_unfinished_reply(self):
         self.worker("""
 let started, finish;
@@ -560,6 +575,28 @@ await new Promise(setImmediate);
 assert.equal(cancelled,true);
 assert.equal(status,400);
 assert.equal(body.locked,false);
+assert.deepEqual(calls,[]);
+""")
+
+    def test_stalled_body_read_cannot_hold_the_webhook_open(self):
+        self.worker("""
+const input = request(1);
+let expire, cancelled = false, status;
+const body = new ReadableStream({
+  start(c) { c.enqueue(encoder.encode('{"update_id":1}')); },
+  cancel() { cancelled = true; return new Promise(() => {}); }
+});
+const setTimer = globalThis.setTimeout;
+globalThis.setTimeout = fn => { expire = fn; };
+worker.fetch({method:input.method,url:input.url,headers:input.headers,body},fake).then(r=>status=r.status);
+await new Promise(setImmediate);
+assert.equal(status, undefined);
+expire();
+globalThis.setTimeout = setTimer;
+await new Promise(setImmediate);
+assert.equal(status, 400);
+assert.equal(cancelled, true);
+assert.equal(body.locked, false);
 assert.deepEqual(calls,[]);
 """)
 

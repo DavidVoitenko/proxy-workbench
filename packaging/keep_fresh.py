@@ -42,7 +42,10 @@ def check_snapshot(directory: Path, *, previous_full=False) -> dict[str, int]:
 def candidates(directory: Path, now: int) -> list[servers.Measured]:
     """Start with reliable.txt, then fill by full-run history, preserving list order on ties."""
     stability = quality.load_stability(directory / 'stability.json', now_ts=now)
-    previous = life.load_life(directory / 'life.json', now_ts=now)
+    try:
+        previous = life.load_life(directory / 'life.json', now_ts=now)
+    except RecursionError:
+        previous = {}
     excluded = servers.left_out.load()
     ranked = []
     for name, limit in (('reliable.txt', quality.RELIABLE_MAX), ('fresh.txt', servers.MAX_TOTAL)):

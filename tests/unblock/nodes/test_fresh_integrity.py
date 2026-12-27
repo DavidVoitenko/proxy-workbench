@@ -12,7 +12,7 @@ import tarfile
 import tempfile
 from textwrap import dedent
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -75,6 +75,44 @@ class Snapshot(unittest.TestCase):
                 source.write_text(base.replace('?', '?' + extra))
                 self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
                 self.assertEqual(keep.main(['--prev-dir', str(self.folder), '--verify-publication']), 1)
+
+    def test_publication_requires_the_same_endpoint_syntax_as_the_exporter(self):
+        source = self.folder / 'fresh.txt'
+        original = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+        for extra in ('/ignored', '/@45.10.1.2:443', '/profile.json'):
+            with self.subTest(path=extra):
+                source.write_text(original.replace('?', extra + '?'))
+                self.assertIsNone(readme.fresh_proxies._read_server_list(source, publication=True))
+        source.write_text(original)
+        self.assertEqual(readme.fresh_proxies._read_server_list(source, publication=True), original)
+
+    def test_publication_checks_web_counts_against_the_actual_lists(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#🇩🇪%2080%20ms\n')
+        (self.folder / 'fresh.json').write_text('{"published":1,"countries":{"DE":1}}')
+        (self.folder / 'proxies.txt').write_text('http://45.1.1.1:80\n')
+        (self.folder / 'proxies.json').write_text('{"published":1,"kinds":{"http":1,"socks5":0}}')
+        target = self.root / 'out'
+        readme.build_branch_files(self.folder, None, target)
+        def verify():
+            self.assertEqual(sign.main(['sign', '--dir', str(target)]), 0)
+            return keep.main(['--prev-dir', str(target), '--verify-publication'])
+        self.assertEqual(verify(), 0)
+        for name, field, value in [
+                ('fresh.json', 'published', 2), ('fresh.json', 'published', True),
+                ('fresh.json', 'countries', {'DE': True}), ('fresh.json', 'countries', {'NL': 1}),
+                ('fresh.json', 'iphone_profiles.sing_box', True), ('fresh.json', 'proxies.published', 2),
+                ('proxies.json', 'kinds', {'http': 0, 'socks5': 1})]:
+            with self.subTest(name=name, field=field, value=value):
+                path = target / name
+                original = path.read_bytes()
+                data = json.loads(original)
+                section, _, key = field.rpartition('.')
+                (data[section] if section else data)[key] = value
+                path.write_text(json.dumps(data))
+                try:
+                    self.assertEqual(verify(), 1)
+                finally:
+                    path.write_bytes(original)
 
     def test_limits_apply_before_reading_signature_files(self):
         self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
@@ -407,6 +445,47 @@ class Snapshot(unittest.TestCase):
             keep.profiles._atomic_write_bytes(updates / name, body)
         self.assertEqual(sign.main(['sign', '--dir', str(updates), '--base-dir', str(self.folder)]), 0)
 
+    def test_country_files_match_the_exit_labels_in_both_renewals(self):
+        nodes = keep.profiles.parse_public_links(
+            'trojan://demo@45.10.1.1:443?sni=ok.example#A\n'
+            'trojan://demo@45.11.2.2:443?sni=ok.example#B\n')
+        measured = [keep.servers.Measured(node, code, 50) for node, code in zip(nodes, ('DE', 'NL'), strict=True)]
+        (self.folder / 'fresh.txt').write_text(keep.servers.render_links(measured))
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        updates = self.root / 'updates'
+        for name, body in keep.build_updates(measured, {}).items():
+            keep.profiles._atomic_write_bytes(updates / name, body)
+        args = ['sign', '--dir', str(updates), '--base-dir', str(self.folder)]
+        self.assertEqual(sign.main(args), 0)
+        for suffix in ('json', 'yaml', 'reliable.txt'):
+            with self.subTest(suffix=suffix):
+                path = updates / f'servers/DE.{suffix}'
+                original = path.read_bytes()
+                other = updates / f'servers/NL.{suffix}'
+                path.write_bytes(other.read_bytes())
+                try:
+                    self.assertEqual(sign.main(args), 1)
+                    self.assertFalse((updates / 'manifest.sig').exists())
+                finally:
+                    path.write_bytes(original)
+        (self.folder / 'servers').mkdir()
+        country = self.folder / 'servers/DE.txt'
+        country.write_text(keep.servers.render_links(measured[1:]))
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        self.assertEqual(keep.main(['--prev-dir', str(self.folder), '--verify-publication']), 1)
+
+    def test_short_renewal_tolerates_damaged_optional_life_statistics(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        (self.folder / 'life.json').write_text('[' * 2000 + ']' * 2000)
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        args = ['--prev-dir', str(self.folder), '--engine', 'unused', '--dry-run']
+        runner = Mock()
+        # Older Python JSON readers raise RecursionError on deep input.
+        with patch.object(keep.life, 'load_life', side_effect=RecursionError):
+            self.assertEqual(keep.main(args, runner=runner), 2)
+            self.assertEqual(len(keep.candidates(self.folder, 1_800_000_000)), 1)
+        runner.assert_not_called()
+
     def test_short_signer_keeps_both_encodings_of_the_same_clash_exit(self):
         from tests.unblock.sharing.test_iphone_profiles import _node
 
@@ -677,6 +756,22 @@ def script(flow, name):
 
 
 class Publication(unittest.TestCase):
+    def test_only_one_artifact_id_is_accepted_before_download(self):
+        step = 'Require one publication artifact'
+        for flow, job in ((FULL, 'collect'), (WORKFLOW, 'check')):
+            with self.subTest(job=job):
+                publish = flow.split('\n  publish:\n', 1)[1]
+                before = publish.split('uses: actions/download-artifact@', 1)[0]
+                self.assertIn('ARTIFACT: ${{ needs.' + job + '.outputs.artifact }}', before)
+                self.assertIn('EXPECTED: ${{ needs.' + job + '.outputs.digest }}', before)
+                for value, digest, valid in [('12', 'a' * 64, True), ('', 'a' * 64, False),
+                                             ('12,14', 'a' * 64, False), ('0', 'a' * 64, False),
+                                             ('12', '', False)]:
+                    result = subprocess.run(['/bin/bash', '-e', '-c', script(publish, step)],
+                                            env=dict(PATH='', ARTIFACT=value, EXPECTED=digest),
+                                            capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode == 0, valid, result.stderr)
+
     def test_future_commit_date_cannot_stop_scheduled_renewals(self):
         stubs = """
 gh() { echo 2099-01-01T00:00:00Z; }

@@ -529,6 +529,12 @@ def screen_lists(directory):
     return count
 
 
+def matches_country(path, node):
+    # Legacy titles may lack a flag. A measured flag must agree with the file.
+    code = iphone_profiles._place(node)
+    return not code or not re.fullmatch(r'[A-Z]{2}\.(?:reliable\.txt|txt|json|yaml)', path.name) or path.name[:2] == code
+
+
 def _profile_input(path):
     ip = iphone_profiles
     result = []
@@ -540,7 +546,7 @@ def _profile_input(path):
         if seen > ip.MAX_INPUT_LINES:
             break
         for node in ip.parse_public_links(line):
-            if not safe_public_node(node):
+            if not safe_public_node(node) or not matches_country(path, node):
                 continue
             # The extra Clash group is not reserved by the general profile builder.
             if node.name == ip._FALLBACK_GROUP:
@@ -584,8 +590,10 @@ def _verify_pair_member(path, allowed, limit):
         parts = [rows[name]]
         if sb and 'detour' in rows[name]:
             parts.append(rows[rows[name]['detour']])
-        node = allowed[_exit_key(parts, field)]
-        nodes.append(node.replace(name=name))
+        node = allowed[_exit_key(parts, field)].replace(name=name)
+        if not matches_country(path, node):
+            raise ValueError('Mismatched profile country')
+        nodes.append(node)
     expected = builder(nodes, limit=limit)
     if raw != expected.body:
         raise ValueError('Inconsistent iPhone profile')

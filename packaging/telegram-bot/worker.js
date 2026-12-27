@@ -32,6 +32,7 @@ async function readJson(input, limit) {
     if (Number(input.headers.get('content-length')) > limit) throw Error();
     while (true) {
       const {done, value} = await reader.read();
+      // Cancellation also resolves a pending read with done=true.
       if (expired) throw Error();
       if (done) break;
       if (value.length > limit - length) throw Error();

@@ -601,7 +601,7 @@ def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
 def _read_server_list(path: Path, *, publication=False) -> str | None:
     """Keep foreign subscription URLs and directives out of published node lists."""
     if publication:
-        from fresh_iphone import published_options, safe_public_node
+        from fresh_iphone import matches_country, published_options, safe_public_node
     text = _read_nonempty_text(path)
     if not text:
         return None
@@ -630,7 +630,7 @@ def _read_server_list(path: Path, *, publication=False) -> str | None:
         hosts = pins.dial_hosts(node)
         if publication:
             if (node.kind not in fresh_servers.KINDS or not safe_public_node(node)
-                    or not published_options(row, node)):
+                    or not published_options(row, node) or not matches_country(path, node)):
                 return None
         elif not all(fresh_servers.public_nodes.public_host(host) if pins._is_name(host)
                      else pins._literal_allowed(host) for host in hosts):
