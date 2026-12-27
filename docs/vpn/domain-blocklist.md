@@ -216,4 +216,4 @@ The owner-only Desktop endpoint `POST /api/blocklist-panel` accepts `status` and
 
 Once connected, the listener pins an immutable snapshot of the blocklist for that session and matches HTTP, `CONNECT` and SOCKS5 domain requests with `Blocklist.match()` (including user exceptions; IP literals never match). Blocked requests are refused locally with HTTP `403` or SOCKS5 reply code `2` before DNS resolution, provider slot admission, upstream connection, decryption, logging or budget charges. It works independently of `save_traffic`, and an overlapping refusal is counted once. When enabled, `listener` in `connect`, `list` and `listener-status` adds `blocklist_active: true` and `blocklist_blocked` (count of local refusals only; no domains, paths or file contents are exposed).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

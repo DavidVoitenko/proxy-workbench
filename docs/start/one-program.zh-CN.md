@@ -4,7 +4,7 @@ lang: zh-CN
 title: "让一个程序通过 VPN 连接"
 description: "让一个程序绕过 VPN，或只让指定的一个程序通过 VPN 连接。"
 entrance: open
-order: 17
+order: 9
 ---
 # 让一个程序通过 VPN 连接
 [English](one-program.md)

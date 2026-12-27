@@ -4,7 +4,7 @@ lang: fr
 title: "Choisir un pays"
 description: "Choisissez un serveur gratuit dans le pays voulu, sur un ordinateur ou un téléphone Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Choisir un pays
@@ -25,7 +25,7 @@ Certains sites ne s’ouvrent que pour les visiteurs de certains pays. Choisisse
 
 La flèche à côté d’un pays ouvre sa page : jusqu’à 50 serveurs trouvés, avec leur vitesse et l’heure de leur dernière vérification. Cliquez sur un serveur pour vous y connecter, sur l’étoile pour l’essayer en premier ou sur le cercle barré pour ne plus jamais l’utiliser. **Trouver d’autres serveurs ici** ne coupe pas votre connexion.
 
-<img src="../assets/screenshots/open/countries.webp" alt="La liste des pays et la vitesse de chacun" width="440">
+<img src="../assets/screenshots/open/countries.fr.webp" alt="La liste des pays et la vitesse de chacun" width="440">
 
 ## Sur un téléphone Android
 

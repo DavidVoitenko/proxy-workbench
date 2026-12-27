@@ -4,7 +4,7 @@ lang: zh-CN
 title: "没有网络时传递应用"
 description: "通过 Wi-Fi、验证码或 U 盘，把应用和服务器交给身边的人。"
 entrance: open
-order: 11
+order: 15
 ---
 
 # 没有网络时传递应用

@@ -242,3 +242,7 @@ def unique(nodes):
         if len(result) > MAX_NODES:
             raise UnblockError('too_many_nodes')
     return result
+
+
+#: A server that nobody has. A session with it alone lets nothing through.
+CLOSED = Node.build(dict(type='trojan', server='127.0.0.1', port=1, password='-'), '-')

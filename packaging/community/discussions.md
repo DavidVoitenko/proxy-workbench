@@ -63,7 +63,7 @@ Everybody who has sent changes for this version is named at the end of the relea
 Three things help most:
 
 1. **What you pressed and what you saw.** The exact words on the page are better than a description.
-2. **The version and the system**, for example "4.1.0, Windows 11".
+2. **The version and the system**, for example "4.4.0, Windows 11".
 3. **What you have already tried.** The guide [It does not work](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.md) solves the most common cases.
 
 Please leave out passwords, links to your servers, your address and the names of sites that you do not want to show. Everybody can read this page.
@@ -75,7 +75,7 @@ Did somebody help you? Press **Mark as answer**, and the next person finds it at
 Быстрее всего помогают три вещи:
 
 1. **Что вы нажали и что увидели.** Точные слова со страницы лучше пересказа.
-2. **Версия и система**, например «4.1.0, Windows 11».
+2. **Версия и система**, например «4.4.0, Windows 11».
 3. **Что вы уже пробовали.** Частые случаи разобраны в руководстве [«Не работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.ru.md).
 
 Не пишите пароли, ссылки на свои серверы, свой адрес и названия сайтов, которые не хотите показывать. Эту страницу видят все.

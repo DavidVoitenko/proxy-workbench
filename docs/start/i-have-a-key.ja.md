@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: ja
-title: "上級者向け：自分のサーバーに接続する"
+title: "自分のサーバーに接続する"
 description: "自分のサーバーのリンクを貼り付けて接続します。VLESS、Shadowsocks、Trojan などに対応。"
 entrance: expert
 order: 30
 ---
 
-# 上級者向け：自分のサーバーに接続する
+# 自分のサーバーに接続する
 
 [English](i-have-a-key.md)
 

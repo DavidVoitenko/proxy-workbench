@@ -236,24 +236,39 @@ class BrokenInputAndEngine(unittest.TestCase):
                 {'at': 0, 'kind': 'http', 'address': batch[0]['address'], 'delay': 80, 'country': 'DE'},
             ]))
 
-        measured, asked, opened = fresh_proxies.run_proxy_engine(
+        measured, asked, opened, stats = fresh_proxies.run_proxy_engine(
             Path('/fake/engine'), candidates, batch_size=2, budget=60, runner=runner, clock=lambda: clock_val[0]
         )
         self.assertEqual(calls, [([str(Path('/fake/engine')), '--proxies'], 2)])
         self.assertEqual((asked, opened, len(measured)), (2, 1, 1))
+        self.assertEqual(stats, {})  # An older engine has no count of forgeries.
 
         answers = [
-            types.SimpleNamespace(stdout=json.dumps([
+            types.SimpleNamespace(stderr='tested=2 forged=1\n', stdout=json.dumps([
                 {'at': 0, 'kind': 'socks5', 'address': '45.20.0.1:8080', 'delay': 70, 'country': 'NL'},
             ])),
             subprocess.TimeoutExpired('engine', 1),
         ]
-        measured, asked, _ = fresh_proxies.run_proxy_engine(
+        measured, asked, _, stats = fresh_proxies.run_proxy_engine(
             Path('/fake/engine'), candidates, batch_size=2, budget=600,
             runner=lambda *a, **kw: answers.pop(0) if not isinstance(answers[0], Exception) else (_ for _ in ()).throw(answers.pop(0)),
             clock=lambda: 0.0,
         )
         self.assertEqual((asked, len(measured)), (2, 1))
+        self.assertEqual(stats, {'tested': 2, 'forged': 1})
+
+        for line, expected in [('tested=2 forged=1', {'tested': 4, 'forged': 2}),
+                               ('tested=1 forged=0', {'tested': 2, 'forged': 0}),
+                               ('tested=1 forged=1', {}), ('tested=3 forged=0', {}), ('unknown', {})]:
+            def counted(*args, **kwargs):
+                answer = runner(*args, **kwargs)
+                answer.stderr = line
+                return answer
+
+            result = fresh_proxies.run_proxy_engine(
+                Path('/fake/engine'), candidates, batch_size=2, runner=counted, clock=lambda: 0.0,
+            )
+            self.assertEqual(result[-1], expected)
 
     def test_main_exit_codes(self):
         async def empty_collector():
@@ -275,7 +290,7 @@ class BrokenInputAndEngine(unittest.TestCase):
 
         def ok_runner(cmd, *, input, **kwargs):
             batch = json.loads(input)
-            return types.SimpleNamespace(stdout=json.dumps([
+            return types.SimpleNamespace(stderr='tested=4 forged=0\n', stdout=json.dumps([
                 {'at': i, 'kind': 'http' if i % 2 else 'socks5', 'address': row['address'],
                  'delay': 100 + i * 10, 'country': 'DE' if i % 2 else 'NL', 'exit': row['address'].split(':')[0]}
                 for i, row in enumerate(batch)
@@ -292,7 +307,20 @@ class BrokenInputAndEngine(unittest.TestCase):
             summary = json.loads((out / 'proxies.json').read_text(encoding='utf-8'))
             self.assertEqual(len(lines), 4)
             self.assertEqual(summary['published'], 4)
+            self.assertEqual((summary['tested'], summary['forged']), (4, 0))
             self.assertEqual(summary['countries'], {'DE': 2, 'NL': 2})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'out'
+            rc = fresh_proxies.main(
+                ['--engine', '/fake/engine', '--out-dir', str(out), '--least', '5'],
+                collector=ok_collector, runner=ok_runner, now='2026-12-23T12:00:00Z',
+            )
+            self.assertEqual(rc, 2)
+            self.assertFalse((out / 'proxies.txt').exists())
+            self.assertFalse((out / 'proxies.json').exists())
+            batch = json.loads((out / 'proxy-check.json').read_text(encoding='utf-8'))
+            self.assertEqual((batch['tested'], batch['forged']), (4, 0))
 
         def boom(*args, **kwargs):
             raise subprocess.CalledProcessError(1, args[0])
@@ -392,7 +420,7 @@ class IndependenceAndMerge(unittest.TestCase):
 
 class WorkflowAndCatalogIntegration(unittest.TestCase):
     def test_workflow_budgets_sequence_and_independence(self):
-        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(len(timeouts), 3)
         self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
         self.assertLessEqual(sum(timeouts), 36)

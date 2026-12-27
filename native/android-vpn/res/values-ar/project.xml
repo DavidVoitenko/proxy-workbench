@@ -33,4 +33,19 @@
     <string name="crash_github">أبلغ على GitHub</string>
     <string name="report_form">نموذج قصير على GitHub</string>
     <string name="report_form_hint">بضعة خيارات، ولا شيء تكتبه</string>
+    <string name="write_title">راسلنا</string>
+    <string name="write_button">لم ينجح؟ راسلنا</string>
+    <string name="write_question">ماذا أردت أن تفتح، وماذا حدث؟</string>
+    <string name="write_no_secrets">لا تكتب كلمات المرور أو العناوين أو روابط الخوادم.</string>
+    <string name="write_preview_title">النص الذي سيُنسخ</string>
+    <string name="write_preview_hint">لا توجد هنا عناوين أو مواقع أو روابط خوادم أو أسماء. لا يرسل التطبيق شيئًا من تلقاء نفسه.</string>
+    <string name="write_telegram">نسخ وفتح Telegram</string>
+    <string name="write_github">نسخ وفتح GitHub</string>
+    <string name="write_copy_only">نسخ فقط</string>
+    <string name="write_paste_chat">تم النسخ. الصقه في الدردشة.</string>
+    <string name="write_paste_github">تم النسخ. الصقه في مناقشة جديدة على GitHub.</string>
+    <string name="write_copied_later">تم النسخ. يمكنك لصقه وإرساله لاحقًا.</string>
+    <string name="write_blocked_note">إذا كان Telegram وGitHub محجوبين هنا، فاضغط «نسخ فقط» واحفظ النص لوقت لاحق.</string>
+    <string name="write_mail">كتابة رسالة بريد</string>
+    <string name="write_no_mail_app">لا يوجد تطبيق بريد. تم نسخ النص، والعنوان هو %1$s.</string>
 </resources>

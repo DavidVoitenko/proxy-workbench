@@ -71,4 +71,6 @@ Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim veri
 
 Bu uygulamaları başkaları yapar; bu proje onları denetlemez.
 
+Ayrıca bakın: [tek dosyada şifreli DNS ve Wi-Fi proxy’si](iphone-dns-proxy.tr.md) · [bilgisayarsız beş ücretsiz uygulama](iphone-apps.tr.md).
+
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -4,7 +4,7 @@ lang: pl
 title: "Wybierz kraj"
 description: "Wybierz darmowy serwer w potrzebnym kraju na komputerze albo telefonie z Androidem."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Wybierz kraj
@@ -25,7 +25,7 @@ Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kr
 
 Strzałka obok kraju otwiera jego stronę. Zobaczysz tam do 50 znalezionych serwerów, ich szybkość i czas ostatniego sprawdzenia. Naciśnij serwer, aby się z nim połączyć, gwiazdkę, aby aplikacja wypróbowała go najpierw, albo przekreślone kółko, aby już go nie używać. **Szukaj więcej** nie przerywa połączenia.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Lista krajów z szybkością każdego z nich" width="440">
+<img src="../assets/screenshots/open/countries.pl.webp" alt="Lista krajów z szybkością każdego z nich" width="440">
 
 ## Na telefonie z Androidem
 

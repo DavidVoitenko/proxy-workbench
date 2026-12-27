@@ -20,7 +20,7 @@ import json
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 _SUPPORTED_SCHEMES = frozenset({"http", "socks5", "socks4"})
 _PROFILE_COLOR = "#99ccee"
@@ -43,8 +43,8 @@ def convert(lines: Iterable[str]) -> str:
         scheme = parsed.scheme.lower()
         if scheme not in _SUPPORTED_SCHEMES or not host or not port:
             continue
-        username = parsed.username
-        password = parsed.password
+        username = unquote(parsed.username) if parsed.username is not None else None
+        password = unquote(parsed.password or "")
         if username is not None and scheme.startswith("socks"):
             continue
         count += 1

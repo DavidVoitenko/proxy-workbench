@@ -7,11 +7,9 @@ description: Установка, первая проверка личного с
 
 # Первые шаги в Proxy Workbench
 
-[Установка](#install) · [Открыть сайты](#open) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
+[Версия 4.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
-[Версия 4.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
-
-Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
+В конце каждого раздела можно раскрыть дополнительные инструкции.
 
 [Карта возможностей](https://proxyworkbench.com/roadmap.html) · [Настройка VPN](../development/vpn-preview.ru.md) · [Статус функций VPN](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
@@ -19,27 +17,32 @@ description: Установка, первая проверка личного с
 
 ## Установка Proxy Workbench
 
-> **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя.
+Проще всего выбрать файл на [странице загрузки для вашего устройства](https://proxyworkbench.com/download.ru.html).
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
+Предпочитаете терминал? В Windows, macOS и Linux можно [установить программу одной командой](../start/connect.ru.md#one-command), заранее посмотреть план или выбрать версию.
+
+> **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
+
+- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy_workbench-4.4.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.1.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.4.0-py3-none-any.whl
 proxy-workbench
 ```
 
 На компьютере с Python 3.11+, Git и pipx можно также установить версию из тега и запустить приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.4.0
 proxy-workbench
 ```
 
@@ -74,7 +77,7 @@ proxy-workbench
 
 Для общего обновления источников, профилей проверок, GeoIP и фильтра доменов используйте [`asset-catalog update-set --with-filter`](../development/asset-catalog.md#include-the-signed-domain-filter). Сверьте все четыре компонента перед подтверждением.
 
-Перед обновлением [подписанной переносимой сборки Windows](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade) сохраните пакет и профиль командой `backup`. Для восстановления в новую папку укажите сохранённый хеш и идентификатор копии в `restore`. Испытания в Windows ещё предстоят.
+Перед обновлением [подписанной переносимой сборки Windows](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade) сохраните пакет и профиль командой `backup`. Для восстановления в новую папку укажите сохранённый хеш и идентификатор копии в `restore`.
 
 Для проверки нескольких [файлов одного выпуска](../development/signing.md#repeat-the-check-offline) повторите `--file ПУТЬ` в автономной команде. Держите файлы и `SHA256SUMS` в одной папке. После перезапуска [проверьте состояние базы](../development/update-preflight.md#check-the-running-app-after-an-update). Сравнение количества записей не исключает замену данных. Для проверки папки укажите `--platform` для каждой ожидаемой платформы.
 
@@ -86,7 +89,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -160,7 +163,7 @@ proxy-workbench
 
 В установленной подписанной сборке Windows проверьте [Authenticode](../development/update-preflight.md#verify-a-windows-installer) и [подготовьте обновление](../development/update-preflight.md#open-setup-from-windows-desktop). Закройте другие программы, записывающие данные, и сохраните пароль восстановления. Desktop завершит работу, проверит зашифрованную копию и отдельно запросит согласие на открытие установщика. В переносимой версии этот путь недоступен. Команда [загрузки с зеркала](update-mirrors.md#fetch-and-check-a-release) только сохраняет файлы.
 
-Для автономного компьютера с Windows x64 можно [подготовить ZIP со встроенным Python](../development/windows-embedded.md). При предупреждении антивируса остановитесь и [проверьте загрузку](download-warnings.md). Оставьте защиту включённой.
+Для автономного компьютера с Windows x64 можно [подготовить ZIP со встроенным Python](../development/windows-embedded.md). При предупреждении антивируса остановитесь и [проверьте загрузку](download-warnings.ru.md). Оставьте защиту включённой.
 
 Для [проверки восстановленного сейфа](workspace-transfer.md#check-the-restored-personal-vault) добавьте `--check-vault` к `python -m proxy_workbench.workspace_transfer verify`. Закройте Desktop. Введите фразы архива и сейфа по отдельности в терминале. Проверьте `vault_verified: true`, прежде чем полагаться на копию.
 
@@ -194,9 +197,9 @@ proxy-workbench
 
 После обновления исходников [заново создайте подсказки для терминала](../automation/completion.md) для новых параметров `doctor`, `watch-jobs`, `vpn-compat` и `vpn-policy`. В [автономную копию галереи](../proxies/profile-gallery.md#создать-отдельный-репозиторий-сообщества) при создании включается модуль запуска SQLite.
 
-После обновления исходников [проверьте запуск](guide.md#start-from-source-after-an-update) командой `./Start.command --version` на Mac, `./run.sh --version` в Linux или `Start.bat --version` в Windows. Ланчер сначала проверит импорты и версии локально. При обычном первом запуске [схема базы может обновиться](storage.md#workbench-database-backups). Сохраните резервную копию.
+После обновления исходников [проверьте запуск](guide.ru.md#start-from-source-after-an-update) командой `./Start.command --version` на Mac, `./run.sh --version` в Linux или `Start.bat --version` в Windows. Ланчер сначала проверит импорты и версии локально. При обычном первом запуске [схема базы может обновиться](storage.md#workbench-database-backups). Сохраните резервную копию.
 
-Для [выхода из Desktop](guide.md#stop-a-running-desktop-on-macos-and-linux) на Mac или Linux запустите `./run.sh --quit` с той же папкой данных. В активном сеансе обычный `SIGTERM` также запускает штатное завершение. Дождитесь выхода процесса, прежде чем открывать профиль снова.
+Для [выхода из Desktop](guide.ru.md#stop-a-running-desktop-on-macos-and-linux) на Mac или Linux запустите `./run.sh --quit` с той же папкой данных. В активном сеансе обычный `SIGTERM` также запускает штатное завершение. Дождитесь выхода процесса, прежде чем открывать профиль снова.
 
 Для [проверки частной сборки](../development/asset-catalog.md#verify-the-publishers-in-a-desktop-build) запустите `asset-catalog publishers` с `--expect-assets` и `--expect-desktop`. Оба отпечатка заранее получите у издателя по независимому каналу. При отсутствии ожидаемого ключа проверка завершится ошибкой.
 
@@ -234,25 +237,32 @@ proxy-workbench
 
 > Бесплатные серверы принадлежат незнакомым людям. Владелец видит, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете.
 
+В [открытом отчёте](https://proxyworkbench.com/report.ru.html) можно посмотреть, сколько серверов ответили и сколько прокси робот исключил за подмену сайта. [Как это проверяют](../vpn/server-lists.ru.md#report).
+
 | Что вы хотите | Где это |
 | --- | --- |
 | Другую страну | **Страна**. Сначала там стоит **Самая быстрая** |
 | Все программы, а не только браузер | **Все способы и настройки → Весь компьютер**, переключатель виден, пока вы подключены через сервер. [Инструкция](../start/whole-computer.ru.md) |
-| Только браузер, без установки | Расширение для браузера с одной кнопкой. [Инструкция](../start/extension.ru.md) |
+| Только браузер, без установки | Расширение для браузера с одной кнопкой: один сайт или вкладка, быстрые группы, перенос правил из SwitchyOmega и проверка того, что видят сайты. [Инструкция](../start/extension.ru.md) |
+| Вернуть интернет после другого VPN | Карточка **Вернуть интернет после VPN** (или `diagnose vpn-error КОД` для ошибок Windows): осмотр, обратимые правки, WSL 2 и Docker. [Инструкция](../start/fix-internet.ru.md) |
 | Только некоторые сайты или все, кроме банка | **Все способы и настройки → Выбрать, какие сайты идут через подключение** |
+| Только некоторые программы через VPN (Windows и Linux) | **Все способы и настройки → Выбрать, какие сайты идут через подключение → Программы → Только эти программы через VPN**. Нужен режим **Весь компьютер, все программы (VPN)** (`unblock up --device --only-app ПУТЬ`). [Инструкция](../start/whole-computer.ru.md#только-некоторые-программы) |
 | Чтобы при обрыве VPN сайты в браузере ждали | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Не выходить в интернет, если связь пропала** и **Сохранить**. Программам, которые не замечают VPN, нужен ещё и **Весь компьютер** |
-| Сайты, которые должны открываться | **Все способы и настройки → Указать сайты, которые должны открываться → Какие сайты должны открываться?** До восьми |
+| Сайты, которые должны открываться | **Все способы и настройки → Указать сайты, которые должны открываться → Какие сайты должны открываться?** До восьми. Программа начинает с серверов, через которые они недавно открывались |
 | Всегда скрывать свой адрес | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Всегда скрывать мой адрес** и **Сохранить** |
 | Чтобы подключение возвращалось после перезагрузки | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами |
+| VPN сам включается в кафе и гостинице | **Все способы и настройки → Выбрать, какие сайты идут через подключение → Чужие сети**. Там же отметьте свои сети. [Инструкция](../vpn/internet-connection.ru.md#включать-vpn-в-чужих-сетях) |
 | Свой прокси | **У меня есть свой прокси**: вставьте строку от продавца и нажмите **Проверить и подключить**. [Инструкция](../start/own-proxy.ru.md) |
 | ChatGPT и другие нейросети | **Все способы и настройки → Для ИИ-сервисов: ChatGPT, Claude, Gemini**. [Инструкция](../start/ai-services.ru.md) |
 | Причину, почему сайт не открывается | **Все способы и настройки → Узнать, почему не открывается сайт**. [Инструкция](../start/site-does-not-open.ru.md) |
+| Сайт не пускает сервер или тормозит | `python -m proxy_workbench.unblock.service retry ХОСТ` меняет сервер для одного сайта без прямого выхода, а `slow ХОСТ` показывает причину задержки; при временном переходе на другой чужой сервер программа остаётся на нём, пока он работает. [Подробнее](../vpn/site-fit.ru.md) |
 | Telegram | **Все способы и настройки → Бесплатные способы: без сервера, Telegram → Telegram**. После каждого запуска программы включите ещё раз. [Инструкция](../start/telegram.ru.md) |
 
 ### На телефоне
 
-- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Оно раздаёт VPN [телевизору, приставке, компьютеру или другому телефону](../start/tv-console-router.ru.md): второй телефон сканирует QR-код, остальным нужны адрес и порт. Оно само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. [Инструкция](../start/phone-android.ru.md)
-- **iPhone:** нажмите на компьютере **Все способы и настройки → Подключить телефон, телевизор, приставку или роутер**, затем **iPhone**. Есть три способа: через бесплатные серверы, совсем без приложений по тому же Wi-Fi и со своим прокси. [Инструкция](../start/phone-iphone.ru.md)
+- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Его также можно [установить с компьютера по кабелю USB](../start/phone-android.ru.md#by-cable) в разделе **Все способы и настройки → Телефон и другие устройства → Телефон Android → Установить на телефон по кабелю**. Оно раздаёт VPN [телевизору, приставке, компьютеру или другому телефону](../start/tv-console-router.ru.md): второй телефон сканирует QR-код, остальным нужны адрес и порт. С вашего согласия оно пускает мимо VPN [Android Auto, сообщения, звонки по Wi-Fi и платежи](../phone/phone-extras.ru.md#android-auto-сообщения-и-звонки-по-wi-fi): через VPN они часто ломаются. Оно само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. При смене сети или сервера старый туннель держится до запуска нового, а после сна просроченная проверка запускается сразу и мягко повторяется на медленной сети при закрытом туннеле. [О сетях и уведомлениях](../phone/phone-networks.ru.md) · [Инструкция](../start/phone-android.ru.md)
+- **iPhone:** начните со страницы [Ваш iPhone](../start/iphone.ru.md): ответьте максимум на три вопроса и получите один способ с шагами (Hiddify, Karing, свой ключ, Wi-Fi от компьютера по QR или домашний шлюз). Подробнее: [с компьютером](../start/phone-iphone.ru.md), [без компьютера](../start/iphone-without-computer.ru.md), [пять бесплатных приложений](../start/iphone-apps.ru.md), [старый iPhone](../start/iphone-old.ru.md), [автозапуск](../start/iphone-auto-vpn.ru.md), [одна программа без VPN](../start/iphone-exclude-app.ru.md), [после обновления iOS](../start/iphone-after-update.ru.md) и [защищённый DNS и прокси в Wi-Fi](../start/iphone-dns-proxy.ru.md).
+- **Приставки и телевизоры через Docker (Linux по кабелю):** [VPN на весь дом: приставка, телевизор, iPhone](../start/home-gateway.ru.md) запускает один контейнер (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) на постоянно включённом компьютере с Linux, подключённом к роутеру кабелем. На устройстве меняются только IP, Шлюз и DNS (если роутер раздаёт IPv6, выключите его на роутере или устройстве). Страница на адресе контейнера показывает карточку «VPN работает» со знаком телевизора и тремя шагами и говорит, идёт ли устройство через VPN. [Правила для отдельных устройств](../start/home-gateway.ru.md#разные-правила-для-разных-устройств): телевизор работает и без VPN, детский режим, меньше рекламы. Для своего сервера можно подготовить [офлайн-файлы для роутера](../start/home-router.ru.md) или собрать [локальное приложение Home Assistant](../start/home-assistant-vpn.ru.md). [Справка по Docker](../automation/docker.ru.md#home-gateway).
 
 ### С другими людьми
 
@@ -300,6 +310,8 @@ proxy-workbench
 
 ![Страница «Прокси»: у каждого адреса видно, как быстро он отвечает, вид и страна](../assets/screenshots/open/proxies.ru.webp)
 
+В разделе **Прокси** над списком откройте **[Одна страница из разных стран](../proxies/page-from-countries.ru.md)**, вставьте общедоступную ссылку и нажмите **Сравнить**. Отметьте **Следить за страницей**, чтобы узнавать об изменениях цены и доступности, пока программа работает.
+
 Инструменты стоят группами с названиями. В **Прокси** это **Найти в списке**, **Фильтры**, **Сохранить или использовать список** и **Отчёты и сравнения**. В **Шлюзе**: **Подключить программу**, **Смена адреса и порты**, **Что идёт через шлюз** и **Для администраторов и разработчиков**. В **Источниках**: **Списки адресов**, **Ваши прокси и провайдеры**, **Каталог публичных списков** и **Базы и другие инструменты**.
 
 Если шлюз включён, а рабочих прокси сейчас нет, страница так и говорит и предлагает **Найти рабочие прокси**. Переключатель **Все публичные списки** в Источниках сохраняется сразу.
@@ -311,6 +323,8 @@ proxy-workbench
 3. Запустите проверку. Откройте **Результаты → Свежие** и разверните одну строку. Убедитесь, что получен нужный ответ сайта. Самого факта соединения недостаточно.
 4. Скопируйте подходящий адрес или выгрузите список. Бесплатные прокси часто живут минуты: ищите заново прямо перед работой. Если результатов мало, сначала посмотрите причины отказов и фильтр стран.
 
+У прокси из общей коллекции (включая свой список, вставленный в **Источниках**), прошедших HTTPS-цель, программа ещё проверяет TLS-сертификаты двух случайных сайтов из Википедии, Mozilla, GitHub и Steam (только рукопожатие, страницы не открываются) и отбрасывает те, что показывают поддельный сертификат. Отдельная сохранённая коллекция в **Проверке** по умолчанию не проверяется; флаг `--check-certificates` проверяет её и тоже отбрасывает подменяющие прокси. В **Моих прокси** она работает, только если отметить **Заодно узнать, не подменяет ли прокси сайты**. Там и в команде `test` подменяющий прокси остаётся в списке с предупреждением, потому что может работать корпоративный фильтр. Отключить проверку можно в настройках **Проверки** или флагом `--no-check-certificates`.
+
 Для локального списка без паролей можно использовать терминал. Замените имя файла и URL на свои. Команда создаст отдельную папку данных.
 
 ```sh
@@ -318,6 +332,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 ```
 
 В версии 4.0.0 и новее вместо `--url` можно указать готовую проверку нейросети: `run --service chatgpt --service claude` или `--service ai` для всех девяти. Страница «недоступно в вашей стране» проверку не проходит. Как подключиться через такой адрес: [нейросети](../start/ai-services.ru.md).
+
+Свой список прокси можно проверить одной командой на живые адреса, страну, скорость и подмену сайтов с помощью [proxy-checker](../proxies/proxy-checker.ru.md). Для бережной работы со списками предусмотрены [спокойный режим сбора](../proxies/polite-collection.ru.md) с учётом `robots.txt` и `Retry-After` и [оценка новых открытых списков](../proxies/source-discovery.ru.md) без автовключения.
 
 <details markdown="1">
 <summary>Поиск, личные списки и диагностика</summary>
@@ -332,9 +348,9 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 В Desktop откройте «Пулы и расписания → Задания и их прогресс» и в строке задания нажмите [«Разобрать очередь HTTPS»](../vpn/target-health.md#explain-a-saved-https-queue). Сводка строится по сохранённым данным. Для обновления отчёта выберите задание ещё раз.
 
-После запуска [обновления каталога источников](guide.md#review-a-service-before-checking-it) можно вернуться в «Источники» на той же вкладке. Приложение запросит статус без повторного скачивания. До появления результата оставьте Desktop открытым.
+После запуска [обновления каталога источников](guide.ru.md#review-a-service-before-checking-it) можно вернуться в «Источники» на той же вкладке. Приложение запросит статус без повторного скачивания. До появления результата оставьте Desktop открытым.
 
-В [каталоге сервисов](guide.md#review-a-service-before-checking-it) нажмите «Сервис» у одной записи. Проверьте запрос и условия успеха без отправки. Отметьте несколько записей, чтобы увидеть количество запросов за проход, наибольший лимит байтов и суммарный вес.
+В [каталоге сервисов](guide.ru.md#review-a-service-before-checking-it) нажмите «Сервис» у одной записи. Проверьте запрос и условия успеха без отправки. Отметьте несколько записей, чтобы увидеть количество запросов за проход, наибольший лимит байтов и суммарный вес.
 
 В выводе `service-evidence --digest --job-id ID` откройте `services[].history.recurrence`. [Сравнение с предыдущим сбоем](../vpn/target-health.md#did-the-same-failure-return) покажет, где после успешной проверки всех путей к сервису повторился тот же отказ.
 
@@ -893,6 +909,10 @@ Linux AppImage очищает унаследованные настройки Wo
 
 [Проверьте соединение](../vpn/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](../gateway/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](../vpn/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
 
+Чтобы git, npm, pip, Docker, VS Code или ИИ-программы шли через ваш VPN или шлюз, выполните `proxy-workbench tools on`; `tools off` возвращает всё как было. [Прокси для инструментов разработчика](../automation/developer-tools.ru.md). Также доступны `tools docker` ([Docker](../automation/docker.ru.md)), `tools scope` и `tools winhttp` ([PowerShell, WinHTTP и Excel](../automation/shells-winhttp-excel.ru.md)), `tools check-proxy` ([проверка 407 NTLM/Negotiate](../automation/windows-proxy-407.ru.md)), `tools emulator` ([эмулятор Android](../automation/android-emulator.ru.md)) и `tools run --watch` ([куда обращается программа](../automation/watch-ai-traffic.ru.md)). Готовые примеры есть для [Playwright, Selenium и Scrapy](../automation/browsers-and-scrapers.ru.md) и [бесплатного списка без ключа](../automation/free-proxy-list-api.ru.md).
+
+В ротирующем шлюзе можно включить повтор безопасных запросов (включая `407`), смотреть счётчик сбережённого платного трафика ([ротация шлюза](../gateway/gateway-rotation.ru.md)) и не отправлять картинки, видео и шрифты на платный уровень ([экономия на медиа](../gateway/media-budget.ru.md)). Для подключения программ добавлены [примеры на Java, C#, PHP и Puppeteer](../gateway/gateway-clients.ru.md).
+
 Владелец может [разрешить телефону выбрать страну](../phone/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](../phone/device-bundle.md#check-with-installed-clients).
 
 В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
@@ -1188,6 +1208,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Кнопка **В антидетект-браузер** [готовит прокси для AdsPower, Dolphin{anty}, Octo Browser и других](../gateway/antidetect.ru.md): файлом или через API браузера. В CLI для этого есть команда `antidetect`.
 
+Дополнительно доступны [выгрузки для Playwright, Prometheus `file_sd`, Surge, 3proxy и nginx stream](../proxies/export-formats.ru.md), а также [запись таблицы CSV/TSV по расписанию и запуск разрешённой команды после выгрузки](../proxies/scheduled-export.ru.md).
+
 <details markdown="1">
 <summary>Другие форматы и передача настроек</summary>
 
@@ -1278,7 +1300,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Для роутера OpenWrt [просмотрите ссылки Passwall2](../gateway/router-profile.md#prepare-passwall2-links-from-the-cli) и подтвердите сохранение файла. Для обновления из локальных файлов нужно отдельное согласие.
 
-Для [экспорта из тома Compose](../automation/workspace-plan.md#экспорт-из-тома-compose) штатно остановите API и сохраните том. Принудительное завершение может оставить незаписанные изменения SQLite. Скачанные файлы 3.1.0 можно [сверить по списку](download-warnings.md#локальная-сверка-sha-256).
+Для [экспорта из тома Compose](../automation/workspace-plan.md#экспорт-из-тома-compose) штатно остановите API и сохраните том. Принудительное завершение может оставить незаписанные изменения SQLite. Скачанные файлы 3.1.0 можно [сверить по списку](download-warnings.ru.md#локальная-сверка-sha-256).
 
 Для [выдачи образов раннерам](../development/oci-cache.md#serve-private-ci-runners-over-mutual-tls) настройте взаимный TLS и укажите IP и отпечаток сертификата каждого клиента.
 
@@ -1322,11 +1344,11 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Как отбирать адреса по странам без внешних запросов?
 
-В настройках базы стран укажите локальный CSV DB-IP Country Lite либо его gzip-файл. В терминале используйте `--geoip-db`. Каждая строка задаёт первый IP, последний IP и код страны. Неизвестная страна не проходит фильтр. Страна адреса подключения может отличаться от страны IP, который видит сайт. [Задача №5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
+В настройках базы стран укажите локальный CSV DB-IP Country Lite либо его gzip-файл. В терминале используйте `--geoip-db`. Каждая строка задаёт первый IP, последний IP и код страны. Неизвестная страна не проходит фильтр. Страна адреса подключения может отличаться от страны IP, который видит сайт.
 
 ### Можно ли запустить приложение на NAS без графического интерфейса?
 
-Да. Нужен адрес VPN для устройств дома? Возьмите [compose.vpn.yml](../automation/docker.ru.md#vpn-для-дома): пароль, ваш ключ и адрес NAS. Нужны проверенные прокси? Возьмите [compose.yml](../automation/docker.ru.md#проверенные-прокси-для-программ). Задайте разные пароли для API и шлюза, сохраняйте том с данными. Для уже готовой выгрузки достаточно запустить службы `api` и `gateway`. В новом пустом томе до первой проверки и выгрузки адресов нет. [Задача №4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+Да. Нужен адрес VPN для устройств дома? Возьмите [compose.vpn.yml](../automation/docker.ru.md#vpn-для-дома): пароль, ваш ключ и адрес NAS. Нужны проверенные прокси? Возьмите [compose.yml](../automation/docker.ru.md#проверенные-прокси-для-программ). Задайте разные пароли для API и шлюза, сохраняйте том с данными. Для уже готовой выгрузки достаточно запустить службы `api` и `gateway`. В новом пустом томе до первой проверки и выгрузки адресов нет.
 
 Для сервера Linux, на который вы заходите по SSH, есть [инструкция для сервера без экрана](../vpn/linux-server.ru.md): защита от обрыва не закрывает ваш вход, а `proxy-workbench unblock service` печатает службу systemd.
 
@@ -1357,7 +1379,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Новая установка читает все 113 списков, которые программа умеет читать. В 32 из них при проверке не нашлось своих рабочих прокси, или список читается до минуты. Они читаются последними и не задерживают первые результаты. [В каком порядке проверяются адреса](guide.ru.md#быстрый-поиск-n-прокси-и-нужные-страны).
 
-В рабочей ветке откройте **Источники → Предложить источник**. Сначала поищите совпадение в каталоге. Просмотрите счётчики и отправляйте только разрешённую к публикации ссылку. Если источник уже есть, его можно включить для следующего сбора. [Подготовка заявки](../development/source-proposal.md) · [Задача №6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+Откройте **Источники → Предложить источник**. Сначала поищите совпадение в каталоге. Просмотрите счётчики и отправляйте только разрешённую к публикации ссылку. Если источник уже есть, его можно включить для следующего сбора. [Подготовка заявки](../development/source-proposal.md)
 
 Оставьте поле репозитория пустым для GitHub проекта или [выберите репозиторий на GitHub либо Gitea](../development/source-proposal.md#send-a-proposal-to-a-different-repository). При открытии формы сервер получит черновик. Отправьте его сами после проверки.
 
@@ -1365,11 +1387,11 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Откройте **О проекте** внизу боковой панели, а в узком окне — в настройках. Можно поставить звезду, рассказать другу, сообщить, что у вас работает, предложить идею, исправить перевод или прислать список. Всё, что вы публикуете на GitHub, видно всем. Ничего в программе от этого не зависит. [Что делает каждая кнопка](about-page.ru.md)
 
-Если что-то не получилось, ссылка **Сообщить о проблеме** под сообщением покажет короткий текст без адресов и ключей и откроет заполненную форму на GitHub.
+Если что-то не получилось, в проверке подключения и в разделе помощи кнопка **Не получилось? Напишите нам** покажет пустое поле для ваших слов и короткий текст без адресов, сайтов, ключей и имён. Когда задана почта проекта, первой стоит кнопка **Написать на почту**: она копирует текст и открывает черновик `mailto:` в почтовой программе. Также можно скопировать и открыть Telegram (аккаунт GitHub не нужен), скопировать и открыть обсуждения на GitHub или только скопировать на потом. Сама программа ничего не отправляет.
 
 ### Какие изменения есть в моей версии?
 
-Сравните свою версию со [списком выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases). [Матрица разработки](../development/implementation.ru.md) описывает рабочую ветку. Оставить предложение можно в [обсуждении плана №17](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+Сравните свою версию со [списком выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases) и [историей изменений](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). Оставить предложение можно в [обсуждении планов](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 <details markdown="1">
 <summary>Дополнительные настройки</summary>
@@ -1435,7 +1457,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Если пропала связь, проверьте [доверенную сеть и выход](../gateway/trusted-networks.md#choose-a-private-exit-for-each-trusted-network). Перед включением [DIRECT в PAC](../gateway/corporate-pac.md#запуск-из-desktop) подтвердите каждое имя. Сервис сможет увидеть ваш прямой адрес.
 
-Перед выпуском можно [составить приватный отчёт о предупреждении Windows](download-warnings.md#приватный-пакет-для-разбора-предупреждения-windows) и [проверить результат установки через WinGet](../development/package-managers.md#check-the-catalog-trees-from-actions). Файлы вендорам не отправляются.
+Перед выпуском можно [составить приватный отчёт о предупреждении Windows](download-warnings.ru.md#приватный-пакет-для-разбора-предупреждения-windows) и [проверить результат установки через WinGet](../development/package-managers.md#check-the-catalog-trees-from-actions). Файлы вендорам не отправляются.
 
 Если несколько сервисов отказали одновременно, [сопоставьте прямые проверки и восстановление связи](../vpn/target-health.md#check-for-a-shared-internet-connection-failure) перед удалением прокси.
 
@@ -1463,7 +1485,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Антивирус удалил сетевой компонент
 
-Компонент — это открытая программа Mihomo. Приложение запускает её, чтобы подключить вас. Некоторые антивирусы не доверяют всем программам такого рода и убирают её. Приложение это заметит и предложит поставить компонент снова. Если он опять исчезнет, [верните его и проверьте, откуда он](download-warnings.md#антивирус-удаляет-только-сетевой-компонент). Антивирус не выключайте.
+Компонент — это открытая программа Mihomo. Приложение запускает её, чтобы подключить вас. Некоторые антивирусы не доверяют всем программам такого рода и убирают её. Приложение это заметит и предложит поставить компонент снова. Если он опять исчезнет, [верните его и проверьте, откуда он](download-warnings.ru.md#антивирус-удаляет-только-сетевой-компонент). Антивирус не выключайте.
 
 ### Для компонента не хватает места
 
@@ -1479,7 +1501,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Прогресс останавливается при замере скорости
 
-Для первого прохода оставьте поле URL замера скорости пустым. Затем выберите несколько адресов и свой файл для измерения. В рабочей ветке ограничьте объём и общую длительность загрузки, например `--speedtest-bytes 5000000 --speedtest-timeout 12`. Общий таймер охватывает весь файл, в том числе медленную непрерывную передачу. [Лимиты замера](../proxies/speed-test.md) · [Задача №33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+Для первого прохода оставьте поле URL замера скорости пустым. Затем выберите несколько адресов и свой файл для измерения. Можно ограничить объём и общую длительность загрузки, например `--speedtest-bytes 5000000 --speedtest-timeout 12`. Общий таймер охватывает весь файл, в том числе медленную непрерывную передачу. [Лимиты замера](../proxies/speed-test.md)
 
 ### Что за строка с адресом GitHub в моих файлах?
 
@@ -1487,10 +1509,10 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Как изменить язык терминала?
 
-До запуска задайте `PROXY_WORKBENCH_LANG=ru` или `PROXY_WORKBENCH_LANG=en`. В PowerShell используйте `$env:PROXY_WORKBENCH_LANG = 'ru'`. В оболочке POSIX используйте `export PROXY_WORKBENCH_LANG=ru`. Язык графического интерфейса выбирается отдельно, и меню приложения в строке меню или в трее следует за ним. [Задача №2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+До запуска задайте `PROXY_WORKBENCH_LANG=ru` или `PROXY_WORKBENCH_LANG=en`. В PowerShell используйте `$env:PROXY_WORKBENCH_LANG = 'ru'`. В оболочке POSIX используйте `export PROXY_WORKBENCH_LANG=ru`. Язык графического интерфейса выбирается отдельно, и меню приложения в строке меню или в трее следует за ним.
 
 ### В «Свежих» нет результатов
 
 Проверьте адрес сайта, ожидаемый ответ, время последнего замера и профиль. Если сервис вернул 429 или 503, дождитесь окончания паузы. Если не работает один логин, проверьте его и срок оплаты в личном хранилище. [Сообщения об ошибках](../proxies/error-messages.md) · [Подробное руководство](guide.ru.md)
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

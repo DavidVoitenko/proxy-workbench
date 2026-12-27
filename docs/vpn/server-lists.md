@@ -34,7 +34,7 @@ Inside each country, long-living and fast servers come first: life tier counts m
 
 ### Signature rule for mirrors
 
-After writing all list files, the workflow writes `manifest.txt` (`version 1`, UTC `time`, then sorted lines of SHA-256, byte size, and relative path for `fresh.txt`, `proxies.txt`, every `servers/XX.txt`, and every `proxies/*.txt`). When the repository secret `LIST_SIGNING_KEY` is set, the workflow also writes `manifest.sig`: the base64 Ed25519 signature over the exact bytes of `manifest.txt`. Without that secret, the workflow still publishes the list without `manifest.sig` and prints one notice line.
+After writing all list files, the workflow writes `manifest.txt` (`version 1`, UTC `time`, then sorted lines of SHA-256, byte size, and relative path for `fresh.txt`, `proxies.txt`, `opens.json`, `report.json`, every `servers/XX.txt`, and every `proxies/*.txt`). When the repository secret `LIST_SIGNING_KEY` is set, the workflow also writes `manifest.sig`: the base64 Ed25519 signature over the exact bytes of `manifest.txt`. Without that secret, the workflow still publishes the list without `manifest.sig` and prints one notice line.
 
 For the apps, the rule is simple. A list straight from GitHub is taken as it is, because the connection itself proves where it comes from. A list of servers from a mirror (jsDelivr, githack, Statically) counts only with our signature. It stands in the first line of every list: `# signed 1`, the path, the time, the number of lines in a block, the hashes of the blocks of 50 lines and an Ed25519 signature. So the beginning of a list that a network has cut can be proved as well. With lines of somebody else the whole list is refused, and the app asks the next mirror. Other programs see the line as a comment. The public keys are in `proxy_workbench/unblock/nodes/signed_list.py` and `native/android-vpn/engine/signed.go`. `manifest.txt` and `manifest.sig` are for everybody who wants to check the whole branch, with the lists of proxies.
 
@@ -45,6 +45,22 @@ On a computer, Proxy Workbench reads `fresh.txt` first as a regular list of stra
 The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-catalog.json` (public addresses without logins), keeping up to 30 per country and 1,000 in total in `proxies.txt` with counts under `proxies` in `fresh.json`. Both the computer and the Android app read `proxies.txt` first under the same consent, warnings and local checks, and fall back to the other lists if it is missing.
 
 The workflow also publishes per-country files (`servers/DE.txt` and others), separate proxy files (`proxies/http.txt` and `proxies/socks5.txt`), SVG status badges (`servers/badge.svg`, `servers/countries.svg`, `servers/checked.svg`), a small `history.json` (up to 90 days, under 200 KB, including a three-hour recheck of up to 300 random servers from the previous list), and a generated `README.md` on the `servers` branch. You can browse the numbers, world map, searchable country list, history charts and voluntary reports (when at least 5 people reported the same country and network type) on the [live servers page](https://proxyworkbench.com/servers.html).
+
+When the server check succeeds, the same run also writes `opens.json`: it asks up to three servers per exit country (from different subnets when possible) whether four AI services from the desktop catalog (ChatGPT, Claude, Gemini, and Copilot) open through them right now. The file holds only per-country counts (`asked`, `opened`, `refused`), with no server addresses, IPs, or links. Only country or region refusals count in `refused`; timeouts, broken servers, and browser checks count in `asked` only. If fewer than ten countries answer or the check fails, the previous `opens.json` stays while it is younger than 24 hours; when present, it is also listed in `manifest.txt`.
+
+<a id="report"></a>
+
+## Public report
+
+On the [servers page](https://proxyworkbench.com/servers.html), choose the count of dropped proxies or open the [report](https://proxyworkbench.com/report.html). The time at the top is in UTC. The main list sizes and AI site counts come from checks less than a day old. A country counts if at least one server there opened the site.
+
+The age chart also includes servers from the separate country lists. Only servers that passed the latest check count. Age is the time since the first check, capped at three hours per repeat check. The median is the middle of these ages. It cannot predict how long a server will keep working.
+
+The second chart counts how often the robot dropped a proxy after seeing a false certificate twice for the same site. One proxy can be checked several times a day. We count probes from published runs. Skipped ports and whole batches that timed out without results do not count.
+
+Each night the robot tries **Connect** with fresh settings. A try succeeds if at least one of three sites opens and the check detects no direct connection. The actual fraction appears beside the rate per hundred. This section stays hidden without a nightly result from the last two days.
+
+[Download report.json](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/report.json). Its `rows` hold one entry per UTC day for up to 400 days, newest last. Days before the first report have only list sizes from `history.json`. Missing fields mean no data. The report contains no addresses or user records.
 
 ## How many servers there are
 
@@ -114,4 +130,4 @@ The catalog is `proxy_workbench/unblock/public_sources.json`. The computer and t
 
 Before you add one, check that it was updated within three days, that it has servers the others lack, that they are not entrances of Cloudflare WARP, and that a page opens through a sample of them.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

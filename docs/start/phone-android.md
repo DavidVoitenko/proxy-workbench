@@ -11,13 +11,13 @@ order: 2
 
 [Русский](phone-android.ru.md)
 
-The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones with Android 10 or later.
+The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones and [tablets](tablet.md) with Android 10 or later.
 
 **The button you need: Connect**
 
 ## What to do
 
-1. On the phone, open the [download page](https://proxyworkbench.com/download.html) and tap the Android file, `.apk`. Take it only from there, never from a chat.
+1. On the phone, open the [download page](https://proxyworkbench.com/download.html#android) and tap the Android file, `.apk`. Take it only from there, never from a chat. The main file (`ARM64`) fits almost every phone. It does not install? See [what to do](#does-not-install).
 2. Open the file. Android asks whether your browser may install apps. Allow it and tap **Install**.
 3. Open **Workbench VPN**, tap **Get started**, then **Connect**. The app tells you about the servers of strangers: tap **Got it, connect**. If you do not want your sites to go through them, tap **Without strangers’ servers** instead.
 4. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.
@@ -37,8 +37,9 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **What opens through this server.** Tap **More**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
-- **Share with a TV or console.** Tap **More**, then **Share the VPN** to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
-- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
+- **Give the VPN to a TV or console.** While you are connected through a server, tap **Give the VPN to a TV** on the main page (or **More**, then **Share the VPN**) to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch, laptop, tablet or TV with a proxy menu. [Why a regular hotspot skips the VPN](android-hotspot-vpn.md) · [More about it](tv-console-router.md)
+- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list. All apps of the phone are there, and the search finds them by name.
+- **Android Auto, messages, Wi-Fi calls and payments.** They often break with a VPN on. After connecting, the main page asks once whether to let them past the VPN: tap **Let past the VPN**. With **Only blocked ones** they go past it by themselves. [What exactly and when](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time and lost packets for calls and games, can search for a server with lower delay and fewer losses, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
@@ -71,13 +72,51 @@ One step moves your own servers with their names, your chosen country and protec
 
 Never send the file together with its phrase. An older phone app refuses newer move codes politely. The same `.pwopen` file can also be opened on the computer program: it imports your own servers and leaves phone settings out without an error.
 
+<a id="does-not-install"></a>
+
+## The file does not install
+
+Look at what the phone says.
+
+- **“There was a problem parsing the package.”** Most often the phone is too old. Open **Settings**, then **About phone**: Android 10 or later is needed. The app will not run on an older one, but the phone can [go through a computer](tv-console-router.md). If the Android version is fine, the download is incomplete: delete the file and download it again.
+- **“App not installed as app isn’t compatible with your phone.”** This is the wrong file. On the [download page](https://proxyworkbench.com/download.html#android) tap the big button: that file fits nearly every phone. If it does not install either, and the phone is old or it is a TV box, open the other files below the button and take `ARMv7`. A Chromebook or an emulator needs `x86-64`.
+- **“App not installed as package conflicts with an existing package.”** The phone already has a Workbench VPN from another place. Remove it and install the file from our page.
+- **A Samsung phone does not let you install or update.** Its protection Auto Blocker is in the way. Open **Settings**, then **Security and privacy**, then **Auto Blocker**. Turn it off, install the app, and turn it on again.
+- **The phone says that this source may not install apps.** Tap **Settings** in that message and allow the browser to install. Afterwards take the permission back.
+- **The phone makes you wait or blocks an app from outside the store.** You can [install on the phone by cable](#by-cable) from Proxy Workbench on a computer over USB.
+- **Out of space.** Free at least 200 MB.
+
+Nothing helped? [Write to us](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): the phone model, the Android version and the words on the screen.
+
+<a id="by-cable"></a>
+
+## Install on the phone by cable
+
+Google has announced that in 2027 Android will ask people to wait a day before the first installation of an app from outside the store. When a computer installs the app over USB, that wait does not apply.
+
+In Proxy Workbench on your computer, open **All ways and settings → Phone and other devices → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
+
+1. **Connect the phone with the cable.** Use a USB cable that carries data, not only power.
+2. **Turn on USB debugging.**
+   - **Android:** **Settings → About phone** → tap **Build number** 7 times → go back to **Settings → System → Developer options** → turn on **USB debugging**.
+   - **Samsung:** **Settings → About phone → Software information** → tap **Build number** 7 times, then **Developer options → USB debugging** (turn off **Auto Blocker** in **Security and privacy** if Samsung blocks the install).
+   - **Xiaomi:** **Settings → About phone** → tap **OS version** 7 times, then **Additional settings → Developer options** → turn on **USB debugging** and **Install via USB**.
+3. **Allow this computer on the phone.** Unlock the screen and tap **Allow** when the phone asks about USB debugging.
+4. **Press Install.** The program asks the phone for its processor kind, downloads the matching release APK only after you press the button, and checks both SHA-256 and the signing certificate of the project.
+
+If the computer does not have Android Platform Tools (`adb`), the card shows the official Google link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Download the ZIP, unpack it in your **Downloads** folder so that `platform-tools` is inside it, and press **Check again** (or put `platform-tools` in the standard Android SDK folder: `%USERPROFILE%\AppData\Local\Android\Sdk\` on Windows, `~/Library/Android/sdk/` on macOS, `~/Android/Sdk/` on Linux). The program never downloads `adb` silently.
+
+The phone needs Android 10 or later. If the same or a newer version is already installed, the card says so. A copy signed by someone else is never removed automatically. After the app installs and opens on the phone, turn **USB debugging** off again in **Developer options**.
+
 ## If it did not work
 
 - **The phone warns about the file.** “Unknown developer” is usual for an app from outside the store. If the phone names a virus or calls the app harmful, stop and do not turn the protection off.
-- **The file does not install.** In the settings, under **About phone**, look for Android 10 or later.
 - **“Couldn’t connect yet”.** Tap **Try again**. If the button **Choose another network** is there, try that.
 - **One site does not open.** Tap **More**, then **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
+- **Android Auto does not start, or RCS chats and Wi-Fi calls do not arrive.** Tap **More**, then **Which apps use the VPN**, and turn off **Android Auto** or **SMS, RCS chats and Wi-Fi calls** above the list. [More about it](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay or a bank asks for more proof or locks the account.** Do not sign in there through a free server. Turn on [**Banks, payments and seller accounts**](../phone/phone-extras.md#banks-payments-and-seller-accounts), and these sites go past it.
+- **An app is missing from the list.** Turn on **Show system apps** above it or type the name. [More about it](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 
 ## For experienced people
@@ -86,4 +125,4 @@ Never send the file together with its phrase. An older phone app refuses newer m
 - **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
 - **Your servers from the computer.** On the computer, press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

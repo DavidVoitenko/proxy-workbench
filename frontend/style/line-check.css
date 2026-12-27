@@ -93,7 +93,7 @@
 .shell-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin: 4px 0 16px; }
 .shell-check[hidden], .shell-check [hidden], .shell-need[hidden], .shell-need [hidden] { display: none !important; }
 .shell-check-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; }
-.shell-check .shell-check-run { min-height: 48px; border-radius: 16px; font-size: 16px; font-weight: 640; color: var(--ink); background: var(--shell-glass); border: 1px solid var(--shell-edge-strong); }
+.shell-check .shell-check-run { max-width: 100%; white-space: normal; min-height: 48px; border-radius: 16px; font-size: 16px; font-weight: 640; color: var(--ink); background: var(--shell-glass); border: 1px solid var(--shell-edge-strong); }
 .shell-check .shell-check-run:hover { border-color: var(--shell-accent); }
 .shell-check-run svg { color: var(--shell-accent); }
 .shell-check-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

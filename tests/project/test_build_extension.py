@@ -68,11 +68,56 @@ class BuildExtensionTests(unittest.TestCase):
                     for name in names:
                         self.assertEqual((unpacked / name).read_bytes(), zf.read(name))
 
+    def test_popup_features_ship_without_broadening_required_host_access(self):
+        import re
+
+        for target in builder.TARGETS:
+            with self.subTest(target):
+                files = dict(builder.collect_target_payloads(target))
+                manifest = json.loads(files['manifest.json'])
+                html = files['shared/popup.html'].decode()
+                scripts = re.findall(r'<script src="([^"]+)"', html)
+                self.assertIn('rules.js', scripts)
+                self.assertIn('visibility.js', scripts)
+                self.assertLess(scripts.index('pac.js'), scripts.index('rules.js'))
+                for name in scripts:
+                    self.assertIn('shared/' + name, files)
+                self.assertNotIn('tabs', manifest['permissions'])
+                self.assertNotIn('webRequest', manifest['permissions'])
+                self.assertNotIn('webRequestBlocking', manifest['permissions'])
+                self.assertIn('https://api64.ipify.org', str(manifest['content_security_policy']))
+                if target == 'chrome':
+                    self.assertEqual(manifest['minimum_chrome_version'], '108')
+                    self.assertIn('activeTab', manifest['permissions'])
+                    self.assertNotIn('<all_urls>', manifest['host_permissions'])
+                    self.assertIn('<all_urls>', manifest['optional_host_permissions'])
+                    self.assertEqual(set(manifest['optional_permissions']), {'webRequest', 'webRequestAuthProvider'})
+                for lang in builder.EXPECTED_LOCALES:
+                    strings = json.loads(files[f'_locales/{lang}/messages.json'])
+                    for key in ('only_tab', 'only_site', 'direct_warning', 'group_video', 'group_ai', 'group_social',
+                                'import_rules', 'domains_only', 'add_rules', 'invalid_rules', 'skipped', 'visibility',
+                                'rtc_limit', 'check_note', 'check_ip', 'unavailable', 'err_auth_required', 'err_invalid_scope'):
+                        self.assertIn(key, strings, lang)
+
     def test_chrome_numeric_version_mapping(self):
         self.assertEqual(builder.chrome_numeric_version('4.0.0'), '4.0.0.65535')
         self.assertEqual(builder.chrome_numeric_version('4.0.0a3'), '4.0.0.10003')
         self.assertEqual(builder.chrome_numeric_version('4.0.0b7'), '4.0.0.20007')
         self.assertEqual(builder.chrome_numeric_version('4.0.0rc1'), '4.0.0.30001')
+
+    def test_both_extensions_and_the_published_archives_carry_the_version(self):
+        """Forgotten twice: once in the second extension, once in the first field of Chrome."""
+        from proxy_workbench.base.branding import PRODUCT_VERSION as version
+        chrome = {'version': builder.chrome_numeric_version(version), 'version_name': version}
+        for path, wanted in ((EXT_DIR / 'manifest.chrome.json', chrome), (EXT_DIR / 'manifest.firefox.json', {'version': version}),
+                             (ROOT / 'integrations/browser/chrome/manifest.json', chrome),
+                             (ROOT / 'integrations/browser/firefox/manifest.json', {'version': version})):
+            with self.subTest(path.relative_to(ROOT).as_posix()):
+                self.assertEqual({key: json.loads(path.read_text(encoding='utf-8')).get(key) for key in wanted}, wanted)
+        for name, wanted in (('chrome', chrome), ('firefox', {'version': version})):
+            with self.subTest(name), zipfile.ZipFile(ROOT / f'docs/assets/extension/proxy-workbench-extension-{name}.zip') as archive:
+                manifest = json.loads(archive.read('manifest.json'))
+                self.assertEqual({key: manifest.get(key) for key in wanted}, wanted)
 
     def _copy_ext(self, dest: Path) -> Path:
         copy = dest / 'browser'

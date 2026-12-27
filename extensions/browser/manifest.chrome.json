@@ -2,13 +2,15 @@
   "manifest_version": 3,
   "name": "__MSG_ext_name__",
   "short_name": "Proxy Workbench",
-  "version": "4.1.0.65535",
-  "version_name": "4.1.0",
+  "version": "4.4.0.65535",
+  "version_name": "4.4.0",
   "description": "__MSG_ext_description__",
   "default_locale": "en",
+  "minimum_chrome_version": "108",
   "homepage_url": "https://github.com/DavidVoitenko/proxy-workbench",
   "permissions": [
     "proxy",
+    "activeTab",
     "storage",
     "alarms",
     "privacy"
@@ -45,6 +47,6 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test;"
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api64.ipify.org https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test;"
   }
 }

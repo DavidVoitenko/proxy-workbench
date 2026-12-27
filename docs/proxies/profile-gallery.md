@@ -477,4 +477,4 @@ python -I -B packaging/check_gallery.py --canonical path/to/new-entry.json --bas
 
 Автоматизированные офлайн-тесты модерации: `tests/integrations/gallery/test_gallery_review.py` (под `tests.support.offline_guard.offline_network()`).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

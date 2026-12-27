@@ -4,7 +4,7 @@ lang: uk
 title: "PlayStation: PS5 і PS4 через VPN"
 description: "Укажіть адресу й порт телефона Android або комп’ютера в налаштуваннях мережі PlayStation."
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation: PS5 і PS4 через VPN

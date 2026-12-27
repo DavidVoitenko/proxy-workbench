@@ -7,5 +7,5 @@
     <string name="apps_only_none">Choose at least one app.</string>
     <string name="apps_reconnect_now">Reconnect now</string>
     <string name="apps_locked">Android now closes the internet for apps without the VPN.</string>
-    <string name="apps_gap">For a few seconds sites will see your address.</string>
+    <string name="apps_gap">The connection starts again, and pages will not open for a few seconds.</string>
 </resources>

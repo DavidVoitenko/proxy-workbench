@@ -416,7 +416,7 @@ class WorkflowContract(unittest.TestCase):
         script = textwrap.dedent(due[0].split('        run: |\n', 1)[1])
         now = 1_800_000_000
 
-        def run(event, age):
+        def run(event, age, chain=''):
             with tempfile.TemporaryDirectory() as tmp:
                 tools, told = Path(tmp), Path(tmp) / 'output'
                 answer = 'exit 1' if age is None else f'echo 2027-{age}'       # The stand-in for `date` takes the age from it.
@@ -424,20 +424,37 @@ class WorkflowContract(unittest.TestCase):
                 (tools / 'date').write_text(f'#!/bin/sh\nif [ "$1" = -d ]; then echo $(({now} - ${{2#2027-}})); else echo {now}; fi\n')
                 for tool in ('gh', 'date'):
                     (tools / tool).chmod(0o755)
-                env = dict(PATH=f'{tmp}:/usr/bin:/bin', EVENT=event, GITHUB_REPOSITORY='o/r', GITHUB_OUTPUT=str(told))
+                env = dict(PATH=f'{tmp}:/usr/bin:/bin', EVENT=event, CHAIN=chain, GITHUB_REPOSITORY='o/r', GITHUB_OUTPUT=str(told))
                 subprocess.run(['bash', '-c', script], env=env, check=True, capture_output=True, timeout=10)
                 return told.read_text().strip()
 
         self.assertEqual([run('schedule', age) for age in (60, 9899, 9901, 40000, None)],
                          ['run=false', 'run=false', 'run=true', 'run=true', 'run=true'])
-        self.assertEqual(run('workflow_dispatch', 60), 'run=true')
+        self.assertEqual([run('workflow_dispatch', 60, chain) for chain in ('', 'false', 'true')], ['run=true', 'run=true', 'run=false'])
+        self.assertEqual(run('workflow_dispatch', 9901, 'true'), 'run=true')
+
+    def test_each_renewal_starts_the_next_one_and_only_one_waits(self):
+        # GitHub lets its own token start a workflow in no other way than by hand. Without the wait timer of the
+        # environment the list is still young: `due` says no, `next` does not run, and nothing turns in a circle.
+        job = WORKFLOW.split('\n  next:\n', 1)[1]
+        self.assertIn("if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}", job)
+        self.assertIn('needs: [due, collect, publish]', job)
+        self.assertIn('gh workflow run fresh-next.yml ', job)
+        waits = (ROOT / '.github/workflows/fresh-next.yml').read_text(encoding='utf-8')
+        self.assertIn('    environment: server-list\n', waits)
+        self.assertRegex(waits, r'concurrency:\n  group: fresh-next\n  cancel-in-progress: true\n')
+        self.assertIn('gh workflow run fresh-servers.yml ', waits)
+        self.assertIn('--raw-field chain=true', waits)
+        self.assertEqual(re.findall(r'(?m)^on:\n(.*)\n\n', waits), ['  workflow_dispatch:'])
+        for text in (job, waits):
+            self.assertEqual(re.findall(r'(?m)^ +(\w+): write$', text), ['actions'])
 
     def test_schedule_limits_permissions_and_pins(self):
         self.assertIn("cron: '13,43 * * * *'", WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
         secret_refs = re.findall(r'secrets\.[A-Za-z0-9_]+', WORKFLOW)
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
-        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(len(timeouts), 3)
         self.assertLessEqual(sum(timeouts), 40)
 
@@ -457,6 +474,13 @@ class WorkflowContract(unittest.TestCase):
         self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
         self.assertIn('packaging/fresh_readme.py', collect)
         self.assertIn('test -s "$OUT/history.json"', collect)
+        self.assertIn('actions: read', collect)
+        self.assertIn('--workflow live-check.yml --event schedule', collect)
+        self.assertIn('--status completed', collect)
+        self.assertIn('--name live-check', collect)
+        self.assertIn('--live "$RUNNER_TEMP/nightly/live.json"', collect)
+        self.assertLess(collect.index('packaging/fresh_readme.py'), collect.index('packaging/fresh_report.py'))
+        self.assertLess(collect.index('packaging/fresh_report.py'), collect.index('packaging/fresh_sign.py sign'))
         self.assertIn('packaging/fresh_sign.py sign', collect)
         self.assertIn('Sign branch manifest', collect)
         sign_block = collect.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
@@ -470,8 +494,10 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'life.json', 'manifest.txt', 'manifest.sig', 'README.md', 'servers', 'proxies'):
-            self.assertIn(item, publish)
+        files = re.search(r'for f in (.+?); do', publish)[1].split()
+        self.assertCountEqual(files, ('fresh.txt', 'reliable.txt', 'iphone.json', 'iphone.yaml', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json',
+                                      'life.json', 'stability.json', 'opens.json', 'report.json', 'manifest.txt', 'manifest.sig',
+                                      'README.md', 'servers', 'proxies'))
 
     @staticmethod
     def _step_script(step_name: str) -> str:
@@ -529,6 +555,9 @@ class WorkflowContract(unittest.TestCase):
                 fake_python = fake_bin / 'python'
                 fake_python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding='utf-8')
                 fake_python.chmod(0o755)
+                fake_timeout = fake_bin / 'timeout'         # Not every Mac has one.
+                fake_timeout.write_text('#!/bin/sh\nshift\nexec "$@"\n', encoding='utf-8')
+                fake_timeout.chmod(0o755)
 
                 env = {
                     **os.environ,
@@ -544,6 +573,7 @@ class WorkflowContract(unittest.TestCase):
                     out_dir = runner_temp / 'publish'
                     self.assertTrue((out_dir / 'fresh.json').is_file())
                     self.assertTrue((out_dir / 'history.json').is_file())
+                    self.assertTrue((out_dir / 'report.json').is_file())
                     self.assertTrue((out_dir / 'README.md').is_file())
                     self.assertTrue((out_dir / 'servers' / 'badge.svg').is_file())
                     self.assertEqual((out_dir / 'fresh.txt').is_file(), expect_prev)
@@ -551,10 +581,47 @@ class WorkflowContract(unittest.TestCase):
                     self.assertNotEqual(proc.returncode, 0, proc.stdout)
 
     @unittest.skipIf(os.name == 'nt', 'runs the workflow shell step')
+    def test_a_broken_report_never_stops_the_lists(self):
+        script = self._step_script('Prepare branch snapshot')
+        for label, end, saved in (('crash', 'exit 1', True), ('crash before the first report', 'exit 1', False),
+                                  ('half a file', 'printf "{" > "$out/report.json"; exit 1', True),
+                                  ('no file', 'exit 0', True), ('empty file', ': > "$out/report.json"', True)):
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / 'bin').mkdir()
+                (root / 'fresh').mkdir()
+                (root / 'fresh/proxies.txt').write_text('http://45.10.1.1:8080\n', encoding='utf-8')
+                (root / 'fresh/proxies.json').write_text(json.dumps({
+                    'checked_at': '2026-12-23T12:00:00Z', 'asked': 1, 'opened': 1, 'answered': 1, 'published': 1,
+                    'kinds': {'http': 1, 'socks5': 0}, 'countries': {'DE': 1},
+                }), encoding='utf-8')
+                before = '{"schema":1,"rows":[{"t":"2026-12-23T09:00:00Z","servers":5}]}\n'
+                (root / 'before.json').write_text(before, encoding='utf-8')
+                for name, body in {
+                    'git': f'[ "$1" != checkout ] || {"cp ../before.json report.json" if saved else ":"}',
+                    'timeout': 'shift\nexec "$@"',
+                    # Only the report is broken. Its folder stands behind --out-dir.
+                    'python': 'if [ "$1" != packaging/fresh_report.py ]; then exec "$REAL_PYTHON" "$@"; fi\n'
+                              f'while [ "$1" != --out-dir ]; do shift; done\nout=$2\n{end}',
+                }.items():
+                    file = root / 'bin' / name
+                    file.write_text(f'#!/bin/sh\n{body}\n', encoding='utf-8')
+                    file.chmod(0o755)
+                done = subprocess.run(['bash', '-c', script], cwd=ROOT, capture_output=True, text=True, env={
+                    **os.environ, 'PATH': f'{root / "bin"}:{os.environ.get("PATH", "")}', 'RUNNER_TEMP': tmp,
+                    'GITHUB_REPOSITORY': 'DavidVoitenko/proxy-workbench', 'GH_TOKEN': 'dummy', 'REAL_PYTHON': sys.executable})
+                self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+                self.assertIn('::warning::The report failed', done.stdout)
+                out = root / 'publish'
+                self.assertTrue((out / 'proxies.txt').stat().st_size and (out / 'history.json').stat().st_size)
+                self.assertEqual((out / 'report.json').read_text(encoding='utf-8') if saved else
+                                 (out / 'report.json').exists(), before if saved else False)
+
+    @unittest.skipIf(os.name == 'nt', 'runs the workflow shell step')
     def test_hard_failure_turns_run_red_after_publishing_healthy_half(self):
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect = head.split('\n  collect:\n', 1)[1]
-        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
         self.assertLessEqual(sum(timeouts), 36)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)

@@ -3,8 +3,8 @@ layout: guide
 lang: id
 title: "Hanya situs yang disetujui yang bisa dibuka"
 description: "Cari tahu apakah jaringan Anda hanya mengizinkan beberapa situs dibuka dan apa lagi yang bisa dicoba."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Hanya situs yang disetujui yang bisa dibuka

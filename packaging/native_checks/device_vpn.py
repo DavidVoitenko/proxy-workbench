@@ -351,6 +351,19 @@ def options(**more):
     return profile.Options(tun=True, test_url=TEST_URL, bypass_addresses=('198.51.100.77',), **more)
 
 
+def through_the_named(found, exit_, root):
+    """The traffic uses the server that the program names. Right after a start it may still settle on another one."""
+    for _ in range(5):
+        name = found.state()['current']['name']
+        try:
+            return reply(TARGET, exit_, root, name)
+        except CheckFailed as exc:
+            now = found.state()['current']
+            if exc.code != 'wrong_node' or now and now['name'] == name:
+                raise
+    raise CheckFailed('server_never_settles')
+
+
 def nodes(server, exit_):
     from proxy_workbench.unblock.nodes.model import Node
     account = dict(server=LOCAL, udp=True)
@@ -658,7 +671,7 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     timing = runtime.Timing(probe=2, rescan=(2,), restart=(6, 6))
     with session(data, kill_switch=True, timing=timing) as found:
         begin(found, rows[:2])
-        reply(TARGET, exit_, root, found.state()['current']['name'])
+        through_the_named(found, exit_, root)
         require(not reaches_outside(), 'traffic_past_the_exit')
         check_insistent_programs(sniffer, 2)
         kill(core_pid())
@@ -678,7 +691,7 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
         sniffer.check('packets_without_a_core')
         say(f'no core for a moment, {tries} attempts, nothing left')
         wait(lambda: found.state()['restarts'] == 1 and found.state()['state'] == 'on', 'core_did_not_return', 40)
-        reply(TARGET, exit_, root, found.state()['current']['name'])
+        through_the_named(found, exit_, root)
         server.stop()
         wait(lambda: found.state()['state'] == 'no_node', 'dead_server_not_noticed', 40)
         require(not reaches_outside(), 'leak_without_a_server')

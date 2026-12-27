@@ -101,4 +101,4 @@ proxy-workbench import commit --collection work --input config.json --import-for
 - **No valid addresses.** Check the link and **Data format** with **Preview**.
 - **Import files must be at most 20 MiB.** Split the file into smaller parts. Keep the column headings in each table and use **Merge** for each part.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -59,6 +59,29 @@ class ReleaseText(unittest.TestCase):
         self.assertIn('**Download:**', page)
         self.assertNotIn('What is new', page)
 
+    def test_4_1_1_keeps_main_news_open_and_folds_the_rest(self):
+        page = self.page('v4.1.1')
+        section = TEXT['section'](CHANGELOG, '4.1.1')
+        bullets = re.findall(r'^- .*$', section, re.M)
+        self.assertEqual(len(bullets), 30)
+        for line in bullets:
+            self.assertIn(TEXT['whole'](line, 'v4.1.1'), page)
+        self.assertEqual((page.count('<details>'), page.count('</details>')), (2, 2))
+        self.assertEqual([link for link in re.findall(r'\]\(([^)]+)\)', page) if not link.startswith('https://')], [])
+        fold = page.index('<details>')
+        for lead in ('**Repairs and a new website.**', '**Исправления и новый сайт.**'):
+            self.assertLess(page.index(lead), fold)
+        en_main = section.split('**The main things**\n\n', 1)[1].split('\n\n**The rest**', 1)[0]
+        ru_main = section.split('**Главное**\n\n', 1)[1].split('\n\n**Остальное**', 1)[0]
+        en_rest = section.split('**The rest**\n\n', 1)[1]
+        ru_rest = section.split('**Остальное**\n\n', 1)[1].split('\n\n**Repairs and a new website.**', 1)[0]
+        for line in re.findall(r'^- .*$', en_main + '\n' + ru_main, re.M):
+            self.assertLess(page.index(TEXT['whole'](line, 'v4.1.1')), fold)
+        for line in re.findall(r'^- .*$', en_rest + '\n' + ru_rest, re.M):
+            self.assertGreater(page.index(TEXT['whole'](line, 'v4.1.1')), fold)
+        for part in (STRINGS['en']['intro.what'], STRINGS['ru']['intro.what'], '**Download:**', '**Скачать:**'):
+            self.assertIn(part, page[:8192])
+
     def test_the_release_uses_it(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
         self.assertIn('release_text.py "$TAG" --thanks "$RUNNER_TEMP/thanks.md" > dist/notes.md', workflow)

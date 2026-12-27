@@ -33,4 +33,19 @@
     <string name="crash_github">Report on GitHub</string>
     <string name="report_form">Short form on GitHub</string>
     <string name="report_form_hint">A few choices, nothing to write</string>
+    <string name="write_title">Write to us</string>
+    <string name="write_button">It did not work? Write to us</string>
+    <string name="write_question">What did you want to open, and what happened?</string>
+    <string name="write_no_secrets">Do not write passwords, addresses or server links.</string>
+    <string name="write_preview_title">Text that will be copied</string>
+    <string name="write_preview_hint">There are no addresses, sites, server links or names here. The app sends nothing by itself.</string>
+    <string name="write_mail">Write an e-mail</string>
+    <string name="write_no_mail_app">No mail app found. The text is copied, the address is %1$s.</string>
+    <string name="write_telegram">Copy and open Telegram</string>
+    <string name="write_github">Copy and open GitHub</string>
+    <string name="write_copy_only">Only copy</string>
+    <string name="write_paste_chat">Copied. Paste it into the chat.</string>
+    <string name="write_paste_github">Copied. Paste it into a new discussion on GitHub.</string>
+    <string name="write_copied_later">Copied. You can paste and send it later.</string>
+    <string name="write_blocked_note">If Telegram and GitHub are blocked here, tap Only copy and keep the text for later.</string>
 </resources>

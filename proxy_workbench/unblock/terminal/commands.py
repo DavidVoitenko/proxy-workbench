@@ -283,16 +283,68 @@ def checks(rows):
                                     if row['ok'] is None else say(TEXT, row['code'])) for row in rows]
 
 
+def _country_name(code):
+    """Display name of a two-letter country code in the current language."""
+    from proxy_workbench.base import i18n
+    from proxy_workbench.proxies.checks.geography import geo
+    upper = str(code or '').upper()
+    info = next((item for item in geo.COUNTRIES if item.code == upper), None)
+    if info is None:
+        return upper
+    return info.name_ru if i18n.LANG == 'ru' else info.name_en
+
+
 def _check(args):
     """The sites as this computer gets them now. Changes nothing."""
     with Client(args) as client:
         result = client.job('sites.check', sites=args.site, agree=args.agree)
         where = f' ({result["country"]})' if result['country'] else ''
-        lines = [tr('Через соединение', 'Through the connection') + where if result['through'] else
-                 tr('Напрямую, без соединения', 'Directly, without a connection') + where, *checks(result['checks'])]
+        check_lines = checks(result['checks'])
+        opens = None
         if ai_services.chosen(row['site'] for row in result['checks']):
+            opens = client.act('ai.services').get('opens')
+            if opens and opens.get('services'):
+                svc_opens = opens['services']
+                for index, row in enumerate(result['checks']):
+                    sid = row.get('service')
+                    if sid and sid in svc_opens:
+                        info = svc_opens[sid]
+                        check_lines[index] += tr(
+                            f' (открывается в {info["opened"]} из {info["total"]} стран)',
+                            f' (opens in {info["opened"]} of {info["total"]} countries)',
+                        )
+        lines = [tr('Через соединение', 'Through the connection') + where if result['through'] else
+                 tr('Напрямую, без соединения', 'Directly, without a connection') + where, *check_lines]
+        if ai_services.chosen(row['site'] for row in result['checks']):
+            if opens and opens.get('services'):
+                svc_opens = opens['services']
+                known_services = list(dict.fromkeys(
+                    row['service'] for row in result['checks']
+                    if row.get('service') in svc_opens
+                ))
+                opts = client.act('state').get('options') or {}
+                chosen_country = (opts.get('country') or '').upper()
+                avoid = {str(code).upper() for code in (opts.get('avoid_countries') or ())}
+                if chosen_country and any(chosen_country in svc_opens[sid]['refused'] for sid in known_services):
+                    good = [
+                        code for code in svc_opens[known_services[0]]['good']
+                        if code != chosen_country and code not in avoid
+                        and all(code in svc_opens[sid]['good'] for sid in known_services)
+                    ][:2]
+                    if good:
+                        names = ', '.join(_country_name(code) for code in good)
+                        lines.append(tr(
+                            f'Не работает в выбранной стране. Попробуйте: {names}',
+                            f'Not in the chosen country. Try: {names}',
+                        ))
+                    else:
+                        lines.append(tr(
+                            'Не работает в выбранной стране.',
+                            'Not in the chosen country.',
+                        ))
             lines += [tr(*ai_services.NOTES[name]) for name in ('terms', 'free')]
-        client.show(result, *lines)
+        shown = dict(result, opens=opens) if opens else result
+        client.show(shown, *lines)
         return 0 if all(row['ok'] for row in result['checks']) else 1
 
 

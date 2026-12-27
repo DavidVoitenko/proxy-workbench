@@ -3,8 +3,8 @@ layout: guide
 lang: ru
 title: "Свой безопасный VPN: что купить и где"
 description: "Какой сервер взять, сколько он стоит, чем платить и что нажать после покупки. Цены продавцов с датой и ссылками."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # Свой безопасный VPN: что купить и где
@@ -203,4 +203,4 @@ order: 7.5
 
 Не работает? Сразу напишите продавцу: на возврат часто дают только один или два дня.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

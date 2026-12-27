@@ -4,7 +4,7 @@ lang: it
 title: "Una VPN gratuita con proxy gratuiti"
 description: "L’app trova proxy gratuiti, li prova sui tuoi siti e si connette a uno che funziona."
 entrance: open
-order: 8
+order: 11
 ---
 
 # Una VPN gratuita con proxy gratuiti

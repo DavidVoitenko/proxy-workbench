@@ -69,4 +69,6 @@ Da quel momento il telefono funziona senza il computer. Il codice dà accesso al
 
 Queste app sono create da altre persone e il progetto non può controllarle.
 
+Vedi anche: [DNS cifrato in un solo file e proxy Wi-Fi](iphone-dns-proxy.it.md) · [cinque app gratuite senza computer](iphone-apps.it.md).
+
 Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -49,6 +49,9 @@ const messages = {
     'alltools.one.title': "Check one proxy",
     'alltools.one.line': "Paste it: the app checks it and connects",
     'alltools.one.words': "address port login password key vless own",
+    'alltools.pageCountries.title': "One page from many countries",
+    'alltools.pageCountries.line': "Compare prices and see where a page opens",
+    'alltools.pageCountries.words': "shop site price watch availability country",
     'alltools.site.title': "A site does not open",
     'alltools.site.line': "Find out why and how to open it",
     'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
@@ -64,7 +67,7 @@ const messages = {
     'alltools.computer.then': "This computer is already connected.",
     'alltools.phone.title': "Connect a phone",
     'alltools.phone.line': "Android and iPhone, by a code on the screen",
-    'alltools.phone.words': "smartphone iphone android tablet qr",
+    'alltools.phone.words': "smartphone iphone android tablet qr cable usb",
     'alltools.ownvpn.title': "A safe VPN of your own",
     'alltools.ownvpn.line': "What to buy, where, and three steps after it",
     'alltools.ownvpn.words': "buy rent hosting vps vds server price seller personal private paid",
@@ -552,6 +555,9 @@ const messages = {
     'check.connectTimeout': 'Connect timeout, seconds',
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
+    'check.checkCertificates': 'Check certificates of other sites',
+    'results.certNotCompared': 'Certificates not compared',
+    'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
     'sort.stability': 'Stability: lowest jitter first',
     'results.byStability': 'By stability',
@@ -2488,6 +2494,7 @@ const messages = {
     'workspace.personal.forChromePlaywrightOrPacSelect': "For Chrome, Playwright or PAC select one working proxy with a password.",
     'workspace.personal.siteToCheck': "Site to check",
     'workspace.personal.useThisHttpsTargetAsAn': "Use this HTTPS target as an IP echo for local exit-country lookup",
+    'workspace.personal.checkForgery': "Also see whether the proxy forges websites (2 to 4 more short connections through it)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Accepts a single public address or an ip or origin JSON field. No extra request. Traffic totals cover this gateway only and do not enforce a cap.",
     'workspace.personal.unchecked': "Unchecked",
     'workspace.personal.working3': "Working",
@@ -5227,6 +5234,55 @@ const messages = {
     'workspace.personal.subnetShown': "Showing {shown} of {total}",
     'workspace.personal.subnetWarning': "Different providers share a subnet.",
     'workspace.personal.subnetRate': "Subnet success · 7 days",
+    'pageCountries.address': "Address of the page",
+    'pageCountries.hint': "Paste a link that anybody can open, without personal data in it.",
+    'pageCountries.places': "Countries, up to 20",
+    'pageCountries.watch': "Watch this page every hour while the app runs",
+    'pageCountries.desktop': "Desktop notification",
+    'pageCountries.setup': "Telegram and webhook need setup. The link and history are saved on this computer.",
+    'pageCountries.check': "Compare",
+    'pageCountries.refresh': "Refresh list",
+    'pageCountries.note': "A price is no promise that you can buy there. The page is read without its scripts, so a price can be missed. The country is approximate.",
+    'pageCountries.noPrice': "No price found",
+    'pageCountries.several': "Several prices, not clear which one",
+    'pageCountries.fromText': "from the text of the page",
+    'pageCountries.country': "Country",
+    'pageCountries.result': "Result",
+    'pageCountries.price': "Price",
+    'pageCountries.title': "Page title",
+    'pageCountries.time': "Checked at",
+    'pageCountries.change': "Change",
+    'pageCountries.changed': "Changed",
+    'pageCountries.delivery': "Not sent to: {channels}",
+    'pageCountries.saved': "Watching page #{id}",
+    'pageCountries.next': "Next check from {time}",
+    'pageCountries.watches': "Pages you watch",
+    'pageCountries.waiting': "No working proxies for these countries now. Find proxies again, and the checks go on.",
+    'pageCountries.history': "History",
+    'pageCountries.stop': "Stop watching",
+    'pageCountries.remove': "Stop watching this page and delete its history?",
+    'pageCountries.none': "No working proxies with a known country. Find proxies first, then refresh the list.",
+    'pageCountries.working': "Please wait…",
+    'pageCountries.opening': "Opening the page from other countries. It can take a minute.",
+    'pageCountries.choose': "Choose 1 to 20 countries.",
+    'pageCountries.busy': "Another page check is running. Try again shortly.",
+    'pageCountries.watch_limit': "This page is already saved or you have 10 watches.",
+    'pageCountries.invalid_page': "Check the public address and the list of countries.",
+    'pageCountries.lookup': "The address of the site was not found. Check the link and your internet connection.",
+    'pageCountries.unavailable': "Could not complete the check. Refresh the list.",
+    'pageCountries.open': "Opened",
+    'pageCountries.proxy': "The proxy showed its own page",
+    'pageCountries.captcha': "Human check required",
+    'pageCountries.login': "Sign-in required",
+    'pageCountries.http': "The site returned an error",
+    'pageCountries.empty': "No readable page",
+    'pageCountries.missing': "No working proxy",
+    'pageCountries.redirect': "Could not follow the link safely",
+    'pageCountries.certificate': "Certificate check failed",
+    'pageCountries.failed': "Connection failed",
+    'pageCountries.timeout': "No reply in time",
+    'pageCountries.large': "Page too large",
+    'pageCountries.badAddress': "Address unavailable or unsafe",
     'workspace.regionFile.title': "Site availability by country",
     'workspace.regionFile.help': "Open a JSON report from region-run or region-report. This tab displays saved results without contacting the site.",
     'workspace.regionFile.file': "Country report",
@@ -5514,9 +5570,21 @@ const messages = {
     'workspace.github.updatedNews': "what is new",
     'workspace.github.thanks': "Thanks to {names}",
     'workspace.github.thanksAll': "Thanks to everybody who took part",
-    'workspace.github.problemLead': "This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.",
+    'workspace.github.problemLead': "This is everything the app copies with your message. There are no addresses, sites, keys or names in it. Nothing is sent by the app itself.",
     'workspace.github.problemNext': "The form opens in the browser, and GitHub receives this text at once. Add what you did, read it and send it yourself. Everybody will see it next to your account name.",
     'workspace.github.problemNone': "No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.",
+    'workspace.github.writeUs': "It did not work? Write to us",
+    'workspace.github.writeNoteLabel': "What did you want to open, and what happened?",
+    'workspace.github.writeNoteHint': "Do not write passwords, keys or private addresses.",
+    'workspace.github.writeMail': "Write an e-mail",
+    'workspace.github.mailCopied': "Copied. If no mail app opens, send the text to {mail}.",
+    'workspace.github.writeTelegram': "Copy and open Telegram",
+    'workspace.github.writeGithub': "Copy and open GitHub",
+    'workspace.github.writeCopyOnly': "Only copy",
+    'workspace.github.pasteTelegram': "Copied. Paste it into the chat.",
+    'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
+    'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
+    'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -8113,6 +8181,8 @@ const messages = {
     'workspace.failure.TLS_ERROR.action': "Check the system clock and the certificate chain; a custom CA is available for a trusted scope.",
     'workspace.failure.TLS_CERT_INVALID.title': "TLS certificate did not validate",
     'workspace.failure.TLS_CERT_INVALID.action': "Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.",
+    'workspace.failure.TLS_CERT_FORGED.title': "Forges websites: shows a false certificate",
+    'workspace.failure.TLS_CERT_FORGED.action': "Do not use this proxy for sensitive sites: it replaces TLS certificates. For a personal or corporate proxy, check whether a company filter is in place.",
     'workspace.failure.HTTP_3XX.title': "Target answered with a redirect",
     'workspace.failure.HTTP_3XX.action': "Check the target URL: it redirects elsewhere or to a captcha page.",
     'workspace.failure.HTTP_4XX.title': "Target rejected the request",
@@ -9007,6 +9077,15 @@ const messages = {
     'workspace.unblock.routes.tell': "Tell me if the connection is lost",
     'workspace.unblock.routes.tellHint': "A message on the screen, also when this page is closed.",
     'workspace.unblock.programs.title': "Programs without the VPN",
+    'workspace.unblock.programs.heading': "Programs",
+    'workspace.unblock.programs.modeDirect': "These programs without the VPN",
+    'workspace.unblock.programs.modeOnly': "Only these programs through the VPN",
+    'workspace.unblock.programs.onlyHint': "Everything else goes directly, including its DNS. If the connection drops, only these programs stop.",
+    'workspace.unblock.programs.needOne': "Add at least one program, otherwise the VPN will not start.",
+    'workspace.unblock.programs.emptyHome': "Add at least one program for “Only these programs through the VPN”.",
+    'workspace.unblock.programs.needDevice': "Needs “Whole computer, every program (VPN)”: a system proxy cannot tell programs apart.",
+    'workspace.unblock.programs.needDeviceUnavailable': "Needs “Whole computer, every program (VPN)”, which is not available on this computer.",
+    'workspace.unblock.programs.turnDevice': "Turn on “Whole computer (VPN)”",
     'workspace.unblock.programs.hint': "They go online directly, and sites see your address.",
     'workspace.unblock.programs.add': "Choose a program",
     'workspace.unblock.programs.remove': "Remove",
@@ -9081,6 +9160,67 @@ const messages = {
     'workspace.unblock.subs.expired': "ended {date}",
     'workspace.unblock.subs.renew': "The subscription has ended. Renew it with the service that issued it.",
     'workspace.unblock.subs.remove': "Delete the subscription {host} and all its keys?",
+    'workspace.unblock.repair.title': "Fix internet after a VPN",
+    'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
+    'workspace.unblock.repair.code': "Windows VPN error code",
+    'workspace.unblock.repair.codes': "Enter 628, 691, 720, 789, 806, 809 or 868.",
+    'workspace.unblock.repair.port': "Local HTTP proxy port for Docker",
+    'workspace.unblock.repair.inspect': "Inspect",
+    'workspace.unblock.repair.risk': "Traffic and DNS requests may go directly after a change. Select only the steps you want. The app saves the previous value before each step.",
+    'workspace.unblock.repair.apply': "Apply selected",
+    'workspace.unblock.repair.undo': "Undo",
+    'workspace.unblock.repair.done': "The selected steps are complete. Check your connection.",
+    'workspace.unblock.repair.retry': "The check or change could not finish. Inspect again to undo completed steps.",
+    'workspace.unblock.repair.managed': "Organization settings or DNS rules are present. Ask your administrator. Inspection only.",
+    'workspace.unblock.repair.protected': "Protection, a connection or recovery is active. Check the app’s VPN, proxy and DNS controls. Inspection only.",
+    'workspace.unblock.repair.storage': "The previous settings could not be read safely. Changes are disabled.",
+    'workspace.unblock.repair.unknown': "Could not verify system restrictions. Inspection only.",
+    'workspace.unblock.repair.conflict': "Some settings changed or are unavailable. The app left them and their backup untouched.",
+    'workspace.unblock.repair.owner': "Possibly {name}",
+    'workspace.unblock.repair.clear': "Previous value already in place. Clear this step from the backup",
+    'workspace.unblock.repair.kind.proxy': "System proxy for apps",
+    'workspace.unblock.repair.kind.pac': "Automatic proxy selection (PAC or WPAD)",
+    'workspace.unblock.repair.kind.dns': "DNS looks up site addresses",
+    'workspace.unblock.repair.kind.route': "Default path for traffic",
+    'workspace.unblock.repair.kind.adapter': "VPN network adapter",
+    'workspace.unblock.repair.kind.service': "VPN or proxy background service",
+    'workspace.unblock.repair.kind.env': "App proxy environment variable",
+    'workspace.unblock.repair.kind.winhttp': "Windows service proxy (WinHTTP)",
+    'workspace.unblock.repair.kind.nrpt': "Windows DNS rules (NRPT)",
+    'workspace.unblock.repair.kind.startup': "Startup app",
+    'workspace.unblock.repair.kind.task': "Scheduled task",
+    'workspace.unblock.repair.kind.wsl': "Linux on Windows (WSL 2)",
+    'workspace.unblock.repair.kind.docker': "Proxy file for new Docker containers",
+    'workspace.unblock.repair.state.off': "Off or absent.",
+    'workspace.unblock.repair.state.active': "In use or enabled. This alone does not indicate a fault.",
+    'workspace.unblock.repair.state.auto': "The network supplies the addresses.",
+    'workspace.unblock.repair.state.missing': "No program is listening on this port. Requests may fail.",
+    'workspace.unblock.repair.state.routeMissing': "No default path found. Check the network connection.",
+    'workspace.unblock.repair.state.dnsMissing': "DNS addresses are missing or unusable, or a local DNS service is down. Sites may fail to open.",
+    'workspace.unblock.repair.state.local': "Points to this computer. Check that the intended app is running.",
+    'workspace.unblock.repair.state.unknown': "Could not check. Left unchanged.",
+    'workspace.unblock.repair.state.writer': "The command appears to set a proxy. Check this name in Startup or Task Scheduler and turn off automatic proxy setup in the app.",
+    'workspace.unblock.repair.state.possible': "Review the suggested setting below.",
+    'workspace.unblock.repair.state.suspect': "May turn the proxy back on. Check the app in Startup or Task Scheduler and review its proxy setting.",
+    'workspace.unblock.repair.state.ready': "Setting prepared.",
+    'workspace.unblock.repair.state.custom': "Custom Docker settings detected. Review them in Docker.",
+    'workspace.unblock.repair.set.proxy': "Turn off the system proxy",
+    'workspace.unblock.repair.set.pac': "Turn off automatic proxy selection",
+    'workspace.unblock.repair.set.dns': "Use DNS supplied by the network",
+    'workspace.unblock.repair.set.wsl': "Use Windows DNS tunneling and automatic proxy settings for WSL 2. Save work and restart WSL after changes.",
+    'workspace.unblock.repair.set.docker': "Create ~/.proxy-workbench/repair/docker-proxy.list for docker run --env-file. Make sure containers can reach this port. On Linux add --add-host=host.docker.internal:host-gateway.",
+    'workspace.unblock.repair.back.proxy': "Re-enable the previous proxy",
+    'workspace.unblock.repair.back.pac': "Restore automatic proxy selection",
+    'workspace.unblock.repair.back.dns': "Restore previous DNS addresses",
+    'workspace.unblock.repair.back.wsl': "Restore previous WSL 2 settings, then restart WSL",
+    'workspace.unblock.repair.back.docker': "Remove the file created for new Docker containers",
+    'workspace.unblock.repair.628': "The server ended the connection. Open Settings → Network & internet → VPN. Select the connection, check the address and VPN type with your provider and try again.",
+    'workspace.unblock.repair.691': "Sign-in was rejected. In VPN, select the connection → Advanced options → Clear sign-in info. Enter your details again. If it persists, check access with your administrator.",
+    'workspace.unblock.repair.720': "Network protocol negotiation failed. Press Win+R, enter ncpa.cpl and open VPN properties → Networking. Check that the IPv4 or IPv6 protocol required by your provider is enabled.",
+    'workspace.unblock.repair.789': "L2TP/IPsec security negotiation failed. Open VPN properties → Security → Advanced settings. Verify the authentication method, certificate or shared key with your administrator.",
+    'workspace.unblock.repair.806': "The server responded but the tunnel failed. For PPTP ask the administrator to check GRE (protocol 47). In VPN settings choose another type if your provider supports it.",
+    'workspace.unblock.repair.809': "The VPN server did not respond in time. Open VPN → Advanced options → Edit and check the address. For IPsec ask the administrator to check UDP ports 500 and 4500.",
+    'workspace.unblock.repair.868': "DNS could not resolve the server name. Open VPN → Advanced options → Edit and check the name. If correct, press Inspect in the repair card and check DNS.",
     'workspace.unblock.why.title': "Why does this site not open?",
     'workspace.unblock.why.host': "Site address",
     'workspace.unblock.why.check': "Find out",
@@ -9815,6 +9955,7 @@ const messages = {
     'workspace.unblock.must.title': "Which sites must open?",
     'workspace.unblock.must.any': "not chosen",
     'workspace.unblock.must.hint': "Up to 8, one per line. The app connects only through a way that opens them.",
+    'workspace.unblock.must.known': "The app remembers the servers that have opened these sites lately ({count}) and tries them first.",
     'workspace.unblock.must.tooMany': "Leave at most {count} sites.",
     'workspace.unblock.must.used': "It will also check your sites: {sites}.",
     'workspace.unblock.must.ok': "opens",
@@ -9943,6 +10084,7 @@ const messages = {
     'alltools.g.here': "This computer",
     'alltools.g.safe': "Protection",
     'workspace.unblock.programs.linux': "Works for the program whose own file you have chosen. It does not work for Snap, Flatpak and AppImage. Restart the program after an update. Without “Entire computer” only programs of your own user are recognised. A program that is not recognised goes through the VPN: your address stays hidden.",
+    'workspace.unblock.programs.linuxOnly': "Works for the program whose own file you have chosen. It does not work for Snap, Flatpak and AppImage. Restart the program after an update. A program that is not recognised goes directly, and sites see your address.",
     'workspace.unblock.programs.starter': "This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.",
     'alltools.check.words': "speed test speedtest mbit fast slow ip reputation blacklist blocklist captcha ban leak dns webrtc ipv6 clean",
     'alltools.check.line': "How fast it is, whether sites block the address and what gives you away",
@@ -10202,6 +10344,71 @@ const messages = {
     'workspace.unblock.phone.feed': "The list renews itself while this computer is on.",
     'workspace.unblock.phone.feedTaken': "The phone takes the list from this computer. It renews itself.",
     'workspace.unblock.phone.other': "Choose another app",
+    'workspace.unblock.cable.button': "Install on the phone by cable",
+    'workspace.unblock.cable.title': "Install on the phone by cable",
+    'workspace.unblock.cable.close': "Close",
+    'workspace.unblock.cable.install': "Install",
+    'workspace.unblock.cable.update': "Update",
+    'workspace.unblock.cable.check': "Check again",
+    'workspace.unblock.cable.adbLink': "Download Android Platform Tools from Google",
+    'workspace.unblock.cable.s1Title': "Connect the phone with the cable",
+    'workspace.unblock.cable.s1Hint': "Use a USB cable that carries data, not only power.",
+    'workspace.unblock.cable.s2Title': "Turn on USB debugging",
+    'workspace.unblock.cable.s2General': "Android: Settings → About phone → tap Build number 7 times → back to Settings → System → Developer options → turn on USB debugging.",
+    'workspace.unblock.cable.s2Samsung': "Samsung: Settings → About phone → Software information → tap Build number 7 times, then Developer options → USB debugging (turn off Auto Blocker in Security and privacy if Samsung blocks the install).",
+    'workspace.unblock.cable.s2Xiaomi': "Xiaomi: Settings → About phone → tap OS version 7 times, then Additional settings → Developer options → turn on USB debugging and Install via USB.",
+    'workspace.unblock.cable.s3Title': "Allow this computer on the phone",
+    'workspace.unblock.cable.s3Hint': "Unlock the phone screen and tap Allow when it asks about USB debugging.",
+    'workspace.unblock.cable.s4Title': "Press Install",
+    'workspace.unblock.cable.fileHint': "Will download {file} (version {version}) and check its SHA-256 and signature.",
+    'workspace.unblock.cable.turnOff': "Turn USB debugging off again in Developer options when you finish.",
+    'workspace.unblock.cable.state.no_adb': "This computer needs Android Platform Tools (adb) to install over USB. Download the ZIP from Google, unpack it in Downloads, and press Check again.",
+    'workspace.unblock.cable.state.no_phone': "No phone found over USB yet. Connect the cable and turn on USB debugging.",
+    'workspace.unblock.cable.state.unauthorized': "Phone found. Unlock it and tap Allow on the USB debugging prompt.",
+    'workspace.unblock.cable.state.multiple_phones': "More than one phone is connected ({count}). Leave only one phone plugged in.",
+    'workspace.unblock.cable.state.android_too_old': "This phone runs Android {android}, but the app needs Android 10 or newer.",
+    'workspace.unblock.cable.state.already_installed': "Workbench VPN {version} is already installed on this phone.",
+    'workspace.unblock.cable.state.already_newer': "A newer version of Workbench VPN is already installed on this phone.",
+    'workspace.unblock.cable.state.ready': "{phone} is ready. Press Install to download and install Workbench VPN {version}.",
+    'workspace.unblock.cable.state.ready_update': "{phone} is ready. Press Update to download and install Workbench VPN {version}.",
+    'workspace.unblock.cable.state.readyPhone': "Phone",
+    'workspace.unblock.cable.state.installing': "Installing Workbench VPN over USB…",
+    'workspace.unblock.cable.state.stage1': "Downloading the app for your phone…",
+    'workspace.unblock.cable.state.stage2': "Checking SHA-256 and signing certificate…",
+    'workspace.unblock.cable.state.stage3': "Installing on the phone…",
+    'workspace.unblock.cable.state.stage4': "Opening the app on the phone…",
+    'workspace.unblock.cable.state.done': "Done. Workbench VPN is installed and opened on the phone.",
+    'workspace.unblock.cable.state.done_open_manual': "Done. Workbench VPN is installed. Open it on the phone.",
+    'workspace.unblock.cable.state.failed': "Could not install: {reason}",
+    'workspace.unblock.cable.err.incompatible_update': "Another copy of Workbench VPN with a different signature is already on the phone. We do not remove it automatically.",
+    'workspace.unblock.cable.err.insufficient_storage': "Not enough free space on the phone. Free at least 200 MB and try again.",
+    'workspace.unblock.cable.err.downgrade_refused': "A newer version is already installed on the phone.",
+    'workspace.unblock.cable.err.device_policy_refused': "The phone refused USB installation. Allow Install via USB in Developer options (or turn off Auto Blocker on Samsung).",
+    'workspace.unblock.cable.err.installation_cancelled': "The installation was cancelled on the phone.",
+    'workspace.unblock.cable.err.android_verification_failed': "Android refused to verify the app file.",
+    'workspace.unblock.cable.err.invalid_apk': "The downloaded file is damaged or does not match this phone.",
+    'workspace.unblock.cable.err.android_install_refused': "Android refused the installation.",
+    'workspace.unblock.cable.err.installation_unconfirmed': "Could not confirm the result. Check the phone before trying again.",
+    'workspace.unblock.cable.err.device_changed': "The phone was disconnected or changed. Check again.",
+    'workspace.unblock.cable.err.device_offline': "The phone stopped responding over USB. Reconnect the cable.",
+    'workspace.unblock.cable.err.primary_user_required': "Switch the phone to its main user profile and try again.",
+    'workspace.unblock.cable.err.unsupported_abi': "This phone processor is not supported by the release APK.",
+    'workspace.unblock.cable.err.unsupported_adb': "The installed adb is too old. Update Android Platform Tools from Google.",
+    'workspace.unblock.cable.err.adb_server_version_mismatch': "Another adb version is already running on this computer. Close it or update Android Platform Tools.",
+    'workspace.unblock.cable.err.adb_server_required': "Could not start the local adb server on this computer.",
+    'workspace.unblock.cable.err.adb_command_failed': "adb returned an error. Reconnect the cable and check again.",
+    'workspace.unblock.cable.err.android_tools_changed': "The adb file changed during the check. Check again.",
+    'workspace.unblock.cable.err.package_state_unavailable': "Could not read the installed app version on the phone.",
+    'workspace.unblock.cable.err.retained_package_or_state_changed': "Android still keeps data of an older removed copy on this phone.",
+    'workspace.unblock.cable.err.signer_mismatch': "The downloaded file does not have the project signing certificate.",
+    'workspace.unblock.cable.err.apk_signature_failed': "The app signature check failed.",
+    'workspace.unblock.cable.err.altered': "The downloaded file does not match the release checksum.",
+    'workspace.unblock.cable.err.unverified': "No trusted release checksum was found for this file.",
+    'workspace.unblock.cable.err.mirrors_failed': "Could not download the app file. Check your internet connection.",
+    'workspace.unblock.cable.err.tool_timeout': "The phone or adb took too long to respond.",
+    'workspace.unblock.cable.err.confirm_expired': "The check expired. Press Check again.",
+    'workspace.unblock.cable.err.cancelled': "Installation cancelled.",
+    'workspace.unblock.cable.err.fallback': "Unexpected error. Reconnect the cable and check again.",
     'workspace.unblock.devices.title': "Phone and other devices",
     'workspace.unblock.devices.sub': "TV, console",
     'workspace.unblock.devices.ways': "Connect a phone, a TV, a console or a router",
@@ -10378,9 +10585,26 @@ const messages = {
     'workspace.unblock.torrents.title': "For torrents",
     'workspace.unblock.autostartDevice': "After the start the browser is protected first. For all programs the system asks for a password. Until then sites see your address.",
     'workspace.unblock.autostartGap': "Until the connection is ready, for the first seconds after the start, sites see your address.",
+    'workspace.unblock.networks.title': "Unfamiliar networks",
+    'workspace.unblock.networks.on': "Turn the VPN on in networks I have not marked as mine",
+    'workspace.unblock.networks.onHint': "For cafés, hotels and airports. The app has to be running. In a new network the first seconds still go without the VPN.",
+    'workspace.unblock.networks.hereMine': "You are in your own network. The VPN does not turn itself on here.",
+    'workspace.unblock.networks.hereStrange': "This network is not marked as yours.",
+    'workspace.unblock.networks.hereWaits': "This network is not marked as yours. Here you turn the VPN on yourself. In the next unfamiliar network it turns itself on.",
+    'workspace.unblock.networks.hereUnclear': "This network cannot be told from others, so it cannot be marked.",
+    'workspace.unblock.networks.mine': "This network is mine",
+    'workspace.unblock.networks.row': "Network {number}, marked on {date}",
+    'workspace.unblock.networks.now': "you are here",
+    'workspace.unblock.networks.forget': "Forget",
+    'workspace.unblock.networks.home': "Turn it off again in my networks",
+    'workspace.unblock.networks.homeHint': "Only the VPN that has turned itself on. What you turn on yourself stays on.",
+    'workspace.unblock.networks.signIn': "First sign in to this Wi-Fi in the browser.",
     'workspace.unblock.auto.hideAlwaysClosed': "Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.",
     'workspace.unblock.routes.killHintNow': "Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.",
     'workspace.unblock.ev.onlyBrowser': "After the restart only the browser is protected",
+    'workspace.unblock.ev.networkOn': "This network is not marked as yours. The VPN turned itself on",
+    'workspace.unblock.ev.networkOff': "You are in your own network. The VPN turned itself off",
+    'workspace.unblock.ev.networkStrange': "Unfamiliar network. The VPN did not turn itself on",
     'workspace.unblock.err.noCalls': "None of the working servers lets games and calls through. The server stays the same.",
     'workspace.unblock.err.otherVpnOn': "Another VPN is already on. If it is from your work, leave it on and connect only the browser. Otherwise turn it off and try again.",
     'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server.",
@@ -10670,6 +10894,10 @@ const messages = {
     'workspace.unblock.own.list': "My servers: {count}",
     'workspace.unblock.ai.which': "Which services do you need?",
     'workspace.unblock.ai.few': "Choose only what you need: the more there are, the harder it is to find one server for all.",
+    'workspace.unblock.ai.opensIn': "Opens in {opened} of {total} countries",
+    'workspace.unblock.ai.notInCountryTry': "Not in the chosen country. Try: {countries}",
+    'workspace.unblock.ai.notInCountry': "Not in the chosen country.",
+    'workspace.unblock.ai.tryCountry': "Choose {country}",
     'workspace.unblock.ai.tile': "For AI services: ChatGPT, Claude, Gemini",
     'workspace.unblock.ai.check': "Check from here",
     'workspace.unblock.ai.checkThrough': "Check through the connection",
@@ -10687,6 +10915,9 @@ const messages = {
     'workspace.unblock.ai.c.stalls': "the download stalls",
     'workspace.unblock.ai.c.intercepted': "somebody interferes with the connection",
     'workspace.unblock.ai.c.unclear': "not clear, open it and look",
+    'workspace.unblock.ai.note.address': "The app tries to keep one address: when it changes, such services end the session or ask you to sign in again.",
+    'workspace.unblock.ai.note.terms': "An address in a supported country does not change the terms of the service: it may limit an account.",
+    'workspace.unblock.ai.note.free': "These services often block free addresses. A key or a server of your own is more reliable.",
     'workspace.unblock.why.open': "Open through a server",
     'workspace.unblock.why.willOpen': "It opens through a server. We will choose one that opens it.",
     'workspace.unblock.help.fastest': "Take the fastest country",
@@ -10989,6 +11220,11 @@ const messages = {
     'card.mine': "My VPN right now: {facts}",
     'card.about': "Proxy Workbench: free open source VPN and proxies",
     'tray.noticePartly': "Only the browser is protected. For all programs, open the app and turn on “Entire computer”.",
+    'tray.noticeStrange': "Unfamiliar network. The VPN has turned itself on.",
+    'tray.noticeStrangePartly': "Unfamiliar network. The VPN has turned itself on, for the browser only. For all programs, open the app.",
+    'tray.noticeStrangeAsk': "Unfamiliar network. Open the app and turn the VPN on.",
+    'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
+    'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
   },
   ru: {
     // The page with all tools
@@ -11020,6 +11256,9 @@ const messages = {
     'alltools.one.title': "Проверить один прокси",
     'alltools.one.line': "Вставьте его: приложение проверит и подключит",
     'alltools.one.words': "адрес порт логин пароль ключ vless свой",
+    'alltools.pageCountries.title': "Одна страница из разных стран",
+    'alltools.pageCountries.line': "Сравнить цены и узнать, где открывается страница",
+    'alltools.pageCountries.words': "магазин проверка сайта цена сравнение наблюдение доступность страна",
     'alltools.site.title': "Сайт не открывается",
     'alltools.site.line': "Узнайте причину и способ его открыть",
     'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
@@ -11035,7 +11274,7 @@ const messages = {
     'alltools.computer.then': "Компьютер уже подключён.",
     'alltools.phone.title': "Подключить телефон",
     'alltools.phone.line': "Android и iPhone, по коду с экрана",
-    'alltools.phone.words': "смартфон айфон андроид планшет qr",
+    'alltools.phone.words': "смартфон айфон андроид планшет qr кабель usb",
     'alltools.ownvpn.title': "Свой безопасный VPN",
     'alltools.ownvpn.line': "Что купить, где и три шага после этого",
     'alltools.ownvpn.words': "купить арендовать хостинг vps vds сервер цена продавец личный платный",
@@ -11523,6 +11762,9 @@ const messages = {
     'check.connectTimeout': 'Таймаут подключения, секунд',
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
+    'check.checkCertificates': 'Проверять сертификаты других сайтов',
+    'results.certNotCompared': 'Сертификаты не сверены',
+    'results.certNotComparedHint': 'Этот прокси SOCKS4 не принимает имена сайтов, поэтому программа не смогла сверить его сертификаты.',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
     'sort.stability': 'Стабильность: минимальный разброс',
     'results.byStability': 'По стабильности',
@@ -13459,6 +13701,7 @@ const messages = {
     'workspace.personal.forChromePlaywrightOrPacSelect': "Для Chrome, Playwright или PAC выберите один проверенный рабочий прокси с паролем.",
     'workspace.personal.siteToCheck': "Сайт для проверки",
     'workspace.personal.useThisHttpsTargetAsAn': "Определять страну выхода локально по IP из ответа этого HTTPS-сервиса",
+    'workspace.personal.checkForgery': "Заодно узнать, не подменяет ли прокси сайты (ещё 2–4 коротких соединения через него)",
     'workspace.personal.acceptsASinglePublicAddressOr': "Нужен один публичный IP или поле ip либо origin в JSON. Дополнительных запросов нет. Счётчик учитывает только личный шлюз и не останавливает трафик.",
     'workspace.personal.unchecked': "Не проверен",
     'workspace.personal.working3': "Работает",
@@ -16198,6 +16441,55 @@ const messages = {
     'workspace.personal.subnetShown': "Показано {shown} из {total}",
     'workspace.personal.subnetWarning': "У разных провайдеров есть общая подсеть.",
     'workspace.personal.subnetRate': "Успешность подсети за 7 дней",
+    'pageCountries.address': "Адрес страницы",
+    'pageCountries.hint': "Вставьте ссылку, которую может открыть любой, без личных данных.",
+    'pageCountries.places': "Страны, не больше 20",
+    'pageCountries.watch': "Следить за страницей каждый час, пока программа работает",
+    'pageCountries.desktop': "Уведомление на компьютере",
+    'pageCountries.setup': "Telegram и вебхук нужно настроить заранее. Ссылка и история сохраняются на этом компьютере.",
+    'pageCountries.check': "Сравнить",
+    'pageCountries.refresh': "Обновить список",
+    'pageCountries.note': "Цена не обещает, что там можно купить. Страница читается без её скриптов, поэтому цена может не найтись. Страна определяется примерно.",
+    'pageCountries.noPrice': "Цена не найдена",
+    'pageCountries.several': "Несколько цен, неясно, какая нужна",
+    'pageCountries.fromText': "из текста страницы",
+    'pageCountries.country': "Страна",
+    'pageCountries.result': "Результат",
+    'pageCountries.price': "Цена",
+    'pageCountries.title': "Заголовок страницы",
+    'pageCountries.time': "Когда проверено",
+    'pageCountries.change': "Изменение",
+    'pageCountries.changed': "Изменилось",
+    'pageCountries.delivery': "Не отправлено: {channels}",
+    'pageCountries.saved': "Следим за страницей №{id}",
+    'pageCountries.next': "Следующая проверка с {time}",
+    'pageCountries.watches': "За чем вы следите",
+    'pageCountries.waiting': "Для этих стран сейчас нет рабочих прокси. Найдите прокси снова, и проверки продолжатся.",
+    'pageCountries.history': "История",
+    'pageCountries.stop': "Перестать следить",
+    'pageCountries.remove': "Перестать следить за страницей и удалить её историю?",
+    'pageCountries.none': "Нет рабочих прокси с известной страной. Сначала найдите прокси, затем обновите список.",
+    'pageCountries.working': "Подождите…",
+    'pageCountries.opening': "Открываем страницу из разных стран. Это может занять минуту.",
+    'pageCountries.choose': "Выберите от 1 до 20 стран.",
+    'pageCountries.busy': "Сейчас проверяется другая страница. Попробуйте чуть позже.",
+    'pageCountries.watch_limit': "Страница уже сохранена или вы следите за 10 страницами.",
+    'pageCountries.invalid_page': "Проверьте адрес общедоступной страницы и список стран.",
+    'pageCountries.lookup': "Адрес сайта не найден. Проверьте ссылку и подключение к интернету.",
+    'pageCountries.unavailable': "Не удалось завершить проверку. Обновите список.",
+    'pageCountries.open': "Открылась",
+    'pageCountries.proxy': "Прокси показал свою страницу",
+    'pageCountries.captcha': "Нужно подтвердить, что вы человек",
+    'pageCountries.login': "Нужно войти",
+    'pageCountries.http': "Сайт ответил ошибкой",
+    'pageCountries.empty': "Нет доступного текста страницы",
+    'pageCountries.missing': "Нет рабочего прокси",
+    'pageCountries.redirect': "Не удалось безопасно перейти по ссылке",
+    'pageCountries.certificate': "Сертификат не прошёл проверку",
+    'pageCountries.failed': "Не удалось подключиться",
+    'pageCountries.timeout': "Ответ не пришёл вовремя",
+    'pageCountries.large': "Страница слишком большая",
+    'pageCountries.badAddress': "Адрес недоступен или небезопасен",
     'workspace.regionFile.title': "Доступность сайта по странам",
     'workspace.regionFile.help': "Откройте JSON из region-run или region-report. Вкладка покажет сохранённые результаты без обращения к сайту.",
     'workspace.regionFile.file': "Отчёт по странам",
@@ -16485,9 +16777,21 @@ const messages = {
     'workspace.github.updatedNews': "что нового",
     'workspace.github.thanks': "Спасибо: {names}",
     'workspace.github.thanksAll': "Спасибо всем, кто участвовал",
-    'workspace.github.problemLead': "Вот всё, что программа впишет в форму на GitHub. Адресов, ключей и сайтов здесь нет.",
+    'workspace.github.problemLead': "Это всё, что программа скопирует вместе с вашим сообщением. Здесь нет адресов, сайтов, ключей и имён. Сама программа ничего не отправляет.",
     'workspace.github.problemNext': "Форма откроется в браузере, и GitHub сразу получит этот текст. Допишите, что вы делали, прочитайте и отправьте сами. Её увидят все рядом с именем вашей учётной записи.",
     'workspace.github.problemNone': "Нет учётной записи или GitHub не открывается? Скопируйте текст и передайте тому, кто помогает вам с программой.",
+    'workspace.github.writeUs': "Не получилось? Напишите нам",
+    'workspace.github.writeNoteLabel': "Что вы хотели открыть и что произошло?",
+    'workspace.github.writeNoteHint': "Не пишите пароли, ключи и личные адреса.",
+    'workspace.github.writeMail': "Написать на почту",
+    'workspace.github.mailCopied': "Скопировано. Если почтовая программа не открылась, отправьте текст на {mail}.",
+    'workspace.github.writeTelegram': "Скопировать и открыть Telegram",
+    'workspace.github.writeGithub': "Скопировать и открыть GitHub",
+    'workspace.github.writeCopyOnly': "Только скопировать",
+    'workspace.github.pasteTelegram': "Скопировано. Вставьте текст в чат.",
+    'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
+    'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
+    'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -19084,6 +19388,8 @@ const messages = {
     'workspace.failure.TLS_ERROR.action': "Проверьте системное время и цепочку сертификатов; для доверенного scope доступна своя CA.",
     'workspace.failure.TLS_CERT_INVALID.title': "Сертификат TLS не прошёл проверку",
     'workspace.failure.TLS_CERT_INVALID.action': "Сверьте имя сервера с сертификатом, проверьте часы устройства, срок действия сертификата и цепочку доверия. Оставьте проверку TLS включённой.",
+    'workspace.failure.TLS_CERT_FORGED.title': "Подменяет сайты: показывает поддельный сертификат",
+    'workspace.failure.TLS_CERT_FORGED.action': "Не используйте этот прокси для важных сайтов: он подменяет TLS-сертификаты. Для личного или корпоративного прокси проверьте, не стоит ли корпоративный фильтр.",
     'workspace.failure.HTTP_3XX.title': "Цель ответила перенаправлением",
     'workspace.failure.HTTP_3XX.action': "Проверьте адрес цели: он уводит в другое место или на страницу с капчей.",
     'workspace.failure.HTTP_4XX.title': "Цель отклонила запрос",
@@ -19978,6 +20284,15 @@ const messages = {
     'workspace.unblock.routes.tell': "Сообщать, если подключение пропало",
     'workspace.unblock.routes.tellHint': "Сообщение на экране, даже если эта страница закрыта.",
     'workspace.unblock.programs.title': "Программы без VPN",
+    'workspace.unblock.programs.heading': "Программы",
+    'workspace.unblock.programs.modeDirect': "Эти программы без VPN",
+    'workspace.unblock.programs.modeOnly': "Только эти программы через VPN",
+    'workspace.unblock.programs.onlyHint': "Остальные программы и их DNS идут напрямую. При обрыве связи остановятся только эти программы.",
+    'workspace.unblock.programs.needOne': "Добавьте хотя бы одну программу, иначе VPN не запустится.",
+    'workspace.unblock.programs.emptyHome': "Добавьте хотя бы одну программу для режима «Только эти программы через VPN».",
+    'workspace.unblock.programs.needDevice': "Нужен режим «Весь компьютер, все программы (VPN)»: системный прокси не различает программы.",
+    'workspace.unblock.programs.needDeviceUnavailable': "Нужен режим «Весь компьютер, все программы (VPN)», но на этом компьютере он недоступен.",
+    'workspace.unblock.programs.turnDevice': "Включить «Весь компьютер (VPN)»",
     'workspace.unblock.programs.hint': "Они выходят в интернет напрямую, и сайты видят ваш адрес.",
     'workspace.unblock.programs.add': "Выбрать программу",
     'workspace.unblock.programs.remove': "Убрать",
@@ -20052,6 +20367,67 @@ const messages = {
     'workspace.unblock.subs.expired': "закончилась {date}",
     'workspace.unblock.subs.renew': "Подписка закончилась. Продлите её у сервиса, который её выдал.",
     'workspace.unblock.subs.remove': "Удалить подписку {host} и все её ключи?",
+    'workspace.unblock.repair.title': "Вернуть интернет после VPN",
+    'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
+    'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
+    'workspace.unblock.repair.codes': "Введите 628, 691, 720, 789, 806, 809 или 868.",
+    'workspace.unblock.repair.port': "Порт HTTP-прокси на компьютере для Docker",
+    'workspace.unblock.repair.inspect': "Осмотреть",
+    'workspace.unblock.repair.risk': "После изменения трафик и запросы DNS могут пойти напрямую. Отметьте только нужные пункты. Перед каждым шагом программа сохранит прежнее значение.",
+    'workspace.unblock.repair.apply': "Применить выбранное",
+    'workspace.unblock.repair.undo': "Вернуть",
+    'workspace.unblock.repair.done': "Выбранные шаги выполнены. Проверьте связь.",
+    'workspace.unblock.repair.retry': "Не удалось завершить проверку или изменение. Осмотрите ещё раз. Уже сделанные шаги можно вернуть.",
+    'workspace.unblock.repair.managed': "Есть настройки организации или правила DNS. Их может менять администратор. Здесь доступен только осмотр.",
+    'workspace.unblock.repair.protected': "У программы есть активная защита, подключение или незавершённое восстановление. Проверьте состояние VPN, прокси и DNS в самой программе. Доступен только осмотр.",
+    'workspace.unblock.repair.storage': "Не удалось безопасно прочитать копию прежних настроек. Изменения отключены.",
+    'workspace.unblock.repair.unknown': "Не удалось проверить ограничения системы. Доступен только осмотр.",
+    'workspace.unblock.repair.conflict': "Некоторые настройки изменились или недоступны. Программа оставила их и копию как есть.",
+    'workspace.unblock.repair.owner': "Возможно, {name}",
+    'workspace.unblock.repair.clear': "Прежнее значение уже на месте. Убрать запись об этом шаге",
+    'workspace.unblock.repair.kind.proxy': "Системный прокси для приложений",
+    'workspace.unblock.repair.kind.pac': "Автовыбор прокси (PAC или WPAD)",
+    'workspace.unblock.repair.kind.dns': "DNS ищет адреса сайтов",
+    'workspace.unblock.repair.kind.route': "Путь для трафика по умолчанию",
+    'workspace.unblock.repair.kind.adapter': "Сетевой адаптер VPN",
+    'workspace.unblock.repair.kind.service': "Фоновая служба VPN или прокси",
+    'workspace.unblock.repair.kind.env': "Переменная прокси для программ",
+    'workspace.unblock.repair.kind.winhttp': "Прокси служб Windows (WinHTTP)",
+    'workspace.unblock.repair.kind.nrpt': "Правила выбора DNS в Windows (NRPT)",
+    'workspace.unblock.repair.kind.startup': "Автозагрузка при входе",
+    'workspace.unblock.repair.kind.task': "Задание планировщика",
+    'workspace.unblock.repair.kind.wsl': "Linux в Windows (WSL 2)",
+    'workspace.unblock.repair.kind.docker': "Файл прокси для новых контейнеров Docker",
+    'workspace.unblock.repair.state.off': "Не включено или не найдено.",
+    'workspace.unblock.repair.state.active': "Используется или включено. Само по себе это не признак сбоя.",
+    'workspace.unblock.repair.state.auto': "Адреса задаёт сеть.",
+    'workspace.unblock.repair.state.missing': "На этом порту нет программы. Запросы могут не пройти.",
+    'workspace.unblock.repair.state.routeMissing': "Не видно пути по умолчанию. Проверьте подключение к сети.",
+    'workspace.unblock.repair.state.dnsMissing': "Нет подходящего адреса DNS или местный DNS не запущен. Сайты могут не открываться.",
+    'workspace.unblock.repair.state.local': "Адрес на этом компьютере. Убедитесь, что нужная программа запущена.",
+    'workspace.unblock.repair.state.unknown': "Не удалось проверить. Оставлено как есть.",
+    'workspace.unblock.repair.state.writer': "В команде есть признак записи прокси. Проверьте это имя в автозагрузке или планировщике и отключите автопрокси в самой программе.",
+    'workspace.unblock.repair.state.possible': "Можно проверить настройку ниже.",
+    'workspace.unblock.repair.state.suspect': "Может снова включать прокси. Проверьте программу в автозагрузке или планировщике и её настройку прокси.",
+    'workspace.unblock.repair.state.ready': "Настройка подготовлена.",
+    'workspace.unblock.repair.state.custom': "Выбраны особые настройки Docker. Проверьте их в Docker.",
+    'workspace.unblock.repair.set.proxy': "Выключить системный прокси",
+    'workspace.unblock.repair.set.pac': "Выключить автовыбор прокси",
+    'workspace.unblock.repair.set.dns': "Снова получать DNS от сети",
+    'workspace.unblock.repair.set.wsl': "Включить DNS через Windows и её прокси для WSL 2. Сохраните работу и перезапустите WSL после изменения.",
+    'workspace.unblock.repair.set.docker': "Создать файл ~/.proxy-workbench/repair/docker-proxy.list для docker run --env-file. Проверьте, что контейнеру доступен этот порт. На Linux добавьте --add-host=host.docker.internal:host-gateway.",
+    'workspace.unblock.repair.back.proxy': "Снова включить прежний прокси",
+    'workspace.unblock.repair.back.pac': "Вернуть автоматический прокси",
+    'workspace.unblock.repair.back.dns': "Вернуть прежние адреса DNS",
+    'workspace.unblock.repair.back.wsl': "Вернуть прежние настройки WSL 2, затем перезапустите WSL",
+    'workspace.unblock.repair.back.docker': "Убрать созданный файл для новых контейнеров Docker",
+    'workspace.unblock.repair.628': "Сервер прервал подключение. Откройте «Параметры» → «Сеть и Интернет» → VPN. Выберите подключение, сверьте адрес и тип VPN с данными службы и повторите попытку.",
+    'workspace.unblock.repair.691': "Сервер отклонил вход. В разделе VPN выберите подключение → «Дополнительные параметры» → «Очистить данные для входа». Введите их заново. Если ошибка осталась, уточните права доступа.",
+    'workspace.unblock.repair.720': "Не удалось согласовать сетевой протокол. Нажмите Win+R, введите ncpa.cpl и откройте свойства VPN → «Сеть». Проверьте, включён ли нужный службе протокол IPv4 или IPv6.",
+    'workspace.unblock.repair.789': "Не прошла проверка защиты L2TP/IPsec. Откройте свойства VPN → «Безопасность» → «Дополнительные параметры». Сверьте способ проверки, сертификат или общий ключ с администратором.",
+    'workspace.unblock.repair.806': "Связь с сервером есть, но туннель не открылся. Для PPTP попросите администратора проверить пропуск GRE (протокол 47). В параметрах VPN выберите другой тип, если служба его поддерживает.",
+    'workspace.unblock.repair.809': "Сервер не ответил вовремя. Откройте VPN → «Дополнительные параметры» → «Изменить» и сверьте адрес. Для IPsec попросите администратора проверить UDP 500 и 4500.",
+    'workspace.unblock.repair.868': "DNS не нашёл адрес сервера. Откройте VPN → «Дополнительные параметры» → «Изменить» и сверьте имя сервера. Если оно верное, нажмите «Осмотреть» и проверьте DNS.",
     'workspace.unblock.why.title': "Почему не открывается сайт?",
     'workspace.unblock.why.host': "Адрес сайта",
     'workspace.unblock.why.check': "Узнать",
@@ -20786,6 +21162,7 @@ const messages = {
     'workspace.unblock.must.title': "Какие сайты должны открываться?",
     'workspace.unblock.must.any': "не выбраны",
     'workspace.unblock.must.hint': "До 8, по одному в строке. Приложение подключится только через тот способ, при котором они открываются.",
+    'workspace.unblock.must.known': "Приложение помнит серверы, через которые эти сайты недавно открывались ({count}), и начинает с них.",
     'workspace.unblock.must.tooMany': "Оставьте не больше {count} сайтов.",
     'workspace.unblock.must.used': "Проверит и ваши сайты: {sites}.",
     'workspace.unblock.must.ok': "открывается",
@@ -20914,6 +21291,7 @@ const messages = {
     'alltools.g.here': "Этот компьютер",
     'alltools.g.safe': "Защита",
     'workspace.unblock.programs.linux': "Работает для программы, собственный файл которой вы выбрали. Для Snap, Flatpak и AppImage не работает. После обновления программы перезапустите её. Без «Весь компьютер» узнаются только программы вашего пользователя. Неузнанная программа идёт через VPN: ваш адрес не виден.",
+    'workspace.unblock.programs.linuxOnly': "Работает для программы, собственный файл которой вы выбрали. Для Snap, Flatpak и AppImage не работает. После обновления программы перезапустите её. Неузнанная программа идёт напрямую, и сайты видят ваш адрес.",
     'workspace.unblock.programs.starter': "Это только запускающий файл. Выберите саму программу, обычно она лежит в /usr/lib или /opt.",
     'alltools.check.words': "тест скорости измерить скорость speedtest мбит быстро медленно ip репутация чёрный список чистый капча бан утечка утечки dns webrtc ipv6",
     'alltools.check.line': "Как быстро, не в чёрном ли списке адрес и что вас выдаёт",
@@ -21173,6 +21551,71 @@ const messages = {
     'workspace.unblock.phone.feed': "Список обновляется сам, пока этот компьютер включён.",
     'workspace.unblock.phone.feedTaken': "Телефон берёт список с этого компьютера. Он обновляется сам.",
     'workspace.unblock.phone.other': "Выбрать другое приложение",
+    'workspace.unblock.cable.button': "Установить на телефон по кабелю",
+    'workspace.unblock.cable.title': "Установить на телефон по кабелю",
+    'workspace.unblock.cable.close': "Закрыть",
+    'workspace.unblock.cable.install': "Установить",
+    'workspace.unblock.cable.update': "Обновить",
+    'workspace.unblock.cable.check': "Проверить снова",
+    'workspace.unblock.cable.adbLink': "Скачать Android Platform Tools на сайте Google",
+    'workspace.unblock.cable.s1Title': "Подключите телефон кабелем",
+    'workspace.unblock.cable.s1Hint': "Нужен USB-кабель с передачей данных, не только для зарядки.",
+    'workspace.unblock.cable.s2Title': "Включите отладку по USB",
+    'workspace.unblock.cable.s2General': "Android: Настройки → О телефоне → 7 раз нажмите «Номер сборки» → назад в Настройки → Система → Для разработчиков → включите «Отладка по USB».",
+    'workspace.unblock.cable.s2Samsung': "Samsung: Настройки → О телефоне → Сведения о ПО → 7 раз нажмите «Номер сборки», затем Для разработчиков → «Отладка по USB» (если Samsung блокирует установку, выключите Auto Blocker в разделе «Безопасность и конфиденциальность»).",
+    'workspace.unblock.cable.s2Xiaomi': "Xiaomi: Настройки → О телефоне → 7 раз нажмите «Версия ОС», затем Расширенные настройки → Для разработчиков → включите «Отладка по USB» и «Установка через USB».",
+    'workspace.unblock.cable.s3Title': "Разрешите этот компьютер на телефоне",
+    'workspace.unblock.cable.s3Hint': "Разблокируйте экран телефона и нажмите «Разрешить», когда он спросит про отладку по USB.",
+    'workspace.unblock.cable.s4Title': "Нажмите «Установить»",
+    'workspace.unblock.cable.fileHint': "Скачается {file} (версия {version}), проверятся SHA-256 и подпись.",
+    'workspace.unblock.cable.turnOff': "Когда закончите, снова выключите отладку по USB в разделе «Для разработчиков».",
+    'workspace.unblock.cable.state.no_adb': "Для установки по кабелю на этом компьютере нужны Android Platform Tools (adb). Скачайте архив с сайта Google, распакуйте его в «Загрузки» (Downloads) и нажмите «Проверить снова».",
+    'workspace.unblock.cable.state.no_phone': "Телефон по USB пока не найден. Подключите кабель и включите отладку по USB.",
+    'workspace.unblock.cable.state.unauthorized': "Телефон найден. Разблокируйте его и нажмите «Разрешить» в окне отладки по USB.",
+    'workspace.unblock.cable.state.multiple_phones': "Подключено больше одного телефона ({count}). Оставьте подключённым только один.",
+    'workspace.unblock.cable.state.android_too_old': "На этом телефоне Android {android}, а приложению нужен Android 10 или новее.",
+    'workspace.unblock.cable.state.already_installed': "Workbench VPN {version} уже установлен на этом телефоне.",
+    'workspace.unblock.cable.state.already_newer': "На этом телефоне уже стоит более новая версия Workbench VPN.",
+    'workspace.unblock.cable.state.ready': "{phone} готов. Нажмите «Установить», чтобы скачать и поставить Workbench VPN {version}.",
+    'workspace.unblock.cable.state.ready_update': "{phone} готов. Нажмите «Обновить», чтобы скачать и поставить Workbench VPN {version}.",
+    'workspace.unblock.cable.state.readyPhone': "Телефон",
+    'workspace.unblock.cable.state.installing': "Устанавливаем Workbench VPN по кабелю…",
+    'workspace.unblock.cable.state.stage1': "Скачиваем приложение для вашего телефона…",
+    'workspace.unblock.cable.state.stage2': "Проверяем SHA-256 и сертификат подписи…",
+    'workspace.unblock.cable.state.stage3': "Устанавливаем на телефон…",
+    'workspace.unblock.cable.state.stage4': "Открываем приложение на телефоне…",
+    'workspace.unblock.cable.state.done': "Готово. Workbench VPN установлен и открыт на телефоне.",
+    'workspace.unblock.cable.state.done_open_manual': "Готово. Workbench VPN установлен. Откройте его на телефоне.",
+    'workspace.unblock.cable.state.failed': "Не получилось установить: {reason}",
+    'workspace.unblock.cable.err.incompatible_update': "На телефоне уже стоит другая копия Workbench VPN с чужой подписью. Мы не удаляем её сами.",
+    'workspace.unblock.cable.err.insufficient_storage': "На телефоне не хватает места. Освободите хотя бы 200 МБ и попробуйте снова.",
+    'workspace.unblock.cable.err.downgrade_refused': "На телефоне уже установлена более новая версия.",
+    'workspace.unblock.cable.err.device_policy_refused': "Телефон запретил установку по USB. Включите «Установка через USB» в разделе «Для разработчиков» (на Samsung выключите Auto Blocker).",
+    'workspace.unblock.cable.err.installation_cancelled': "Установка отменена на телефоне.",
+    'workspace.unblock.cable.err.android_verification_failed': "Android не смог проверить файл приложения.",
+    'workspace.unblock.cable.err.invalid_apk': "Скачанный файл повреждён или не подходит для этого телефона.",
+    'workspace.unblock.cable.err.android_install_refused': "Android отклонил установку.",
+    'workspace.unblock.cable.err.installation_unconfirmed': "Не удалось подтвердить результат. Проверьте телефон перед новой попыткой.",
+    'workspace.unblock.cable.err.device_changed': "Телефон отключился или сменился. Нажмите «Проверить снова».",
+    'workspace.unblock.cable.err.device_offline': "Телефон перестал отвечать по USB. Переподключите кабель.",
+    'workspace.unblock.cable.err.primary_user_required': "Переключите телефон на основной профиль и попробуйте снова.",
+    'workspace.unblock.cable.err.unsupported_abi': "Процессор этого телефона не поддерживается файлом выпуска.",
+    'workspace.unblock.cable.err.unsupported_adb': "Установленный adb слишком старый. Обновите Android Platform Tools с сайта Google.",
+    'workspace.unblock.cable.err.adb_server_version_mismatch': "На компьютере уже запущена другая версия adb. Закройте её или обновите Android Platform Tools.",
+    'workspace.unblock.cable.err.adb_server_required': "Не удалось запустить локальный сервер adb на этом компьютере.",
+    'workspace.unblock.cable.err.adb_command_failed': "adb вернул ошибку. Переподключите кабель и проверьте снова.",
+    'workspace.unblock.cable.err.android_tools_changed': "Файл adb изменился во время проверки. Проверьте снова.",
+    'workspace.unblock.cable.err.package_state_unavailable': "Не удалось прочитать версию приложения на телефоне.",
+    'workspace.unblock.cable.err.retained_package_or_state_changed': "В Android остались данные от старой удалённой копии на этом телефоне.",
+    'workspace.unblock.cable.err.signer_mismatch': "У скачанного файла нет сертификата подписи проекта.",
+    'workspace.unblock.cable.err.apk_signature_failed': "Проверка подписи приложения не прошла.",
+    'workspace.unblock.cable.err.altered': "Скачанный файл не совпал с контрольной суммой выпуска.",
+    'workspace.unblock.cable.err.unverified': "Для этого файла нет проверенной контрольной суммы выпуска.",
+    'workspace.unblock.cable.err.mirrors_failed': "Не удалось скачать файл приложения. Проверьте интернет.",
+    'workspace.unblock.cable.err.tool_timeout': "Телефон или adb слишком долго не отвечают.",
+    'workspace.unblock.cable.err.confirm_expired': "Проверка устарела. Нажмите «Проверить снова».",
+    'workspace.unblock.cable.err.cancelled': "Установка отменена.",
+    'workspace.unblock.cable.err.fallback': "Неожиданная ошибка. Переподключите кабель и проверьте снова.",
     'workspace.unblock.devices.title': "Телефон и другие устройства",
     'workspace.unblock.devices.sub': "Телевизор, приставка",
     'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
@@ -21349,9 +21792,26 @@ const messages = {
     'workspace.unblock.torrents.title': "Для торрентов",
     'workspace.unblock.autostartDevice': "После включения сначала защитится браузер, для всех программ система спросит пароль. До этого сайты видят ваш адрес.",
     'workspace.unblock.autostartGap': "Первые секунды после включения, пока подключение не готово, сайты видят ваш адрес.",
+    'workspace.unblock.networks.title': "Чужие сети",
+    'workspace.unblock.networks.on': "Включать VPN в сетях, которые я не отметил своими",
+    'workspace.unblock.networks.onHint': "Для кафе, гостиниц и аэропортов. Приложение должно быть запущено. Первые секунды в новой сети ещё идут без VPN.",
+    'workspace.unblock.networks.hereMine': "Вы в своей сети. Здесь VPN сам не включится.",
+    'workspace.unblock.networks.hereStrange': "Эта сеть не отмечена как ваша.",
+    'workspace.unblock.networks.hereWaits': "Эта сеть не отмечена как ваша. Здесь VPN включаете вы сами, а в следующей чужой сети он включится сам.",
+    'workspace.unblock.networks.hereUnclear': "Эту сеть не отличить от других, поэтому отметить её нельзя.",
+    'workspace.unblock.networks.mine': "Это моя сеть",
+    'workspace.unblock.networks.row': "Сеть {number}, отмечена {date}",
+    'workspace.unblock.networks.now': "вы сейчас здесь",
+    'workspace.unblock.networks.forget': "Забыть",
+    'workspace.unblock.networks.home': "В моих сетях снова выключать",
+    'workspace.unblock.networks.homeHint': "Только тот VPN, который включился сам. Включённый вами останется.",
+    'workspace.unblock.networks.signIn': "Сначала войдите в эту сеть Wi-Fi в браузере.",
     'workspace.unblock.auto.hideAlwaysClosed': "Без рабочего сервера сайты не откроются. Звонки в браузере и часть программ скрывает только «Весь компьютер».",
     'workspace.unblock.routes.killHintNow': "Пока приложение запущено, сайты не откроются без защиты. Сразу после включения компьютера это ещё не действует.",
     'workspace.unblock.ev.onlyBrowser': "После включения компьютера защищён только браузер",
+    'workspace.unblock.ev.networkOn': "Сеть не отмечена как ваша. VPN включился сам",
+    'workspace.unblock.ev.networkOff': "Вы в своей сети. VPN выключился сам",
+    'workspace.unblock.ev.networkStrange': "Незнакомая сеть. VPN сам не включился",
     'workspace.unblock.err.noCalls': "Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.",
     'workspace.unblock.err.otherVpnOn': "На компьютере уже включён другой VPN. Если он рабочий, оставьте его и подключите только браузер. Если нет, выключите его и повторите.",
     'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер.",
@@ -21641,6 +22101,10 @@ const messages = {
     'workspace.unblock.own.list': "Мои серверы: {count}",
     'workspace.unblock.ai.which': "Какие сервисы вам нужны?",
     'workspace.unblock.ai.few': "Отметьте только нужные: чем их больше, тем труднее найти один сервер для всех.",
+    'workspace.unblock.ai.opensIn': "Открывается в {opened} из {total} стран",
+    'workspace.unblock.ai.notInCountryTry': "Не работает в выбранной стране. Попробуйте: {countries}",
+    'workspace.unblock.ai.notInCountry': "Не работает в выбранной стране.",
+    'workspace.unblock.ai.tryCountry': "Выбрать: {country}",
     'workspace.unblock.ai.tile': "Для ИИ-сервисов: ChatGPT, Claude, Gemini",
     'workspace.unblock.ai.check': "Проверить отсюда",
     'workspace.unblock.ai.checkThrough': "Проверить через подключение",
@@ -21658,6 +22122,9 @@ const messages = {
     'workspace.unblock.ai.c.stalls': "загрузка замирает",
     'workspace.unblock.ai.c.intercepted': "соединение подменяют",
     'workspace.unblock.ai.c.unclear': "непонятно, откройте и посмотрите",
+    'workspace.unblock.ai.note.address': "Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.",
+    'workspace.unblock.ai.note.terms': "Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.",
+    'workspace.unblock.ai.note.free': "Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.",
     'workspace.unblock.why.open': "Открыть через сервер",
     'workspace.unblock.why.willOpen': "Через сервер он откроется. Подберём такой, который его открывает.",
     'workspace.unblock.help.fastest': "Выбрать самую быструю страну",
@@ -21960,6 +22427,11 @@ const messages = {
     'card.mine': "Мой VPN сейчас: {facts}",
     'card.about': "Proxy Workbench: бесплатный VPN и прокси с открытым кодом",
     'tray.noticePartly': "Защищён только браузер. Для всех программ откройте приложение и включите «Весь компьютер».",
+    'tray.noticeStrange': "Незнакомая сеть. VPN включился сам.",
+    'tray.noticeStrangePartly': "Незнакомая сеть. VPN включился сам, но только для браузера. Для всех программ откройте приложение.",
+    'tray.noticeStrangeAsk': "Незнакомая сеть. Откройте приложение и включите VPN.",
+    'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
+    'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
   }
 };
 
@@ -26003,7 +26475,7 @@ function setupStartChoice() {
   /** The whole page about who answers for what: it is on the site, in English and in Russian. */
   function terms() {
     const link = make('a', 'pw-safe-go', label('terms'));
-    link.href = `https://davidvoitenko.github.io/proxy-workbench/terms${lang === 'ru' ? '.ru' : ''}.html`;
+    link.href = `https://proxyworkbench.com/terms${lang === 'ru' ? '.ru' : ''}.html`;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     return link;
@@ -26730,6 +27202,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
+    pageCountries: ['globe', 'blue', '#page-address', 'proxies'],
     check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
     nothing: ['help', 'blue', '#diag-losses-box > summary'],
@@ -27246,6 +27719,7 @@ function getSettings({collectOnly=false}={}) {
   copy.protocol = val('protocol', 'all');
   copy.countries = val('countries');
   copy.fail_fast = checked('fail_fast');
+  copy.check_certificates = checked('check_certificates');
   // F02: the scope of a check is one collection id, empty for the public base.
   copy.collection = val('collection-scope', copy.collection || '');
   const zoneValues = zones();
@@ -27505,6 +27979,7 @@ function fill(value, saved = true) {
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
   if ($('fail_fast')) $('fail_fast').checked = value.fail_fast !== false;
+  if ($('check_certificates')) $('check_certificates').checked = value.check_certificates !== false;
   renderCollectionScope(value.collection || '');
   updateSpeedBudget();
   if ($('targets')) {
@@ -30455,7 +30930,7 @@ function renderDetails(row) {
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>
-        <div class="rep-stat-val">${reputationBadge(row)}</div>
+        <div class="rep-stat-val">${reputationBadge(row)}${certCheckBadge(row)}</div>
       </div>
       <div class="rep-stat-col">
         <span class="rep-stat-label">DNSBL / Denylist</span>
@@ -31257,6 +31732,181 @@ if ($('copy-page')) {
     }
   };
 }
+// Keep page content as plain text, including titles and the saved address.
+(() => {
+  const panel = $('page-countries');
+  if (!panel) return;
+  const label = (key, values) => t('pageCountries.' + key, values);
+  const run = $('page-run'), places = $('page-places'), watch = $('page-watch');
+  const status = $('page-status'), address = $('page-address');
+  const selected = node => [...node.querySelectorAll('input:checked')].map(input => input.value);
+  const stamp = (at, options) => new Date(at * 1000).toLocaleString(lang, options);
+  const country = code => getCountryName(code) || code;
+  const channel = name => name === 'desktop' ? label('desktop') : name === 'webhook' ? 'Webhook' : 'Telegram';
+  const messages = ['busy', 'watch_limit', 'invalid_page', 'lookup'];
+  let busy = false, known = {};
+
+  function language(code) {
+    try { return new Intl.DisplayNames([lang], {type: 'language'}).of(code); } catch { return code; }
+  }
+
+  // A cell is a word and, if there is more to say, a small line below it.
+  const place = row => {
+    const name = document.createElement('span'), flag = document.createElement('span');
+    name.className = 'page-place-name';
+    flag.innerHTML = getCountryFlag(row.country);
+    name.append(flag.firstChild, country(row.country));
+    return [name];
+  };
+  const outcome = row => {
+    const word = document.createElement('span');
+    word.className = 'page-outcome' + (row.opened ? ' is-open' : '');
+    word.textContent = label(row.reason) + (row.status >= 400 ? ' (' + row.status + ')' : '');
+    return [word, row.attempts ? t('unit.ms', {value: row.ms}) : ''];
+  };
+  const cost = row => {
+    if (!row.opened) return [''];
+    if (!row.price) return ['', label(row.price_note === 'several' ? 'several' : 'noPrice')];
+    const price = document.createElement('b');
+    price.textContent = row.price;
+    return [price, row.price_note === 'text' ? label('fromText') : ''];
+  };
+
+  function table(id, columns, rows) {
+    const grid = document.createElement('table');
+    const head = grid.createTHead().insertRow();
+    for (const column of columns) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label(column);
+      head.append(cell);
+    }
+    const body = grid.createTBody();
+    for (const line of rows) {
+      const tr = body.insertRow();
+      line.forEach(([word, more], index) => {
+        const cell = tr.insertCell();
+        cell.dataset.column = columns[index];
+        cell.append(word);
+        if (more) {
+          const small = document.createElement('small');
+          small.textContent = more;
+          cell.append(small);
+        }
+      });
+    }
+    $(id).replaceChildren(grid);
+  }
+
+  function show(report, url) {
+    const {rows, history = []} = report;
+    status.textContent = url + (report.id ? ' · ' + label('saved', {id: report.id}) : '');
+    table('page-rows', ['country', 'result', 'price', 'title', 'time'], rows.map(row =>
+      [place(row), outcome(row), cost(row), [row.title, row.language && language(row.language)],
+        [stamp(row.checked_at, {hour: '2-digit', minute: '2-digit'})]]));
+    $('page-save').hidden = false;
+    $('page-csv').onclick = () => saveAsFallback(new Blob(['\uFEFF', report.csv], {type: 'text/csv;charset=utf-8'}), 'countries.csv');
+    $('page-json').onclick = () => saveAsFallback(new Blob([JSON.stringify(rows, null, 2)], {type: 'application/json'}), 'countries.json');
+    $('page-past').hidden = !history.length;
+    if (history.length) {
+      table('page-history', ['time', 'country', 'result', 'price', 'change'], history.flatMap(sample => sample.rows.map(row => {
+        const changed = sample.changes.includes(row.country);
+        return [[stamp(row.checked_at, {dateStyle: 'short', timeStyle: 'short'})], place(row), outcome(row), cost(row),
+          [changed ? label('changed') : '', changed && sample.failed.length ? label('delivery', {channels: sample.failed.map(channel).join(', ')}) : '']];
+      })));
+    }
+  }
+
+  function watches(items) {
+    $('page-watched').hidden = !items.length;
+    $('page-watches').replaceChildren(...items.map(item => {
+      const line = document.createElement('div'), words = document.createElement('div');
+      const name = document.createElement('b'), next = document.createElement('small');
+      line.className = 'page-watch-line';
+      name.textContent = '#' + item.id + ' ' + item.url;
+      next.textContent = item.waiting ? label('waiting') : label('next', {time: stamp(item.due, {dateStyle: 'short', timeStyle: 'short'})});
+      next.classList.toggle('is-waiting', item.waiting);
+      words.append(name, next);
+      line.append(words);
+      for (const action of ['history', 'stop']) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button light';
+        button.textContent = label(action);
+        button.onclick = () => {
+          if (action === 'stop' && !confirm(label('remove'))) return;
+          request({action, id: item.id}, item.url);
+        };
+        line.append(button);
+      }
+      return line;
+    }));
+  }
+
+  function available(data) {
+    // What the person has chosen stays when the list is read again.
+    const chosen = selected(places), marked = data.countries.some(code => chosen.includes(code)) ? chosen : data.defaults;
+    places.replaceChildren(...data.countries.map(code => {
+      const choice = document.createElement('label'), input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = code;
+      input.checked = marked.includes(code);
+      choice.append(input, ...place({country: code}));
+      return choice;
+    }));
+    if (!data.countries.length) status.textContent = label('none');
+  }
+
+  function draw(result, url) {
+    if (result.countries) available(result);
+    if (result.watches) watches(result.watches);
+    if (result.rows) show(result, url);
+  }
+
+  async function request(body, url) {
+    if (busy) return;
+    busy = true;
+    run.disabled = $('page-refresh').disabled = true;
+    for (const id of ['page-save', 'page-past']) $(id).hidden = true;
+    $('page-rows').replaceChildren();
+    $('page-history').replaceChildren();
+    status.textContent = label(['check', 'watch'].includes(body.action) ? 'opening' : 'working');
+    try {
+      const result = await api('/api/page-from-countries', body, {timeoutMs: 75000});
+      status.textContent = '';
+      const {countries, defaults} = known;
+      known = {countries, defaults, watches: known.watches, ...result, url};
+      draw(result, url);
+      if (result.id) watch.checked = false;
+      $('page-channels').hidden = !watch.checked;
+    } catch (error) {
+      status.textContent = label(messages.includes(error.code) ? error.code : 'unavailable');
+    } finally {
+      busy = false;
+      $('page-refresh').disabled = false;
+      run.disabled = !places.childElementCount;
+    }
+  }
+
+  watch.onchange = () => { $('page-channels').hidden = !watch.checked; };
+  run.onclick = () => {
+    if (!address.reportValidity()) return;
+    const countries = selected(places);
+    if (!countries.length || countries.length > 20) {
+      status.textContent = label('choose');
+      return;
+    }
+    const url = address.value.trim();
+    const body = {action: watch.checked ? 'watch' : 'check', url, countries};
+    if (watch.checked) body.channels = selected($('page-channels'));
+    request(body, url);
+  };
+  address.onkeydown = event => { if (event.key === 'Enter' && !run.disabled) run.click(); };
+  $('page-refresh').onclick = () => request({action: 'list'});
+  panel.addEventListener('toggle', () => { if (panel.open) request({action: 'list'}); });
+  // Names of countries, times and answers are written here, so another language needs them once more.
+  document.addEventListener('pwb:language', () => { if (!busy) draw(known, known.url); });
+})();
 function setupMarkTransfer() {
   const panel = $('marks-preview');
   if (!panel) return;
@@ -31464,6 +32114,7 @@ const SETTINGS_IMPORT_FIELDS = {
   min_anonymity: 'anon.min',
   max_latency: 'filter.maxLatency',
   fail_fast: 'check.failFast',
+  check_certificates: 'check.checkCertificates',
   want: 'want.label',
   watch: 'watch.label',
   countries: 'geo.countries',
@@ -37786,6 +38437,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!goal.value) goal.value = 'site';
     goal.dispatchEvent(new Event('change'));
 
+    // The one tool that everybody can use with this list. It does not go into the folds and sheets.
+    move($('page-countries'), $('shell-results-tool'));
+
     // Results: wide Simple puts Copy all in top bar & filters in one row
     const common = small ? $('shell-common') : $('shell-filter-inline');
     move(document.querySelector('.results-tb-search'), common);
@@ -37872,6 +38526,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (updates) {
       rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
     }
+    rows.push({id: 'shell-row-write', icon: 'help', label: uiLabel('github.writeUs'), val: '', run: () => { $('shell-menu')?.close(); reportProblem('help', {pressed: 'help'}); }});
     rows.push({id: 'shell-row-about', icon: 'star', label: uiLabel('github.about'), val: PRODUCT_VERSION, run: () => aboutProject.open()});
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
@@ -38600,6 +39255,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
 
+const PROJECT_CONTACTS = Object.freeze({"mail": "", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
+
 // The project behind the program: one invitation after real help, a page "About the project", the report of a
 // failure and one line after an update. Everything opens GitHub in the browser. Nothing is sent from here, and
 // no function of the program waits for it.
@@ -38719,7 +39376,7 @@ const aboutProject = (() => {
   $('gh-copy-text').onclick = () => copyProjectText($('gh-message').textContent);
   $('gh-problem-open').onclick = () => {
     dialog.close();
-    reportProblem('general');
+    reportProblem('general', {pressed: 'about'});
   };
   $('gh-about-back').onclick = () => open('home');
   $('gh-about-close').onclick = () => dialog.close();
@@ -38744,38 +39401,167 @@ const aboutProject = (() => {
 
 /** One quiet link for a failure. `codes` are the closed codes of the application, never a text of a server. */
 function problemLink(area, ...codes) {
-  const link = projectNode('button', 'gh-problem-link', uiLabel('issue.title'));
+  const link = projectNode('button', 'gh-problem-link', projectWords('writeUs'));
   link.addEventListener('click', () => reportProblem(area, ...codes));
   return link;
 }
-/** Shows the whole text first. Only the link in the dialog opens GitHub, and only the person sends the form. */
-async function reportProblem(area, ...codes) {
+const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const MAILTO_MAX = 1800;
+const MAILTO_SHORTENED = '[shortened; full report is copied]';
+let problemMail = '', problemSubject = '';
+
+function validMail(value) {
+  return typeof value === 'string' && value.length <= 254 && MAIL_RE.test(value) ? value : '';
+}
+function validContacts(candidate) {
+  const base = typeof PROJECT_CONTACTS === 'object' && PROJECT_CONTACTS ? PROJECT_CONTACTS : {};
+  const hasMail = candidate && Object.prototype.hasOwnProperty.call(candidate, 'mail');
+  const mail = hasMail ? validMail(candidate.mail) : validMail(base.mail);
+  const tg = typeof candidate?.telegram === 'string' && candidate.telegram.startsWith('https://t.me/') ? candidate.telegram : base.telegram;
+  const gh = typeof candidate?.github_discussions === 'string' && candidate.github_discussions.startsWith('https://github.com/')
+    ? candidate.github_discussions : base.github_discussions;
+  return {mail, telegram: tg, github_discussions: gh};
+}
+function encodeMailto(text) {
+  return encodeURIComponent(String(text || '').replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n'));
+}
+function fitMailtoChars(text, budget) {
+  if (budget <= 0) return '';
+  let out = '', used = 0;
+  for (const ch of String(text || '')) {
+    const encoded = encodeMailto(ch);
+    if (used + encoded.length > budget) break;
+    out += ch;
+    used += encoded.length;
+  }
+  return out;
+}
+function buildMailto(address, subject, userNote, report) {
+  const prefix = 'mailto:' + address + '?subject=' + encodeMailto(subject) + '&body=';
+  const budget = MAILTO_MAX - prefix.length;
+  const note = String(userNote || '').trim(), tech = String(report || '').trim();
+  const full = note && tech ? note + '\n\n' + tech : (note || tech);
+  if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
+  const notePrefix = note ? note + '\n\n' : '';
+  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  let body;
+  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+    const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
+    if (tech && markerBudget > 0) {
+      let kept = '';
+      for (const line of tech.split('\n')) {
+        const next = kept ? kept + '\n' + line : line;
+        if (encodeMailto(next).length > markerBudget) break;
+        kept = next;
+      }
+      if (!kept) kept = fitMailtoChars(tech, markerBudget);
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+    } else {
+      body = notePrefix + MAILTO_SHORTENED;
+    }
+  } else {
+    const tail = '\n\n' + MAILTO_SHORTENED;
+    const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
+    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+  }
+  return prefix + encodeMailto(body);
+}
+function fallbackMailSubject() {
+  const ua = typeof navigator === 'object' ? String(navigator.userAgent || '') : '';
+  const os = /Windows/i.test(ua) ? 'Windows' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  return os ? 'Proxy Workbench ' + PRODUCT_VERSION + ', ' + os : 'Proxy Workbench ' + PRODUCT_VERSION;
+}
+function syncProblemMailLink() {
+  const mail = $('gh-problem-mail');
+  if (!mail || !problemMail) return;
+  mail.href = buildMailto(problemMail, problemSubject || fallbackMailSubject(), $('gh-problem-note')?.value || '', $('gh-problem-text')?.textContent || '');
+}
+function fullProblemText() {
+  const note = $('gh-problem-note')?.value.trim() || '';
+  const body = $('gh-problem-text')?.textContent || '';
+  return note ? note + '\n\n' + body : body;
+}
+async function copyProblemWithStatus(messageKey, values) {
+  const status = $('gh-problem-status');
+  try {
+    await navigator.clipboard.writeText(fullProblemText());
+    if (status) {
+      status.textContent = projectWords(messageKey, values);
+      status.hidden = false;
+    }
+    toast(t('results.copied'));
+  } catch {
+    if (status) {
+      status.textContent = t('toast.copyFailed');
+      status.hidden = false;
+    }
+    toast(t('toast.copyFailed'), true);
+  }
+}
+/** Shows the whole text first. Nothing is sent by the app itself: every button only copies text or opens a plain link. */
+async function reportProblem(area, ...args) {
+  const opts = args.length && typeof args[args.length - 1] === 'object' && args[args.length - 1] !== null && !Array.isArray(args[args.length - 1])
+    ? args.pop() : {};
+  const pressed = typeof opts.pressed === 'string' ? opts.pressed : '';
+  const codes = args;
   const dialog = $('gh-problem');
-  const open = $('gh-problem-form'), text = $('gh-problem-text');
+  const mail = $('gh-problem-mail'), open = $('gh-problem-form'), telegram = $('gh-problem-telegram'), text = $('gh-problem-text');
+  const note = $('gh-problem-note'), status = $('gh-problem-status');
   const clean = [...new Set(codes)].filter(code => /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(code || '')).slice(0, 6);
   if (codes.length && !clean.length) clean.push('unknown_error');
+  problemMail = '';
+  problemSubject = fallbackMailSubject();
+  if (note) note.value = '';
+  if (status) { status.textContent = ''; status.hidden = true; }
   text.textContent = t('diag.loading');
+  if (mail) { mail.hidden = true; mail.removeAttribute('href'); }
   open.removeAttribute('href');
+  if (telegram) { telegram.removeAttribute('href'); telegram.className = 'gh-main'; }
   $('gh-problem-copy').disabled = true;
   if (!dialog.open) dialog.showModal();
+  const payload = {area, codes: clean, lang: lang === 'ru' ? 'ru' : 'en'};
+  if (pressed) payload.pressed = pressed;
+  let links = validContacts(null);
   try {
-    const reply = await askProject('problem', {area, codes: clean});
-    if (!reply?.ok || !String(reply.url).startsWith(GITHUB_PROJECT + '/issues/new?')) throw new Error();
+    const reply = await askProject('problem', payload);
+    if (!reply?.ok || typeof reply.text !== 'string') throw new Error();
     text.textContent = reply.text;
-    open.href = reply.url;
+    if (typeof reply.subject === 'string' && reply.subject.trim()) problemSubject = reply.subject.trim();
+    links = validContacts(reply.contacts);
   } catch {
     // The service is gone. What the page itself knows is enough for a report.
-    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area, ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
-    open.href = GITHUB_PROJECT + '/issues/new?template=bug_report.yml&version=' + PRODUCT_VERSION + '&logs=' + encodeURIComponent(text.textContent);
+    text.textContent = ['Proxy Workbench ' + PRODUCT_VERSION, 'Place: ' + area,
+      ...(pressed ? ['Pressed: ' + pressed] : []),
+      ...(clean.length ? ['Code: ' + clean.join(', ')] : [])].join('\n');
   }
+  problemMail = links.mail;
+  if (mail && problemMail) {
+    mail.hidden = false;
+    if (telegram) telegram.className = 'gh-quiet';
+    syncProblemMailLink();
+  } else if (mail) {
+    mail.hidden = true;
+    mail.removeAttribute('href');
+    if (telegram) telegram.className = 'gh-main';
+  }
+  if (telegram && links.telegram) telegram.href = links.telegram;
+  if (links.github_discussions) open.href = links.github_discussions;
   $('gh-problem-copy').disabled = false;
+  if (note) note.focus({preventScroll: true});
 }
 if ($('gh-problem')) {
   const dialog = $('gh-problem');
   $('gh-problem-close').onclick = () => dialog.close();
-  $('gh-problem-copy').onclick = () => copyProjectText($('gh-problem-text').textContent);
-  $('gh-problem-form').addEventListener('click', () => dialog.close());
+  $('gh-problem-note')?.addEventListener('input', syncProblemMailLink);
+  $('gh-problem-mail')?.addEventListener('click', () => {
+    syncProblemMailLink();
+    copyProblemWithStatus('mailCopied', {mail: problemMail});
+  });
+  $('gh-problem-copy').onclick = () => copyProblemWithStatus('copiedLater');
+  $('gh-problem-telegram')?.addEventListener('click', () => { copyProblemWithStatus('pasteTelegram'); });
+  $('gh-problem-form').addEventListener('click', () => { copyProblemWithStatus('pasteGithub'); });
 }
+$('help-write-us')?.addEventListener('click', () => reportProblem('help', {pressed: 'help'}));
 
 // ---- One invitation, once ----------------------------------------------------------
 
@@ -38869,7 +39655,7 @@ if ($('gh-problem')) {
   });
   document.addEventListener('pwb:mode', () => { if (found.childElementCount) setTimeout(place); });
   document.addEventListener('pwb:tab', hide);
-  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = uiLabel('issue.title'); });
+  document.addEventListener('pwb:language', () => { if (failure) failure.link.textContent = projectWords('writeUs'); });
 
   // ---- One line after an update --------------------------------------------------
 

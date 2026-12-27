@@ -4,7 +4,7 @@ lang: es
 title: "Conéctese a través de su propio proxy"
 description: "Pegue lo que le envió el vendedor. La aplicación comprueba el proxy en sus sitios y se conecta."
 entrance: open
-order: 4
+order: 10
 ---
 
 # Conéctese a través de su propio proxy
@@ -23,7 +23,7 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 4. Pulse **Compruebe y conecte**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
 5. Cuando aparezca **Está conectado**, mire el país. Si el mensaje del vendedor indicaba un país y los sitios ven otro, la aplicación se lo indicará.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Compruebe y conecte" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.es.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Compruebe y conecte" width="440">
 
 ## En un teléfono
 

@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Est-ce sûr ?"
 description: "Qui voit les sites que vous ouvrez, ce qu’on peut faire sur le serveur d’un inconnu et comment réagir si vous avez déjà saisi un mot de passe."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # Est-ce sûr ?

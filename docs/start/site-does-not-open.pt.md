@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Um site ou mensageiro não abre"
 description: "Digite o endereço, descubra o que está atrapalhando e veja um botão que pode ajudar."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Um site ou mensageiro não abre

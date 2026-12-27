@@ -4,7 +4,7 @@ lang: de
 title: "Ein Land auswählen"
 description: "Nutzen Sie einen kostenlosen Server im gewünschten Land, am Computer oder auf einem Android-Handy."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Ein Land auswählen
@@ -25,7 +25,7 @@ Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen 
 
 Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Klicken Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Die Länderliste mit der Geschwindigkeit der einzelnen Länder" width="440">
+<img src="../assets/screenshots/open/countries.de.webp" alt="Die Länderliste mit der Geschwindigkeit der einzelnen Länder" width="440">
 
 ## Auf einem Android-Handy
 

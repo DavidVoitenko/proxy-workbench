@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "A site or messenger does not open"
 description: "Type the address, find out what gets in the way and get one button that can help."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # A site or messenger does not open
@@ -43,4 +43,4 @@ Type the address. The app finds out what gets in the way and offers one button t
 - **An AI service refuses you.** See [ChatGPT and other AI services](ai-services.md).
 - **Something else.** Read [It does not work: what now](it-does-not-work.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

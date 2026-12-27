@@ -4,7 +4,7 @@ lang: id
 title: "Pilih negara"
 description: "Server gratis di negara yang Anda perlukan, di komputer atau ponsel Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Pilih negara

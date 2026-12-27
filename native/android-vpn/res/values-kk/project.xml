@@ -33,4 +33,19 @@
     <string name="crash_github">GitHub-та хабарлау</string>
     <string name="report_form">GitHub-тағы қысқа сауалнама</string>
     <string name="report_form_hint">Бірнеше таңдау, жазудың қажеті жоқ</string>
+    <string name="write_title">Бізге жазу</string>
+    <string name="write_button">Істемеді ме? Бізге жазыңыз</string>
+    <string name="write_question">Нені ашқыңыз келді және не болды?</string>
+    <string name="write_no_secrets">Құпиясөз, мекенжай не сервер сілтемесін жазбаңыз.</string>
+    <string name="write_preview_title">Көшірілетін мәтін</string>
+    <string name="write_preview_hint">Мұнда мекенжай, сайт, сервер сілтемесі не ат жоқ. Қолданба өзі ештеңе жібермейді.</string>
+    <string name="write_telegram">Көшіріп, Telegram ашу</string>
+    <string name="write_github">Көшіріп, GitHub ашу</string>
+    <string name="write_copy_only">Тек көшіру</string>
+    <string name="write_paste_chat">Көшірілді. Мәтінді чатқа қойыңыз.</string>
+    <string name="write_paste_github">Көшірілді. Оны GitHub-тағы жаңа талқылауға қойыңыз.</string>
+    <string name="write_copied_later">Көшірілді. Кейін қойып жібере аласыз.</string>
+    <string name="write_blocked_note">Мұнда Telegram мен GitHub бұғатталған болса, «Тек көшіру» түймесін басып, мәтінді кейінге сақтаңыз.</string>
+    <string name="write_mail">Поштаға жазу</string>
+    <string name="write_no_mail_app">Пошта қолданбасы табылмады. Мәтін көшірілді, мекенжайы: %1$s.</string>
 </resources>

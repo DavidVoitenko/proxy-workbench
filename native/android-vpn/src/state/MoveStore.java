@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.RotateStore;
 import org.proxyworkbench.vpn.check.Safety;
@@ -83,7 +84,7 @@ public final class MoveStore {
             state.sites, state.direct,
             state.only, state.outside, state.inside,
             services, must, rotate, recentHidden,
-            torOn, torBridges, language, theme);
+            torOn, torBridges, language, theme, PassingStore.answers(app, state));
     }
 
     /**
@@ -125,6 +126,7 @@ public final class MoveStore {
         else guard.putString("first", merged.shieldFirst);
         guard.putBoolean("own_later", merged.shieldOwnLater);
         guard.commit();
+        PassingStore.answers(app, saved.state, merged.passing); // after the level, to which an exception belongs
 
         SharedPreferences.Editor safety = app.getSharedPreferences("safety", Context.MODE_PRIVATE).edit();
         safety.putBoolean("ask_own", merged.askOwn);

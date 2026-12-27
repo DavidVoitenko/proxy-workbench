@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Désinstaller l’application"
 description: "Un bouton rend à l’ordinateur ses réglages habituels. Supprimez ensuite le programme."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Désinstaller l’application

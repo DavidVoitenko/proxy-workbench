@@ -1,8 +1,7 @@
 name: Android on more devices
 
 # Builds the test package for every processor and starts the one for x86_64 on emulators: a television, a television whose memory
-# has pages of 16 KiB, and a phone with the oldest Android that the app supports. A script presses the keys of a remote control.
-# No release key is used, and no VPN is started.
+# has pages of 16 KiB, and two phones. Only the phones start a VPN to a local test peer.
 on:
   pull_request:
     paths:
@@ -51,6 +50,9 @@ jobs:
           native/android-vpn/build.sh --test-only
           mkdir packages
           cp "$OUT_DIR"/build.*/workbench-vpn-*-test.apk packages/
+          python3 -I -B native/android-vpn/tests/device/leak_build.py "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/leak"
+          mkdir packages/leak
+          cp "$OUT_DIR"/leak/{app,runner}.apk packages/leak/
           ls -l packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -71,6 +73,7 @@ jobs:
           - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p, options: --tv}
           - {name: Google TV with 16 KiB pages, image: 'system-images;android-36;google-tv-ps16k;x86_64', device: tv_1080p, options: --tv}
           - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
+          - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: ''}
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
@@ -108,6 +111,7 @@ jobs:
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
       - name: Start it and wait
+        id: boot
         run: |
           set -eu
           # The machine takes the key of adb at its first start. Without one there it would refuse every command for ever.
@@ -117,7 +121,9 @@ jobs:
           ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
           for attempt in 1 2 3; do
             nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-            for _ in $(seq 80); do
+            # Count time spent waiting for adb too, so one offline AVD cannot consume the whole job.
+            deadline=$((SECONDS + 240))
+            while (( SECONDS < deadline )); do
               if ready; then break 2; fi
               sleep 3
             done
@@ -127,11 +133,17 @@ jobs:
             sleep 5
           done
           ready
-          adb -s "$SERIAL" shell settings put global window_animation_scale 0
-          adb -s "$SERIAL" shell settings put global transition_animation_scale 0
-          adb -s "$SERIAL" shell settings put global animator_duration_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global window_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global transition_animation_scale 0
+          timeout 20 adb -s "$SERIAL" shell settings put global animator_duration_scale 0
           sleep 20
+      # A failure to read the UI must not prevent the independent traffic test from running.
+      - name: Check for direct TCP and DNS traffic during VPN outages
+        if: matrix.device == 'pixel'
+        timeout-minutes: 12
+        run: python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL"
       - name: Walk through the app with the keys of a remote control
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         env:
           OPTIONS: ${{ matrix.options }}
         run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
@@ -140,4 +152,5 @@ jobs:
         timeout-minutes: 3
         run: |
           tail -40 emulator.log || true
-          timeout 60 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG' | tail -200 || true
+          timeout 10 adb -s "$SERIAL" get-state || true
+          timeout 30 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG|Leak(Check|Stream|Core)|[Mm]ihomo' | grep -v AccessibilityNodeInfoDumper | cut -c 1-300 | tail -100 || true

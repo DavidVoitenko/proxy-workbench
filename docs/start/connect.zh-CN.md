@@ -24,7 +24,7 @@ order: 1
 5. 用完了吗？点击 **断开连接**。
 
 
-![应用已连接：大圆按钮、国家和速度](../assets/screenshots/open/connected.webp)
+![应用已连接：大圆按钮、国家和速度](../assets/screenshots/open/connected.zh-CN.webp)
 
 **请留意**：应用通过免费代理或不经过服务器的方式连接时，您的网络服务商仍能看到您访问了哪些网站。
 

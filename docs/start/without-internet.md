@@ -4,7 +4,7 @@ lang: en
 title: "Pass the app on without internet"
 description: "Give the app and your servers to someone near you: over Wi-Fi, with codes or on a USB stick."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Pass the app on without internet
@@ -52,4 +52,4 @@ From an Android phone it is shorter: tap **More**, then **Share the app**, **Git
 - **The browser warns about the certificate of the page.** That is expected: the page is on your computer. Compare the number.
 - **The other person has an iPhone.** See [Connect an iPhone](phone-iphone.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

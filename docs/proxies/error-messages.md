@@ -39,6 +39,8 @@ and Linux. You can also try **Copy report** again. A successful retry
 clears and hides the field. Copying never repeats the failed request or
 sends the report to a developer or service. Review it before sharing.
 
+For a bug report, use this **Copy report** when the problem is a recent Desktop error: it describes that one entry. The other **Copy report**, in the issue-report dialog, is the one to use when the app itself misbehaves — it collects version, platform and recent app errors for a GitHub issue. See [Report a problem](../program/issue-report.md) for what that report contains and how to review it before posting. Neither button sends anything by itself; both only copy text to your clipboard, and you decide whether and where to paste it.
+
 ## Terminal commands
 
 The CLI uses the system language for each invocation. Set `PROXY_WORKBENCH_LANG=ru` or `PROXY_WORKBENCH_LANG=en` for a command to choose Russian or English. Changing the interface language does not change this setting.
@@ -105,4 +107,4 @@ The execution log retains recognized progress counts, job IDs, profile digests, 
 
 If a problem persists, open **How it works → Report a problem**. Review the draft, remove any private details and describe what you tried. Do not copy raw log files, credentials or private addresses into a public report.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -439,4 +439,4 @@ authoritative log records are synthetic. WebRTC collection is disabled.
 This checks the request flow, consent and comparisons locally. It cannot
 establish how a particular external network routes traffic.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -71,6 +71,9 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
     errors = {diagnostics.recorded_error(sample) for sample in row.get('samples', ()) if sample.get('error')}
     if 'confirmed' in row and row.get('error'):
         errors.add(row['error'])
+    elif row.get('error') == 'TLS_CERT_FORGED':
+        errors.add('TLS_CERT_FORGED')
+    warnings = list(row.get('warnings') or ([row['cert_warning']] if row.get('cert_warning') else []))
     if too_slow:
         ok = False
         errors.add('E_STATE_LATENCY')
@@ -96,6 +99,8 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
                 **({'speed': {k: speed[k] for k in speed_fields if k in speed}} if speed else {}),
                 errors=sorted(errors), targets=targets,
                 **_direct_counters(row),
+                **({'warnings': warnings} if warnings else {}),
+                **({'cert_check': row['cert_check']} if row.get('cert_check') == 'not_compared' else {}),
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
@@ -124,6 +129,14 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
                                          args.max_per_host, args.min_host_interval))
     rate = _CheckRun(args.rate, config, min_success=args.min_success)
     rate.max_latency = args.max_latency or None
+    rate.check_certificates_allowed = (
+        getattr(args, 'check_certificates', None) is not False
+        and config.get('check_certificates') is not False
+        and getattr(args, 'check_bundle', None) is None
+        and not hasattr(args, 'region_preset')
+        and not (args.max_requests or None)
+    )
+    rate.cert_forgery_warn_only = True
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
         _require_readable_denylist(denylist)
@@ -345,6 +358,7 @@ def test_proxies(args):
                 if sample.get('partial_mbps') is not None:
                     speed += f" · ~{sample['partial_mbps']} Mbit/s"
             errors = ', '.join(display_code(value) for value in row['errors'])
+            warnings = ', '.join(diagnostics.code_title(value) for value in row.get('warnings', ()))
             reference = ''
             if state := row.get('reference_state'):
                 reference = ' · ' + {
@@ -353,6 +367,8 @@ def test_proxies(args):
                     'unverified': tr('сверка не подтверждена', 'reference unverified'),
                 }[state]
             print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
-                  f"{latency}{speed}{reference}" + (f"  {errors}" if errors else ''))
+                  f"{latency}{speed}{reference}"
+                  + (f"  {errors}" if errors else '')
+                  + (f"  {tr('Предупреждение', 'Warning')}: {warnings}" if warnings else ''))
     success = result['goal_met'] if args.want else result['passed'] == result['unique']
     return 0 if success else 1

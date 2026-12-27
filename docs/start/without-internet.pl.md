@@ -4,7 +4,7 @@ lang: pl
 title: "Przekaż aplikację bez internetu"
 description: "Przekaż aplikację i swoje serwery komuś w pobliżu przez Wi-Fi, za pomocą kodów albo na pendrivie."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Przekaż aplikację bez internetu

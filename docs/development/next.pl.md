@@ -14,7 +14,6 @@ Cel: **jeden przycisk, który otwiera internet na każdym urządzeniu w domu.** 
 | **Podpisane aplikacje dla Windows i Maca** | Instalacja bez ostrzeżeń systemu | Podpisane instalatory dla Windowsa i Maca oraz WinGet, Microsoft Store i Homebrew. |
 | **Google Play i F-Droid** | Instalacja i aktualizacja aplikacji na Androida w jednym kroku | Publikacja Workbench VPN w Google Play i F-Droid. |
 | **Gry online i czat głosowy na konsoli przez telefon** | Gry online i rozmowy na konsoli bez routera | Drugi telefon z aplikacją ma już UDP, rozmowy i gry. Konsole przyjmują tylko proxy HTTP, więc UDP dla nich jest jeszcze przed nami. |
-| **VPN tylko dla wybranych programów** | Przeglądarka przez VPN, bank i gry bezpośrednio | Jeden przełącznik na komputerze, tak jak na Androidzie. |
 | **Mapa: co działa i gdzie** | Z wyprzedzeniem sprawdzisz, co zadziała u twojego operatora | Dobrowolne zgłoszenia bez adresów i nazwisk oraz zestawienie dla poszczególnych krajów. |
 | **Serwer rodzinny** | Jeden serwer dla bliskich, bez konieczności konfiguracji | Zaproszenie przez link, limity i nowy adres, gdy stary zostanie zablokowany. |
 | **Niezależna kontrola bezpieczeństwa** | Zaufanie oparte na czymś więcej niż naszych słowach | Zewnętrzny audyt VPN i aplikacji na Androida z publicznym raportem. |
@@ -23,7 +22,7 @@ Cel: **jeden przycisk, który otwiera internet na każdym urządzeniu w domu.** 
 
 To plany, nie obietnice: nie ma terminów, a kolejność może się zmienić. [Zagłosuj, co zrobić najpierw](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Zaproponuj coś własnego](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Podejmij się małego zadania](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Dostępne już w 4.1.0
+## Dostępne już w 4.2
 
 VPN jednym przyciskiem na komputerze i Androidzie (w tym na Android TV z pilotem), ochrona „Szczelna” i podwójna ochrona, bezpłatne proxy na komputerze i telefonie, iPhone przez komputer, konsola, telewizor i router przez komputer. Telefon udostępnia VPN przez kod QR, sam go włącza w nieznanej sieci Wi-Fi, może ukryć się za inną ikoną i blokadą, przenosi się na nowy telefon za pomocą jednego kodu i po około trzech sekundach przełącza na inny serwer, gdy poprzedni przestaje odpowiadać. Serwer dobierany jest do zadania: filmów, rozmów, gier lub AI. GitHub co trzy godziny sprawdza listę serwerów i bezpłatnych proxy. [Wszystko, co potrafi aplikacja](../readme/README.pl.md#everything)
 

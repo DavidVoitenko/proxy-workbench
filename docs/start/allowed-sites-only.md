@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "Only approved sites open"
 description: "Find out whether your network lets only some sites through, and what you can still try."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Only approved sites open
@@ -71,4 +71,4 @@ You rent two servers, one abroad and one inside the country. It costs money, and
 - **It worked yesterday.** The list changes. Try the other network once more.
 - **You only need to call or write.** Ordinary phone calls and SMS do not need the internet.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

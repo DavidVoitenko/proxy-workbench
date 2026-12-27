@@ -167,4 +167,4 @@ available. Explicitly reset the encrypted limits and enter them again.
 An incompatible settings table may also refuse reset. In that case recover
 a known good encrypted backup using the [storage guide](../program/storage.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "自己的安全 VPN：买什么、在哪里买"
 description: "该选什么服务器、价格多少、如何付款以及之后怎么操作。附带商家价格、查询日期和链接。"
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # 自己的安全 VPN：买什么、在哪里买

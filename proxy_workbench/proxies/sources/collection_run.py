@@ -127,7 +127,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
                   _completed_feeds=None, _completed_inputs=None, _batches=None, _keep_completed_page=False,
-                  _open_input=None, _input_prefix=None, _verify_completed=None):
+                  _open_input=None, _input_prefix=None, _verify_completed=None, polite=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -190,21 +190,20 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     clock = now or time.time
     if preview:
         with tempfile.TemporaryDirectory(prefix='proxy-workbench-preview-') as directory:
-            temporary = open_db(Path(directory) / 'preview.sqlite3')
-            try:
-                answer = await collect(
-                    temporary, urls, inputs, timeout, on_progress, denylist, allow_private_sources,
-                    detect_protocols, max_source_bytes, max_source_line_bytes, max_source_candidates,
-                    max_source_redirects, collection_id=None, origin=origin,
-                    allow_private_endpoints=allow_private_endpoints, plans=plans, now=now,
-                    record_provenance=record_provenance, bounded_prefix=bounded_prefix,
-                    max_pages=max_pages, sleep=sleep, quiet=quiet,
-                    max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
-                    _refill_sources=_refill_sources)
-            finally:
-                sample = [row[0] for row in temporary.execute(
-                    'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
-                temporary.close()
+            with contextlib.closing(open_db(Path(directory) / 'preview.sqlite3')) as temporary:
+                try:
+                    answer = await collect(
+                        temporary, urls, inputs, timeout, on_progress, denylist, allow_private_sources,
+                        detect_protocols, max_source_bytes, max_source_line_bytes, max_source_candidates,
+                        max_source_redirects, collection_id=None, origin=origin,
+                        allow_private_endpoints=allow_private_endpoints, plans=plans, now=now,
+                        record_provenance=record_provenance, bounded_prefix=bounded_prefix,
+                        max_pages=max_pages, sleep=sleep, quiet=quiet,
+                        max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
+                        _refill_sources=_refill_sources)
+                finally:
+                    sample = [row[0] for row in temporary.execute(
+                        'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
         answer['preview'] = True
         answer['sample'] = sample
         answer['limits'] = {'max_bytes': max_source_bytes, 'max_candidates': max_source_candidates}
@@ -1160,11 +1159,44 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             _collection_budget_error(collection_budget, code)
                     if 'SOURCE_BYTE_BUDGET' in collection_budget['exhausted']:
                         _collection_budget_error(collection_budget, 'SOURCE_BYTE_BUDGET')
-                    collection_budget['requests'] += 1
-                    attempts += 1
-                    async with _source_stream(client, current_url, allow_private_sources,
-                                              headers=headers) as response:
+                    async def _fetch_robots(robots_url):
+                        from .polite import MAX_ROBOTS_BYTES
+                        req_limit = collection_budget['max_requests']
+                        if req_limit is not None and collection_budget['requests'] >= req_limit:
+                            _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
+                        collection_budget['requests'] += 1
+                        async with _source_stream(client, robots_url, allow_private_sources) as robots_resp:
+                            body = b''
+                            if 200 <= robots_resp.status_code < 300:
+                                try:
+                                    body = await _read_bounded_body(
+                                        robots_resp, {'used': 0}, MAX_ROBOTS_BYTES, collection_budget=collection_budget)
+                                except SourceFetchError as exc:
+                                    if exc.code in COLLECT_BUDGET_ERRORS:
+                                        raise
+                                    raise SourceFetchError('SOURCE_ROBOTS_UNAVAILABLE') from None
+                            return robots_resp.status_code, robots_resp.headers, body
+
+                    async with contextlib.AsyncExitStack() as fetch_stack:
+                        if polite is not None:
+                            await fetch_stack.enter_async_context(
+                                polite.request(current_url, fetch_robots=_fetch_robots)
+                            )
+                            byte_limit = collection_budget['max_bytes']
+                            if ('SOURCE_BYTE_BUDGET' in collection_budget['exhausted']
+                                    or byte_limit is not None and collection_budget['bytes'] >= byte_limit):
+                                _collection_budget_error(collection_budget, 'SOURCE_BYTE_BUDGET')
+                        req_limit = collection_budget['max_requests']
+                        if req_limit is not None and collection_budget['requests'] >= req_limit:
+                            _collection_budget_error(collection_budget, 'SOURCE_REQUEST_BUDGET')
+                        collection_budget['requests'] += 1
+                        attempts += 1
+                        response = await fetch_stack.enter_async_context(
+                            _source_stream(client, current_url, allow_private_sources, headers=headers)
+                        )
                         status = response.status_code
+                        if polite is not None:
+                            polite.observe_response(current_url, status, response.headers)
                         # The validators the *response* carries are what make the
                         # next conditional request possible; a digest of the body
                         # is a different thing and would never match.
@@ -1699,6 +1731,7 @@ SOURCE_OUTCOMES = {
     'SOURCE_RECORD_LIMIT': 'limit_exceeded', 'SOURCE_CANDIDATE_LIMIT': 'limit_exceeded',
     'SOURCE_TRUNCATED': 'partial', 'SOURCE_PAGE_LIMIT': 'partial',
     'SOURCE_QUARANTINED': 'unavailable', 'SOURCE_RATE_LIMITED': 'rate_limited',
+    'SOURCE_ROBOTS_DISALLOWED': 'robots_disallowed', 'SOURCE_ROBOTS_UNAVAILABLE': 'unavailable',
     'SOURCE_TIMEOUT': 'timeout', 'SOURCE_DEADLINE': 'partial',
     'SOURCE_HTML_PLACEHOLDER': 'html_placeholder', 'SOURCE_INVALID_JSON': 'invalid_json',
 }

@@ -21,7 +21,8 @@ class FeatureMap(unittest.TestCase):
         self.assertEqual(len(items), len(indexed))
         totals = Counter()
         for prefix, filename in [('mob', 'development/phone-roadmap.ru.md'), ('core', 'development/roadmap.ru.md'),
-                                 ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md')]:
+                                 ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md'),
+                                 ('idea', 'development/ideas.ru.md'), ('site', 'development/site-help.ru.md')]:
             source = (DOCS / filename).read_text(encoding='utf-8')
             for number, status, text in re.findall(r'^\| ([^|]+?) \| ([^|]+?) \| (.*) \|$', source, re.M):
                 if status not in STATES:
@@ -40,23 +41,53 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 248)
-        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 52)
+        self.assertEqual(len(items), 544)
+        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 56)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
-        self.assertEqual(len(next_items), 20)
-        self.assertTrue(all(item['id'].startswith('mob-') and item['status'] != 'verified' for item in next_items))
+        self.assertEqual(Counter(item['next'] for item in next_items), {'4.1': 20, '4.2': 9, '4.3': 47, '4.4': 70})
+        self.assertTrue(all(item['status'] != 'verified' for item in next_items))
         script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
         sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
         self.assertLess(sources_block.index('mob:'), sources_block.index('core:'))
+        self.assertIn("made: ['Сделанные идеи'", sources_block)       # A finished idea never disappears from the map.
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
+
+    def test_each_open_idea_stands_in_one_of_the_next_versions(self):
+        data = (DOCS / 'development/versions-data.js').read_text(encoding='utf-8')
+        steps = json.loads(data.split('const nextVersions = ', 1)[1].removesuffix(';\n'))
+        placed = Counter(idea for step in steps for idea in step['ideas'])
+        self.assertEqual(set(placed.values()), {1})
+        states = {item['id']: item['status'] for item in self.topics()}
+        self.assertEqual({i for i, state in states.items() if state in {'open', 'partial'}} - placed.keys(), set())
+        self.assertEqual(placed.keys() - states.keys(), set())
+        numbers = [[int(part) for part in step['version'].split('.')] for step in steps]
+        self.assertEqual(numbers, sorted(numbers))
+
+    def topics(self):
+        raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
+        return json.loads(raw.removeprefix('const roadmapItems = ').removesuffix(';\n'))
 
     def test_the_history_is_linked_from_both_manuals(self):
         for file in ('program/manual.ru.md', 'program/manual.en.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
         self.assertIn('roadmap.html', (DOCS / 'development/next.md').read_text(encoding='utf-8'))
         html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
-        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
+        data = (DOCS / 'development/functions-data.js').read_text(encoding='utf-8')
+        functions = json.loads(data.split('const functionItems = ', 1)[1].split(';\n', 1)[0])
+        pages = json.loads(data.split('const guidePages = ', 1)[1].removesuffix(';\n'))
+        self.assertIn(f'Функций в программе: {len(functions)}.', html)
+        plans = (DOCS / 'development/versions-data.js').read_text(encoding='utf-8')
+        steps = json.loads(plans.split('const nextVersions = ', 1)[1].removesuffix(';\n'))
+        states = {item['id']: item['status'] for item in self.topics()}
+        left = [sum(states[idea] not in {'review', 'verified'} for idea in step['ideas']) for step in steps]
+        current = next(place for place, size in enumerate(left) if size)
+        self.assertIn(f'<li>Готово: {len(functions)}</li>', html)
+        self.assertIn(f'<li>Делаем сейчас, версия {steps[current]["version"]}: {left[current]}</li>', html)
+        self.assertIn(f'<li>Дальше по версиям: {sum(left) - left[current]}</li>', html)
+        named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
+        self.assertEqual(named - pages.keys(), set())
+        for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js', 'versions-data.js'):
             self.assertIn(f'"development/{file}"', html)
             self.assertTrue((DOCS / 'development' / file).is_file())

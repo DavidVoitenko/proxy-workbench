@@ -27,6 +27,10 @@ Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi
 
 ![Kaynaklar sayfası: gruplar hâlindeki genel listeler, her birinin yanında bir anahtar](../assets/screenshots/open/sources.webp)
 
+## Siteleri taklit eden proxy'ler
+
+Bazı ücretsiz proxy'ler, yazdıklarınızı okumak için gerçek sitenin yerine sahte bir kopyasını gösterir. Uygulama bunları kendi kendine arar: sitenizi açan her proxy'den bilinen iki sitenin sertifikasını ister. Sahte sertifika gösteren bir proxy, “Web sitelerini taklit ediyor: sahte sertifika gösteriyor” nedeniyle **Başarısız** bölümüne gider. Parola gerektirmeyen sitelerde bile kullanmayın.
+
 ## İşe yaramadıysa
 
 - **Proxy'leriniz kullanıcı adı ve parola istiyor.** Bu liste bunları kabul etmez. Bağlanmak için [Kendi proxy'm](own-proxy.tr.md) sayfasını, çok sayıda proxy kontrol etmek için [Proxy'lerim](../proxies/personal.md) sayfasını kullanın.

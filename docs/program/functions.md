@@ -1,10 +1,14 @@
+---
+title: "All 1,301 functions"
+---
+
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
 
 # All functions
 
 [Русский](functions.ru.md)
 
-1218 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
+1301 functions of version 4.4.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -34,6 +38,16 @@
 - [Stop sharing with all home devices](../phone/other-devices.md). The app closes the sharing port and forgets approved devices.
 - [Save WireGuard settings for a router](../phone/other-devices.md). Turn a compatible personal key into a router file for home use without the computer.
 - [Prepare a server list for OpenClash](../phone/other-devices.md). The file includes compatible working servers so the router can switch between them.
+- [Give the VPN to the whole home](../start/home-gateway.md). A small Linux computer becomes the gateway of a console, a TV and an iPhone. Nothing is installed on them.
+- [Get the numbers for a console, a TV and a phone](../start/home-gateway.md). One command prints the addresses for your network and the steps for PlayStation, Xbox, Switch, Apple TV, iPhone, Android and Windows.
+- [Choose what happens at home when the VPN drops](../start/home-gateway.md). By default the devices stay offline, or you let them go directly.
+- [Change the server of the whole home when it drops](../start/home-gateway.md). When the server falls silent, the gateway changes to another one. Nothing has to be changed on the devices.
+- [Keep the TV online when the VPN of the home drops](../start/home-gateway.md). While no server works the chosen devices go directly, and all others stay closed.
+- [Switch on kids mode for devices of the home](../start/home-gateway.md). Sites for adults from a public list are closed for the chosen devices. It is a help and not a guarantee.
+- [See fewer ads on the TV and other devices of the home](../start/home-gateway.md). The gateway refuses the names of ads and trackers for all devices at once.
+- [See which way each device of the home went](../start/home-gateway.md). A command lists the addresses of the last ten minutes: through the VPN, directly or refused. It holds no sites.
+- [Check on the device itself whether it uses the VPN of the home](../start/home-gateway.md). A page on the address of the container names the country or says what is missing.
+- [“VPN is working” card on the home gateway page](../start/home-gateway.md). Shows a green TV checkmark sign and three check steps once the browser reaches the gateway and its DNS.
 
 **Access for others**
 
@@ -125,6 +139,10 @@
 - [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
 - [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
 - [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
+- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
+- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
+- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
 
 **Rules of the connection**
 
@@ -144,6 +162,9 @@
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
+- [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
+- [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
+- [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
 
 **Invitations of devices**
 
@@ -168,6 +189,7 @@
 - [Find a server for games and calls](../vpn/connection-truth.md). Switch to the first tested server that passes UDP traffic.
 - Avoid server changes during calls. During a game or call the app postpones switching to a faster server.
 - [Detect an incorrect computer clock](../vpn/connection-truth.md). If checks confirm a clock error, open date and time settings and resume the search.
+- [Check IP, time zone and WebRTC in the extension](../start/extension.md). Shows browser time zone and languages, checks external IP and local WebRTC addresses on click and toggles WebRTC restriction.
 
 **Proxies and free servers**
 
@@ -199,6 +221,9 @@
 - [Try a favourite server first](../vpn/vpn-countries.md). The star keeps the server's priority when the list refreshes.
 - [Switch servers within a country](../vpn/vpn-countries.md). Choose another tested server from the current country's list.
 - [Change IP by switching servers](../vpn/connection-control.md). The app selects another available server taking previous choices into account.
+- [Begin with countries where ChatGPT, Claude, Gemini and Copilot open](../start/ai-services.md). When you need such a service, the app first tries the countries where it has opened lately.
+- [Public report on free servers and proxies](../vpn/server-lists.md). See how long servers last, how often proxies forge sites and how often a connection works.
+- [Remember server quality by hour of day](../vpn/site-fit.md). Keeps bounded local memory by hour (up to 14 days) and changes only check order without removing servers or overriding your choice, favourites, refusals or protection.
 
 **Phones**
 
@@ -208,6 +233,23 @@
 - [Connect an iPhone without installing an app](../phone/other-devices.md). On the same Wi-Fi network the phone uses the connected computer's proxy.
 - [Connect several iPhones through one computer](../phone/other-devices.md). Each additional phone gets its own code while other devices remain connected.
 - [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
+- [Install the Android app by cable](../start/phone-android.md). A card leads through four steps, picks the file for the processor of the phone and installs the app.
+- [Check the file before the installation by cable](../start/phone-android.md). The app compares the SHA-256 and the signature of the project. It does not install a file signed by somebody else.
+
+**Trusted networks**
+
+- [Turn the VPN on in unfamiliar networks](../vpn/internet-connection.md). In a café, a hotel or an airport the VPN on a laptop turns itself on, and the computer says so.
+- [Mark a network as mine](../vpn/internet-connection.md). One button at home or at work, and the VPN does not turn itself on in this network.
+- [Turn the VPN off again at home](../vpn/internet-connection.md). A VPN that has turned itself on ends in your own network. One that you turned on stays.
+
+**Diagnosis of the VPN**
+
+- [Fix internet after a VPN](../start/fix-internet.md). Inspects leftover proxy, PAC, DNS, route, adapter, service and startup entries after any VPN and offers safe reversible fixes.
+- [Explain a Windows VPN error code](../start/fix-internet.md). Explains common Windows VPN error codes (628, 691, 720, 789, 806, 809, 868) offline and lists what to check.
+
+**Export and import of settings**
+
+- [Import rules from SwitchyOmega, ZeroOmega and AutoProxy](../start/extension.md). Reads .bak backups and AutoProxy lists with a preview and skipped-line report without erasing existing rules.
 
 <a id="simple-proxies"></a>
 
@@ -398,6 +440,7 @@
 - [Assess personal proxy stability](../proxies/personal-history.md). See first observation, last success and success rate.
 - [Select stable personal proxies](../proxies/personal.md). The filter uses the last week of history and requires recent success.
 - [Check personal proxies against a site](../proxies/personal.md). Test all entries or just the selected rows.
+- [Check your own proxy for forged websites](../start/check-my-list.md). A tick of its own turns this check on for proxies you have bought. Without it nothing additional goes through them.
 
 **Results**
 
@@ -419,6 +462,8 @@
 - [Browse results by freshness and status](guide.md). See fresh and expired results, errors, rule rejections and undated records.
 - [View measurements for each proxy](manual.en.md). Each row shows latency, variation, success rate, speed and age.
 - [Forecast when saved checks expire](guide.md). See how many results remain current in 5, 15 and 60 minutes.
+- [One page from many countries](../proxies/page-from-countries.md). Compare prices and see where a page opens. Save the table as CSV or JSON.
+- [Watch prices and availability](../proxies/page-from-countries.md). The app checks the page hourly, keeps the history and tells you when the page itself changes.
 
 **Your own proxies**
 
@@ -519,6 +564,7 @@
 - [Find responses differing from the reference](../proxies/integrity.md). Identify responses where the contents differ.
 - [Find proxies returning the unchanged control file](../proxies/integrity.md). See proxies whose latest check matched the reference.
 - [Find incomplete reference checks](../proxies/integrity.md). Find checks where integrity could not be confirmed.
+- [Drop proxies that forge websites](../start/check-my-list.md). During the check a proxy shows the certificates of two well-known sites. When they are false, it goes to “Did not pass”.
 
 <a id="simple-gateway"></a>
 
@@ -569,6 +615,7 @@
 - [Recheck one found free proxy](../start/find-free-proxies.md). Tests again whether the chosen proxy works and how fast it responds.
 - [Create a picture with proxy search results](../start/find-free-proxies.md). Draws a card on your phone with working proxy count, countries, and search time without addresses.
 - [Read free proxies from the list checked every three hours](../start/find-free-proxies.md). Reads the GitHub-checked HTTP and SOCKS5 list first before other public lists, still rechecking every proxy on the phone.
+- Leave out proxies that forge websites. The phone compares the certificates of well-known sites and leaves such proxies out.
 
 **The reserve and difficult networks**
 
@@ -584,6 +631,8 @@
 - [Change the sign and name of the app](../start/phone-android.md). The home screen shows a calculator, notes, weather or a clock. Notices and the widget become neutral too.
 - [Lock the app with the fingerprint or code of the phone](../start/phone-android.md). Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.
 - [Erase all data of the app with one button](../start/phone-android.md). Deletes connections, settings, lists and reports and closes the app, as after the installation.
+- [Keep the address hidden during network and server changes](../phone/phone-networks.md). The new tunnel starts before the old one closes, and if replacement fails the previous tunnel stays blocked while the screen shows why restart was refused.
+- [Recover gently after sleep on a slow network](../phone/phone-networks.md). An overdue check after sleep runs right away without periodic alarms, and a brief failure on a slow network retries while traffic stays blocked instead of dropping the VPN into an error.
 
 **Giving and receiving**
 
@@ -623,6 +672,11 @@
 - [Keep selected apps outside the VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps, such as banks, directly past VPN while others use the server.
 - [Send only selected apps through VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps through the VPN while all other apps connect directly.
 - [Keep printer, TV, and home devices reachable](../phone/phone-networks.md). Sends home-network traffic past the VPN so your printer, TV, and other home devices stay reachable.
+- [Let Android Auto past the VPN](../phone/phone-extras.md). Android Auto does not start in a VPN. One line lets it past, and the other apps stay protected.
+- [Keep RCS chats and Wi-Fi calls while the VPN is on](../phone/phone-extras.md). The messages and calls of the phone itself go past the VPN and arrive. Browsers and messengers stay in it.
+- [Decide once what goes past the VPN](../phone/phone-extras.md). After connecting, the main page asks about it once. A stronger protection takes everything back into the VPN at once.
+- [Keep the bank and PayPal off strangers’ servers](../phone/phone-extras.md). Banks, payments, eBay, Etsy, Amazon Seller, Upwork and Fiverr go past strangers’ servers, so that a new country does not lock the account.
+- [Find any app of the phone in the list](../phone/phone-extras.md). The list also has apps without an icon, and the search finds system apps by name.
 
 **Checks of the connection**
 
@@ -685,6 +739,7 @@
 - [Star the project and discuss ideas](../phone/personal-vpn-android.md). Opens the GitHub project page to star or discuss ideas, warning that actions are public.
 - [Send a translation fix, list, or bug](../phone/personal-vpn-android.md). Opens ready GitHub forms to fix a translation, suggest a server list, or report a problem.
 - [Open releases and source code on GitHub](../phone/personal-vpn-android.md). Opens new releases or source code in your browser without a GitHub account.
+- [Write to us from the app](../start/phone-android.md). The app makes a plain report without addresses and keys. You read all of it and send it yourself.
 
 **Messages and the quick button**
 
@@ -703,6 +758,7 @@
 **Devices at home**
 
 - [Share the VPN with a TV, console, computer or another phone](../start/tv-console-router.md). Shows a QR code for another phone, and the address and port for a TV, a console or a computer. You allow each device for one session.
+- [Give the VPN to a TV right from the main page](../start/tv-console-router.md). The button appears while you are connected through a server and shows when sharing is on.
 
 <a id="simple-system"></a>
 
@@ -784,6 +840,7 @@
 - [Suggest an idea, vote, or fix translations](about-page.md). Opens GitHub discussions for ideas and a form to fix wording in the interface translations.
 - [Create a shareable result picture card](../vpn/speed-and-cleanliness.md). Draws a square or wide image locally with speed or proxy count and QR code without personal addresses.
 - [Get one-time star invite and update news](about-page.md). Offers a one-time GitHub star invite after successful use and shows a one-time news line after updates.
+- [Write to us without a GitHub account](../start/it-does-not-work.md). A window shows the whole text before anything is sent, copies it and opens Telegram or GitHub.
 
 **Messages**
 
@@ -800,6 +857,7 @@
 - [Move servers and settings to another computer](uninstall.md). Saves servers, subscriptions, personal proxies, and settings into a password-protected .pwopen file for another computer or Android.
 - [Revert system settings and erase all data](uninstall.md). Reverts network and startup settings step by step, erases app folders and saved passwords, and quits.
 - [Move Internet tab setup with one file](uninstall.md). Saves servers, subscriptions, your proxies, names, and Internet settings into a password-protected .pwopen file.
+- [Install with one command](../start/connect.md). The script picks the file for your computer, checks its SHA-256 and installs the app without administrator rights.
 
 **Safety of the page**
 
@@ -827,10 +885,12 @@
 - [Work locally without accounts or telemetry](../privacy.md). Keeps settings, history, and keys on your computer with no account, usage statistics, or automatic crash reports.
 - [Remove the project link line everywhere](../development/project-sign.md). Removes the short project link line from phone pages, reports, and exported settings files.
 - [View app and third-party license terms](licences.md). Displays the app license terms, third-party libraries inside this exact copy, and opens the full texts.
+- [See who sees what](../start/is-it-safe.md). A living picture shows what the provider, the owner of the server and the site see in five cases.
 
 **A look from the phone**
 
 - [Use the app on narrow phone screens](look-and-reading.md). Adapts the interface for narrow screens with bottom panels for settings and filters dismissed by swiping.
+- [Find the way for your iPhone in three questions](../start/iphone.md). A page of the website asks about a computer, a key of your own and what you want to open, and shows one way.
 
 **Copies of your data**
 
@@ -851,6 +911,10 @@
 
 - [Export and import saved table views](settings-transfer.md). Exports results table filters and columns to a file and imports them with a preview of changes.
 - [Export and import check settings file](settings-transfer.md). Saves check settings to a file, previews before-and-after changes before import, and warns about unsaved edits.
+
+**Help**
+
+- [Check on the website whether VPN is on](../start/check-connection.md). On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.
 
 ## For experienced people
 
@@ -877,6 +941,9 @@
 - [Review VPN test coverage by operating system](../development/vpn-platform-evidence.md). Review a measurement file for missing, stale or failed tests.
 - [Test a tunnel inside a virtual machine](../development/vpn-lab-desktop.md). On an Apple silicon Mac, start a test Linux tunnel and switch profiles without changing Mac routes.
 - [Recover a test tunnel after a failure](../development/vpn-lab-desktop.md). If the VM is lost, restore the last profile manually or allow one automatic restart.
+- [Configure WSL 2 and Docker alongside a VPN](../start/fix-internet.md). Reversibly enables dnsTunneling and autoProxy in ~/.wslconfig and creates a separate docker-proxy.list for docker run --env-file.
+- [Switch server for one site](../vpn/site-fit.md). Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection.
+- [Find out what is slow: site, server or network](../vpn/site-fit.md). Sends one short request to the site and one to a reference address through the current server (no direct path) and returns site, server, network, ok or unknown with timing and byte count.
 
 **Trusted networks**
 
@@ -898,6 +965,12 @@
 - [Export personal proxies for HomeProxy](../gateway/router-profile.md). Prepare links for import into HomeProxy on OpenWrt.
 - [Prepare links for Passwall2](../gateway/router-profile.md). Transfer compatible personal proxies into Passwall2 using a link file.
 - [Prepare router settings for Podkop](../gateway/router-profile.md). Save a selected personal exit as JSON for Podkop.
+- [Let only your own devices use the VPN of the home](../start/home-gateway.md). You list the addresses of the devices that may use the gateway. It refuses the others.
+- [Let a chosen device of the home go directly](../start/home-gateway.md). The device uses the gateway and still goes online without the VPN.
+- [Prefer servers that carry games and voice for the home](../start/home-gateway.md). The gateway first takes servers that carry UDP.
+- [Take the quickest server for games](../start/home-gateway.md). Of the servers that carry UDP the gateway keeps the one with the lowest delay.
+- [Prepare an offline router file for your own server](../start/home-router.md). Checks a personal WireGuard file (or a VLESS link for OpenClash) offline and saves the file with steps and undo instructions for six router families.
+- [Build a local Home Assistant VPN proxy app](../start/home-assistant-vpn.md). Prepares a local Home Assistant add-on folder with manual boot and a password-protected HTTP/SOCKS5 proxy over your VLESS key.
 
 **Access for others**
 
@@ -966,11 +1039,11 @@
 
 **Subscriptions of devices**
 
-- [Create a local client subscription](../development/vpn-preview.ru.md). An app on this computer can fetch a profile from a link valid for one minute to one day.
+- [Create a local client subscription](../development/vpn-preview.ru.md) (in Russian). An app on this computer can fetch a profile from a link valid for one minute to one day.
 - [Replace an interrupted subscription after sleep](../vpn/keys-and-subscriptions.md). Review saved settings and issue a new local link to replace the closed one.
 - [Name a device in the subscription list](../phone/device-invite.md). A private name helps the owner distinguish different devices' links.
-- [Change an active subscription's lifetime](../development/vpn-preview.ru.md). Reset the validity period without replacing the link.
-- [Revoke one or all subscriptions](../development/vpn-preview.ru.md). Future downloads stop while users keep profiles they already received.
+- [Change an active subscription's lifetime](../development/vpn-preview.ru.md) (in Russian). Reset the validity period without replacing the link.
+- [Revoke one or all subscriptions](../development/vpn-preview.ru.md) (in Russian). Future downloads stop while users keep profiles they already received.
 - [Review subscription downloads and refusals](../vpn/vpn-grants.md). The log shows successful device requests and denied attempts.
 - [Find devices with no recent refresh](../vpn/vpn-grants.md). The report identifies subscriptions without a recent successful download.
 - [Shorten several link lifetimes together](../vpn/vpn-grants.md). Select several devices and set an earlier common expiry time.
@@ -1004,6 +1077,7 @@
 - [Test a program's HTTPS request on Mac](../gateway/app-routes.md). Send an approved request through a personal exit under the saved app rules.
 - [Run a reviewed request sequence on Mac](../gateway/app-routes.md). Selected requests from a verified plan run in the order you specify.
 - [Test a Python route on Windows](../gateway/app-routes-windows.md). A Python child process makes one HTTPS request using the chosen profile.
+- [Name the programs for the VPN in the terminal](../start/whole-computer.md). The command unblock up with --only-app turns the VPN on for the named programs only.
 
 **Invitations of devices**
 
@@ -1012,7 +1086,7 @@
 - [Print an invitation guide](../phone/device-invite.md). Choose the recipient's language and platform and save the guide through the print dialog.
 - [Add your screenshots to a guide](../phone/device-invite.md). Attach screenshots to the printed guide or show them on the recipient's phone.
 - [Replace a lost device](../phone/device-replacement.md). The owner revokes the old link and issues an invitation retaining the remaining time and limits.
-- [Test HTTPS connectivity from a phone](../development/vpn-preview.ru.md). A temporary link tests access to the server without granting a profile.
+- [Test HTTPS connectivity from a phone](../development/vpn-preview.ru.md) (in Russian). A temporary link tests access to the server without granting a profile.
 - [Compare port reachability from a phone](../vpn/vpn-share-tls.md). Test up to three ports on one server over multiple attempts.
 - [Save phone connectivity test history](../vpn/vpn-share-tls.md). Save a JSON report with an optional local receipt for future verification.
 - [Compare saved HTTPS tests](../vpn/vpn-share-tls.md). Saved reports show where port connectivity was gained or lost.
@@ -1053,11 +1127,11 @@
 **VPN profiles**
 
 - [Check readiness for VPN setup](../development/vpn-readiness.md). The report shows component status, available checks and missing evidence.
-- [Validate a personal VPN configuration](../development/vpn-preview.ru.md). Check the configuration of selected personal proxies without starting a system tunnel.
-- [Rank and shortlist tested exits](../development/vpn-preview.ru.md). Keep a chosen number of top-performing exits from comparable checks.
-- [Check compatibility with profile formats](../development/vpn-preview.ru.md). See which personal proxies each format supports before saving.
-- [Save a VPN profile for a device](../development/vpn-preview.ru.md). Create a Clash profile, a sing-box fragment or a link list from selected proxies.
-- [Open a password-protected personal port](../development/vpn-preview.ru.md). A local app can use the selected personal proxy through a private port with a temporary password.
+- [Validate a personal VPN configuration](../development/vpn-preview.ru.md) (in Russian). Check the configuration of selected personal proxies without starting a system tunnel.
+- [Rank and shortlist tested exits](../development/vpn-preview.ru.md) (in Russian). Keep a chosen number of top-performing exits from comparable checks.
+- [Check compatibility with profile formats](../development/vpn-preview.ru.md) (in Russian). See which personal proxies each format supports before saving.
+- [Save a VPN profile for a device](../development/vpn-preview.ru.md) (in Russian). Create a Clash profile, a sing-box fragment or a link list from selected proxies.
+- [Open a password-protected personal port](../development/vpn-preview.ru.md) (in Russian). A local app can use the selected personal proxy through a private port with a temporary password.
 - [Export a route through two HTTPS proxies](../vpn/vpn-devices.md). Save a Mihomo profile that routes one HTTPS service you own on port 443 through two proxies in a specified order.
 - [Restrict a device profile to selected sites](../phone/device-rules.md). The Clash or sing-box profile permits only approved destinations.
 - [Assign different exit countries to websites](../gateway/country-routes.md). Pin each domain to a verified exit in the desired country.
@@ -1066,9 +1140,9 @@
 - [Save and reopen a routing draft](../gateway/country-routes.md). A saved draft lets you return to your routes and exceptions later.
 - [Build an app-based VPN profile](../gateway/app-routes.md). A Mihomo profile can specify allowed program names and rules for other apps.
 - [Test application rules on a Mac](../gateway/app-routes.md). The test checks whether the installed Mihomo can distinguish applications on this Mac.
-- [Save a default-route TUN profile](../development/vpn-preview.ru.md). Prepare a profile for the selected system that routes traffic through a personal HTTPS proxy.
-- [Route selected addresses through a tunnel](../development/vpn-preview.ru.md). Include specific IPv4 destinations and DNS interception settings in a TUN profile.
-- [Enable TCP over IPv6 in a profile](../development/vpn-preview.ru.md). Use a verified HTTPS proxy for TCP connections to IPv6 addresses.
+- [Save a default-route TUN profile](../development/vpn-preview.ru.md) (in Russian). Prepare a profile for the selected system that routes traffic through a personal HTTPS proxy.
+- [Route selected addresses through a tunnel](../development/vpn-preview.ru.md) (in Russian). Include specific IPv4 destinations and DNS interception settings in a TUN profile.
+- [Enable TCP over IPv6 in a profile](../development/vpn-preview.ru.md) (in Russian). Use a verified HTTPS proxy for TCP connections to IPv6 addresses.
 
 **Your own server**
 
@@ -1138,7 +1212,7 @@
 - [Send a subscription URL to a phone](../phone/phones-from-the-computer.md). A compatible phone app can refresh servers directly from the provider.
 - [Send a group of servers to a phone](../phone/phones-from-the-computer.md). Send personal servers, tested public addresses, proxies or the reserve for restricted networks.
 - [Test an Android mobile proxy over USB](../phone/personal-vpn-android.md). Test your HTTPS service through a phone using temporary USB port forwarding.
-- [Transfer an encrypted server list to Android](../development/vpn-preview.ru.md). Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.
+- [Transfer an encrypted server list to Android](../development/vpn-preview.ru.md) (in Russian). Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.
 
 <a id="expert-proxies"></a>
 
@@ -1198,6 +1272,8 @@
 - [Set a feed timeout](guide.md). Each attempt to read a slow feed has a time limit.
 - [Compare two feed suppliers](../proxies/proxy-sources.md). You can assess both suppliers using the same sample.
 - [Extract proxies from a page or CSV](guide.md). The app finds IP and port pairs in text or tables.
+- [Evaluate new open proxy lists as disabled proposals](../proxies/source-discovery.md). Evaluates candidate lists for license, alive count and forgeries and saves them disabled in source-proposals.json.
+- [Collect source lists politely](../proxies/polite-collection.md). Enforces per-host spacing, concurrency caps, Retry-After, robots.txt and Crawl-delay without bypassing blocks.
 
 **Collections**
 
@@ -1283,6 +1359,7 @@
 
 - [Check access through two proxies](../proxies/personal.md). One request to your HTTPS service tests a route through HTTPS and HTTP proxies.
 - [Keep a port for a verified chain](../proxies/personal.md). An app can reach one verified service through both proxies.
+- [Check your own proxy list with one command](../proxies/proxy-checker.md). Checks pasted or file proxy lists for alive addresses, country, speed and site forgery, excluding forged proxies from alive output.
 
 **Checks of IPv4 and IPv6**
 
@@ -1346,6 +1423,14 @@
 - [Remember a reference for a page](../proxies/integrity.md). Later checks of the exact URL compare the file automatically.
 - [Prepare control files for your site](../proxies/integrity.md). The archive contains text and JavaScript with known contents.
 - [Undo the last reference update](../proxies/integrity.md). Restore the previous references for one site.
+
+**Results**
+
+- Take the found proxies to Squid. A ready example turns the export into settings of Squid.
+- Make a Markdown table of the found proxies. A ready example turns the export into a table for a page or notes.
+- [Export proxies for Playwright, Prometheus, Surge, 3proxy and nginx](../proxies/export-formats.md). Exports checked proxies in five additional formats, failing closed when no live addresses remain.
+- [Write working proxies to CSV or TSV on a schedule](../proxies/scheduled-export.md). Atomically updates the configured CSV or TSV table file when the export job runs.
+- [Run an allowlisted local command after export](../proxies/scheduled-export.md). Runs one pre-approved local command after export without a shell and without network data in arguments.
 
 <a id="expert-gateway"></a>
 
@@ -1525,11 +1610,14 @@
 - [Switch proxy after a connection failure](../gateway/exit-rotation.md). The gateway looks for a different exit for the next connection.
 - [Preview a modem reconnection](../gateway/gateway-rotation.md). See which connections may be interrupted.
 - [Preview the cost of changing a cloud IP](../gateway/gateway-rotation.md). Review changes and available pricing before approval.
+- [Retry a safe request through another proxy](../gateway/gateway-rotation.md). Retries body-free GET, HEAD and OPTIONS on disconnect, 403, 407, 429 and 503 before response bytes leave; off by default.
 
 **Traffic of the gateway**
 
 - [Preview a route on a live port](../gateway/gateway-stats.md). See how the active group would handle a destination.
 - [Inspect client destination formats](../gateway/gateway-daily.md). Counters separate names, IPv4 and IPv6 by protocol.
+- [Count saved paid proxy traffic](../gateway/gateway-rotation.md). Counts bytes and requests handled by free exits instead of the paid tier without storing sites or addresses.
+- [Keep images, video and fonts off paid proxies](../gateway/media-budget.md). Keeps HTTP media suffixes and exact media_domains off the paid rotation tier; off by default.
 
 **Gateway**
 
@@ -1540,6 +1628,7 @@
 - [Get a Python connection example](../gateway/gateway-daily.md). The HTTPX snippet uses the current gateway address.
 - [Save the gateway as a Clash profile](../gateway/gateway-recovery.md). The profile points Clash at the local gateway.
 - [Save a local gateway PAC](../gateway/gateway-recovery.md). The browser gets a file pointing to the local port.
+- [Gateway client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md). Minimal Java, C#, PHP and Puppeteer examples connecting to 127.0.0.1:8899 via environment variables.
 
 **Gateway over the API**
 
@@ -1629,6 +1718,7 @@
 - [Turn fast QUIC mode on or off](../phone/phone-networks.md). Switches a mode where video starts sooner, though sites without a server may open less often.
 - [Block ads and tracking over VPN](../phone/phone-extras.md). Blocks apps using VPN from reaching a built-in list of ad and tracking addresses without downloads.
 - [Set required sites for server choice](../phone/phone-extras.md). Lets you list up to four sites so only a server opening all of them is chosen.
+- [Change the list of apps without a leak](../phone/phone-extras.md). The new connection takes the apps over from the old one, so nothing goes out directly in between.
 
 **Checks of the connection**
 
@@ -1689,6 +1779,7 @@
 - [Download signed updates from custom mirrors](start-and-background.md). Downloads and resumes a signed catalog and installer from approved mirrors and prepares them for desktop verification.
 - [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
+- [Verify a Desktop update key transition](auto-update.md). Lets the current publisher key sign a successor key and verifies a release catalog signed by the successor without overwriting any installed pin.
 
 **Finding a fault**
 
@@ -1701,6 +1792,7 @@
 - [Explain a failure with local AI](../development/local-explanation.md). Asks a local Apple or Ollama model to explain a known error code without sending addresses.
 - [Review local check failures over time](../vpn/target-health.md). Groups failed checks by reason and compares job histories, address types, and direct control checks.
 - [Preview, edit, and save diagnostic bundle](when-something-breaks.md). Builds a summary with versions, stages, and sample rows, masks secrets, allows edits, and saves locally.
+- [Try the program with real servers](../development/ci-checks.md). A nightly check on GitHub connects, breaks the connection, starts the VPN in Docker and counts what has worked.
 
 **The project on GitHub**
 
@@ -1795,3 +1887,16 @@
 - [Import views from encrypted .pwsettings file](settings-transfer.md). Decrypts a .pwsettings file with a password, previews entries, and adds chosen views without changing existing ones.
 - [Match transferred limits to local logins](../automation/workspace-plan.md). Matches transferred schedule and traffic-limit templates to local provider logins after a side-by-side review.
 - [Export and restore a workspace plan](../automation/workspace-plan.md). Exports sources, profiles, pools, schedules, and rules to a file and builds a new folder after preview.
+
+**Tools and search**
+
+- [Turn a proxy on for developer tools with one command](../automation/developer-tools.md). The command names every settings file, asks first and writes the address of your VPN or gateway for git, npm, pip, Docker, VS Code and others.
+- [Give the developer tools their old settings back](../automation/developer-tools.md). Removes only what the program has added: your comments, other lines and your own changes stay.
+- [Check that the port of the developer tools is running](../automation/developer-tools.md). Shows the tools that are set and warns when the port is closed and they would be left without internet.
+- [Start one program through the proxy](../automation/developer-tools.md). Codex, Claude Code, docker or git get the proxy variables for this start only, no file is changed.
+- [Print Docker daemon and Compose VPN setup](../automation/docker.md). Prints Docker daemon (docker pull) setup, container-via-VPN Compose and undo steps without editing system files.
+- [Inspect proxy layers and configure WinHTTP](../automation/shells-winhttp-excel.md). Explains WinINet, WinHTTP, PowerShell and Mac terminal proxy layers and configures WinHTTP only with consent and offline undo.
+- [Diagnose HTTP 407 NTLM and Negotiate corporate proxies](../automation/windows-proxy-407.md). Detects NTLM and Negotiate in HTTP 407 responses without asking for or storing Windows passwords and explains next steps.
+- [See which hosts a single command contacts](../automation/watch-ai-traffic.md). Shows only host names, byte counts and timestamps for one command without TLS decryption or saved content; off by default.
+- [Set a proxy for Android emulators only](../automation/android-emulator.md). Configures a proxy for Android emulators only via 10.0.2.2 with saved previous value and offline undo.
+- [Examples for Playwright, Selenium, Scrapy, GitHub Actions and list API](../automation/browsers-and-scrapers.md). Ready examples for authenticated proxies, a local HTTP bridge for SOCKS5, multi-country checks and the keyless free proxy list.

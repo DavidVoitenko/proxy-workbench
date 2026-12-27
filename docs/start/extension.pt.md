@@ -4,7 +4,7 @@ lang: pt
 title: "Extensão de navegador com um botão"
 description: "Carregue a extensão no Chrome, Edge, Brave, Opera ou Firefox para encaminhar somente este navegador por proxies grátis verificados, pelo seu proxy ou pelo gateway local."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Extensão de navegador com um botão
@@ -17,8 +17,8 @@ A extensão serve para um computador onde não é possível instalar nada. Ela m
 
 ## Baixe o arquivo compactado
 
-- Para Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Para Firefox 109 ou mais recente: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Para Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Para Firefox 109 ou mais recente: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 As lojas dos navegadores ainda não têm a extensão, então carregue-a manualmente. Você não precisa de Python nem de outro programa. Se o download não começar, pegue os mesmos arquivos [no GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -31,6 +31,19 @@ As lojas dos navegadores ainda não têm a extensão, então carregue-a manualme
 5. Fixe o Proxy Workbench na barra de ferramentas.
 
 Uma nova versão não chega sozinha. Baixe o arquivo compactado novamente, substitua os arquivos na mesma pasta e clique na seta redonda no cartão da extensão.
+
+### Outros navegadores para computador
+
+| Navegador | O que você precisa |
+| --- | --- |
+| Edge | Arquivo do Chrome, modo do desenvolvedor em `edge://extensions`. |
+| Opera | Arquivo do Chrome, `opera://extensions`. Confira o acesso aos sites de que precisa. Ferramentas integradas de VPN ou proxy podem bloquear o controle do proxy. |
+| Brave | Arquivo do Chrome, `brave://extensions`. Confira qual extensão controla o proxy. |
+| Yandex Browser | Teste o arquivo do Chrome em `browser://extensions` se o carregamento por pasta estiver disponível. |
+| Vivaldi | Arquivo do Chrome, `vivaldi://extensions`. |
+| Safari | Nenhum dos arquivos serve. O Safari precisa de uma compilação separada, com outra forma de controlar a rede e assinatura da Apple. |
+
+Versões baseadas no Chrome precisam de Manifest V3 e permissão para controlar o proxy. O login com senha precisa do Chrome 108 ou de um navegador compatível com `webRequestAuthProvider`. Mantenha as proteções do navegador e do administrador ativas se elas impedirem isso.
 
 ## Instalar no Firefox
 
@@ -53,19 +66,48 @@ O Firefox mantém um complemento carregado dessa forma somente até você fechar
 
 ## Quais sites passam pelo proxy
 
-Abra **Configurações** na janela da extensão:
+**Todos os sites** é o padrão. Localhost, endereços privados e entradas em **Ignorar proxy** vão direto. As regras de domínio incluem subdomínios.
 
-- **Todos os sites** ou **Só sites da lista** (com botões rápidos para YouTube, Instagram, X, ChatGPT, Discord e Spotify, além de um campo para seus domínios).
-- **Ignorar proxy**: domínios, como os de bancos, que devem acessar a internet diretamente. `localhost` e as faixas de IP privadas sempre acessam diretamente.
+**Ao escolher um site, lista ou guia, o resto do tráfego vai direto, sem a proteção deste proxy.** Imagens e vídeos podem usar outros domínios. A verificação de conexão continua usando o proxy. No Chrome, isso inclui todas as solicitações HTTPS para `www.gstatic.com`, pois o navegador oculta o caminho da página.
+
+1. Abra uma página da web comum e clique no ícone da extensão. Selecione **Só este site** para encaminhar o domínio exibido em todas as guias. No Chrome, `activeTab` permite que a extensão leia o endereço da página atual quando você abre a janela dela.
+2. No Firefox, **Só esta guia** acompanha a navegação nessa guia. Outras guias e solicitações sem ID de guia vão direto.
+3. Confira sua escolha, clique em **Conectar** e recarregue a página. Clique de novo na seleção antes de conectar para cancelá-la. **Desconectar** restaura os ajustes anteriores do navegador. Fechar a guia selecionada também desconecta o proxy.
+4. Para uma lista salva, abra **Configurações → Só sites da lista**. Escolha **Vídeo**, **IA**, **Redes sociais** ou serviços individuais. Adicione seus próprios domínios, um por linha, e clique em **Salvar**. As mudanças valem na próxima conexão. Para voltar ao normal, escolha **Todos os sites** e revise as exceções.
+
+## Como migrar regras do SwitchyOmega ou ZeroOmega
+
+1. Na extensão antiga, escolha “Import/Export -> Make backup”. Guarde esse arquivo em local privado.
+2. No Proxy Workbench, escolha **Configurações → Importar regras** e selecione um arquivo `.bak` (JSON schema 2) ou uma lista AutoProxy em UTF-8 ou Base64. Os limites são 1 MiB, 256 perfis e 4096 regras incluindo a lista atual.
+3. Confira o modo proposto, os domínios do proxy e as exceções. Entradas ignoradas mostram o número da linha ou do perfil e regra, como `#2/3`. Domínios simples, incluindo `*.example.org`, `||example.org^` e exceções como `@@||example.org^`, são suportados. Domínios de perfis diferentes usam o mesmo proxy selecionado. Caminhos, padrões complexos, servidores, senhas, assinaturas e scripts ficam de fora da importação.
+4. Clique em **Adicionar à lista**, revise os campos e clique em **Salvar**. Adicionar domínios de proxy seleciona **Só sites da lista**. As entradas existentes continuam lá. **Cancelar** na prévia deixa tudo como está. Depois de salvar, apague as linhas adicionadas e restaure o modo antigo para desfazer a mudança.
+
+## Usar um proxy do Workbench no Omega
+
+Faça primeiro um backup do Omega. No app para computador, confira o endereço e a porta do seu gateway HTTP em execução. No SwitchyOmega ou ZeroOmega, crie um perfil “Proxy”, informe HTTP, `127.0.0.1` e essa porta, aplique as mudanças e selecione o perfil. Só uma extensão deve controlar o proxy.
+
+Para o ZeroOmega, você pode [baixar um perfil de gateway](../gateway/omega-profile.md#download-from-desktop) em “Gateway -> Developer tools -> ZeroOmega”. Escolha manter os ajustes atuais, revise as mudanças e carregue o novo arquivo em “Import/Export -> Restore from file”. Restaurar substitui os ajustes. Para voltar atrás, restaure o backup original e selecione o perfil anterior.
+
+## Senhas de proxy no Chrome
+
+Em **Meu proxy**, escolha HTTP e informe o endereço, a porta, o usuário e a senha. Clique em **Permitir login no proxy**. O acesso a todos os sites permite que o navegador informe pedidos de login de proxy para qualquer destino. A extensão responde apenas ao endereço e porta do proxy selecionado, uma vez por solicitação. Confira seus dados se for recusado. O Chrome não suporta esse método de login para SOCKS5.
+
+O perfil do navegador salva esses dados. Para manter a senha no app para computador, use **Gateway local** com uma porta local privada que não precise de senha. Mantenha essa porta fechada para outros dispositivos.
+
+## O que os sites veem
+
+Abra **O que os sites veem** para ver o fuso horário e os idiomas do navegador. A extensão não os altera. **Verificar IP e WebRTC** consulta `api64.ipify.org`. O serviço vê o IP da solicitação da página da extensão. No modo de site, lista ou guia, essa solicitação pode ir direto, então a página escolhida pode mostrar outro endereço.
+
+A verificação de WebRTC procura endereços locais sem um servidor externo. O navegador pode mostrar um nome `.local` ou ocultar os endereços. Um resultado vazio não garante proteção. **Limitar WebRTC durante a conexão** controla o ajuste do navegador para todas as guias. Desmarque a caixa para remover a restrição da extensão.
 
 ## O que você precisa saber
 
 - **Só este navegador.** A extensão não muda a rede do computador inteiro e não é uma VPN do sistema. Os outros programas acessam a internet diretamente.
 - **Servidores de outras pessoas.** Os proxies grátis pertencem a outras pessoas. O dono vê quais sites você acessa. Não digite senhas nem acesse seu banco por eles.
-- **Somente HTTPS.** Só endereços `https://` e `wss://` passam por um proxy grátis. Páginas simples `http://` são bloqueadas, em vez de enviadas sem proteção.
-- **WebRTC.** Enquanto estiver conectado, a extensão define `webRTCIPHandlingPolicy` como `disable_non_proxied_udp`, se o navegador permitir. Se uma política do navegador bloquear essa configuração, o WebRTC ainda pode mostrar seu endereço real.
+- **Somente HTTPS.** Só endereços `https://` e `wss://` passam por um proxy grátis. Páginas simples `http://` nos sites selecionados são bloqueadas.
+- **WebRTC.** Com a caixa marcada, a extensão define `webRTCIPHandlingPolicy` como `disable_non_proxied_udp`, se o navegador permitir. Se uma política do navegador bloquear essa configuração, o WebRTC ainda pode mostrar seu endereço real.
 - **Países na lista.** O arquivo de texto `proxies.txt` não informa o país em cada linha. Quando os metadados mostram só a quantidade por país, a extensão deixa isso claro.
-- **Nada é coletado.** Nenhuma informação é coletada ou enviada. As configurações ficam neste navegador.
+- **Armazenamento local.** As configurações e regras ficam no navegador. Listas e verificações usam serviços externos.
 
 ## Se não funcionou
 
@@ -79,7 +121,7 @@ Abra **Configurações** na janela da extensão:
 
 ## Crie você mesmo
 
-Os arquivos compactados são gerados a partir da pasta [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Se quiser criá-los você mesmo, pegue o código-fonte e execute este comando com Python 3.11 ou mais recente. Ele gera os mesmos arquivos:
+Os arquivos compactados são gerados a partir da pasta [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Se quiser criá-los você mesmo, pegue o código-fonte e execute este comando com Python 3.11 ou mais recente. Se o arquivo não tiver os novos botões, compile a partir do código-fonte atual:
 
 ```sh
 python3 packaging/build_extension.py --target all --out dist/extension --unpack

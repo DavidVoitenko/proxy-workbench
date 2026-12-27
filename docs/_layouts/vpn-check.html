@@ -1,0 +1,104 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = t.vpn_check -%}
+<main class="vc-page" data-cable-home data-lang="{{ lang }}">
+  <div class="vc-cable-top site-wrap" aria-hidden="true"><i class="vc-cable-in" data-cable="down"></i></div>
+  <section class="opening site-wrap vc-opening">
+    <h1>{{ p.heading }}</h1>
+    <p class="lead">{{ p.lead }}</p>
+  </section>
+
+  <section class="site-wrap vc-bench-wrap">
+    <div class="plate vc-bench">
+      <i class="vc-bench-plug" aria-hidden="true"><i data-cable="down"></i></i>
+      <div class="vc-interactive">
+        <div class="vc-action-row">
+          <button type="button" class="button vc-check-btn" id="vc-start" aria-describedby="vc-privacy">{{ p.btn_check }}</button>
+          <p class="vc-status" id="vc-status" role="status" aria-live="polite">
+            <i class="lamp" id="vc-lamp" aria-hidden="true"></i>
+            <span id="vc-status-text">{{ p.status_idle }}</span>
+          </p>
+        </div>
+        {% assign privacy = p.privacy_note | replace: "1.1.1.1", "1.1.1.1`, `2606:4700:4700::1111" %}
+        <p class="small vc-privacy" id="vc-privacy">{% include text.html s=privacy %} {{ p.rtc_note }}</p>
+      </div>
+      <noscript>
+        <div class="well vc-noscript" role="note">
+          <h2>{{ p.noscript_heading }}</h2>
+          <p>{% include text.html s=p.noscript_text %}</p>
+          <p class="actions"><a class="button quiet" href="https://www.cloudflare.com/cdn-cgi/trace" rel="noopener noreferrer">{{ p.noscript_link }}</a></p>
+        </div>
+      </noscript>
+    </div>
+  </section>
+
+  <section class="site-wrap vc-results-wrap" id="vc-results" hidden aria-live="polite">
+    <div class="vc-grid">
+      <article class="card vc-card" id="vc-card-ip">
+        <h2>{{ p.card_ip_title }}</h2>
+        <dl class="vc-facts">
+          <div class="vc-fact">
+            <dt>{{ p.label_country }}</dt>
+            <dd class="vc-country-line">
+              <strong id="vc-country"></strong>
+              <code class="vc-cc" id="vc-country-code" dir="ltr"></code>
+            </dd>
+          </div>
+          <div class="vc-fact">
+            <dt>{{ p.label_ip }}</dt>
+            <dd>
+              <div class="well vc-readout">
+                <code id="vc-ip" dir="ltr"></code>
+                <button type="button" class="station vc-toggle" id="vc-ip-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+              </div>
+            </dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="card vc-card" id="vc-card-tz">
+        <h2>{{ p.card_tz_title }}</h2>
+        <p class="vc-verdict">
+          <i class="lamp" id="vc-tz-lamp" aria-hidden="true"></i>
+          <strong id="vc-tz-verdict"></strong>
+        </p>
+        <p class="vc-sub-label">{{ p.tz_label }}</p>
+        <p class="well vc-readout vc-mono" id="vc-tz-value" dir="ltr"></p>
+        <p class="small vc-note">{{ p.tz_note }}</p>
+      </article>
+
+      <article class="card vc-card" id="vc-card-rtc">
+        <h2>{{ p.card_rtc_title }}</h2>
+        <p class="vc-verdict">
+          <i class="lamp" id="vc-rtc-lamp" aria-hidden="true"></i>
+          <strong id="vc-rtc-verdict"></strong>
+        </p>
+        <div class="well vc-readout" id="vc-rtc-extra" hidden>
+          <code id="vc-rtc-ip" dir="ltr"></code>
+          <button type="button" class="station vc-toggle" id="vc-rtc-toggle" aria-pressed="false">{{ p.btn_show_ip }}</button>
+        </div>
+      </article>
+
+      <article class="card vc-card" id="vc-card-ask">
+        <h2>{{ p.card_ask_title }}</h2>
+        <p id="vc-ask-prompt">{{ p.ask_prompt }}</p>
+        <div class="well vc-choices" role="group" aria-labelledby="vc-ask-prompt">
+          <button type="button" class="station vc-choice" id="vc-ans-yes" data-answer="yes" aria-pressed="false">{{ p.ask_yes }}</button>
+          <button type="button" class="station vc-choice" id="vc-ans-no" data-answer="no" aria-pressed="false">{{ p.ask_no }}</button>
+        </div>
+        <div class="vc-answer" id="vc-answer" hidden>
+          <p id="vc-answer-text"></p>
+          <p class="vc-links">
+            {%- include link.html path="start/whole-computer" -%}
+            {%- unless url == "" %}<a href="{{ url }}">{{ p.link_whole }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+            {%- include link.html path="start/is-it-safe" -%}
+            {%- unless url == "" %}<a href="{{ url }}">{{ p.link_safety }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<script id="vc-i18n" type="application/json">{{ p | jsonify }}</script>

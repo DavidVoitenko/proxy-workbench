@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Un site ou une messagerie ne s’ouvre pas"
 description: "Saisissez l’adresse pour comprendre le problème et trouver un bouton qui peut aider."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Un site ou une messagerie ne s’ouvre pas

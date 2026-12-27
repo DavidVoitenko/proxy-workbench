@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Otwierają się tylko dozwolone strony"
 description: "Sprawdź, czy Twoja sieć wpuszcza tylko na niektóre strony i co możesz jeszcze zrobić."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Otwierają się tylko dozwolone strony

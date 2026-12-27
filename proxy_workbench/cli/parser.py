@@ -21,6 +21,8 @@ EPILOG_EN = """examples:
 Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   web-bot-auth                                  sign and verify requests for your HTTPS service
+  diagnose vpn-error 809                         explain a Windows VPN error offline
+  tools list|on|off|status|run                   proxy settings for developer tools
   group-metrics, dev-clients                     group usage and developer tools
   node-port                                     check personal TLS nodes and open a port for one HTTPS service
   wireguard-port                                run a private WireGuard port without changing system routes
@@ -57,6 +59,7 @@ Additional commands (use COMMAND --help)
   history-snapshots                              verify recovery points and estimate retained storage
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-run, region-report     test your site and compare regional results
+  page-from-countries                         compare page prices and watch for changes
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
   route-policy, pac-review                      preview PAC decisions and import destination rules
@@ -96,6 +99,8 @@ EPILOG_RU = """примеры:
 Дополнительные команды (справка по КОМАНДА --help)
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   web-bot-auth                                  подпись и проверка запросов своего HTTPS-клиента
+  diagnose vpn-error 809                         что значит ошибка VPN в Windows и что нажать
+  tools list|on|off|status|run                   прокси для инструментов разработчика
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
   node-port                                     проверка своих узлов TLS и порт для одного HTTPS-сервиса
   wireguard-port                                личный порт WireGuard без изменения системных маршрутов
@@ -132,6 +137,7 @@ EPILOG_RU = """примеры:
   history-snapshots                              сверка точек восстановления и оценка объёма копий
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
+  page-from-countries                         цены и доступность страницы по странам
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
   route-policy, pac-review                      проверка PAC и импорт правил назначения
@@ -274,6 +280,11 @@ def parser(*, defaults=True):
                    help=tr('прекращать попытки, когда прокси уже не может пройти порог (по умолчанию)', 'stop the attempts once a proxy can no longer pass (default)'))
     p.add_argument('--no-fail-fast', dest='fail_fast', action='store_false',
                    help=tr('всегда выполнять все попытки', 'always run every attempt'))
+    p.add_argument('--check-certificates', dest='check_certificates', action='store_true', default=argparse.SUPPRESS,
+                   help=tr('проверять сертификаты двух известных сайтов у прошедших прокси (по умолчанию для публичных списков)',
+                           'check certificates of two well-known sites on passing proxies (on by default for public lists)'))
+    p.add_argument('--no-check-certificates', dest='check_certificates', action='store_false', default=argparse.SUPPRESS,
+                   help=tr('не проверять сертификаты других сайтов', 'do not check certificates of other sites'))
     p.add_argument('--workers', type=int, default=128, help=tr('одновременных проверок', 'parallel checks'))
     p.add_argument('--prefilter', type=int, default=512,
                    help=tr('сколько адресов одновременно проверять быстрым TCP-подключением до полной проверки; 0 — выключено',

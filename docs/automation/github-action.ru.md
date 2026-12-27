@@ -18,7 +18,7 @@
 
 В списке один прокси на строку: `host:port` или `socks5://host:port`. Всё после пробела и строки с `#` в начале пропускаются.
 
-Готовые файлы: [ежедневная проверка со значком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [проверка своего прокси-сервера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml)
+Готовые файлы: [ежедневная проверка со значком](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/check-list.yml) · [проверка своего прокси-сервера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/examples/github-action/own-proxy.yml) · [проверка из трёх стран](../../examples/github-action/check-by-country.yml)
 
 ## Настройки
 
@@ -53,6 +53,10 @@
 
 На нём будет, например, «38 of 500 answered · 2026-12-23». Картинку рисует shields.io, это чужой сервис. Дата стоит на самом значке, поэтому всем видно, когда была последняя проверка.
 
+## Проверка сайта из нескольких стран
+
+Чтобы проверить одну страницу через прокси из нескольких стран сразу, скопируйте [check-by-country.yml](../../examples/github-action/check-by-country.yml). Матрица запускает проверку для `DE`, `NL` и `JP`, берёт `lists/CC.txt` (или отбирает строки `proxies.txt` по коду страны во втором столбце), запускает действие с `min-working: '1'` и проверяет, что `working` не меньше 1 и файл `working-CC.txt` не пуст.
+
 ## Что важно знать
 
 - **Прокси, который ответил здесь, может молчать у вас дома, и наоборот.** Проверка идёт с сервера GitHub.
@@ -63,4 +67,4 @@
 - В журнале только числа. Адреса попадают в `working-file` и больше никуда.
 - Python вашей задачи остаётся прежним. Нужен сервер с интернетом: действие ставит четыре пакета из PyPI.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

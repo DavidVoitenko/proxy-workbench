@@ -3,8 +3,8 @@ layout: guide
 lang: ru
 title: "Не открывается сайт или мессенджер"
 description: "Впишите адрес, узнайте, что мешает, и получите одну кнопку, которая может помочь."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Не открывается сайт или мессенджер
@@ -17,7 +17,7 @@ order: 9
 
 ## Что делать
 
-1. Откройте Proxy Workbench и слева выберите **Интернет**. Программы ещё нет? [Скачайте её](https://proxyworkbench.com/download.ru.html) и [откройте безопасно](../program/download-warnings.md). На телефоне Android откройте [Workbench VPN](phone-android.ru.md), нажмите **Ещё**, затем **Сайт не открывается?** Впишите сайт и нажмите **Проверить**: приложение подскажет, что делать.
+1. Откройте Proxy Workbench и слева выберите **Интернет**. Программы ещё нет? [Скачайте её](https://proxyworkbench.com/download.ru.html) и [откройте безопасно](../program/download-warnings.ru.md). На телефоне Android откройте [Workbench VPN](phone-android.ru.md), нажмите **Ещё**, затем **Сайт не открывается?** Впишите сайт и нажмите **Проверить**: приложение подскажет, что делать.
 2. Нажмите **Все способы и настройки**, затем **Узнать, почему не открывается сайт**.
 3. Впишите сайт, например `example.org`. Для мессенджера впишите его сайт: `whatsapp.com`, `signal.org` или `discord.com`. Для Telegram есть [отдельная кнопка](telegram.ru.md).
 4. Нажмите **Узнать**. Немного подождите: появится причина простыми словами, например **Ваша сеть блокирует этот сайт**.
@@ -43,4 +43,4 @@ order: 9
 - **Вас не пускает нейросеть.** Смотрите [ChatGPT и другие нейросети](ai-services.ru.md).
 - **Что-то другое.** Прочитайте [Не работает: что теперь](it-does-not-work.ru.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

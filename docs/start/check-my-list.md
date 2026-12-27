@@ -27,6 +27,10 @@ You have a list of proxies and want to know which of them open the site you need
 
 ![The page Sources: the public lists in groups, each with a switch](../assets/screenshots/open/sources.webp)
 
+## Proxies that forge sites
+
+Some free proxies show a forged copy of a site in place of the real one, to read what you type. The app looks for them by itself: it asks every proxy that opened your site for the certificates of two well-known sites. A proxy that shows false ones goes to **Failed** with the reason “Forges websites: shows a false certificate”. Do not use it even for sites without a password.
+
 ## If it did not work
 
 - **Your proxies have a login and a password.** This list does not take them. Use [My own proxy](own-proxy.md) to connect through them, or [My proxies](../proxies/personal.md) to check many.
@@ -36,4 +40,4 @@ You have a list of proxies and want to know which of them open the site you need
 - **Not everything was checked in time.** This quick check stops after three minutes. For a long list, use the full form under **More settings** on the **Check** page. [The manual](../program/manual.en.md#check) explains it.
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

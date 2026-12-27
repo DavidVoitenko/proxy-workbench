@@ -9,7 +9,7 @@ never decrypted, so a refusal page inside it needs `Gateway.rotate()`.
 from __future__ import annotations
 
 import asyncio
-from collections import Counter, OrderedDict
+from collections import Counter, OrderedDict, deque
 import contextlib
 from dataclasses import dataclass, field
 import hashlib
@@ -22,9 +22,10 @@ import threading
 import time
 import weakref
 
-from proxy_workbench.base import route_policy, secrets as secretstore
+from proxy_workbench.base import paths, route_policy, secrets as secretstore
 from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.web.api.server import is_loopback
+from ..media_filter import MediaFilter
 from ..pool import FixedPool as FixedPool, Pool
 from ..relay import (
     DestinationDenied, PrefixedReader, RetryLater, SilentExit, UpstreamError,
@@ -36,12 +37,14 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 DEFAULT_STATUS = frozenset({403, 429, 503})
 TIERS = ('public', 'personal', 'paid')
 REPEATABLE = frozenset({b'GET', b'HEAD', b'OPTIONS'})
+EVENT_METHODS = REPEATABLE | {b'POST', b'PUT', b'PATCH', b'DELETE', b'TRACE'}
 MAX_SWITCHES = 10
 MAX_WAIT = 86400
 MAX_SITES = 4096
 MAX_PINS = 10_000
 MEGABYTE = 1_000_000
 LEDGER_FILE = 'rotation-budget.json'
+MAX_LEDGER_BYTES = 16 * 1024
 #: Traffic is written to disk this far ahead, so a crash cannot return spent money.
 LEDGER_STEP = 1024 * 1024
 #: A tunnel closed this soon, before the client used it, never led to the site.
@@ -117,7 +120,11 @@ class Policy:
     interval_requests: int = 0
     tiers: tuple = ('public',)
     budget: Budget | None = None
+    on_proxy_auth: bool = False
+    skip_paid_media: bool = False
+    media_domains: tuple = ()
     _rules: object = field(default=None, init=False, repr=False, compare=False)
+    _media_filter: object = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
         def put(name, value):
@@ -146,7 +153,7 @@ class Policy:
         if any(type(text) is not str or not 3 <= len(text.strip()) <= 200 for text in texts):
             raise _invalid('on_text')
         put('on_text', tuple(text.strip() for text in texts))
-        for name in ('on_connect_error', 'respect_retry_after'):
+        for name in ('on_connect_error', 'respect_retry_after', 'on_proxy_auth', 'skip_paid_media'):
             if type(getattr(self, name)) is not bool:
                 raise _invalid(name)
         _whole(self.max_switches, 'max_switches', 1, MAX_SWITCHES)
@@ -158,6 +165,19 @@ class Policy:
             raise _invalid('tiers')
         if self.budget is not None and not isinstance(self.budget, Budget):
             raise _invalid('budget')
+        domains = items('media_domains', 100)
+        if any(type(name) is not str for name in domains) or (domains and not self.skip_paid_media):
+            raise _invalid('media_domains')
+        if self.skip_paid_media:
+            try:
+                media_filter = MediaFilter(domains)
+            except ValueError:
+                raise _invalid('media_domains') from None
+            put('media_domains', tuple(sorted(media_filter.domains)))
+            put('_media_filter', media_filter)
+        else:
+            put('media_domains', ())
+            put('_media_filter', None)
 
     @classmethod
     def from_json(cls, value):
@@ -168,11 +188,12 @@ class Policy:
             except (ValueError, RecursionError):
                 raise _invalid('json') from None
         known = {'hosts', 'on_status', 'on_connect_error', 'on_text', 'max_switches', 'cooldown',
-                 'respect_retry_after', 'interval', 'tiers', 'budget'}
+                 'respect_retry_after', 'interval', 'tiers', 'budget', 'on_proxy_auth',
+                 'skip_paid_media', 'media_domains'}
         if type(value) is not dict or value.keys() - known:
             raise _invalid('json')
         options = {name: item for name, item in value.items() if name not in ('interval', 'budget')}
-        for name in ('hosts', 'on_status', 'on_text', 'tiers'):
+        for name in ('hosts', 'on_status', 'on_text', 'tiers', 'media_domains'):
             if name in options and type(options[name]) is not list:
                 raise _invalid(name)
         interval, budget = value.get('interval'), value.get('budget')
@@ -197,6 +218,12 @@ class Policy:
                 ('seconds', self.interval_seconds), ('requests', self.interval_requests)) if value}
         if self.budget is not None:
             result['budget'] = self.budget.document()
+        if self.on_proxy_auth:
+            result['on_proxy_auth'] = True
+        if self.skip_paid_media:
+            result['skip_paid_media'] = True
+            if self.media_domains:
+                result['media_domains'] = list(self.media_domains)
         return result
 
     @property
@@ -221,6 +248,7 @@ class _Usage:
     def __init__(self, day):
         self.lock = threading.Lock()
         self.day, self.bytes, self.requests, self.saved, self.damaged = day, 0, 0, 0, False
+        self.saved_bytes, self.saved_requests, self.saved_flushed = 0, 0, 0
 
 
 _usages, _usages_lock = weakref.WeakValueDictionary(), threading.Lock()
@@ -242,19 +270,36 @@ class Ledger:
         use = _Usage(int(self._clock()) // 86400)
         if self.path is None:
             return use
+
+        def read_usage():
+            info = self.path.lstat()
+            if not paths.regular_file(info) or info.st_size > MAX_LEDGER_BYTES:
+                raise ValueError
+            flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+            with os.fdopen(os.open(self.path, flags), 'rb') as stream:
+                opened = os.fstat(stream.fileno())
+                raw = stream.read(MAX_LEDGER_BYTES + 1)
+                if len(raw) > MAX_LEDGER_BYTES or not paths.unchanged_read(
+                        info, opened, os.fstat(stream.fileno()), self.path.lstat()):
+                    raise ValueError
+            return raw.decode('utf-8')
+
         try:
-            saved = json.loads(patiently(lambda: self.path.read_text(encoding='utf-8'), BRIEF))
+            saved = json.loads(patiently(read_usage, BRIEF), object_pairs_hook=route_policy.unique_fields)
             values = [saved[name] for name in ('day', 'bytes', 'requests')]
-            if any(type(value) is not int or value < 0 for value in values):
+            extra = [saved.get(name, 0) for name in ('saved_bytes', 'saved_requests')]
+            if any(type(value) is not int or value < 0 for value in (*values, *extra)):
                 raise ValueError
         except FileNotFoundError:
             return use
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
             use.damaged = True  # Unknown usage closes the paid tier until the next UTC day.
             return use
         if values[0] >= use.day:
             use.day, use.bytes, use.requests = values
             use.saved = use.bytes
+            use.saved_bytes, use.saved_requests = extra
+            use.saved_flushed = use.saved_bytes
         return use
 
     def _spent(self):
@@ -262,14 +307,22 @@ class Ledger:
         today = int(self._clock()) // 86400
         if today > use.day:  # A clock moved back never returns a spent allowance.
             use.day, use.bytes, use.requests, use.saved, use.damaged = today, 0, 0, 0, False
+            use.saved_bytes, use.saved_requests, use.saved_flushed = 0, 0, 0
         return (use.damaged or limit.megabytes is not None and use.bytes >= limit.megabytes * MEGABYTE
                 or limit.requests is not None and use.requests >= limit.requests)
 
-    def _save(self, final=False):
+    def _save(self, final=False, *, preserve_saved=False):
         if self.path is None:
             return
-        saved = self._use.bytes + (0 if final else min(LEDGER_STEP, (self.budget.megabytes or 0) * MEGABYTE // 10))
-        raw = json.dumps(dict(day=self._use.day, bytes=saved, requests=self._use.requests)).encode()
+        if preserve_saved:
+            saved = max(self._use.saved, self._use.bytes)
+        else:
+            saved = self._use.bytes + (0 if final else min(LEDGER_STEP, (self.budget.megabytes or 0) * MEGABYTE // 10))
+        payload = dict(day=self._use.day, bytes=saved, requests=self._use.requests)
+        if self._use.saved_bytes or self._use.saved_requests:
+            payload['saved_bytes'] = self._use.saved_bytes
+            payload['saved_requests'] = self._use.saved_requests
+        raw = json.dumps(payload).encode()
         stage = self.path.with_name(f'.{self.path.name}.{secrets.token_hex(8)}')
         try:
             descriptor = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
@@ -281,24 +334,47 @@ class Ledger:
                 stage.unlink()
             raise TrafficLimit from None  # Money that cannot be counted is not spent.
         self._use.saved = saved
+        self._use.saved_flushed = self._use.saved_bytes
 
     def take(self):
         """Reserve one connection. False closes the tier until the next UTC day."""
+        return self.reserve_day() is not None
+
+    def reserve_day(self):
+        """Return the charged day so a failed dial cannot refund tomorrow's usage."""
         with self._use.lock:
             if self._spent():
-                return False
+                return None
             self._use.requests += 1
             try:
                 self._save()
             except TrafficLimit:
                 self._use.requests -= 1
-                return False
-            return True
+                return None
+            return self._use.day
 
-    def give_back(self):
+    def give_back(self, day=None):
         """The exit never answered, so the reserved connection cost nothing."""
         with self._use.lock:
-            self._use.requests = max(0, self._use.requests - 1)
+            if day is None or day == self._use.day:
+                self._use.requests = max(0, self._use.requests - 1)
+
+    def record_saved(self, bytes_count=0, requests_count=0):
+        """Count traffic served by non-paid tiers so savings stay visible across restarts."""
+        if not bytes_count and not requests_count:
+            return
+        use = self._use
+        with use.lock:
+            self._spent()
+            if use.damaged:
+                return
+            use.saved_bytes += max(0, int(bytes_count))
+            use.saved_requests += max(0, int(requests_count))
+            if use.saved_bytes - use.saved_flushed >= LEDGER_STEP:
+                try:
+                    self._save(preserve_saved=True)
+                except TrafficLimit:
+                    use.saved_flushed = use.saved_bytes
 
     def charge(self, size):
         """Count traffic already paid for. The one that crosses the limit is the last."""
@@ -314,14 +390,15 @@ class Ledger:
             if limit is not None and use.bytes > use.saved:
                 self._save()
 
-    def meter(self, stream):
-        return _MeteredReader(self, stream[0]), _MeteredWriter(self, stream[1])
+    def meter(self, stream, on_bytes=None):
+        return _MeteredReader(self, stream[0], on_bytes), _MeteredWriter(self, stream[1], on_bytes)
 
     def snapshot(self):
         use = self._use
         with use.lock:
             spent = self._spent()
             return dict(self.budget.document(), used_bytes=use.bytes, used_requests=use.requests,
+                        saved_bytes=use.saved_bytes, saved_requests=use.saved_requests,
                         exhausted=spent, reset_at=(use.day + 1) * 86400)
 
     def close(self):
@@ -331,8 +408,8 @@ class Ledger:
 
 
 class _Metered:
-    def __init__(self, ledger, inner):
-        self._ledger, self._inner = ledger, inner
+    def __init__(self, ledger, inner, on_bytes=None):
+        self._ledger, self._inner, self._on_bytes = ledger, inner, on_bytes
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
@@ -342,6 +419,8 @@ class _MeteredReader(_Metered):
     async def read(self, size=-1):
         data = await self._inner.read(size)
         self._ledger.charge(len(data))
+        if self._on_bytes is not None and data:
+            self._on_bytes(len(data))
         return data
 
     async def readuntil(self, separator=b'\n'):
@@ -349,14 +428,54 @@ class _MeteredReader(_Metered):
             data = await self._inner.readuntil(separator)
         except asyncio.IncompleteReadError as exc:
             self._ledger.charge(len(exc.partial))
+            if self._on_bytes is not None and exc.partial:
+                self._on_bytes(len(exc.partial))
             raise
         self._ledger.charge(len(data))
+        if self._on_bytes is not None and data:
+            self._on_bytes(len(data))
         return data
 
 
 class _MeteredWriter(_Metered):
     def write(self, data):
         self._ledger.charge(len(data))
+        if self._on_bytes is not None and data:
+            self._on_bytes(len(data))
+        self._inner.write(data)
+
+
+class _CountedStream:
+    def __init__(self, on_bytes, inner):
+        self._on_bytes, self._inner = on_bytes, inner
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
+class _CountedStreamReader(_CountedStream):
+    async def read(self, size=-1):
+        data = await self._inner.read(size)
+        if data:
+            self._on_bytes(len(data))
+        return data
+
+    async def readuntil(self, separator=b'\n'):
+        try:
+            data = await self._inner.readuntil(separator)
+        except asyncio.IncompleteReadError as exc:
+            if exc.partial:
+                self._on_bytes(len(exc.partial))
+            raise
+        if data:
+            self._on_bytes(len(data))
+        return data
+
+
+class _CountedStreamWriter(_CountedStream):
+    def write(self, data):
+        if data:
+            self._on_bytes(len(data))
         self._inner.write(data)
 
 
@@ -388,6 +507,7 @@ class Attempt:
         self.tried, self.paused = set(), set()
         self.switches = self.in_tier = self.failures = 0
         self.wait, self.payload, self.replacement = 0, None, None
+        self.last_cause = 'direct'
         self.flight = b'' if self.method is None else None
         self.hello = asyncio.Event()
         self.sealed = self.sent = self.unused = self.local = False
@@ -494,7 +614,7 @@ class Attempt:
         if (status in (502, 504) and self.local and policy.on_connect_error and fields.keys() <= _CORE_FIELDS
                 and fields.get('content-length', '0') == '0'):
             return 'connect_error', b''
-        if status in policy.on_status:
+        if status in policy.on_status or (status == 407 and policy.on_proxy_auth):
             self.wait = retry_after(fields.get('retry-after'))
             return f'status_{status}', b''
         body = b''
@@ -563,6 +683,9 @@ class Rotation:
         self._gateway, self._closed = None, False
         self._switches, self._refusals, self._renewals = Counter(), Counter(), Counter()
         self._used, self._refused = Counter(), Counter()
+        self._tier_bytes = Counter()
+        self._media_blocked_paid = 0
+        self._paid_events = deque(maxlen=64)
 
     def bind(self, gateway, previous=None):
         """Attach to one listener. Refuses an exit that leads back into the same port."""
@@ -629,7 +752,7 @@ class Rotation:
         return found
 
     def begin(self, gateway, host, port, *, method=None, body_size=0, session=None, binding=None,
-              sticky=None, **options):
+              sticky=None, url=None, **options):
         """An `Attempt` for this client request, or None when nothing may change its exit."""
         strict = bool(session and gateway.pool._sticky(binding, sticky) == 'strict')
         site = _site(host)
@@ -651,6 +774,12 @@ class Rotation:
             if passive:
                 tiers = (Tier('public', gateway.pool, main=True),)
             else:
+                if (self.policy._media_filter is not None and any(tier.name == 'paid' for tier in tiers)
+                        and self.policy._media_filter.matches(host, url)):
+                    self._media_blocked_paid += 1
+                    tiers = tuple(tier for tier in tiers if tier.name != 'paid')
+                    if not tiers:
+                        raise DestinationDenied('PAID_MEDIA_BLOCKED')
                 record = self._record(key)
                 level = record.level if record.level_until > self._clock() else None
                 now = time.monotonic()
@@ -688,6 +817,7 @@ class Rotation:
             record.held[proxy] = (max(before[0], now + max(policy.cooldown, wait)),
                                   max(before[1], now + wait if wait else 0.0))
             attempt.wait = 0
+            attempt.last_cause = cause
             self._refusals[cause] += 1
             self._refused[attempt.tier.name] += 1
         if cause != 'connect_error':
@@ -705,6 +835,8 @@ class Rotation:
             attempt.local = is_loopback(_place(proxy)[0])
             if not attempt.passive:
                 self._used[tier.name] += 1
+                if tier.name != 'paid' and self.ledger is not None:
+                    self.ledger.record_saved(requests_count=1)
                 record = self._record(attempt.key)
                 record.last, moved, record.moved = proxy, record.moved, None
             avoided, cause = None, 'manual'
@@ -805,6 +937,38 @@ class Rotation:
         self.close()
         await asyncio.gather(*tasks, return_exceptions=True)
 
+    def meter_free(self, tier_name, stream):
+        """Count bytes served by non-paid tiers without storing sites or addresses."""
+        def count(size):
+            with self.lock:
+                self._tier_bytes[tier_name] += size
+            if self.ledger is not None:
+                self.ledger.record_saved(bytes_count=size)
+
+        return _CountedStreamReader(count, stream[0]), _CountedStreamWriter(count, stream[1])
+
+    def record_paid_event(self, attempt):
+        """Remember one privacy-safe paid escalation event and return its byte counter."""
+        method = 'TUNNEL' if attempt.method is None else 'OTHER'
+        if attempt.method in EVENT_METHODS:
+            method = attempt.method.decode('ascii')
+        entry = {'at': int(self._wall()), 'cause': attempt.last_cause or 'direct',
+                 'method': method, 'bytes': 0}
+        with self.lock:
+            self._paid_events.append(entry)
+
+        def count(size):
+            with self.lock:
+                entry['bytes'] += size
+                self._tier_bytes['paid'] += size
+
+        return count
+
+    def paid_events(self):
+        """Copy of recent paid-tier uses (time, cause, method, bytes only)."""
+        with self.lock:
+            return [dict(item) for item in self._paid_events]
+
     def snapshot(self):
         """Counters only: no site, page, address or account."""
         with self.lock:
@@ -816,11 +980,24 @@ class Rotation:
                 if name == 'paid' and ledger and ledger['exhausted']:
                     state = 'spent'
                 tiers[name] = dict(state=state, connections=self._used[name], refused=self._refused[name])
+            free_bytes = (ledger['saved_bytes'] if ledger is not None
+                          else self._tier_bytes['public'] + self._tier_bytes['personal'])
+            paid_bytes = ledger['used_bytes'] if ledger is not None else self._tier_bytes['paid']
+            total_bytes = free_bytes + paid_bytes
+            savings = {
+                'free_bytes': free_bytes,
+                'free_requests': (ledger['saved_requests'] if ledger is not None
+                                  else self._used['public'] + self._used['personal']),
+                'paid_bytes': paid_bytes,
+                'paid_requests': ledger['used_requests'] if ledger is not None else self._used['paid'],
+                'media_blocked_paid': self._media_blocked_paid,
+                'saved_ratio': round(free_bytes / total_bytes, 4) if total_bytes else 0.0,
+            }
             return dict(enabled=True, switches=sum(self._switches.values()), causes=dict(self._switches),
                         refusals=dict(self._refusals), tiers=tiers, renewals=dict(self._renewals),
                         resting=sum(ends[0] > now for record in self._sites.values()
                                     for ends in record.held.values()),
-                        budget=ledger)
+                        budget=ledger, savings=savings)
 
 
 class RotationMixin:
@@ -870,15 +1047,17 @@ class RotationMixin:
             attempt.relaxed = relaxed
             for tier in attempt.order():
                 ledger = rotation.ledger if tier.name == 'paid' else None
-                if ledger is not None and not ledger.take():
-                    continue
+                if ledger is not None:
+                    day = ledger.reserve_day()
+                    if day is None:
+                        continue
                 attempt.tier = tier
                 try:
                     lease, stream = await self.connect(
                         host, port, attempt=attempt, **(options if tier.main else dict(options, binding=None)))
                 except BaseException as exc:
                     if ledger is not None:
-                        ledger.give_back()
+                        ledger.give_back(day)
                     if not isinstance(exc, UpstreamError):
                         raise
                     error = exc if str(error) != 'NO_WORKING_PROXY' else error
@@ -887,7 +1066,10 @@ class RotationMixin:
                         raise
                     continue
                 if ledger is not None:
-                    stream = ledger.meter(stream)
+                    on_paid = rotation.record_paid_event(attempt)
+                    stream = ledger.meter(stream, on_bytes=on_paid)
+                elif not attempt.passive:
+                    stream = rotation.meter_free(tier.name, stream)
                 rotation.connected(attempt, lease.proxy)
                 if attempt.passive:
                     lease.attempt = None

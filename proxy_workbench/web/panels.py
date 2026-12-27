@@ -38,6 +38,7 @@ _OWNER_JSON_LIMITS = {
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 1408 * 1024,  # 1 MiB ZeroOmega backup in base64 and its request fields
     '/api/region-options': 1024 * 1024,
+    '/api/page-from-countries': 16384,
     '/api/personal/provider-reset-pages': 4096,
     '/api/personal/provider-allowlist': 4096,
     '/api/personal/provider-replacement': 128 * 1024,

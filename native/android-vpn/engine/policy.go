@@ -198,6 +198,7 @@ type openRequest struct {
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
 	Direct       []string // sites that never use a node and see the address of the phone, see sites.go
+	Spared       []string // banks, payments and accounts of sellers: the same, but only while the node belongs to a stranger
 	BlockAds     bool     // refuse the names of ads.go
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
@@ -481,6 +482,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
 		direct.node, direct.steps = via, detect
+		if len(r.Spared) > 0 {
+			cfg.Rules = slices.Insert(cfg.Rules, 0, C.Rule(sparing{via}))
+		}
 	}
 	cfg.Rules = r.blocking(cfg.Rules)
 	cfg.Proxies[openDirect] = adapter.NewProxy(direct)
@@ -641,6 +645,7 @@ func framed(conn io.Reader, request any) bool {
 func (r openRequest) valid() bool {
 	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) &&
 		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) &&
+		len(r.Spared) <= 1024 && validDomains(r.Spared) &&
 		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace) && validTask(r.Task)
 }
 

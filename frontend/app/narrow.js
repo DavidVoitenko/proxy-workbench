@@ -266,6 +266,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!goal.value) goal.value = 'site';
     goal.dispatchEvent(new Event('change'));
 
+    // The one tool that everybody can use with this list. It does not go into the folds and sheets.
+    move($('page-countries'), $('shell-results-tool'));
+
     // Results: wide Simple puts Copy all in top bar & filters in one row
     const common = small ? $('shell-common') : $('shell-filter-inline');
     move(document.querySelector('.results-tb-search'), common);
@@ -352,6 +355,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (updates) {
       rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
     }
+    rows.push({id: 'shell-row-write', icon: 'help', label: uiLabel('github.writeUs'), val: '', run: () => { $('shell-menu')?.close(); reportProblem('help', {pressed: 'help'}); }});
     rows.push({id: 'shell-row-about', icon: 'star', label: uiLabel('github.about'), val: PRODUCT_VERSION, run: () => aboutProject.open()});
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {

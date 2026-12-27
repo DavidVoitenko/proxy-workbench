@@ -139,8 +139,10 @@ def seen(service, places):
 
 
 def kept(service):
-    """Public servers that stay in the list when other ones come: those that work here, and the favourites."""
-    stars = service.private.get('stars', {})
+    """Public servers that stay in the list when other ones come: those that work here, the favourites, and those that
+    have opened the sites that the person needs.
+    """
+    stars = {*service.private.get('stars', {}), *service.opened.order()}
     return [entry.node for entry, public in service.entries() if 'public' in entry.groups and (
         public['id'] in stars or entry.check and entry.check['ok'])]
 
@@ -255,8 +257,10 @@ class Lists:
                     await early()
             try:
                 try:
-                    found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
-                                                       limit=public_nodes.MAX_LISTED, early=some)
+                    from ..nodes import opens as opens_mod
+                    with opens_mod.with_opens(self._service.opens):
+                        found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
+                                                           limit=public_nodes.MAX_LISTED, early=some)
                 except UnblockError:
                     if not self.nodes:
                         raise
@@ -566,6 +570,8 @@ def ban(service, id):
                       id in {row['id'] for row in service.connection.session.state()['nodes']})
     service.private.merge('banned', **{node.key: int(time.time())})
     service.private.merge('stars', **{id: None})
+    service.opened.drop([id])
+    service.hours.drop([id])
     if in_store:
         with suppress(UnblockError):
             service.store.remove(id)

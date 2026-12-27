@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">Ne passe pas par le VPN. Avec un VPN, il ne démarre pas.</string>
+    <string name="past_car_off">Passe par le VPN. Il peut ne pas démarrer dans la voiture.</string>
+    <string name="past_phone">SMS, chats RCS et appels Wi-Fi</string>
+    <string name="past_phone_on">Les messages et les appels du téléphone lui-même ne passent pas par le VPN. Sinon, certains n’arrivent pas.</string>
+    <string name="past_phone_off">Les messages et les appels du téléphone lui-même passent par le VPN. Certains peuvent ne pas arriver.</string>
+    <string name="past_sites">Banques, paiements et comptes vendeur</string>
+    <string name="past_sites_on">Ils ne passent pas par les serveurs d’autres personnes et voient votre adresse habituelle. Le compte n’est donc pas bloqué à cause d’un nouveau pays. Par votre propre serveur, ils passent comme avant.</string>
+    <string name="past_sites_off">Ils passent maintenant aussi par les serveurs d’autres personnes. PayPal, eBay et d’autres peuvent bloquer un compte ouvert chaque fois depuis un nouveau pays. Activez cette option et ils verront votre adresse habituelle.</string>
+    <string name="past_sites_hide">« Toujours masquer mon adresse » est activé, ces sites passent donc aussi par le serveur.</string>
+    <string name="past_strict">Vous avez choisi que rien ne sorte du VPN.</string>
+    <string name="past_ask">Vous avez choisi que rien ne sorte du VPN. Faire une exception ? Ces services verront votre adresse habituelle.</string>
+    <string name="past_allow">Laisser hors du VPN</string>
+    <string name="past_keep">Non, garder dans le VPN</string>
+    <string name="past_row">Cette application fait partie de « %1$s », en haut de la page. Changez le réglage à cet endroit.</string>
+    <string name="past_offer">Avec un VPN, cela ne marche souvent pas</string>
+    <string name="past_offer_more">Laisser cela hors du VPN ? Ces services verront alors votre adresse habituelle. Vous pourrez changer d’avis dans « Plus ».</string>
+    <string name="apps_system">Afficher les applis système</string>
+    <string name="apps_system_hint">Parties du téléphone sans icône propre</string>
+    <string name="apps_none_more">Les applis d’un profil professionnel ou d’un second espace ont leur propre réglage VPN. Elles ne sont donc pas dans cette liste.</string>
+    <string name="home_share">Partager le VPN avec une télé</string>
+    <string name="home_share_on">Le VPN est partagé</string>
+</resources>

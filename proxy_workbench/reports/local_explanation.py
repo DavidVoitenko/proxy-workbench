@@ -133,6 +133,7 @@ FAILURE_CATALOG: dict[str, str] = {
     'PROTOCOL_ERROR': 'protocol',
     'TLS_ERROR': 'tls',
     'TLS_CERT_INVALID': 'tls',
+    'TLS_CERT_FORGED': 'tls',
     'TIMEOUT': 'timeout',
     'READ_TIMEOUT': 'timeout',
     'WHOLE_PROBE_TIMEOUT': 'timeout',

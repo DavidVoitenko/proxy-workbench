@@ -27,6 +27,10 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 
 ![A página Fontes: listas públicas em grupos, cada uma com um botão](../assets/screenshots/open/sources.webp)
 
+## Proxies que falsificam sites
+
+Alguns proxies gratuitos mostram uma cópia falsa do site no lugar do verdadeiro, para ler o que você digita. O aplicativo procura esses proxies sozinho: a cada proxy que abriu o seu site, ele pede os certificados de dois sites conhecidos. Um proxy que mostra certificados falsos vai para **Com falha** com o motivo “Falsifica sites: mostra um certificado falso”. Não o use nem para sites sem senha.
+
 ## Se não funcionou
 
 - **Seus proxies têm usuário e senha.** Esta lista não aceita esses dados. Use [Meu proxy](own-proxy.pt.md) para conectar por eles ou [Meus proxies](../proxies/personal.md) para verificar vários.

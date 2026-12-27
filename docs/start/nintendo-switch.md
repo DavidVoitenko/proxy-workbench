@@ -4,7 +4,7 @@ lang: en
 title: "Nintendo Switch and Switch 2 through a VPN"
 description: "Enter the address and port from an Android phone or computer in Switch network settings."
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo Switch and Switch 2 through a VPN
@@ -20,7 +20,7 @@ You cannot install a VPN app on Nintendo Switch or Switch 2, but the network set
 ## From an Android phone
 
 1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
-2. Open **More → Share the VPN** and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
+2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
 3. Connect the Switch or Switch 2 to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same router.
 4. Open the proxy settings: HOME Menu → System Settings → Internet → Internet Settings. Under Registered Networks select your saved network, choose Change Settings, scroll to Proxy Settings, and switch it to On. If a label differs slightly between Switch and Switch 2 system updates, open the saved network settings and look for Proxy.
 5. Enter the phone address into Server and the port into Port. Keep Auto-Authentication set to Off (leave login and password empty). Select Save, then **OK**.
@@ -52,4 +52,4 @@ You cannot install a VPN app on Nintendo Switch or Switch 2, but the network set
 - **eShop opens, online play does not.** Game traffic over UDP goes past a proxy. Online play needs a router with your own server.
 - **No internet after turning sharing off.** Set Proxy Settings back to Off on the Switch or Switch 2 and save.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

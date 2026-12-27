@@ -28,8 +28,13 @@ from ..nodes.model import UnblockError
 
 
 ACCEPT, DROP = 1, 0
+NOTE = 'note'                       # No verdict: the sender is written down, and the next rule decides.
 _TABLE = 'proxy-workbench-device'
-_UDP, _TCP, _ICMP6 = 17, 6, 58
+_GATEWAY_TABLE = 'proxy-workbench-gateway'
+_REFUSED = 'refused'                # The set with the senders that got nothing, for `NOTED` seconds each.
+NOTED, _MOST = 600, 512
+_UDP, _TCP, _ICMP, _ICMP6 = 17, 6, 1, 58
+_ICMP_REDIRECT, _ICMP6_REDIRECT = 5, 137
 _ACK = 0x10                         # Of the flags of TCP. Only the very first packet of a connection has it not.
 
 
@@ -84,8 +89,12 @@ def _masked(mask):
 
 def _condition(name, value):
     """Load a part of the packet into the first register and compare it. The numbers are those of nf_tables.h."""
+    if name == 'family':
+        return [_meta(15), _equals(bytes([2 if value == 4 else 10]))]
     if name == 'card':
         return [_meta(7), _equals(value.encode().ljust(16, b'\0'))]
+    if name == 'in card':
+        return [_meta(6), _equals(value.encode().ljust(16, b'\0'))]
     if name == 'mark':
         return [_meta(3), _equals(struct.pack('=I', value))]
     if name == 'protocol':
@@ -98,16 +107,53 @@ def _condition(name, value):
         return [_payload(2, 0, 1), _equals(bytes([value]))]
     if name == 'answer':
         return [_payload(2, 13, 1), _masked(bytes([value])), _equals(bytes([value]))]
+    if name == 'from':
+        network = ipaddress.ip_network(value)
+        four, size = network.version == 4, network.max_prefixlen // 8
+        return [_meta(15), _equals(bytes([2 if four else 10])), _payload(1, 12 if four else 8, size),
+                _masked(network.netmask.packed), _equals(network.network_address.packed)]
     network = ipaddress.ip_network(value)
     four, size = network.version == 4, network.max_prefixlen // 8
     return [_meta(15), _equals(bytes([2 if four else 10])), _payload(1, 16 if four else 24, size),
             _masked(network.netmask.packed), _equals(network.network_address.packed)]
 
 
-def _rule(conditions, verdict):
+def _rule_in(table, chain, conditions, verdict):
     found = [part for condition in conditions for part in _condition(*condition)]
-    found.append(_expression('immediate', _pack(1, 0), _pack(2, [_pack(2, [_pack(1, verdict)])])))
-    return [_pack(1, _TABLE), _pack(2, 'out'), _pack(4, found)]
+    if verdict == NOTE:                 # The address of the sender goes into the set, or its time there begins anew.
+        found += [_payload(1, 12, 4), _expression('dynset', _pack(1, _REFUSED), _pack(3, 1), _pack(4, 1))]
+    else:
+        found.append(_expression('immediate', _pack(1, 0), _pack(2, [_pack(2, [_pack(1, verdict)])])))
+    return [_pack(1, table), _pack(2, chain), _pack(4, found)]
+
+
+def _rule(conditions, verdict):
+    return _rule_in(_TABLE, 'out', conditions, verdict)
+
+
+def gateway_filters(allowed_sources, pages=(), notes=False):
+    """Rules for the home-gateway container: (forward_rows, input_rows, output_rows).
+
+    `pages`: who may open the page of the gateway about his own device, also while he gets nothing else. Then nobody else
+    reaches it. With `notes` the senders in this home that are refused are written down, see `GatewayFilter.refused`.
+    """
+    v4_sources = tuple(net for net in allowed_sources if ':' not in net)
+    home = [[('family', 4), ('from', net)] for net in profile.PRIVATE_UNICAST if ':' not in net] if notes else []
+    # Refuse IPv6 forwarding explicitly: the gateway handles IPv4 only.
+    forward = [([('family', 6)], DROP), ([('in card', profile.DEVICE)], ACCEPT)]
+    forward += [([('card', profile.DEVICE), ('from', net)], ACCEPT) for net in v4_sources]
+    forward += [(sender, NOTE) for sender in home]
+    incoming = [([('in card', 'lo')], ACCEPT), ([('in card', profile.DEVICE)], ACCEPT)]
+    for proto in (_UDP, _TCP):
+        incoming += [([('protocol', proto), ('port', 53), ('from', net)], ACCEPT) for net in v4_sources]
+        incoming += [([('protocol', proto), ('port', 53), *sender], NOTE) for sender in home]
+        incoming.append(([('protocol', proto), ('port', 53)], DROP))
+    if pages:
+        incoming += [([('protocol', _TCP), ('port', 80), ('from', net)], ACCEPT) for net in pages if ':' not in net]
+        incoming.append(([('protocol', _TCP), ('port', 80)], DROP))
+    output = [([('protocol', _ICMP), ('kind', _ICMP_REDIRECT)], DROP),
+              ([('protocol', _ICMP6), ('kind', _ICMP6_REDIRECT)], DROP)]
+    return forward, incoming, output
 
 
 class Filter:
@@ -156,14 +202,121 @@ class Filter:
                 return self._send(self._socket, table, (2, 0, [_pack(1, _TABLE)]), table, chain,
                                   *((6, 0xC00, _rule(*row)) for row in rows))
             except OSError as exc:
+                # On Linux < 5.12 a rejected batch leaves extra error datagrams on the socket.
+                sock, self._socket = self._socket, None
+                if sock is not None:
+                    with suppress(OSError):
+                        sock.close()
                 if not flags or exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
                     raise
+                self._socket = self._open()
 
     def clear(self):
         """Also what a process on an old kernel has left behind."""
         sock, self._socket = self._socket, None
         with suppress(OSError), closing(sock or self._open()) as sock:
             self._send(sock, (2, 0, [_pack(1, _TABLE)]))
+
+
+class GatewayFilter(Filter):
+    """nf_tables guard for the home-gateway container: forward policy DROP, input port 53 allowlist, no redirects."""
+
+    def __init__(self):
+        super().__init__()
+        self._form = None                       # What this kernel has taken: the flags of the table, and whether it notes.
+
+    @property
+    def notes(self):
+        """Whether the kernel writes down who was refused."""
+        return self._form is not None and self._form[1]
+
+    def _table(self, flags, notes, allowed_sources, pages):
+        rows = zip(('forward', 'input', 'output'), gateway_filters(allowed_sources, pages, notes))
+        table = (0, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(2, flags)])
+        chains = [(3, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(3, name), _pack(4, [
+            _pack(1, hook), _pack(2, struct.pack('!i', 0))]), _pack(5, policy), _pack(7, 'filter')])
+            for name, hook, policy in (('forward', 2, DROP), ('input', 1, ACCEPT), ('output', 3, ACCEPT))]
+        # Addresses of IPv4, each with its own time to live, written by the rules themselves.
+        noted = [(9, 0x400, [_pack(1, _GATEWAY_TABLE), _pack(2, _REFUSED), _pack(3, 0x30), _pack(4, 7), _pack(5, 4),
+                             _pack(9, [_pack(1, _MOST)]), _pack(10, 1), _pack(11, struct.pack('!Q', NOTED * 1000))])]
+        return (table, (2, 0, [_pack(1, _GATEWAY_TABLE)]), table, *(noted if notes else ()), *chains,
+                *((6, 0xC00, _rule_in(_GATEWAY_TABLE, chain, *row)) for chain, part in rows for row in part))
+
+    def load(self, allowed_sources, pages=(), notes=False):
+        """Atomically replace the gateway nf_tables table.
+
+        The table goes with its socket. So once one stands, a refused change keeps both, and the old table goes on.
+        """
+        if self._form is not None:
+            try:
+                return self._send(self._socket, *self._table(*self._form, allowed_sources, pages))
+            except OSError:
+                self._drain()
+                raise
+        # NFT_TABLE_F_OWNER, which an old kernel does not know. And one without sets of this kind still has to close.
+        forms = [(flags, noted) for noted in ((True, False) if notes else (False,)) for flags in (2, 0)]
+        for place, form in enumerate(forms):
+            self._socket = self._socket or self._open()
+            try:
+                self._send(self._socket, *self._table(*form, allowed_sources, pages))
+                self._form = form
+                return
+            except OSError as exc:
+                # On Linux < 5.12 a rejected batch leaves extra error datagrams on the socket.
+                sock, self._socket = self._socket, None
+                if sock is not None:
+                    with suppress(OSError):
+                        sock.close()
+                if place == len(forms) - 1 or not form[1] and form[0] and exc.errno not in (errno.EINVAL, errno.EOPNOTSUPP):
+                    raise
+
+    def _drain(self):
+        """What a refused batch has left behind would be taken for the answer to the next one."""
+        with suppress(OSError):
+            self._socket.settimeout(0)
+            while self._socket.recv(65536):
+                pass
+        with suppress(OSError):
+            self._socket.settimeout(5)
+
+    def refused(self):
+        """{address: seconds since its last packet} of the senders in this home that got nothing in the last ten minutes."""
+        if not self.notes:
+            return {}
+        found, ask = {}, struct.pack('!BBH', 1, 0, 0) + _pack(1, _GATEWAY_TABLE) + _pack(2, _REFUSED)
+        with closing(self._open()) as sock:         # The answer is a list, and the other socket belongs to the table.
+            sock.sendto(struct.pack('=IHHII', 16 + len(ask), 10 << 8 | 13, 0x301, 1, 0) + ask, (0, 0))
+            while True:
+                answer = sock.recv(1 << 17)
+                while len(answer) >= 16:
+                    size, kind = struct.unpack_from('=IH', answer)
+                    if kind in (2, 3) or size < 16:     # An error, or the end of the list.
+                        return found
+                    for elements in _attributes(answer[20:size], 3):
+                        for element in _attributes(elements, 1):
+                            address = next((value for key in _attributes(element, 1) for value in _attributes(key, 1)), b'')
+                            left = next(iter(_attributes(element, 5)), b'')
+                            if len(address) == 4 and len(left) == 8:
+                                found[socket.inet_ntoa(address)] = max(NOTED - struct.unpack('!Q', left)[0] / 1000, 0.0)
+                    answer = answer[size + 3 & ~3:]
+
+    def clear(self):
+        sock, self._socket, self._form = self._socket, None, None
+        with suppress(OSError), closing(sock or self._open()) as sock:
+            self._send(sock, (2, 0, [_pack(1, _GATEWAY_TABLE)]))
+
+
+def _attributes(raw, wanted):
+    """The values of the attributes of this kind in a netlink message."""
+    found = []
+    while len(raw) >= 4:
+        size, kind = struct.unpack_from('=HH', raw)
+        if size < 4:
+            break
+        if kind & 0x3FFF == wanted:
+            found.append(raw[4:size])
+        raw = raw[size + 3 & ~3:]
+    return found
 
 
 # -- the rules ---------------------------------------------------------------

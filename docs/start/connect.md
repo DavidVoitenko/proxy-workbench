@@ -25,7 +25,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
-**One thing to know.** When the app connects through a free proxy or in a way without a server, your internet provider still sees which sites you open.
+> **One thing to know.** When the app connects through a free proxy or in a way without a server, your internet provider still sees which sites you open.
 
 ## If it did not work
 
@@ -45,7 +45,33 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Close the page.** The connection stays. To disconnect, open Proxy Workbench again. On a Mac, the menu next to the clock can do it too.
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
-- **Hide your address every time.** Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
+- **Hide your address every time.** <a id="always-hide"></a>Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
+
+<a id="one-command"></a>
+
+## Install with one command
+
+Quit Proxy Workbench first. To read the script before running it, run only the part before `|`.
+
+**macOS and Linux**
+
+```sh
+curl -fsSL https://proxyworkbench.com/install.sh | sh
+```
+
+**Windows PowerShell 5.1 or later**
+
+```powershell
+irm https://proxyworkbench.com/install.ps1 | iex
+```
+
+The script picks the latest release for your computer and checks its SHA-256 against GitHub. This does not verify the publisher. On a Mac, look in `~/Applications` and [read the first launch warning](../program/download-warnings.md). Linux gets a menu entry and `~/.local/bin/proxy-workbench`. Windows runs the installer for your account.
+
+- **Preview** by replacing `| sh` with `| PW_DRY_RUN=1 sh`. In PowerShell, run `$env:PW_DRY_RUN='1'` first.
+- **Choose a version** the same way with `PW_VERSION` instead of `PW_DRY_RUN` and a number like `4.2.0` instead of `1`.
+- **Remove the app and keep your data** by replacing `| sh` with `| sh -s -- --uninstall`. In a new PowerShell window, run `$env:PW_UNINSTALL='1'` and then the Windows command above. Close that window to clear the setting. The app first gives the settings of the system back. If that does not work, it stays, and the script says [what to do](remove-the-app.md).
+
+On Linux and macOS the script starts the new app once before it reports success. If your system cannot run it, the script names the reason and what helps. The command still works after the app has [updated itself](../program/auto-update.md). A file that is neither from this script nor from one of our releases stays in place.
 
 ## For experienced people
 
@@ -53,4 +79,4 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Cloudflare WARP.** One more free way, through the company Cloudflare. Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**. Then press **Connect** again.
 - **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -27,6 +27,10 @@ Vous avez une liste de proxys et voulez savoir lesquels ouvrent le site dont vou
 
 ![La page Sources : les listes publiques regroupées, chacune avec un interrupteur](../assets/screenshots/open/sources.webp)
 
+## Proxys qui falsifient des sites
+
+Certains proxys gratuits affichent une copie falsifiée du site à la place du vrai, pour lire ce que vous saisissez. L’application les recherche d’elle-même : à chaque proxy qui a ouvert votre site, elle demande les certificats de deux sites connus. Un proxy qui en présente de faux passe dans **Échoué** avec la raison « Falsifie des sites web : présente un faux certificat ». Ne l’utilisez pas, même pour des sites sans mot de passe.
+
 ## Si ça n’a pas marché
 
 - **Vos proxys demandent un identifiant et un mot de passe.** Cette liste ne les accepte pas. Utilisez [Mon propre proxy](own-proxy.fr.md) pour vous connecter par leur intermédiaire, ou [Mes proxys](../proxies/personal.md) pour en vérifier plusieurs.

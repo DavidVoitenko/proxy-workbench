@@ -24,7 +24,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 5. Gotowe? Naciśnij **Rozłącz**.
 
 
-![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.webp)
+![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.pl.webp)
 
 **Warto wiedzieć.** Gdy aplikacja łączy się przez darmowe proxy albo bez serwera, Twój dostawca internetu nadal widzi, jakie strony otwierasz.
 

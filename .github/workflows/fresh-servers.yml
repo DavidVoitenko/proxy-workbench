@@ -4,11 +4,17 @@ name: Fresh public servers
 # (page opens and exit country is visible without WARP), and publish fresh.txt, proxies.txt
 # and fresh.json to the single-commit orphan branch `servers`.
 on:
-  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So it is
-  # asked twice an hour, and the job `due` goes on only when the list is almost three hours old.
+  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So every
+  # renewal starts the next one by itself, see fresh-next.yml, and the schedule only begins that chain again when it has
+  # broken. Both go on only when the list is almost three hours old, see the job `due`.
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
+    inputs:
+      chain:
+        description: Started by the renewal before, so a young list is left alone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,10 +42,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          CHAIN: ${{ inputs.chain }}
         run: |
           set -eu
           run=true
-          if [ "$EVENT" = "schedule" ]; then
+          if [ "$EVENT" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/commits/servers" --jq .commit.committer.date || true)
             if [ -n "$last" ] && [ "$(( $(date +%s) - $(date -d "$last" +%s) ))" -lt 9900 ]; then
               run=false
@@ -55,6 +62,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
     outputs:
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
@@ -99,7 +107,7 @@ jobs:
         id: servers
         run: |
           set +e
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --least 100
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -111,6 +119,17 @@ jobs:
           else
             echo "::warning::Server check failed (exit $rc); keeping the previous fresh.txt on branch servers."
             echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check where services open
+        if: steps.servers.outputs.ok == 'true'
+        run: |
+          set -eu
+          rc=0
+          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
+          elif [ "$rc" -ne 0 ]; then
+            echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
           fi
       - name: Collect and check free proxies
         id: proxies
@@ -154,9 +173,22 @@ jobs:
               exit 1
             fi
           fi
+      - name: Read the last nightly check, including failed checks
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          run=$(timeout 15s gh run list --repo "$GITHUB_REPOSITORY" --workflow live-check.yml --event schedule \
+            --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [ -n "$run" ]; then
+            timeout 20s gh run download "$run" --repo "$GITHUB_REPOSITORY" --name live-check \
+              --dir "$RUNNER_TEMP/nightly" || echo "::notice::No nightly result available."
+          fi
       - name: Prepare branch snapshot
         if: steps.check.outputs.publish == 'true'
         env:
+          REPORT_JSDELIVR: '1'
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -187,6 +219,14 @@ jobs:
           # A part that is kept from the last time also loses the servers whose owners asked for it.
           env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
+          # The report is an extra. Whatever happens to it, the lists of this run are published.
+          rc=0
+          env -u GH_TOKEN timeout 60s python packaging/fresh_report.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT" --live "$RUNNER_TEMP/nightly/live.json" || rc=$?
+          if [ "$rc" -ne 0 ] || [ ! -s "$OUT/report.json" ]; then
+            echo "::warning::The report failed (exit $rc); keeping the previous report.json."
+            rm -f "$OUT/report.json"
+            if [ -s "$PREV/report.json" ]; then cp "$PREV/report.json" "$OUT/report.json" || true; fi
+          fi
           test -s "$OUT/fresh.json"
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"
@@ -233,7 +273,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json manifest.txt manifest.sig README.md servers proxies; do
+          for f in fresh.txt reliable.txt iphone.json iphone.yaml proxies.txt fresh.json proxies.json history.json life.json stability.json opens.json report.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"
@@ -243,3 +283,17 @@ jobs:
         run: |
           echo "::error::Published the healthy list, but the other collector failed with a hard error."
           exit 1
+
+  # Also after a run that has published nothing: the old list stays, and the next attempt comes in three hours.
+  next:
+    needs: [due, collect, publish]
+    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Let the next renewal wait for its time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fresh-next.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

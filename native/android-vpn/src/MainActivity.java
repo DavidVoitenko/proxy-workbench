@@ -234,6 +234,7 @@ public final class MainActivity extends Activity {
         TunnelService.changed = onChanged;
         TunnelService.syncRotate();
         AutoNetWatch.sync(this);
+        TunnelService.settle(); // the person may come back from the settings of Android with another "Block connections without VPN"
         TunnelService.look();
         ReserveKeeper.consider(this);
         Known.preload(this);
@@ -591,7 +592,7 @@ public final class MainActivity extends Activity {
 
     /**
      * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
-     * also when it was saved and the session had to end: that is no success to talk about.
+     * also when it was saved but the tunnel had to block traffic.
      */
     public boolean save(OpenNodes next) { return save(next, true); }
 
@@ -600,7 +601,7 @@ public final class MainActivity extends Activity {
         if (!write(next)) return false;
         if (!now) return true;
         if (!TunnelService.update(store.state)) {
-            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
+            home("", Ui.IDLE);
             return false;
         }
         return true;
@@ -621,6 +622,7 @@ public final class MainActivity extends Activity {
         }
         try {
             store = OpenStore.save(this, store, next);
+            PassingStore.expire(this, next); // "always hide my address" may have changed
         } catch (Exception failed) {
             load();
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
@@ -660,15 +662,23 @@ public final class MainActivity extends Activity {
     }
 
     public void reconnect() {
-        if (!TunnelService.openSession() || starting() || store == null) return;
+        if (starting()) {
+            say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (!readable() || !TunnelService.openSession()) return;
         VpnRequest request = openRequest();
-        if (request != null) TunnelService.reconnect(request);
+        if (request == null) return;
+        say("", Ui.IDLE);
+        TunnelService.reconnect(request);
+        String why = TunnelService.reconnectRefusal();
+        if (why != null && !why.isEmpty()) say(why, Ui.BAD);
     }
 
     private VpnRequest openRequest() {
         try {
             VpnRequest request = VpnRequest.open(store.identity(), store.state.packages(), store.state.only, getPackageName(),
-                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime()).passing(PassingStore.apps(this, store.state));
             request.confirmOpen(OpenStore.load(this).identity());
             return request;
         } catch (Exception stale) {

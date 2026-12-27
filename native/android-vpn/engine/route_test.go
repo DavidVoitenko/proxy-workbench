@@ -114,7 +114,7 @@ func TestEveryAddressUsesTheKey(t *testing.T) {
 
 // The app keeps out of the TUN what the core calls near, and nothing else.
 func TestRoutesMatchTheCore(t *testing.T) {
-	source, err := os.ReadFile("../src/TunnelRoutes.java")
+	source, err := os.ReadFile("../src/session/TunnelRoutes.java")
 	if err != nil {
 		t.Skip("standalone source tree")
 	}

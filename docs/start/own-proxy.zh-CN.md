@@ -4,7 +4,7 @@ lang: zh-CN
 title: "通过自己的代理连接"
 description: "粘贴卖家发来的信息，应用会检查代理并尝试连接。"
 entrance: open
-order: 4
+order: 10
 ---
 
 # 通过自己的代理连接
@@ -23,7 +23,7 @@ order: 4
 4. 点击 **检查并连接**。应用会识别代理类型，检查能否通过它打开网站，然后尝试连接。
 5. 看到 **您已连接** 后，查看显示的国家。如果卖家说的是一个国家，但网站看到的是另一个，应用会告诉您。
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="卖家发来的信息已填入输入框，下方是“检查并连接”按钮" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.zh-CN.webp" alt="卖家发来的信息已填入输入框，下方是“检查并连接”按钮" width="440">
 
 ## 在手机上
 

@@ -95,11 +95,15 @@ func TestCheckProxiesFlag(t *testing.T) {
 		{"address":"203.0.113.1:101","kind":"http"},
 		{"address":"127.0.0.1:101","kind":"http"},
 		{"address":"http://a:b@203.0.113.8:101"},
-		{"address":"socks4://203.0.113.9:201"}
+		{"address":"socks4://203.0.113.9:201"},
+		{"address":"203.0.113.8:105","kind":"http"}
 	]`
-	var out bytes.Buffer
-	if err := checkProxies(strings.NewReader(input), &out, 30*time.Second, c.dial); err != nil {
+	var out, totals bytes.Buffer
+	if err := checkProxies(strings.NewReader(input), &out, &totals, 30*time.Second, c.dial); err != nil {
 		t.Fatal(err)
+	}
+	if totals.String() != "tested=8 forged=1\n" {
+		t.Fatal(totals.String())
 	}
 	var got []proxyResult
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
@@ -127,14 +131,14 @@ func TestCheckProxiesFlag(t *testing.T) {
 	}
 
 	out.Reset()
-	if err := checkProxies(strings.NewReader("[]"), &out, 5*time.Second, c.dial); err != nil {
+	if err := checkProxies(strings.NewReader("[]"), &out, io.Discard, 5*time.Second, c.dial); err != nil {
 		t.Fatal(err)
 	}
 	if strings.TrimSpace(out.String()) != "[]" {
 		t.Fatalf("empty input encoded as %q", out.String())
 	}
 
-	if err := checkProxies(strings.NewReader("{"), &out, 5*time.Second, c.dial); err == nil {
+	if err := checkProxies(strings.NewReader("{"), &out, io.Discard, 5*time.Second, c.dial); err == nil {
 		t.Fatal("expected error for broken JSON")
 	}
 }
@@ -157,8 +161,8 @@ func TestCheckProxiesStopsAfterDeadPorts(t *testing.T) {
 		{"address":"203.0.113.20:83"},
 		{"address":"203.0.113.20:84"}
 	]`
-	var out bytes.Buffer
-	if err := checkProxies(strings.NewReader(input), &out, 5*time.Second, silentDial); err != nil {
+	var out, totals bytes.Buffer
+	if err := checkProxies(strings.NewReader(input), &out, &totals, 5*time.Second, silentDial); err != nil {
 		t.Fatal(err)
 	}
 	if strings.TrimSpace(out.String()) != "[]" {
@@ -166,6 +170,9 @@ func TestCheckProxiesStopsAfterDeadPorts(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if totals.String() != fmt.Sprintf("tested=%d forged=0\n", deadPorts) {
+		t.Fatal(totals.String())
+	}
 	if calls["203.0.113.20"] != deadPorts {
 		t.Fatalf("expected %d attempts on dead IP, got %d", deadPorts, calls["203.0.113.20"])
 	}
@@ -299,7 +306,7 @@ func TestSeedtoolRefusesLocalAndMetadataTargets(t *testing.T) {
 		{"address":"169.254.1.1:8080"}
 	]`, port, port, port)
 	var out bytes.Buffer
-	if err := checkProxies(strings.NewReader(proxyInput), &out, 2*time.Second, nil); err != nil {
+	if err := checkProxies(strings.NewReader(proxyInput), &out, io.Discard, 2*time.Second, nil); err != nil {
 		t.Fatalf("checkProxies failed: %v", err)
 	}
 	if strings.TrimSpace(out.String()) != "[]" {
@@ -310,7 +317,7 @@ func TestSeedtoolRefusesLocalAndMetadataTargets(t *testing.T) {
 	}
 
 	out.Reset()
-	if err := checkProxies(strings.NewReader(`[{"address":"203.0.113.1:8080","kind":"http"}]`), &out, time.Nanosecond, nil); err != nil {
+	if err := checkProxies(strings.NewReader(`[{"address":"203.0.113.1:8080","kind":"http"}]`), &out, io.Discard, time.Nanosecond, nil); err != nil {
 		t.Fatalf("checkProxies setup failed: %v", err)
 	}
 	checkBlocked("checkProxies DirectHostResolver", resolver.DirectHostResolver)

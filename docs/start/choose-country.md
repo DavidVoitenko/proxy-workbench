@@ -4,14 +4,14 @@ lang: en
 title: "Choose a country"
 description: "Take a free server in the country you need, on a computer or an Android phone."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Choose a country
 
 [Русский](choose-country.ru.md)
 
-Some sites open only for visitors from certain countries. Choose one, and the app looks for a free server there. It connects only when sites really see that country.
+Some sites open only for visitors from certain countries. Choose one, and the app looks for a free server there. It connects only when sites really see that country. See what is working right now on the [live country list](free-vpn-by-country.md).
 
 **The button you need: Country**
 
@@ -60,4 +60,4 @@ To let the app choose the country again, take **The fastest one**, on an Android
 - **The server is slow.** Press **Another server**: it takes the next one in the same country.
 - **You need one country every day.** Free servers come and go. [Your own proxy](own-proxy.md) in that country is steadier.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

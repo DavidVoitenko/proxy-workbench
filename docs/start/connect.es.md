@@ -23,7 +23,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 4. Cuando aparezca **Está conectado** o **Activado, sin servidor**, abra el sitio que antes no se abría.
 5. Cuando termine, pulse **Desconectar**.
 
-![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.webp)
+![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.es.webp)
 
 **Tenga en cuenta.** Cuando la aplicación se conecta mediante un proxy gratuito o una opción sin servidor, su proveedor de internet sigue viendo qué sitios abre.
 

@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Przenieś aplikację na nowy komputer"
 description: "Jeden plik z hasłem przeniesie serwery, proxy i ustawienia."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Przenieś aplikację na nowy komputer

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from fnmatch import fnmatch
 from functools import partial
 import os

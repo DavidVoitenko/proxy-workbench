@@ -81,6 +81,15 @@ The preview changes nothing. To remove saved access from the keyring later, run 
 
 If the key hides the site name, the check stops. Add `--reveal-name` only if you accept that the network can see the name during the check.
 
+## Retry on errors, rotate free exits and save paid traffic
+
+Automatic exit switching is off until you turn it on. When you turn it off again, the gateway returns to its normal single-attempt path.
+
+- **Retry on safe requests only.** When switching is enabled, the gateway repeats a request through another proxy after a broken connection, `403`, `407` (with `on_proxy_auth: true` or `407` in `on_status`), `429` or `503`. It repeats only body-free `GET`, `HEAD` and `OPTIONS` requests, and only before any response bytes or interim `1xx` headers leave for the client. `POST`, `PUT`, `DELETE` and requests with a body are never repeated.
+- **Free rotating address.** Set `interval` (in `seconds` or `requests`) with `tiers: ["public"]` to rotate through free proxies without paying.
+- **Paid fallback with a daily cap and savings counter.** With `tiers: ["public", "paid"]` and a daily `budget` (`megabytes` and/or `requests`), the gateway tries free proxies first and uses the paid tier only after they fail. The paid tier stays closed without a daily budget. `rotation.snapshot()` includes a `savings` summary (`free_bytes`, `free_requests`, `paid_bytes`, `paid_requests`, `media_blocked_paid`, `saved_ratio`). `rotation.paid_events()` lists recent paid uses with time, cause, method and bytes only, without site names, addresses or logins.
+- **Keep media off paid proxies.** Set `skip_paid_media: true` (and optional exact `media_domains`) to stop images, video, audio and fonts from escalating to the paid tier. See [media-budget](media-budget.md) for what encryption hides.
+
 ## If it did not work
 
 - **The gateway is not running. The settings will work once it starts.** Turn on **Local gateway**.
@@ -89,4 +98,4 @@ If the key hides the site name, the check stops. Add `--reveal-name` only if you
 - **The check does not go through this device**. Check that the computer uses this device for internet access before comparing IPs again.
 - **No address answered.** Check the saved key and try again with another key for the CDN.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

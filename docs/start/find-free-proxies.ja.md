@@ -29,7 +29,7 @@ order: 20
 4. <b>コピー</b>を押します。使えるアドレスが 1 行に 1 つずつクリップボードにコピーされます。
 5. アドレスを1つ貼り付けるか、プログラムが一覧に対応している場合は一覧全体をプロキシ設定に貼り付けます。アプリに自動で切り替えさせることもできます：[プログラムに入れるアドレスは 1 つだけ](one-address.ja.md)。
 
-![アプリが使えるプロキシを見つけた状態](../assets/screenshots/open/quick-start-found.webp)
+![アプリが使えるプロキシを見つけた状態](../assets/screenshots/open/quick-start-found.ja.webp)
 
 ## Androidスマホで
 

@@ -305,6 +305,6 @@ PAC сравнивает имена без DNS. Клиент может разр
 
 Подключите файл вручную в клиенте, который соблюдает PAC без автоматического прямого подключения. Для блокировки используется `127.0.0.1:9`, этот порт должен быть свободен. Перед остановкой или изменением группы отключите PAC в клиенте. Статический файл не отслеживает смену владельца порта.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

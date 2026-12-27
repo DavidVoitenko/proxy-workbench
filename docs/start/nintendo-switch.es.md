@@ -4,7 +4,7 @@ lang: es
 title: "Nintendo Switch y Switch 2 a través de una VPN"
 description: "Introduzca la dirección y el puerto de un teléfono Android o un ordenador en los ajustes de red de Switch."
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo Switch y Switch 2 a través de una VPN

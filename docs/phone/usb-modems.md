@@ -211,4 +211,4 @@ Without `--watch-profile`, the existing
 continues to require the original activation. Reviews from the two modes
 are separate. The single-port diagnostic is unchanged.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

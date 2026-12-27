@@ -275,8 +275,9 @@ class Guard:
     async def _stops(self, session):
         """Send a page request without encryption into the connection, like any program, and see where it ends."""
         name, login, settings = f'{secrets.token_hex(8)}.invalid', session.credentials(), self._service.connection.settings
-        if settings['mode'] == 'blocked':       # Another name would go past the server and prove nothing.
-            listed = targets(tuple(settings['domains']))[0]
+        options = self._service.connection.options(settings)
+        if options.mode == 'blocked':           # Another name would go past the server and prove nothing.
+            listed = targets(tuple(options.domains))[0]
             if not listed:
                 return None
             name = f'{secrets.token_hex(8)}.{listed[0]}'

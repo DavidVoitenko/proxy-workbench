@@ -21,7 +21,7 @@ from proxy_workbench.unblock.connection import controller, runtime  # noqa: E402
 from proxy_workbench.unblock.nodes import profile  # noqa: E402
 from tests.unblock.connection import test_unblock_runtime as live  # noqa: E402
 
-PASSING, MUTE, CLOSED = 'passing', 'mute', 'closed'
+PASSING, MUTE, CLOSED, GONE, DEAF = 'passing', 'mute', 'closed', 'gone', 'deaf'
 PAGE = 60_000
 
 
@@ -31,8 +31,26 @@ class Line:
     def __init__(self, port):
         self.mode, self.target, self.count = PASSING, port, 0
         self.server = socket.create_server(('127.0.0.1', 0))
-        self.port = self.server.getsockname()[1]
+        self.port, self.waiting = self.server.getsockname()[1], []
         threading.Thread(target=self.serve, daemon=True).start()
+
+    def turn(self, mode):
+        """GONE: nobody listens any more, so the system refuses. DEAF: a new connection gets no answer at all."""
+        self.mode = CLOSED if mode == GONE else MUTE if mode == DEAF else mode
+        if mode in (GONE, DEAF):
+            with suppress(OSError):         # Linux ends the wait of the other thread only this way.
+                self.server.shutdown(socket.SHUT_RDWR)
+            self.server.close()
+        if mode == DEAF:                    # A full queue: the system leaves every further one without an answer.
+            self.server = socket.create_server(('127.0.0.1', self.port), backlog=0)
+            for _ in range(8):
+                self.waiting.append(sock := socket.socket())
+                sock.setblocking(False)
+                sock.connect_ex(('127.0.0.1', self.port))
+
+    def close(self):
+        for sock in (self.server, *self.waiting):
+            sock.close()
 
     def serve(self):
         while True:
@@ -97,7 +115,7 @@ class Recovery(unittest.TestCase):
                        for at, port in enumerate(ports)])).encode())
         lines = [Line(port) for port in ports]
         for line in lines:
-            self.addCleanup(line.server.close)
+            self.addCleanup(line.close)
         nodes = [live.LiveTests.ss(f'node {at}', line.port, 'pw') for at, line in enumerate(lines)]
         session = runtime.Session(live.LIVE)
         self.addCleanup(session.stop)
@@ -130,8 +148,8 @@ class Recovery(unittest.TestCase):
         used = max(range(3), key=lambda at: lines[at].count)
         self.assertGreater(lines[used].count, 8, 'the pages do not go through a server')
         order = [used, *(at for at in range(3) if at != used)]
-        for at in which:
-            lines[order[at]].mode = mode
+        for at, kind in zip(which, mode if type(mode) is tuple else (mode,) * len(which)):
+            lines[order[at]].turn(kind)
         at = time.monotonic()
         if back:
             threading.Timer(back, lambda: [setattr(line, 'mode', PASSING) for line in lines]).start()
@@ -144,6 +162,17 @@ class Recovery(unittest.TestCase):
 
     def test_refused(self):
         self.broken(8, 0, mode=CLOSED)
+
+    def test_nobody_listens(self):
+        self.broken(8, 0, mode=GONE)
+
+    def test_nobody_listens_and_the_next_one_is_silent(self):
+        """The core tests all of its servers before it changes by itself, and the silent one costs eight seconds."""
+        self.broken(8, 0, 1, mode=(GONE, MUTE))
+
+    @unittest.skipIf(os.name == 'nt', 'Windows refuses what does not fit into the queue')
+    def test_no_answer_to_a_new_connection(self):
+        self.broken(12, 0, mode=DEAF)
 
     def test_silent(self):
         self.broken(10, 0, mode=MUTE)

@@ -598,6 +598,36 @@ class ExitAddressTests(unittest.TestCase):
         self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=off\n', 403))
         self.assertIsNone(self.ask('<html>sign in</html>'))
 
+    def test_a_silent_door_does_not_hold_up_the_other(self):
+        async def door(host, proxy, allow_warp):
+            asked.append(host)
+            if host == '1.1.1.1':
+                await asyncio.sleep(30)
+            return (service_auto.Address('203.0.113.5'),)
+        asked, begun = [], time.monotonic()
+        with mock.patch.object(service_auto, '_door', door), mock.patch.object(service_auto, '_NEXT_DOOR', .05):
+            self.assertEqual(asyncio.run(service_auto.exit_address('http://127.0.0.1:9')), '203.0.113.5')
+        self.assertLess(time.monotonic() - begun, 10)
+        self.assertEqual(asked, ['1.1.1.1', 'www.cloudflare.com'])
+
+    def test_an_address_of_the_other_kind_never_wins_by_being_quicker(self):
+        """The own address is compared with that behind a server. IPv4 against IPv6 says nothing, and a pair of two
+        servers would take the person's own address for a strange one."""
+        def ask(proxy, slow):
+            async def door(host, proxy, allow_warp):
+                asked.append(host)
+                if host == '1.1.1.1':
+                    await asyncio.sleep(.2)
+                    return (service_auto.Address(slow),) if slow else None
+                return (service_auto.Address('2001:4860:4860::8844'),)
+            asked = []
+            with mock.patch.object(service_auto, '_door', door), mock.patch.object(service_auto, '_NEXT_DOOR', .02):
+                return asyncio.run(service_auto.exit_address(proxy)), asked
+        self.assertEqual(ask(None, '203.0.113.5'), ('203.0.113.5', ['1.1.1.1']), 'the own address is not in a hurry')
+        self.assertEqual(ask('http://127.0.0.1:9', '203.0.113.5')[0], '203.0.113.5', 'the slower IPv4 answer counts')
+        self.assertEqual(ask('http://127.0.0.1:9', '')[0], '2001:4860:4860::8844', 'better than nothing')
+        self.assertEqual(ask(None, '')[0], '2001:4860:4860::8844')
+
 
 class WatchTests(Case):
     def test_the_next_start_begins_with_what_worked_here(self):
@@ -614,6 +644,20 @@ class WatchTests(Case):
         self.assertNotIn(self.service.network(), saved)
         self.service.network = lambda: 'another network'
         self.assertIsNone(self.service.auto._remembered())
+
+    def test_a_connection_with_one_server_looks_for_a_second_at_once(self):
+        """The quick start takes the first server that opens the sites. A stranger's one may be gone in a minute."""
+        asked = []
+        self.service.sites.soon = asked.append
+        self.opens.add('Public')
+        for size, wanted in ((1, 2), (3, 20)):
+            with self.subTest(size), mock.patch.object(self.service.connection, 'health', lambda: dict.fromkeys(range(size))):
+                asked.clear()
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+                self.assertIn(wanted, asked)
+                self.assertNotIn({2: 20, 20: 2}[wanted], asked)
+                self.ok('stop')
+                self.phase('stopped')
 
     def test_it_goes_on_when_the_way_dies(self):
         self.opens.add('Public')
@@ -830,7 +874,7 @@ class CountryTests(Case):
 class BehindTests(Case):
     """Half of the web stands behind one company, and it refuses many servers of strangers."""
 
-    def scan(self, nodes, lesser, closed=(), want=3):
+    def scan(self, nodes, lesser, closed=(), want=3, few=0):
         """The real scan with an imitated core. `lesser` do not open the site behind the company."""
         visited = {}
 
@@ -850,7 +894,7 @@ class BehindTests(Case):
                                    on_result=None, on_site=lambda node, site, code: shown.append(site),
                                    network=lambda port, login: named[login[0]].name)
         named = {f'n{index}': node for index, node in enumerate(nodes)}
-        scan._load, scan.parallel = lambda core, nodes, password: named, 1
+        scan._load, scan.parallel, scan.few = lambda core, nodes, password: named, 1, few
         with mock.patch.object(service_sites, 'visits', visits):
             scan._run(Core(), nodes)
         self.assertEqual(set(shown), {'a.test', 'b.test'}, 'the page shows only what the person needs')
@@ -870,6 +914,12 @@ class BehindTests(Case):
         many = [stranger(f'L{index}', 440 + index) for index in range(40)]
         found, _ = self.scan(many, {node.name for node in many}, want=3)
         self.assertLessEqual(len(found), 3 * service_sites.WANT + 1, 'it has an end where nobody opens it')
+
+    def test_two_good_servers_do_not_wait_for_a_third_and_lesser_ones_do_not_count(self):
+        nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'L2', 'G1', 'G2', 'Late'))]
+        with mock.patch.object(controller, 'QUIET', -1):
+            found, _ = self.scan(nodes, {'L1', 'L2'}, want=5, few=2)
+        self.assertEqual(list(found), ['L1', 'L2', 'G1', 'G2'])
 
     def test_those_that_open_it_come_first_and_the_others_only_without_a_choice(self):
         nodes = [stranger(name, 440 + index) for index, name in enumerate(('L1', 'G1', 'L2', 'G2', 'G3'))]

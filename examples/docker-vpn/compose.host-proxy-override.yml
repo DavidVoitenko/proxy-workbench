@@ -1,0 +1,15 @@
+# Override file to route an existing Compose service through the local
+# Proxy Workbench port running on the host computer (no password).
+#
+# Use:   docker compose -f compose.yml -f compose.host-proxy-override.yml up -d
+# Check: docker compose -f compose.yml -f compose.host-proxy-override.yml exec app sh -c 'env | grep -i _proxy'
+# Undo:  docker compose -f compose.yml up -d
+
+services:
+  app:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      HTTP_PROXY: http://host.docker.internal:${PW_PROXY_PORT:-8899}
+      HTTPS_PROXY: http://host.docker.internal:${PW_PROXY_PORT:-8899}
+      NO_PROXY: localhost,127.0.0.1,::1,host.docker.internal

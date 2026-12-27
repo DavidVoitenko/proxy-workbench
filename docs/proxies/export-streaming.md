@@ -37,4 +37,4 @@ Run `python -m unittest tests.proxies.export.test_large_export` for the syntheti
 
 Run `python -m unittest tests.proxies.export.test_exportsvc159 tests.proxies.export.test_snapshot_compact_reads` to check summary reads, expiry, malformed attempts, checksum mismatches and fallback when SQLite JSON support is unavailable.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

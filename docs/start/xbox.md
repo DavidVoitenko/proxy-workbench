@@ -4,7 +4,7 @@ lang: en
 title: "Xbox through a VPN: hotspot, cable or router"
 description: "An Xbox has no proxy setting. Working ways: a Windows hotspot, a cable from a computer, or a router."
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # Xbox through a VPN: hotspot, cable or router
@@ -36,6 +36,8 @@ On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet a
 
 This is the most reliable way for Xbox, and the computer can stay off. You need [your own server](i-have-a-key.md). In Proxy Workbench open **All ways and settings → Connect a phone, a TV, a console or a router** → **Router** and save a file for WireGuard or OpenClash. See [a TV, a console or a router](tv-console-router.md) and [router setup](../phone/other-devices.md#router).
 
+If you have an always-on Linux computer connected to the router by Ethernet cable with Docker, you can also use [VPN for the whole home](home-gateway.md): point Xbox's IP, Gateway and DNS to that container without changing the router. For online play and voice chat over UDP, your own server is still better than a free server.
+
 ## How to see that it works
 
 Run Test network connection in Xbox Network settings, then open the store or a video app. If the store or service sees the VPN country and not your regular address, traffic goes through the VPN.
@@ -52,4 +54,4 @@ Run Test network connection in Xbox Network settings, then open the store or a v
 - **Online play or voice chat fails.** This is often UDP or NAT on a free server. Try another server or your own server on a router.
 - **No internet after unplugging the cable.** Reconnect Xbox to your home Wi-Fi and check that IP settings and DNS settings are set to Automatic.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

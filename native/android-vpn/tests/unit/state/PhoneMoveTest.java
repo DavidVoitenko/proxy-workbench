@@ -156,6 +156,53 @@ public final class PhoneMoveTest {
         }
     }
 
+    /** What the person has said about Android Auto, calls and banks. */
+    private static Map<Passing.Who, Passing.Answer> said(Passing.Answer car, Passing.Answer phone, Passing.Answer sites) {
+        Map<Passing.Who, Passing.Answer> answers = new java.util.EnumMap<>(Passing.Who.class);
+        if (car != null) answers.put(Passing.Who.CAR, car);
+        if (phone != null) answers.put(Passing.Who.PHONE, phone);
+        if (sites != null) answers.put(Passing.Who.SITES, sites);
+        return answers;
+    }
+
+    private static PhoneMove.Snapshot phone(boolean everything, boolean hide, String level, Map<Passing.Who, Passing.Answer> passing) {
+        PhoneMove.Snapshot e = PhoneMove.Snapshot.EMPTY;
+        return new PhoneMove.Snapshot(e.ownServers, e.manualKeys, null, e.stars, e.bans, null, e.countriesOrder, false, false,
+            level, null, true, true, false, everything, hide, true, false, e.sites, e.direct, false, "", "", e.services, e.mustOpen,
+            Rotate.OFF, false, false, "", null, "dark", passing);
+    }
+
+    /** "No, keep it in the VPN" has to arrive: with "Only blocked ones" the new phone would let it past without a question. */
+    private static void answers() {
+        Passing.Answer yes = Passing.Answer.YES, no = Passing.Answer.NO, always = Passing.Answer.ALWAYS;
+        PhoneMove.Snapshot old = phone(false, false, "ONE", said(no, no, yes));
+        String json = PhoneMove.settingsJson(old);
+        PhoneMove.Snapshot arrived = PhoneMove.parseSettings(json, Collections.emptyList());
+        same(arrived.passing, said(no, no, yes), "answers in the file");
+        expect(arrived.hasSettings(), "answers are settings");
+        expect(json.contains("\"move\":2"), "an app without this field says that the file is newer");
+        expect(PhoneMove.settingsJson(PhoneMove.Snapshot.EMPTY).contains("\"move\":1"), "a file without answers is read by the earlier app");
+
+        PhoneMove.Snapshot here = phone(true, false, "ONE", said(yes, null, no));
+        same(PhoneMove.merge(here, arrived, PhoneMove.Mode.REPLACE, false).passing, said(no, no, yes), "replaced");
+        same(PhoneMove.merge(here, phone(true, false, "ONE", said(null, null, null)), PhoneMove.Mode.REPLACE, false).passing,
+            Collections.emptyMap(), "replaced by a phone without answers");
+        // A file from somebody else may keep more inside, and never lets anything out.
+        same(PhoneMove.merge(here, arrived, PhoneMove.Mode.ADD, false).passing, said(no, no, no), "added");
+        same(PhoneMove.merge(phone(true, false, "ONE", said(null, null, null)), phone(true, false, "ONE", said(yes, yes, yes)), PhoneMove.Mode.ADD, false).passing,
+            Collections.emptyMap(), "no consent comes along");
+
+        // An exception from a strong choice moves only together with that choice.
+        PhoneMove.Snapshot sealed = phone(true, false, "SEALED", said(always, null, null));
+        same(PhoneMove.merge(here, sealed, PhoneMove.Mode.REPLACE, true).passing, said(always, null, null), "with the level");
+        same(PhoneMove.merge(here, sealed, PhoneMove.Mode.REPLACE, false).passing, said(yes, null, null), "without the terms of Cloudflare");
+        PhoneMove.Snapshot two = phone(true, false, "TWO", said(always, null, null));
+        same(PhoneMove.merge(two, phone(true, true, "ONE", said(null, null, null)), PhoneMove.Mode.ADD, false).passing, said(yes, null, null), "another strong choice came along");
+
+        for (String bad : new String[]{"{\"car\":\"NONE\"}", "{\"car\":\"MAYBE\"}", "{\"car\":true}", "{\"plane\":\"NO\"}", "[]"})
+            refuse(bad.equals("[]") ? "invalid_json" : "invalid_field", () -> PhoneMove.parseSettings(json.replaceFirst("\"passing\":\\{[^}]*\\}", "\"passing\":" + bad), Collections.emptyList()));
+    }
+
     private static void refusals() throws Exception {
         SecureRandom random = new SecureRandom();
         PhoneMove.Snapshot sample = sampleSnapshot();
@@ -183,7 +230,7 @@ public final class PhoneMoveTest {
         refuse("bundle_damaged", () -> new Handoff(PhoneMove.channel("not a zip".getBytes(StandardCharsets.UTF_8))));
 
         // Future settings version -> unsupported_version
-        String future = PhoneMove.settingsJson(PhoneMove.Snapshot.EMPTY).replace("\"move\":1", "\"move\":2");
+        String future = PhoneMove.settingsJson(PhoneMove.Snapshot.EMPTY).replace("\"move\":1", "\"move\":3");
         refuse("unsupported_version", () -> PhoneMove.parseSettings(future, Collections.emptyList()));
 
         // Unknown top-level field
@@ -432,6 +479,7 @@ public final class PhoneMoveTest {
 
     public static void main(String[] args) throws Exception {
         roundTrip();
+        answers();
         refusals();
         qrSeries();
         mergeAndApply();

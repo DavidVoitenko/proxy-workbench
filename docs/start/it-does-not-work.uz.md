@@ -4,7 +4,7 @@ lang: uz
 title: "Ishlamayapti: endi nima qilaman"
 description: "Ilova ko‘rsatgan xabarni toping va qaysi tugmani bosishni bilib oling."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Ishlamayapti: endi nima qilaman

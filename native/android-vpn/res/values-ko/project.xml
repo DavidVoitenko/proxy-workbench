@@ -33,4 +33,19 @@
     <string name="crash_github">GitHub에 오류 알리기</string>
     <string name="report_form">GitHub 간단 양식</string>
     <string name="report_form_hint">몇 가지 항목을 고르면 돼요. 직접 쓸 내용은 없어요</string>
+    <string name="write_title">문의하기</string>
+    <string name="write_button">안 되나요? 문의하기</string>
+    <string name="write_question">무엇을 열려 했고 어떤 일이 있었나요?</string>
+    <string name="write_no_secrets">비밀번호, 주소, 서버 링크는 적지 마세요.</string>
+    <string name="write_preview_title">복사될 텍스트</string>
+    <string name="write_preview_hint">주소, 사이트, 서버 링크, 이름은 포함되지 않아요. 앱은 아무것도 자동으로 보내지 않아요.</string>
+    <string name="write_telegram">복사 후 Telegram 열기</string>
+    <string name="write_github">복사 후 GitHub 열기</string>
+    <string name="write_copy_only">복사만</string>
+    <string name="write_paste_chat">복사했어요. 채팅에 붙여넣으세요.</string>
+    <string name="write_paste_github">복사했어요. GitHub의 새 토론에 붙여넣으세요.</string>
+    <string name="write_copied_later">복사했어요. 나중에 붙여넣어 보낼 수 있어요.</string>
+    <string name="write_blocked_note">여기에서 Telegram과 GitHub가 차단돼 있다면 ‘복사만’을 탭하고 텍스트를 나중에 쓰도록 저장하세요.</string>
+    <string name="write_mail">이메일 쓰기</string>
+    <string name="write_no_mail_app">메일 앱이 없습니다. 텍스트를 복사했습니다. 주소는 %1$s입니다.</string>
 </resources>

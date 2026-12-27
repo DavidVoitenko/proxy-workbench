@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: en
-title: "For experienced people: connect your own server"
+title: "Connect your own server"
 description: "Paste the link of your own server, VLESS, Shadowsocks, Trojan and others, and connect."
 entrance: expert
 order: 30
 ---
 
-# For experienced people: connect your own server
+# Connect your own server
 
 [Русский](i-have-a-key.ru.md)
 
@@ -44,4 +44,4 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 - **The server refused you.** The link is out of date. Take a new one from the server.
 - **You have a proxy with a login and password.** See [My own proxy](own-proxy.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

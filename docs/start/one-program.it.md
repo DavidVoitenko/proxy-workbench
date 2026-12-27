@@ -4,7 +4,7 @@ lang: it
 title: "Fai passare un programma dalla VPN"
 description: "Fai passare un solo programma fuori dalla VPN oppure lascia che solo uno usi la VPN."
 entrance: open
-order: 17
+order: 9
 ---
 
 # Fai passare un programma dalla VPN

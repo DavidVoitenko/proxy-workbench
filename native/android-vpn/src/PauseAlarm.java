@@ -47,7 +47,7 @@ public final class PauseAlarm extends BroadcastReceiver {
     }
 
     public static void pause(Context context, long durationMs) {
-        if (!PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown()))
+        if (!PauseTimer.canPause(TunnelService.active >= 0 && TunnelService.health.good(), TunnelService.openSession(), TunnelService.lockdown()))
             return;
         disarm(context);
         PauseTimer timer = PauseTimer.start(PauseTimer.Kind.PAUSE, System.currentTimeMillis(), durationMs);
@@ -60,7 +60,7 @@ public final class PauseAlarm extends BroadcastReceiver {
     }
 
     public static void autoOff(Context context, long durationMs) {
-        if (!PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown()))
+        if (!PauseTimer.canPause(TunnelService.active >= 0 && TunnelService.health.good(), TunnelService.openSession(), TunnelService.lockdown()))
             return;
         disarm(context);
         PauseTimer timer = PauseTimer.start(PauseTimer.Kind.AUTO_OFF, System.currentTimeMillis(), durationMs);
@@ -95,8 +95,7 @@ public final class PauseAlarm extends BroadcastReceiver {
             if (timer.kind == PauseTimer.Kind.PAUSE) resumeNow(context);
             else {
                 cancel(context);
-                AutoRun.halt();
-                stopService(context, TunnelService.STOP);
+                stopService(context, AUTO_OFF);
             }
             return PauseTimer.NONE;
         }
@@ -132,12 +131,12 @@ public final class PauseAlarm extends BroadcastReceiver {
         Locales.load(context);
         String action = intent.getAction();
         PauseTimer timer = QuickStore.timer(context);
+        if (!timer.expired(System.currentTimeMillis())) return; // A newer timer may have replaced this alarm.
         if (RESUME.equals(action) && timer.kind == PauseTimer.Kind.PAUSE) {
             resumeNow(context);
         } else if (AUTO_OFF.equals(action) && timer.kind == PauseTimer.Kind.AUTO_OFF) {
             cancel(context);
-            AutoRun.halt();
-            stopService(context, TunnelService.STOP);
+            stopService(context, AUTO_OFF);
         }
     }
 

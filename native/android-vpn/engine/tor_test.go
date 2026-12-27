@@ -680,6 +680,11 @@ func TestDoorOfTheTransportIsShut(t *testing.T) {
 	defer w.close()
 	b, _ := parseBridge(line)
 	w.bridges[word(line)] = b
+	// A stranger guessing a public bridge name must not consume its live connection.
+	warm, remote := net.Pipe()
+	defer warm.Close()
+	defer remote.Close()
+	w.ready[b.line] = warm
 	for name, auth := range map[string]*proxy.Auth{"nobody": nil, "without the secret": {User: "b=" + word(line), Password: "\x00"}, "a wrong one": {User: "b=" + word(line) + ";s=y", Password: "\x00"},
 		"another place": {User: "b=other;s=x", Password: "\x00"}} {
 		dialer, _ := proxy.SOCKS5("tcp", w.doors.Addr().String(), auth, nil)
@@ -690,6 +695,13 @@ func TestDoorOfTheTransportIsShut(t *testing.T) {
 	}
 	if visits.Load() != 0 {
 		t.Fatal("a bridge was called for a stranger")
+	}
+	w.mu.Lock()
+	kept := w.ready[b.line] == warm
+	delete(w.ready, b.line)
+	w.mu.Unlock()
+	if !kept {
+		t.Fatal("a rejected client consumed a prepared bridge")
 	}
 	dialer, _ := proxy.SOCKS5("tcp", w.doors.Addr().String(), &proxy.Auth{User: "b=" + word(line) + ";s=x", Password: "\x00"}, nil)
 	conn, err := dialer.Dial("tcp", b.address)

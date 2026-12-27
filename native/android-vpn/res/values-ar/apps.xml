@@ -7,5 +7,5 @@
     <string name="apps_only_none">اختر تطبيقًا واحدًا على الأقل.</string>
     <string name="apps_reconnect_now">إعادة الاتصال الآن</string>
     <string name="apps_locked">يحظر Android الآن الإنترنت عن التطبيقات التي لا تستخدم VPN.</string>
-    <string name="apps_gap">سترى المواقع عنوانك لبضع ثوانٍ.</string>
+    <string name="apps_gap">سيبدأ الاتصال من جديد، ولن تُفتح الصفحات لبضع ثوانٍ.</string>
 </resources>

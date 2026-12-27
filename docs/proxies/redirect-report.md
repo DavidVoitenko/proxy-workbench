@@ -472,4 +472,4 @@ On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed
 - `invalid_before` or `invalid_after` — missing file, excessive size or invalid recording for the selected mode.
 - `incompatible_hars` — different signed request scopes, regional alias sets or country counts.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

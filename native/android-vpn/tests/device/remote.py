@@ -55,10 +55,10 @@ class Device:
     def __init__(self, serial):
         self.serial = serial
 
-    def adb(self, *command, check=True):
-        done = subprocess.run(["adb", "-s", self.serial, *command], capture_output=True, text=True, timeout=180)
+    def adb(self, *command, check=True, timeout=180):
+        done = subprocess.run(["adb", "-s", self.serial, *command], capture_output=True, text=True, timeout=timeout)
         require(not check or done.returncode == 0, f"adb {command[0]} failed: {done.stdout}{done.stderr}")
-        return done.stdout
+        return done.stdout if check or done.stdout else done.stderr
 
     def shell(self, *command, check=True):
         return self.adb("shell", *command, check=check).strip()
@@ -74,17 +74,33 @@ class Device:
         time.sleep(pause)
 
     def nodes(self):
-        for _ in range(5):
-            self.shell("uiautomator", "dump", "/data/local/tmp/window.xml", check=False)
-            text = self.shell("cat", "/data/local/tmp/window.xml", check=False)
-            if text.startswith("<?xml"):
+        for attempt in range(1, 6):
+            try:
+                # Never reuse the previous window when the dump has failed.
+                report = self.adb("shell", "uiautomator", "dump", "/data/local/tmp/window.xml",
+                                  check=False, timeout=20)
+                if "dumped to:" not in report:
+                    reason = " ".join(report.split())[:180] or "no response"
+                    raise ValueError(f"uiautomator did not write the window ({reason})")
+                text = self.adb("shell", "head", "-c", "2097153", "/data/local/tmp/window.xml",
+                                check=False, timeout=8).strip()
+                if not text.startswith("<?xml") or len(text) > 2097152:
+                    raise ValueError("missing or oversized window")
                 nodes = list(ET.fromstring(text).iter("node"))
-                for node in nodes:
-                    for name in ("text", "content-desc"):
-                        node.set(name, plain(node.get(name) or ""))
-                return nodes
-            time.sleep(2)
-        sys.exit("The window cannot be read")
+            except (subprocess.TimeoutExpired, ValueError, ET.ParseError) as error:
+                print(f"Window read {attempt}/5 | {error}", flush=True)
+                if attempt < 5:
+                    try:
+                        self.adb("wait-for-device", check=False, timeout=10)
+                    except subprocess.TimeoutExpired:
+                        print("ADB did not reconnect within 10s", flush=True)
+                    time.sleep(2)
+                continue
+            for node in nodes:
+                for name in ("text", "content-desc"):
+                    node.set(name, plain(node.get(name) or ""))
+            return nodes
+        sys.exit("The window cannot be read after 5 attempts")
 
     def focus(self):
         """The name of the control that has the focus."""

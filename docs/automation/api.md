@@ -1,13 +1,8 @@
 # Proxy Workbench control API
 
-### Guest access in the development checkout
+Just need a working proxy in a script? Start with the short guide [API, MCP and n8n](../start/api-mcp-n8n.md).
 
-Use [team-access](../gateway/team-access.md) to issue separate read-only keys for
-explicit public collections and pools. Guest keys cannot create leases
-or reservations. A change to the approved membership or scope requires
-a new review. The guest projection omits names, provider metadata,
-policy documents and free-form notes. This restriction applies even
-when a regular API key with the same permission could read more.
+## Getting started
 
 Use the `/v1` URL printed by the GUI or `./run.sh serve`. Both default to
 `http://127.0.0.1:8765/v1`. The [OpenAPI document](../../proxy_workbench/openapi.json)
@@ -33,6 +28,15 @@ The compatibility listener has its own port. The normal control API is unchanged
 
 To save result cursors while watching multiple jobs, use the [watch-jobs client](watch-jobs.md).
 It resumes reading from the saved position without submitting new work.
+
+## Guest access
+
+Use [team-access](../gateway/team-access.md) to issue separate read-only keys for
+explicit public collections and pools. Guest keys cannot create leases
+or reservations. A change to the approved membership or scope requires
+a new review. The guest projection omits names, provider metadata,
+policy documents and free-form notes. This restriction applies even
+when a regular API key with the same permission could read more.
 
 ## Read and archive a collection
 
@@ -2062,4 +2066,4 @@ unknown. It never grants access to a restricted key.
 checks items, totals, order, scope, expiry and a publication change.
 It measures access to result fields separately from the numeric scan.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

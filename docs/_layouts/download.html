@@ -6,142 +6,193 @@ layout: base
 {%- capture stamp -%}-{{ version }}-{%- endcapture -%}
 {%- assign sums = false -%}
 {%- if site.release.checksums[0] contains stamp -%}{%- assign sums = true -%}{%- endif -%}
+{%- assign heading_clean = p.heading | replace: " {version}", "" | replace: "{version}", "" | strip -%}
 <main class="get-page">
-  <script>document.documentElement.classList.add('js');</script>
   <section class="opening" data-cable-home>
     <div class="site-wrap">
       <i class="get-in" data-cable="down" aria-hidden="true"></i>
-      <h1>{% include text.html s=p.heading %}</h1>
+      <p class="small get-version">Proxy Workbench {{ version }}</p>
+      <h1>{% include text.html s=heading_clean %}</h1>
       <p class="lead">{% include text.html s=p.lead %}</p>
-      <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
-      {%- comment -%}Six cartridges in one bay. Without a script they lead to the sections below, with it they show the section of one system.{%- endcomment %}
-      <ul class="bay well">
-        <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
-        {%- assign systems = "windows mac linux android iphone docker" | split: " " %}
-        {%- for system in systems %}
-        <li><a class="cartridge" href="#{{ system }}" data-system="{{ system }}">
-          <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
-          {% include system-sign.html id=system %}
-          <b>{{ p[system].heading }}</b>
-          <i class="lamp" aria-hidden="true"></i>
-        </a></li>
-        {%- endfor %}
-      </ul>
+      <div class="get-stage">
+        <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
+        <p class="small bay-label" id="bay-label">{{ p.other_devices | default: "Other devices" }}</p>
+        {%- comment -%}Six cartridges in one bay. Without a script they lead to the sections below, with it they show the section of one system.{%- endcomment %}
+        <ul class="bay well">
+          <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
+          {%- assign systems = "windows mac linux android iphone docker" | split: " " %}
+          {%- for system in systems %}
+          <li><a class="cartridge" href="#{{ system }}" data-system="{{ system }}">
+            <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
+            {% include system-sign.html id=system %}
+            <b>{{ p[system].heading }}</b>
+            <i class="lamp" aria-hidden="true"></i>
+          </a></li>
+          {%- endfor %}
+        </ul>
+        <div class="files" id="files" data-label="{{ p.recommended }}">
+          <section id="windows">
+            <h2>{{ p.windows.heading }}</h2>
+            <div>
+              <p>{% include text.html s=p.windows.text %}</p>
+              <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-setup.exe">{{ p.windows.installer }} <small dir="ltr">.exe</small></a>
+                {%- assign portable_label = p.windows.portable | remove: " ZIP" | remove: " zip" -%}
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ portable_label }} <small dir="ltr">.zip</small></a>
+                {%- comment -%}For a computer where nothing may be installed. The name stands in every language on the front page already.{%- endcomment %}
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+              <p class="small">{{ p.windows.portable_text }}</p>
+            </div>
+          </section>
+          <section id="mac">
+            <h2>{{ p.mac.heading }}</h2>
+            <div>
+              <p>{% include text.html s=p.mac.text %}</p>
+              <p class="actions"><a class="button" id="mac-arm" href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.dmg">{{ p.mac.arm }} <small dir="ltr">.dmg</small></a>
+                <a class="button quiet" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small dir="ltr">.dmg</small></a>
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+            </div>
+          </section>
+          <section id="linux">
+            <h2>{{ p.linux.heading }}</h2>
+            <div>
+              <p>{{ p.linux.appimage_text }}</p>
+              <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
+                <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a>
+                {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+              <p>{% include text.html s=p.linux.wheel_text %}</p>
+              <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small dir="ltr">.whl</small></a>
+                {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+            </div>
+          </section>
+          <section id="android">
+            <h2>{{ p.android.heading }}</h2>
+            <div>
+              {%- if p.android.old %}{% assign old_phone = p.android.old | replace: "{version}", "<span></span>" %}{% include link.html path="start/tv-console-router" %}{% assign old_hash = "" %}{% if lang == "en" or lang == "ru" or url_foreign %}{% assign old_hash = "#old-phone" %}{% endif %}
+              <div class="caution" id="android-old" role="note" hidden><p>{{ old_phone }} <a href="{{ url }}{{ old_hash }}">{{ p.android.old_link }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p></div>
+              {%- endif %}
+              <p class="actions"><a class="button" id="android-main" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">.apk</span></small></a></p>
+              <p>{{ p.android.permission }}</p>
+              <p class="small">{% include text.html s=p.android.text %}</p>
+              <p class="file-links">
+                {%- include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>
+                {%- if p.android.trouble %}{% include link.html path=p.android.setup_path %}<a href="{{ url }}#does-not-install">{{ p.android.trouble }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endif %}
+                {%- include link.html path="start/android-tv" %}{% unless url == "" %}<a href="{{ url }}">{{ p.android.tv_setup | default: "Android TV guide" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
+              </p>
+              <details class="alt-files">
+                <summary>{{ p.android.other_summary | default: "Older phone, TV box, Chromebook?" }}</summary>
+                <p>{{ p.android.other_text | default: "The main file fits almost every phone. If it does not install on an older phone or TV box, take ARMv7. For Chromebooks and emulators, take x86-64." }}</p>
+                <p class="actions"><a class="button quiet" id="android-armv7" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small dir="ltr">ARMv7 · .apk</small></a>
+                  <a class="button quiet" id="android-x86" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small dir="ltr">x86-64 · .apk</small></a></p>
+              </details>
+            </div>
+          </section>
+          <section id="iphone">
+            <h2>{{ p.iphone.heading }}</h2>
+            <div>
+              <p>{{ p.iphone.text }}</p>
+              {%- include link.html path=p.iphone.setup_path %}{%- assign iph_url = url -%}{%- assign iph_en = url_foreign -%}
+              {%- include link.html path="start/iphone-without-computer" %}{%- assign iph_nopc_url = url -%}{%- assign iph_nopc_en = url_foreign -%}
+              {%- if iph_url != "" or iph_nopc_url != "" %}
+              <p class="actions">
+                {%- unless iph_url == "" %}<a class="button" href="{{ iph_url }}">{{ p.iphone.setup }}{% if iph_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
+                {%- unless iph_nopc_url == "" %}<a class="button quiet" href="{{ iph_nopc_url }}">{{ p.iphone.no_pc | default: "Without a computer" }}{% if iph_nopc_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
+              </p>
+              {%- endif %}
+              <p class="small"><a href="#windows" data-switch="windows">{{ p.iphone.for_computer | default: "Download for a computer" }}</a></p>
+            </div>
+          </section>
+          <section id="docker">
+            <h2>{{ p.docker.heading }}</h2>
+            <div>
+              <p>{{ p.docker.text }}</p>
+              {% include link.html path=p.docker.setup_path %}<p class="actions"><a class="button" href="{{ url }}">{{ p.docker.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+            </div>
+          </section>
+          <p class="small files-origin" id="files-origin">{{ p.origin | default: "Files download from github.com." }}</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <div class="site-wrap files" id="files" data-label="{{ p.recommended }}">
-    <section id="windows">
-      <h2>{{ p.windows.heading }}</h2>
-      <div>
-        <p>{% include text.html s=p.windows.text %}</p>
-        <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-setup.exe">{{ p.windows.installer }} <small>.exe</small></a>
-          <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ p.windows.portable }}</a></p>
-        <p class="small">{{ p.windows.portable_text }}</p>
-      </div>
-    </section>
-    <section id="mac">
-      <h2>{{ p.mac.heading }}</h2>
-      <div>
-        <p>{% include text.html s=p.mac.text %}</p>
-        <p class="actions"><a class="button" id="mac-arm" href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.dmg">{{ p.mac.arm }} <small>.dmg</small></a>
-          <a class="button" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small>.dmg</small></a></p>
-      </div>
-    </section>
-    <section id="linux">
-      <h2>{{ p.linux.heading }}</h2>
-      <div>
-        <p>{{ p.linux.appimage_text }}</p>
-        <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
-          <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a></p>
-        <p>{% include text.html s=p.linux.wheel_text %}</p>
-        <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small>.whl</small></a>
-          {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}</a></p>
-      </div>
-    </section>
-    <section id="android">
-      <h2>{{ p.android.heading }}</h2>
-      <div>
-        <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>.apk</small></a>
-          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>
-          <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a></p>
-        <p>{{ p.android.permission }}</p>
-        <p>{% include text.html s=p.android.text %}</p>
-        {%- comment -%}The names of processors are the same in all languages. The guide says which device needs which file.{%- endcomment %}
-        <p class="actions"><a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small>ARMv7</small></a>
-          <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small>x86-64</small></a></p>
-      </div>
-    </section>
-    <section id="iphone">
-      <h2>{{ p.iphone.heading }}</h2>
-      <div>
-        <p>{{ p.iphone.text }}</p>
-        {% include link.html path=p.iphone.setup_path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.iphone.setup }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>{% endunless %}
-      </div>
-    </section>
-    <section id="docker">
-      <h2>{{ p.docker.heading }}</h2>
-      <div>
-        <p>{{ p.docker.text }}</p>
-        {% include link.html path=p.docker.setup_path %}<p><a href="{{ url }}">{{ p.docker.setup }}</a></p>
-      </div>
-    </section>
-  </div>
+  {%- capture copy_icon -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg>{%- endcapture -%}
+  {%- assign commands = page -%}
+  {%- unless commands.command_title -%}
+    {%- assign commands = site.pages | where: "path", "pages/download.html" | first -%}
+  {%- endunless -%}
+  <section class="site-wrap block" id="one-command" aria-labelledby="command-title">
+    <div class="card" lang="{{ commands.lang }}" dir="ltr">
+      <h2 id="command-title">{{ commands.command_title }}</h2>
+      <dl class="commands">
+        <dt>macOS · Linux</dt>
+        <dd class="cmd-row"><pre tabindex="0"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
+        <dt>Windows PowerShell</dt>
+        <dd class="cmd-row"><pre tabindex="0"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
+      </dl>
+      <p class="small">{{ commands.command_read }} <code>|</code>. <a href="{{ commands.command_guide | relative_url }}#one-command">{{ commands.command_more }}</a></p>
+    </div>
+  </section>
 
   <section class="site-wrap block" id="check" aria-labelledby="check-title">
-    <div class="paper check-sheet">
-    <h2 id="check-title">{{ p.check.heading }}</h2>
-    <ol class="steps">
-      <li>
-        <h3>{{ p.check.file.title }}</h3>
-        {%- comment -%}The script below shows this part. Without it the steps by hand stand open.{%- endcomment %}
-        <div id="by-page" hidden>
-          <p>{% include text.html s=p.check.file.text %}</p>
-          <p class="actions"><input class="site-hidden" type="file" id="picked"><label class="button" for="picked">{{ p.check.file.choose }}</label></p>
-          <p id="verdict" role="status" data-busy="{{ p.check.file.busy }}" data-match="{{ p.check.file.match }}" data-differs="{% include text.html s=p.check.file.differs %}" data-failed="{{ p.check.file.failed }}"></p>
-          <p id="ask" hidden><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></p>
-        </div>
-        <details id="by-hand" open>
-          <summary>{{ p.check.hand.title }}</summary>
-          <ol>
-            {%- for item in p.check.hand.steps %}
-            <li>{% include text.html s=item %}
-              {%- if forloop.first %}
-              <p><a href="{{ files }}SHA256SUMS">SHA256SUMS</a></p>
-              {%- if sums %}
-              <table class="sums">
-                <caption>{% include text.html s=p.check.hand.sums %}</caption>
-                {%- for line in site.release.checksums %}
-                {%- assign pair = line | split: "  " %}
-                <tr data-sum="{{ pair[0] }}"><th scope="row">{{ pair[1] }}</th><td><code>{{ pair[0] }}</code></td></tr>
+    <details class="paper check-sheet" id="check-fold" open>
+      <summary class="check-summary"><h2 id="check-title">{{ p.check.heading }}</h2></summary>
+      <div class="check-body">
+        <ol class="steps">
+          <li>
+            <h3>{{ p.check.file.title }}</h3>
+            {%- comment -%}The script below shows this part. Without it the steps by hand stand open.{%- endcomment %}
+            <div id="by-page" hidden>
+              <p>{% include text.html s=p.check.file.text %}</p>
+              <p class="actions"><input class="site-hidden" type="file" id="picked"><label class="button" for="picked">{{ p.check.file.choose }}</label></p>
+              <p id="verdict" role="status" data-busy="{{ p.check.file.busy }}" data-match="{{ p.check.file.match }}" data-differs="{% include text.html s=p.check.file.differs %}" data-failed="{{ p.check.file.failed }}"></p>
+              <p id="ask" hidden><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></p>
+            </div>
+            <details id="by-hand" open>
+              <summary>{{ p.check.hand.title }}</summary>
+              <ol>
+                {%- for item in p.check.hand.steps %}
+                <li>{% include text.html s=item %}
+                  {%- if forloop.first %}
+                  <p><a href="{{ files }}SHA256SUMS">SHA256SUMS</a></p>
+                  {%- if sums %}
+                  <table class="sums">
+                    <caption>{% include text.html s=p.check.hand.sums %}</caption>
+                    {%- for line in site.release.checksums %}
+                    {%- assign pair = line | split: "  " %}
+                    <tr data-sum="{{ pair[0] }}"><th scope="row">{{ pair[1] }}</th><td><code>{{ pair[0] }}</code></td></tr>
+                    {%- endfor %}
+                  </table>
+                  {%- endif %}
+                  {%- elsif forloop.index == 2 %}
+                  <dl class="commands">
+                    <dt>Windows PowerShell</dt>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                    <dt>macOS</dt>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-mac">shasum -a 256 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-mac" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                    <dt>Linux</dt>
+                    <dd class="cmd-row"><pre tabindex="0"><code id="cmd-lin">sha256sum 'FILE'</code></pre><button type="button" class="copy" data-copy="#cmd-lin" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }}" hidden>{{ copy_icon }}</button></dd>
+                  </dl>
+                  {%- endif -%}
+                </li>
                 {%- endfor %}
-              </table>
-              {%- endif %}
-              {%- elsif forloop.index == 2 %}
-              <dl class="commands">
-                <dt>Windows PowerShell</dt><dd><pre tabindex="0"><code>(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre></dd>
-                <dt>macOS</dt><dd><pre tabindex="0"><code>shasum -a 256 'FILE'</code></pre></dd>
-                <dt>Linux</dt><dd><pre tabindex="0"><code>sha256sum 'FILE'</code></pre></dd>
-              </dl>
-              {%- endif -%}
-            </li>
-            {%- endfor %}
-          </ol>
-        </details>
-        <p class="small">{{ p.check.file.proof }}</p>
-      </li>
-      <li>
-        <h3>{{ p.check.open.title }}</h3>
-        <p><b>Windows.</b> {% include text.html s=p.check.open.windows %}</p>
-        <p><b>Mac.</b> {% include text.html s=p.check.open.mac %}</p>
-        {% include link.html path=p.check.open.path %}<p><a href="{{ url }}#{{ p.check.open.anchor }}">{{ p.check.open.more }}</a></p>
-      </li>
-    </ol>
-    {% include link.html path=p.update_path %}<p>{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} ({{ t.common.foreign }}){% endif %}.</p>
-    </div>
+              </ol>
+            </details>
+            <p class="small">{{ p.check.file.proof }}</p>
+          </li>
+          <li>
+            <h3>{{ p.check.open.title }}</h3>
+            <p><b>Windows.</b> {% include text.html s=p.check.open.windows %}</p>
+            <p><b>Mac.</b> {% include text.html s=p.check.open.mac %}</p>
+            <p><b>Android.</b> {{ p.check.open.android | default: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop." | replace: ".apk", '<bdi dir="ltr">.apk</bdi>' }}</p>
+            <p><b>Linux.</b> {{ p.check.open.linux | default: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser." }}</p>
+            {% include link.html path=p.check.open.path %}<p><a href="{{ url }}#{{ p.check.open.anchor }}">{{ p.check.open.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
+          </li>
+        </ol>
+        {% include link.html path=p.update_path %}<p class="check-update">{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
+      </div>
+    </details>
   </section>
 
-  <section class="site-wrap block" aria-labelledby="other-title">
+  <section class="site-wrap block get-other" aria-labelledby="other-title">
     <h2 id="other-title">{{ p.other }}</h2>
     <ul class="plain links">
       <li><a href="{{ repo }}/releases/tag/v{{ version }}">{% include text.html s=p.all %}</a></li>
@@ -158,21 +209,43 @@ layout: base
     const id = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone'
       : /Android/.test(agent) ? 'android' : /Windows/.test(agent) ? 'windows' : /Macintosh/.test(agent) ? 'mac'
       : /Linux|X11/.test(agent) ? 'linux' : '';
-    const list = document.getElementById('files'), rows = [...list.children], cartridges = [...document.querySelectorAll('.cartridge')];
+    const list = document.getElementById('files');
+    const rows = [...list.querySelectorAll(':scope > section')];
+    const cartridges = [...document.querySelectorAll('.cartridge')];
     const opening = document.querySelector('.get-page .opening');
+    const unsigned = document.getElementById('unsigned');
+    const checkSection = document.getElementById('check');
+    const checkFold = document.getElementById('check-fold');
+    const filesOrigin = document.getElementById('files-origin');
     const show = name => {
       for (const row of rows) row.hidden = row.id !== name;
       for (const item of cartridges) {
-        item.classList.toggle('is-here', item.dataset.system === name);
-        if (item.dataset.system === name) item.setAttribute('aria-current', 'true');
+        const active = item.dataset.system === name;
+        item.classList.toggle('is-here', active);
+        if (active) item.setAttribute('aria-current', 'true');
         else item.removeAttribute('aria-current');
-        item.querySelector('.lamp').classList.toggle('is-on', item.dataset.system === name);
+        item.querySelector('.lamp').classList.toggle('is-on', active);
       }
       list.prepend(document.getElementById(name));
+      // Unsigned warning applies to Windows and Mac only. Check section is absent for iPhone, closed for Android/Linux/Docker.
+      const needsUnsigned = name === 'windows' || name === 'mac';
+      if (unsigned) unsigned.hidden = !needsUnsigned;
+      if (checkSection && checkFold) {
+        if (name === 'iphone') {
+          checkSection.hidden = true;
+        } else {
+          checkSection.hidden = false;
+          checkFold.open = needsUnsigned;
+        }
+      }
+      if (filesOrigin) filesOrigin.hidden = (name === 'iphone' || name === 'docker');
       opening.dispatchEvent(new Event('cable'));
     };
-    // The place in the address: a system, or a key inside of its section.
-    const asked = () => rows.find(row => location.hash.length > 1 && (row.id === location.hash.slice(1) || row.querySelector(`[id="${CSS.escape(location.hash.slice(1))}"]`)));
+    const asked = () => {
+      const hash = location.hash.length > 1 ? location.hash.slice(1) : '';
+      if (!hash) return null;
+      return rows.find(row => row.id === hash || row.querySelector(`[id="${CSS.escape(hash)}"]`));
+    };
     const own = document.getElementById(id);
     if (own) {
       const badge = document.createElement('span');
@@ -181,19 +254,88 @@ layout: base
       own.querySelector('h2').append(' ', badge);
     }
     show((asked() || own || rows[0]).id);
+    if (location.hash === '#check' && checkSection && checkFold) {
+      checkSection.hidden = false;
+      checkFold.open = true;
+    }
+    const switchTo = (name, allowScroll) => {
+      show(name);
+      history.replaceState(null, '', `#${name}`);
+      if (allowScroll) {
+        const box = list.getBoundingClientRect();
+        if (box.top < 0 || box.top > innerHeight * .85) {
+          list.scrollIntoView({ block: 'start' });
+        }
+      }
+    };
     for (const item of cartridges) item.addEventListener('click', event => {
       event.preventDefault();
-      show(item.dataset.system);
-      history.replaceState(null, '', `#${item.dataset.system}`);
-      // On a phone the files stand below the cartridges.
-      list.scrollIntoView({ block: list.getBoundingClientRect().top > innerHeight * .8 ? 'start' : 'nearest' });
+      switchTo(item.dataset.system, true);
     });
-    addEventListener('hashchange', () => { const row = asked(); if (row) show(row.id); });
-    // Only some browsers tell an Apple chip from Intel. Otherwise both buttons stay equal.
+    for (const link of document.querySelectorAll('[data-switch]')) link.addEventListener('click', event => {
+      event.preventDefault();
+      switchTo(link.dataset.switch, true);
+    });
+    for (const link of document.querySelectorAll('a[href="#check"]')) link.addEventListener('click', () => {
+      if (checkSection && checkFold) {
+        checkSection.hidden = false;
+        checkFold.open = true;
+      }
+    });
+    addEventListener('hashchange', () => {
+      if (location.hash === '#check' && checkSection && checkFold) {
+        checkSection.hidden = false;
+        checkFold.open = true;
+        return;
+      }
+      const row = asked();
+      if (row) show(row.id);
+    });
+    if (id === 'android') {
+      const main = document.getElementById('android-main'), old = document.getElementById('android-old');
+      // The address line of Chrome always says 10, the hint tells the real number.
+      let version = parseInt(/Android (\d+)/.exec(agent)?.[1]);
+      try {
+        version = parseInt((await hints.getHighEntropyValues(['platformVersion'])).platformVersion) || version;
+      } catch {}
+      // Chrome hides the kind of the processor, and then the big button stays: it fits nearly every phone.
+      const other = /armv7/.test(navigator.platform) ? 'android-armv7' : /x86|i686/.test(navigator.platform) ? 'android-x86' : '';
+      if (old && version < 10) {
+        old.querySelector('span').textContent = version;
+        old.hidden = false;
+        main.classList.add('quiet');
+      } else if (other) {
+        main.classList.add('quiet');
+        document.getElementById(other).classList.remove('quiet');
+        document.querySelector('#android .alt-files').open = true;
+      }
+    }
+    // Default Mac button is Apple Silicon; swap only when the browser reports x86 Intel.
     if (id === 'mac' && hints?.getHighEntropyValues) {
-      const { architecture } = await hints.getHighEntropyValues(['architecture']);
-      const other = { arm: 'mac-intel', x86: 'mac-arm' }[architecture];
-      if (other) document.getElementById(other).classList.add('quiet');
+      try {
+        const { architecture } = await hints.getHighEntropyValues(['architecture']);
+        if (architecture === 'x86') {
+          document.getElementById('mac-arm').classList.add('quiet');
+          document.getElementById('mac-intel').classList.remove('quiet');
+        }
+      } catch {}
+    }
+  })();
+
+  // Copy the install and SHA-256 commands.
+  (() => {
+    if (!navigator.clipboard) return;
+    for (const btn of document.querySelectorAll('.get-page [data-copy]')) {
+      btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        const target = document.querySelector(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent.trim());
+          btn.classList.add('is-done');
+          setTimeout(() => btn.classList.remove('is-done'), 1600);
+        } catch {}
+      });
     }
   })();
 
@@ -206,7 +348,10 @@ layout: base
     document.getElementById('by-hand').open = false;
     const say = (state, name = '') => {
       verdict.className = state;
-      verdict.textContent = `${verdict.dataset[state]} ${name}`;
+      const raw = (verdict.dataset[state] || '').trim();
+      verdict.textContent = name
+        ? (raw.includes('{file}') ? raw.replace('{file}', name) : `${raw.replace(/:$/, '')} (${name}).`)
+        : raw;
       document.getElementById('ask').hidden = state !== 'differs';
       if (state === 'failed') document.getElementById('by-hand').open = true;
     };

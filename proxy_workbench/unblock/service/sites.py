@@ -22,6 +22,7 @@ from proxy_workbench.proxies.checks import ai_services
 from proxy_workbench.network import pace
 from ..diagnosis import blocked_sites, diagnose_net
 from ..connection import controller
+from ..nodes import opens
 from ..nodes.model import Node, UnblockError, host
 from ..nodes.profile import encrypted, proven
 from .jobs import Reported, blocking, job
@@ -45,6 +46,17 @@ _ALL_REFUSED = 6
 _TOGETHER = 6                       # visits at once through one node: a free proxy drops more than that
 _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 _LOCATION = re.compile(r'(?m)^loc=([A-Z]{2})\r?$')
+_SERVICES = {'instagram': 'www.instagram.com', 'reddit': 'www.reddit.com', 'google_search': 'www.google.com'}
+_BY_HOST = {name.removeprefix('www.'): ident for ident, name in _SERVICES.items()}
+_SEARCH = diagnose_net.Ask('/search?q=weather', find=re.compile(
+    r'^(?:https?://(?:[a-z0-9-]+\.)*google\.[a-z]{2,}(?:\.[a-z]{2})?)?/sorry(?:[/?]|$)'
+    r'|unusual traffic from your computer network|our systems have detected unusual traffic'
+    r'|id=["\']captcha-form["\']|докажите, что вы человек|необычный трафик'
+    r'|verify you are human|prove you(?:\'re| are) human', re.I))
+
+
+def _site_id(site):
+    return _BY_HOST.get(site.removeprefix('www.'), site)
 
 
 def typed(text):
@@ -64,7 +76,7 @@ def clean(sites):
         if (short := ai_services.expand(text)) is not None:
             found.update(dict.fromkeys(short))
             continue
-        name = typed(text).rstrip('.').lower()
+        name = _SERVICES.get(text.strip().lower()) or typed(text).rstrip('.').lower()
         if '.' not in name or name.rpartition('.')[2].isdigit() or ':' in name:
             raise UnblockError('invalid_domain')
         found[name] = None
@@ -99,6 +111,8 @@ class Seen:
 class Through(diagnose_net.Network):
     """The visits of the diagnosis through a local port of the core. The server resolves the names."""
 
+    stream = diagnose_net._Stream
+
     def __init__(self, port, login=None):
         self._port, self._login = port, login
 
@@ -118,7 +132,7 @@ class Through(diagnose_net.Network):
                 except BaseException:
                     writer.close()
                     raise
-                return 'ok', diagnose_net._Stream(reader, writer)
+                return 'ok', self.stream(reader, writer)
         except (OSError, EOFError, asyncio.LimitOverrunError) as exc:
             return diagnose_net._socket_outcome(exc) if isinstance(exc, OSError) else 'reset', None
 
@@ -167,8 +181,11 @@ async def look(network, site, timeout):
     """Open one site like a browser: a redirect to another host is followed."""
     name, code = site, 'site_unreachable'
     for _ in range(3):
-        visit = await network.visit(name, 443, name, timeout=timeout)
+        search = _site_id(name) == 'google_search'
+        visit = await network.visit(name, 443, name, timeout=timeout, **({'ask': _SEARCH} if search else {}))
         code = judge(visit)
+        if search and (code is None or code in blocked_sites.REFUSALS) and visit.http is not None and visit.http.found:
+            return 'site_captcha'
         target = visit.http.target if code is None else None
         if target is None or target[0] == name or target[1] != 443:
             break
@@ -305,6 +322,7 @@ class _Scan(controller._Scan):
             with self._lock:
                 if not self.stopped() and result.node.key not in self.results:
                     self.want += self.want < 3 * WANT
+                    self.few += bool(self.few)
         super().found(result)
 
 
@@ -319,9 +337,12 @@ class Sites:
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
+        self._few = 0                           # So many servers are enough once no other one answers, see `controller`.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._delays = {}                       # node key -> measured ms from the latest narrow scan
+        self._before = {}                       # id -> place of those that opened these sites on other days, see `opened`
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
+        self._declined = {}                     # (server, site) -> expiry, only an ordering hint between presses
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
@@ -375,6 +396,8 @@ class Sites:
     def again(self, node):
         """This node leaves from another address now, so what its sites have said is old."""
         self._known.pop((self._service.network(), node.key), None)
+        with self._lock:
+            self._declined = {pair: end for pair, end in self._declined.items() if pair[0] != node.key}
 
     def drop(self, nodes, code='site_unreachable'):
         """These nodes have passed and must not be chosen any more."""
@@ -448,8 +471,27 @@ class Sites:
                 self._deaf.add(site)
         return bool(self._deaf.intersection(found))
 
+    def note(self, node, found):
+        """Only an explicit refusal counts. A fresh success cancels it immediately."""
+        with self._lock:
+            end = time.monotonic() + FRESH
+            for site, code in found.items():
+                pair = node.key, _site_id(site)
+                if code is None or code in blocked_sites.REFUSALS:
+                    self._declined.pop(pair, None)
+                if code in blocked_sites.REFUSALS:
+                    self._declined[pair] = end
+            while len(self._declined) > 2000:
+                del self._declined[next(iter(self._declined))]
+
+    def declined(self, sites):
+        wanted, now = set(map(_site_id, sites)), time.monotonic()
+        with self._lock:
+            return {key for (key, site), end in self._declined.items() if end > now and site in wanted}
+
     def keep(self, node, found):
         found = {site: found.get(site, 'site_unreachable') for site in self._sites}
+        self.note(node, found)
         for site, code in found.items():
             if code is None:
                 self._refused[site] = None      # It has opened through somebody. Its refusals are about servers.
@@ -469,17 +511,34 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
-    def _nearest(self, nodes):
-        """For AI services: exits in the countries where they may be used first, the ones left out last."""
-        services = ai_services.chosen(self._sites)
-        if not services:
-            return nodes
-        countries = self._service.private.get('countries', {})
-        return sorted(nodes, key=lambda node: ai_services.country_place(services, countries.get(node.key[:16])))
+    def _nearest(self, nodes, wanted_country=None, *, sites=None):
+        """Local refusals last. Where the robot has results, prefer countries where all services opened."""
+        sites = self._sites if sites is None else sites
+        services = ai_services.chosen(sites)
+        optional = set(map(_site_id, sites)).intersection(_SERVICES)
+        refused = self.declined(sites)
+        opens_doc = self._service.opens.current() if services or optional else None
+        optional.intersection_update(item['id'] for item in (opens_doc or {}).get('services', ()))
+        if not (services or optional):
+            return sorted(nodes, key=lambda node: node.key in refused) if refused else nodes
+        from . import countries as service_countries
+        country = self._country if wanted_country is None else wanted_country
+
+        def key(node):
+            code = service_countries.of(self._service, node)
+            if type(code) is not str:
+                code = None
+            place = ai_services.country_place(services, code, opens_doc) if services else 0
+            for service in optional:
+                state = opens.service_state(opens_doc, service, code)
+                place = max(place, 0 if state == 'opened' else 2 if state == 'refused' else 1)
+            return node.key in refused, bool(country) and code != country, place
+
+        return sorted(nodes, key=key)
 
     def steady(self, settings):
         """Settings that keep one address while it works: AI services end sessions whose address keeps changing."""
-        return dict(strategy='fallback') if settings['strategy'] == 'auto' and ai_services.chosen(
+        return dict(strategy='fallback', steady_ai=True) if settings['strategy'] == 'auto' and ai_services.chosen(
             settings['must_open']) else {}
 
     # Before a start
@@ -492,9 +551,23 @@ class Sites:
         self._sites = sites = self.wanted(settings)
         self._country = settings.get('country', '') if settings.get('ladder') else ''
         self._hidden = self._service.exits.beside_the_sites(settings)
+        # A first working server can carry traffic while the watch looks for backups.
+        self._few = 1 if first and budget is not None else 0
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
-        nodes = self._nearest(self._service.ranked(nodes, settings))
+        # Approved addresses go first under limits, and servers that check their certificate where somebody reads
+        # along. Both say more than the kind of a server.
+        ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
+                   or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
+        keep_order = ordered or (settings['strategy'] in ('fallback', 'manual') and not settings.get('ladder'))
+        ranked = self._service.ranked(nodes, settings)
+        if not keep_order and (hours := self._service.hours.order()):
+            ranked.sort(key=lambda node: hours.get(node.key[:16], 0))
+        nodes = self._nearest(ranked, wanted_country=settings.get('country', ''))
+        self._before = before = self._service.opened.order(sites) if settings.get('must_open') else {}
+        nodes.sort(key=lambda node: before.get(node.key[:16], len(before)))
         nodes.sort(key=lambda node: node.key[:16] not in stars)
+        if refused := self.declined(sites):
+            nodes.sort(key=lambda node: node.key in refused)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
         place = self._service.network()
         good = [node for node in nodes if (found := self._recent(node, place)) and not any(found.values())]
@@ -522,10 +595,6 @@ class Sites:
                 def over():
                     # A filter that lets few servers through needs more tests than an open network.
                     return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
-                # Approved addresses go first under limits, and servers that check their certificate where somebody reads
-                # along. Both say more than the kind of a server.
-                ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
-                           or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
                 named = bool(settings.get('must_open'))
                 found = self._look(rest, sites, options, lambda: over() or not named and self.suspects(), need, in_order=ordered)
                 if not found and not over() and self._hear(settings):
@@ -539,6 +608,8 @@ class Sites:
             finally:
                 with self._lock:
                     self._looks -= 1
+                # For another day. Who comes out in the wrong place has a code of his own here, and is not learned.
+                self._service.opened.learn([(node, seen) for node in rest if (seen := self._recent(node, place))])
         if stopped():
             raise UnblockError('cancelled')
         if settings['strategy'] == 'manual' and chosen:
@@ -644,7 +715,9 @@ class Sites:
         with self._noted(spoken), controller.Cores(self._service.data) as cores:
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
-            scan.spoken = spoken
+            scan.spoken, scan.few = spoken, self._few
+            if scan.few:
+                scan.quiet = .2
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -678,12 +751,21 @@ class Sites:
         def tested(row):
             self.done += 1
             self._answers = self._answers or row.ok
-        chosen = [node for node in nodes[:1] if node.key[:16] == self._service.private.get('selected')]
+        # Those that have opened the sites on another day are among the first, whatever their kind is.
+        selected = self._service.private.get('selected')
+        refused = self.declined(self._sites)
+        chosen = [node for place, node in enumerate(nodes) if node.key[:16] == selected and not place
+                  or node.key[:16] in self._before and node.key not in refused and not nearer(node)[1]]
         left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
+        # Where the order says something, or the person has favourites, the first of them are waited for.
+        loved = nodes[0].key[:16] in self._service.private.get('stars', {})
+        quick = {} if in_order or chosen or loved else {'enough': _ENOUGH + _ENOUGH // 2, 'few': 2 * FEW}
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
-            rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
-                                    on_result=tested, cores=cores, spoken=scan.spoken, **url)
+            # Start the real TLS visits as soon as one wave has answered. Keep the rest for the next wave.
+            goal = 2 * FEW if self._few and quick else _ENOUGH
+            rows = controller.check(self._service.data, part, want=goal, dns=dns, cancelled=scan.stopped,
+                                    on_result=tested, cores=cores, spoken=scan.spoken, **quick, **url)
             self._service.remember(rows)
             memory.learn(rows)
             for row in rows:
@@ -693,13 +775,19 @@ class Sites:
                 self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
             # `check` keeps the order it got. For the reserve that says more than a delay.
             alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows, seed=self._service.spread_seed())) if row.ok])
+            alive.sort(key=lambda node: node.key[:16] not in self._before)
             alive.sort(key=nearer)
+            if refused:
+                alive.sort(key=lambda node: node.key in refused)
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
             memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
             over = {row.node.key for row in rows if row.code != 'not_checked'}
             left = [node for node in left if node.key not in over] if over else []
-            part = (left if in_order else memory.order(left))[:passing.NEXT]
+            # Whoever was silent a moment ago comes after all that nobody has asked yet.
+            silent = set() if in_order else {node.key for node in part}
+            part = (left if in_order else [*memory.order([node for node in left if node.key not in silent]),
+                                           *(node for node in left if node.key in silent)])[:passing.NEXT]
 
     # While connected
 
@@ -759,6 +847,8 @@ class Sites:
             return self.rows()                  # Another node has taken over during the look.
         with suppress(UnblockError):
             node = self._service.find(current['id'])
+            if not (settings['chain'] or settings.get('pairs')):    # There it is the work of two servers.
+                await blocking(self._service.opened.learn, [(node, found)])
             if not any(found.values()):
                 self.keep(node, found)
                 self._service.guard.opens()
@@ -790,7 +880,7 @@ class Sites:
         nodes, options = await blocking(connection.prepare, settings, connection.bypass_port())
         rows, generation = self._rows, connection.generation
         chosen = await blocking(self.choose, nodes, settings, options, lambda: generation != connection.generation,
-                                first=False)
+                                first=False, budget=GRACE)
         with self._lock:
             self._rows = rows
         if generation == connection.generation and {node.key[:16] for node in chosen} - connection.health().keys():
@@ -814,6 +904,12 @@ async def check(service, job, sites, agree):
     job.progress(0, len(sites))
     country, found = await asyncio.gather(
         exit_country(network, 8.0), visits(network, sites, 8.0, lambda site, code: job.progress(job.done + 1)))
+    if through and view['current'] and view['mode'] == 'all' and not (
+            service.connection.settings.get('pairs') or service.connection.settings.get('chain')):
+        current = service.connection.view()['current']
+        if current and current['id'] == view['current']['id']:
+            with suppress(UnblockError):
+                service.sites.note(service.find(current['id']), found)
     return dict(through=through, country=country, checks=[row(site, found[site] is None, found[site]) for site in sites])
 
 

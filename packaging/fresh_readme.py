@@ -41,6 +41,10 @@ fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
+fresh_opens = _load_sibling('fresh_opens', 'fresh_opens.py')
+fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
+
+from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -361,6 +365,10 @@ def render_readme(
     file_counts: dict[str, int] | None = None,
     proxy_kinds: dict[str, int] | None = None,
     survival: dict | None = None,
+    has_reliable: bool = False,
+    reliable_count: int = 0,
+    has_iphone_profiles: bool = False,
+    survival_buckets: dict | None = None,
     repo: str = DEFAULT_REPO,
     branch: str = DEFAULT_BRANCH,
 ) -> str:
@@ -416,10 +424,28 @@ def render_readme(
         time_line,
     ]
     if survival_pct_val is not None:
-        lines.extend([
-            '',
-            f'Of the servers checked three hours ago {survival_pct_val} % still work.',
-        ])
+        age_min = clean_survival.get('age_min') if isinstance(clean_survival, dict) else None
+        if type(age_min) is int and (age_min < 90 or age_min > 240):
+            hours = max(1, int(round(age_min / 60)))
+            age_label = '1 hour' if hours == 1 else f'{hours} hours'
+            lines.extend([
+                '',
+                f'Of the servers checked about {age_label} ago {survival_pct_val} % still work.',
+            ])
+        else:
+            lines.extend([
+                '',
+                f'Of the servers checked three hours ago {survival_pct_val} % still work.',
+            ])
+    clean_buckets = fresh_quality.sanitize_survival_buckets(survival_buckets)
+    if clean_buckets:
+        bucket_labels = (('about_1h', 'about 1 h'), ('about_3h', 'about 3 h'), ('about_6h', 'about 6 h'))
+        parts = [f"{label}: {clean_buckets[key]['pct']} %" for key, label in bucket_labels if key in clean_buckets]
+        if parts:
+            lines.extend([
+                '',
+                f"Recent rechecks by age: {', '.join(parts)}.",
+            ])
     lines.extend([
         '',
         'Each VPN server opened a page and showed its real exit country without WARP. '
@@ -435,6 +461,15 @@ def render_readme(
         return f'| {title} | `{raw_base}/{rel_path}` | `{cdn_base}/{rel_path}` |'
 
     lines.append(_link_row('All VPN servers', 'fresh.txt'))
+    if has_reliable:
+        rel_label = (
+            f'Most reliable VPN servers ({reliable_count})'
+            if reliable_count > 0 else 'Most reliable VPN servers (first press)'
+        )
+        lines.append(_link_row(rel_label, 'reliable.txt'))
+    if has_iphone_profiles:
+        lines.append(_link_row('iPhone auto-switching profile (sing-box, Karing, Hiddify)', 'iphone.json'))
+        lines.append(_link_row('iPhone auto-switching profile (Clash, Mihomo)', 'iphone.yaml'))
     lines.append(_link_row('All free proxies', 'proxies.txt'))
     http_count = kinds.get('http', 0)
     socks5_count = kinds.get('socks5', 0)
@@ -448,6 +483,9 @@ def render_readme(
     lines.append(_link_row('Proxy counts JSON', 'proxies.json'))
     lines.append(_link_row('History JSON (last 90 days)', 'history.json'))
     lines.append(_link_row('One country (replace DE)', 'servers/DE.txt'))
+    if has_iphone_profiles:
+        lines.append(_link_row('One country sing-box profile (replace DE)', 'servers/DE.json'))
+        lines.append(_link_row('One country Clash profile (replace DE)', 'servers/DE.yaml'))
     lines.append('')
 
     lines.append('## Countries')
@@ -479,7 +517,7 @@ def render_readme(
         '## How to use',
         '',
         '- **Proxy Workbench**: reads this list first when you press Connect or Find, then checks servers again from your own network.',
-        '- **Hiddify**: add a new profile or subscription and paste the raw or jsDelivr link for `fresh.txt` or a country file such as `servers/DE.txt`.',
+        '- **Hiddify**: add a new profile or subscription and paste the raw or jsDelivr link for `fresh.txt` or a country file such as `servers/DE.txt`. While it is open, it renews the list every 6 hours.',
         '- **v2rayN**: open Subscriptions, add a new item, paste the link, and update the subscription.',
         '- **Clash (Mihomo, FlClash, Clash Verge)**: open Proxy Workbench, let it check the list on your network, and export a Clash file.',
         '- **curl (for proxies)**: test a line from `proxies/http.txt` or `proxies/socks5.txt`:',
@@ -504,7 +542,7 @@ def render_readme(
     return '\n'.join(lines)
 
 
-def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:
+def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, now: str | None = None) -> dict:
     """Merge snapshots, split by country and proxy kind, render SVG badges and branch README."""
     merge_info = fresh_proxies.merge_published(new_dir, prev_dir, out_dir)
     summary = json.loads((out_dir / 'fresh.json').read_text(encoding='utf-8'))
@@ -608,6 +646,40 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         if life_entries:
             fresh_life.save_life(out_dir / 'life.json', life_entries, life_stamp)
 
+    has_reliable = False
+    reliable_count = 0
+    reliable_src = new_dir if merge_info['servers_updated'] else prev_dir
+    reliable_path = (reliable_src / 'reliable.txt') if reliable_src is not None else None
+    if reliable_path is not None and reliable_path.is_file():
+        reliable_text = fresh_proxies._read_nonempty_text(reliable_path)
+        if reliable_text is not None:
+            fresh_servers._atomic_write(out_dir / 'reliable.txt', reliable_text)
+            has_reliable = True
+            reliable_count = sum(
+                1 for line in reliable_text.splitlines()
+                if line.strip() and not line.strip().startswith('#')
+            )
+
+    stab_src = new_dir if merge_info['servers_updated'] else prev_dir
+    stab_path = (stab_src / 'stability.json') if stab_src is not None else None
+    if stab_path is not None and stab_path.is_file():
+        stab_state = fresh_quality.load_stability(stab_path)
+        if stab_state.run_times and stab_state.entries:
+            stab_stamp = ''
+            try:
+                raw_stab = json.loads(stab_path.read_text(encoding='utf-8'))
+                if isinstance(raw_stab, dict):
+                    dt = fresh_history.parse_utc(raw_stab.get('updated_at'))
+                    if dt is not None:
+                        stab_stamp = fresh_history.format_utc(dt)
+            except (OSError, UnicodeError, ValueError):
+                stab_stamp = ''
+            if not stab_stamp and isinstance(summary.get('checked_at'), str):
+                dt = fresh_history.parse_utc(summary['checked_at'])
+                if dt is not None:
+                    stab_stamp = fresh_history.format_utc(dt)
+            fresh_quality.save_stability(out_dir / 'stability.json', stab_state, stab_stamp)
+
     prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
     new_row = fresh_history.build_history_row(
         summary,
@@ -622,12 +694,49 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         fresh_history.format_history(history_doc),
     )
 
+    ref_dt = fresh_history.parse_utc(now)
+    if ref_dt is None:
+        stamps = [
+            dt for dt in (
+                fresh_history.parse_utc(summary.get('checked_at')),
+                fresh_history.parse_utc(proxies_summary.get('checked_at') if proxies_summary else None),
+            )
+            if dt is not None
+        ]
+        ref_dt = max(stamps) if stamps else datetime.datetime.now(datetime.timezone.utc)
+    opens_doc = fresh_opens.load_opens(new_dir / 'opens.json')
+    if opens_doc is None and prev_dir is not None:
+        candidate = fresh_opens.load_opens(prev_dir / 'opens.json')
+        if candidate is not None:
+            prev_dt = fresh_history.parse_utc(candidate['checked_at'])
+            if (prev_dt is not None
+                    and prev_dt <= ref_dt + datetime.timedelta(minutes=5)
+                    and (ref_dt - prev_dt) < datetime.timedelta(hours=fresh_opens.MAX_AGE_HOURS)):
+                opens_doc = candidate
+    if opens_doc is not None:
+        fresh_servers._atomic_write(out_dir / 'opens.json', fresh_opens.format_opens(opens_doc))
+
+    iphone_info = iphone_profiles.build_branch_profiles(out_dir)
+    has_iphone_profiles = bool(iphone_info['sing_box'] or iphone_info['clash'])
+    if has_iphone_profiles:
+        summary['iphone_profiles'] = {
+            'sing_box': iphone_info['sing_box'],
+            'clash': iphone_info['clash'],
+            'countries': iphone_info['countries'],
+        }
+        summary_changed = True
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
         target.parent.mkdir(parents=True, exist_ok=True)
         fresh_servers._atomic_write(target, svg)
 
+    survival_buckets = fresh_quality.summarize_survival_buckets(history_doc['rows'])
     readme = render_readme(
         summary,
         proxies_summary,
@@ -636,14 +745,23 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         file_counts=file_counts if extra_by_country else None,
         proxy_kinds=proxy_kinds or None,
         survival=effective_survival,
+        has_reliable=has_reliable,
+        reliable_count=reliable_count,
+        has_iphone_profiles=has_iphone_profiles,
+        survival_buckets=survival_buckets or None,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
+    branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
     return {
         **merge_info,
         'countries': len(server_files),
         'proxy_kinds': proxy_kinds,
         'badges': len(badges),
         'history_rows': len(history_doc['rows']),
+        'has_opens': opens_doc is not None,
+        'has_reliable': has_reliable,
+        'iphone_profiles': iphone_info,
+        'branch_bytes': branch_bytes,
     }
 
 

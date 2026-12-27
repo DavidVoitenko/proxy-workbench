@@ -95,4 +95,4 @@ This needs iOS 14 or later. Safari warns about the certificate on your computer,
 - **This app does not take this kind of key. Choose another app in the list above.** Open **Choose another app** and select a different one under **App on the phone**.
 - **No servers of your own yet.** [Add a server](../start/i-have-a-key.md) on the computer or choose **With free servers** for the iPhone.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "A safe VPN of your own: what to buy and where"
 description: "Which server to take, what it costs, how to pay and what to press after that. Prices of the sellers with a date and links."
-entrance: open
-order: 7.5
+entrance: expert
+order: 29
 ---
 
 # A safe VPN of your own: what to buy and where
@@ -203,4 +203,4 @@ We did not guess: “not found” means that the pages we read have no such pric
 
 It does not work? Write to the seller at once: often you have only one or two days for a refund.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

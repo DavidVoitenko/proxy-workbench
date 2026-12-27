@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "How safe is it?"
 description: "Who sees which sites you open, what is fine through a stranger’s server and what is not, and what to do if you have already typed a password."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # How safe is it?
@@ -16,6 +16,8 @@ A stranger's server is fine for sites and videos. Do not use it for passwords, y
 Strangers run the free servers and proxies. We do not know them and cannot vouch for them. The app takes their addresses from open lists on the internet. Nobody knows why a person has opened a server to everyone: a proxy may even be open by mistake.
 
 ## Who sees what
+
+<!-- who-sees -->
 
 | Way | Who sees which sites you open | Good for | Not for |
 | --- | --- | --- | --- |
@@ -59,7 +61,9 @@ If the address of the site was right, and the browser neither marked it “Not s
 
 ## What is up to you
 
-- **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.
+- **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app ([Is a VPN legal where you live?](is-vpn-legal.md)).
+- **At work.** Commercial and internal use is allowed under our licenses; ask your IT administrator first ([Can I use it at work?](use-at-work.md)).
+- **No account or ads.** The app needs no registration, ads or documents ([VPN without registration, ads or ID](no-account-no-ads.md)).
 - **Other people's servers.** No attacks, no spam, no breaking in and no huge downloads through them. Others use them too.
 - **No warranty.** The app is free and comes without a warranty, as its licences say: [for the computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) and [for Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). This page is not legal advice. [Terms of use](../terms.md)
 
@@ -76,6 +80,8 @@ On Android, open **More → An app that does not stand out**:
 - **App lock.** Require your phone fingerprint, face, PIN or pattern when opening the app, at once or after 1 or 5 minutes in the background. Pages never appear in the list of recent apps. The connection, quick settings button and notice buttons keep working so you are never locked out of turning the connection off.
 - **Erase everything.** After one confirmation, deletes all saved connections, settings, lists and reports from the phone and closes the app as after installation.
 
+Not sure what you need? [Proxy, VPN, Tor or DNS](vpn-proxy-tor-dns.md). Want to get rid of a VPN? [Turn it off or remove it](turn-off-vpn.md), and [cancel the payment](cancel-vpn-subscription.md).
+
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

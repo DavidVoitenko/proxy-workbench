@@ -1229,6 +1229,17 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
         self.assertEqual(set(bundles['chrome']), set(builder.TARGET_FILES['chrome']))
         self.assertEqual(set(bundles['firefox']), set(builder.TARGET_FILES['firefox']))
 
+    def test_only_the_top_readme_is_allowed_and_never_packed(self):
+        self.assertTrue((builder.DEFAULT_SOURCE_DIR / 'README.md').is_file())
+        for bundle in builder.verify_sources().values():
+            self.assertNotIn('README.md', bundle)
+        with tempfile.TemporaryDirectory(prefix='pwb-ext-readme-') as folder:
+            src = _copy_sources(Path(folder).resolve())
+            (src / 'shared' / 'README.md').write_text('notes', encoding='utf-8')
+            with self.assertRaises(builder.ExtensionBuildError) as ctx:
+                builder.verify_sources(src)
+            self.assertEqual(ctx.exception.code, 'unexpected_source_file')
+
     def test_deterministic_build_and_verify_roundtrip(self):
         with tempfile.TemporaryDirectory(prefix='pwb-ext-a-') as dir_a, \
                 tempfile.TemporaryDirectory(prefix='pwb-ext-b-') as dir_b:

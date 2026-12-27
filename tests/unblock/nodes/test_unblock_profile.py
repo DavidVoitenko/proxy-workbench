@@ -24,7 +24,7 @@ import time
 import unittest
 
 from proxy_workbench.unblock.nodes import profile, profile_singbox
-from proxy_workbench.unblock.nodes.model import FIELDS, Node, UnblockError
+from proxy_workbench.unblock.nodes.model import CLOSED, FIELDS, Node, UnblockError
 from proxy_workbench.unblock.nodes.profile import Options, build, encode
 from proxy_workbench.vpn.distribution import resolve_pinned
 
@@ -85,9 +85,9 @@ def split(text):
 
 def matches(config, rule, packet):
     kind, _, rest = rule.partition(',')
-    if kind in ('AND', 'NOT'):
+    if kind in ('AND', 'OR', 'NOT'):
         found = [matches(config, item, packet) for item in split(rest[1:-1])]
-        return all(found) if kind == 'AND' else not found[0]
+        return all(found) if kind == 'AND' else any(found) if kind == 'OR' else not found[0]
     value, address = rest.split(',')[0], None
     with suppress(ValueError):
         address = ipaddress.ip_address(packet['host'])
@@ -106,13 +106,13 @@ def matches(config, rule, packet):
         assert 'no-resolve' in rest
         return address is not None and address in ipaddress.ip_network(value)
     return {'MATCH': lambda: True, 'DST-PORT': lambda: str(packet['port']) in value.split('/'),
-            'NETWORK': lambda: packet['network'] == value.lower(),
+            'NETWORK': lambda: packet['network'] == value.lower(), 'IN-TYPE': lambda: packet['way_in'] in value.split('/'),
             'SRC-IP-CIDR': lambda: ipaddress.ip_address(packet['source']) in ipaddress.ip_network(value)}[kind]()
 
 
-def send(config, host, port=443, network='tcp', *, app='browser', source='127.0.0.1', tunnel_udp=True):
+def send(config, host, port=443, network='tcp', *, app='browser', source='127.0.0.1', tunnel_udp=True, way_in='TUN'):
     """Where the core sends one packet. UDP skips an outbound that cannot carry it."""
-    packet = dict(host=host, port=port, network=network, app=app, source=source)
+    packet = dict(host=host, port=port, network=network, app=app, source=source, way_in=way_in)
     for rule in config['rules']:
         tail = ',no-resolve' if rule.endswith(',no-resolve') else ''
         condition, _, target = rule.removesuffix(tail).rpartition(',')
@@ -315,6 +315,67 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(config['find-process-mode'], 'strict')
         self.assertEqual(send(make([reality()], Options(domains=('x.example',), direct_domains=('d.example',))), 'd.example'), 'Open')
 
+    def test_only_listed_programs_go_through_the_vpn(self):
+        browser = r'C:\Program Files\Browser\browser.exe'
+        helper = '/Applications/My Browser.app'
+        core_helper = '/opt/proxy-workbench/helper'
+        options = Options(mode='blocked', apps=(browser, helper), tun=True, platform='windows',
+                          local_apps=(core_helper,), bypass_addresses=('198.51.100.5/32',),
+                          near_dns=('192.168.1.1',), block_quic=True)
+        config = make([reality()], options)
+        sealed = profile.sealed(config)
+        self.assertEqual(config['find-process-mode'], 'strict')
+        self.assertTrue(config['tun']['auto-detect-interface'])
+        # Listed program and helper inside the same .app bundle use the VPN; sibling names do not.
+        for app in (browser, helper + '/Contents/MacOS/My Browser', helper + '/Contents/Helpers/child'):
+            self.assertEqual(send(sealed, 'site.example', 443, 'tcp', app=app), 'Open', app)
+            self.assertEqual(send(sealed, 'site.example', 5000, 'udp', app=app), 'Open', app)
+            # When the tunnel cannot carry UDP or fails, listed programs are REJECTed, never DIRECT.
+            self.assertEqual(send(sealed, 'site.example', 5000, 'udp', app=app, tunnel_udp=False), 'REJECT', app)
+            # Raw DNS port 53, IPv6 (when off), and QUIC (when blocked) are blocked only for listed programs.
+            self.assertEqual(send(sealed, '1.1.1.1', 53, 'udp', app=app), 'REJECT', app)
+            self.assertEqual(send(sealed, '2001:4860:4860::8888', 443, 'tcp', app=app), 'REJECT', app)
+            self.assertEqual(send(sealed, 'site.example', 443, 'udp', app=app), 'REJECT', app)
+        # Other programs (including core helpers and bypass addresses) go directly including DNS/IPv6/QUIC.
+        for app in ('bank.exe', 'game.exe', browser + '2', helper + 'x/y'):
+            self.assertEqual(send(sealed, 'bank.example', 443, 'tcp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, '1.1.1.1', 53, 'udp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, '2001:4860:4860::8888', 443, 'tcp', app=app), 'DIRECT', app)
+            self.assertEqual(send(sealed, 'game.example', 443, 'udp', app=app), 'DIRECT', app)
+        # A web page can make the browser send to a near address first, and the core keeps that way for the whole socket.
+        with_exceptions = make([reality()], Options(mode='blocked', apps=(browser,), direct_domains=('own.example',), tun=True))
+        for config in (sealed, with_exceptions):
+            for near in ('10.1.2.3', 'nas.lan', '127.0.0.1'):
+                self.assertEqual(send(config, near, 5000, 'udp', app=browser), 'REJECT', near)
+                self.assertEqual(send(config, near, 5000, 'udp', app='game.exe'), 'DIRECT', near)
+                self.assertEqual(send(config, near, 80, 'tcp', app=browser), 'DIRECT', near)
+        self.assertEqual([send(with_exceptions, 'own.example', 5000, kind, app=browser) for kind in ('tcp', 'udp')], ['DIRECT', 'REJECT'])
+        # What enters by our port wants the VPN: our own look at what sites see would else find the address of the person.
+        for way in ('HTTP', 'HTTPS', 'SOCKS'):
+            self.assertEqual(send(sealed, 'site.example', app='python', way_in=way), 'Open', way)
+            self.assertEqual(send(sealed, '10.1.2.3', 5000, 'udp', app='python', way_in=way), 'REJECT', way)
+        # Own helper and bypass addresses always stay direct.
+        self.assertEqual(send(sealed, 'site.example', 443, 'tcp', app=core_helper), 'DIRECT')
+        self.assertEqual(send(sealed, '198.51.100.5', 443, 'tcp', app=browser), 'DIRECT')
+        # DNS keeps nameserver on #Open, direct-nameserver and proxy-server-nameserver direct, and NCSI direct.
+        dns = config['dns']
+        self.assertTrue(all(item.endswith('#Open') for item in dns['nameserver']))
+        self.assertFalse(any('#Open' in item for item in dns['direct-nameserver']))
+        self.assertFalse(any('#Open' in item for item in dns['proxy-server-nameserver']))
+        self.assertEqual(dns['nameserver-policy']['dns.msftncsi.com,www.msftncsi.com,www.msftconnecttest.com'],
+                         dns['direct-nameserver'])
+        self.assertTrue(dns['direct-nameserver-follow-policy'])
+        # Kill switch: even when Open is switched to REJECT, the profile has RULE-SET,tunnel-apps,REJECT before MATCH,DIRECT.
+        rules = config['rules']
+        self.assertLess(rules.index('RULE-SET,tunnel-apps,Open'), rules.index('RULE-SET,tunnel-apps,REJECT'))
+        self.assertLess(rules.index('RULE-SET,tunnel-apps,REJECT'), rules.index('MATCH,DIRECT'))
+        # Empty list must be refused.
+        self.assertEqual(self.code([reality()], Options(mode='blocked', apps=(), tun=True)), 'domains_required')
+        # Global udp=False is also scoped to tunnel-apps only.
+        no_udp = make([reality()], Options(mode='blocked', apps=(browser,), tun=True, udp=False))
+        self.assertEqual(send(no_udp, 'site.example', 5000, 'udp', app=browser), 'REJECT')
+        self.assertEqual(send(no_udp, 'game.example', 5000, 'udp', app='game.exe'), 'DIRECT')
+
     def test_ads_go_nowhere_and_needed_sites_are_never_ads(self):
         ads = ('+.ads.example', 'only.example', '.below.example', '+.needed.example', '+.local')
         for more in (dict(mode='all'), dict(mode='except', direct_domains=('ads.example',)), dict(
@@ -474,6 +535,13 @@ class MihomoTest(unittest.TestCase):
             self.assertTrue(config['ipv6'] and tun['inet6-address'])
             self.assertEqual(send(config, '2001:4860:4860::8888'), 'REJECT')
             self.assertEqual(send(config, '192.168.1.1', 53, 'udp'), 'REJECT')
+
+    def test_the_closed_state_exists_for_the_whole_computer_too(self):
+        # It is no program on this computer whose connections could come back, although its address is a local one.
+        for platform in ('linux', 'windows'):
+            config = profile.build([CLOSED], profile.Options(tun=True, platform=platform), mixed_port=7890)
+            self.assertEqual([row['port'] for row in config['proxies']], [1])
+            self.assertEqual(config['rules'][-1], 'MATCH,REJECT')
 
     def test_local_helpers_do_not_re_enter_the_tun(self):
         local = node('socks5', server='127.0.0.1', port=1080)
@@ -1066,6 +1134,58 @@ class LiveTest(Live):
                 self.assertEqual(checked.returncode, 0, checked.stdout[-400:])
                 self.assertNotRegex(checked.stdout.decode(), 'level=(warn|error|fatal)')
 
+    def home(self, nodes, options, device):
+        """The document of the home gateway without its adapter. Every connection of this test is one of `device`."""
+        from proxy_workbench.unblock.connection.controller import Controller
+        control = self.free_port()
+
+        def change(config):
+            config['tun'], config['dns']['listen'] = {'enable': False}, '127.0.0.1:%d' % self.free_port()
+            config['rules'] = [rule.replace(device, '127.0.0.1/32') for rule in config['rules']]
+        self.start(nodes, options, change, control_port=control, secret='s')
+        return Controller(control, 's')
+
+    def test_the_core_turns_the_way_of_a_device_that_may_go_directly(self):
+        from proxy_workbench.unblock.connection.controller import Closer
+        tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())
+        controller = self.home([tunnel.node()], Options(
+            tun=True, gateway=True, platform='linux', direct_when_down=('192.168.1.80',), gateway_dns=(names.url,),
+            test_url='http://check.example/generate_204', local_apps=('x',)), '192.168.1.80/32')
+        self.assertEqual(controller.groups()['Spare'].members, ('Open', 'DIRECT'))
+        found, closer = [], Closer()
+
+        def listen():
+            for visit in controller.arrivals(closer):
+                found.append(tuple(visit[:2]))
+        thread = threading.Thread(target=listen, daemon=True)
+        thread.start()
+        self.addCleanup(closer.set)
+        # The core tells only what comes after somebody listens.
+        self.until(lambda: self.get('site.example', origin.port) == 'tunnel site.example' and found)
+        controller.select('Spare', 'DIRECT')
+        self.assertEqual(self.get('site.example', origin.port), 'origin ')
+        self.until(lambda: found[-1] == ('127.0.0.1', 'DIRECT'))
+        controller.select('Open', 'tunnel')
+        controller.select('Spare', 'Open')
+        self.assertEqual(self.get('site.example', origin.port), 'tunnel site.example')
+        self.until(lambda: found[-1] == ('127.0.0.1', 'tunnel'))
+        self.assertEqual({*found}, {('127.0.0.1', 'DIRECT'), ('127.0.0.1', 'tunnel')})
+
+    def test_the_core_closes_the_sites_for_adults_for_one_device(self):
+        tunnel, names = self.add(Socks('tunnel')), self.add(Names())
+        options = dict(tun=True, gateway=True, platform='linux', gateway_dns=(names.url,), kid_devices=('192.168.1.60',),
+                       local_apps=('x',), test_url='http://check.example/generate_204')
+        self.home([tunnel.node()], Options(**options, kid_domains=('+.adult.example',)), '192.168.1.60/32')
+        self.assertIsNone(self.get('www.adult.example'))
+        self.assertEqual(self.get('fine.example'), 'tunnel fine.example')
+        for name in ('www.adult.example', 'fine.example'):      # By an address, as after a question to somebody else.
+            peer, stream, _ = self.connect('198.51.100.9' if name[0] == 'w' else '198.51.100.10', 443)
+            peer.sendall(client_hello(name))
+            stream.read()
+        self.assertEqual({host for host, port in tunnel.seen if port == 443}, {'198.51.100.10'})
+        self.home([tunnel.node()], Options(**options), '192.168.1.60/32')
+        self.assertIsNone(self.get('fine.example'))             # Without the list nothing is open.
+
     def test_another_node_takes_over_and_nothing_falls_back_to_a_direct_connection(self):
         first, second, origin = self.add(Socks('first')), self.add(Socks('second')), self.add(Server('origin'))
         names = self.add(Names())
@@ -1194,8 +1314,8 @@ class LiveTest(Live):
         # The core sends every datagram of one local socket the way of the first. A web page can make a browser start
         # with a private address (WebRTC), and a torrent program gets such peers from strangers.
         tunnel, (_, port) = self.add(Socks('tunnel')), self.sink()
-        for mode in ('all', 'except'):
-            self.start([tunnel.node(udp=True)], Options(mode=mode, strategy='manual'))
+        for mode, more in (('all', {}), ('except', {}), ('blocked', dict(apps=('/nowhere/browser',)))):
+            self.start([tunnel.node(udp=True)], Options(mode=mode, strategy='manual', **more))
             for first in ('10.255.255.1', '127.0.0.1', 'nas.lan'):
                 *_, relay = self.connect('0.0.0.0', 0, command=3)
                 with self.subTest(mode=mode, first=first), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
@@ -1385,6 +1505,151 @@ class SingBoxLiveTest(Live):
         self.assertIsNone(self.datagram('blocked.example', target))
         self.assertRaises(socket.timeout, sink.recv, 100)
         self.assertEqual(names.asked, {'node.example', 'other.example'})
+
+
+class GatewayProfileTests(unittest.TestCase):
+    def test_gateway_options_validation(self):
+        self.assertEqual(refusal(Options, gateway=True), ('invalid_option', 'gateway'))
+        self.assertEqual(refusal(Options, fail_open=True), ('invalid_option', 'fail_open'))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('8.8.8.8',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, direct_devices=('203.0.113.0/24',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('192.168.1.5%eth0',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_devices=('224.0.0.1',)),
+                         ('invalid_address', None))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, gateway_dns=('not-a-dns',)),
+                         ('invalid_dns', None))
+        opts = Options(tun=True, gateway=True, gateway_devices=('192.168.1.50',),
+                       direct_devices=('192.168.1.70',), gateway_dns=('udp://192.168.1.1:53',))
+        self.assertEqual(profile.gateway_allowed_sources(opts), ('192.168.1.50/32', '192.168.1.70/32'))
+        self.assertEqual(profile.gateway_allowed_sources(Options(tun=True, gateway=True)), profile.PRIVATE_UNICAST)
+
+    def test_gateway_dns_rules_direct_devices_and_sealed(self):
+        from proxy_workbench.vpn import sensitive
+        direct_list = sensitive.past_strangers()
+        opts = Options(tun=True, gateway=True, platform='linux', mode='except',
+                       direct_domains=direct_list, gateway_devices=('192.168.1.50',),
+                       direct_devices=('192.168.1.70',), near_dns=('192.168.1.1',))
+        config = make([node('trojan', 'a')], opts)
+        self.assertEqual(config['dns']['listen'], '0.0.0.0:53')
+        self.assertEqual(config['dns']['enhanced-mode'], 'redir-host')
+        self.assertNotIn('fake-ip-range', config['dns'])
+        self.assertTrue(all(item.endswith('#Open') for item in config['dns']['nameserver']))
+        policy = config['dns']['nameserver-policy']
+        self.assertIn('+.sberbank.ru', policy)
+        self.assertIn('+.gosuslugi.ru', policy)
+        raw = profile.encode(config)
+
+        def check_keys(obj):
+            if isinstance(obj, dict):
+                for key, value in obj.items():
+                    self.assertLessEqual(len(key), 1024, f'YAML key too long ({len(key)}): {key[:80]}')
+                    check_keys(value)
+            elif isinstance(obj, list):
+                for item in obj:
+                    check_keys(item)
+
+        check_keys(json.loads(raw))
+        try:
+            import yaml
+        except ImportError:
+            pass
+        else:
+            parsed = yaml.safe_load(raw)
+            self.assertIn('+.sberbank.ru', parsed['dns']['nameserver-policy'])
+
+        # Allowed console goes through Open, unauthorized device and public IP rejected.
+        self.assertEqual(send(config, 'site.example', source='192.168.1.50'), 'Open')
+        self.assertEqual(send(config, 'site.example', source='192.168.1.99'), 'REJECT')
+        self.assertEqual(send(config, 'site.example', source='203.0.113.5'), 'REJECT')
+        # Container loopback is unreachable from LAN devices.
+        self.assertEqual(send(config, '127.0.0.1', source='192.168.1.50'), 'REJECT')
+        self.assertEqual(send(config, 'printer.local', source='192.168.1.50'), 'REJECT')
+        # Direct device routes DIRECT.
+        self.assertEqual(send(config, 'site.example', source='192.168.1.70'), 'DIRECT')
+        # Banks and state services route DIRECT in except mode.
+        self.assertEqual(send(config, 'sberbank.ru', source='192.168.1.50'), 'DIRECT')
+        self.assertEqual(send(config, 'gosuslugi.ru', source='192.168.1.50'), 'DIRECT')
+        # So do payments and the accounts of sellers, but not the shop beside them.
+        for name in ('www.paypal.com', 'www.ebay.com', 'sellercentral.amazon.com'):
+            self.assertEqual(send(config, name, source='192.168.1.50'), 'DIRECT', name)
+        self.assertEqual(send(config, 'www.amazon.com', source='192.168.1.50'), 'Open')
+
+        # mode='all' (e.g. hide_address) keeps banks/state services inside Open.
+        hidden = make([node('trojan', 'a')], Options(tun=True, gateway=True, platform='linux', mode='all',
+                                                     gateway_devices=('192.168.1.50',)))
+        self.assertEqual(send(hidden, 'sberbank.ru', source='192.168.1.50'), 'Open')
+
+        # sealed default strips DIRECT; allow_direct=True keeps DIRECT on Open.
+        closed = profile.sealed(make([node('trojan', 'a')], opts))
+        open_group = by_name(closed)[profile.OPEN]['proxies']
+        self.assertNotIn('DIRECT', open_group)
+        self.assertIn('REJECT', open_group)
+        opened = profile.sealed(make([node('trojan', 'a')], opts), allow_direct=True)
+        open_group2 = by_name(opened)[profile.OPEN]['proxies']
+        self.assertIn('DIRECT', open_group2)
+        self.assertIn('REJECT', open_group2)
+
+    def test_who_may_go_directly_while_no_server_works(self):
+        opts = Options(tun=True, gateway=True, platform='linux', gateway_devices=('192.168.1.50', '192.168.1.96/28'),
+                       direct_devices=('192.168.1.70',), direct_when_down=('192.168.1.80', '192.168.1.100', '192.168.1.50'))
+        # In both lists: closed. And who is named anywhere may use the gateway.
+        self.assertEqual(profile.spared(opts), ('192.168.1.80/32',))
+        self.assertEqual(profile.past_a_closed_gateway(opts), ('192.168.1.70/32', '192.168.1.80/32'))
+        self.assertIn('192.168.1.80/32', profile.gateway_allowed_sources(opts))
+        self.assertEqual(profile.without(('10.0.0.0/30',), ('10.0.0.1/32',)), ('10.0.0.0/32', '10.0.0.2/31'))
+        config = make([node('trojan', 'a')], opts)
+        for source, way in (('192.168.1.80', 'Spare'), ('192.168.1.100', 'Open'), ('192.168.1.50', 'Open'),
+                            ('192.168.1.70', 'DIRECT'), ('192.168.1.99', 'Open'), ('192.168.1.10', 'REJECT'),
+                            ('198.18.0.1', 'Spare')):
+            self.assertEqual(send(config, 'site.example', source=source), way, source)
+        self.assertEqual(by_name(config)['Spare']['proxies'], ['Open', 'DIRECT'])
+        self.assertTrue(all(item.endswith('#Spare') for item in config['dns']['nameserver']))
+        self.assertNotIn('DIRECT', by_name(profile.sealed(config))[profile.OPEN]['proxies'])
+        self.assertNotIn('Spare-Plain', by_name(config))
+        # What a stranger could read stays closed as long as he carries it, and opens with the direct way.
+        strange = make([node('trojan', 'a', source='public')], Options(
+            tun=True, gateway=True, platform='linux', allow_public=True, direct_when_down=('192.168.1.80',)))
+        self.assertEqual(by_name(strange)['Spare-Plain']['proxies'], ['REJECT', 'DIRECT'])
+        self.assertEqual(send(strange, 'site.example', port=80, source='192.168.1.80'), 'Spare-Plain')
+        self.assertEqual(send(strange, 'site.example', port=80, source='192.168.1.50'), 'REJECT')
+        # Nothing of it without the list, when everybody goes directly, or when everybody in it is in the other list too.
+        for more in (dict(), dict(direct_when_down=('192.168.1.80',), fail_open=True),
+                     dict(direct_when_down=('192.168.1.80',), gateway_devices=('192.168.1.0/24',))):
+            config = make([node('trojan', 'a')], Options(tun=True, gateway=True, platform='linux', **more))
+            self.assertNotIn('Spare', by_name(config))
+            self.assertTrue(all(item.endswith('#Open') for item in config['dns']['nameserver']))
+        self.assertEqual(refusal(Options, tun=True, direct_when_down=('192.168.1.80',)), ('invalid_option', 'gateway'))
+        self.assertEqual(refusal(Options, tun=True, gateway=True, direct_when_down=('8.8.8.8',)), ('invalid_address', None))
+
+    def test_kids_and_ads_count_for_every_device_of_theirs(self):
+        base = dict(tun=True, gateway=True, platform='linux', direct_devices=('192.168.1.60', '192.168.1.70'),
+                    kid_devices=('192.168.1.60', '192.168.1.61'))
+        config = make([node('trojan', 'a')], Options(**base, kid_domains=('+.adult.example',), refused_domains=('ads.example',)))
+        for source, site, way in (
+                ('192.168.1.60', 'www.adult.example', 'REJECT'), ('192.168.1.61', 'adult.example', 'REJECT'),
+                ('192.168.1.60', 'site.example', 'DIRECT'), ('192.168.1.61', 'site.example', 'Open'),
+                ('192.168.1.50', 'adult.example', 'Open'), ('192.168.1.70', 'adult.example', 'DIRECT'),
+                ('192.168.1.50', 'ads.example', 'REJECT'), ('192.168.1.70', 'ads.example', 'REJECT')):
+            self.assertEqual(send(config, site, source=source), way, (source, site))
+        self.assertTrue(config['sniffer']['enable'] and config['sniffer']['force-dns-mapping'])
+        closed = make([node('trojan', 'a')], Options(**base))
+        for source, way in (('192.168.1.60', 'REJECT'), ('192.168.1.61', 'REJECT'), ('192.168.1.50', 'Open')):
+            self.assertEqual(send(closed, 'site.example', source=source), way)
+        self.assertEqual(refusal(Options, tun=True, kid_devices=('192.168.1.60',)), ('invalid_option', 'gateway'))
+        self.assertEqual(config['hosts'][profile.INSIDE_NAME], profile.INSIDE)
+        self.assertNotIn(profile.INSIDE_NAME, make([node('trojan', 'a')])['hosts'])
+
+    def test_is_local_handles_trailing_dot_and_case(self):
+        for address in ('127.0.0.1', '127.10.20.30', '0.0.0.0', '::1', '::', '::ffff:127.0.0.1',
+                        'localhost', 'localhost.', 'sub.localhost', 'sub.localhost.', 'LOCALHOST.'):
+            with self.subTest(address=address):
+                self.assertTrue(profile.is_local(address))
+        for address in ('localhost.example.org', 'notlocalhost.', '192.168.1.1', 'vpn.example.org.'):
+            with self.subTest(address=address):
+                self.assertFalse(profile.is_local(address))
 
 
 if __name__ == '__main__':

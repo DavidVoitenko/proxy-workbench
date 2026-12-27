@@ -91,4 +91,4 @@ You can save up to 64 custom sets. Saving under an existing **Set id** overwrite
 - **The definitions were not updated.** **Apply the update** works only for built-in catalog sets whose saved copy fell behind. To refresh your own saved set, select its services again and save it under the same **Set id**.
 - **No service matches these filters.** Clear **Name, id or host** and reset **Category** and **What it proves**. Some choices under **What it proves** (WebSocket, media streams and long connections) have no built-in probe yet.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

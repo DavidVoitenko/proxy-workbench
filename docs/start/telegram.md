@@ -4,14 +4,14 @@ lang: en
 title: "Bring Telegram back"
 description: "Turn on Telegram messages without a server and without an account while the app is running."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Bring Telegram back
 
 [Русский](telegram.ru.md)
 
-On a computer you need no server. The app carries Telegram through the address that its own website uses, without a server of other people. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md).
+On a computer you need no server. The app carries Telegram through the address that its own website uses, without a server of other people. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md). Need a checked SOCKS5 proxy instead? See [working free proxies for Telegram](free-telegram-proxy.md).
 
 **The button you need: Turn on for Telegram**
 
@@ -47,4 +47,4 @@ In Telegram, open **Settings → Advanced → Connection type** and choose **Dis
 - **Telegram stopped after you closed the app or restarted the computer.** Start the app, open the same place and press **Turn on for Telegram** again. Telegram reconnects by itself. Or turn the proxy off as described above.
 - **Nothing helps.** Your network may block the Telegram website too. Then [connect with one button](connect.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

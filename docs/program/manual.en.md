@@ -7,11 +7,9 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
-[Install](#install) · [Open sites](#open) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
+[Version 4.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.4.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
 
-[Version 4.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
-
-Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
+Expand the details at the end of each section for advanced options.
 
 [Feature map · RU](https://proxyworkbench.com/roadmap.html) · [Personal VPN](../vpn/vpn-personal.md) · [VPN feature status · RU](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
@@ -19,27 +17,32 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 ## Install Proxy Workbench
 
+The easiest way to pick the right file is on the [download page for your device](https://proxyworkbench.com/download.html).
+
+Prefer the terminal? [Install with one command](../start/connect.md#one-command) on Windows, macOS or Linux. You can preview the steps or choose a version.
+
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
+- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-4.4.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy_workbench-4.4.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/proxy-workbench-v4.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-4.1.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.4.0-py3-none-any.whl
 proxy-workbench
 ```
 
 On a computer with Python 3.11+, Git and pipx you can also install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.4.0
 proxy-workbench
 ```
 
@@ -74,7 +77,7 @@ Under **Sources**, [review the signed data set](../development/asset-catalog.md#
 
 For an approved set of sources, check profiles, GeoIP and a domain filter, use [`asset-catalog update-set --with-filter`](../development/asset-catalog.md#include-the-signed-domain-filter). Review all four components before approving the set.
 
-Before updating a [signed Windows portable kit](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory. Native Windows verification is pending.
+Before updating a [signed Windows portable kit](portable.md#recover-a-signed-windows-kit-after-a-failed-upgrade), use `backup` to save the package and profile separately. Use `restore` with the recorded digest and backup ID to recover into a new directory.
 
 To check several [files from one release](../development/signing.md#repeat-the-check-offline), repeat `--file PATH` in the offline command. Keep the files and `SHA256SUMS` in one folder. After restart, [check your workspace separately](../development/update-preflight.md#check-the-running-app-after-an-update). Counts cannot rule out replaced records. To verify one platform directory, use `--platform` once for each expected platform.
 
@@ -86,7 +89,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](../development/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.4.0/workbench-vpn-4.4.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](../phone/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -234,25 +237,32 @@ The app tries the ways in this order: your own servers, public servers if you al
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
+See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report).
+
 | You want | Where |
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
-| Only the browser, nothing installed | The browser extension with one button. [Guide](../start/extension.md) |
+| Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
+| Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
+| Only some programs through the VPN (Windows and Linux) | **All ways and settings → Choose which sites go through the connection → Programs → Only these programs through the VPN**. Needs **Whole computer, every program (VPN)** (`unblock up --device --only-app PATH`). [Guide](../start/whole-computer.md#only-some-programs) |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
-| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
+| Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight. The app begins with the servers that have opened them lately |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
+| The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
+| A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
 ### On a phone
 
-- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
-- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
+- **Android** has its own app, Workbench VPN, with the same button. You can also [install it from a computer by USB cable](../start/phone-android.md#by-cable) under **All ways and settings → Phone and other devices → Android phone → Install on the phone by cable**. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. With your yes it lets [Android Auto, messages, Wi-Fi calls and payments](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls) go past the VPN, because they often break in one. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. During network or server changes the previous tunnel stays up until the new one is ready, and after sleep an overdue check runs right away and retries gently on a slow network while traffic stays blocked. [Networks and messages](../phone/phone-networks.md) · [Guide](../start/phone-android.md)
+- **iPhone:** start with [Your iPhone](../start/iphone.md): answer at most three questions to get one way with its steps (Hiddify, Karing, your own key, computer Wi-Fi QR, or home gateway). Details: [with a computer](../start/phone-iphone.md), [without a computer](../start/iphone-without-computer.md), [five free apps](../start/iphone-apps.md), [older iPhone](../start/iphone-old.md), [auto-start](../start/iphone-auto-vpn.md), [exclude one app](../start/iphone-exclude-app.md), [after an iOS update](../start/iphone-after-update.md) and [encrypted DNS and Wi-Fi proxy](../start/iphone-dns-proxy.md).
+- **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
 
 ### With other people
 
@@ -300,6 +310,8 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)
 
+In **Proxies → [One page from many countries](../proxies/page-from-countries.md)**, above the list, paste a public link and press **Compare**. Choose **Watch this page** to get updates about prices and availability while the app runs.
+
 The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
 
 If the gateway is on but there are no working proxies now, its page says so and offers **Find working proxies**. The switch **All public lists** in Sources is saved at once.
@@ -311,6 +323,8 @@ From here on the manual uses the names of the advanced mode: **Scan** for **Chec
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
 4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
 
+For proxies in the public collection (including a list pasted under **Sources**) that pass an HTTPS target, the program also checks the TLS certificates of two randomly chosen sites from Wikipedia, Mozilla, GitHub and Steam (handshake only, no page is opened) and drops those that show a false certificate. A separate saved collection in **Scan** is not checked by default; `--check-certificates` checks it and drops forging proxies there too. In **My proxies** the check runs only when you tick **Also see whether the proxy forges websites**. There and in the `test` command a forging proxy stays in the list with a warning, because a company filter may be in place. Turn the check off in **Scan** settings or with `--no-check-certificates`.
+
 For a local, credential-free list in the CLI, replace the filename and URL with your own. The command creates a separate data folder.
 
 ```sh
@@ -318,6 +332,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 ```
 
 In version 4.0.0 and newer, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](../start/ai-services.md).
+
+You can check your own proxy list with one command for alive addresses, country, speed and site forgery using [proxy-checker](../proxies/proxy-checker.md). For careful fetching, [polite collection](../proxies/polite-collection.md) honors `robots.txt` and `Retry-After`, and [source discovery](../proxies/source-discovery.md) evaluates new open lists as disabled proposals.
 
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
@@ -895,6 +911,10 @@ In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-
 
 [Check a connection](../vpn/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](../gateway/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](../vpn/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
 
+To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md). Also available: `tools docker` ([Docker](../automation/docker.md)), `tools scope` and `tools winhttp` ([PowerShell, WinHTTP and Excel](../automation/shells-winhttp-excel.md)), `tools check-proxy` ([HTTP 407 NTLM/Negotiate check](../automation/windows-proxy-407.md)), `tools emulator` ([Android emulator](../automation/android-emulator.md)) and `tools run --watch` ([see which hosts a program contacts](../automation/watch-ai-traffic.md)). Ready examples cover [Playwright, Selenium and Scrapy](../automation/browsers-and-scrapers.md) and the [keyless free proxy list](../automation/free-proxy-list-api.md).
+
+In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included.
+
 An owner can [let one phone choose a country](../phone/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](../phone/device-bundle.md#check-with-installed-clients).
 
 In the [browser extension](../automation/browser-extension.md#optional-manual-ip-measurement), request an IP check only after selecting the group. Disconnecting clears the result. For [LAN access](../gateway/gateway-lan.md), use a separate password and check the selected network again after sleep or an address change.
@@ -1190,6 +1210,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 The button **To an antidetect browser** [prepares proxies for AdsPower, Dolphin{anty}, Octo Browser and others](../gateway/antidetect.md): as a file or through the browser's API. In the CLI use `antidetect`.
 
+Extra export formats cover [Playwright, Prometheus `file_sd`, Surge, 3proxy and nginx stream](../proxies/export-formats.md), plus [scheduled CSV/TSV table writes and allowlisted post-export commands](../proxies/scheduled-export.md).
+
 <details markdown="1">
 <summary>Other formats and sharing settings</summary>
 
@@ -1322,11 +1344,11 @@ Strangers run them. The owner sees which sites you open, and can read and change
 
 ### How do I filter by country offline?
 
-Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries. [Issue 5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
+Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries.
 
 ### Can I run this on a NAS without a desktop?
 
-Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](../automation/docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](../automation/docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](../automation/docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](../automation/docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet.
 
 For a Linux server that you reach over SSH, see [a server without a screen](../vpn/linux-server.md): the kill switch keeps your SSH session, and `proxy-workbench unblock service` prints a systemd unit.
 
@@ -1357,7 +1379,7 @@ The Android app has the same choices under **More → Protection**.
 
 A new installation reads all 113 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
-Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
+Open **Sources → Suggest a source**. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md)
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](../development/source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
 
@@ -1365,11 +1387,11 @@ Leave the repository field empty for the project’s GitHub page, or [choose a G
 
 Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
 
-When something fails, **Report a problem** under the message shows a short text without addresses and keys and opens a filled-in form on GitHub.
+When something fails, on the connection check and in the help menu, **It did not work? Write to us** shows an empty field for your own words and a short text without addresses, sites, keys or names. When a project mailbox is configured, **Write an e-mail** comes first: it copies the text and opens a `mailto:` draft in your mail app. You can also copy it and open Telegram (no GitHub account needed), copy it and open GitHub discussions, or only copy it for later. Nothing is sent by the app itself.
 
 ### Which changes are available in my version?
 
-Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](../development/implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
+Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases) and [release history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md). The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
 <details markdown="1">
 <summary>Additional settings</summary>
@@ -1479,7 +1501,7 @@ With the automatic choice your own servers and proxies always go first. Servers 
 
 ### Progress stalls when I measure speed
 
-Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](../proxies/speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. You can cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](../proxies/speed-test.md)
 
 ### What is the line with the GitHub address in my files?
 
@@ -1487,10 +1509,10 @@ Pages for a phone, reports and files with comments can end with one line that sa
 
 ### How do I change the terminal language?
 
-Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)
+Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it.
 
 ### No fresh results appear
 
 Review the original target, expected response, last check time and selected profile. If the target returns 429 or 503, respect the suggested delay. If only one login fails, check the account and expiration date in its private store. [Error messages](../proxies/error-messages.md) · [Detailed guide](guide.md)
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

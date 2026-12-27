@@ -7,6 +7,7 @@ import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.RouteInfo;
 import android.os.Handler;
 import android.os.Looper;
@@ -193,7 +194,7 @@ public final class Checkup {
             known.put("everything", everything);
             known.put(TunnelService.onlyApps() ? "inside" : "apart", (long) TunnelService.apart());
             if (bare()) known.put("own", true); // the address is no secret, so seeing it is no leak
-            Boolean routes = routes(context);
+            Boolean routes = routes(context, false);
             if (routes != null) known.put("routes", routes);
         }
         result.put(part, known);
@@ -221,10 +222,15 @@ public final class Checkup {
      * Whether Android itself sends every public address into this VPN, of both kinds. It is what no request can prove. Null
      * when Android does not tell.
      */
-    static Boolean routes(Context context) {
+    public static Boolean routes(Context context, boolean requireReady) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         try {
             for (Network network : networks.getAllNetworks()) {
+                if (requireReady) {
+                    NetworkCapabilities caps = networks.getNetworkCapabilities(network);
+                    if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                            || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) continue;
+                }
                 LinkProperties link = networks.getLinkProperties(network);
                 boolean ours = false;
                 if (link != null) for (LinkAddress address : link.getLinkAddresses()) ours |= address.getAddress().getHostAddress().equals("198.18.0.1");

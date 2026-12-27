@@ -40,4 +40,4 @@ With `--json`, `next_at` holds Unix seconds and `next_local` holds the correspon
 
 A closed window or quiet hours can delay the next check. A disabled schedule, indefinite pause, exhausted budget or lack of a matching time can leave both next fields `null`. Read `reason` for the scheduler decision. When available, `budget_reset_at` is the reset time in Unix seconds. Check `next` again after the reset. Invalid scheduling fields such as an unknown zone return exit status 2 and `E_VALIDATION_FIELD`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

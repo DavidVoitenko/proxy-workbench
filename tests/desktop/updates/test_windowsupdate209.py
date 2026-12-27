@@ -26,7 +26,8 @@ class Restart(unittest.TestCase):
         case.setUp()
         self.new = pe() + b'new GUI'
         self.gui = hashlib.sha256(self.new).hexdigest()
-        case.report.append('Proxy Workbench GUI SHA256 ' + self.gui)
+        case.report[-2:] = [name.ljust(60) for name in case.report[-2:]]      # As Inno Setup writes them.
+        case.report.append(('Proxy Workbench GUI SHA256 ' + self.gui).ljust(120))
         self.finish = case.shutdown()
         self.spawn = self.enterContext(patch.object(restart, '_spawn'))
         self.identity = self.enterContext(patch.object(restart, 'ordinary_user'))

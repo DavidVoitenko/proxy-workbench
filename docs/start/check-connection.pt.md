@@ -4,7 +4,7 @@ lang: pt
 title: "Confira a velocidade e o endereço"
 description: "Um botão mostra a velocidade do servidor, como os sites veem o endereço dele e se algo passa pela VPN."
 entrance: open
-order: 15
+order: 13
 ---
 
 # Confira a velocidade e o endereço
@@ -21,7 +21,7 @@ Você está conectado e quer saber se o servidor é bom? Um botão responde a tr
 2. Pressione **Velocidade e reputação**. Três cartões são preenchidos um após o outro, geralmente em menos de meio minuto.
 3. Um cartão mostra um resultado ruim? Pressione **Outro servidor** nele. O aplicativo passa para o próximo e verifica de novo.
 
-<img src="../assets/screenshots/open/speed-check.webp" alt="Três cartões: velocidade, endereço limpo e vazamentos" width="440">
+<img src="../assets/screenshots/open/speed-check.pt.webp" alt="Três cartões: velocidade, endereço limpo e vazamentos" width="440">
 
 ## No celular Android
 

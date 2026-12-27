@@ -4,7 +4,7 @@ lang: en
 title: "PlayStation: PS5 and PS4 through a VPN"
 description: "Enter the address and port from an Android phone or computer in PlayStation network settings."
 entrance: open
-order: 18.1
+order: 17
 ---
 
 # PlayStation: PS5 and PS4 through a VPN
@@ -20,7 +20,7 @@ You cannot install a VPN app on PlayStation, but its network settings accept a p
 ## From an Android phone
 
 1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
-2. Open **More → Share the VPN** and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
+2. On the main page tap **Give the VPN to a TV** (or open **More → Share the VPN**) and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
 3. Connect the PlayStation to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same home router.
 4. Open the proxy settings on the console:
    - On PS5 go to Settings → Network → Settings → Set Up Internet Connection. Highlight your Wi-Fi or LAN network, press the Options button on the DualSense controller, choose Advanced Settings, and open Proxy Server.
@@ -43,7 +43,7 @@ You cannot install a VPN app on PlayStation, but its network settings accept a p
 ## What goes through and how to switch back
 
 - PlayStation Store, video apps and game downloads go through the VPN (TCP only).
-- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md). See [a TV, a console or a router](tv-console-router.md).
+- Online play mostly uses UDP and goes past a proxy. For online play you need [your own server](i-have-a-key.md) on a router, or [VPN for the whole home](home-gateway.md) on a wired Linux computer with your own server (free servers fit the store, video and downloads, not online play with friends). See [a TV, a console or a router](tv-console-router.md).
 - On the Android phone, approval lasts only for this session. If the VPN or Wi-Fi drops, sharing stops automatically. Tap **Disconnect** beside the device or **Turn off sharing** to end it.
 - On the computer, access stays saved on the same home network after a restart (up to 8 devices at once). Use **Remove** beside the device or **Turn off for all** to end it.
 - When sharing stops or the computer is off, the PlayStation has no internet. Open the same Proxy Server menu and set it back to Do Not Use.
@@ -55,4 +55,4 @@ You cannot install a VPN app on PlayStation, but its network settings accept a p
 - **The store opens, online play does not.** Game traffic over UDP goes past a proxy. Online play needs a router with your own server.
 - **No internet after turning sharing off.** Set Proxy Server back to Do Not Use on the PlayStation.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -32,13 +32,14 @@ const (
 	seedFlag       = "--alive"
 	placedFlag     = "--placed"
 	proxiesFlag    = "--proxies"
+	opensFlag      = "--opens"
 	proxySeedHands = 128
 	proxySeedLanes = 160
 )
 
 // init runs before main and before the tests, and does nothing without the flag.
 func init() {
-	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag) {
+	if len(os.Args) != 2 || (os.Args[1] != seedFlag && os.Args[1] != placedFlag && os.Args[1] != proxiesFlag && os.Args[1] != opensFlag) {
 		return
 	}
 	log.SetLevel(log.SILENT)
@@ -47,7 +48,9 @@ func init() {
 	case placedFlag:
 		err = placedNodes(os.Stdin, os.Stdout, 15*time.Minute)
 	case proxiesFlag:
-		err = checkProxies(os.Stdin, os.Stdout, 10*time.Minute, nil)
+		err = checkProxies(os.Stdin, os.Stdout, os.Stderr, 10*time.Minute, nil)
+	case opensFlag:
+		err = opensNodes(os.Stdin, os.Stdout, 10*time.Minute)
 	default:
 		err = aliveNodes(os.Stdin, os.Stdout, 10*time.Minute)
 	}
@@ -425,7 +428,8 @@ func parseProxyCandidate(c proxyCandidate) (netip.AddrPort, []string, bool) {
 
 // checkProxies reads proxy candidates and writes those that open an HTTPS page twice
 // using the same tryProxy checker as the phone app, with kind, delay and exit country.
-func checkProxies(from io.Reader, to io.Writer, limit time.Duration, dial dialing) error {
+// Keep the totals separate so stdout remains a list of working proxies only.
+func checkProxies(from io.Reader, to, totals io.Writer, limit time.Duration, dial dialing) error {
 	var raw []proxyCandidate
 	if err := json.NewDecoder(from).Decode(&raw); err != nil {
 		return err
@@ -449,6 +453,8 @@ func checkProxies(from io.Reader, to io.Writer, limit time.Duration, dial dialin
 		jobs = append(jobs, proxyJob{at: i, addr: addr, kinds: kinds})
 	}
 	found := []proxyResult{}
+	var tested, forged int
+	defer func() { fmt.Fprintf(totals, "tested=%d forged=%d\n", tested, forged) }()
 	if len(jobs) == 0 {
 		return json.NewEncoder(to).Encode(found)
 	}
@@ -509,10 +515,14 @@ func checkProxies(from io.Reader, to io.Writer, limit time.Duration, dial dialin
 			cond.Wait()
 		}
 	}
-	finishJob := func(job proxyJob, row *proxyFound, answered bool) {
+	finishJob := func(job proxyJob, row *proxyFound, answered, bad bool) {
 		mu.Lock()
 		defer mu.Unlock()
 		delete(busy, job.addr.Addr())
+		tested++
+		if bad {
+			forged++
+		}
 		if row != nil {
 			found = append(found, proxyResult{
 				At:      job.at,
@@ -543,8 +553,8 @@ func checkProxies(from io.Reader, to io.Writer, limit time.Duration, dial dialin
 				if !ok {
 					return
 				}
-				row, answered := tryProxy(ctx, dial, job.addr, job.kinds, "")
-				finishJob(job, row, answered)
+				row, answered, bad := tryProxy(ctx, dial, job.addr, job.kinds, "")
+				finishJob(job, row, answered, bad)
 			}
 		})
 	}

@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "È sicuro?"
 description: "Chi vede i siti che apri, cosa puoi fare con il server di uno sconosciuto e cosa no, e come comportarti se hai già inserito una password."
-entrance: both
-order: 15.5
+entrance: open
+order: 4
 ---
 
 # È sicuro?

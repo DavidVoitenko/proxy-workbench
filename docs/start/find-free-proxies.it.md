@@ -29,7 +29,7 @@ Funziona su un computer e [su un telefono Android](#su-un-telefono-android).
 4. Premi **Copia**. Gli indirizzi funzionanti sono ora negli appunti, uno per riga.
 5. Incolla uno degli indirizzi, oppure l’intero elenco se il tuo programma accetta elenchi, nelle impostazioni proxy del tuo programma. Oppure lascia che l’app li alterni: [un indirizzo per il mio programma](one-address.it.md).
 
-![L’app ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.webp)
+![L’app ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.it.webp)
 
 ## Su un telefono Android
 

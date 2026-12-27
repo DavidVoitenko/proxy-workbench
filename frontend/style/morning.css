@@ -373,7 +373,9 @@
   html[data-theme="light"] .page:not(#page-unblock) .button:not(.nav, .primary, .danger, .text, .copy-code-btn, .pw-btn, td .button):hover:not(:disabled) {
     background: #e4f4ed !important; border-color: rgb(8 124 87 / 28%) !important; color: #055a40 !important;
   }
-  /* Fix shell-fit.css green-on-green label inside Simple gateway hero button */
+  /* The main Copy button of the gateway is green with a white label: the rule for quiet buttons above made it white on white. */
+  html[data-theme="light"] #page-gateway #shell-endpoint .gw-endpoint-box #copy-gateway-hero.button:not(:disabled) { background: #087c57 !important; border-color: #087c57 !important; }
+  html[data-theme="light"] #page-gateway #shell-endpoint .gw-endpoint-box #copy-gateway-hero.button:hover:not(:disabled) { background: #066a4a !important; }
   html[data-theme="light"] #page-gateway #shell-endpoint .gw-endpoint-box #copy-gateway-hero:not(:disabled),
   html[data-theme="light"] #page-gateway #shell-endpoint .gw-endpoint-box #copy-gateway-hero:not(:disabled) * {
     color: #ffffff !important;

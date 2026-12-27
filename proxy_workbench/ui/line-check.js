@@ -215,6 +215,7 @@
     write(el('again-size'), asks ? label('upTo') : '');
     el('stop').hidden = !busy || switching || halted;
     el('share').hidden = !shareable();
+    if (el('write')) el('write').hidden = busy;
     for (const button of box.querySelectorAll('.ob-check-act')) button.disabled = busy;
     const moved = !busy && line && !line.code && (line.moved || seenFor !== place());
     write(el('note'), switching ? uiLabel('unblock.phase.starting') : failed || (moved ? label('moved') : !busy && !line && exposes() ? label('real') : ''));
@@ -327,6 +328,16 @@
       const facts = shareable();
       if (!facts) return draw();
       pwbCard.open(() => pwbCard.line(facts));
+    });
+    el('write')?.addEventListener('click', () => {
+      const codes = [];
+      if (line?.code) codes.push(line.code);
+      if (failed || line?.speed?.state === 'failed' || line?.address?.state === 'failed' || line?.leaks?.state === 'failed') codes.push('check_failed');
+      if (line?.speed?.good === 'slow') codes.push('speed_slow');
+      if (line?.address?.verdict === 'listed') codes.push('address_listed');
+      if (line?.leaks?.verdict === 'leak') codes.push('leaks_leak');
+      if (line?.leaks?.verdict === 'past') codes.push('leaks_past');
+      reportProblem('check', ...codes, {pressed: 'check'});
     });
     box.addEventListener('click', async event => {
       const act = event.target.closest('.ob-check-act')?.dataset.act;

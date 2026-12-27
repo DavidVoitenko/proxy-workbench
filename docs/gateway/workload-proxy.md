@@ -181,4 +181,4 @@ Both modes were verified in an isolated disposable Kubernetes 1.33.0 cluster wit
 
 While the files are only generated locally, there is nothing to roll back in infrastructure. If an operator separately applied changes to an environment, remove the Compose override file from the deployment command or remove the opt-in label/annotation on the affected Pod. Disable only the policy created for it when decommissioning. Already running containers keep their environment until the selected workload is recreated.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

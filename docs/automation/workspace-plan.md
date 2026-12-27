@@ -548,6 +548,6 @@ docker compose -p workbench-plan -f compose.workspace.yml --profile api-yaml up 
 - **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, подстановки переменных окружения, дубликаты ключей и неявные преобразования. Без `--yaml` принимается только UTF-8 JSON; с явным флагом `--yaml` разрешён ограниченный блочный YAML (`proxy_workbench/workspace/yaml.py`: блочные словари и списки `- id: ...`, списки строк, строки в кавычках и простые слова, `int`, `bool`, `null`, `#`-комментарии) без тегов, подстановок, anchors/aliases, `<<`, `---`/`...`, BOM, управляющих символов, неверной вложенности, неявных дат и сторонних библиотек, с тем же нормализованным представлением и проверками, что и для JSON (`examples/workspace-plan.yaml`).
 - **Отдельное подтверждение политик групп**: при добавлении или изменении `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

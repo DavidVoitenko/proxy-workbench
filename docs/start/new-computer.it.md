@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Passa a un nuovo computer"
 description: "Un file protetto da password trasferisce server, proxy e impostazioni."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Passa a un nuovo computer

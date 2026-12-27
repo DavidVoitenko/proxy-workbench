@@ -7,13 +7,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.screens.settings.AppsScreen;
+import org.proxyworkbench.vpn.screens.settings.PassingLine;
 import org.proxyworkbench.vpn.screens.settings.ShieldScreen;
+import org.proxyworkbench.vpn.state.Passing;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** How safe is it: who sees what with every kind of server, what nobody can promise, and what to do afterwards. Only words, no request. */
 public final class RiskScreen extends Screen {
-    private static final String TERMS = "https://davidvoitenko.github.io/proxy-workbench/terms";
+    private static final String TERMS = "https://proxyworkbench.com/terms";
     private Parts p;
 
     @Override public String title() { return t("risk_title"); }
@@ -23,6 +25,7 @@ public final class RiskScreen extends Screen {
         p.head(title(), false, true);
         p.lead(page, t("risk_lead"), false);
         // Whoever reads this about the bank wants to pay a bill now, without losing the VPN for the rest.
+        PassingLine.add(this, p, page, Passing.Who.SITES);
         p.row(page, "apps", Parts.GREEN, t("home_bank"), t("apps_lead"), "", () -> app.open(new AppsScreen()));
 
         p.section(page, t("risk_who"));

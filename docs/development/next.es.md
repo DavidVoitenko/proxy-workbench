@@ -16,7 +16,6 @@ El objetivo: **un botón para conectarse a internet desde todos los dispositivos
 | **Aplicaciones firmadas para Windows y Mac** | Instalar sin avisos del sistema | Instaladores firmados para Windows y Mac, además de WinGet, Microsoft Store y Homebrew. |
 | **Google Play y F-Droid** | Instalar y actualizar la aplicación de Android en un paso | Publicar Workbench VPN en Google Play y F-Droid. |
 | **Juego en línea y voz en una consola a través del teléfono** | Jugar en línea y hablar en la consola sin router | Un segundo teléfono con la aplicación ya recibe UDP, llamadas y juegos. Las consolas solo aceptan un proxy HTTP, así que falta hacer llegar UDP hasta ellas. |
-| **Elegir qué aplicaciones usan la VPN** | El navegador usa la VPN; el banco y los juegos se conectan directamente | Un interruptor en el ordenador, igual que en Android. |
 | **Un mapa de lo que funciona en cada lugar** | Saber de antemano qué método funciona con tu operador | Informes voluntarios, sin direcciones ni nombres, y un resumen por país. |
 | **Servidor para la familia** | Un servidor para tus seres queridos, sin que tengan que configurar nada | Invitación mediante un enlace, límites y una dirección nueva si bloquean la anterior. |
 | **Revisión de seguridad independiente** | Poder confiar sin tener que creer solo en nuestra palabra | Una auditoría externa de la VPN y de la aplicación para Android, con un informe público. |
@@ -25,7 +24,7 @@ El objetivo: **un botón para conectarse a internet desde todos los dispositivos
 
 Son planes, no promesas: no hay fechas y el orden puede cambiar. [Vota qué debería hacerse primero](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Propón tu idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Haz una tarea sencilla](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Ya disponible en 4.1.0
+## Ya disponible en 4.2
 
 VPN con un botón en el ordenador y en Android (también en Android TV con mando), protección «sellada» y doble protección, proxies gratis en el ordenador y el teléfono, iPhone a través del ordenador, y una consola, un televisor o un router conectados a través del ordenador. El teléfono comparte su VPN mediante un código QR, la activa solo al conectarse a una red Wi-Fi desconocida, puede ocultarla tras otro icono y un bloqueo, permite pasar a un teléfono nuevo con un solo código y cambia a otro servidor en unos tres segundos si el anterior deja de responder. La aplicación elige el servidor según lo que quieras hacer: ver vídeos, llamar, jugar o usar IA. GitHub comprueba cada tres horas la lista de servidores y los proxies gratis. [Todo lo que puede hacer la aplicación](../readme/README.es.md#everything)
 

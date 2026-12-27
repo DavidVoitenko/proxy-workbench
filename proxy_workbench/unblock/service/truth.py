@@ -215,11 +215,13 @@ class Truth:
         """Whether a question through the port goes through the server. By a list of sites it would go directly."""
         return settings['mode'] != 'blocked' and not settings.get('without_server')
 
-    def came_back(self, partly):
+    def came_back(self, partly, notice=True):
         """After a restart. A person who had the whole computer on hears that only the browser is protected."""
         self.partly = partly and self._service.connection.session is not None
         if self.partly:
             self._service.event('only_browser')
+            if not notice:                      # Somebody else says it in his own words.
+                return
             language = getattr(self._service, 'language', None)
             self._service.loop.submit(blocking(_notice, 'noticePartly', language and language()))
 
@@ -351,9 +353,13 @@ class Truth:
                    for ident, (up, down) in after.items() if ident in before)
 
 
-@job('calls.server', key='calls')
-async def calls_server(service, job):
-    """Another working server that lets games and calls through. Without one the present server stays."""
+@job('calls.server', key='calls', quickest=(bool, False))
+async def calls_server(service, job, quickest):
+    """Another working server that lets games and calls through. Without one the present server stays.
+
+    `quickest` asks all candidates, the present one too, and takes the one whose datagrams are back soonest. Each has to
+    carry the traffic for a moment, so nothing is asked while somebody plays or talks.
+    """
     from ..nodes.profile import carries_udp
     connection, truth = service.connection, service.truth
     if connection.session is None or connection.settings['chain'] or connection.settings.get('without_server'):
@@ -362,13 +368,16 @@ async def calls_server(service, job):
         raise UnblockError('shield_on')
     state, network, nodes = connection.session.state(), service.network(), []
     first = state['current'] and state['current']['id']
-    for row in sorted((row for row in state['nodes'] if row['code'] is None and row['id'] != first),
+    if quickest and await truth.talking():
+        raise UnblockError('busy')
+    for row in sorted((row for row in state['nodes'] if row['code'] is None and (quickest or row['id'] != first)),
                       key=lambda row: row['delay'] or 9999):
         with suppress(UnblockError):
             node = service.find(row['id'])
             if carries_udp(node) and truth._known((row['id'], network)) is not False:
                 nodes.append(row['id'])
     session, pinned, last = connection.session, service.private.get('selected'), [None]
+    delays = {row['id']: row['delay'] for row in state['nodes']}
 
     async def use(ident):
         # The person may end the connection meanwhile or choose a server himself, and that is the last word.
@@ -401,13 +410,15 @@ async def calls_server(service, job):
                     stats = None
                     with suppress(Exception):
                         stats = await blocking(service_loss.probe_loss, session.port, probes=10, window=1.2)
-                    if stats is None or (type(stats) is dict and stats.get('ok') and stats.get('loss_pct', 100) <= service_loss.GOOD_MAX):
+                    good = stats is None or type(stats) is dict and stats.get('ok') and stats.get('loss_pct', 100) <= service_loss.GOOD_MAX
+                    if good and not quickest:
                         if stats is not None:
                             truth.record_loss((ident, network), stats)
                         return dict(id=ident)
-                    if type(stats) is dict and stats.get('ok'):
+                    if stats is None or type(stats) is dict and stats.get('ok'):
                         truth.record_loss((ident, network), stats)
-                        candidate = (service_loss.score(stats.get('delay_ms'), stats.get('loss_pct')), ident, stats)
+                        candidate = (service_loss.score(stats.get('delay_ms'), stats.get('loss_pct')) if stats else
+                                     service_loss.score(delays[ident], 0), ident, stats)
                         if best_fallback is None or candidate[0] < best_fallback[0]:
                             best_fallback = candidate
     except asyncio.CancelledError:

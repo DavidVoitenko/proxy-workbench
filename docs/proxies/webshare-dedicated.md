@@ -113,4 +113,4 @@ The [connection tests](../../tests/proxies/providers/test_webshare_dedicated160.
 responses, a loopback TLS server and Chrome against a local Desktop server.
 No live account or proxy was tested.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -4,7 +4,7 @@ lang: en
 title: "A free VPN through free proxies"
 description: "The app finds free proxies, checks them on your sites and connects through one that works."
 entrance: open
-order: 8
+order: 11
 ---
 
 # A free VPN through free proxies
@@ -45,4 +45,4 @@ Strangers run these proxies. The owner sees your address and which sites you ope
 - **It worked and stopped.** Free proxies live for hours, not months. Search again.
 - **You need the addresses themselves.** See [Find free proxies that work](find-free-proxies.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

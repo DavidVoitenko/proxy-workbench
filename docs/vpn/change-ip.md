@@ -78,4 +78,4 @@ Check any addresses the app says are still in your account. The provider may kee
 - **The server has several addresses. Write the blocked one into the form.** Copy the exact address from the provider’s panel and preview the change again.
 - **The provider did not tell the price. Look it up in its panel first.** Check the cost of unused addresses too before you agree.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -4,7 +4,7 @@ lang: tr
 title: "Nintendo Switch ve Switch 2 ile VPN bağlantısı"
 description: "Android telefonunuzdan veya bilgisayarınızdan aldığınız adresi ve bağlantı noktasını Switch ağ ayarlarına girin."
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo Switch ve Switch 2 ile VPN bağlantısı

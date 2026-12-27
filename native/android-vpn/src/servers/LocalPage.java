@@ -112,6 +112,13 @@ public final class LocalPage implements Closeable {
     public boolean running() { return !closed; }
     public long leftMs() { return Math.max(0, limitMs - (System.nanoTime() - started) / 1_000_000); }
 
+    static boolean neighbour(InetAddress local, InetAddress from) {
+        if (local.isLoopbackAddress()) return from.isLoopbackAddress(); // isolated JVM listener
+        if (!from.isSiteLocalAddress() || local.equals(from)) return false;
+        try { return NetworkInterface.getByInetAddress(from) == null; }
+        catch (IOException | SecurityException unavailable) { return false; }
+    }
+
     private void accept() {
         try {
             while (!closed && leftMs() > 0) {
@@ -120,7 +127,7 @@ public final class LocalPage implements Closeable {
                 try { peer = server.accept(); }
                 catch (java.net.SocketTimeoutException quiet) { continue; }
                 InetAddress from = peer.getInetAddress();
-                if (!from.isSiteLocalAddress() && !from.isLoopbackAddress()) {
+                if (!neighbour(peer.getLocalAddress(), from)) {
                     peer.close();
                     continue;
                 }

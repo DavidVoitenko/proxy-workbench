@@ -86,6 +86,72 @@ class ProgramTests(Case):
             until(lambda: self.given() == ())
         self.assertEqual((len(self.sessions), self.sessions[-1].log.count('reload')), (1, 0))
 
+    def reloaded(self):
+        """The options of every reload from now on, not what a later correction makes of them."""
+        seen, reload = [], Session.reload
+
+        def spy(session, nodes, options, finish=False):
+            seen.append(options)
+            return reload(session, nodes, options, finish)
+        self.enterContext(patch.object(Session, 'reload', spy))
+        return seen
+
+    def test_a_reload_takes_the_programs_of_now_and_not_those_of_the_start(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True, kill_switch=True)
+        self.ok('start')
+        self.phase('connected')
+        seen = self.reloaded()
+        self.ok('save_options', apps_mode='only')
+        until(lambda: self.sessions[-1].options.apps == (self.path,))
+        self.ok('add', text=link('Two', 444))
+        until(lambda: seen)
+        self.assertEqual({(item.mode, item.apps, item.direct_apps) for item in seen}, {('blocked', (self.path,), ())})
+        self.ok('save_options', apps_mode='direct', direct_apps=[])
+        until(lambda: self.sessions[-1].options.mode == 'all')
+        seen.clear()
+        self.ok('add', text=link('Three', 445))
+        until(lambda: seen)
+        self.assertEqual({(item.mode, item.apps, item.direct_apps) for item in seen}, {('all', (), ())})
+
+    def test_two_servers_that_are_closed_let_no_program_past(self):
+        for mode in ('direct', 'only'):
+            self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+            self.ok('save_options', direct_apps=[self.path], apps_mode=mode, device=True, kill_switch=True,
+                    chain=[self.ident('One'), self.ident('Two')])
+            self.ok('start')
+            self.phase('connected')
+            seen, connection = self.reloaded(), self.service.connection
+            self.service.loop.run(connection.without(self.ident('Two')))
+            self.assertEqual([(item.mode, item.apps, item.direct_apps) for item in seen], [('all', (), ())], mode)
+            self.ok('stop')
+            self.phase('stopped')
+
+    def test_the_page_says_what_runs_now_about_the_address(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True, kill_switch=True)
+        self.ok('start')
+        self.phase('connected')
+        with patch.object(self.service.auto, 'hidden', lambda ident: True):
+            self.assertIs(self.view()['address_hidden'], True)
+            self.ok('save_options', apps_mode='only')
+            until(lambda: self.view()['address_hidden'] is False)
+            self.ok('save_options', chain=[self.ident('One')] * 2)       # The list waits, so everything goes through again.
+            until(lambda: self.view()['address_hidden'] is True)
+
+    def test_programs_for_one_connection_do_not_hold_back_a_later_choice(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', direct_apps=[self.path], device=True)
+        self.ok('start', remember=False, system_proxy=False)
+        self.phase('connected')
+        self.assertEqual(self.given(), (self.path,))
+        self.ok('save_options', direct_apps=[])                         # It must not go past any longer, also here.
+        until(lambda: self.given() == ())
+        self.ok('start', remember=False, system_proxy=False, apps_mode='only', direct_apps=[self.path])
+        until(lambda: self.sessions[-1].options.apps == (self.path,) and self.view()['phase'] == 'connected')
+        time.sleep(.1)
+        self.assertEqual((self.sessions[-1].options.apps, self.service.options()['apps_mode']), ((self.path,), 'direct'))
+
     def test_a_choice_that_the_core_refuses_is_offered_again_later(self):
         self.connect('One')
         with patch.object(Session, 'change', side_effect=UnblockError('invalid_core_config')) as change:
@@ -147,6 +213,77 @@ class ProgramTests(Case):
             (self.data / 'link').symlink_to(self.program)
             self.ok('save_options', direct_apps=[str(self.data / 'link'), str(self.data / 'My.app') + '/'])
             self.assertEqual(self.ok('state')['options']['direct_apps'], [self.path, str(self.data / 'My.app')])
+
+    def test_only_apps_mode_saves_persists_and_exports(self):
+        from proxy_workbench.unblock.service import moving as service_moving
+        from proxy_workbench.unblock.service.service import Service
+        self.assertEqual(self.rules()['apps_mode'], 'direct')
+        self.assertEqual(self.act('save_options', apps_mode='wrong')['code'], 'invalid_option')
+        self.ok('save_options', apps_mode='only', direct_apps=[self.path], device=True)
+        self.assertEqual((self.ok('state')['options']['apps_mode'], self.rules()['apps_mode'], self.rules()['waits']),
+                         ('only', 'only', None))
+        # Survives a restart of the service on the same folder.
+        self.service.close()
+        restarted = Service(self.data)
+        self.addCleanup(restarted.close)
+        self.assertEqual(restarted.options()['apps_mode'], 'only')
+        self.assertEqual(restarted.options()['direct_apps'], [self.path])
+        # Survives export/import through moving.py.
+        part = service_moving._part(restarted, [])
+        self.assertEqual(part['private']['options']['apps_mode'], 'only')
+        self.assertEqual(part['private']['options']['direct_apps'], [self.path])
+        other_dir = self.data / 'imported'
+        other = Service(other_dir)
+        self.addCleanup(other.close)
+        service_moving._take_private(other, part['private'])
+        self.assertEqual(other.options()['apps_mode'], 'only')
+        self.assertEqual(other.options()['direct_apps'], [self.path])
+
+    def test_only_apps_mode_refuses_empty_list_or_missing_device(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', apps_mode='only', direct_apps=[], device=True)
+        self.assertEqual(self.rules()['waits'], 'empty')
+        self.assertEqual(self.act('start')['code'], 'apps_required')
+        self.assertEqual(self.job('auto.start', allow_public=False)['code'], 'apps_required')
+        self.ok('save_options', direct_apps=[self.path], device=False)
+        self.assertEqual(self.rules()['waits'], 'device')
+        self.assertEqual(self.act('start')['code'], 'apps_need_device')
+        self.assertEqual(self.job('auto.start', allow_public=False)['code'], 'apps_need_device')
+        # On macOS (told_apart False) a one-shot start refuses with apps_unsupported.
+        with patch.object(service_rules, 'told_apart', lambda: False):
+            self.assertEqual(self.rules()['waits'], 'system')
+            self.assertEqual(self.act('start', remember=False, apps_mode='only', direct_apps=[self.path], device=True)['code'],
+                             'apps_unsupported')
+
+    def test_only_apps_mode_reaches_profile_and_kill_switch_without_hiding_address(self):
+        self.ok('add', text=link('One'))
+        self.ok('save_options', apps_mode='only', direct_apps=[self.path], device=True, kill_switch=True)
+        self.ok('start')
+        self.phase('connected')
+        opts = self.sessions[-1].options
+        self.assertEqual((opts.mode, opts.apps, opts.direct_apps, opts.domains), ('blocked', (self.path,), (), ()))
+        self.assertIs(self.view()['address_hidden'], False)
+        # Switching back to direct applies live without a restart.
+        self.ok('save_options', apps_mode='direct')
+        until(lambda: self.sessions[-1].options.mode == 'all' and self.sessions[-1].options.direct_apps == (self.path,))
+        self.assertEqual(len(self.sessions), 1)
+        # Switching to only applies live too.
+        self.ok('save_options', apps_mode='only')
+        until(lambda: self.sessions[-1].options.mode == 'blocked' and self.sessions[-1].options.apps == (self.path,))
+        self.assertEqual(len(self.sessions), 1)
+        # Waits when hide_address, chain, or shield is enabled.
+        self.ok('save_options', hide_address=True)
+        self.assertEqual(self.rules()['waits'], 'hide')
+        until(lambda: self.sessions[-1].options.mode == 'all' and self.sessions[-1].options.apps == ())
+        self.ok('save_options', hide_address=False)
+        until(lambda: self.sessions[-1].options.mode == 'blocked' and self.sessions[-1].options.apps == (self.path,))
+        # Choosing a country in auto._tuned (country_only=True) must not disable apps-only mode.
+        from proxy_workbench.unblock.service import auto as service_auto
+        tuned = service_auto._tuned({**self.service.options(), 'country': 'DE'})
+        self.assertTrue(tuned['country_only'])
+        self.assertEqual(service_rules.given(self.service, tuned)['apps'], (self.path,))
+        # In a closed session with a card, apps-only options keep mode='blocked' and apps.
+        self.assertEqual(self.service.connection.options({**self.service.options(), 'device': True}).apps, (self.path,))
 
 
 class AdTests(Case):

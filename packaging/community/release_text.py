@@ -2,9 +2,9 @@
 
     python packaging/community/release_text.py v4.2.0 --thanks thanks.md > notes.md
 
-The news come from CHANGELOG.md, Russian first and English after it, as they are written there. A part "**Коротко**" and
-"**In short**" at the start of a language is shown open, the rest is folded. A version with few news needs no such part and
-is shown whole. The window of an update in the app reads only the first 8192 characters, so both languages come before
+The news come from CHANGELOG.md, Russian first and English after it, as they are written there. A part "**Коротко**" /
+"**Главное**" and "**In short**" / "**The main things**" at the start of a language (optionally after a single bold summary
+line) is shown open, the rest is folded. A version with few news needs no such part and is shown whole. The window of an update in the app reads only the first 8192 characters, so both languages come before
 the long lists. Links into the repository are made whole: a relative one leads nowhere from the page of a release.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ WEBSITE = 'https://proxyworkbench.com/'
 PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/readme/en/'
 FEW = 8         # News that fit on the page without folding.
 WORDS = dict(
-    en=dict(short='In short', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 10 or later',
+    en=dict(short='In short', main='The main things', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 10 or later',
             arm='Mac with an Apple chip', intel='Mac with Intel', which='which file do I need?', page='download.html'),
-    ru=dict(short='Коротко', all='Всё новое в {version}', new='Что нового в {version}', get='Скачать', phone='Android 10 и новее',
+    ru=dict(short='Коротко', main='Главное', all='Всё новое в {version}', new='Что нового в {version}', get='Скачать', phone='Android 10 и новее',
             arm='Mac с чипом Apple', intel='Mac с Intel', which='какой файл нужен мне?', page='download.ru.html'))
 
 
@@ -49,10 +49,12 @@ def whole(text, tag):
 
 def news(text, words):
     """(what is open on the page, what is folded)"""
-    first = re.match(rf'\*\*{re.escape(words["short"])}\*\*\n+(.*?)(?=\n\*\*|\Z)', text, re.S)
+    heads = '|'.join(re.escape(words[key]) for key in ('short', 'main'))
+    first = re.match(rf'(?:(\*\*[^\n]+\*\*)\n+)?\*\*(?:{heads})\*\*\n+(.*?)(?=\n\*\*|\Z)', text, re.S)
     if first:
+        lead = first[1] + '\n\n' if first[1] else ''
         rest = text[first.end():].strip()
-        return first[1].strip(), rest
+        return lead + first[2].strip(), rest
     return ('', text) if len(re.findall(r'^- ', text, re.M)) > FEW else (text, '')
 
 

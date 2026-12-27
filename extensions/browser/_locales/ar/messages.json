@@ -115,7 +115,7 @@
     "message": "تجاوز البروكسي"
   },
   "bypass_hint": {
-    "message": "تتصل المصارف والعناوين المحلية مباشرةً. يتصل المضيف المحلي والنطاقات الخاصة مباشرةً دائمًا."
+    "message": "تُفتح هذه المواقع والعناوين المحلية مباشرة دون حماية الوكيل."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "قد يكشف WebRTC عنوانك الحقيقي إذا منع المتصفح هذا الإعداد."
   },
   "honest_nothing_sent": {
-    "message": "لا يُجمع أي شيء ولا يُرسل إلى أي جهة."
+    "message": "تبقى الإعدادات في هذا المتصفح."
   },
   "theme_toggle_label": {
     "message": "المظهر"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "هذا الموقع فقط"
+  },
+  "only_tab": {
+    "message": "علامة التبويب هذه فقط"
+  },
+  "direct_warning": {
+    "message": "تمر بقية البيانات مباشرة ولا يحميها هذا الوكيل."
+  },
+  "group_video": {
+    "message": "فيديو"
+  },
+  "group_ai": {
+    "message": "ذكاء اصطناعي"
+  },
+  "group_social": {
+    "message": "شبكات اجتماعية"
+  },
+  "import_rules": {
+    "message": "استيراد القواعد"
+  },
+  "domains_only": {
+    "message": "النطاقات والنطاقات الفرعية فقط. راجع التغييرات قبل الحفظ."
+  },
+  "skipped": {
+    "message": "تم التخطي (الملف الشخصي / القاعدة أو السطر)"
+  },
+  "add_rules": {
+    "message": "إضافة إلى القائمة"
+  },
+  "invalid_rules": {
+    "message": "تحقق من الملف والحدود (1 MiB، 4096 قاعدة)."
+  },
+  "err_invalid_scope": {
+    "message": "اختر موقعًا عامًا خارج قائمة الاستثناءات."
+  },
+  "err_auth_required": {
+    "message": "اسمح بتسجيل الدخول إلى الوكيل واختر HTTP."
+  },
+  "rtc_limit": {
+    "message": "تقييد WebRTC أثناء الاتصال"
+  },
+  "visibility": {
+    "message": "ما تراه المواقع"
+  },
+  "check_note": {
+    "message": "يرى ipify عنوان IP لهذه الصفحة. قد يمر الطلب مباشرة. يفحص WebRTC العناوين المحلية فقط."
+  },
+  "check_ip": {
+    "message": "فحص IP وWebRTC"
+  },
+  "unavailable": {
+    "message": "مخفي أو غير متاح"
   }
 }

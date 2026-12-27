@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: it
-title: "Per chi se ne intende: collega il tuo server"
+title: "Collega il tuo server"
 description: "Incolla il link del tuo server, VLESS, Shadowsocks, Trojan e altri, e connettiti."
 entrance: expert
 order: 30
 ---
 
-# Per chi se ne intende: collega il tuo server
+# Collega il tuo server
 
 [English](i-have-a-key.md)
 

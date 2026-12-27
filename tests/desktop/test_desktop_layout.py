@@ -34,6 +34,17 @@ class ResolutionOrderTests(unittest.TestCase):
         self.assertEqual(result.data, chosen)
         self.assertEqual(result.mode, 'environment')
 
+    def test_explicit_data_path_does_not_require_home_directory(self):
+        chosen = temp('explicit-data')
+        userprofile = temp('win-profile')
+        with mock.patch.object(Path, 'home', side_effect=RuntimeError('Could not determine home directory.')):
+            env_layout = desktop.resolve_layout({desktop.DATA_ENV: str(chosen)}, platform='win32')
+            self.assertEqual(env_layout.mode, 'environment')
+            self.assertEqual(env_layout.data, chosen.resolve())
+            win_layout = desktop.resolve_layout({'USERPROFILE': str(userprofile)}, frozen_=True, platform='win32')
+            self.assertEqual(win_layout.mode, 'per-user')
+            self.assertEqual(win_layout.data, userprofile / 'AppData' / 'Local' / 'proxy-workbench')
+
     def test_explicit_data_path_gets_cache_and_logs_inside_it(self):
         chosen = temp('data-únïcode')
         result = self.layout({desktop.DATA_ENV: str(chosen)}, platform='linux', home=temp('home'))

@@ -4,7 +4,7 @@ lang: ja
 title: "Android TV、Google TV、テレビボックス、Apple TV、Samsung、LG"
 description: "Android TV、Google TV、Fire TVへのアプリのインストール方法と、Apple TV、Samsung、LGで使える方法を説明します。"
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV、Google TV、テレビボックス、Apple TV、Samsung、LG

@@ -60,4 +60,4 @@ proxy-workbench unblock tor --install --auto
 
 [Кто видит ваш адрес](../privacy.ru.md#открытый-интернет)
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -14,7 +14,6 @@ Amaç: **evdeki her cihazda interneti açan tek bir tuş.** Sıradaki işler:
 | **Windows ve Mac için imzalı uygulamalar** | Sistemin uyarılarını görmeden yüklemek | Windows ve Mac için imzalı yükleyiciler; ayrıca WinGet, Microsoft Store ve Homebrew. |
 | **Google Play ve F-Droid** | Android uygulamasını tek adımda yükleyip güncellemek | Workbench VPN’i Google Play ve F-Droid’de yayımlamak. |
 | **Telefon üzerinden konsolda çevrimiçi oyun ve ses** | Yönlendirici olmadan konsolda çevrimiçi oyun ve sesli sohbet | Uygulama kurulu ikinci telefon UDP, arama ve oyunları zaten alıyor. Konsollar yalnızca HTTP proxy kabul ettiği için onlara UDP aktarımı henüz yapılmadı. |
-| **VPN’i yalnızca bu uygulamalar kullansın** | Tarayıcı VPN’den, banka ve oyunlar doğrudan internete çıksın | Android’deki gibi, bilgisayarda tek bir düğme. |
 | **Nerede neyin çalıştığını gösteren harita** | Operatörünüzde hangi yolun işe yarayacağını önceden bilin | Adres veya ad içermeyen gönüllü bildirimler, ülkelere göre özet. |
 | **Aile sunucusu** | Yakınlarınız için tek sunucu, onların kurulum yapmasına gerek yok | Bağlantıyla davet, kullanım sınırları, eski adres kapandığında yeni adres. |
 | **Bağımsız güvenlik incelemesi** | Sözümüze güvenmek zorunda kalmayın | VPN’in ve Android uygulamasının dışarıdan denetlenmesi, raporun yayımlanması. |
@@ -23,7 +22,7 @@ Amaç: **evdeki her cihazda interneti açan tek bir tuş.** Sıradaki işler:
 
 Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Önce ne yapılacağını oylayın](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Kendi önerinizi paylaşın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Küçük bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## 4.1.0’da zaten var
+## 4.2’de zaten var
 
 Bilgisayarda ve Android’de (kumandalı Android TV dâhil) VPN’i tek tuşla açma, “Mühürlü” ve çift koruma, bilgisayarda ve telefonda ücretsiz proxy’ler, iPhone’u bilgisayar üzerinden internete bağlama; oyun konsolu, televizyon veya yönlendiriciyi de bilgisayar üzerinden bağlama. Telefon VPN’ini QR koduyla paylaşır, tanımadığı bir Wi-Fi ağına bağlanınca VPN’i kendi açar, başka bir simge ve kilit arkasına gizlenebilir, tek kodla yeni telefona taşınır ve sunucu yanıt vermeyi keserse yaklaşık üç saniyede başka sunucuya geçer. Sunucu yapılacak işe göre seçilir: video, arama, oyun veya yapay zekâ. GitHub, sunucu ve ücretsiz proxy listesini üç saatte bir denetler. [Uygulamanın yapabildikleri](../readme/README.tr.md#everything)
 

@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Die App entfernen"
 description: "Ein Knopf stellt die ursprünglichen Einstellungen des Computers wieder her. Danach löschen Sie das Programm."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Die App entfernen

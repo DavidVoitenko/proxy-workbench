@@ -1,6 +1,6 @@
 # Connect a TV, a console, several iPhones or a router
 
-[Русский](other-devices.ru.md) · [All documentation](../README.md)
+[Русский](other-devices.ru.md) · [User manual](../program/manual.en.md)
 
 Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** on the computer and choose what you want to connect.
 
@@ -61,8 +61,6 @@ The TV needs Android 10 or newer. Download the app on the computer, put it on a 
 - Consumer Apple TV (tvOS), Samsung (Tizen) and LG (webOS) have no manual proxy menu. Use a router, whole-screen mirroring or an HDMI cable.
 - An Xbox has no proxy setting. Use a Windows hotspot, an Ethernet cable with internet connection sharing, or a router. See [Xbox](../start/xbox.md).
 
-<a id="router"></a>
-
 ## Router
 
 The router connects everything at home, and the computer can stay off. It needs a server of your own. Free servers often stop, and then the whole home would be without internet, so the app does not offer them here.
@@ -85,4 +83,4 @@ The file also fits other programs on Mihomo, the core that this app uses. There 
 
 The file opens your server. Do not give it to strangers. It works until you change the key on the server. More formats: [router profiles](../gateway/router-profile.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

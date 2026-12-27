@@ -17,7 +17,7 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 
 ## O que fazer
 
-1. No celular, abra a [página de download](https://proxyworkbench.com/download.pt.html) e toque no arquivo Android, `.apk`. Baixe-o somente nessa página, nunca por um chat.
+1. No celular, abra a [página de download](https://proxyworkbench.com/download.pt.html#android) e toque no arquivo Android, `.apk`. Baixe-o somente nessa página, nunca por um chat. O arquivo principal (`ARM64`) serve para quase todo celular. Não instala? Veja [o que fazer](#does-not-install).
 2. Abra o arquivo. O Android pergunta se o navegador pode instalar aplicativos. Permita e toque em **Instalar**.
 3. Abra o **Workbench VPN**, toque em **Começar** e depois em **Conectar**. O aplicativo avisa sobre os servidores de outras pessoas: toque em **Entendi, conectar**. Se não quiser que seus sites passem por eles, toque em **Sem servidores de outras pessoas**.
 4. O Android avisa que o aplicativo pode monitorar seu tráfego. Ele mostra esse aviso para todos os aplicativos de VPN, pois todo o tráfego passa por eles. O dono de um servidor gratuito pode ver quais sites você abre. Se estiver de acordo, aceite.
@@ -71,10 +71,24 @@ Uma etapa transfere seus próprios servidores e nomes, o país escolhido e o ní
 
 Nunca envie o arquivo junto com a frase. Uma versão antiga do aplicativo no celular recusa com cuidado códigos de transferência mais novos. O mesmo arquivo `.pwopen` também pode ser aberto no programa para computador: ele importa seus próprios servidores e ignora as configurações do celular sem gerar erro.
 
+<a id="does-not-install"></a>
+
+## O arquivo não instala
+
+Veja o que aparece na tela do celular.
+
+- **“Ocorreu um problema ao analisar o pacote”.** Na maioria das vezes, o celular é antigo demais. Abra **Configurações** e depois **Sobre o telefone**: é preciso ter Android 10 ou mais recente. Em versões anteriores o aplicativo não roda, mas o celular pode [passar pelo computador](tv-console-router.pt.md). Se a versão do Android estiver certa, o download ficou incompleto: apague o arquivo e baixe de novo.
+- **“Como o app não é compatível com seu smartphone, ele não foi instalado”.** Este é o arquivo errado. Na [página de download](https://proxyworkbench.com/download.pt.html#android), toque no botão grande: esse arquivo serve para quase todo celular. Se ele também não instalar e o aparelho for antigo ou uma TV box, abra os outros arquivos abaixo do botão e escolha `ARMv7`. Para Chromebook ou emulador, use `x86-64`.
+- **“Como o pacote tem um conflito com um pacote já existente, o app não foi instalado”.** O celular já tem um Workbench VPN vindo de outro lugar. Remova-o e instale o arquivo da nossa página.
+- **Um celular Samsung não deixa instalar ou atualizar.** A proteção Auto Blocker está bloqueando. Abra **Configurações**, depois **Segurança e privacidade**, depois **Auto Blocker**. Desative essa opção, instale o aplicativo e ative novamente.
+- **O celular diz que esta fonte não pode instalar aplicativos.** Toque em **Configurações** nessa mensagem e permita que o navegador instale aplicativos. Depois, retire essa permissão.
+- **Falta de espaço.** Libere pelo menos 200 MB.
+
+Nada resolveu? [Escreva para nós](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): o modelo do celular, a versão do Android e o texto que aparece na tela.
+
 ## Se não funcionar
 
 - **O celular avisa sobre o arquivo.** “Desenvolvedor desconhecido” é um aviso comum para aplicativos de fora da loja. Se o celular disser que há um vírus ou que o aplicativo é perigoso, pare e não desative a proteção.
-- **O arquivo não instala.** Nas configurações, abra **Sobre o telefone** e confira se você tem Android 10 ou mais recente.
 - **“Ainda sem conexão”.** Toque em **Tentar de novo**. Se aparecer **Escolher outra rede**, tente essa opção.
 - **Um site não abre.** Toque em **Mais**, depois em **Um site não abre?**. Digite o endereço.
 - **Outra VPN está ativa.** O Android permite usar uma por vez. Desative a outra.

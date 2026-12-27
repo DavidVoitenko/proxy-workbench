@@ -4,7 +4,7 @@ lang: es
 title: "Elija un país"
 description: "Conéctese a un servidor gratuito del país que necesita, desde el ordenador o un teléfono Android."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Elija un país
@@ -25,7 +25,7 @@ Algunos sitios solo se abren para visitantes de ciertos países. Elija uno y la 
 
 La flecha junto a un país abre su página: hasta 50 servidores encontrados, cada uno con su velocidad y la hora de la última comprobación. Pulse un servidor para cambiar a él, la estrella para que se pruebe primero o el círculo tachado para no volver a usarlo. **Buscar más servidores aquí** no interrumpe la conexión.
 
-<img src="../assets/screenshots/open/countries.webp" alt="Lista de países con la velocidad de cada servidor" width="440">
+<img src="../assets/screenshots/open/countries.es.webp" alt="Lista de países con la velocidad de cada servidor" width="440">
 
 ## En un teléfono Android
 

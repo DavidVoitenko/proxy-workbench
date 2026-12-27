@@ -105,6 +105,21 @@ The other person’s computer must stay on with sharing turned on, and their int
 
 **A site does not open?** is in **More** under **Check**, and **Share what works here** is in **More → For experienced people**.
 
+## Android NAT-T keepalive and system traffic outside VPN
+
+Workbench VPN works through Android's `VpnService` and does not use IPsec or `SocketKeepalive`. Workbench VPN itself does not send NAT-T keepalive packets.
+
+On Android 12 and newer, another installed app can ask Android's `ConnectivityManager` (`SocketKeepalive` with an IPsec UDP encapsulation socket) to send small UDP keepalive packets directly over Wi-Fi or mobile data. According to the GrapheneOS report, these packets can bypass any `VpnService` tunnel and even Android's **Block connections without VPN** setting.
+
+No third-party `VpnService` app can block this from inside the app, because Android sends those packets outside the TUN interface. Similar Android system traffic (network connectivity checks, time sync and carrier services) can also go outside `VpnService`.
+
+To lower the risk, install Android security updates (or use a system where this flaw is patched, such as GrapheneOS), keep **Always-on VPN** and **Block connections without VPN** turned on, and avoid untrusted apps.
+
+Sources:
+- [GrapheneOS issue tracker #8617](https://github.com/GrapheneOS/os-issue-tracker/issues/8617)
+- [Android VpnService documentation](https://developer.android.com/reference/android/net/VpnService)
+- [Android SocketKeepalive documentation](https://developer.android.com/reference/android/net/SocketKeepalive)
+
 ## If it did not work
 
 - **A VPN is on and gets in the way. Turn it off and try again.** Turn off the other VPN app in Android settings and run the check again.
@@ -113,4 +128,4 @@ The other person’s computer must stay on with sharing turned on, and their int
 - **The clipboard is empty. Copy the link first, then come back here.** Copy the whole invitation link first, or tap **Scan a QR code** instead.
 - **Could not find out whether only allowed sites open here. Check the connection and try again.** Wait a few minutes and check again, or test by hand as described in [Only approved sites open](../start/allowed-sites-only.md).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

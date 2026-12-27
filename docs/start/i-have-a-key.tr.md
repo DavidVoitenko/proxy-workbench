@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: tr
-title: "Deneyimli kullanıcılar için: kendi sunucunuzu bağlayın"
+title: "Kendi sunucunuzu bağlayın"
 description: "Kendi sunucunuzdan veya VLESS, Shadowsocks ve Trojan bağlantılarından birini yapıştırıp bağlanın."
 entrance: expert
 order: 30
 ---
 
-# Deneyimli kullanıcılar için: kendi sunucunuzu bağlayın
+# Kendi sunucunuzu bağlayın
 
 [English](i-have-a-key.md)
 

@@ -82,6 +82,7 @@ public final class MoreScreen extends Screen {
 
         LinearLayout rest = p.group(page);
         p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
+        p.row(rest, "mail", Parts.GREEN, t("write_button"), () -> app.open(new WriteScreen()));
         p.row(rest, "star", Parts.AMBER, t("project_title"), () -> app.open(new ProjectScreen()));
         p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen()));
     }

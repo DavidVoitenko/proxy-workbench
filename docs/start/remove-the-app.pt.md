@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Desinstale o aplicativo"
 description: "Um botão devolve ao computador os ajustes dele. Depois, você apaga o programa."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Desinstale o aplicativo

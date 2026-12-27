@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Passer à un nouvel ordinateur"
 description: "Un seul fichier protégé par un mot de passe emporte vos serveurs, proxys et réglages."
-entrance: open
-order: 12
+entrance: both
+order: 4
 ---
 
 # Passer à un nouvel ordinateur

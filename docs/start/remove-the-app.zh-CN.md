@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "卸载应用"
 description: "点一个按钮即可恢复电脑原来的设置，然后删除程序。"
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # 卸载应用

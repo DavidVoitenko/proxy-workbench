@@ -12,16 +12,50 @@ from proxy_workbench.workspace.yaml import loads_yaml
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / 'docs'
 STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
-#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, names of products, and numbers of an example.
+#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, of Hiddify 5.9 and Karing 1.2, of the page with
+#: the servers, names of products, and numbers of an example. The messages about an installation are those of Android 16.
 ELSEWHERE = dict(
-    en='''Settings|Network & internet|Proxy|Manual proxy setup|Use a proxy server|Quit Proxy Workbench|Yes|System Settings|Network
+    en='''Clear sign-in info|Networking|Security|Advanced settings|Settings|Network & internet|Proxy|Manual proxy setup|Use a proxy server|Quit Proxy Workbench|Yes|System Settings|Network
         |Details|Proxies|Web proxy (HTTP)|Secure web proxy (HTTPS)|OK|Personal Hotspot|Wi-Fi|Configure Proxy|Automatic|URL|Save
         |Off|Show Details|visit this website|Allow|Install|About phone|Workbench VPN|Android|iPhone|Debian|Ubuntu
-        |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo''',
-    ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
+        |Block connections without VPN|Apps|Installed apps|Proxy Workbench|Uninstall|Applications|Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo
+        |Hiddify Proxy & VPN|Region|Other|Start|+|Clipboard|Tap to connect|Connected|Karing|Happ|Add to Karing|sing-box|Clash Mi|Add to sing-box|Auto Update|i|Accept & Continue|Next
+        |Country Or Region|Done|Import From Clipboard|Add Profile Link|Remark|Added successfully|Ok|My Profiles
+        |Countries|Copy link|mirror|Hiddify|Add profile?|Get started|Security and privacy|Auto Blocker|There was a problem parsing the package
+        |App not installed as app isn’t compatible with your phone
+        |App not installed as package conflicts with an existing package
+        |DNS|Manual|Ethernet cable|4.11 or newer|IP|not|IP setting|DNS setting|All Settings|Wired Connection (Ethernet)|Set Automatically
+        |Internet Protocol Version 6 (TCP/IPv6)|Build number|System|Developer options|USB debugging|Software information|OS version
+        |Additional settings|Install via USB|Configure IP|Configure DNS|IP Address|Subnet Mask|Downloads|Shortcuts|On a device with a browser|For a console without a browser
+        |Through the VPN|Refused|fixed address|without internet|macOS and Linux|Windows PowerShell 5.1 or later|Choose a version|Remove the app and keep your data|Automation|App|Is Opened|Run Immediately
+        |New Blank Automation|ON|Is Closed|Connect On Demand|Always keep connected|Always-on VPN|Modify network|Advanced options
+        |Opens in 53 of 55 countries|General|VPN & Device Management|Delete VPN|Remove App|Delete Profile|VPN|Forget
+        |Google Play|Manage apps & devices|Manage|System Settings|Remove Configuration|Connect on demand|Device Management
+        |Set up|Use setup script|Wi-Fi|Ethernet|Edit|IP assignment|Automatic (DHCP)|Subscriptions|Cancel Subscription
+        |Cancel subscription|Request a refund|Payments & subscriptions|Budget & order history|Report a problem|Happ - Proxy Utility for TV
+        |About|Safari|Profile Downloaded|Remove Profile|App store|Add-ons|Proxy Workbench Home|Configuration|Config Manage
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''',
+    ru='''Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
-        |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите''')
+        |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс|HTTP|SOCKS5|OS Only|Rescue|Reset Root Password|Shell Users|Passwordless Sudo|Удалите
+        |Hiddify Proxy & VPN|Регион|Другой|Начать|+|Буфер обмена|Нажмите для подключения|Подключено|Karing|Happ|Добавить в Karing|sing-box|Clash Mi|Добавить в sing-box|Auto Update|i|Подключаться по требованию|Дальше
+        |Принять и продолжить|Страна или регион|Готово|Импорт из буфера обмена|Добавление подписки|Примечание
+        |Добавлено успешно|Ок|Профили|Страны|Копировать|зеркало|Hiddify|Добавить профиль?|OK|Безопасность и конфиденциальность|Auto Blocker
+        |Не удалось обработать пакет|Приложение не установлено, так как оно несовместимо с вашим телефоном
+        |Приложение не установлено, так как оно конфликтует с другим пакетом
+        |DNS|кабелем Ethernet|4.11 или новее|IP|не|Параметры IP|Настройки DNS|Все настройки|Проводное подключение (Ethernet)|Установить автоматически
+        |IP версии 6 (TCP/IPv6)|IPv4|Номер сборки|Система|Для разработчиков|Отладка по USB|Отладку по USB|Сведения о ПО|Версия ОС
+        |Расширенные настройки|Установка через USB|Настройка IP|Настройка DNS|IP-адрес|Маску подсети|Маршрутизатор|Загрузки|Вручную|На устройстве с браузером|Для приставки без браузера
+        |Через VPN|Отказано|постоянный адрес|без интернета|macOS и Linux|Windows PowerShell 5.1 и новее|Команды|Автоматизация|Открывается|Немедленный запуск
+        |Новая пустая автоматизация|ON|Закрывается|Подключение по запросу|Всегда поддерживать подключение|Always-on VPN
+        |Сеть и интернет|Изменить сеть|Открывается в 53 из 55 стран|Основные|VPN и управление устройством|Delete VPN
+        |Удалить приложение|Удалить профиль|VPN|Постоянная VPN|Google Play|Управление приложениями и устройством|Управление
+        |Удалить конфигурацию|Подключать по запросу|Управление устройством|Настройка|Использовать сценарий установки|Ethernet
+        |Изменить|Назначение IP|Автоматически (DHCP)|Подписки|Отменить подписку|Запросить возврат средств|Платежи и подписки
+        |Бюджет и история заказов|Сообщить о проблеме|Happ - Proxy Utility for TV|Settings|Network|Configure IP|Manual|Configure DNS|Automatic
+        |Об этом устройстве|Safari|Профиль загружен|Магазин приложений|Дополнения|Proxy Workbench Home|Конфигурацию|Запустить|Config Manage|Upload
+        |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources''')
 
 
 def stars(line):
@@ -126,7 +160,7 @@ class GuideNames(unittest.TestCase):
                         part = line if line.startswith('## ') else part
                         page = meant(guide, part, line, pages)
                         unknown += [name for name in named(line) if name not in page and name not in elsewhere]
-                        unknown += [words for words in quoted(line) if not any(words in whole for whole in page)]
+                        unknown += [words for words in quoted(line) if words not in elsewhere and not any(words in whole for whole in page)]
                     self.assertEqual(unknown, [])
 
 

@@ -7,5 +7,5 @@
     <string name="apps_only_none">Выберите хотя бы одно приложение.</string>
     <string name="apps_reconnect_now">Переподключить сейчас</string>
     <string name="apps_locked">Android сейчас закрывает интернет приложениям без VPN.</string>
-    <string name="apps_gap">На пару секунд сайты увидят ваш адрес.</string>
+    <string name="apps_gap">Подключение начнётся заново, несколько секунд страницы открываться не будут.</string>
 </resources>

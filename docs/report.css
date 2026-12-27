@@ -1,0 +1,42 @@
+.report { max-width: 70rem; font-variant-numeric: tabular-nums; }
+.report .opening h1 { max-width: 27ch; font-size: clamp(2.2rem, 5vw, 4rem); }
+.report .opening .lead, .report .block p { max-width: 78ch; }
+.report .opening { padding-block: clamp(2rem, 5vw, 4rem) 2rem; }
+.report .block { margin-top: 3rem; }
+.report [hidden] + .block { margin-top: 0; }
+.report .lamp { margin-inline: .2rem .7rem; }
+.report time, .report #report-status { color: var(--pw-muted); }
+.report-totals:not([hidden]) { display: flex; flex-wrap: wrap; gap: 1.15rem; margin: 0; }
+.report-totals div:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 9rem; }
+.report-totals dt { flex: 1; }
+.report-totals dd, .report [data-count="per_100"], .report [data-count="downloads"] {
+  margin: 0; color: var(--pw-open); font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 760; line-height: 1.25; letter-spacing: -.03em;
+}
+.report-totals [data-count="forged"] { color: var(--pw-warn); }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.25rem; margin-block: 1.25rem 3rem; }
+.report-grid .card:not([hidden]) { display: flex; flex-direction: column; }
+.report-grid .card h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); margin-bottom: .6rem; }
+.report-grid .card p { margin: 0 0 1rem; }
+.report-grid svg { max-height: 17rem; }
+.report-grid dl { margin-top: auto; }
+.report-grid dl:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .95rem 1.15rem; }
+.report-grid dd { font-size: 1.75rem; }
+.report svg { width: 100%; margin-top: auto; fill: var(--pw-open); }
+.report #forgeries svg { fill: var(--pw-warn); }
+.report svg text { fill: var(--pw-ink); font-size: 14px; font-weight: 620; }
+.report svg .track { fill: var(--pw-line); }
+@media (max-width: 57rem) {
+  .report-grid { grid-template-columns: minmax(0, 1fr); }
+  .report svg { max-width: 32rem; align-self: center; }
+}
+@media (max-width: 35rem) {
+  .report .report-totals div:not([hidden]) { flex-basis: 40%; }
+  .report-grid .card, .report-totals.plate { padding: 1.1rem; }
+  .report .opening h1 { overflow-wrap: anywhere; }
+}
+/* Balance odd counts of visible cards so the grid never leaves an empty slot. */
+@media (min-width: 57.01rem) {
+  .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-grid > .card.is-wide { grid-column: 1 / -1; }
+}

@@ -14,7 +14,6 @@ Das Ziel: **ein Knopf, der auf jedem Gerät zu Hause das Internet freischaltet.*
 | **Signierte Apps für Windows und Mac** | Installation ohne Systemwarnungen | Signierte Installationsprogramme für Windows und Mac sowie WinGet, Microsoft Store und Homebrew. |
 | **Google Play und F-Droid** | Die Android-App mit einem Schritt installieren und aktualisieren | Workbench VPN in Google Play und F-Droid veröffentlichen. |
 | **Online-Spiele und Sprachchat auf einer Konsole über das Handy** | Online spielen und den Sprachchat der Konsole nutzen, ohne Router | Ein zweites Handy mit der App bekommt UDP, Anrufe und Spiele schon über die Freigabe. Konsolen nehmen nur einen HTTP-Proxy an, deshalb steht UDP für sie noch aus. |
-| **Nur ausgewählte Apps über das VPN** | Der Browser über das VPN, Bank und Spiele direkt | Ein Schalter am Computer, wie bei Android. |
 | **Karte: Was funktioniert wo?** | Vorher wissen, welche Verbindung bei Ihrem Anbieter funktioniert | Freiwillige Meldungen ohne Adressen oder Namen, zusammengefasst nach Ländern. |
 | **Familienserver** | Ein Server für alle in Ihrem Umfeld, ohne dass sie etwas einrichten müssen | Einladung per Link, Begrenzungen und eine neue Adresse, falls die alte gesperrt wird. |
 | **Unabhängige Sicherheitsprüfung** | Vertrauen, das nicht nur auf unserem Wort beruht | Eine externe Prüfung des VPN und der Android-App mit einem öffentlichen Bericht. |
@@ -23,7 +22,7 @@ Das Ziel: **ein Knopf, der auf jedem Gerät zu Hause das Internet freischaltet.*
 
 Das sind Pläne, keine Versprechen: Es gibt keine Termine, und die Reihenfolge kann sich ändern. [Stimmen Sie ab, was zuerst kommt](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Schlagen Sie etwas vor](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Übernehmen Sie eine kleine Aufgabe](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Schon in 4.1.0 enthalten
+## Schon in 4.2 enthalten
 
 VPN mit einem Knopf auf Computern und Android, auch auf Android TV mit Fernbedienung, „Abgeschirmt“ und doppelter Schutz, kostenlose Proxys auf Computer und Handy, iPhone über den Computer, Spielekonsole, Fernseher und Router über den Computer. Das Handy teilt seine VPN-Verbindung per QR-Code, schaltet sie in einem fremden WLAN selbst ein, kann sich hinter einem anderen Symbol und einer Sperre verbergen, zieht mit einem Code auf ein neues Handy um und wechselt in etwa drei Sekunden zu einem anderen Server, wenn der bisherige nicht mehr antwortet. Der Server richtet sich nach der Aufgabe: Videos, Anrufe, Spiele oder KI. GitHub prüft alle drei Stunden eine Liste mit Servern und kostenlosen Proxys. [Alles, was die App kann](../readme/README.de.md#everything)
 

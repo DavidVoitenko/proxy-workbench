@@ -70,6 +70,10 @@ _LABEL = re.compile(r'[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}')
 _PROFILE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}')
 _DIGEST = re.compile('[0-9a-f]{64}')
 _MAC = re.compile(r'[0-9a-f]{2}(?::[0-9a-f]{2}){5}')
+#: Addresses that a protocol prescribes, so they are the same all over the world: two routers that stand in for each other
+#: (VRRP and CARP, HSRP, GLBP) and the router inside a virtual machine (VirtualBox, QEMU).
+_SHARED = ('00:00:5e:00:01:', '00:00:5e:00:02:', '00:00:0c:07:ac:', '00:00:0c:9f:f', '00:05:73:a0:0', '00:07:b4:00:',
+           '52:54:00:12:35:', '52:55:0a:00:02:')
 
 
 def _no_constant(_):
@@ -104,6 +108,8 @@ def _anchor(value):
     mac = value.strip().lower().replace('-', ':')
     if not _MAC.fullmatch(mac) or mac in ('00:00:00:00:00:00', 'ff:ff:ff:ff:ff:ff') or int(mac[:2], 16) & 1:
         # Multicast and placeholder addresses never identify one access point.
+        raise VpnError('invalid_anchor')
+    if mac.startswith(_SHARED):                 # Any office with two routers would pass for the own one.
         raise VpnError('invalid_anchor')
     return mac
 
@@ -260,6 +266,10 @@ class TrustPolicy:
     def _keys(self, snapshot):
         name = None if snapshot.name is None else self._digest(b'name', snapshot.name)
         return name, {self._digest(b'anchor', item) for item in snapshot.anchors}
+
+    def sign(self, snapshot, instead=''):
+        """A salted name of this network for a note beside the policy. `instead` stands for one without any sign."""
+        return self._digest(b'network', ' '.join(sorted(snapshot.anchors)) if snapshot is not None else instead)[:32]
 
     def match(self, snapshot):
         """Return (rule or None, reason). Name and an anchor must both match."""

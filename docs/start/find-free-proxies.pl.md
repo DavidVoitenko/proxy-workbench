@@ -29,7 +29,7 @@ Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem)
 4. Naciśnij **Kopiuj**. Działające adresy zostaną skopiowane do schowka, po jednym w każdym wierszu.
 5. W ustawieniach proxy swojego programu wklej jeden z adresów albo całą listę, jeśli program obsługuje listy. Możesz też pozwolić aplikacji przełączać je za Ciebie: [Jeden adres do mojego programu](one-address.pl.md).
 
-![Aplikacja znalazła działające proxy](../assets/screenshots/open/quick-start-found.webp)
+![Aplikacja znalazła działające proxy](../assets/screenshots/open/quick-start-found.pl.webp)
 
 **Warto wiedzieć.** Darmowe proxy prowadzą nieznane osoby. Nigdy nie wpisuj przez nie haseł ani nie otwieraj strony swojego banku.
 

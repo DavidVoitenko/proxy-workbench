@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "网站或聊天应用打不开"
 description: "输入网址，查明是什么在阻拦，并查看可能有用的按钮。"
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # 网站或聊天应用打不开

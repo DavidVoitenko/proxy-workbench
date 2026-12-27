@@ -1,6 +1,7 @@
 """Take the pictures of the website and the guides from the demo. Those of the README and of the front page: scenes.py.
 
-    python packaging/readme/demo/pictures.py            write docs/assets/screenshots/open/*.webp, in English and Russian
+    python packaging/readme/demo/pictures.py            write docs/assets/screenshots/open/*.webp, in English and Russian,
+                                                        those of MANY in every language of the computer program
     python packaging/readme/demo/pictures.py connected  only the named ones
 
 It needs Google Chrome and Playwright. The demo has to be built first: python packaging/readme/demo/build.py
@@ -209,6 +210,9 @@ PICTURES = {
 }
 
 
+#: The guides that most people open show the program in their own language: code of the page, code of the program.
+MANY = {'connected', 'quick-start-found', 'whole-computer', 'countries', 'own-proxy-checked', 'speed-check', 'telegram-on', 'ai-services'}
+MORE = {code: code for code in ('uk', 'pl', 'de', 'fr', 'es', 'pt', 'it', 'tr', 'ja')} | {'zh-CN': 'zh'}
 #: These show one panel at the side of the window. The rest of the window is blurred, so only the panel is kept.
 PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources', 'tools'}
 EDGES = """() => {
@@ -249,12 +253,12 @@ def main(names):
     with site() as home, sync_playwright() as playwright:
         chrome = playwright.chromium.launch(channel='chrome', headless=True)
         for name in names or PICTURES:
-            for code in ('en', 'ru'):
+            for code, language in ({'en': 'en', 'ru': 'ru'} | (MORE if name in MANY else {})).items():
                 panel = name in PANELS
                 page = chrome.new_page(viewport={'width': 1440, 'height': 1500 if panel else 900}, color_scheme='dark',
                                        locale='en-US', reduced_motion='reduce')
                 page.set_default_timeout(8000)
-                page.goto(f'{home}?lang={code}')
+                page.goto(f'{home}?lang={language}')
                 page.wait_for_timeout(1200)
                 page.evaluate("document.querySelector('.demo-bar').remove(); document.documentElement.style.setProperty('--demo-bar', '0px')")
                 PICTURES[name](page)

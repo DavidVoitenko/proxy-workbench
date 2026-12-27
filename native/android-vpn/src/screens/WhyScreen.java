@@ -13,6 +13,7 @@ import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import java.util.List;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.ServiceDesk;
@@ -348,8 +349,8 @@ public final class WhyScreen extends Screen {
 
     private void visit(String host) { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/")), -1, "error_generic"); }
 
-    private static boolean covered(OpenNodes state, String host) {
-        if (state.past(host)) return false;
+    private boolean covered(OpenNodes state, String host) {
+        if (state.past(host) || PassingStore.past(app, state, host)) return false;
         boolean covered = state.everything || OpenNodes.literal(host);
         for (String known : state.sites) covered |= host.equals(known) || host.endsWith("." + known);
         return covered;

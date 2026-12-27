@@ -4,7 +4,7 @@ lang: kk
 title: "Елді таңдау"
 description: "Компьютерде не Android телефонында керек елден тегін сервер таңдаңыз."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Елді таңдау

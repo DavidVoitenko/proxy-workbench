@@ -4,7 +4,7 @@ lang: ja
 title: "XboxでVPNを使う：テザリング、ケーブル、ルーター"
 description: "Xboxにはプロキシ設定がありません。Windowsのモバイルホットスポット、パソコンとの有線接続、ルーターを使います。"
 entrance: open
-order: 18.3
+order: 19
 ---
 
 # XboxでVPNを使う：テザリング、ケーブル、ルーター

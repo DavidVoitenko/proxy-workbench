@@ -270,6 +270,9 @@ def main(argv=None):
     if argv[:1] == ['web-bot-auth']:
         from .sites import web_bot_auth
         return web_bot_auth.main(argv[1:])
+    if argv[:1] == ['tools']:
+        from .cli import tools
+        return tools.main(argv[1:])
     if argv[:1] == ['dev-clients']:
         from .integrations.dev import clients as dev_clients
         return dev_clients.main(argv[1:])
@@ -429,6 +432,9 @@ def main(argv=None):
     if argv[:1] == ['profile-gallery']:
         from .integrations.gallery import profiles as profile_gallery
         return profile_gallery.main(argv[1:])
+    if argv[:1] == ['page-from-countries']:
+        from .cli import page_countries
+        return page_countries.main(argv[1:])
     if argv[:1] == ['region-run']:
         from .sites.regions import run as region_run
         return region_run.main(argv[1:])

@@ -97,4 +97,4 @@ Once the list is ready, tick **I trust these personal proxies for this operation
 - **No other address answered. Try another key.** Keep the original entry and try **Check** on another server.
 - **The review expired or the connection changed. Review the selection again.** Press **Review interrupted subscriptions** again and select the entries you trust.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

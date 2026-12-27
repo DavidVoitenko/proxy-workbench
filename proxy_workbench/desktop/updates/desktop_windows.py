@@ -202,7 +202,8 @@ def _verify(recheck, package=None, candidate=None, *, with_gui=False, installed=
                    PWB_INSTALLED=str(installed) if installed is not None else '')
     if report.returncode == 10:
         raise check.Refusal(_HOST)
-    lines = report.stdout.splitlines()
+    # Inno Setup fills the names of its own file up with spaces to a fixed length.
+    lines = [line.rstrip(b' ') for line in report.stdout.splitlines()]
     if package is None:
         if report.returncode or report.stderr or len(lines) != 1 or not re.fullmatch(rb'[A-F0-9]{64}', lines[0]):
             raise check.Refusal(_HOST)

@@ -3,6 +3,7 @@ title: Proxy Workbench
 url: "https://proxyworkbench.com"
 baseurl: ""
 repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
+telegram_url: "https://t.me/david1799"
 youtube_url: "https://www.youtube.com/@ProxyWorkbench"
 tiktok_url: "https://www.tiktok.com/@proxyworkbench"
 instagram_url: "https://www.instagram.com/proxyworkbench/"
@@ -13,25 +14,25 @@ plugins:
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
-  version: "4.1.0"
+  version: "4.4.0"
   sources: 113
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.
   checksums:
-    - "0cef79e807ef1cee0d504ef0dff73d6250be460b4fc5a063940c8204d2a9896f  proxy-workbench-4.1.0-windows-x64-setup.exe"
-    - "68353f99a312f06d4452deef4c08c0494952fa6b934f980f672a5ed114b6c00f  proxy-workbench-4.1.0-windows-x64-portable.zip"
-    - "3c854a8937a10b203fc2f1a5b73be26bc7fb689b1b20aa7a95aef2b6c603abf3  proxy-workbench-4.1.0-macos-arm64.dmg"
-    - "8337ce6b630c20c361c807012b4a7b5a52e4bbd9a8c03244bb563d76755e91a8  proxy-workbench-4.1.0-macos-arm64.zip"
-    - "9c1c690d7aa72e4800c6e4619aac5b3f5e13587014eee3219f30bb59e8ca2cf3  proxy-workbench-4.1.0-macos-x86_64.dmg"
-    - "30678d71176501ba7fb9e6bbeeabbd2cf83330c7ce05e45e34496ddcd3417ffe  proxy-workbench-4.1.0-macos-x86_64.zip"
-    - "944fdddd4a57e3a8850643ec5a51e92b5d93ffac4c4681b699df01318ae2c44d  proxy_workbench-4.1.0-py3-none-any.whl"
-    - "3a7733a89087f66fc6684bc118514b028713c8955fc0412bf767769c56b70989  workbench-vpn-4.1.0-android-arm64.apk"
-    - "d76828323d401b6653739739ca270d4821eaecc3c839ad41089c6f4d1e07b681  proxy-workbench-v4.1.0.tar.gz"
-    - "4fd985e336a391e993d90528c84449afb0a59e7db74949e577b239876ea6a652  proxy-workbench-4.1.0-linux-x86_64.AppImage"
-    - "f574c016eabb23d6b0a1acba84e9011012077a5fe766438311810b57822be851  proxy-workbench-4.1.0-linux-arm64.AppImage"
-    - "5e64984402d91bf3b48371115f1cc1edd71d04ae4a03bb78a5db75e44831ceb6  workbench-vpn-4.1.0-android-armv7.apk"
-    - "46de50d2ebb74c902ff116fdd88df5d2da1ef8495b3b86b76ecb97f60f40b323  workbench-vpn-4.1.0-android-x86_64.apk"
+    - "7291dcc314f801cced2fad813daf2f5e4bc02bdf942274c6e1a88dfc56798211  proxy-workbench-4.4.0-windows-x64-setup.exe"
+    - "18900035a392070d996acc5606970857f189967045608d600c3f6e5307bb9abe  proxy-workbench-4.4.0-windows-x64-portable.zip"
+    - "d0232bd326679898cb3ac19b72a0171963e876aad41532643644c4903e14a565  proxy-workbench-4.4.0-macos-arm64.dmg"
+    - "035d1ba7ef659ef9751c903216c36f6e82d33ad1a0e0e1472c3da70663651dbf  proxy-workbench-4.4.0-macos-arm64.zip"
+    - "597bde40b5e2188786d968e99774572afcfd51ca82366d80046822d7687d7f34  proxy-workbench-4.4.0-macos-x86_64.dmg"
+    - "f044f1467032b581f315c4bf4e657743d8823a0204933a377015aaf0d0570e62  proxy-workbench-4.4.0-macos-x86_64.zip"
+    - "ca7d3035d99d9c67887c75b9da0e68467796dd2b2b2ed4d5aba06d43de8739b1  proxy_workbench-4.4.0-py3-none-any.whl"
+    - "36662b6ca028c138f26e1db34b3f82891c43e3cbaa48208b7fe520e158849e0c  workbench-vpn-4.4.0-android-arm64.apk"
+    - "451c16a15989ca51dfdd2f6da1120c162314a383da8f0112df008bc1b76c0260  proxy-workbench-v4.4.0.tar.gz"
+    - "0f3eb6f3f308814dd70e00a033dfedcface5509087e65a17873623e1c0e56baa  proxy-workbench-4.4.0-linux-x86_64.AppImage"
+    - "e53f58e331b95a6afebe49915d5b4a3f93d59f630a4a07b660d17ce23c4091d4  proxy-workbench-4.4.0-linux-arm64.AppImage"
+    - "b1d629c8b17d59abcbcb1ca4e8ab4231fb5fb838f24dfbc85c86da3d682b49e3  workbench-vpn-4.4.0-android-armv7.apk"
+    - "1935b8152db8c5068de0088583f2e3706060c63d7cd1d102c62786901da89eef  workbench-vpn-4.4.0-android-x86_64.apk"
 
 # In the order of the language menu. A language appears on the site as soon as
 # _data/site/<code>.yml exists and every page has its <page>.<code>.html stub.
@@ -92,7 +93,6 @@ languages:
 russian_pages:
   - "gateway/app-routes-windows.md"
   - "gateway/app-routes.md"
-  - "development/ci-checks.md"
   - "gateway/corporate-ca.md"
   - "gateway/corporate-chain.md"
   - "gateway/corporate-pac.md"
@@ -105,15 +105,71 @@ russian_pages:
   - "proxies/quick-find.md"
   - "automation/run-stream-recovery.md"
   - "gateway/team-access.md"
-  - "development/vpn-platform-evidence.md"
   - "vpn/wireguard-profile.md"
-  - "gateway/workload-proxy.md"
+
+optional_front_matter:
+  remove_originals: true
 
 # Every Markdown page gets the common layout. A page that names its own layout keeps it.
-# The translations for GitHub. The site has pages of its own.
+# The translations for GitHub and internal papers stay off the site.
 exclude:
   - "readme"
   - "contributing"
+  - "README.md"
+  - "checksums-v3.1.0.txt"
+  - "checksums-v3.2.0.txt"
+  - "checksums-v3.3.0.txt"
+  - "development/acceptance-22.ru.md"
+  - "development/acceptance-31.ru.md"
+  - "development/acceptance-100.ru.md"
+  - "development/ci-checks.md"
+  - "development/code-layout.ru.md"
+  - "development/confirmed-3.2.0.ru.md"
+  - "development/implementation.ru.md"
+  - "development/api-results-performance.md"
+  - "development/api-soak.md"
+  - "development/asset-catalog.md"
+  - "development/glossary/zh.md"
+  - "development/ideas.ru.md"
+  - "development/integrated-workflows.ru.md"
+  - "development/local-explanation.md"
+  - "development/macos-intel.md"
+  - "development/macos-pkg.md"
+  - "development/network-lab.md"
+  - "development/oci-cache.md"
+  - "development/orphans.md"
+  - "development/personal-check-performance.md"
+  - "development/phone-roadmap.ru.md"
+  - "development/publication-timing.md"
+  - "development/retention-year.md"
+  - "development/roadmap-2.ru.md"
+  - "development/roadmap.ru.md"
+  - "development/site-help.ru.md"
+  - "development/source-assessment.md"
+  - "development/stage-inputs.md"
+  - "development/update-preflight.md"
+  - "development/vm-lab.md"
+  - "development/vm-launcher.md"
+  - "development/vpn-controller.md"
+  - "development/vpn-distribution.md"
+  - "development/vpn-foundation.md"
+  - "development/vpn-helper.md"
+  - "development/vpn-lab-desktop.md"
+  - "development/vpn-linux-status.md"
+  - "development/vpn-linux-tun.md"
+  - "development/vpn-macos-service.md"
+  - "development/vpn-macos-status.md"
+  - "development/vpn-platform-evidence.md"
+  - "development/vpn-readiness.md"
+  - "development/vpn-roadmap.ru.md"
+  - "development/vpn-windows-service.md"
+  - "development/vpn-windows-status.md"
+  - "development/windows-embedded.md"
+  - "development/windows-kit-recovery.md"
+  - "automation/run-load.md"
+  - "automation/run-overlap.md"
+  - "vpn/dns-lab.md"
+  - "program/accessibility.md"
 defaults:
   - scope:
       path: ""
@@ -158,32 +214,22 @@ defaults:
       path: "demo.html"
     values:
       sitemap: false
-  # Internal checklists stay on the site but out of the sitemap.
+  # Keep out of sitemap and search index until roadmap.html stops linking to vpn-preview.ru.html.
   - scope:
-      path: "development/acceptance-22.ru.md"
+      path: "development/vpn-preview.ru.md"
     values:
       sitemap: false
+      noindex: true
+  # Legacy README-style guides defer to the canonical manual pages.
   - scope:
-      path: "development/acceptance-31.ru.md"
+      path: "program/guide.md"
     values:
       sitemap: false
+      noindex: true
+      canonical_url: "/manual.en.html"
   - scope:
-      path: "development/acceptance-100.ru.md"
+      path: "program/guide.ru.md"
     values:
       sitemap: false
-  - scope:
-      path: "development/implementation.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/code-layout.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/confirmed-3.2.0.ru.md"
-    values:
-      sitemap: false
-  - scope:
-      path: "development/ci-checks.md"
-    values:
-      sitemap: false
+      noindex: true
+      canonical_url: "/manual.ru.html"

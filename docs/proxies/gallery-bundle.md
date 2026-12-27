@@ -275,4 +275,4 @@ python -m proxy_workbench.gallery_bundle install entry1.json entry2.json --temp 
 * Исключение: `BundleError` (наследник `profile_gallery.GalleryError`).
 * Тесты: `tests.integrations.gallery.test_gallery_bundle` (под `tests.support.offline_guard.offline_network()`).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

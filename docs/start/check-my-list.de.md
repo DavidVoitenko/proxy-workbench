@@ -27,6 +27,10 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die gewünscht
 
 ![Die Seite Quellen: öffentliche Listen in Gruppen, jede mit einem Schalter](../assets/screenshots/open/sources.webp)
 
+## Proxys, die Websites fälschen
+
+Manche kostenlosen Proxys zeigen statt der echten Website eine gefälschte Kopie, um mitzulesen, was Sie eingeben. Die App sucht selbst danach: Sie fragt jeden Proxy, der Ihre Website geöffnet hat, nach den Zertifikaten zweier bekannter Websites. Ein Proxy mit falschen Zertifikaten landet unter **Fehlgeschlagen** mit dem Grund „Fälscht Websites: zeigt ein falsches Zertifikat“. Nutzen Sie ihn nicht, auch nicht für Websites ohne Passwort.
+
 ## Wenn es nicht geklappt hat
 
 - **Ihre Proxys brauchen einen Benutzernamen und ein Passwort.** Diese Liste kann sie nicht verwenden. Nutzen Sie [Mein eigener Proxy](own-proxy.de.md), um sich darüber zu verbinden, oder [Meine Proxys](../proxies/personal.md), um viele zu prüfen.

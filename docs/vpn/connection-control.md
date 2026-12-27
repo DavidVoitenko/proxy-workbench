@@ -100,4 +100,4 @@ Run `proxy-workbench unblock install --file FILE` with the full path in place of
 - **There is no other working server. Check them or add a new one.** Press **Add a server** or [choose another country](../start/choose-country.md).
 - **The computer’s network settings are not back to what they were before the connection. Sites may not open.** Press **Restore the settings**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

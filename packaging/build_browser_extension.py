@@ -44,6 +44,9 @@ ICONS = {str(size): f'icon-{size}.png' for size in (16, 32, 48, 128)}
 MAX_ICON_BYTES = 32768
 _ICON_FILES = {name: f'shared/{name}' for name in ICONS.values()}
 
+#: Notes for people who open the source folder.  Never packed.
+SOURCE_NOTES = frozenset({'README.md'})
+
 #: Exact mapping from archive member name to relative path inside ``integrations/browser/``.
 TARGET_FILES: dict[str, dict[str, str]] = {
     'chrome': {
@@ -292,7 +295,7 @@ def _scan_source_tree(source_dir: Path) -> None:
             raise ExtensionBuildError('image_file_refused', f'Image file not allowed: {rel}')
         actual_rel.add(rel)
 
-    unexpected = sorted(actual_rel - expected_rel)
+    unexpected = sorted(actual_rel - expected_rel - SOURCE_NOTES)
     if unexpected:
         raise ExtensionBuildError('unexpected_source_file', f'Unexpected files in source tree: {", ".join(unexpected)}')
     missing = sorted(expected_rel - actual_rel)

@@ -282,4 +282,4 @@ peers received distinct markers before and after the scheduled change on
 the same port. External access was denied during both runs. These are
 per-application checks. They do not establish device-wide VPN coverage.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

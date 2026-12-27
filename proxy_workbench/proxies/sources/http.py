@@ -119,6 +119,12 @@ def _is_blocked_source_hostname(host):
 
 async def _validate_source_destination(value, allow_private=False):
     """Validate a source URL and all addresses returned for its hostname."""
+    parsed, host, port, addresses = await _source_addresses(value, allow_private)
+    return parsed, host, port, addresses and addresses[0]
+
+
+async def _source_addresses(value, allow_private=False):
+    """The same check with every address, in the order of the resolver."""
     from ..checks.engine import _parse_source_url, asyncio
 
     try:
@@ -143,7 +149,7 @@ async def _validate_source_destination(value, allow_private=False):
     if address is not None:
         if _is_blocked_source_ip(address):
             raise SourceFetchError('SOURCE_PRIVATE_DESTINATION')
-        return parsed, host, port, str(address)
+        return parsed, host, port, [str(address)]
     try:
         infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (OSError, ValueError) as exc:
@@ -151,7 +157,7 @@ async def _validate_source_destination(value, allow_private=False):
     addresses = [entry[4][0] for entry in infos if entry[4]]
     if not addresses or any(_is_blocked_source_ip(address) for address in addresses):
         raise SourceFetchError('SOURCE_PRIVATE_DESTINATION' if addresses else 'SOURCE_DNS_ERROR', retryable=not addresses)
-    return parsed, host, port, str(addresses[0])
+    return parsed, host, port, [str(address) for address in addresses]
 
 
 @asynccontextmanager

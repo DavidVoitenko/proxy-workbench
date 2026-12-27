@@ -99,6 +99,15 @@ class TestZeroOmegaConverter(unittest.TestCase):
             {"fallbackProxy": {"username": "user", "password": "pw"}},
         )
 
+    def test_http_login_is_percent_decoded(self):
+        document = json.loads(convert(["http://us%40er:p%40ss@192.0.2.10:8080"]))
+
+        profile = document["+p1"]
+        self.assertEqual(
+            profile["auth"],
+            {"fallbackProxy": {"username": "us@er", "password": "p@ss"}},
+        )
+
     def test_socks_login_is_skipped(self):
         self.assertEqual(
             convert(["socks5://user:pw@192.0.2.20:1080"]),

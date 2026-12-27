@@ -4,7 +4,7 @@ lang: ja
 title: "うまくいかないときの対処"
 description: "アプリに表示されたメッセージを探して、次に押すボタンを確認します。"
 entrance: both
-order: 30
+order: 1
 ---
 
 # うまくいかないときの対処

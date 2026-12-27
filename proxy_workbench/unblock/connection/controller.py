@@ -32,6 +32,7 @@ import tempfile
 import threading
 import time
 from types import SimpleNamespace
+from typing import NamedTuple
 from urllib.parse import urlencode, urlsplit
 
 from proxy_workbench.network import pace
@@ -54,6 +55,8 @@ _GEOIP = frozenset({'country.mmdb', 'geoip.metadb', 'geoip.db'})
 _BAD_PROXY = re.compile(r'proxy (\d{1,5}): ')
 _ID = re.compile(r'[0-9a-f-]{36}')
 _ADDRESS = re.compile(r'\S+:\d+')
+#: A refusal by one of the lists is about a site, and nobody else has to know of it.
+_LISTED = re.compile(r'RuleSet[(,](?:refused|kids)\)')
 _DIAL = re.compile(r'\[TCP\] dial (\S+) \(match InUser/(\S+)\) .*? error: (.*)', re.S)
 
 # Checked in this order: a TLS message may also contain the word "timeout".
@@ -101,6 +104,25 @@ class Group:
     kind: str
     members: tuple
     now: str | None                 # None for load balancing, where every connection picks its own node.
+
+
+class Visit(NamedTuple):
+    """Who has opened a connection and what carries it. The site is left out on purpose."""
+    source: str
+    way: str                            # the last outbound: a server, DIRECT or REJECT
+    id: str = ''
+    chain: tuple = ()
+
+
+def _visit(text):
+    """The same from a line of the core about a new connection: `[TCP] 10.0.0.2:50000 --> site:443 match Rule using Open[Server]`."""
+    head, arrow, rest = text.partition(' --> ')
+    middle, using, way = rest.rpartition(' using ')
+    source = head[6:].rpartition(':')[0].strip('[]')
+    if head[:6] not in ('[TCP] ', '[UDP] ') or not (arrow and using and source and way):
+        return None
+    way = way[:-1].partition('[')[2] if way.endswith(']') else way
+    return None if way == 'REJECT' and _LISTED.search(middle) else Visit(source, way)
 
 
 def _count(value):
@@ -287,6 +309,26 @@ class Controller:
                               str(about.get('destinationPort')), row['chains'][0]))
         return found
 
+    def close_direct(self, groups):
+        """Close what one of these groups has sent directly, connections of the core itself included. Asked until none is left:
+        while one closes another can open."""
+        for _ in range(5):
+            rows = [row.id for row in self.connections() if row.chain[:1] == ('DIRECT',) and groups.intersection(row.chain)]
+            if not rows:
+                return
+            self.close_rows(rows)
+        raise UnblockError('controller_failed')
+
+    def visits(self):
+        """The open connections as `Visit`, those of the core itself left out."""
+        found = []
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            chain = tuple(row.get('chains') or ()) if type(about) is dict else ()
+            if chain and about.get('type') != 'Inner' and about.get('sourceIP') and _ID.fullmatch(str(row.get('id'))):
+                found.append(Visit(str(about['sourceIP']), chain[0], row['id'], chain))
+        return found
+
     def close_all(self):
         self._done('DELETE', '/connections')
 
@@ -360,6 +402,12 @@ class Controller:
         for row in self._lines('/logs?level=warning', stop or Closer()):
             if type(row.get('payload')) is str:
                 yield row['payload']
+
+    def arrivals(self, stop=None):
+        """A `Visit` for each new connection. Its line names the site too, and that part goes no further than `_visit`."""
+        for row in self._lines('/logs?level=info', stop or Closer()):
+            if type(row.get('payload')) is str and (found := _visit(row['payload'])) is not None:
+                yield found
 
 
 class Closer:
@@ -461,6 +509,8 @@ class Result:
 
 
 UNVERIFIED_PENALTY_MS = 300
+#: Seconds without another working server after which the quick ones have all answered.
+QUIET = 0.8
 
 
 def rank(results, *, seed=None):
@@ -579,6 +629,64 @@ def _windows(tool, port, payload, reservation):
         yield SimpleNamespace(poll=child.poll, pid=child.pid, directory=tool.parent)
 
 
+class _Copy:
+    """One verified copy of the core for everything that begins while `one_copy` is open."""
+
+    def __init__(self):
+        self.stack, self.tool, self.about = ExitStack(), None, None
+        self.users, self._count, self._making = 1, threading.Lock(), threading.Lock()
+
+    def take(self, runtime, binary, digest, version):
+        """The path of the copy, or None when it was made of another core."""
+        with self._count:
+            if not self.users:
+                return None
+            self.users += 1                 # Before the work, so that `leave` never waits for it.
+        try:
+            with self._making:
+                if self.about is None:
+                    self.tool = self.stack.enter_context(runtime.verified_core(binary, digest, version))
+                    self.about = binary, digest, version
+                if self.about == (binary, digest, version):
+                    return self.tool
+        except BaseException:
+            self.leave()
+            raise
+        self.leave()                        # The core was updated meanwhile.
+        return None
+
+    def leave(self):
+        with self._count:
+            self.users -= 1
+            last = not self.users
+        if last:
+            self.stack.close()
+
+
+_COPIES, _COPYING = {}, threading.Lock()
+
+
+@contextmanager
+def one_copy(data):
+    """Until the end every `Cores` of this folder starts the same verified copy.
+
+    A search looks at servers and then connects. A copy of its own for each of these takes almost half a second:
+    macOS looks at every new program before its first start. The copy goes with the last one that uses it.
+    """
+    data = Path(data)
+    with _COPYING:
+        begun = data not in _COPIES
+        copy = _COPIES.setdefault(data, _Copy())
+    try:
+        yield
+    finally:
+        if begun:
+            with _COPYING:
+                del _COPIES[data]
+            with suppress(OSError):
+                copy.leave()
+
+
 class Cores:
     """The pinned core: copied and verified once, then started as often as needed."""
 
@@ -596,7 +704,12 @@ class Cores:
             raise UnblockError('unsupported_platform')
         with _codes():
             binary, digest, self.version = vpn_distribution.resolve_pinned(self.data)
-            self._tool = self._stack.enter_context(runtime.verified_core(binary, digest, self.version))
+            copy = _COPIES.get(self.data)
+            self._tool = copy and copy.take(runtime, binary, digest, self.version)
+            if self._tool:
+                self._stack.callback(copy.leave)
+            else:
+                self._tool = self._stack.enter_context(runtime.verified_core(binary, digest, self.version))
         return self
 
     def __exit__(self, *_):
@@ -901,6 +1014,12 @@ def _how(result):
 class _Scan:
     """One `check` call. Every batch has its own temporary core."""
 
+    #: So many servers are enough to begin with, and those whose names take long stay `not_checked`. 0 waits for all.
+    enough = 0
+    #: With so many working servers a scan ends when no other one has answered for `QUIET` seconds. 0 waits for all.
+    few = 0
+    quiet = None
+
     def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None):
         self.cores, self.url, self.timeout, self.want = cores, url, timeout, want
         self.parallel, self.dns, self.cancelled, self.on_result = parallel, dns, cancelled, on_result
@@ -908,9 +1027,12 @@ class _Scan:
         self.spoken = {} if spoken is None else spoken      # Key -> a server that got a connection from here.
         self._hosts = {}                    # The names of strangers' servers, see `pins`.
         self._lock = threading.Lock()
-        self.ended = False
+        self.ended, self._heard = False, 0.0
 
     def stopped(self):
+        if self.few and self.working >= self.few and time.monotonic() - self._heard > (
+                QUIET if self.quiet is None else self.quiet):
+            self.ended = True
         return self.ended or bool(self.cancelled and self.cancelled())
 
     def found(self, result):
@@ -919,6 +1041,8 @@ class _Scan:
                 return
             self.results[result.node.key] = result
             self.working += result.ok
+            if result.ok:
+                self._heard = time.monotonic()
             self.ended = bool(self.want and self.working >= self.want)
         if self.on_result:
             self.on_result(result)
@@ -931,13 +1055,13 @@ class _Scan:
         """Without the servers of strangers whose name leads into a private network or nowhere."""
         links = {node.key: tuple(self._links(node)) for node in nodes}
         rows = [link for part in links.values() for link in part]
-        good = {node.key for node in pins.look(rows)}
+        good = {node.key for node in pins.look(rows, self.enough)}
         self._hosts.update(pins.table(rows))
         left = [node for node in nodes if all(link.key in good for link in links[node.key])]
         if len(left) < len(nodes):
             keys = {node.key for node in left}
             for node in nodes:
-                if node.key not in keys:
+                if node.key not in keys and not (self.enough and any(map(pins.unasked, links[node.key]))):
                     self.found(Result(node, code='dns'))
         return left
 
@@ -1037,13 +1161,15 @@ class _Scan:
 
 
 def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, batch=BATCH, jobs=2,
-          dns=None, cancelled=None, on_result=None, cores=None, spoken=None):
+          dns=None, cancelled=None, on_result=None, cores=None, spoken=None, enough=0, few=0):
     """Test any list of nodes with temporary cores. One `Result` per distinct node, in order.
 
     `want` ends the scan after that many working nodes, `cancelled` is a function
     asked about ten times a second, `on_result` runs in a scan thread. `dns` is a
     Mihomo `dns` object for the names of the servers; the default is the system resolver. `spoken` is a dict for
-    the servers that got a connection, also those whose answer nobody waited for.
+    the servers that got a connection, also those whose answer nobody waited for. `enough`: with so many
+    servers ready the rest does not hold them up by the search for their names, and stays `not_checked`.
+    `few`: with so many working ones nobody waits for the silent rest either, once a moment brings no other.
     """
     nodes = unique(nodes)
     parts = [nodes[start:start + batch] for start in range(0, len(nodes), batch)]
@@ -1056,6 +1182,7 @@ def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, bat
     with nullcontext(cores) if cores is not None else Cores(data) as ready:
         scan = _Scan(ready, url=url, timeout=timeout, want=want, parallel=max(1, parallel // jobs), dns=dns,
                      cancelled=cancelled, on_result=on_result, spoken=spoken)
+        scan.enough, scan.few = enough, few
         with ThreadPoolExecutor(jobs, thread_name_prefix='unblock-scan') as pool:
             for future in [pool.submit(scan.run, part) for part in parts]:
                 future.result()

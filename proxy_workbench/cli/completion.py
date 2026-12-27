@@ -174,6 +174,8 @@ def _grammar(names):
     flags(dashboard_widgets._parser(), 'dashboard-widgets')
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(web_bot_auth._parser(), 'web-bot-auth')
+    from . import tools
+    flags(tools._parser(), 'tools')
     flags(dev_clients._parser(), 'dev-clients')
     flags(launch_local._parser(), 'launch-local')
     flags(audit_compare._parser(), 'audit-compare')
@@ -315,6 +317,8 @@ def _grammar(names):
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
     flags(region_run._parser(), 'region-run')
+    from . import page_countries
+    flags(page_countries.parser(), 'page-from-countries')
     flags(exit_sample._parser(), 'exit-sample')
     from proxy_workbench.network.corporate import setup as corporate_setup
     flags(corporate_setup._parser(), 'corporate-setup')
@@ -378,7 +382,7 @@ def _grammar(names):
         'profile': ('list', 'show'), 'geo': ('status',), 'preset': ('list', 'search'),
         'schedule': ('list', 'add', 'preview', 'remove', 'delete', 'enable', 'disable', 'next'),
         'backup': ('create', 'now', 'list', 'verify', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
-        'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle'),
+        'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle', 'vpn-error'),
         'import': ('preview', 'commit', 'list'),
         'settings-transfer': ('encrypt', 'decrypt', 'merge-views'),
         'api-key': ('bootstrap', 'init', 'list', 'create', 'rotate', 'revoke', 'disable', 'enable', 'delete'),

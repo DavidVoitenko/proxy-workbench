@@ -42,8 +42,10 @@ class OfflineDemoTests(unittest.TestCase):
         tags = Page().tags
         self.assertEqual([attrs['src'] for name, attrs in tags if name in {'script', 'img', 'iframe'} and attrs.get('src')], ['demo.js'])
         links = [attrs for name, attrs in tags if name == 'link']
-        # The sign in the tab is written into the page itself.
-        self.assertEqual([attrs['href'] for attrs in links if not (attrs['rel'] == 'icon' and attrs['href'].startswith('data:image/svg+xml,'))],
+        # The sign in the tab is written into the page itself; canonical points to /try.html.
+        self.assertEqual([attrs['href'] for attrs in links if attrs['rel'] == 'canonical'],
+                         ['https://proxyworkbench.com/try.html'])
+        self.assertEqual([attrs['href'] for attrs in links if attrs['rel'] != 'canonical' and not (attrs['rel'] == 'icon' and attrs['href'].startswith('data:image/svg+xml,'))],
                          ['demo.css'])
         self.assertFalse(any(key.startswith('on') for _, attrs in tags for key in attrs))
         policy = next(attrs['content'] for _, attrs in tags if attrs.get('http-equiv') == 'Content-Security-Policy')

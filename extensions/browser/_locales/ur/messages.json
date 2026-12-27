@@ -115,7 +115,7 @@
     "message": "پراکسی سے باہر"
   },
   "bypass_hint": {
-    "message": "بینک اور مقامی پتے براہ راست کھلتے ہیں۔ لوکل ہوسٹ اور نجی رینج ہمیشہ براہ راست کھلتی ہیں۔"
+    "message": "یہ سائٹیں اور مقامی پتے پراکسی کے تحفظ کے بغیر براہ راست کھلتے ہیں۔"
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "اگر براؤزر یہ ترتیب بدلنے سے روکے تو WebRTC آپ کا اصلی پتہ دکھا سکتا ہے۔"
   },
   "honest_nothing_sent": {
-    "message": "کچھ بھی جمع یا کہیں بھیجا نہیں جاتا۔"
+    "message": "ترتیبات اسی براؤزر میں رہتی ہیں۔"
   },
   "theme_toggle_label": {
     "message": "تھیم"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "صرف یہ سائٹ"
+  },
+  "only_tab": {
+    "message": "صرف یہ ٹیب"
+  },
+  "direct_warning": {
+    "message": "باقی ٹریفک براہ راست جاتی ہے۔ یہ پراکسی اسے تحفظ نہیں دیتی۔"
+  },
+  "group_video": {
+    "message": "ویڈیو"
+  },
+  "group_ai": {
+    "message": "مصنوعی ذہانت"
+  },
+  "group_social": {
+    "message": "سوشل میڈیا"
+  },
+  "import_rules": {
+    "message": "اصول درآمد کریں"
+  },
+  "domains_only": {
+    "message": "صرف ڈومین اور ذیلی ڈومین۔ محفوظ کرنے سے پہلے تبدیلیاں دیکھیں۔"
+  },
+  "skipped": {
+    "message": "چھوڑے گئے (پروفائل / اصول یا سطر)"
+  },
+  "add_rules": {
+    "message": "فہرست میں شامل کریں"
+  },
+  "invalid_rules": {
+    "message": "فائل اور حد دیکھیں (1 MiB، 4096 اصول)۔"
+  },
+  "err_invalid_scope": {
+    "message": "مستثنیٰ فہرست سے باہر عوامی سائٹ چنیں۔"
+  },
+  "err_auth_required": {
+    "message": "پراکسی لاگ ان کی اجازت دیں اور HTTP چنیں۔"
+  },
+  "rtc_limit": {
+    "message": "کنکشن کے دوران WebRTC محدود کریں"
+  },
+  "visibility": {
+    "message": "سائٹوں کو کیا نظر آتا ہے"
+  },
+  "check_note": {
+    "message": "ipify اس صفحے کا IP دیکھے گا۔ درخواست براہ راست جا سکتی ہے۔ WebRTC صرف مقامی پتے دیکھتا ہے۔"
+  },
+  "check_ip": {
+    "message": "IP اور WebRTC چیک کریں"
+  },
+  "unavailable": {
+    "message": "پوشیدہ یا دستیاب نہیں"
   }
 }

@@ -4,7 +4,7 @@ lang: pl
 title: "Nie działa: co teraz"
 description: "Znajdź komunikat aplikacji i sprawdź, co nacisnąć."
 entrance: both
-order: 30
+order: 1
 ---
 
 # Nie działa: co teraz

@@ -8,7 +8,7 @@ In Desktop, open **Rotating Gateway → Group ports → Export local ports as CS
 4. Choose **Save CSV**. Import `workbench-group-ports.csv` as UTF-8 with the same delimiter and header setting. Lines end in CRLF.
 5. Before connecting, start the chosen ports in Workbench and verify that the numbers still match. Stop using them in the client before stopping the ports. Another program could bind the same port later.
 
-### Use a client’s CSV header
+## Use a client’s CSV header
 
 Open **Use a client’s CSV header**. Paste a single header line and click **Apply header**, or select a UTF-8 CSV or TSV file containing just the header (up to 1 KiB). The file is read in this tab and applied immediately. Remove all data rows, login fields and passwords before choosing a sample.
 
@@ -27,7 +27,7 @@ The scheme describes the local HTTP listener. The upstream protocol filter can d
 
 Export uses the same local selection check as the [extension JSON](browser-groups.md). It starts no ports, runs no network checks and changes no client settings. Group IDs, original names, tags, upstream addresses, exit IPs, logins and passwords stay out of the file. [Personal export templates](../proxies/export-templates.md) are separate.
 
-### Import into a browser or JMeter
+## Import into a browser or JMeter
 
 **After 3.2.0, from source.** Leave **Include column names** on and
 select `host,port,scheme`. In the [local browser extension](../automation/browser-extension.md#import-a-local-csv)
@@ -82,6 +82,6 @@ checks SHA-512 before extracting the archive.
 используйте [CSV Data Set Config](#import-into-a-browser-or-jmeter).
 Проверены два файла без ручной правки, включая перестановку столбцов.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

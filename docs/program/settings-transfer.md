@@ -125,4 +125,4 @@ destination still needs access to the corresponding secrets.
   stops decryption before the output is created. Both directions validate the
   JSON using the Workbench import preview in an empty temporary workspace.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

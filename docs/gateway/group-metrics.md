@@ -466,6 +466,6 @@ For local Homepage, Homarr, or Dashy dashboards running on the same machine, req
 
 Для локальных Homepage, Homarr и Dashy на той же машине используйте опциональные краткие пути без открытия новых портов: `http://127.0.0.1:8910/widgets.json` (`{"schema": 1, "groups": {"g3f0c9a1d2b4e5f60": {"state": "working", "working": 2, "assigned": 3, "age_seconds": 600}}}`) и `http://127.0.0.1:8910/widgets/<псевдоним>.json` (`{"state": "working", "working": 2, "assigned": 3, "age_seconds": 600}`), а также уже имеющиеся `http://127.0.0.1:8910/group-dashboard.json` и `http://127.0.0.1:8910/shields/<псевдоним>.json`. В ответе виджетов нет IP, имён групп, путей, секретов, ярлыков, URL, портов, размеров бюджетов и внутренних ошибок; при отсутствии, просрочке или недоступности замеров `working` и `age_seconds` равны `null`, реальный замер `0` сохраняется как `0`, ошибка чтения отчёта даёт `503`, неизвестный псевдоним — `404`. Настраивайте серверные HTTP/JSON-запросы на том же хосте без заголовка `Origin`.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

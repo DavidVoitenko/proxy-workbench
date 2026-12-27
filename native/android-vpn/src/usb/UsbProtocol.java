@@ -47,9 +47,18 @@ final class UsbProtocol {
 
     static final String FORBIDDEN = "403 Forbidden";
     static final String AUTH = "407 Proxy Authentication Required\r\n"
-        + "Proxy-Authenticate: Basic realm=\"proxy-workbench\"";
+        + "Proxy-Authenticate: Basic realm=\"proxy\"";
 
-    private String credentials(InputStream input) throws IOException {
+    private static final class Request {
+        final String auth;
+        final boolean target;
+        Request(String auth, boolean target) {
+            this.auth = auth;
+            this.target = target;
+        }
+    }
+
+    private Request credentials(InputStream input) throws IOException {
         StringBuilder head = new StringBuilder();
         while (true) {
             int b = input.read();
@@ -60,8 +69,9 @@ final class UsbProtocol {
         }
         String[] lines = head.toString().split("\r\n");
         String request = "CONNECT " + host + ":443 HTTP/1.";
-        if (lines.length == 0 || !(lines[0].equals(request + "1") || lines[0].equals(request + "0")))
-            return null;
+        if (lines.length == 0 || !lines[0].startsWith("CONNECT ")) return null;
+        // A different reply for the right host would let another app guess the destination.
+        boolean target = lines[0].equals(request + "1") || lines[0].equals(request + "0");
         Set<String> fields = new HashSet<>();
         String auth = "";
         for (int i = 1; i < lines.length; i++) {
@@ -71,11 +81,11 @@ final class UsbProtocol {
             if (!key.matches("[a-z0-9-]+") || !fields.add(key)
                     || key.matches("content-length|transfer-encoding|trailer|upgrade|expect")) return null;
             String value = lines[i].substring(colon + 1).trim();
-            if (key.equals("host") && !value.equals(host + ":443") && !value.equals(host)) return null;
+            if (key.equals("host") && !value.equals(host + ":443") && !value.equals(host)) target = false;
             if (key.equals("proxy-authorization")) auth = value;
         }
         if (!fields.contains("host")) return null;
-        return auth;
+        return new Request(auth, target);
     }
 
     private String proof(String role, String password, String client, String server) throws IOException {
@@ -91,8 +101,9 @@ final class UsbProtocol {
     }
 
     String refusal(InputStream input, OutputStream output, String password) throws IOException {
-        String auth = credentials(input);
-        if (auth == null) return FORBIDDEN;
+        Request request = credentials(input);
+        if (request == null) return FORBIDDEN;
+        String auth = request.auth;
         // The dedicated checker verifies this listener before answering.
         // A new server nonce is valid only on the same pending connection.
         if (auth.matches("WorkbenchUSB [A-Za-z0-9_-]{43}")) {
@@ -105,12 +116,14 @@ final class UsbProtocol {
                 + "Proxy-Authenticate: WorkbenchUSB " + nonce + "." + signed
                 + "\r\nContent-Length: 0\r\n\r\n"));
             output.flush();
-            String answer = credentials(input);
+            Request answer = credentials(input);
             String clientProof = "WorkbenchUSB " + proof("computer", password, client, nonce);
-            return answer != null && MessageDigest.isEqual(ascii(answer), ascii(clientProof)) ? null : FORBIDDEN;
+            return answer != null && MessageDigest.isEqual(ascii(answer.auth), ascii(clientProof))
+                && request.target && answer.target ? null : FORBIDDEN;
         }
         String expected = "Basic " + Base64.getEncoder().encodeToString(ascii("workbench:" + password));
-        return MessageDigest.isEqual(ascii(expected), ascii(auth)) ? null : AUTH;
+        if (!MessageDigest.isEqual(ascii(expected), ascii(auth))) return AUTH;
+        return request.target ? null : FORBIDDEN;
     }
 
     private static void require(boolean valid) throws IOException {

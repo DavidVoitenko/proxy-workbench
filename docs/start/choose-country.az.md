@@ -4,7 +4,7 @@ lang: az
 title: "Ölkə seçin"
 description: "Kompüterdə və ya Android telefonda lazım olan ölkədən pulsuz server seçin."
 entrance: open
-order: 14
+order: 5
 ---
 
 # Ölkə seçin

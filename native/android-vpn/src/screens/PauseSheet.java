@@ -13,6 +13,7 @@ import android.widget.TextView;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -56,11 +57,16 @@ public final class PauseSheet {
         });
     }
 
+    private static boolean protectPause(MainActivity app) {
+        return PauseTimer.needsWarning(app.state().hide) || app.state().tor()
+            || Shield.level(app) != Shield.Level.ONE || TunnelService.protectsSession(app);
+    }
+
     /** Handles notification pause tap when "always hide my address" requires confirmation. */
     public static void askNotificationPause(MainActivity app) {
         if (!PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown()))
             return;
-        if (PauseTimer.needsWarning(app.state().hide)) {
+        if (protectPause(app)) {
             app.confirm(Lang.t("quick_pause_hide_ask"), Lang.t("quick_pause"), () -> {
                 PauseAlarm.pause(app, PauseTimer.FIFTEEN_MIN_MS);
                 app.top().refresh();
@@ -72,7 +78,7 @@ public final class PauseSheet {
 
     private static void pickPause(MainActivity app, long durationMs) {
         app.dismissPreview();
-        if (PauseTimer.needsWarning(app.state().hide)) {
+        if (protectPause(app)) {
             app.confirm(Lang.t("quick_pause_hide_ask"), Lang.t("quick_pause"), () -> {
                 PauseAlarm.pause(app, durationMs);
                 app.top().refresh();

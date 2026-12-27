@@ -62,6 +62,31 @@ README_ONLY = ('badge', 'live', 'button', 'measure', 'verify', 'star', 'table', 
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
+#: Per-key link target refinements without altering @link tokens in translated YAML files.
+KEY_LINK_OVERRIDES = {
+    ('limits.owner', 'start_connect'): 'start_connect_hide',
+    ('fine.tray', 'start_connect'): 'tray',
+    ('android.move', 'start_android'): 'start_android_move',
+    ('android.double', 'start_android'): 'double',
+    ('android.own', 'start_android'): 'start_ownproxy',
+    ('android.site', 'start_android'): 'start_site',
+    ('android.rotate', 'start_android'): 'start_android_expert',
+    ('android.opens', 'start_android'): 'start_android_more',
+    ('android.apps', 'start_android'): 'start_android_more',
+    ('android.task', 'start_android'): 'start_android_more',
+    ('android.pause', 'start_android'): 'start_android_more',
+    ('android.autonet', 'start_android'): 'start_android_more',
+    ('android.quiet', 'start_android'): 'start_android_more',
+    ('iphone.free', 'start_iphone'): 'start_iphone_pc',
+    ('iphone.wifi', 'start_iphone'): 'start_iphone_pc',
+    ('iphone.own', 'start_iphone'): 'start_iphone_pc',
+    ('auto.docker', 'docker'): 'start_home',
+}
+#: Feature lines that have no link in README YAML but link to a guide on the website (front.json).
+FRONT_BOLD_LINKS = {
+    'comfort.account': 'privacy',
+    'comfort.languages': 'manual',
+}
 # All functions in two parts: for everybody, and for experienced people. The lines of a theme and their order come from en.yml.
 EASY = ('vpn', 'find', 'android', 'iphone', 'ai', 'allowed', 'people', 'comfort')
 EXPERT = ('ways', 'fine', 'proof', 'address', 'export', 'auto')
@@ -206,7 +231,11 @@ def reader(code, own, english, common, version=PRODUCT_VERSION, mark_prefix='doc
                 and translated(choice['default'], code) == choice['default'])
 
     def t(key, mark=''):
-        text = LINK.sub(lambda match: f']({link(match[1])}){mark if foreign(match[1]) else ""}', own.get(key, english[key]))
+        def swap(match):
+            name = KEY_LINK_OVERRIDES.get((key, match[1]), match[1])
+            return f']({link(name)}){mark if foreign(name) else ""}'
+
+        text = LINK.sub(swap, own.get(key, english[key]))
         return FIELD.sub(lambda match: str(values[match[1]]), text)
 
     return link, t
@@ -274,9 +303,15 @@ def front(common, texts, version=PRODUCT_VERSION):
     keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
     pages = {}
     for code, own in texts.items():
-        _, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
-        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
-                       for key in keys}         # soft hyphens are for the narrow tables on GitHub
+        link, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
+        page = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
+                for key in keys}         # soft hyphens are for the narrow tables on GitHub
+        for key, target in FRONT_BOLD_LINKS.items():
+            if key in page and '](' not in page[key]:
+                url = site_address(link(target), code)
+                mark = '<sup>EN</sup>' if (code != 'en' and code not in common['links'][target] and common['links'][target]['default'].startswith('docs/start/') and translated(common['links'][target]['default'], code) == common['links'][target]['default']) else ''
+                page[key] = re.sub(r'\*\*(.+?)([,.:。、，]?)\*\*', lambda m: f'**[{m[1]}]({url}){mark}{m[2]}**', page[key], count=1)
+        pages[code] = page
         pages[code]['intro.line'] = tied(pages[code]['intro.line'])
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}

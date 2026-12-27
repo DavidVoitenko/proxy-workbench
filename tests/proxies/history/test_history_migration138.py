@@ -96,7 +96,7 @@ class Migration(unittest.TestCase):
         with patch.object(orphans, '_restore_partition', side_effect=orphans.ReportError('private-marker')) as trial:
             self.assertEqual(self.cli(*args, expected=2)['deleted'], 0)
             trial.assert_called_once()
-            self.assertEqual(trial.call_args.args[0], self.target)
+            self.assertEqual(trial.call_args.args[0].resolve(), self.target.resolve())     # /var is a link on macOS.
         self.assertEqual(jobs._snapshot(self.source), before)
 
     def test_uncompressed_history_with_an_active_cold_reader_is_not_retired(self):

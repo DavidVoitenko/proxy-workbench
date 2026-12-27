@@ -8,7 +8,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 INTEGRATIONS_DIR = REPOSITORY_ROOT / "integrations"
 
 ALLOWED_MISSING = {
-    "browser",          # README is tracked by issue #47.
     "changedetection",  # README is tracked by issue #46.
     "crawl4ai",         # README is tracked by issue #46.
     "firecrawl",        # README is tracked by issue #46.

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -612,6 +613,177 @@ func TestBesideRejectsSelfPeer(t *testing.T) {
 	}
 	if !hub.isAllowed("192.168.1.42") {
 		t.Fatal("allow() dropped a legitimate peer")
+	}
+}
+
+type fakePeerConn struct {
+	net.Conn
+	remote net.Addr
+}
+
+func (c fakePeerConn) RemoteAddr() net.Addr { return c.remote }
+
+type fakePeerListener struct {
+	conns  chan net.Conn
+	closed chan struct{}
+	once   sync.Once
+}
+
+func (l *fakePeerListener) Accept() (net.Conn, error) {
+	select {
+	case c := <-l.conns:
+		return c, nil
+	case <-l.closed:
+		return nil, net.ErrClosed
+	}
+}
+
+func (l *fakePeerListener) Close() error {
+	l.once.Do(func() { close(l.closed) })
+	return nil
+}
+
+func (l *fakePeerListener) Addr() net.Addr {
+	return &net.TCPAddr{IP: net.IPv4(192, 168, 43, 1), Port: 8899}
+}
+
+// Run even on builders without a private address. A phone cannot become its own guest.
+func TestBesideSilentForPhoneApps(t *testing.T) {
+	swap(t, &besideAllowLoopback, false)
+	ln := &fakePeerListener{conns: make(chan net.Conn, 1), closed: make(chan struct{})}
+	hub, _ := makeTestHub(t, true, func() int { return 0 })
+	hub.listener, hub.host = ln, "192.168.43.1"
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		hub.acceptLoop(ln)
+	}()
+	defer func() {
+		ln.Close()
+		<-ended
+	}()
+	for _, ip := range []string{hub.host, "127.0.0.1"} {
+		client, server := net.Pipe()
+		ln.conns <- fakePeerConn{Conn: server, remote: &net.TCPAddr{IP: net.ParseIP(ip), Port: 12345}}
+		client.SetDeadline(time.Now().Add(3 * time.Second))
+		n, err := client.Read(make([]byte, 1))
+		client.Close()
+		if n != 0 || !errors.Is(err, io.EOF) {
+			t.Fatal("the phone's connection was not closed silently", n, err)
+		}
+	}
+}
+
+func TestBesideRejectsOtherOwnIPv4(t *testing.T) {
+	swap(t, &besideAllowLoopback, false)
+	if !isOwnIPv4(netip.MustParseAddr("127.0.0.1")) {
+		t.Fatal("expected 127.0.0.1 to be recognized as own IPv4")
+	}
+	if isOwnIPv4(netip.MustParseAddr("192.0.2.1")) {
+		t.Fatal("expected 192.0.2.1 not to be recognized as own IPv4")
+	}
+
+	var ownIP netip.Addr
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatalf("InterfaceAddrs: %v", err)
+	}
+	for _, a := range addrs {
+		ipNet, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		if ip, ok := netip.AddrFromSlice(ipNet.IP); ok {
+			ip = ip.Unmap()
+			if ip.Is4() && ip.IsPrivate() && isOwnIPv4(ip) {
+				ownIP = ip
+				break
+			}
+		}
+	}
+	if !ownIP.IsValid() {
+		t.Skip("no private IPv4 assigned to this host")
+	}
+
+	// Pick two RFC 1918 addresses not assigned to this host.
+	var otherHost, remoteIP netip.Addr
+	for _, cand := range []string{"192.0.2.1", "10.254.253.1", "10.254.253.2", "172.31.253.1", "172.31.253.2"} {
+		ip := netip.MustParseAddr(cand)
+		if !ip.IsPrivate() || ip == ownIP || isOwnIPv4(ip) {
+			continue
+		}
+		if !otherHost.IsValid() {
+			otherHost = ip
+		} else {
+			remoteIP = ip
+			break
+		}
+	}
+	if !otherHost.IsValid() || !remoteIP.IsValid() {
+		t.Skip("could not pick unused private IPv4 addresses")
+	}
+
+	ln := &fakePeerListener{conns: make(chan net.Conn, 4), closed: make(chan struct{})}
+	hub, events := makeTestHub(t, true, func() int { return 0 })
+	hub.mu.Lock()
+	hub.listener = ln
+	hub.host = otherHost.String()
+	hub.port = 8899
+	hub.mu.Unlock()
+	go hub.acceptLoop(ln)
+
+	// allow() must refuse ownIP even though it differs from hub.host.
+	hub.allow(ownIP.String())
+	if hub.isAllowed(ownIP.String()) {
+		t.Fatalf("allow() accepted another own IPv4 %s (host=%s)", ownIP, otherHost)
+	}
+	if !isBesideSelf(ownIP, otherHost.String()) {
+		t.Fatalf("isBesideSelf() did not flag own IPv4 %s", ownIP)
+	}
+	if isBesideSelf(remoteIP, otherHost.String()) {
+		t.Fatalf("isBesideSelf() flagged remote IPv4 %s", remoteIP)
+	}
+
+	// acceptLoop must close a connection from ownIP immediately without emitting ask.
+	for _, payload := range []string{
+		"GET / HTTP/1.1\r\nHost: " + otherHost.String() + ":8899\r\n\r\n",
+		"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n",
+	} {
+		client, server := net.Pipe()
+		ln.conns <- fakePeerConn{Conn: server, remote: &net.TCPAddr{IP: ownIP.AsSlice(), Port: 54321}}
+		_ = client.SetDeadline(time.Now().Add(2 * time.Second))
+		_, _ = io.WriteString(client, payload)
+		if n, err := client.Read(make([]byte, 16)); n > 0 || err == nil {
+			_ = client.Close()
+			t.Fatalf("own IPv4 %s was not closed immediately: n=%d err=%v", ownIP, n, err)
+		}
+		_ = client.Close()
+	}
+	select {
+	case ev := <-events:
+		if ev.Kind == "ask" {
+			t.Fatalf("unexpected ask event for own IPv4: %+v", ev)
+		}
+	case <-time.After(150 * time.Millisecond):
+	}
+
+	// A legitimate remote peer still gets asked on CONNECT and accepted by allow().
+	client, server := net.Pipe()
+	ln.conns <- fakePeerConn{Conn: server, remote: &net.TCPAddr{IP: remoteIP.AsSlice(), Port: 54322}}
+	_ = client.SetDeadline(time.Now().Add(2 * time.Second))
+	_, _ = io.WriteString(client, "CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n")
+	if n, err := client.Read(make([]byte, 16)); n > 0 || err == nil {
+		_ = client.Close()
+		t.Fatalf("unknown remote peer received data: n=%d err=%v", n, err)
+	}
+	_ = client.Close()
+	ask := readBesideEvents(t, events, "ask")
+	if ask.Address != remoteIP.String() {
+		t.Fatalf("unexpected ask address: got %q want %q", ask.Address, remoteIP)
+	}
+	hub.allow(remoteIP.String())
+	if !hub.isAllowed(remoteIP.String()) {
+		t.Fatalf("allow() dropped legitimate remote peer %s", remoteIP)
 	}
 }
 

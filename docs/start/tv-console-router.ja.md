@@ -4,7 +4,7 @@ lang: ja
 title: "テレビ、ゲーム機、ルーターで使う"
 description: "VPNをテレビ、PlayStation、Switch、Xbox、Apple TV、または家全体で使う方法を紹介します。"
 entrance: open
-order: 18
+order: 16
 ---
 
 # テレビ、ゲーム機、ルーターで使う

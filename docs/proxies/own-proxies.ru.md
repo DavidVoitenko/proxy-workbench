@@ -50,4 +50,4 @@
 
 Каждая проверка открывает маленькую тестовую страницу через каждый прокси. Если вы платите за трафик, выберите интервал побольше.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

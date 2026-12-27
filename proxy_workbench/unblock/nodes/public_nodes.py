@@ -51,6 +51,8 @@ NEXT_MIRROR = 4.0
 SILENCE = 5.0
 #: Seconds until the servers of the lists that have arrived are handed over, while others are still on their way.
 EARLY = 3.0
+#: Seconds that the note about the services, `opens.json`, gets after the last list is there.
+OPENS_GRACE = 1.0
 BACKOFF_BASE = 30.0
 MAX_BACKOFF = 600.0
 _MAX_HTTP_CACHE = 64
@@ -201,7 +203,7 @@ def public_host(value):
     name = str(value).rstrip('.').lower()
     # A name without a dot is looked up in the local network. inet_aton spellings
     # such as 127.1 or 0x7f000001 are not host names.
-    return '.' in name and not name.endswith(_LOCAL_NAMES) and not re.fullmatch(
+    return '.' in name and not ('.' + name).endswith(_LOCAL_NAMES) and not re.fullmatch(
         r'(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}', name)
 
 
@@ -466,6 +468,30 @@ class Source:
 
 
 FRESH_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt'
+# Add HTTPS origins without a trailing slash. /gh keeps signed_list.path_of and Desktop plans compatible.
+BACKUP_ROOTS: tuple[str, ...] = ()
+_BRANCH = FRESH_URL.removesuffix('fresh.txt')
+BACKUP_PATH = httpx.URL(_BRANCH).path
+
+
+def backup_roots():
+    if type(BACKUP_ROOTS) is not tuple or len(BACKUP_ROOTS) > 5:
+        raise UnblockError('invalid_source')
+    for root in BACKUP_ROOTS:
+        if type(root) is not str or not re.fullmatch(r'https://[a-z0-9.-]{1,253}', root):
+            raise UnblockError('invalid_source')
+        host = root.split('/')[2]
+        if (not public_host(host) or host in ('raw.githubusercontent.com', 'cdn.jsdelivr.net', 'github.com')
+                or host.endswith('.alt')
+                or not host.split('.')[-1][:1].isalpha()
+                or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', part)
+                       for part in host.split('.'))):
+            raise UnblockError('invalid_source')
+    if len(set(BACKUP_ROOTS)) != len(BACKUP_ROOTS):
+        raise UnblockError('invalid_source')
+    return tuple(root + '/gh' for root in BACKUP_ROOTS)
+
+
 #: Pre-checked list published every 3 hours by GitHub Actions; still a stranger's list with the same rules.
 FRESH = Source(
     id='proxy-workbench-fresh',
@@ -637,6 +663,13 @@ def _expanded_mirrors(urls):
     for url in urls:
         if url not in result:
             result.append(url)
+        if url.startswith(_BRANCH):
+            path = url[len(_BRANCH):]
+            if re.fullmatch(r'(?:fresh\.txt|servers/[A-Z]{2}\.txt|opens\.json)', path):
+                for root in backup_roots():
+                    candidate = root + BACKUP_PATH + path
+                    if candidate not in result:
+                        result.append(candidate)
     for url in list(result):
         if url.startswith(common):
             suffix = url[len(common):]
@@ -834,12 +867,24 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
 
     tasks = [asyncio.create_task(one(source)) for source in chosen]
     meanwhile = asyncio.create_task(report()) if early is not None else None
+    from . import opens as opens_mod
+    sink = opens_mod.current_sink()
+    opens_task = (
+        asyncio.create_task(sink.refresh_with(fetch, consent=True, silent=silent))
+        if sink is not None and any(source.id == FRESH.id for source in chosen) and sink.due()
+        else None
+    )
     try:
         await asyncio.wait(tasks, timeout=timeout)
+        if opens_task is not None:              # Only a hint about the order. No server waits for it longer than this.
+            await asyncio.wait([opens_task], timeout=OPENS_GRACE)
     finally:
         if meanwhile is not None:
             meanwhile.cancel()
             await asyncio.gather(meanwhile, return_exceptions=True)
+        if opens_task is not None:
+            opens_task.cancel()
+            await asyncio.gather(opens_task, return_exceptions=True)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

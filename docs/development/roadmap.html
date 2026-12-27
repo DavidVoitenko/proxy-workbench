@@ -1,92 +1,85 @@
 ---
 layout: base
 lang: ru
-title: "Карта возможностей: компьютер и телефон"
-description: "Какие функции Proxy Workbench для компьютера и Android уже проверены, что добавлено в версии 4.1 и что осталось сделать. Статус каждой из 248 больших тем и ссылка на полный список функций."
+title: "Все функции и планы"
+description: "Всё, что умеет Proxy Workbench на компьютере и на Android, и что впереди: готовые функции и планы по версиям."
 elsewhere: features
 styles: ["development/roadmap.css"]
-scripts: ["development/roadmap-data.js", "development/roadmap.js"]
+scripts: ["development/roadmap-data.js", "development/functions-data.js", "development/versions-data.js", "development/roadmap.js"]
 ---
-<style>
-  /* The page keeps its own stylesheet. Here it takes the enamel, keys and paper of the site in both themes. */
-  :root { color-scheme: light dark; }
-  .site { --bg: var(--pw-bg); --panel: var(--pw-surface); --raised: var(--pw-sunken); --line: var(--pw-line); --ink: var(--pw-ink); --muted: var(--pw-muted); --mint: var(--pw-open); background: var(--pw-bg) radial-gradient(75rem 44rem at 12% -14rem, rgb(255 255 255 / .75), transparent 72%) no-repeat; }
-  @media (prefers-color-scheme: dark) { .site { background-image: radial-gradient(75rem 44rem at 12% -14rem, rgb(120 160 140 / .12), transparent 72%); } }
-  .site .wrap { width: min(100% - 3rem, 74rem); }
-  @media (max-width: 30rem) { .site .wrap { width: calc(100% - 2rem); } }
-  .site .intro h1 { color: var(--pw-ink); font-size: clamp(2.1rem, 1.3rem + 3vw, 3.6rem); font-weight: 800; letter-spacing: -.042em; line-height: 1.05; }
-  .site .intro p:not(.eyebrow) { color: var(--pw-text); }
-  .site .summary { border: 0; border-radius: 22px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--edge); }
-  .site #statuses button { border: 0; border-radius: 12px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 3px 0 var(--key-side), 0 5px 7px -2px var(--shade-soft); color: var(--pw-ink); }
-  .site #statuses button:hover { filter: brightness(1.03); }
-  .site #statuses [aria-pressed=true] { background: color-mix(in srgb, var(--tone) 12%, var(--pw-paper)); box-shadow: inset 0 2px 5px var(--shade-soft), 0 0 0 2px var(--tone); transform: translateY(2px); }
-  .site .search { border: 0; border-radius: 14px; background: var(--pw-sunken); box-shadow: inset 0 2px 5px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 1px 0 var(--edge); color: var(--pw-ink); }
-  .site .search:focus-within { box-shadow: inset 0 2px 5px var(--shade-soft), 0 0 0 2px var(--pw-open); }
-  .site .reset { border: 0; border-radius: 12px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 3px 0 var(--key-side), 0 5px 7px -2px var(--shade-soft); color: var(--pw-ink); font-weight: 620; }
-  .site .reset:hover { background: var(--key); filter: brightness(1.03); }
-  .site #filters button { border: 0; border-radius: 10px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint); color: var(--pw-ink); }
-  .site #rows details { border: 0; border-radius: 12px; background: var(--pw-paper); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 1px var(--shade-soft), 0 8px 18px -12px var(--shade); }
-  .site #rows details[open] { box-shadow: 0 0 0 1px var(--pw-line-strong), inset 0 1px 0 var(--edge), 0 1px 1px var(--shade-soft), 0 14px 26px -14px var(--shade); }
-  .site .detail p { color: var(--pw-text); }
-  .site aside button { border: 0; border-radius: 10px; color: var(--pw-text); }
-  .site aside button:hover { background: var(--pw-sunken); }
-  .site aside [aria-pressed=true], .site aside [aria-pressed=true] b { background: var(--pw-open-soft); color: var(--pw-open); font-weight: 650; }
-  .site #search::placeholder { color: var(--pw-muted); opacity: 1; }
-  .site .eyebrow { margin: 0; }
-  .site .closing { margin-top: 3rem; color: var(--pw-muted); font-size: .9375rem; }
-  .site .layout a, .site .plan, .site .closing a, .site noscript a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
-  .site .intro a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
-  @media (max-width: 1020px) {
-    .site aside button { background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint); }
-    .site aside [aria-pressed=true] { background: var(--pw-open-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pw-open) 35%, transparent); }
-  }
-  @media (prefers-color-scheme: light) {
-    .site .verified { --tone: #066a4a; }
-    .site .review { --tone: #035c8e; }
-    .site .partial { --tone: #8f4304; }
-    .site .open { --tone: #6b2eb3; }
-    .site .deferred { --tone: #475469; }
-    .site .limited { --tone: #a82433; }
-    .site .next { background: var(--pw-open-soft); color: var(--pw-open); border-color: color-mix(in srgb, var(--pw-open) 24%, transparent); }
-  }
-</style>
-<main class="wrap">
-    <div class="intro">
-      <div><p class="eyebrow">История</p><h1>248 больших тем</h1>
-        <p>Одна тема объединяет несколько функций, старых и новых. Всего в программе больше 1200 функций: <a href="{{ '/functions.ru.html' | relative_url }}">полный список с инструкциями</a>.</p>
-        <p>Выберите раздел или статус. Откройте тему, чтобы узнать, что проверили и что ещё предстоит сделать.</p>
+<main class="site-wrap rm">
+  <nav class="rm-crumb" aria-label="Раздел">
+    <a class="rm-crumb-back" href="{{ '/index.ru.html' | relative_url }}">Главная</a>
+    <span class="rm-crumb-sep" aria-hidden="true">/</span>
+    <a href="{{ '/guides.ru.html' | relative_url }}">Все инструкции</a>
+  </nav>
+  <header class="rm-intro">
+    <div>
+      <p class="eyebrow">Карта</p>
+      <h1>Все функции и планы</h1>
+      <p>Функций в программе: 1301. Ими уже можно пользоваться.</p>
+      <p>Впереди планы по версиям: сначала то, что делаем сейчас, потом остальное по порядку. Дат нет. Большую часть планов мы нашли там, где люди сами пишут, что у них не работает.</p>
+    </div>
+    <a class="station rm-plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках <span aria-hidden="true">↗</span></a>
+  </header>
+  <noscript>
+    <div class="rm-noscript">
+      <p><strong>Сводка без JavaScript:</strong></p>
+      <ul>
+        <li>Готово: 1301</li>
+        <li>Делаем сейчас, версия 4.5: 10</li>
+        <li>Дальше по версиям: 148</li>
+      </ul>
+      <p>Для поиска и фильтров нужен JavaScript. Полный список всех 1301 функций без скриптов открыт на странице <a href="{{ '/functions.ru.html' | relative_url }}">Все функции</a>. Исходные таблицы: <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/phone-roadmap.ru.md">телефон</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap.ru.md">основной список</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/roadmap-2.ru.md">дополнения</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/ideas.ru.md">идеи</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/site-help.ru.md">сайт и помощь</a>, <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/vpn-roadmap.ru.md">VPN</a>.</p>
+    </div>
+  </noscript>
+  <section class="rm-summary" aria-label="Готовность выбранного раздела">
+    <div class="rm-labels"><h2 id="scope">Все возможности</h2><strong id="fraction"></strong></div>
+    <div id="stripe" aria-hidden="true"></div>
+    <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
+    <p class="rm-legend" id="meaning"></p>
+  </section>
+  <details class="rm-rules">
+    <summary>Как мы добавляем новое, чтобы не сломать старое</summary>
+    <ul>
+      <li><strong>Новое включаете вы.</strong> Если функция меняет сеть, сервер или путь сайта, она выключена, пока вы сами её не включили.</li>
+      <li><strong>Старое остаётся.</strong> Настройки, серверы и правила после обновления те же. Привычная кнопка на прежнем месте.</li>
+      <li><strong>Защита главнее.</strong> Если новая функция спорит с защитой, побеждает защита, и программа об этом говорит.</li>
+      <li><strong>Можно вернуть.</strong> Любую новую функцию можно выключить, и всё станет как было.</li>
+      <li><strong>Выпуск только после проверки старого.</strong> Прежние функции, обновление со старой версии и само подключение проверяются заново перед каждой версией.</li>
+    </ul>
+  </details>
+  <div class="rm-layout">
+    <aside class="rm-side">
+      <h2>Разделы</h2>
+      <div id="lists" role="group" aria-label="Исходный список"></div>
+      <h2>Версии</h2>
+      <div id="versions" role="group" aria-label="Следующая версия"></div>
+      <h2>По темам</h2>
+      <div id="topics" role="group" aria-label="Тема"></div>
+      <a class="rm-vpn" href="{{ '/open.ru.html' | relative_url }}">Бесплатный VPN <span aria-hidden="true">→</span></a>
+    </aside>
+    <section id="items" tabindex="-1" aria-label="Улучшения">
+      <div class="rm-tools">
+        <label class="rm-search"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input type="search" id="search" placeholder="Поиск по названию или номеру" aria-label="Поиск по названию, описанию или номеру" maxlength="160" autocomplete="off"></label>
+        <button type="button" class="rm-reset" id="clear">Сбросить</button>
       </div>
-      <a class="plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках ↗</a>
-    </div>
-    <noscript>Для поиска нужен JavaScript. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Открыть таблицы без JavaScript</a>.</noscript>
-    <section class="summary" aria-label="Готовность выбранного раздела">
-      <div class="labels"><h2 id="scope">Все улучшения</h2><strong id="fraction"></strong></div>
-      <div id="stripe" aria-hidden="true"></div>
-      <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
-      <p class="legend" id="meaning"></p>
+      <div class="rm-result-head">
+        <h2 id="found" aria-live="polite"></h2>
+        <button id="copy" type="button">Скопировать ссылку</button>
+      </div>
+      <div id="filters"></div>
+      <div id="copied" role="status" aria-live="polite"></div>
+      <div id="rows"></div>
     </section>
-    <div class="layout">
-      <aside>
-        <h2>Разделы</h2>
-        <div id="lists" role="group" aria-label="Исходный список"></div>
-        <h2>По темам</h2>
-        <div id="topics" role="group" aria-label="Тема"></div>
-        <a class="vpn" href="vpn-preview.ru.html">Как настроить VPN ↗</a>
-      </aside>
-      <section id="items" tabindex="-1" aria-label="Улучшения">
-        <div class="tools">
-          <label class="search"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-          <input type="search" id="search" placeholder="Поиск по названию или номеру" aria-label="Поиск по названию, описанию или номеру" maxlength="160" autocomplete="off"></label>
-          <button type="button" class="reset" id="clear">Сбросить</button>
-        </div>
-        <div class="result-head">
-          <h2 id="found" aria-live="polite"></h2>
-          <button id="copy" type="button">Скопировать ссылку</button>
-        </div>
-        <div id="filters"></div>
-        <div id="copied" role="status"></div>
-        <div id="rows"></div>
-      </section>
+  </div>
+  <aside class="rm-next" aria-label="Что дальше">
+    <div class="actions">
+      <a class="button" href="{{ '/download.ru.html' | relative_url }}">Скачать Proxy Workbench</a>
+      <a class="button quiet" href="{{ '/start/it-does-not-work.ru.html' | relative_url }}">Не помогло</a>
     </div>
-  </main>
-  <p class="wrap closing">Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде. <a href="#top">Наверх ↑</a></p>
+    <div class="caution"><p>Бесплатные серверы принадлежат незнакомым людям, и владелец видит, какие сайты вы открываете. Сайты и видео смотреть можно. Пароли и банк лучше без них.</p></div>
+  </aside>
+</main>
+<p class="site-wrap rm-closing">Каждая функция и каждый план посчитаны один раз. <a href="#top">Наверх <span aria-hidden="true">↑</span></a></p>

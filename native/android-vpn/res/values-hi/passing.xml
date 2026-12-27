@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN के बाहर चलता है। VPN से यह शुरू नहीं होता।</string>
+    <string name="past_car_off">VPN से चलता है। गाड़ी में शायद शुरू न हो।</string>
+    <string name="past_phone">SMS, RCS चैट और Wi-Fi कॉल</string>
+    <string name="past_phone_on">फ़ोन के अपने मैसेज और कॉल VPN के बाहर जाते हैं, वरना कुछ नहीं पहुँचते।</string>
+    <string name="past_phone_off">फ़ोन के अपने मैसेज और कॉल VPN से जाते हैं। कुछ शायद न पहुँचें।</string>
+    <string name="past_sites">बैंक, भुगतान और विक्रेता खाते</string>
+    <string name="past_sites_on">ये दूसरे लोगों के सर्वरों से नहीं जाते और आपका रोज़ का पता देखते हैं, इसलिए नए देश की वजह से खाता बंद नहीं होता। आपके अपने सर्वर से ये पहले की तरह जाते हैं।</string>
+    <string name="past_sites_off">अभी ये दूसरे लोगों के सर्वरों से भी जाते हैं। PayPal, eBay और दूसरे ऐसा खाता बंद कर सकते हैं जो हर बार नए देश से खुलता है। इसे चालू करें, तब उन्हें आपका रोज़ का पता दिखेगा।</string>
+    <string name="past_sites_hide">“मेरा पता हमेशा छिपाएँ” चालू है, इसलिए ये साइटें भी सर्वर से जाती हैं।</string>
+    <string name="past_strict">आपने चुना है कि VPN के बाहर कुछ न जाए।</string>
+    <string name="past_ask">आपने चुना है कि VPN के बाहर कुछ न जाए। क्या छूट दें? इन सेवाओं को आपका रोज़ का पता दिखेगा।</string>
+    <string name="past_allow">VPN के बाहर जाने दें</string>
+    <string name="past_keep">नहीं, VPN में रखें</string>
+    <string name="past_row">यह ऐप पेज के ऊपर “%1$s” में शामिल है। इसे वहीं बदलें।</string>
+    <string name="past_offer">VPN चालू होने पर ये अक्सर नहीं चलते</string>
+    <string name="past_offer_more">इन्हें VPN के बाहर जाने दें? इन सेवाओं को आपका रोज़ का पता दिखेगा। इसे बाद में “और” में बदल सकते हैं।</string>
+    <string name="apps_system">सिस्टम ऐप्स दिखाएँ</string>
+    <string name="apps_system_hint">फ़ोन के वे हिस्से जिनका अपना आइकन नहीं है</string>
+    <string name="apps_none_more">वर्क प्रोफ़ाइल या दूसरे स्पेस के ऐप्स की अपनी VPN सेटिंग होती है, इसलिए वे इस सूची में नहीं हैं।</string>
+    <string name="home_share">टीवी के साथ VPN साझा करें</string>
+    <string name="home_share_on">VPN साझा हो रहा है</string>
+</resources>

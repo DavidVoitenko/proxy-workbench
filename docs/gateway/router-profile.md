@@ -933,4 +933,4 @@ A snapshot carries no live grant status. **Revoking the original device URL
 cannot notify this offline command.** Revoke local refresh separately and
 retire installed copies yourself. Neither action removes an existing file.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

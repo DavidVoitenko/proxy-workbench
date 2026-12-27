@@ -17,7 +17,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 ## Que faire
 
-1. Sur votre téléphone, ouvrez la [page de téléchargement](https://proxyworkbench.com/download.fr.html) et touchez le fichier Android, `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie.
+1. Sur votre téléphone, ouvrez la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android) et touchez le fichier Android, `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie. Le fichier principal (`ARM64`) convient à presque tous les téléphones. Il ne s’installe pas ? Voir [quoi faire](#does-not-install).
 2. Ouvrez le fichier. Android vous demande si le navigateur peut installer des applications. Autorisez-le, puis touchez **Installer**.
 3. Ouvrez **Workbench VPN**, touchez **Commencer**, puis **Se connecter**. L’application vous parle des serveurs appartenant à des inconnus : touchez **Compris, se connecter**. Si vous ne voulez pas que vos sites passent par eux, touchez plutôt **Sans serveurs gérés par des inconnus**.
 4. Android vous avertit que l’application peut surveiller votre trafic. C’est le message affiché pour tous les VPN, car tout le trafic passe par eux. Le propriétaire d’un serveur gratuit peut voir les sites que vous ouvrez. Si cela vous convient, acceptez.
@@ -71,10 +71,24 @@ Une seule étape transfère vos serveurs personnels et leurs noms, le pays et le
 
 N’envoyez jamais le fichier avec sa phrase. Une ancienne version de l’application refuse poliment les codes de transfert plus récents. Le même fichier `.pwopen` peut aussi être ouvert dans le programme pour ordinateur : il importe vos serveurs personnels et ignore les réglages du téléphone sans afficher d’erreur.
 
+<a id="does-not-install"></a>
+
+## Le fichier ne s’installe pas
+
+Regardez ce qu’affiche le téléphone.
+
+- **« Un problème est survenu lors de l'analyse du package ».** Le plus souvent, le téléphone est trop ancien. Ouvrez **Paramètres**, puis **À propos du téléphone** : il faut Android 10 ou une version plus récente. L’application ne fonctionnera pas sur une version plus ancienne, mais le téléphone peut [passer par un ordinateur](tv-console-router.fr.md). Si la version d’Android convient, le téléchargement est incomplet : supprimez le fichier et téléchargez-le de nouveau.
+- **« L'application n'a pas été installée, car elle est incompatible avec votre téléphone ».** Ce n’est pas le bon fichier. Sur la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android), touchez le gros bouton : ce fichier convient à presque tous les téléphones. S’il ne s’installe pas non plus, et que le téléphone est ancien ou que c’est une box TV, ouvrez les autres fichiers sous le bouton et prenez `ARMv7`. Pour un Chromebook ou un émulateur, il faut `x86-64`.
+- **« L'application n'a pas été installée, car le package est en conflit avec un package déjà présent ».** Le téléphone a déjà un Workbench VPN venant d’un autre endroit. Désinstallez-le et installez le fichier depuis notre page.
+- **Un téléphone Samsung vous empêche d’installer ou de mettre à jour.** Sa protection Auto Blocker bloque l’installation. Ouvrez **Paramètres**, puis **Sécurité et confidentialité**, puis **Auto Blocker**. Désactivez-la, installez l’application, puis réactivez-la.
+- **Le téléphone indique que cette source n’est pas autorisée à installer des applications.** Touchez **Paramètres** dans ce message et autorisez le navigateur à installer. Ensuite, retirez cette autorisation.
+- **Espace insuffisant.** Libérez au moins 200 Mo.
+
+Rien n’a fonctionné ? [Écrivez-nous](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) : le modèle du téléphone, la version d’Android et le message affiché à l’écran.
+
 ## Si ça n’a pas marché
 
 - **Le téléphone vous avertit au sujet du fichier.** « Développeur inconnu » est un message courant pour une application installée en dehors du magasin. Si le téléphone signale un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
-- **Le fichier ne s’installe pas.** Dans les réglages, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou une version plus récente.
 - **« Échec de la connexion ».** Touchez **Réessayer**. Si le bouton **Choisir un autre réseau** s’affiche, essayez-le.
 - **Un site ne s’ouvre pas.** Touchez **Plus**, puis **Un site ne s’ouvre pas ?** Saisissez son adresse.
 - **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.

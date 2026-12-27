@@ -2,23 +2,25 @@
 The beginner guides of one `entrance` in the language of the page. Titles, promises and
 order come from the front matter of start/*.md, so a link to a missing guide is impossible.
 {%- endcomment -%}
-{%- assign guides = site.pages | where: "entrance", include.entrance | sort: "order" -%}
-{%- assign base_guides = guides | where: "lang", "en" -%}
+{%- capture chain -%}{%- include_cached chain.html entrance=include.entrance lang=lang -%}{%- endcapture -%}
+{%- assign rows = chain | split: "^" -%}
 <ul class="{{ include.class | default: 'rows' }}">
-{%- for base in base_guides -%}
-  {%- if base.order -%}
-    {%- assign guide = base -%}
-    {%- assign foreign = false -%}
-    {%- unless lang == "en" -%}
-      {%- capture own_url -%}{{ base.url | remove: ".html" }}.{{ lang }}.html{%- endcapture -%}
-      {%- assign found = guides | where: "url", own_url | first -%}
-      {%- if found -%}
-        {%- assign guide = found -%}
-      {%- else -%}
-        {%- assign foreign = true -%}
-      {%- endif -%}
-    {%- endunless %}
-  <li{% if foreign %} class="is-en"{% endif %}><a href="{{ guide.url | relative_url }}"{% if foreign %} dir="ltr"{% endif %}>{{ guide.title }}{% if foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% if include.promise %}<span{% if foreign %} dir="ltr"{% endif %}>{{ guide.description }}</span>{% endif %}</li>
-  {%- endif -%}
+{%- for row in rows -%}
+  {%- assign cells = row | split: "~" -%}
+  {%- assign title_html = cells[2] -%}
+  {%- assign foreign = false -%}
+  {%- if cells[3] == "EN" -%}
+    {%- assign foreign = true -%}
+    {%- assign words = cells[2] | split: " " -%}
+    {%- assign last_word = words | last -%}
+    {%- if words.size > 1 and last_word.size <= 14 -%}
+      {%- assign cut_len = cells[2].size | minus: last_word.size -%}
+      {%- assign prefix = cells[2] | slice: 0, cut_len -%}
+      {%- capture title_html -%}{{ prefix }}<span class="en-glue" style="white-space:nowrap">{{ last_word }}&#160;<sup class="en-mark" dir="ltr">EN</sup></span>{%- endcapture -%}
+    {%- else -%}
+      {%- capture title_html -%}{{ cells[2] }}&#160;&#8288;<sup class="en-mark" dir="ltr">EN</sup>{%- endcapture -%}
+    {%- endif -%}
+  {%- endif %}
+  <li{% if foreign %} class="is-en"{% endif %}><a href="{{ cells[1] }}"{% if foreign %} dir="ltr"{% endif %}>{{ title_html }}</a>{% if include.promise %}<span{% if foreign %} dir="ltr"{% endif %}>{{ cells[4] }}</span>{% endif %}</li>
 {%- endfor %}
 </ul>

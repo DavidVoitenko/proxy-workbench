@@ -4,7 +4,7 @@ lang: es
 title: "Elija qué pasa por la VPN"
 description: "Todo el ordenador o solo el navegador; todos los sitios o solo algunos."
 entrance: open
-order: 7
+order: 8
 ---
 
 # Elija qué pasa por la VPN
@@ -23,7 +23,7 @@ Al principio, la VPN funciona en el navegador y en la mayoría de los programas.
 4. El sistema le pedirá permiso. Escriba su contraseña en Mac o Linux, o pulse **Sí** en Windows. La ventana es del sistema; la aplicación no ve su contraseña.
 5. Espere a que debajo del interruptor aparezca **Todos los navegadores y apps**.
 
-![El interruptor Todo el ordenador está activado y debajo aparece Todos los navegadores y aplicaciones](../assets/screenshots/open/whole-computer.webp)
+![El interruptor Todo el ordenador está activado y debajo aparece Todos los navegadores y aplicaciones](../assets/screenshots/open/whole-computer.es.webp)
 
 Mientras el interruptor esté activado, la aplicación solo usará opciones a través de un servidor. Si lo desactiva, la VPN volverá a funcionar solo en el navegador y en la mayoría de los programas. No se instala nada en el sistema, así que tendrá que volver a dar permiso cuando reinicie la aplicación.
 

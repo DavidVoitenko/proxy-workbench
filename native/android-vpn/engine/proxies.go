@@ -43,6 +43,8 @@ var (
 	proxyGlobal  = public
 	// The same page under a name, for the networks that close the address of traceURL.
 	proxyTrace = "https://www.cloudflare.com/cdn-cgi/trace"
+	// Some proxies leave the usual test pages alone and forge the certificates of other sites. These are asked as well.
+	proxySites = []string{"www.wikipedia.org", "www.mozilla.org", "github.com", "store.steampowered.com"}
 )
 
 func proxyConcurrency(light bool) (lanes, hands int) {
@@ -461,8 +463,24 @@ func connectThrough(conn net.Conn, target string) error {
 	return nil
 }
 
-// tryProxy opens two pages with a pause between them. `answered`: somebody was there at all.
-func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []string, only string) (found *proxyFound, answered bool) {
+// forges tells whether a proxy shows a false certificate for one of the well-known sites, twice in a row. Silence is no proof.
+func forges(dial dialing) bool {
+	var group sync.WaitGroup
+	var lies atomic.Bool
+	for _, site := range proxySites {
+		group.Go(func() {
+			if foreign(witness(dial, site, proxyTime)) && foreign(witness(dial, site, proxyTime)) {
+				lies.Store(true)
+			}
+		})
+	}
+	group.Wait()
+	return lies.Load()
+}
+
+// tryProxy opens two pages with a pause between them, and in the pause it looks at certificates of other sites.
+// `answered`: somebody was there at all. Only two false certificates count as a forgery.
+func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []string, only string) (found *proxyFound, answered, forged bool) {
 	var there, agreed atomic.Bool
 	order := slices.Clone(kinds)
 	for _, other := range []string{"http", "socks5"} { // lists mix them up, and an open port tells which one it is
@@ -478,14 +496,16 @@ func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []stri
 		ms := trip(dialed, testURL, proxyTime, false)
 		if ms <= 0 {
 			if !there.Load() || agreed.Load() || ctx.Err() != nil {
-				return nil, there.Load()
+				return nil, there.Load(), false
 			}
 			continue
 		}
+		lies := make(chan bool, 1)
+		go func() { lies <- forges(dialed) }()
 		select {
 		case <-time.After(proxyPause):
 		case <-ctx.Done():
-			return nil, true
+			return nil, true, false
 		}
 		found = &proxyFound{Kind: kind, Address: at.String(), Ms: ms}
 		place := seenAt(dialed, proxyTrace)
@@ -495,11 +515,19 @@ func tryProxy(ctx context.Context, dial dialing, at netip.AddrPort, kinds []stri
 		if place != nil {
 			found.Country, found.Exit = place.Country, place.Address
 		} else if trip(dialed, testURL, proxyTime, false) <= 0 {
-			return nil, true
+			return nil, true, false
 		}
-		return found, ctx.Err() == nil
+		select {
+		case bad := <-lies:
+			if bad {
+				return nil, true, true
+			}
+		case <-ctx.Done():
+			return nil, true, false
+		}
+		return found, ctx.Err() == nil, false
 	}
-	return nil, true
+	return nil, true, false
 }
 
 // ---- The search ----
@@ -555,7 +583,7 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 	places := lanes{ctx, make(chan struct{}, lanesLimit)}
 	dial = places.over(dial)
 	if at, kind, ok := t.single(); ok {
-		found, _ := tryProxy(ctx, dial, at, nil, kind)
+		found, _, _ := tryProxy(ctx, dial, at, nil, kind)
 		return map[string]any{"proxy": found}
 	}
 
@@ -619,7 +647,7 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 						return
 					}
 				}
-				row, answered := tryProxy(ctx, dial, item.at, item.kinds, t.Kind)
+				row, answered, _ := tryProxy(ctx, dial, item.at, item.kinds, t.Kind)
 				if ctx.Err() == nil || row != nil {
 					offers.done(item, answered, row != nil)
 				}

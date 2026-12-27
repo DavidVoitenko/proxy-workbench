@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Rimuovi l’app"
 description: "Un pulsante ripristina le impostazioni del computer. Poi elimina il programma."
-entrance: open
-order: 13
+entrance: both
+order: 5
 ---
 
 # Rimuovi l’app

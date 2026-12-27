@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PassingStore;
 import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.TunnelService;
@@ -38,11 +39,14 @@ import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.Kind;
 import org.proxyworkbench.vpn.servers.LocalPage;
+import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.Rate;
+import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Passing;
 import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.state.ServiceFace;
@@ -53,6 +57,7 @@ import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Flags;
 import org.proxyworkbench.vpn.ui.Haptics;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Scene;
 import org.proxyworkbench.vpn.ui.ServiceBadgeView;
 import org.proxyworkbench.vpn.ui.StateText;
@@ -70,6 +75,7 @@ public final class HomeScreen extends Screen {
     private StepTrack stepTrack;
     private Model.Now now;
     private boolean compact, low, active, watching, landscape;
+    private java.util.List<Passing.Who> offered = java.util.Collections.emptyList(); // see PassingStore.offered()
     private LinearLayout control;
     private String content;
     private String lastShownCountry;
@@ -203,7 +209,8 @@ public final class HomeScreen extends Screen {
         boolean weak = now.state == Model.State.WEAK;
         boolean on = now.state == Model.State.CONNECTED;
         boolean search = now.state == Model.State.SEARCHING;
-        boolean trouble = now.state == Model.State.FAILED || app.store == null;
+        boolean halted = TunnelService.phase() == Recovery.Phase.HALTED && TunnelService.openSession();
+        boolean trouble = now.state == Model.State.FAILED || app.store == null || halted;
         boolean pool = TunnelService.active >= 0 && !TunnelService.openSession();
         if (watching && (!on || pool)) { Model.unwatch(); watching = false; }
         if (night != null) night.setVisibility(trouble ? View.INVISIBLE : View.VISIBLE);
@@ -263,9 +270,10 @@ public final class HomeScreen extends Screen {
         // Step and proving update StepTrack in place without rebuilding foot.
         String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
         boolean hotspot = on && !pool && LocalPage.hotspot();
+        offered = on && !pool && !Remote.tv(app) ? PassingStore.offered(app, app.state(), now.others) : java.util.Collections.emptyList();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + halted + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -282,7 +290,8 @@ public final class HomeScreen extends Screen {
                 Face.title(ui,foot,Face.word("home_stopped"));
                 ui.note(foot,t("keys_unreadable"));
                 ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
-            } else if (trouble) trouble();
+            } else if (halted) halted();
+            else if (trouble) trouble();
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
@@ -372,12 +381,14 @@ public final class HomeScreen extends Screen {
         exit(code);
         graphs();
         quickActions();
+        if (shared() != null && !LocalPage.hotspot()) actionChip(foot, "tv", shared(), () -> app.open(new ShareVpnScreen())); // the card below has the same button
         if (LocalPage.hotspot()) {
             Parts p = new Parts(this, false);
             LinearLayout card = p.card(foot);
             p.hint(card, "wifi", t("home_hotspot"), Parts.AMBER);
             p.second(card, t("beside_title"), () -> app.open(new ShareVpnScreen()));
         }
+        if (!offered.isEmpty()) letPast(offered);
         rotateLine();
         recentCountries(code);
         if (now.reason != null) {
@@ -387,6 +398,35 @@ public final class HomeScreen extends Screen {
         }
         String notice = Safety.notice();
         if (notice != null) Face.action(ui,ui.pane(foot,12,58,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    /** The words of the button that gives this VPN to a television, or null where there is nothing to give. A television has no use for it. */
+    private String shared() {
+        if (now.state != Model.State.CONNECTED || !TunnelService.canShare() || Remote.tv(app)) return null;
+        Beside.Snapshot snap = TunnelService.beside();
+        return t(!snap.asking.isEmpty() ? "beside_short_ask" : snap.phase == Beside.Phase.OFF ? "home_share" : "home_share_on");
+    }
+
+    /** Banks and accounts of sellers go past this server and see the phone. With "Only blocked ones" the page says that about all sites. */
+    private boolean spared() { return now.others && Model.everything(app) && !PassingStore.sites(app, app.state()).isEmpty(); }
+
+    /** A single question about what a VPN breaks. After any answer it never comes back, and the page of the apps keeps the switches. */
+    private void letPast(java.util.List<Passing.Who> parts) {
+        Parts p = new Parts(this, false);
+        LinearLayout card = p.card(foot);
+        p.words(card, t("past_offer"), ui.large() || compact ? 17 : 18, 650, ui.text()).setAccessibilityHeading(true);
+        StringBuilder names = new StringBuilder();
+        for (Passing.Who who : parts) names.append("• ").append(Passing.title(who)).append('\n');
+        p.note(card, names.toString().trim());
+        p.note(card, t("past_offer_more"));
+        p.second(card, t("past_allow"), () -> answer(parts, Passing.Answer.YES));
+        p.quiet(card, t("past_keep"), () -> answer(parts, Passing.Answer.NO));
+    }
+
+    private void answer(java.util.List<Passing.Who> parts, Passing.Answer answer) {
+        if (app.starting()) return; // the page is drawn anew in a moment, and the card is still there
+        for (Passing.Who who : parts) PassingStore.answer(app, app.state(), who, answer);
+        PassingStore.changed(app);
     }
 
     private void pausedFoot(String code) {
@@ -718,7 +758,7 @@ public final class HomeScreen extends Screen {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
         boolean partly = now.hidden && !all && Model.everything(app); // only because some apps were left out
-        boolean but = Model.past(app); // the person has sent some sites past the server
+        boolean but = Model.past(app) || spared(); // the person has sent some sites past the server
         String who = now.service == AutoWay.Way.WARP && all ? t("warp_address") : hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
                 : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
             : all && now.exit == null ? Face.word("unknown")
@@ -810,6 +850,14 @@ public final class HomeScreen extends Screen {
         return text.toString();
     }
 
+    private void halted() {
+        Face.title(ui,foot,t("note_blocked"));
+        ui.note(foot,Lang.join(TunnelService.blockedScope(), t("note_check_keys"))).setGravity(Gravity.CENTER);
+        ui.button(foot,t("connect"),Ui.PRIMARY,app::reconnect);
+        ui.button(foot,Face.word("home_own"),Ui.SECONDARY,() -> app.open(new KeysScreen()));
+        ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
+    }
+
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 96 : now.on ? (compact ? 104 : 128) : compact ? 112 : 140)));
         Face.title(ui,foot,Face.word("home_stopped"));
@@ -842,5 +890,6 @@ public final class HomeScreen extends Screen {
             }
             Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> app.open(new HealthScreen())),"check",t("health_title"),false);
         }
+        ui.quiet(foot,t("write_button"),() -> app.open(new WriteScreen(now.reason,"connect")));
     }
 }

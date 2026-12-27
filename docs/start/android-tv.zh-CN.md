@@ -4,7 +4,7 @@ lang: zh-CN
 title: "Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG"
 description: "如何在 Android TV、Google TV 和 Fire TV 上安装应用，以及 Apple TV、Samsung 和 LG 电视有哪些可用方法。"
 entrance: open
-order: 18.4
+order: 20
 ---
 
 # Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG

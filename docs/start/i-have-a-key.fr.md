@@ -1,13 +1,13 @@
 ---
 layout: guide
 lang: fr
-title: "Pour les utilisateurs avertis : connecter son serveur"
+title: "Connecter son serveur"
 description: "Collez le lien de votre serveur, VLESS, Shadowsocks, Trojan et autres, puis connectez-vous."
 entrance: expert
 order: 30
 ---
 
-# Pour les utilisateurs avertis : connecter son serveur
+# Connecter son serveur
 
 [English](i-have-a-key.md)
 

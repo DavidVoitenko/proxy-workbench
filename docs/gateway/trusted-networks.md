@@ -13,6 +13,10 @@ The tracker itself makes no network requests. A separate, explicitly
 started [USB diagnostic port](#run-a-private-https-port-per-usb-modem)
 can carry an authenticated client's HTTPS traffic.
 
+For the VPN on the page **Internet** there is a simpler choice without a policy file: [turn the VPN on in
+unfamiliar networks](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks). It has a list of its own,
+kept in the same way, and it does not change the rules on this page.
+
 ## Desktop settings
 
 With the optional VPN preview enabled, open **Sources → Trusted networks**.
@@ -867,7 +871,7 @@ observation to recover. Unset the variable and restart to disable watching.
 | `seq` | Increases strictly for each observer. Restart the tracker when the observer restarts. |
 | `observed_at` | Wall-clock seconds. Must be no more than 30 s old and no more than 5 s in the future. |
 | `medium` | `wifi`, `ethernet`, `cellular`, `none`, `unknown` |
-| `anchors` | Up to 8 unicast MAC addresses (`:` or `-`). These are the BSSID for Wi-Fi or the gateway MAC for Ethernet. |
+| `anchors` | Up to 8 unicast MAC addresses (`:` or `-`). These are the BSSID for Wi-Fi or the gateway MAC for Ethernet. Addresses that a protocol prescribes for a pair of routers (VRRP, CARP, HSRP, GLBP) or for the router of a virtual machine are refused, because they are the same in many places. |
 | `captive` | `no`, `yes`, `unknown` |
 | `online` | `true`, `false`, `null` |
 
@@ -1012,4 +1016,4 @@ clocks, accepts only `type: snapshot` and rejects `advance` and `jump`.
 Exit codes: 0 means the command ran, so read the JSON for the decision. 2
 means invalid arguments. 3 means an invalid, unreadable or refused input.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

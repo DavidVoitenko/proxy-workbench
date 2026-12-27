@@ -4,7 +4,7 @@ lang: it
 title: "Estensione per browser con un solo pulsante"
 description: "Carica l’estensione in Chrome, Edge, Brave, Opera o Firefox per instradare solo questo browser tramite proxy gratuiti verificati, un tuo proxy o il gateway locale."
 entrance: open
-order: 3.5
+order: 12
 ---
 
 # Estensione per browser con un solo pulsante
@@ -17,8 +17,8 @@ L’estensione è pensata per un computer su cui non si può installare nulla. C
 
 ## Scarica l’archivio
 
-- Per Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Per Firefox 109 o versioni successive: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Per Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Per Firefox 109 o versioni successive: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 Gli store dei browser non hanno ancora l’estensione, quindi devi caricarla a mano. Non servono Python né altri programmi. Se il download non parte, prendi gli stessi file [da GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
@@ -31,6 +31,19 @@ Gli store dei browser non hanno ancora l’estensione, quindi devi caricarla a m
 5. Fissa Proxy Workbench alla barra degli strumenti.
 
 Una nuova versione non arriva da sola. Scarica di nuovo l’archivio, sostituisci i file nella stessa cartella e fai clic sulla freccia circolare nella scheda dell’estensione.
+
+### Altri browser desktop
+
+| Browser | Cosa serve |
+| --- | --- |
+| Edge | Archivio Chrome, modalità sviluppatore su `edge://extensions`. |
+| Opera | Archivio Chrome, `opera://extensions`. Controlla l’accesso ai siti che ti servono. Gli strumenti VPN o proxy integrati possono bloccare il controllo del proxy. |
+| Brave | Archivio Chrome, `brave://extensions`. Controlla quale estensione gestisce il proxy. |
+| Yandex Browser | Prova l’archivio Chrome su `browser://extensions` se è disponibile il caricamento da una cartella. |
+| Vivaldi | Archivio Chrome, `vivaldi://extensions`. |
+| Safari | Nessuno dei due archivi è compatibile. Safari richiede una build separata con un altro modo di gestire la rete e la firma Apple. |
+
+Le varianti di Chrome richiedono Manifest V3 e il permesso di gestire il proxy. L’accesso con password richiede Chrome 108 o un browser compatibile con `webRequestAuthProvider`. Mantieni attive le protezioni del browser e dell’amministratore se lo impediscono.
 
 ## Installare in Firefox
 
@@ -53,19 +66,48 @@ Firefox conserva un componente aggiuntivo caricato in questo modo solo finché n
 
 ## Quali siti passano dal proxy
 
-Apri **Impostazioni** nel popup:
+**Tutti i siti** è l’opzione predefinita. Localhost, gli indirizzi privati e le voci in **Escludi dal proxy** passano direttamente. Le regole di dominio valgono anche per i sottodomini.
 
-- **Tutti i siti** o **Solo siti nell’elenco** (con pulsanti rapidi per YouTube, Instagram, X, ChatGPT, Discord e Spotify, più un campo per i tuoi domini).
-- **Escludi dal proxy**: domini come quelli delle banche, che devono collegarsi direttamente. `localhost` e gli intervalli IP privati si collegano sempre direttamente.
+**Quando scegli un sito, un elenco o una scheda, il resto del traffico passa direttamente senza la protezione di questo proxy.** Immagini e video possono usare altri domini. Il controllo della connessione usa comunque il proxy. In Chrome questo include tutte le richieste HTTPS verso `www.gstatic.com`, perché il browser nasconde il percorso della pagina.
+
+1. Apri una normale pagina web e fai clic sull’icona dell’estensione. Scegli **Solo questo sito** per instradare il dominio mostrato in tutte le schede. In Chrome, `activeTab` permette all’estensione di leggere l’indirizzo della pagina corrente quando apri il popup.
+2. In Firefox, **Solo questa scheda** segue la navigazione in quella scheda. Le altre schede e le richieste senza ID scheda passano direttamente.
+3. Controlla la scelta, fai clic su **Connetti** e ricarica la pagina. Fai clic di nuovo su una selezione prima di connetterti per annullarla. **Disconnetti** ripristina le impostazioni precedenti del browser. Anche chiudere una scheda selezionata disconnette il proxy.
+4. Per un elenco salvato, apri **Impostazioni → Solo siti nell’elenco**. Scegli **Video**, **IA**, **Social** o i singoli servizi. Aggiungi i tuoi domini uno per riga e fai clic su **Salva**. Le modifiche valgono dalla connessione successiva. Per tornare alla normalità, scegli **Tutti i siti** e controlla le eccezioni.
+
+## Spostare le regole da SwitchyOmega o ZeroOmega
+
+1. Nella vecchia estensione scegli «Import/Export -> Make backup». Tieni questo file privato.
+2. In Proxy Workbench scegli **Impostazioni → Importa regole** e seleziona un file `.bak` (JSON schema 2) oppure un elenco AutoProxy in UTF-8 o Base64. I limiti sono 1 MiB, 256 profili e 4096 regole incluso l’elenco esistente.
+3. Controlla la modalità proposta, i domini proxy e le eccezioni. Le voci saltate mostrano i numeri di riga o i numeri di profilo e regola, come `#2/3`. Sono supportati domini semplici, tra cui `*.example.org`, `||example.org^` ed eccezioni come `@@||example.org^`. I domini di profili diversi usano tutti l’unico proxy selezionato. Percorsi, schemi complessi, server, password, abbonamenti e script restano fuori dall’importazione.
+4. Fai clic su **Aggiungi alla lista**, controlla i campi e fai clic su **Salva**. L’aggiunta di domini proxy seleziona **Solo siti nell’elenco**. Le voci esistenti restano al loro posto. **Annulla** nell’anteprima lascia tutto invariato. Dopo aver salvato, rimuovi le righe aggiunte e ripristina la vecchia modalità per annullare la modifica.
+
+## Usare un proxy di Workbench in Omega
+
+Fai prima un backup di Omega. Nell’app desktop controlla l’indirizzo e la porta del gateway HTTP attivo. In SwitchyOmega o ZeroOmega crea un profilo «Proxy», inserisci HTTP, `127.0.0.1` e quella porta, applica le modifiche e seleziona il profilo. Solo un’estensione deve gestire il proxy.
+
+Per ZeroOmega puoi [scaricare un profilo gateway](../gateway/omega-profile.md#download-from-desktop) in «Gateway -> Developer tools -> ZeroOmega». Scegli di mantenere le impostazioni esistenti, controlla le modifiche e carica il nuovo file con «Import/Export -> Restore from file». Il ripristino sostituisce le impostazioni. Per tornare indietro, ripristina il backup originale e seleziona il profilo precedente.
+
+## Password dei proxy in Chrome
+
+Sotto **Il mio proxy**, seleziona HTTP e inserisci host, porta, nome utente e password. Fai clic su **Consenti accesso al proxy**. L’accesso a tutti i siti permette al browser di segnalare le richieste di accesso al proxy per qualsiasi destinazione. L’estensione risponde solo all’host e alla porta del proxy selezionati, una volta per richiesta. Controlla i dati se viene rifiutata. Chrome non supporta questo metodo di accesso per SOCKS5.
+
+Il profilo del browser salva questi dati. Per tenere la password nell’app desktop, usa **Gateway** con una porta locale privata che non richiede password. Tieni quella porta chiusa agli altri dispositivi.
+
+## Cosa vedono i siti
+
+Apri **Cosa vedono i siti** per vedere fuso orario e lingue del browser. L’estensione non li modifica. **Verifica IP e WebRTC** contatta `api64.ipify.org`. Il servizio vede l’IP della richiesta partita dalla pagina dell’estensione. In modalità sito, elenco o scheda questa richiesta può passare direttamente, quindi la pagina scelta può mostrare un indirizzo diverso.
+
+Il controllo WebRTC cerca gli indirizzi locali senza server esterni. Il browser può mostrare un nome `.local` o nascondere gli indirizzi. Un risultato vuoto non garantisce protezione. **Limita WebRTC durante la connessione** controlla l’impostazione del browser per tutte le schede. Deseleziona la casella per rimuovere la limitazione dell’estensione.
 
 ## Cosa sapere
 
 - **Solo questo browser.** Non cambia la rete dell’intero computer e non è una VPN di sistema. Gli altri programmi si collegano direttamente.
 - **Server di sconosciuti.** I proxy gratuiti appartengono a sconosciuti. Chi li gestisce vede quali siti apri. Non inserire password e non accedere alla banca tramite questi proxy.
-- **Solo HTTPS.** Con un proxy gratuito passano solo gli indirizzi `https://` e `wss://`. Le pagine `http://` vengono bloccate invece di essere inviate senza cifratura.
-- **WebRTC.** Durante la connessione, se il browser lo consente, l’estensione imposta `webRTCIPHandlingPolicy` su `disable_non_proxied_udp`. Se una regola del browser blocca questa impostazione, WebRTC può comunque mostrare il tuo indirizzo reale.
+- **Solo HTTPS.** Con un proxy gratuito passano solo gli indirizzi `https://` e `wss://`. Per i siti selezionati le pagine `http://` normali vengono bloccate.
+- **WebRTC.** Con la casella selezionata, se il browser lo consente, l’estensione imposta `webRTCIPHandlingPolicy` su `disable_non_proxied_udp`. Se una regola del browser blocca questa impostazione, WebRTC può comunque mostrare il tuo indirizzo reale.
 - **Etichette dei paesi.** Il file semplice `proxies.txt` non indica il paese per ogni riga. Se i metadati riportano solo il numero di proxy per paese, l’estensione lo dichiara.
-- **Nessun dato raccolto.** Non viene raccolto né inviato nulla. Le impostazioni restano in questo browser.
+- **Archiviazione locale.** Impostazioni e regole restano nel browser. Elenchi e controlli usano servizi esterni.
 
 ## Se non ha funzionato
 
@@ -79,7 +121,7 @@ Apri **Impostazioni** nel popup:
 
 ## Crealo da te
 
-Gli archivi vengono creati dalla cartella [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Se vuoi crearli da te, prendi il codice sorgente ed esegui questo comando con Python 3.11 o versioni successive. Otterrai gli stessi file:
+Gli archivi vengono creati dalla cartella [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Se vuoi crearli da te, prendi il codice sorgente ed esegui questo comando con Python 3.11 o versioni successive. Se nell’archivio mancano i nuovi pulsanti, compila dai sorgenti attuali.
 
 ```sh
 python3 packaging/build_extension.py --target all --out dist/extension --unpack

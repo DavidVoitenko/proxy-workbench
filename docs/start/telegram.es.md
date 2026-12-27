@@ -4,7 +4,7 @@ lang: es
 title: "Recupere Telegram"
 description: "Active los mensajes de Telegram sin servidor ni cuenta, mientras la aplicación esté abierta."
 entrance: open
-order: 6
+order: 7
 ---
 
 # Recupere Telegram
@@ -23,7 +23,7 @@ En un ordenador no necesita servidor. La aplicación hace pasar Telegram por la 
 4. Telegram muestra una pequeña ventana sobre un servidor proxy con la dirección `127.0.0.1`. Es su propio ordenador. Pulse **Connect Proxy**.
 5. En unos segundos, sus chats empezarán a actualizarse.
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram está activado y se ve el botón Abrir en Telegram" width="440">
+<img src="../assets/screenshots/open/telegram-on.es.webp" alt="Telegram está activado y se ve el botón Abrir en Telegram" width="440">
 
 **Una cosa que debe saber.** Proxy Workbench nunca le pide un código ni la contraseña de su cuenta de Telegram.
 

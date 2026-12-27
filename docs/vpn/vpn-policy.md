@@ -36,7 +36,7 @@ Status 0 means the validation or simulation completed, including a refusal. Stat
 
 Every policy uses the [built-in domain list](../../proxy_workbench/vpn/sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
 
-[Sources of the bank domains](finance-domain-sources.md) name the page of each bank in France, Germany, Italy, Japan, Poland and Spain. A match also covers subdomains. Other services on a shared parent domain are not selected.
+[Sources of the bank domains](finance-domain-sources.md) name the page of each bank in France, Germany, Italy, Japan, Poland and Spain, and those of the payment services. A match also covers subdomains. Other services on a shared parent domain are not selected.
 
 Inspect an address against the example policy, even before selecting an exit.
 
@@ -468,4 +468,4 @@ private_bytes = fixture.to_bytes()
 
 Once bytes leave Python, the file cannot enforce expiry or detect changed authority. The isolated test owner must discard it on expiry, revocation, credential rotation or policy and profile changes. The module does not run the core. The offline tests compare the serialized rules with policy decisions and the core renderer. They do not establish network isolation, DNS leakage protection, process identity or operating-system enforcement.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

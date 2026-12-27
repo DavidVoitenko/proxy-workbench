@@ -5,34 +5,278 @@ title: "This page is not here"
 description: "The address is wrong or the page has moved. The front page, the downloads and the source code of Proxy Workbench are one click away."
 permalink: /404.html
 sitemap: false
+noindex: true
 styles: ["notfound.css"]
 ---
+{%- include setup.html -%}
 {%- assign repo = site.repo_url -%}
 <main class="nowhere" data-cable-home>
   <div class="site-wrap nowhere-in">
-  <p class="nowhere-number" aria-hidden="true">404</p>
-  <section class="lost" lang="en">
-    <h1>This page is not here</h1>
-    <p>The address is wrong or the page has moved. What people usually look for:</p>
-    <p class="actions"><a class="button" href="{{ '/' | relative_url }}">Free VPN and free proxies</a> <a class="button quiet" href="{{ '/download.html' | relative_url }}">Download the app</a></p>
-    <p>All guides are <a href="{{ '/guides.html' | relative_url }}">in one list</a>. The app is open source: <a href="{{ repo }}">the code is on GitHub</a>. If a link on our side led here, <a href="{{ repo }}/issues">please tell us</a>.</p>
-  </section>
-  <section class="lost" lang="ru" hidden>
-    <h1>Такой страницы здесь нет</h1>
-    <p>В адресе ошибка, или страница переехала. Обычно ищут вот это:</p>
-    <p class="actions"><a class="button" href="{{ '/index.ru.html' | relative_url }}">Бесплатный VPN и бесплатные прокси</a> <a class="button quiet" href="{{ '/download.ru.html' | relative_url }}">Скачать приложение</a></p>
-    <p>Все руководства собраны <a href="{{ '/guides.ru.html' | relative_url }}">в одном списке</a>. У программы открытый код: <a href="{{ repo }}">он лежит на GitHub</a>. Если сюда привела наша ссылка, <a href="{{ repo }}/issues">напишите нам</a>.</p>
-  </section>
+    <p class="nowhere-number" aria-hidden="true">404</p>
+    <section class="lost">
+      <h1>{{ t.notfound.title | default: "This page is not here" }}</h1>
+      <p class="lost-lead">{{ t.notfound.lead | default: "The address is wrong or the page has moved. What people usually look for:" }}</p>
+      <p class="actions">
+        <a class="button" id="nf-home" href="{{ '/' | relative_url }}">{{ t.home.title | split: " · " | first }}</a>
+        <a class="button quiet" id="nf-download" href="{{ '/download.html' | relative_url }}">{{ t.open.download }}</a>
+      </p>
+      <p class="lost-links">
+        <a id="nf-guides" href="{{ '/guides.html' | relative_url }}">{{ t.nav.guides }}</a>
+        <a id="nf-code" href="{{ repo }}">{{ t.footer.code }}</a>
+        <a id="nf-problem" href="{{ repo }}/issues">{{ t.footer.problem }}</a>
+      </p>
+    </section>
   </div>
-  <div class="loose" aria-hidden="true"><img class="loose-socket" src="{{ '/assets/site/socket.webp' | relative_url }}" alt="" width="480" height="480">
-    <i class="loose-in" data-cable="left 260"></i><span class="loose-plug"><img src="{{ '/assets/site/plug.webp' | relative_url }}" alt="" width="423" height="91"></span><i class="loose-end" data-cable="up 210"></i></div>
+  <div class="loose" dir="ltr" aria-hidden="true">
+    <img class="loose-socket" src="{{ '/assets/site/socket.webp' | relative_url }}" alt="" width="480" height="480">
+    <i class="loose-in" data-cable="left 260"></i>
+    <span class="loose-plug"><img src="{{ '/assets/site/plug.webp' | relative_url }}" alt="" width="423" height="91"><i class="loose-end" data-cable="up 210"></i></span>
+  </div>
 </main>
+<script id="nf-data" type="application/json">{
+  "base": {{ '' | relative_url | jsonify }},
+  "siteTitle": {{ site.title | jsonify }},
+  "langs": {
+{%- assign nf_first = true -%}
+{%- for item in site.languages -%}
+  {%- assign d = site.data.site[item.code] -%}
+  {%- if d -%}
+    {%- unless nf_first -%},{%- endunless -%}{%- assign nf_first = false -%}
+    {%- assign code = item.code -%}
+    {%- assign ldir = item.dir | default: "ltr" -%}
+    {%- assign sname = d.nav.servers | default: site.data.servers[code].nav | default: site.data.servers.en.nav -%}
+    {%- assign fdata = site.data.front.texts[code] | default: site.data.front.texts.en -%}
+    {%- assign suf = ".html" -%}{%- unless code == "en" -%}{%- capture suf -%}.{{ code }}.html{%- endcapture -%}{%- endunless -%}
+    {%- assign home_p = "/" -%}{%- unless code == "en" -%}{%- capture home_p -%}/index.{{ code }}.html{%- endcapture -%}{%- endunless -%}
+    {%- capture stuck_own -%}|start/it-does-not-work.{{ code }}.{%- endcapture -%}
+    {%- assign stuck_p = "/start/it-does-not-work.html" -%}{%- if paths contains stuck_own -%}{%- capture stuck_p -%}/start/it-does-not-work.{{ code }}.html{%- endcapture -%}{%- endif -%}
+    {%- capture safe_own -%}|start/is-it-safe.{{ code }}.{%- endcapture -%}
+    {%- assign safe_p = "" -%}{%- if paths contains safe_own -%}{%- capture safe_p -%}/start/is-it-safe.{{ code }}.html{%- endcapture -%}{%- elsif paths contains "|start/is-it-safe.html|" -%}{%- assign safe_p = "/start/is-it-safe.html" -%}{%- endif -%}
+    {%- capture arch_own -%}|architecture.{{ code }}.{%- endcapture -%}
+    {%- assign arch_p = "" -%}{%- if paths contains arch_own -%}{%- capture arch_p -%}/architecture.{{ code }}.html{%- endcapture -%}{%- elsif paths contains "|architecture.html|" -%}{%- assign arch_p = "/architecture.html" -%}{%- endif -%}
+    {%- capture priv_own -%}|privacy.{{ code }}.{%- endcapture -%}
+    {%- assign priv_p = "/privacy.html" -%}{%- if paths contains priv_own -%}{%- capture priv_p -%}/privacy.{{ code }}.html{%- endcapture -%}{%- endif -%}
+    {%- capture terms_own -%}|terms.{{ code }}.{%- endcapture -%}
+    {%- assign terms_p = "/terms.html" -%}{%- if paths contains terms_own -%}{%- capture terms_p -%}/terms.{{ code }}.html{%- endcapture -%}{%- endif -%}
+    {%- capture press_own -%}|press.{{ code }}.{%- endcapture -%}
+    {%- assign press_p = "/press.html" -%}{%- if paths contains press_own -%}{%- capture press_p -%}/press.{{ code }}.html{%- endcapture -%}{%- endif -%}
+    {%- capture man_own -%}|manual.{{ code }}.{%- endcapture -%}
+    {%- assign man_p = "/manual.en.html" -%}{%- if paths contains man_own -%}{%- capture man_p -%}/manual.{{ code }}.html{%- endcapture -%}{%- endif -%}
+    {%- assign home_h = d.home.title | split: " · " | first -%}
+    {%- assign about_t = d.footer.about | replace: "{version}", version -%}
+    {{ code | jsonify }}:{
+      "dir":{{ ldir | jsonify }},
+      "name":{{ item.name | jsonify }},
+      "homeTitle":{{ home_h | jsonify }},
+      "dlBtn":{{ d.open.download | jsonify }},
+      "skip":{{ d.nav.skip | jsonify }},
+      "navLabel":{{ d.nav.main | jsonify }},
+      "open":{{ d.jobs.open | jsonify }},
+      "proxies":{{ d.jobs.proxies | jsonify }},
+      "servers":{{ sname | jsonify }},
+      "features":{{ d.nav.features | jsonify }},
+      "guides":{{ d.nav.guides | jsonify }},
+      "download":{{ d.nav.download | jsonify }},
+      "langLabel":{{ d.nav.language | jsonify }},
+      "menu":{{ d.nav.menu | default: "Menu" | jsonify }},
+      "stuck":{{ d.open.stuck.heading | jsonify }},
+      "about":{{ about_t | jsonify }},
+      "star":{{ d.footer.star | markdownify | remove: "<p>" | remove: "</p>" | strip | jsonify }},
+      "demo":{{ d.footer.demo | jsonify }},
+      "manual":{{ d.footer.manual | jsonify }},
+      "safe":{{ fdata["limits.title"] | default: "Is it safe?" | jsonify }},
+      "privacy":{{ d.footer.privacy | jsonify }},
+      "terms":{{ d.footer.terms | jsonify }},
+      "press":{{ d.footer.press | jsonify }},
+      "arch":{{ d.footer.architecture | default: "Architecture" | jsonify }},
+      "contrib":{{ d.footer.contribute | default: "Contribute" | jsonify }},
+      "changelog":{{ d.footer.changelog | jsonify }},
+      "ask":{{ d.footer.ask | jsonify }},
+      "problem":{{ d.footer.problem | jsonify }},
+      "code":{{ d.footer.code | jsonify }},
+      "t":{{ d.notfound.title | default: "" | jsonify }},
+      "l":{{ d.notfound.lead | default: "" | jsonify }},
+      "u":{
+        "home":{{ home_p | jsonify }},
+        "open":{{ "/open" | append: suf | jsonify }},
+        "proxies":{{ "/proxies" | append: suf | jsonify }},
+        "servers":{{ "/servers" | append: suf | jsonify }},
+        "features":{{ "/features" | append: suf | jsonify }},
+        "guides":{{ "/guides" | append: suf | jsonify }},
+        "download":{{ "/download" | append: suf | jsonify }},
+        "try":{{ "/try" | append: suf | jsonify }},
+        "manual":{{ man_p | jsonify }},
+        "stuck":{{ stuck_p | jsonify }},
+        "safe":{{ safe_p | jsonify }},
+        "privacy":{{ priv_p | jsonify }},
+        "terms":{{ terms_p | jsonify }},
+        "press":{{ press_p | jsonify }},
+        "arch":{{ arch_p | jsonify }}
+      }
+    }
+  {%- endif -%}
+{%- endfor -%}
+  }
+}</script>
 <script>
-  // One page answers for every address, so it takes the language from the address or from the browser.
+  // One 404 page serves all 24 languages from the URL suffix, saved choice, or browser language.
   (() => {
-    if (!/\.ru\.html$/.test(location.pathname) && !/^(ru|be)\b/i.test(navigator.language || '')) return;
-    for (const part of document.querySelectorAll('.lost')) part.hidden = part.lang !== 'ru';
-    document.documentElement.lang = 'ru';
-    document.title = document.querySelector('.lost[lang=ru] h1').textContent + ' · {{ site.title }}';
+    const raw = document.getElementById('nf-data');
+    if (!raw) return;
+    const data = JSON.parse(raw.textContent);
+    const langs = data.langs;
+    const base = data.base || '';
+    const FALLBACK = {
+      en: ['This page is not here', 'The address is wrong or the page has moved. What people usually look for:'],
+      ru: ['Такой страницы здесь нет', 'В адресе ошибка, или страница переехала. Обычно ищут вот это:'],
+      uk: ['Такої сторінки тут немає', 'В адресі помилка або сторінка переїхала. Зазвичай шукають ось це:'],
+      pl: ['Nie ma takiej strony', 'Adres jest błędny albo strona została przeniesiona. Zwykle szuka się tego:'],
+      de: ['Diese Seite gibt es nicht', 'Die Adresse ist falsch oder die Seite ist umgezogen. Meistens wird danach gesucht:'],
+      fr: ['Cette page n’existe pas', 'L’adresse est incorrecte ou la page a été déplacée. Voici ce que l’on cherche le plus souvent :'],
+      es: ['Esta página no está aquí', 'La dirección es incorrecta o la página se ha movido. Esto es lo que suele buscarse:'],
+      pt: ['Esta página não existe', 'O endereço está errado ou a página foi movida. Isto é o que as pessoas costumam procurar:'],
+      it: ['Questa pagina non esiste', 'L’indirizzo è sbagliato o la pagina è stata spostata. Di solito si cerca questo:'],
+      tr: ['Bu sayfa burada yok', 'Adres yanlış ya da sayfa taşındı. Genellikle arananlar şunlar:'],
+      ja: ['このページは見つかりません', 'アドレスが違うか、ページが移動しました。よく探されるページはこちらです:'],
+      'zh-CN': ['此页面不存在', '地址有误或页面已移动。大家通常会找以下内容：'],
+      fa: ['این صفحه اینجا نیست', 'نشانی اشتباه است یا صفحه جابه‌جا شده است. معمولاً دنبال این موارد می‌گردند:'],
+      ar: ['هذه الصفحة غير موجودة', 'العنوان غير صحيح أو تم نقل الصفحة. إليك ما يبحث عنه الزوار عادةً:'],
+      hi: ['यह पृष्ठ यहाँ नहीं है', 'पता गलत है या पृष्ठ हटाया जा चुका है। लोग आमतौर पर ये खोजते हैं:'],
+      id: ['Halaman ini tidak ada', 'Alamat salah atau halaman telah dipindahkan. Yang biasanya dicari:'],
+      vi: ['Trang này không tồn tại', 'Địa chỉ bị sai hoặc trang đã chuyển đi. Mọi người thường tìm:'],
+      ko: ['이 페이지는 없습니다', '주소가 잘못되었거나 페이지가 이동했습니다. 보통 찾는 항목은 다음과 같습니다:'],
+      ur: ['یہ صفحہ یہاں نہیں ہے', 'پتا غلط ہے یا صفحہ منتقل ہو چکا ہے۔ لوگ عموماً یہ تلاش کرتے ہیں:'],
+      bn: ['এই পাতাটি এখানে নেই', 'ঠিকানাটি ভুল অথবা পাতাটি সরানো হয়েছে। সাধারণত যেগুলো খোঁজা হয়:'],
+      uz: ['Bu sahifa bu yerda yo‘q', 'Manzil xato yoki sahifa ko‘chirilgan. Odatda quyidagilar qidiriladi:'],
+      kk: ['Бұл бет мұнда жоқ', 'Мекенжай қате немесе бет басқа жерге көшкен. Әдетте мыналарды іздейді:'],
+      az: ['Bu səhifə burada yoxdur', 'Ünvan səhvdir və ya səhifə köçürülüb. Adətən axtarılanlar bunlardır:'],
+      my: ['ဤစာမျက်နှာ မရှိပါ', 'လိပ်စာမှားနေသည် သို့မဟုတ် စာမျက်နှာ ပြောင်းရွှေ့သွားပါသည်။ အများဆုံးရှာလေ့ရှိသည်များ-']
+    };
+    const matchCode = rawCode => {
+      if (!rawCode) return '';
+      const low = rawCode.toLowerCase();
+      if (low === 'be') return 'ru';
+      if (low.startsWith('zh')) return 'zh-CN';
+      const exact = Object.keys(langs).find(k => k.toLowerCase() === low);
+      if (exact) return exact;
+      const head = low.split('-')[0];
+      return Object.keys(langs).find(k => k.toLowerCase().split('-')[0] === head) || '';
+    };
+    let code = '';
+    const pathMatch = location.pathname.match(/\.(zh-CN|[a-z]{2})\.html$/i);
+    if (pathMatch) code = matchCode(pathMatch[1]);
+    if (!code) {
+      try {
+        const saved = localStorage.getItem('proxy-workbench-site-lang');
+        if (saved && saved !== 'dismissed') code = matchCode(saved);
+      } catch {}
+    }
+    if (!code) {
+      for (const candidate of (navigator.languages || [navigator.language || ''])) {
+        code = matchCode(candidate);
+        if (code) break;
+      }
+    }
+    if (!code || !langs[code]) code = 'en';
+    const d = langs[code], u = d.u;
+    const addr = p => base + p;
+    const fb = FALLBACK[code] || FALLBACK.en;
+    const heading = d.t || fb[0];
+    const lead = d.l || fb[1];
+
+    document.documentElement.lang = code;
+    document.documentElement.dir = d.dir;
+    document.title = heading + ' · ' + data.siteTitle;
+
+    const setLink = (el, href, text) => { if (!el) return; if (href) el.href = href; if (text != null) el.textContent = text; };
+
+    const applyBodyAndHeader = () => {
+      const h1 = document.querySelector('.lost h1');
+      const leadEl = document.querySelector('.lost-lead');
+      if (h1) h1.textContent = heading;
+      if (leadEl) leadEl.textContent = lead;
+      setLink(document.getElementById('nf-home'), addr(u.home), d.homeTitle);
+      setLink(document.getElementById('nf-download'), addr(u.download), d.dlBtn);
+      setLink(document.getElementById('nf-guides'), addr(u.guides), d.guides);
+      setLink(document.getElementById('nf-code'), null, d.code);
+      setLink(document.getElementById('nf-problem'), null, d.problem);
+
+      // Header
+      setLink(document.querySelector('.site-skip'), null, d.skip);
+      const brand = document.querySelector('.site-brand');
+      if (brand) brand.href = addr(u.home);
+      for (const nav of document.querySelectorAll('header nav')) nav.setAttribute('aria-label', d.navLabel);
+      const navItems = document.querySelectorAll('.site-nav ul a');
+      if (navItems[0]) setLink(navItems[0], addr(u.open), d.open);
+      if (navItems[1]) setLink(navItems[1], addr(u.proxies), d.proxies);
+      if (navItems[2]) setLink(navItems[2], addr(u.servers), d.servers);
+      if (navItems[3]) setLink(navItems[3], addr(u.features), d.features);
+      if (navItems[4]) setLink(navItems[4], addr(u.guides), d.guides);
+      if (navItems[5]) navItems[5].setAttribute('aria-label', d.code);
+      setLink(document.querySelector('.site-get'), addr(u.download), d.download);
+      const langSum = document.querySelector('.site-lang summary');
+      if (langSum) {
+        langSum.innerHTML = `<span class="site-hidden"></span>${d.name}`;
+        const langHidden = langSum.querySelector('.site-hidden');
+        if (langHidden) langHidden.textContent = d.langLabel + ': ';
+      }
+      const menuText = document.querySelector('.site-menu-key span');
+      if (menuText) menuText.textContent = d.menu;
+      const menuLinks = document.querySelectorAll('.site-menu-links a');
+      if (menuLinks[0]) setLink(menuLinks[0], addr(u.open), d.open);
+      if (menuLinks[1]) setLink(menuLinks[1], addr(u.proxies), d.proxies);
+      if (menuLinks[2]) setLink(menuLinks[2], addr(u.servers), d.servers);
+      if (menuLinks[3]) setLink(menuLinks[3], addr(u.features), d.features);
+      if (menuLinks[4]) setLink(menuLinks[4], addr(u.guides), d.guides);
+      const menuHelp = document.querySelector('.site-menu-links a.is-help');
+      if (menuHelp) setLink(menuHelp, addr(u.stuck), d.stuck);
+      const menuRepoSpan = document.querySelector('.site-menu-links a.is-repo span');
+      if (menuRepoSpan) menuRepoSpan.textContent = d.code;
+      const menuLangSum = document.querySelector('.site-menu-langs summary');
+      if (menuLangSum) {
+        const spans = menuLangSum.querySelectorAll('span');
+        if (spans[0]) spans[0].textContent = d.langLabel + ': ';
+        if (spans[1]) spans[1].textContent = d.name;
+      }
+      for (const a of document.querySelectorAll('.site-lang a, .site-menu-langs a')) {
+        if (a.lang === code) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    };
+
+    const applyFooter = () => {
+      const platePs = document.querySelectorAll('.site-footer .plate p');
+      if (platePs[0]) platePs[0].textContent = d.about;
+      if (platePs[1]) platePs[1].innerHTML = d.star;
+      const footMap = [
+        ['/try', u.try, d.demo],
+        ['/features', u.features, d.features],
+        ['/manual', u.manual, d.manual],
+        ['/is-it-safe', u.safe, d.safe],
+        ['/privacy', u.privacy, d.privacy],
+        ['/terms', u.terms, d.terms],
+        ['/press', u.press, d.press],
+        ['/architecture', u.arch, d.arch],
+        ['CONTRIBUTING.md', null, d.contrib],
+        ['CHANGELOG.md', null, d.changelog],
+        ['/discussions', null, d.ask],
+        ['/issues', null, d.problem]
+      ];
+      for (const a of document.querySelectorAll('.site-footer ul a')) {
+        const href = a.getAttribute('href') || '';
+        const entry = footMap.find(([pat]) => href.includes(pat));
+        if (entry) {
+          if (entry[1]) a.href = addr(entry[1]);
+          a.textContent = entry[2];
+        } else if (/proxy-workbench\/?$/.test(href)) {
+          a.innerHTML = `<span aria-hidden="true">★ </span>`;
+          a.append(d.code);
+        }
+      }
+    };
+
+    applyBodyAndHeader();
+    if (document.readyState === 'loading') addEventListener('DOMContentLoaded', applyFooter, { once: true });
+    else applyFooter();
   })();
 </script>

@@ -517,8 +517,26 @@ class LevelTests(Levels):
         """The portion for a chosen country has only its own servers, and no first one can be among them."""
         self.lists = [closed(f'{place} {number}', f'198.{number + start}.3.4') for place, start in (('JP', 0), ('SE', 100), ('PL', 200))
                       for number in range(20)]
-        with mock.patch.object(service_shield.service_countries, 'of', lambda service_, node: node.name[:2]):
+        real_run = service_shield.Search.run
+        real_save = self.service.store.save_public
+        replaced = threading.Event()
+
+        def save_public(nodes, *args, **kwargs):
+            result = real_save(nodes, *args, **kwargs)
+            if kwargs.get('replace'):
+                replaced.set()
+            return result
+
+        def wait_run(search, *args, **kwargs):
+            # When the store already has enough servers of both countries, the search does not wait for the lists.
+            self.assertTrue(replaced.wait(5))
+            return real_run(search, *args, **kwargs)
+
+        with (mock.patch.object(service_shield.service_countries, 'of', lambda service_, node: node.name[:2]),
+              mock.patch.object(self.service.store, 'save_public', save_public),
+              mock.patch.object(service_shield.Search, 'run', wait_run)):
             for near, others in (('', {'SE', 'PL'}), ('PL', {'PL'})):
+                replaced.clear()
                 self.service.lists.nodes, self.service.lists.at = (), None
                 self.start(allow_public=True, shield='two', country='JP', entry_country=near)
                 saved = {node.name[:2] for node in self.service.store.nodes(source='public')}
@@ -1259,7 +1277,7 @@ class LiveTests(unittest.TestCase):
             lab.loop.call_soon_threadsafe(writer.transport.abort)
         server = next(found for found in lab.servers.values() if found.sockets and found.sockets[0].getsockname()[1] == out)
         lab.loop.call_soon_threadsafe(server.close)
-        os.kill(first, signal.SIGKILL)
+        os.kill(first, getattr(signal, 'SIGKILL', signal.SIGTERM))      # Windows has one way to end a process, and it is hard.
         until(lambda: self.ok('state')['auto']['code'] == 'tor_failed', 60)
         # While the port passes from the dead way to the closed door, the view has no session for a moment.
         until(lambda: self.ok('state')['session']['phase'] == 'blocked', 10)

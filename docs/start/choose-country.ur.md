@@ -4,7 +4,7 @@ lang: ur
 title: "ملک منتخب کریں"
 description: "کمپیوٹر یا Android فون پر اپنی ضرورت کے ملک کا مفت سرور لیں۔"
 entrance: open
-order: 14
+order: 5
 ---
 
 # ملک منتخب کریں

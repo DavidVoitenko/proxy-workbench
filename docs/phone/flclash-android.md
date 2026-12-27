@@ -74,4 +74,4 @@ Run
 `python -m unittest -v tests.native.test_flclash246` for the Workbench side over
 loopback HTTPS. That command needs no Android device.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

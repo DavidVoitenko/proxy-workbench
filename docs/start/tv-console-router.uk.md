@@ -4,7 +4,7 @@ lang: uk
 title: "Телевізор, приставка чи маршрутизатор"
 description: "Підключіть VPN до телевізора, PlayStation, Switch, Xbox, Apple TV або всього дому."
 entrance: open
-order: 18
+order: 16
 ---
 
 # Телевізор, приставка чи маршрутизатор

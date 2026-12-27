@@ -21,7 +21,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.proxyworkbench.vpn.search.AutoWay.Way;
+import org.proxyworkbench.vpn.AutoNetWatch;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.Widget;
@@ -38,6 +40,7 @@ import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Progress;
@@ -191,7 +194,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = app.state();
         if (Shield.level(app) == Shield.Level.SEALED && !Warp.accepted(app)) {
             if (TunnelService.openSession()) app.disconnect();
-            Shield.resetToOne(app);
+            Shield.resetToOne(app, state);
         }
         if (state.service != null && !(state.tor() ? Tor.on(app) : Warp.accepted(app))) {
             // The service closes the session, and must not go on with the next choice meanwhile.
@@ -731,6 +734,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     private void begin(MainActivity app, boolean allowed, String before, boolean services) {
         if (app.starting() || TunnelService.active >= 0 && !TunnelService.openSession() || !app.readable()) return;
+        // A failed search must never take ownership of the interface that blocks traffic.
+        if (TunnelService.phase() == Recovery.Phase.HALTED) {
+            app.say(Lang.t("note_blocked"), Ui.WAIT);
+            return;
+        }
         window = new WeakReference<>(app);
         visible = true; // somebody has pressed a button of it
         Way now = search.chosen();
@@ -771,6 +779,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
      * button of a notice. A search or a watch of that time goes on, or nobody would look for another way later.
      */
     public static void resume(Application owner, OpenStore store) {
+        if (TunnelService.phase() == Recovery.Phase.HALTED) return;
         String mode = prefs(owner).getString("auto", null);
         if (RUN.active()) return; // a search in this process takes the session over in update()
         OpenNodes state = store.state;
@@ -1581,10 +1590,19 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     private void disconnect() {
-        if (!TunnelService.openSession()) return;
+        if (!TunnelService.openSession() || TunnelService.phase() == Recovery.Phase.HALTED) return;
         MainActivity app = activity();
         if (app != null) app.disconnect();
-        else context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP));
+        else {
+            try { context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP)); }
+            catch (RuntimeException refused) {
+                try {
+                    context.stopService(new Intent(context, TunnelService.class));
+                    PauseAlarm.cancel(context);
+                    AutoNetWatch.manualOff(context);
+                } catch (RuntimeException ignored) { }
+            }
+        }
     }
 
     @Override public void use(Way way) {
@@ -1658,8 +1676,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private boolean save(OpenNodes choice) {
         try { saved = OpenStore.save(context, saved, choice); }
         catch (Exception failed) { return false; }
-        TunnelService.update(saved.state);
-        return true;
+        return TunnelService.update(saved.state);
     }
 
     /**

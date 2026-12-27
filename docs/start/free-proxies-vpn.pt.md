@@ -4,7 +4,7 @@ lang: pt
 title: "VPN gratuita por proxies gratuitos"
 description: "O aplicativo encontra proxies gratuitos, testa se abrem seus sites e se conecta por um deles."
 entrance: open
-order: 8
+order: 11
 ---
 
 # VPN gratuita por proxies gratuitos

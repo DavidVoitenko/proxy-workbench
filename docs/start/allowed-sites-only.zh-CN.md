@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "只能打开获准的网站"
 description: "看看您的网络是否只允许访问部分网站，以及还可以尝试什么办法。"
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # 只能打开获准的网站

@@ -115,7 +115,7 @@
     "message": "绕过代理"
   },
   "bypass_hint": {
-    "message": "银行网站和本地地址直接连接。localhost 和私有地址段始终直接连接。"
+    "message": "这些网站和本地地址直连，不受代理保护。"
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "如果浏览器阻止此设置，WebRTC 仍可能显示您的真实地址。"
   },
   "honest_nothing_sent": {
-    "message": "不会收集或发送任何信息。"
+    "message": "设置保存在此浏览器中。"
   },
   "theme_toggle_label": {
     "message": "主题"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "仅此网站"
+  },
+  "only_tab": {
+    "message": "仅此标签页"
+  },
+  "direct_warning": {
+    "message": "其他流量直连，不受此代理保护。"
+  },
+  "group_video": {
+    "message": "视频"
+  },
+  "group_ai": {
+    "message": "人工智能"
+  },
+  "group_social": {
+    "message": "社交媒体"
+  },
+  "import_rules": {
+    "message": "导入规则"
+  },
+  "domains_only": {
+    "message": "仅域名及子域名。保存前请检查更改。"
+  },
+  "skipped": {
+    "message": "已跳过（配置 / 规则或行号）"
+  },
+  "add_rules": {
+    "message": "添加到列表"
+  },
+  "invalid_rules": {
+    "message": "请检查文件和限制（1 MiB，4096 条规则）。"
+  },
+  "err_invalid_scope": {
+    "message": "请选择例外列表之外的公共网站。"
+  },
+  "err_auth_required": {
+    "message": "请允许代理登录并选择 HTTP。"
+  },
+  "rtc_limit": {
+    "message": "连接时限制 WebRTC"
+  },
+  "visibility": {
+    "message": "网站能看到什么"
+  },
+  "check_note": {
+    "message": "ipify 会看到此页面的 IP。请求可能直连。WebRTC 仅检查本地地址。"
+  },
+  "check_ip": {
+    "message": "检查 IP 和 WebRTC"
+  },
+  "unavailable": {
+    "message": "不可见或不可用"
   }
 }

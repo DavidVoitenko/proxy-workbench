@@ -9,9 +9,9 @@ import secrets
 import sys
 import threading
 import time
-from urllib.parse import unquote_to_bytes
 
 from proxy_workbench.gateway import server as gateway
+from proxy_workbench.gateway.media_filter import MediaFilter, _MEDIA_SUFFIXES
 from . import check as personal_check
 from proxy_workbench.base import private_dial as personal_dial, route_policy, secrets as vaults
 from ..checks import engine
@@ -36,54 +36,6 @@ def asset_cache_from_request(body, endpoint, access, country):
     if config.pinned_upstream != endpoint.canonical:
         raise ValueError('invalid_request')
     return HttpAssetCache(config)
-
-
-_MEDIA_SUFFIXES = (
-    b'.jpg', b'.jpeg', b'.jfif', b'.png', b'.apng', b'.gif', b'.webp', b'.avif', b'.bmp', b'.ico',
-    b'.svg', b'.svgz', b'.tif', b'.tiff', b'.heic', b'.heif', b'.jxl',
-    b'.mp4', b'.m4v', b'.mov', b'.webm', b'.mkv', b'.avi', b'.mpg', b'.mpeg', b'.ogv', b'.flv',
-    b'.3gp', b'.m3u8', b'.m4s', b'.mpd', b'.mp3', b'.m4a', b'.ogg', b'.oga', b'.wav', b'.flac',
-    b'.aac', b'.opus', b'.weba', b'.woff', b'.woff2', b'.otf', b'.ttf', b'.ttc', b'.eot',
-)
-
-
-class MediaFilter:
-    """One explicitly enabled listener. Only a count leaves the filter."""
-
-    def __init__(self, names):
-        domains = set()
-        for value in names:
-            host = route_policy._host(value)
-            if not isinstance(host, str) or '.' not in host or host in domains:
-                raise ValueError('invalid_request')
-            domains.add(host)
-        self.domains = frozenset(domains)
-        self.blocked = 0
-
-    @classmethod
-    def from_request(cls, body):
-        enabled, names = body.get('save_traffic', False), body.get('media_domains', [])
-        if type(enabled) is not bool or type(names) is not list or len(names) > 100 or (names and not enabled):
-            raise ValueError('invalid_request')
-        return cls(names) if enabled else None
-
-    def blocks(self, host, url=None):
-        # SOCKS5 decoded IDNA. Compare its original ASCII name, never
-        # resolving it or trying to infer a domain from an IP address.
-        name = host if host.isascii() else host.encode('idna').decode('ascii')
-        blocked = name.lower().removesuffix('.') in self.domains
-        if url is not None:
-            # The gateway already required absolute HTTP form. Strip the
-            # query before finding the path, including a slash in a query.
-            authority, _, path = url[7:].partition('?')[0].partition('#')[0].partition('/')
-            if '?' in host or '#' in host:
-                # Absolute URL with a query and no slash after the authority.
-                name, _ = gateway.split_target(authority, 80)
-                blocked = name.lower().removesuffix('.') in self.domains
-            blocked = blocked or unquote_to_bytes(path).lower().endswith(_MEDIA_SUFFIXES)
-        if blocked:
-            self.blocked += 1
-        return blocked
 
 
 class _ClientReader(asyncio.StreamReader):

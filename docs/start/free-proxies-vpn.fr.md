@@ -4,7 +4,7 @@ lang: fr
 title: "Un VPN gratuit avec des proxys gratuits"
 description: "L’application trouve des proxys gratuits, les vérifie sur vos sites et se connecte avec l’un d’eux."
 entrance: open
-order: 8
+order: 11
 ---
 
 # Un VPN gratuit avec des proxys gratuits

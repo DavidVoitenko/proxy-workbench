@@ -8,16 +8,22 @@
       {% include link.html path="try" %}<li><a href="{{ url }}">{{ t.footer.demo }}</a></li>
       {% include link.html path="features" %}<li><a href="{{ url }}">{{ t.nav.features }}</a></li>
       {% include link.html path="manual" %}<li><a href="{{ url }}">{{ t.footer.manual }}</a></li>
+      {% include link.html path="start/is-it-safe" %}{% unless url == "" %}<li><a href="{{ url }}">{{ f["limits.title"] | default: "Is it safe?" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></li>{% endunless %}
+      {% include link.html path="vpn-check" %}<li><a href="{{ url }}">{{ t.vpn_check.nav }}</a></li>
       {% include link.html path="privacy" %}<li><a href="{{ url }}">{{ t.footer.privacy }}</a></li>
       {% include link.html path="terms" %}<li><a href="{{ url }}">{{ t.footer.terms }}</a></li>
       {% include link.html path="press" %}<li><a href="{{ url }}">{{ t.footer.press }}</a></li>
+      {% include link.html path="architecture" %}{% unless url == "" %}<li><a href="{{ url }}">{{ t.footer.architecture | default: "Architecture" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></li>{% endunless %}
+      <li><a href="{{ repo }}/blob/main/CONTRIBUTING.md">{{ t.footer.contribute | default: "Contribute" }}</a></li>
       <li><a href="{{ repo }}/blob/main/CHANGELOG.md">{{ t.footer.changelog }}</a></li>
       <li><a href="{{ site.youtube_url }}">YouTube</a></li>
       <li><a href="{{ site.tiktok_url }}">TikTok</a></li>
       <li><a href="{{ site.instagram_url }}">Instagram</a></li>
+      {%- assign contact_mail = site.data.contacts.mail | default: "" | strip -%}
+      {%- if contact_mail != "" %}<li><a href="mailto:{{ contact_mail }}">{{ contact_mail }}</a></li>{% endif %}
       <li><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></li>
       <li><a href="{{ repo }}/issues">{{ t.footer.problem }}</a></li>
-      <li><a href="{{ repo }}"><span aria-hidden="true">★ </span>{{ t.footer.code }}</a></li>
+      <li><a href="{{ repo }}"><span aria-hidden="true">★</span>{{ t.footer.code }}</a></li>
     </ul>
   </div>
 </footer>

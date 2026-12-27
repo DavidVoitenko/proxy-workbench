@@ -612,7 +612,8 @@ class LiveTests(unittest.TestCase):
                 return trust
 
         def worker(name, *args):
-            return [*command(name, *args), *(['--allow-private-endpoints'] if name == 'run' else [])]
+            # The proxies of the lab lead every name to the lab, like one that forges websites.
+            return [*command(name, *args), *(['--allow-private-endpoints', '--no-check-certificates'] if name == 'run' else [])]
 
         def with_root(found, payload, **options):
             document = json.loads(payload)

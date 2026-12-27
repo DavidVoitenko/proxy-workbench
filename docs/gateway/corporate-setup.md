@@ -220,4 +220,4 @@ HTTP 204. Новый контейнер без PEM снова отклоняет
 и CRL не выполняется. Доступны [подробности проверки и другие коды](corporate-chain.md)
 и [режим с выданным администратором PEM](corporate-ca.md).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

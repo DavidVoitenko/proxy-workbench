@@ -101,8 +101,16 @@ public final class QuickTile extends TileService {
 
     private void stop() {
         AutoRun.halt();
-        if (TunnelService.active >= 0 || TunnelService.starting())
-            startService(new Intent(this, TunnelService.class).setAction(TunnelService.STOP));
+        if (TunnelService.active >= 0 || TunnelService.starting()) {
+            try { startService(new Intent(this, TunnelService.class).setAction(TunnelService.STOP)); }
+            catch (RuntimeException refused) {
+                try {
+                    stopService(new Intent(this, TunnelService.class));
+                    PauseAlarm.cancel(this);
+                    AutoNetWatch.manualOff(this);
+                } catch (RuntimeException ignored) { }
+            }
+        }
     }
 
     private void start() {

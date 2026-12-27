@@ -1233,4 +1233,4 @@ row, access and profile selection by digest. The report omits those private
 identifiers and addresses. Use the [profile results](#read-checks-after-matching)
 to review later checks.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

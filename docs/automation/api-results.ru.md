@@ -63,4 +63,4 @@
 - **E_STATE_NOT_FOUND**. Сверьте идентификатор результата или выгрузки и доступ ключа к коллекции. Для скачивания скопируйте имя файла из `item.manifest_json`.
 - **E_VALIDATION_FIELD**. Если в ошибке указаны `format` и `files`, выберите доступный формат. Например, для `ranked.csv` укажите `csv`.
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -85,4 +85,4 @@ Transitions and animations become instant, smooth scrolling turns into instant j
 - **No matching tools or sections.** Try a shorter everyday word, or press `Escape` and open **Tools** on the left. `Ctrl+K` (`⌘K`) does not open while the first-run screen or another dialog is open.
 - **Animations are still playing.** The app reads your system's reduced-motion setting through the browser. Check that it is turned on in system settings and not overridden by browser privacy settings, then reload the page.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

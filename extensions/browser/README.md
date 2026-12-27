@@ -6,7 +6,7 @@ A small browser extension for Chrome, Edge, Brave, Opera (Manifest V3) and Firef
 - Your own proxy (host, port, optional login and password).
 - The local gateway of Proxy Workbench (`127.0.0.1:8899` by default) when it runs on this computer.
 
-Nothing is collected or sent anywhere. There are no external fonts and no remote code.
+Settings stay in this browser. The optional IP check contacts `api64.ipify.org` only when you click it. There are no external fonts and no remote code.
 
 ## Files
 
@@ -16,7 +16,9 @@ Nothing is collected or sent anywhere. There are no external fonts and no remote
 - `shared/list.js`: parsing and validation of `proxies.txt`, `fresh.json` / `proxies.json`, candidate selection, domain lists, and own proxy input.
 - `shared/pac.js`: shared route decision helper and PAC script generator (local and private ranges always direct, bypass list direct, plain `http://` never sent to a stranger's proxy).
 - `shared/machine.js`: state machine for consent, search (up to 12 candidates, 6 s per check), cancel, failover when a free proxy stops answering, and badge states.
+- `shared/rules.js`: bounded parsing and preview for SwitchyOmega / ZeroOmega (schema 2 JSON) and AutoProxy (UTF-8 or Base64) rule imports.
 - `shared/runtime.js`: storage, mirror fetch with 30 min cache, message handling, and health alarm.
+- `shared/visibility.js`: opt-in public IP check (`api64.ipify.org`) and local-only WebRTC ICE candidate check (no STUN/TURN servers).
 - `shared/popup.html`, `shared/popup.css`, `shared/popup.js`: 360 px popup with dark and light themes, keyboard navigation, and screen reader labels.
 - `_locales/`: the texts of the popup in 24 languages. `_locales/en/messages.json` is the original.
 - `icons/`: 16, 32, 48, and 128 px application icons.
@@ -29,6 +31,7 @@ Every permission in the manifests is requested for a single job:
 | Permission | Browser | Why it is needed |
 | --- | --- | --- |
 | `proxy` | Chrome, Firefox | Switches this browser's proxy on and off (PAC script in Chrome, `proxy.onRequest` in Firefox). |
+| `activeTab` | Chrome | Reads the current tab URL when you open the popup so **Only this site** can offer that domain without `<all_urls>`. |
 | `storage` | Chrome, Firefox | Saves your settings, consent flag, state, and a 30 min cache of the proxy list locally. |
 | `alarms` | Chrome, Firefox | Runs a periodic health check while connected so a dead free proxy is replaced. |
 | `privacy` | Chrome, Firefox | Sets `network.webRTCIPHandlingPolicy` to `disable_non_proxied_udp` while connected when the browser allows it, and clears it on disconnect. |

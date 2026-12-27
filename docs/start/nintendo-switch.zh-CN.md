@@ -4,7 +4,7 @@ lang: zh-CN
 title: "通过 VPN 连接 Nintendo Switch 和 Switch 2"
 description: "在 Switch 网络设置中填写 Android 手机或电脑显示的地址和端口。"
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # 通过 VPN 连接 Nintendo Switch 和 Switch 2

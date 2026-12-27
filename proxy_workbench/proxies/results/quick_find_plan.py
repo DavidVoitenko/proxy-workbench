@@ -578,7 +578,7 @@ class _Pass:
                 service_limits=jobrunner._service_limits(self.spec, self.groups) if self.spec else None,
                 deadline_s=self.remaining['seconds'], max_requests=self.remaining['requests'],
                 max_bytes=self.remaining['bytes'], on_checkpoint=self.save, _batches=self.batches,
-                _recovery_run=self.recovery)
+                check_certificates=False, _recovery_run=self.recovery)
             runner = runner or jobrunner.JobRunner(self.wb.data)
             asyncio.run(runner._controlled(self.wb, job, task))
             if self.failed:

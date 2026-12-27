@@ -7,5 +7,5 @@
     <string name="apps_only_none">အနည်းဆုံး အက်ပ်တစ်ခု ရွေးပါ။</string>
     <string name="apps_reconnect_now">ယခုပြန်ချိတ်ဆက်ရန်</string>
     <string name="apps_locked">Android က VPN မသုံးသော အက်ပ်များအတွက် အင်တာနက်ကို ယခု ပိတ်ထားသည်။</string>
-    <string name="apps_gap">စက္ကန့်အနည်းငယ်အတွင်း ဝဘ်ဆိုက်များက သင့်လိပ်စာကို မြင်မည်။</string>
+    <string name="apps_gap">ချိတ်ဆက်မှု ပြန်စမည်ဖြစ်ပြီး စက္ကန့်အနည်းငယ် စာမျက်နှာများ မပွင့်ပါ။</string>
 </resources>

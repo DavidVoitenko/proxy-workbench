@@ -115,7 +115,7 @@
     "message": "Оминати проксі"
   },
   "bypass_hint": {
-    "message": "Банки й локальні адреси відкриваються напряму. localhost і приватні діапазони завжди відкриваються напряму."
+    "message": "Ці сайти та місцеві адреси відкриваються напряму без захисту проксі."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "WebRTC усе ще може показати вашу справжню адресу, якщо браузер блокує це налаштування."
   },
   "honest_nothing_sent": {
-    "message": "Дані не збираються й нікуди не надсилаються."
+    "message": "Налаштування залишаються в цьому браузері."
   },
   "theme_toggle_label": {
     "message": "Тема"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Лише цей сайт"
+  },
+  "only_tab": {
+    "message": "Лише ця вкладка"
+  },
+  "direct_warning": {
+    "message": "Решта трафіку йде напряму. Цей проксі його НЕ захищає."
+  },
+  "group_video": {
+    "message": "Відео"
+  },
+  "group_ai": {
+    "message": "ШІ"
+  },
+  "group_social": {
+    "message": "Соцмережі"
+  },
+  "import_rules": {
+    "message": "Перенести правила"
+  },
+  "domains_only": {
+    "message": "Лише домени й піддомени. Перевірте зміни перед збереженням."
+  },
+  "skipped": {
+    "message": "Пропущено (профіль / правило або рядок)"
+  },
+  "add_rules": {
+    "message": "Додати до списку"
+  },
+  "invalid_rules": {
+    "message": "Перевірте файл і межі (1 МіБ, 4096 правил)."
+  },
+  "err_invalid_scope": {
+    "message": "Виберіть публічний сайт поза списком винятків."
+  },
+  "err_auth_required": {
+    "message": "Дозвольте вхід на проксі та виберіть HTTP."
+  },
+  "rtc_limit": {
+    "message": "Обмежувати WebRTC під час з’єднання"
+  },
+  "visibility": {
+    "message": "Що бачать сайти"
+  },
+  "check_note": {
+    "message": "ipify побачить IP цієї сторінки. Запит може піти напряму. Для WebRTC перевіряємо лише місцеві адреси."
+  },
+  "check_ip": {
+    "message": "Перевірити IP і WebRTC"
+  },
+  "unavailable": {
+    "message": "Не видно або недоступно"
   }
 }

@@ -3,8 +3,8 @@ layout: guide
 lang: vi
 title: "Chỉ mở được các trang web được duyệt"
 description: "Tìm hiểu xem mạng của bạn có chỉ cho phép truy cập một số trang web hay không và bạn còn có thể thử cách nào."
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # Chỉ mở được các trang web được duyệt

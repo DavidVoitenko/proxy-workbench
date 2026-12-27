@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Nie otwiera się strona ani komunikator"
 description: "Wpisz adres, sprawdź, co przeszkadza, i poznaj jeden przycisk, który może pomóc."
-entrance: open
-order: 9
+entrance: both
+order: 2
 ---
 
 # Nie otwiera się strona ani komunikator

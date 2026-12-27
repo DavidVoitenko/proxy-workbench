@@ -44,6 +44,14 @@ _GROUPS = MappingProxyType({
         'pekao24.pl', 'erste.pl', 'centrum24.pl',
         'ing.pl', 'ingbank.pl', 'mbank.pl',
         'pkobp.pl', 'ipko.pl',
+        # Payment services. They close an account that is opened from a new country with every server.
+        'paypal.me', 'transferwise.com', 'payoneer.com', 'skrill.com', 'neteller.com', 'paysafecard.com',
+        'klarna.com', 'squareup.com', 'cash.app', 'venmo.com', 'zellepay.com', 'americanexpress.com',
+        'westernunion.com', 'moneygram.com', 'remitly.com', 'worldremit.com',
+        'adyen.com', 'mollie.com', 'paddle.com', 'gocardless.com', 'sumup.com', 'braintreegateway.com', 'authorize.net',
+        'liqpay.ua', 'wayforpay.com', 'portmone.com.ua', 'przelewy24.pl', 'payu.com', 'iyzico.com', 'papara.com',
+        'razorpay.com', 'paytm.com', 'alipay.com', 'mercadopago.com', 'mercadopago.com.ar', 'mercadopago.com.br',
+        'mercadopago.com.mx',
     ),
     'mail': (
         'mail.google.com', 'gmail.com', 'googlemail.com', 'mail.ru', 'mail.yandex.ru',
@@ -84,6 +92,22 @@ _GROUPS = MappingProxyType({
     ),
 })
 CATEGORIES = frozenset(_GROUPS)
+# Where people sell and are paid. These accounts are lost for the same reason as those of a payment service, so a VPN that a
+# stranger carries leaves these sites out. The proxy gateway still opens them: looking at prices there is an ordinary use, and
+# nobody signs in with it. So they are no group of the policy.
+SELLERS = (
+    'ebay.com', 'ebay.co.uk', 'ebay.de', 'ebay.fr', 'ebay.it', 'ebay.es', 'ebay.at', 'ebay.ch', 'ebay.nl', 'ebay.be', 'ebay.ie',
+    'ebay.pl', 'ebay.ca', 'ebay.com.au',
+    'etsy.com', 'depop.com', 'poshmark.com', 'mercari.com', 'vinted.com', 'allegro.pl',
+    # Only the part for sellers. The shop itself has no such trouble.
+    'sellercentral.amazon.com', 'sellercentral-europe.amazon.com', 'sellercentral.amazon.co.uk', 'sellercentral.amazon.de',
+    'sellercentral.amazon.fr', 'sellercentral.amazon.it', 'sellercentral.amazon.es', 'sellercentral.amazon.nl',
+    'sellercentral.amazon.pl', 'sellercentral.amazon.se', 'sellercentral.amazon.com.tr', 'sellercentral.amazon.co.jp',
+    'sellercentral.amazon.ca', 'sellercentral.amazon.com.mx', 'sellercentral.amazon.com.br', 'sellercentral.amazon.com.au',
+    'sellercentral.amazon.in', 'sellercentral.amazon.ae', 'sellercentral.amazon.sa', 'sellercentral.amazon.sg',
+    'kdp.amazon.com', 'seller.walmart.com', 'admin.shopify.com', 'accounts.shopify.com',
+    'upwork.com', 'fiverr.com', 'freelancer.com', 'peopleperhour.com', 'guru.com',
+)
 MAX_DOMAINS = 1024
 
 
@@ -93,6 +117,14 @@ def index(groups):
 
 
 BUILTIN = index(_GROUPS)
+
+
+def past_strangers():
+    """Sites that do not go through a server of a stranger: banks, payments, state services and accounts of sellers.
+
+    One list for the gateway of the home and the phone, see release/direct_sites.py of the Android app.
+    """
+    return (*_GROUPS['finance'], *_GROUPS['government'], *SELLERS)
 
 
 def _name(value):

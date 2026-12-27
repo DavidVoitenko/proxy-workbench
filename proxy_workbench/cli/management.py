@@ -28,6 +28,14 @@ def management_command(args):
     action = (args.items or [''])[0]
     source_check = args.command == 'source' and action == 'check'
     try:
+        if args.command == 'diagnose' and action == 'vpn-error':
+            from proxy_workbench.unblock.diagnosis.windows_errors import CODES
+            if len(args.items) != 2 or args.items[1] not in CODES:
+                raise WorkbenchError(tr('Укажите код VPN', 'Choose a VPN error code') + ' (' + ', '.join(CODES) + ')',
+                                     'E_VALIDATION_FIELD')
+            code = args.items[1]
+            advice = tr(*CODES[code])
+            return emit(args, dict(code=code, advice=advice), f'{code}  {advice}')
         if args.command == 'schedule' and action == 'preview':
             return _cmd_schedule(None, args, action)
         with Workbench(args.data) as workbench:

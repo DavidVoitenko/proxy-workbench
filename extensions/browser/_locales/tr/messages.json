@@ -115,7 +115,7 @@
     "message": "Proxy'yi atla"
   },
   "bypass_hint": {
-    "message": "Bankalar ve yerel adresler doğrudan açılır. localhost ve özel adres aralıkları her zaman doğrudan açılır."
+    "message": "Bu siteler ve yerel adresler proxy koruması olmadan doğrudan açılır."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -192,7 +192,7 @@
     "message": "Tarayıcı bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir."
   },
   "honest_nothing_sent": {
-    "message": "Hiçbir şey toplanmaz veya herhangi bir yere gönderilmez."
+    "message": "Ayarlar bu tarayıcıda kalır."
   },
   "theme_toggle_label": {
     "message": "Tema"
@@ -222,5 +222,59 @@
   },
   "popup_title": {
     "message": "Proxy Workbench"
+  },
+  "only_site": {
+    "message": "Yalnızca bu site"
+  },
+  "only_tab": {
+    "message": "Yalnızca bu sekme"
+  },
+  "direct_warning": {
+    "message": "Diğer trafik doğrudan gider ve bu proxy tarafından KORUNMAZ."
+  },
+  "group_video": {
+    "message": "Video"
+  },
+  "group_ai": {
+    "message": "Yapay zekâ"
+  },
+  "group_social": {
+    "message": "Sosyal medya"
+  },
+  "import_rules": {
+    "message": "Kuralları içe aktar"
+  },
+  "domains_only": {
+    "message": "Yalnızca alan adları ve alt alanlar. Kaydetmeden önce değişiklikleri inceleyin."
+  },
+  "skipped": {
+    "message": "Atlananlar (profil / kural veya satır)"
+  },
+  "add_rules": {
+    "message": "Listeye ekle"
+  },
+  "invalid_rules": {
+    "message": "Dosyayı ve sınırları kontrol edin (1 MiB, 4096 kural)."
+  },
+  "err_invalid_scope": {
+    "message": "İstisnalar dışında herkese açık bir site seçin."
+  },
+  "err_auth_required": {
+    "message": "Proxy oturumuna izin verin ve HTTP seçin."
+  },
+  "rtc_limit": {
+    "message": "Bağlantı sırasında WebRTC’yi sınırla"
+  },
+  "visibility": {
+    "message": "Siteler ne görür"
+  },
+  "check_note": {
+    "message": "ipify bu sayfanın IP adresini görür. İstek doğrudan gidebilir. WebRTC yalnızca yerel adresleri denetler."
+  },
+  "check_ip": {
+    "message": "IP ve WebRTC’yi denetle"
+  },
+  "unavailable": {
+    "message": "Gizli veya kullanılamıyor"
   }
 }

@@ -4,7 +4,7 @@ lang: ja
 title: "無料プロキシをVPNのように使う"
 description: "無料プロキシを探してサイトで動作を確認し、使えるものに接続します。"
 entrance: open
-order: 8
+order: 11
 ---
 
 # 無料プロキシをVPNのように使う

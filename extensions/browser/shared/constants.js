@@ -38,6 +38,27 @@
 
   const SITE_PRESETS = Object.freeze([
     Object.freeze({
+      id: 'video',
+      labelKey: 'group_video',
+      domains: Object.freeze([
+        'youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'vimeo.com', 'vimeocdn.com',
+      ]),
+    }),
+    Object.freeze({
+      id: 'ai',
+      labelKey: 'group_ai',
+      domains: Object.freeze([
+        'chatgpt.com', 'openai.com', 'oaistatic.com', 'oaiusercontent.com', 'claude.ai', 'gemini.google.com',
+      ]),
+    }),
+    Object.freeze({
+      id: 'social',
+      labelKey: 'group_social',
+      domains: Object.freeze([
+        'instagram.com', 'cdninstagram.com', 'fbcdn.net', 'x.com', 'twitter.com', 'twimg.com', 't.co', 'facebook.com',
+      ]),
+    }),
+    Object.freeze({
       id: 'youtube',
       label: 'YouTube',
       domains: Object.freeze(['youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com']),
@@ -113,6 +134,7 @@
     source: 'free',
     country: 'auto',
     mode: 'all',
+    protectWebRTC: true,
     presets: Object.freeze([]),
     customSites: Object.freeze([]),
     bypass: Object.freeze([]),
@@ -175,6 +197,7 @@
       source: DEFAULT_SETTINGS.source,
       country: DEFAULT_SETTINGS.country,
       mode: DEFAULT_SETTINGS.mode,
+      protectWebRTC: DEFAULT_SETTINGS.protectWebRTC,
       presets: [],
       customSites: [],
       bypass: [],

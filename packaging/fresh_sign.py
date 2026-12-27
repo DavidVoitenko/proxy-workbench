@@ -5,7 +5,8 @@
     python packaging/fresh_sign.py verify --dir DIR (--public-key KEY | --public-key-file PATH)
 
 `sign` also puts a signed first line into every list of servers (proxy_workbench/unblock/nodes/signed_list.py). The apps
-prove a list from a mirror with that line, because a mirror keeps the files of a branch for different times.
+prove a list from a mirror with that line, because a mirror keeps the files of a branch for different times. The line
+behind it asks the apps of other people to renew the list, see RENEW.
 
 The private key is read only from the LIST_SIGNING_KEY environment variable during `sign`.
 It is never passed on the command line, printed, or written to a file by `sign`.
@@ -34,22 +35,27 @@ MANIFEST_VERSION = 1
 MANIFEST_NAME = 'manifest.txt'
 SIGNATURE_NAME = 'manifest.sig'
 ENV_KEY = 'LIST_SIGNING_KEY'
+#: Hours between two renewals, for the apps that take a list by its address. Hiddify never renews a list without this line.
+#: A new list appears every three hours, but Hiddify connects again after each renewal, so it is asked half as often.
+RENEW = b'#profile-update-interval: 6\n'
 
+_ROOT_FILES = ('fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
 _COUNTRY_FILE_RE = re.compile(r'^[A-Z]{2}\.txt$')
+_SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|json|yaml)$')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 
 
 def _is_manifest_path(rel_path: str) -> bool:
-    if rel_path in ('fresh.txt', 'proxies.txt'):
+    if rel_path in _ROOT_FILES:
         return True
     parts = rel_path.split('/')
     if len(parts) != 2:
         return False
     folder, name = parts
     if folder == 'servers':
-        return bool(_COUNTRY_FILE_RE.fullmatch(name))
+        return bool(_SERVER_MANIFEST_RE.fullmatch(name))
     if folder == 'proxies':
         return name.endswith('.txt') and '/' not in name and not name.startswith('.') and '..' not in name
     return False
@@ -58,14 +64,14 @@ def _is_manifest_path(rel_path: str) -> bool:
 def collect_manifest_files(directory: Path) -> list[str]:
     """Return sorted relative POSIX paths covered by the manifest inside `directory`."""
     found: list[str] = []
-    for name in ('fresh.txt', 'proxies.txt'):
+    for name in _ROOT_FILES:
         path = directory / name
         if path.is_file() and not path.is_symlink():
             found.append(name)
     servers_dir = directory / 'servers'
     if servers_dir.is_dir() and not servers_dir.is_symlink():
         for entry in servers_dir.iterdir():
-            if entry.is_file() and not entry.is_symlink() and _COUNTRY_FILE_RE.fullmatch(entry.name):
+            if entry.is_file() and not entry.is_symlink() and _SERVER_MANIFEST_RE.fullmatch(entry.name):
                 found.append(f'servers/{entry.name}')
     proxies_dir = directory / 'proxies'
     if proxies_dir.is_dir() and not proxies_dir.is_symlink():
@@ -186,15 +192,13 @@ def sign_bytes(private_key: Ed25519PrivateKey, data: bytes) -> str:
 
 
 def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str | None = None) -> None:
-    """Put the signed first line into every list of servers. The apps ask for it when the list comes from a mirror."""
+    """Put the signed first line and RENEW into every list of servers. The apps ask for the signature of a mirror."""
     stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     for rel_path in collect_manifest_files(directory):
-        if rel_path != 'fresh.txt' and not rel_path.startswith('servers/'):
-            continue            # a list of proxies is read by other programs, which know no comments
+        if rel_path not in ('fresh.txt', 'reliable.txt') and not (rel_path.startswith('servers/') and rel_path.endswith('.txt')):
+            continue            # JSON/YAML profiles and proxy lists must stay free of comment headers
         path = directory / rel_path
-        body = path.read_bytes()
-        if body.startswith(b'# signed '):
-            body = body.partition(b'\n')[2]
+        body = RENEW + re.sub(rb'\A(?:#[^\n]*\n)+', b'', path.read_bytes())       # a list kept from the last time has both lines
         _atomic_write_bytes(path, signed_list.head(rel_path, body, stamp, private_key.sign) + body)
 
 

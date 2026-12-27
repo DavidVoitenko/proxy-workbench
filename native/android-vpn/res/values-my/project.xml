@@ -33,4 +33,19 @@
     <string name="crash_github">GitHub တွင် ပြဿနာတင်ပြရန်</string>
     <string name="report_form">GitHub ရှိ အတိုချုံးဖောင်</string>
     <string name="report_form_hint">ရွေးချယ်စရာအနည်းငယ်သာရှိပြီး ရေးစရာမလိုပါ</string>
+    <string name="write_title">စာရေးရန်</string>
+    <string name="write_button">အဆင်မပြေဘူးလား။ စာရေးပါ</string>
+    <string name="write_question">ဘာကိုဖွင့်ချင်ခဲ့ပြီး ဘာဖြစ်သွားသလဲ။</string>
+    <string name="write_no_secrets">စကားဝှက်၊ လိပ်စာနှင့် ဆာဗာလင့်ခ်များ မရေးပါနှင့်။</string>
+    <string name="write_preview_title">ကူးယူမည့် စာသား</string>
+    <string name="write_preview_hint">ဤနေရာတွင် လိပ်စာ၊ ဝဘ်ဆိုက်၊ ဆာဗာလင့်ခ် သို့မဟုတ် အမည်များ မပါပါ။ အက်ပ်က မိမိဘာသာ ဘာမျှ မပို့ပါ။</string>
+    <string name="write_telegram">ကူးယူပြီး Telegram ဖွင့်</string>
+    <string name="write_github">ကူးယူပြီး GitHub ဖွင့်</string>
+    <string name="write_copy_only">ကူးယူရန်သာ</string>
+    <string name="write_paste_chat">ကူးယူပြီးပါပြီ။ စာသားကို ချတ်ထဲ ကူးထည့်ပါ။</string>
+    <string name="write_paste_github">ကူးယူပြီးပါပြီ။ GitHub ရှိ ဆွေးနွေးမှုအသစ်ထဲ ကူးထည့်ပါ။</string>
+    <string name="write_copied_later">ကူးယူပြီးပါပြီ။ နောက်မှ ကူးထည့်ပြီး ပို့နိုင်သည်။</string>
+    <string name="write_blocked_note">ဤနေရာတွင် Telegram နှင့် GitHub ပိတ်ထားလျှင် “ကူးယူရန်သာ” ကိုနှိပ်ပြီး စာသားကို နောက်မှပို့ရန် သိမ်းထားပါ။</string>
+    <string name="write_mail">အီးမေးလ်ရေးရန်</string>
+    <string name="write_no_mail_app">အီးမေးလ်အက်ပ် မတွေ့ပါ။ စာသားကို ကူးယူပြီးပါပြီ၊ လိပ်စာမှာ %1$s ဖြစ်ပါသည်။</string>
 </resources>

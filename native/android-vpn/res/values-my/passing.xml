@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="past_car">Android Auto</string>
+    <string name="past_car_on">VPN ပြင်ပမှ အလုပ်လုပ်သည်။ VPN ဖြင့် မစတင်ပါ။</string>
+    <string name="past_car_off">VPN မှတစ်ဆင့် အလုပ်လုပ်သည်။ ကားထဲတွင် မစတင်ဘဲ ရှိနိုင်သည်။</string>
+    <string name="past_phone">SMS၊ RCS စကားပြောမှုနှင့် Wi-Fi ဖုန်းခေါ်ဆိုမှုများ</string>
+    <string name="past_phone_on">ဖုန်း၏ကိုယ်ပိုင် မက်ဆေ့ချ်နှင့် ခေါ်ဆိုမှုများသည် VPN ပြင်ပမှ သွားသည်။ မဟုတ်ပါက အချို့ မရောက်ပါ။</string>
+    <string name="past_phone_off">ဖုန်း၏ကိုယ်ပိုင် မက်ဆေ့ချ်နှင့် ခေါ်ဆိုမှုများသည် VPN မှတစ်ဆင့် သွားသည်။ အချို့ မရောက်ဘဲ ရှိနိုင်သည်။</string>
+    <string name="past_sites">ဘဏ်၊ ငွေပေးချေမှုနှင့် ရောင်းသူအကောင့်များ</string>
+    <string name="past_sites_on">၎င်းတို့သည် အခြားသူများ၏ ဆာဗာများကို မဖြတ်ဘဲ သင့်ပုံမှန်လိပ်စာကို မြင်သဖြင့် နိုင်ငံအသစ်ကြောင့် အကောင့် မပိတ်ခံရပါ။ သင့်ကိုယ်ပိုင်ဆာဗာကိုမူ ယခင်အတိုင်း ဖြတ်သည်။</string>
+    <string name="past_sites_off">ယခု ၎င်းတို့သည် အခြားသူများ၏ ဆာဗာများကိုလည်း ဖြတ်သည်။ အကြိမ်တိုင်း နိုင်ငံအသစ်မှ ဖွင့်သော အကောင့်ကို PayPal၊ eBay နှင့် အခြားဝန်ဆောင်မှုများက ပိတ်နိုင်သည်။ ဤအရာကို ဖွင့်ပါက ၎င်းတို့က သင့်ပုံမှန်လိပ်စာကို မြင်မည်။</string>
+    <string name="past_sites_hide">“ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်” ကို ဖွင့်ထားသဖြင့် ဤဝဘ်ဆိုက်များလည်း ဆာဗာကို ဖြတ်သည်။</string>
+    <string name="past_strict">VPN ပြင်ပသို့ ဘာမျှ မထွက်ရန် သင်ရွေးထားသည်။</string>
+    <string name="past_ask">VPN ပြင်ပသို့ ဘာမျှ မထွက်ရန် သင်ရွေးထားသည်။ ခြွင်းချက်ထားမလား။ ဤဝန်ဆောင်မှုများက သင့်ပုံမှန်လိပ်စာကို မြင်မည်။</string>
+    <string name="past_allow">VPN ပြင်ပသို့ ခွင့်ပြုရန်</string>
+    <string name="past_keep">မပြုပါ၊ VPN ထဲတွင် ထားရန်</string>
+    <string name="past_row">ဤအက်ပ်သည် စာမျက်နှာအပေါ်ရှိ “%1$s” တွင် ပါဝင်သည်။ ထိုနေရာတွင် ပြောင်းပါ။</string>
+    <string name="past_offer">VPN ဖွင့်ထားလျှင် ဤအရာများ မကြာခဏ အလုပ်မလုပ်ပါ</string>
+    <string name="past_offer_more">၎င်းတို့ကို VPN ပြင်ပသို့ ခွင့်ပြုမလား။ ဤဝန်ဆောင်မှုများက သင့်ပုံမှန်လိပ်စာကို မြင်မည်။ နောက်မှ “နောက်ထပ်” တွင် ပြောင်းနိုင်သည်။</string>
+    <string name="apps_system">စနစ်အက်ပ်များ ပြရန်</string>
+    <string name="apps_system_hint">ကိုယ်ပိုင်အိုင်ကွန်မရှိသော ဖုန်းအစိတ်အပိုင်းများ</string>
+    <string name="apps_none_more">အလုပ်ပရိုဖိုင် သို့မဟုတ် ဒုတိယနေရာရှိ အက်ပ်များတွင် သီးခြား VPN ဆက်တင်ရှိသဖြင့် ဤစာရင်းတွင် မပါပါ။</string>
+    <string name="home_share">TV သို့ VPN မျှဝေရန်</string>
+    <string name="home_share_on">VPN ကို မျှဝေနေသည်</string>
+</resources>

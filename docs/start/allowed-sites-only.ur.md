@@ -3,8 +3,8 @@ layout: guide
 lang: ur
 title: "صرف منظور شدہ ویب سائٹس کھلتی ہیں"
 description: "جانیں کہ آیا آپ کا نیٹ ورک صرف چند ویب سائٹس کھولتا ہے، اور آپ کیا آزما سکتے ہیں۔"
-entrance: open
-order: 10
+entrance: both
+order: 3
 ---
 
 # صرف منظور شدہ ویب سائٹس کھلتی ہیں

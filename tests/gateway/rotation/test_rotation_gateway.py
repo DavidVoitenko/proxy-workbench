@@ -63,7 +63,7 @@ class RotationCase(GatewayCase):
         up = Exit(answer)
 
         async def handler(reader, writer):
-            with contextlib.suppress(OSError, asyncio.IncompleteReadError):
+            try:
                 head = await reader.readuntil(b'\r\n\r\n')
                 up.requests.append(head)
                 if head.startswith(b'CONNECT '):
@@ -78,7 +78,10 @@ class RotationCase(GatewayCase):
                     else:
                         writer.write(up.answer)
                         await writer.drain()
-            await shutdown(writer)
+            except (OSError, asyncio.IncompleteReadError):
+                pass
+            finally:
+                await shutdown(writer)
 
         up.port = await self.listen(handler)
         return up
@@ -620,10 +623,12 @@ class TunnelTests(RotationCase):
         hello = await reader.read(65536)
         up.hellos.append(hello)
         site = await asyncio.open_connection('127.0.0.1', self.tls_port)
-        site[1].write(hello)
-        await asyncio.gather(gateway.pipe(reader, site[1], 5), gateway.pipe(site[0], writer, 5),
-                             return_exceptions=True)
-        await shutdown(site[1])
+        try:
+            site[1].write(hello)
+            await asyncio.gather(gateway.pipe(reader, site[1], 5), gateway.pipe(site[0], writer, 5),
+                                 return_exceptions=True)
+        finally:
+            await shutdown(site[1])
 
     async def browse(self, user=None):
         """A real TLS client over CONNECT. It knows nothing about a changed exit."""
@@ -749,6 +754,30 @@ class TunnelTests(RotationCase):
         self.assertTrue((await asyncio.wait_for(reader.read(), 5)).endswith(b'over tls'))
         writer.transport.abort()
 
+    async def test_cancelled_test_tunnel_closes_both_ends(self):
+        started = asyncio.Event()
+
+        async def pending(*args):
+            started.set()
+            await asyncio.Event().wait()
+
+        with mock.patch.object(self, 'listen', return_value=1234) as listen:
+            await self.exit(self.serve)
+        handler = listen.call_args.args[0]
+        reader = mock.AsyncMock()
+        reader.readuntil.return_value = b'CONNECT site.example:443 HTTP/1.1\r\n\r\n'
+        reader.read.return_value = b'hello'
+        client, site = (mock.Mock(wait_closed=mock.AsyncMock()) for _ in range(2))
+        with (mock.patch.object(asyncio, 'open_connection', return_value=(reader, site)),
+              mock.patch.object(gateway, 'pipe', pending)):
+            task = asyncio.create_task(handler(reader, client))
+            await asyncio.wait_for(started.wait(), 5)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        site.close.assert_called_once()
+        client.close.assert_called_once()
+
     async def test_a_socks_client_gets_the_same_switch(self):
         bad, good = await self.exit(self.cut), await self.exit(self.serve)
         await self.gate([bad, good], {})
@@ -847,11 +876,11 @@ class TunnelTests(RotationCase):
         (folder / 'config.yaml').write_text(json.dumps({
             'mixed-port': port, 'bind-address': '127.0.0.1', 'allow-lan': False, 'mode': 'rule',
             'skip-auth-prefixes': [], 'log-level': 'silent', 'hosts': {'site.example': '127.0.0.1'},
-            'dns': {'enable': False}, **options}))
+            'dns': {'enable': False}, **options}), encoding='utf-8')
         core = subprocess.Popen([str(resolve_pinned(Path(CORE))[0]), '-d', str(folder)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(core.wait, 5)
-        self.addCleanup(core.send_signal, signal.SIGTERM)
+        self.addCleanup(core.terminate)
         for _ in range(80):
             with contextlib.suppress(OSError):
                 _, writer = await asyncio.open_connection('127.0.0.1', port)

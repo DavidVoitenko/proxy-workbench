@@ -4,7 +4,7 @@ lang: pl
 title: "Nie otwiera się ChatGPT ani inne usługi AI"
 description: "Wybierz potrzebne usługi. Aplikacja poszuka sposobu, który naprawdę pozwoli Ci z nich korzystać, i połączy się."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Nie otwiera się ChatGPT ani inne usługi AI
@@ -24,7 +24,7 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 5. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**, otwórz usługę i zaloguj się jak zwykle.
 
 
-<img src="../assets/screenshots/open/ai-services.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
+<img src="../assets/screenshots/open/ai-services.pl.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
 
 ## Na telefonie z Androidem
 

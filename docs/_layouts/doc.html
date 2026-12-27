@@ -11,9 +11,26 @@ Links between pages are already addresses of the site here. Pictures stand one f
 {%- assign level = page.path | split: "/" | size -%}
 {%- if level == 1 -%}
   {%- capture readme -%}{{ docs }}readme/{%- endcapture -%}
-  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme -%}
+  {%- capture docs_dev -%}{{ docs }}development/{%- endcapture -%}
+  {%- capture docs_auto -%}{{ docs }}automation/{%- endcapture -%}
+  {%- capture docs_vpn -%}{{ docs }}vpn/{%- endcapture -%}
+  {%- capture docs_prog -%}{{ docs }}program/{%- endcapture -%}
+  {%- capture docs_prox -%}{{ docs }}proxies/{%- endcapture -%}
+  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox -%}
 {%- else -%}
   {%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
+  {%- assign folder = page.path | split: "/" | first -%}
+  {%- capture here -%}{{ docs }}{{ folder }}/{%- endcapture -%}
+  {%- comment -%} An internal paper that _config.yml keeps off the site is read on GitHub. {%- endcomment -%}
+  {%- for path in site.exclude -%}
+    {%- assign its_folder = path | split: "/" | first -%}
+    {%- if its_folder == folder -%}
+      {%- assign name = path | remove_first: folder | remove_first: "/" -%}
+      {%- capture from_attr -%}href="{{ name }}{%- endcapture -%}
+      {%- capture to_attr -%}{{ here }}{{ name }}{%- endcapture -%}
+      {%- assign body = body | replace: from_attr, to_attr -%}
+    {%- endif -%}
+  {%- endfor -%}
 {%- endif -%}
 {%- if key == "guides" -%}
 <main>
@@ -24,78 +41,427 @@ Links between pages are already addresses of the site here. Pictures stand one f
   </section>
 </main>
 {%- else -%}
-{%- assign body = body | replace: '<table>', '<div class="doc-table" tabindex="0"><table>' | replace: '</table>', '</table></div>' -%}
-{%- assign parts = body | split: '<h2 id="' -%}
-<main class="site-wrap doc{% if parts.size > 3 %} has-contents{% endif %}">
+{%- comment -%}
+On GitHub a line under the heading leads to the other languages. Here the header menu does that,
+so the line goes when nothing but names of languages is in it.
+{%- endcomment -%}
+{%- assign head = body | split: "</h1>" -%}
+{%- if head.size > 1 -%}
+  {%- assign line = head[1] | split: "</p>" | first -%}
+  {%- assign left = line | strip_html | remove: "·" -%}
+  {%- for item in site.languages -%}{%- assign left = left | remove: item.name -%}{%- endfor -%}
+  {%- assign left = left | strip -%}
+  {%- if left == "" and line contains "<a " -%}
+    {%- capture whole -%}{{ line }}</p>{%- endcapture -%}
+    {%- assign body = body | remove_first: whole -%}
+  {%- endif -%}
+{%- endif -%}
+{%- capture table_label -%}{{ t.doc.table | default: "Table" | escape }}{%- endcapture -%}
+{%- capture table_open -%}<div class="doc-table" tabindex="0" role="region" aria-label="{{ table_label }}"><table>{%- endcapture -%}
+{%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' | replace: '<img ', '<img decoding="async" ' -%}
+{%- if body contains '<!-- who-sees -->' -%}
+  {%- capture who_sees_html -%}{% include who-sees.html %}{%- endcapture -%}
+  {%- assign body = body | replace_first: '<!-- who-sees -->', who_sees_html -%}
+{%- endif -%}
+{%- assign contact_mail = site.data.contacts.mail | default: "" | strip -%}
+{%- if contact_mail != "" -%}
+  {%- assign contact_tg = site.data.contacts.telegram | default: site.telegram_url -%}
+  {%- capture en_old -%}write to the project on <a href="{{ contact_tg }}">Telegram</a> or <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture en_new -%}write to the project by <a href="mailto:{{ contact_mail }}">e-mail ({{ contact_mail }})</a>, on <a href="{{ contact_tg }}">Telegram</a> or on <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture ru_old -%}напишите проекту в <a href="{{ contact_tg }}">Telegram</a> или на <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- capture ru_new -%}напишите проекту на <a href="mailto:{{ contact_mail }}">почту ({{ contact_mail }})</a>, в <a href="{{ contact_tg }}">Telegram</a> или на <a href="{{ repo }}/discussions">GitHub</a>.{%- endcapture -%}
+  {%- assign body = body | replace: en_old, en_new | replace: ru_old, ru_new -%}
+{%- endif -%}
+{%- assign folder = page.path | split: "/" | first -%}
+{%- assign is_guide = false -%}
+{%- if page.layout == "guide" or folder == "start" or folder == "proxies" or folder == "vpn" or folder == "gateway" or folder == "phone" or folder == "automation" -%}{%- assign is_guide = true -%}{%- endif -%}
+{%- assign is_step_guide = false -%}
+{%- if page.layout == "guide" or folder == "start" -%}{%- assign is_step_guide = true -%}{%- endif -%}
+{%- assign is_functions = false -%}
+{%- if page.path contains "functions" -%}{%- assign is_functions = true -%}{%- endif -%}
+{%- assign h2_parts = body | split: '<h2 id="' -%}
+{%- assign h3_parts = body | split: '<h3 id="' -%}
+{%- assign toc_mode = "none" -%}
+{%- if h2_parts.size > 3 -%}{%- assign toc_mode = "h2" -%}{%- elsif h3_parts.size > 3 -%}{%- assign toc_mode = "h3" -%}{%- endif -%}
+{%- include link.html path="index" -%}{%- assign home_url = url -%}
+{%- include link.html path="guides" -%}{%- assign guides_url = url -%}
+{%- include link.html path="download" -%}{%- assign download_url = url -%}
+{%- include link.html path="start/it-does-not-work" -%}{%- assign stuck_url = url -%}
+{%- assign txt_home = t.doc.home | default: "Home" -%}
+{%- assign txt_crumb = t.doc.crumb | default: "Location" -%}
+{%- assign txt_prev = t.doc.prev | default: "Previous" -%}
+{%- assign txt_next = t.doc.next | default: "Next" -%}
+{%- assign txt_get = t.doc.get | default: "Download Proxy Workbench" -%}
+{%- assign txt_stuck = t.doc.stuck | default: "It did not help" -%}
+{%- assign txt_top = t.doc.top | default: "Back to top" -%}
+{%- assign txt_scroll = t.doc.scroll | default: "Scroll sideways" -%}
+{%- assign txt_copy = t.doc.copy | default: "Copy" -%}
+{%- assign txt_copied = t.doc.copied | default: "Copied" -%}
+<main class="site-wrap doc{% if toc_mode != 'none' %} has-contents{% endif %}{% if is_step_guide %} is-guide{% endif %}" data-copy="{{ txt_copy | escape }}" data-copied="{{ txt_copied | escape }}" data-scroll="{{ txt_scroll | escape }}" data-stem="{{ stem | escape }}">
   <div class="doc-sheet paper">
     <div class="doc-cord" aria-hidden="true"></div>
     <span class="doc-clamp is-top" aria-hidden="true"></span>
     <span class="doc-clamp is-bottom" aria-hidden="true"></span>
-    {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
-    {%- if parts.size > 3 %}
-    <nav class="doc-toc" aria-label="{{ t.doc.contents }}">
-      <details class="contents">
-        <summary>{{ t.doc.contents }}</summary>
-        <ul>
-          {%- for part in parts offset: 1 %}
-          {%- assign anchor = part | split: '"' | first %}
-          {%- capture opening -%}{{ anchor }}">{%- endcapture %}
-          <li><a href="#{{ anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ part | split: "</h2>" | first | remove_first: opening | strip_html | strip }}</span></a></li>
-          {%- endfor %}
-        </ul>
-      </details>
+    <nav class="crumb" aria-label="{{ txt_crumb | escape }}">
+      {%- if is_guide %}
+      <a class="crumb-back" href="{{ guides_url }}">{{ t.doc.back }}</a>
+      {%- assign sec_label = "" -%}
+      {%- case page.entrance -%}
+        {%- when "open" -%}{%- assign sec_label = t.jobs.open -%}
+        {%- when "proxies" -%}{%- assign sec_label = t.jobs.proxies -%}
+        {%- when "both" -%}{%- assign sec_label = t.guides.both -%}
+        {%- when "expert" -%}{%- assign sec_label = f["expert.title"] -%}
+      {%- endcase -%}
+      {%- unless sec_label == "" %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here">{{ sec_label }}</span>{% endunless %}
+      {%- else %}
+      <a class="crumb-back" href="{{ home_url }}">{{ txt_home }}</a><span class="crumb-sep" aria-hidden="true">/</span><a class="crumb-all" href="{{ guides_url }}">{{ t.doc.back }}</a>
+      {%- endif %}
     </nav>
+    {%- if toc_mode != "none" %}
+    <nav class="doc-toc" aria-label="{{ t.doc.contents }}">
+      <div class="doc-toc-bar">
+        <details class="contents">
+          <summary><span>{{ t.doc.contents }}</span></summary>
+          <ul>
+            {%- if toc_mode == "h2" %}
+              {%- for part in h2_parts offset: 1 %}
+                {%- assign anchor = part | split: '"' | first %}
+                {%- capture opening -%}{{ anchor }}">{%- endcapture %}
+            <li><a href="#{{ anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ part | split: "</h2>" | first | remove_first: opening | strip_html | strip }}</span></a></li>
+              {%- endfor %}
+            {%- elsif h2_parts.size > 1 %}
+              {%- for part in h2_parts offset: 1 %}
+                {%- assign h2_anchor = part | split: '"' | first %}
+                {%- capture h2_open -%}{{ h2_anchor }}">{%- endcapture %}
+                {%- assign h2_title = part | split: "</h2>" | first | remove_first: h2_open | strip_html | strip %}
+            <li class="toc-group"><a href="#{{ h2_anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ h2_title }}</span></a></li>
+                {%- assign sub_parts = part | split: '<h3 id="' %}
+                {%- for sub in sub_parts offset: 1 %}
+                  {%- assign h3_anchor = sub | split: '"' | first %}
+                  {%- capture h3_open -%}{{ h3_anchor }}">{%- endcapture %}
+            <li class="toc-sub"><a href="#{{ h3_anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ sub | split: "</h3>" | first | remove_first: h3_open | strip_html | strip }}</span></a></li>
+                {%- endfor %}
+              {%- endfor %}
+            {%- else %}
+              {%- for part in h3_parts offset: 1 %}
+                {%- assign anchor = part | split: '"' | first %}
+                {%- capture opening -%}{{ anchor }}">{%- endcapture %}
+            <li><a href="#{{ anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ part | split: "</h3>" | first | remove_first: opening | strip_html | strip }}</span></a></li>
+              {%- endfor %}
+            {%- endif %}
+          </ul>
+        </details>
+        <a class="doc-toc-top" href="#top" aria-label="{{ txt_top | escape }}"><span aria-hidden="true">↑</span><span class="doc-toc-top-text">{{ txt_top }}</span></a>
+      </div>
+    </nav>
+    {%- endif %}
+    {%- if is_functions %}
+    <div class="doc-filter" hidden>
+      <label class="site-hidden" for="doc-find">{{ t.features.search }}</label>
+      <input class="slot" id="doc-find" type="search" placeholder="{{ t.features.search | escape }}" autocomplete="off">
+      <button type="button" class="station doc-filter-clear" hidden>{{ t.nav.close | default: "Clear" }}</button>
+      <p class="small doc-filter-count" aria-live="polite" data-found="{{ t.features.found | escape }}" data-none="{{ t.features.none | escape }}"></p>
+    </div>
     {%- endif %}
     <article class="prose">
       {{ body }}
     </article>
-    <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
+    {%- if page.entrance and page.order and page.entrance != "choose" %}
+      {%- capture chain -%}{%- include_cached chain.html entrance=page.entrance lang=lang -%}{%- endcapture -%}
+      {%- assign rows = chain | split: "^" -%}
+      {%- assign here = page.order | append: "" -%}
+      {%- assign before = "" -%}{%- assign after = "" -%}{%- assign last = "" -%}{%- assign passed = false -%}
+      {%- for row in rows -%}
+        {%- assign cells = row | split: "~" -%}
+        {%- if passed and after == "" -%}{%- assign after = row -%}{%- endif -%}
+        {%- if cells[0] == here -%}{%- assign before = last -%}{%- assign passed = true -%}{%- endif -%}
+        {%- assign last = row -%}
+      {%- endfor -%}
+      {%- if before != "" or after != "" %}
+    <nav class="doc-pager" aria-label="{{ txt_next | escape }}">
+      {%- if before != "" %}{%- assign cells = before | split: "~" %}
+      <a class="doc-pager-link is-prev" href="{{ cells[1] }}"{% if cells[3] == "EN" %} dir="ltr"{% endif %}>
+        <span class="doc-pager-dir"><span aria-hidden="true">←</span> {{ txt_prev }}</span>
+        <span class="doc-pager-title">{{ cells[2] }}{% if cells[3] == "EN" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</span>
+      </a>
+      {%- else %}<span class="doc-pager-gap" aria-hidden="true"></span>{%- endif %}
+      {%- if after != "" %}{%- assign cells = after | split: "~" %}
+      <a class="doc-pager-link is-next" href="{{ cells[1] }}"{% if cells[3] == "EN" %} dir="ltr"{% endif %}>
+        <span class="doc-pager-dir">{{ txt_next }} <span aria-hidden="true">→</span></span>
+        <span class="doc-pager-title">{{ cells[2] }}{% if cells[3] == "EN" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</span>
+      </a>
+      {%- endif %}
+    </nav>
+      {%- endif %}
+    {%- endif %}
+    {%- if is_guide %}
+    <aside class="doc-next" aria-label="{{ txt_next | escape }}">
+      <div class="actions">
+        <a class="button" href="{{ download_url }}">{{ txt_get }}</a>
+        {%- if is_step_guide and stuck_url != "" and stem != "start/it-does-not-work" %}
+        <a class="button quiet" href="{{ stuck_url }}">{{ txt_stuck }}</a>
+        {%- endif %}
+      </div>
+      {%- if is_step_guide %}
+      <div class="caution doc-caution"><p>{{ t.open.steps.notes[0] }}</p></div>
+      {%- endif %}
+    </aside>
+    {%- endif %}
+    <p class="after">
+      {%- comment -%} Most pages end with their own link to the support. A second one under it says nothing new. {%- endcomment -%}
+      {%- if contact_mail != "" -%}
+        {%- capture mail_href -%}mailto:{{ contact_mail }}{%- endcapture -%}
+        {%- unless body contains mail_href -%}
+      <a href="{{ mail_href }}">{{ contact_mail }}</a>
+        {%- endunless -%}
+      {%- endif -%}
+      {%- unless body contains 'proxy-workbench/discussions"' %}
+      <a href="{{ repo }}/discussions">{{ t.doc.ask }}</a>
+      {%- endunless %}
+      <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a>
+      <a class="after-top" href="#top">{{ txt_top }} <span aria-hidden="true">↑</span></a>
+    </p>
   </div>
 </main>
 <script>
-  // Another language opens at the same section, long pages open their contents on wide screens,
-  // and a small lamp marks the section being read.
+  // Contents, active-section lamp, safe language-link anchors, code Copy keys, table scroll hints and functions filter.
   (() => {
-    const contents = document.querySelector('.contents');
-    const toc = document.querySelector('.doc-toc');
-    if (contents && matchMedia('(min-width: 62rem)').matches) contents.open = true;
-    const links = [...document.querySelectorAll('.site-lang a')].map(link => [link, link.href]);
-    const keep = () => {
-      const passed = [...document.querySelectorAll('.prose :is(h2[id], a[id])')].filter(item => item.getBoundingClientRect().top <= 110).pop();
-      for (const [link, address] of links) link.href = address + (passed ? '#' + passed.id : location.hash);
-    };
-    document.querySelector('.site-lang').addEventListener('toggle', keep);
-    if (!toc) return;
-    const entries = [...toc.querySelectorAll('a[href^="#"]')].map(link => {
-      const id = decodeURIComponent(link.getAttribute('href').slice(1));
-      return { link, lamp: link.querySelector('.lamp'), target: document.getElementById(id) };
-    }).filter(entry => entry.target);
-    if (!entries.length) return;
-    let active = null, frame = 0;
-    const mark = () => {
-      frame = 0;
-      const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
-      let next = entries[0];
-      if (atBottom) next = entries[entries.length - 1];
-      else for (const entry of entries) if (entry.target.getBoundingClientRect().top <= 130) next = entry;
-      if (next === active) return;
-      if (active) {
-        active.link.removeAttribute('aria-current');
-        if (active.lamp) active.lamp.classList.remove('is-on');
-      }
-      active = next;
-      active.link.setAttribute('aria-current', 'location');
-      if (active.lamp) active.lamp.classList.add('is-on');
-      if (toc.scrollHeight > toc.clientHeight + 4) {
-        const box = toc.getBoundingClientRect(), item = active.link.getBoundingClientRect();
-        if (item.top < box.top + 24) toc.scrollTop += item.top - box.top - 24;
-        else if (item.bottom > box.bottom - 24) toc.scrollTop += item.bottom - box.bottom + 24;
+    const main = document.querySelector('main.doc');
+    if (!main) return;
+    const copyLabel = main.dataset.copy || 'Copy';
+    const copiedLabel = main.dataset.copied || 'Copied';
+    const scrollLabel = main.dataset.scroll || 'Scroll sideways';
+    const currentStem = main.dataset.stem || '';
+    const langCodes = new Set([...document.querySelectorAll('.site-lang a')].map(link => link.lang));
+    const stemOf = href => {
+      try {
+        let name = String(href || '').replace(/^[a-z]+:\/\/[^/]+/i, '').split(/[?#]/)[0].replace(/^\/+/, '').replace(/\.html$/, '');
+        if (!name) name = 'index';
+        const parts = name.split('.');
+        if (parts.length > 1 && langCodes.has(parts[parts.length - 1])) parts.pop();
+        return parts.join('.');
+      } catch {
+        return '';
       }
     };
-    const ask = () => { frame ||= requestAnimationFrame(mark); };
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask, { passive: true });
-    mark();
+
+    // Language switcher: preserve only explicit ASCII <a id="..."> anchors on the SAME document stem.
+    const langLinks = [...document.querySelectorAll('.site-lang a, .site-menu-langs a')].map(link => [link, link.href.split('#')[0]]);
+    const keepAnchor = () => {
+      const asciiAnchors = [...document.querySelectorAll('.prose a[id]')].filter(item => /^[a-z0-9-]+$/i.test(item.id));
+      const passed = asciiAnchors.filter(item => item.getBoundingClientRect().top <= 130).pop();
+      const rawHash = location.hash.slice(1);
+      const safeHash = passed ? '#' + passed.id : (/^[a-z0-9-]+$/i.test(rawHash) && document.getElementById(rawHash)?.tagName === 'A' ? '#' + rawHash : '');
+      for (const [link, baseHref] of langLinks) {
+        link.href = stemOf(baseHref) === currentStem ? baseHref + safeHash : baseHref;
+      }
+    };
+    for (const menu of document.querySelectorAll('.site-lang, .site-menu-langs')) menu.addEventListener('toggle', keepAnchor);
+
+    // Contents: open by default on wide screens; auto-close on narrow screens after choosing a section.
+    const contents = main.querySelector('.contents');
+    const toc = main.querySelector('.doc-toc');
+    const wide = matchMedia('(min-width: 62rem)');
+    if (contents && wide.matches) contents.open = true;
+    if (toc && contents) {
+      for (const link of toc.querySelectorAll('a[href^="#"]')) {
+        link.addEventListener('click', () => { if (!wide.matches) contents.open = false; });
+      }
+      const entries = [...toc.querySelectorAll('a[href^="#"]')].map(link => {
+        const id = decodeURIComponent(link.getAttribute('href').slice(1));
+        return { link, lamp: link.querySelector('.lamp'), target: document.getElementById(id) };
+      }).filter(entry => entry.target);
+      if (entries.length) {
+        let active = null, frame = 0;
+        const mark = () => {
+          frame = 0;
+          const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+          let next = entries[0];
+          if (atBottom) next = entries[entries.length - 1];
+          else for (const entry of entries) if (entry.target.getBoundingClientRect().top <= 140) next = entry;
+          if (next === active) return;
+          if (active) {
+            active.link.removeAttribute('aria-current');
+            if (active.lamp) active.lamp.classList.remove('is-on');
+          }
+          active = next;
+          active.link.setAttribute('aria-current', 'location');
+          if (active.lamp) active.lamp.classList.add('is-on');
+          if (toc.scrollHeight > toc.clientHeight + 4 && wide.matches) {
+            const box = toc.getBoundingClientRect(), item = active.link.getBoundingClientRect();
+            if (item.top < box.top + 28) toc.scrollTop += item.top - box.top - 28;
+            else if (item.bottom > box.bottom - 28) toc.scrollTop += item.bottom - box.bottom + 28;
+          }
+        };
+        const ask = () => { frame ||= requestAnimationFrame(mark); };
+        addEventListener('scroll', ask, { passive: true });
+        addEventListener('resize', ask, { passive: true });
+        mark();
+      }
+    }
+
+    // Horizontal overflow checks for tables and code blocks.
+    const watchers = [];
+    const syncOverflow = (el, hint, wrap) => {
+      const over = el.scrollWidth > el.clientWidth + 2;
+      if (hint) hint.hidden = !over;
+      if (wrap) {
+        wrap.classList.toggle('is-overflow', over);
+        wrap.classList.toggle('is-scroll-start', over && el.scrollLeft > 4);
+        wrap.classList.toggle('is-scroll-end', over && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+      }
+    };
+    const queueWatch = (el, hint, wrap) => {
+      const update = () => syncOverflow(el, hint, wrap);
+      el.addEventListener('scroll', update, { passive: true });
+      watchers.push([el, update]);
+      update();
+    };
+
+    // Tables: add quiet scroll cue when wider than the sheet.
+    for (const wrap of main.querySelectorAll('.doc-table')) {
+      const hint = document.createElement('p');
+      hint.className = 'doc-table-hint';
+      hint.hidden = true;
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = '↔ ' + scrollLabel;
+      wrap.before(hint);
+      queueWatch(wrap, hint, wrap);
+    }
+
+    // Code blocks: wrap in a dark bezel header with scroll cue and Copy button.
+    const live = document.createElement('span');
+    live.className = 'site-hidden';
+    live.setAttribute('aria-live', 'polite');
+    main.append(live);
+
+    const copyText = async text => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const box = document.createElement('textarea');
+        box.value = text;
+        box.setAttribute('readonly', '');
+        box.style.position = 'fixed';
+        box.style.opacity = '0';
+        document.body.append(box);
+        box.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
+        box.remove();
+        return ok;
+      }
+    };
+
+    for (const pre of main.querySelectorAll('.prose pre')) {
+      const shell = document.createElement('div');
+      shell.className = 'doc-code';
+      const bar = document.createElement('div');
+      bar.className = 'doc-code-bar';
+      const hint = document.createElement('span');
+      hint.className = 'doc-scroll-hint';
+      hint.hidden = true;
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = '↔ ' + scrollLabel;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'doc-copy';
+      btn.textContent = copyLabel;
+      let timer = 0;
+      btn.addEventListener('click', async () => {
+        const text = (pre.querySelector('code') || pre).textContent;
+        const ok = await copyText(text);
+        if (!ok) return;
+        btn.textContent = copiedLabel;
+        btn.classList.add('is-copied');
+        live.textContent = copiedLabel;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          btn.textContent = copyLabel;
+          btn.classList.remove('is-copied');
+          live.textContent = '';
+        }, 2000);
+      });
+      bar.append(hint, btn);
+      pre.before(shell);
+      shell.append(bar, pre);
+      queueWatch(pre, hint, shell);
+    }
+
+    if (watchers.length) {
+      const runAll = () => { for (const [, fn] of watchers) fn(); };
+      addEventListener('resize', runAll, { passive: true });
+      if ('ResizeObserver' in globalThis) {
+        const ro = new ResizeObserver(runAll);
+        ro.observe(main);
+      }
+    }
+
+    // Progressive-enhancement filter bar for functions list. Nothing is hidden when empty.
+    const filterWrap = main.querySelector('.doc-filter');
+    const find = main.querySelector('#doc-find');
+    const clearBtn = main.querySelector('.doc-filter-clear');
+    const countEl = main.querySelector('.doc-filter-count');
+    if (filterWrap && find) {
+      const prose = main.querySelector('.prose');
+      const heading = prose.querySelector('h1');
+      if (heading) heading.after(filterWrap);
+      filterWrap.hidden = false;
+      const items = [...prose.querySelectorAll('ul > li')];
+      const norm = s => s.toLocaleLowerCase().replaceAll('ё', 'е').trim();
+      const index = items.map(li => [li, norm(li.textContent)]);
+      const lists = [...prose.querySelectorAll('ul')];
+      const subLabels = [...prose.querySelectorAll('p')].filter(p => p.children.length === 1 && p.firstElementChild.tagName === 'STRONG' && p.nextElementSibling?.tagName === 'UL');
+      const h3s = [...prose.querySelectorAll('h3')];
+      const h2s = [...prose.querySelectorAll('h2')];
+      const foundWord = countEl.dataset.found || 'Found:';
+      const noneWord = countEl.dataset.none || 'Nothing matches.';
+
+      const resetHidden = () => {
+        for (const li of items) li.hidden = false;
+        for (const ul of lists) ul.hidden = false;
+        for (const p of subLabels) p.hidden = false;
+        for (const h of h3s) h.hidden = false;
+        for (const h of h2s) h.hidden = false;
+      };
+      const applyFilter = () => {
+        const words = norm(find.value).split(/\s+/).filter(Boolean);
+        clearBtn.hidden = words.length === 0;
+        if (!words.length) {
+          resetHidden();
+          countEl.textContent = '';
+          return;
+        }
+        let shown = 0;
+        for (const [li, text] of index) {
+          const hit = words.every(w => text.includes(w));
+          li.hidden = !hit;
+          if (hit) shown += 1;
+        }
+        for (const ul of lists) ul.hidden = ![...ul.children].some(li => !li.hidden);
+        for (const p of subLabels) p.hidden = p.nextElementSibling.hidden;
+        for (const h of h3s) {
+          let el = h.nextElementSibling, any = false;
+          while (el && el.tagName !== 'H3' && el.tagName !== 'H2') {
+            if (el.tagName === 'UL' && !el.hidden) { any = true; break; }
+            el = el.nextElementSibling;
+          }
+          h.hidden = !any;
+        }
+        for (const h of h2s) {
+          let el = h.nextElementSibling, any = false;
+          while (el && el.tagName !== 'H2') {
+            if ((el.tagName === 'H3' || el.tagName === 'UL') && !el.hidden) { any = true; break; }
+            el = el.nextElementSibling;
+          }
+          h.hidden = !any;
+        }
+        countEl.textContent = shown ? `${foundWord} ${shown}` : noneWord;
+      };
+      find.addEventListener('input', applyFilter);
+      clearBtn.addEventListener('click', () => { find.value = ''; applyFilter(); find.focus(); });
+    }
   })();
 </script>
 {%- endif -%}

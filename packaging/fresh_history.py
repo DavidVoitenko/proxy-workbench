@@ -145,7 +145,11 @@ def sanitize_survival(raw: object) -> dict[str, int] | None:
         return None
     if tested <= 0 or alive < 0 or alive > tested:
         return None
-    return {'tested': tested, 'alive': alive}
+    out = {'tested': tested, 'alive': alive}
+    age_min = raw.get('age_min')
+    if type(age_min) is int and 1 <= age_min <= 7 * 24 * 60:
+        out['age_min'] = age_min
+    return out
 
 
 def survival_pct(survival: object) -> int | None:
@@ -413,6 +417,13 @@ def main(
 
     if result is None:
         return 0
+
+    prev_dt = parse_utc(result.get('prev_checked_at'))
+    curr_dt = parse_utc(result.get('checked_at'))
+    if prev_dt is not None and curr_dt is not None:
+        delta_min = int(round((curr_dt - prev_dt).total_seconds() / 60))
+        if 1 <= delta_min <= 7 * 24 * 60:
+            result['age_min'] = delta_min
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     fresh_servers._atomic_write(

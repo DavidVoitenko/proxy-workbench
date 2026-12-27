@@ -33,4 +33,19 @@
     <string name="crash_github">在 GitHub 上报告</string>
     <string name="report_form">GitHub 简短表单</string>
     <string name="report_form_hint">选几项就好，不用写内容</string>
+    <string name="write_title">写信给我们</string>
+    <string name="write_button">没成功？写信告诉我们</string>
+    <string name="write_question">您想打开什么，发生了什么？</string>
+    <string name="write_no_secrets">请勿填写密码、地址或服务器链接。</string>
+    <string name="write_preview_title">将被复制的文字</string>
+    <string name="write_preview_hint">这里不包含地址、网站、服务器链接或姓名。应用本身不会自动发送任何内容。</string>
+    <string name="write_telegram">复制并打开 Telegram</string>
+    <string name="write_github">复制并打开 GitHub</string>
+    <string name="write_copy_only">仅复制</string>
+    <string name="write_paste_chat">已复制。请粘贴到聊天中。</string>
+    <string name="write_paste_github">已复制。请粘贴到 GitHub 的新讨论中。</string>
+    <string name="write_copied_later">已复制。可以稍后粘贴发送。</string>
+    <string name="write_blocked_note">如果 Telegram 和 GitHub 在这里被屏蔽，请点按“仅复制”，把文字留着稍后发送。</string>
+    <string name="write_mail">写电子邮件</string>
+    <string name="write_no_mail_app">未找到邮件应用。文本已复制，地址为 %1$s。</string>
 </resources>

@@ -1,0 +1,140 @@
+# Run: promtool test rules integrations/grafana/alerts_test.yml
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # DOWN: one target fails while a second target remains healthy.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="workbench_groups",instance="127.0.0.1:8901"}'
+        values: '0+0x10'
+      - series: 'up{job="workbench_groups",instance="127.0.0.1:8902"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ProxyWorkbenchGatewayScrapeDown
+        exp_alerts:
+          - exp_labels:
+              job: workbench_groups
+              instance: "127.0.0.1:8901"
+              severity: critical
+            exp_annotations:
+              summary: "Proxy Workbench gateway cannot be scraped"
+              description: "Prometheus cannot scrape this gateway target. Check the listener, /metrics access, and network reachability."
+      - eval_time: 1m
+        alertname: ProxyWorkbenchGatewayScrapeDown
+        exp_alerts: []
+
+  # LOW SUCCESS: mature 5m window, 30 judged exchanges, and 4 available
+  # addresses. The second series has healthy results and must not fire.
+  - interval: 1m
+    input_series:
+      - series: 'proxy_workbench_gateway_success_ratio{job="workbench_groups",instance="127.0.0.1:8901",group="g-low",window="5m"}'
+        values: '0.3+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="127.0.0.1:8901",group="g-low",window="5m"}'
+        values: '30+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="127.0.0.1:8901",group="g-low",window="5m"}'
+        values: '1+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="127.0.0.1:8901",group="g-low",state="available"}'
+        values: '4+0x10'
+      - series: 'proxy_workbench_gateway_success_ratio{job="workbench_groups",instance="127.0.0.1:8902",group="g-healthy",window="5m"}'
+        values: '0.98+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="127.0.0.1:8902",group="g-healthy",window="5m"}'
+        values: '50+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="127.0.0.1:8902",group="g-healthy",window="5m"}'
+        values: '1+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="127.0.0.1:8902",group="g-healthy",state="available"}'
+        values: '10+0x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: ProxyWorkbenchGatewayLowSuccessRatio
+        exp_alerts:
+          - exp_labels:
+              job: workbench_groups
+              instance: "127.0.0.1:8901"
+              group: g-low
+              window: 5m
+              severity: warning
+            exp_annotations:
+              summary: "Proxy Workbench gateway success ratio is low despite available addresses"
+              description: "The mature 5-minute window has at least 20 judged exchanges, success ratio below 80%, and available pool addresses. Inspect gateway outcomes and retries."
+      - eval_time: 3m
+        alertname: ProxyWorkbenchGatewayLowSuccessRatio
+        exp_alerts: []
+
+  # No false positives for quiet, newly started, or empty-pool listeners.
+  # An omitted ratio series is also safe: Prometheus cannot evaluate it as 0.
+  - interval: 1m
+    input_series:
+      - series: 'proxy_workbench_gateway_success_ratio{job="workbench_groups",instance="quiet",group="g-quiet",window="5m"}'
+        values: '0+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="quiet",group="g-quiet",window="5m"}'
+        values: '0+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="quiet",group="g-quiet",window="5m"}'
+        values: '1+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="quiet",group="g-quiet",state="available"}'
+        values: '3+0x10'
+      - series: 'proxy_workbench_gateway_success_ratio{job="workbench_groups",instance="startup",group="g-startup",window="5m"}'
+        values: '0.2+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="startup",group="g-startup",window="5m"}'
+        values: '40+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="startup",group="g-startup",window="5m"}'
+        values: '0+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="startup",group="g-startup",state="available"}'
+        values: '3+0x10'
+      - series: 'proxy_workbench_gateway_success_ratio{job="workbench_groups",instance="empty",group="g-empty",window="5m"}'
+        values: '0.2+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="empty",group="g-empty",window="5m"}'
+        values: '40+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="empty",group="g-empty",window="5m"}'
+        values: '1+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="empty",group="g-empty",state="available"}'
+        values: '0+0x10'
+      - series: 'proxy_workbench_gateway_judged{job="workbench_groups",instance="missing",group="g-missing",window="5m"}'
+        values: '40+0x10'
+      - series: 'proxy_workbench_gateway_window_complete{job="workbench_groups",instance="missing",group="g-missing",window="5m"}'
+        values: '1+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="missing",group="g-missing",state="available"}'
+        values: '2+0x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ProxyWorkbenchGatewayLowSuccessRatio
+        exp_alerts: []
+
+  # NO ADDRESSES: one group has zero, another has >0. A "matching" count
+  # alone cannot substitute for the state="available" measurement.
+  - interval: 1m
+    input_series:
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="127.0.0.1:8901",group="g-empty",state="available"}'
+        values: '0+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="127.0.0.1:8902",group="g-stocked",state="available"}'
+        values: '5+0x10'
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="127.0.0.1:8901",group="g-empty",state="matching"}'
+        values: '7+0x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: ProxyWorkbenchGatewayNoAvailableAddresses
+        exp_alerts:
+          - exp_labels:
+              job: workbench_groups
+              instance: "127.0.0.1:8901"
+              group: g-empty
+              state: available
+              severity: warning
+            exp_annotations:
+              summary: "Proxy Workbench gateway has no available addresses"
+              description: "The live gateway reports zero usable pool addresses. Check pool contents, resting addresses, and capacity."
+      - eval_time: 3m
+        alertname: ProxyWorkbenchGatewayNoAvailableAddresses
+        exp_alerts: []
+
+  # A steady positive count does not trigger the no-address alert.
+  - interval: 1m
+    input_series:
+      - series: 'proxy_workbench_gateway_pool_addresses{job="workbench_groups",instance="stocked",group="g-stocked",state="available"}'
+        values: '5+0x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ProxyWorkbenchGatewayNoAvailableAddresses
+        exp_alerts: []

@@ -4,7 +4,7 @@ lang: pt
 title: "Nintendo Switch e Switch 2 pela VPN"
 description: "Digite o endereço e a porta de um celular Android ou computador nas configurações de rede do Switch."
 entrance: open
-order: 18.2
+order: 18
 ---
 
 # Nintendo Switch e Switch 2 pela VPN

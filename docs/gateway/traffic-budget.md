@@ -121,4 +121,4 @@ reserved amount after an interrupted session. Use the two-argument
 to save the next window and its boundary together before the first write.
 Both callbacks follow the same locking and refusal rules.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

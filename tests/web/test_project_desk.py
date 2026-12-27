@@ -173,7 +173,7 @@ class ReportTests(Folder):
         self.assertEqual(fields['title'], 'Connection: no_working_nodes')
         self.assertEqual(set(fields), {'template', 'title', 'version', 'system', 'logs'})
         lines = reply['text'].splitlines()
-        self.assertEqual([line.partition(':')[0] for line in lines], [f'Proxy Workbench {branding.PRODUCT_VERSION}', 'System', 'Python', 'Place', 'Code'])
+        self.assertEqual([line.partition(':')[0] for line in lines[:5]], [f'Proxy Workbench {branding.PRODUCT_VERSION}', 'System', 'Python', 'Place', 'Code'])
         self.assertNotIn(str(self.data), reply['text'])
 
     def test_every_filled_field_exists_in_the_form(self):
@@ -236,12 +236,12 @@ class PeopleTests(unittest.TestCase):
 class PageTests(unittest.TestCase):
     def test_every_address_belongs_to_the_project(self):
         self.assertIn(f"const GITHUB_PROJECT = '{branding.PROJECT_URL}';", SCRIPT)
-        self.assertEqual(set(re.findall(r'https?://[^\'"`\s<]+', SCRIPT + PAGE)), {branding.PROJECT_URL, 'https://github.com/'})
+        self.assertEqual(set(re.findall(r'https?://[^\'"`\s<]+', SCRIPT + PAGE)), {branding.PROJECT_URL, 'https://github.com/', 'https://t.me/'})
 
     def test_every_form_that_is_opened_exists(self):
         folder = ROOT / '.github' / 'ISSUE_TEMPLATE'
         wanted = set(re.findall(r'template=([\w-]+\.yml)', SCRIPT))
-        self.assertIn(issue_report.FORM, wanted)
+        self.assertTrue((folder / issue_report.FORM).exists())
         if not (folder / 'list.yml').exists():
             self.skipTest('the short forms come with the branch quality/github-repo')
         self.assertEqual([name for name in wanted if not (folder / name).exists()], [])

@@ -69,4 +69,6 @@ Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren P
 
 Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich.
 
+Siehe auch: [verschlüsseltes DNS in einer Datei und WLAN-Proxy](iphone-dns-proxy.de.md) · [fünf kostenlose Apps ohne Computer](iphone-apps.de.md).
+
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

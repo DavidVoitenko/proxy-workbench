@@ -44,6 +44,8 @@ To save data on your server, keep **Only sites from my list** selected. Under **
 
 The search only accepts a connection that opens all these sites. This list leaves your routing rules unchanged. To check the sites again while connected, press **A site stopped opening**.
 
+For each of these sites the app remembers the servers that have opened it lately and tries them first the next time, so the search is shorter. It keeps up to 12 servers for a site, for 14 days and only on this computer. A server that the site refuses leaves the list at once. Take a site out of your list, and the app forgets everything about it.
+
 ## Hide my IP address even if the server stops working
 
 1. Open Proxy Workbench and choose **Internet** on the left.
@@ -101,4 +103,4 @@ The chain lasts for this session. To use it in programs that follow the system p
 - **Choose the second server**. Pick two different servers. If **Double protection with two servers you choose** is missing, [add a second server](../start/i-have-a-key.md).
 - **These two servers do not work together. Choose another pair.** Replace one of the servers and press **Save**.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

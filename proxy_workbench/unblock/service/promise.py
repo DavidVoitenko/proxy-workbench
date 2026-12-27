@@ -12,15 +12,11 @@ from __future__ import annotations
 
 from contextlib import suppress
 
-from ..nodes.model import Node, UnblockError
+from ..nodes.model import CLOSED, UnblockError      # noqa: F401  (`CLOSED` is used by others from here)
 
 #: What sites see on a way: this computer itself, an unknown address, the person's own one behind a server, another one,
 #: and the way that a level asks for, proved as such.
 DIRECT, UNKNOWN, OWN, OTHER, LEVEL = 'direct', 'unknown', 'own', 'other', 'level'
-
-
-#: A server that nobody has. A session with it alone lets nothing through, and it needs no core for that.
-CLOSED = Node.build(dict(type='trojan', server='127.0.0.1', port=1, password='-'), '-')
 
 
 def hidden(options):
@@ -117,6 +113,10 @@ class Promise:
     def hidden_wish(self):
         """The wish itself, also while nothing is connected."""
         return hidden(self.options())
+
+    def closed_wish(self):
+        """Any of the three wishes, also while nothing is connected. Repairs of the network wait for the person then."""
+        return not may_be_open(self.options(), DIRECT, False)
 
     # The questions
 

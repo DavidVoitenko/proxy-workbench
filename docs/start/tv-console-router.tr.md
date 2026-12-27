@@ -4,7 +4,7 @@ lang: tr
 title: "TV, oyun konsolu veya yönlendirici"
 description: "VPN'i televizyona, PlayStation'a, Switch'e, Xbox'a, Apple TV'ye ya da tüm eve bağlayın."
 entrance: open
-order: 18
+order: 16
 ---
 
 # TV, oyun konsolu veya yönlendirici

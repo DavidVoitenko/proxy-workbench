@@ -1,0 +1,11 @@
+{
+  "name": "Proxy Workbench",
+  "short_name": "Proxy Workbench",
+  "icons": [
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "theme_color": "#ece8e0",
+  "background_color": "#ece8e0",
+  "display": "browser"
+}

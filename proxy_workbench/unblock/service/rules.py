@@ -24,6 +24,7 @@ from .jobs import blocking, code_of, job
 MOST = 50                           # programs
 FRESH = 7 * 24 * 3600               # the list of names is asked for again after a week
 LATER = 6 * 3600                    # and after a failure not at once
+SOON = 60                           # Without any list yet, the next try is near.
 _LARGEST = 16 * 1024 * 1024
 #: The application and the checks of a connection need these, whatever a list says.
 NEEDED = ('github.com', 'api.github.com', 'raw.githubusercontent.com', 'release-assets.githubusercontent.com',
@@ -83,23 +84,54 @@ def clean_programs(paths, saved=()):
     return list(result.values())
 
 
+APPS_MODES = ('direct', 'only')
+APPS = ('apps_mode', 'direct_apps')
+
+
+def clean_apps_mode(value):
+    if value not in APPS_MODES:
+        raise UnblockError('invalid_option', 'apps_mode')
+    return value
+
+
 def waits(options):
-    """Why the listed programs go through the connection all the same, or None."""
+    """Why the listed programs do not take effect right now, or None."""
     if not told_apart():
         return 'system'
     if options.get('shield', 'one') != 'one':   # Two servers or Tor on purpose: nothing may weaken that in silence.
         return 'shield'
-    return 'hide' if options['hide_address'] else 'chain' if options['chain'] else None
+    if options['hide_address']:
+        return 'hide'
+    if options['chain']:
+        return 'chain'
+    if options.get('apps_mode', 'direct') == 'only':
+        if not options.get('direct_apps'):
+            return 'empty'
+        if not options.get('device'):
+            return 'device'
+    return None
 
 
-def _wishes(service, settings):
-    """The saved options. A stricter wish for one connection alone counts as well, as the command line asks for it."""
-    options, settings = service.options(), settings if settings and settings.get('once') else {}
+def _wishes(service, settings, *, unsaved=False):
+    """The saved options. They win over what a connection has begun with, because the person can change them while it runs.
+
+    A connection for one time (`once`) keeps its stricter wishes, and the programs that were named for it alone, see
+    `apps_once`. With `unsaved` the settings are a start whose choices are not saved yet.
+    """
+    options, settings = service.options(), settings or {}
+    wishes = dict(options)
+    if 'device' in settings:
+        wishes['device'] = settings['device']
     pair = () if settings.get('ladder') else settings.get('chain')      # The search takes one without being asked.
-    wishes = dict(options, hide_address=options['hide_address'] or bool(settings.get('hide_address')),
-                  chain=options['chain'] or pair or [])
-    if settings.get('shield', 'one') != 'one':
-        wishes['shield'] = settings['shield']
+    hides = not settings.get('country_only') and bool(settings.get('hide_address'))
+    if settings.get('once'):
+        wishes.update(hide_address=options['hide_address'] or hides, chain=options['chain'] or pair or [])
+        if settings.get('shield', 'one') != 'one':
+            wishes['shield'] = settings['shield']
+        wishes.update({name: settings[name] for name in settings.get('apps_once', APPS) if name in settings})
+    elif unsaved:
+        wishes.update(hide_address=hides, chain=pair or [])
+        wishes.update({name: settings[name] for name in ('shield', *APPS) if name in settings})
     return wishes
 
 
@@ -189,12 +221,24 @@ def left_out(service, public):
 
 # Ads and trackers ---------------------------------------------------------------
 
-class Names:
-    """The downloaded list in the folder of the service: patterns of the core, one a line."""
+#: Sites for adults, one of the lists that Steven Black puts together and renews (MIT).
+KIDS = 'https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts'
 
-    def __init__(self, folder):
-        self.path = Path(folder) / 'ads.txt'
+
+class Names:
+    """A downloaded list in the folder of the service: patterns of the core, one a line.
+
+    `below`: whoever is on the list is meant with every name below his own.
+    """
+
+    def __init__(self, folder, name='ads', url=None, below=False):
+        self.path, self._url, self.below = Path(folder) / f'{name}.txt', url, below
         self._seen, self._rows, self.retry = None, (), 0.0
+
+    @property
+    def url(self):
+        from proxy_workbench.proxies.sources.filter_presets import catalog
+        return self._url or catalog()['unified']['url']
 
     def _stamp(self):
         try:
@@ -226,7 +270,7 @@ class Names:
         name = None
         try:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            fd, name = tempfile.mkstemp(dir=self.path.parent, prefix='.ads')
+            fd, name = tempfile.mkstemp(dir=self.path.parent, prefix='.' + self.path.stem)
             with os.fdopen(fd, 'w', encoding='ascii', newline='\n') as stream:
                 stream.write('\n'.join(rows) + '\n')
             patiently(lambda: os.replace(name, self.path))
@@ -244,7 +288,7 @@ def checked(rows):
     return Options(refused_domains=rows).refused_domains
 
 
-def compiled(raw):
+def compiled(raw, below=False):
     """Patterns of the core for a published list. `*.name` there does not cover the name itself."""
     from proxy_workbench.proxies.sources import domain_blocklist as lists
     try:
@@ -253,17 +297,21 @@ def compiled(raw):
         raise UnblockError('source_invalid') from None
     rows = found.patterns()
     alone = {row for row in rows if not row.startswith('*.')}
-    below = {row[2:] for row in rows if row.startswith('*.')}
-    return checked([('+.' + name if name in below else name) for name in sorted(alone)]
-                   + ['.' + name for name in sorted(below - alone)])
+    wide = {row[2:] for row in rows if row.startswith('*.')}
+    if below:
+        names = alone | wide
+        above = {name for name in names if not any(name[place + 1:] in names for place, sign in enumerate(name) if sign == '.')}
+        return checked(['+.' + name for name in sorted(above)])
+    return checked([('+.' + name if name in wide else name) for name in sorted(alone)]
+                   + ['.' + name for name in sorted(wide - alone)])
 
 
-async def load(service):
+async def load(service, names=None):
     """Download the list, never past a connection that is on. The old one stays until the new one is whole."""
-    from proxy_workbench.proxies.sources.filter_presets import catalog
-    raw = await service.fetch(strict=True)(catalog()['unified']['url'])
-    rows = await blocking(compiled, raw)
-    await blocking(service.names.save, rows)
+    names = names or service.names
+    raw = await service.fetch(strict=True)(names.url)
+    rows = await blocking(compiled, raw, names.below)
+    await blocking(names.save, rows)
     return len(rows)
 
 
@@ -282,17 +330,28 @@ async def ads_block(service, job, enabled):
 
 # The connection -----------------------------------------------------------------
 
+def _no_ads(service):
+    """The gateway of a home is told so from outside, everybody else by the switch."""
+    return service.home.ads if service.home is not None else service.options()['block_ads']
+
+
 def given(service, settings=None):
     """The part of `profile.Options` that comes from here, for a connection with these settings."""
     from proxy_workbench.proxies.checks.ai_services import services
     options, result = _wishes(service, settings), {}
     if options['direct_apps'] and waits(options) is None:
-        result['direct_apps'] = tuple(options['direct_apps'])
-    if options['block_ads'] and (rows := service.names.rows()):
+        if options.get('apps_mode', 'direct') == 'only':
+            direct = tuple(options['direct_domains']) if options['mode'] == 'except' else ()
+            result.update(mode='blocked', apps=tuple(options['direct_apps']), domains=(), direct_domains=direct)
+        else:
+            result['direct_apps'] = tuple(options['direct_apps'])
+    if _no_ads(service) and (rows := service.names.rows()):
         names = ('must_open', 'domains', 'direct_domains')
         listed = [*(site for source in (options, settings or {}) for name in names for site in source.get(name) or ()),
                   *(preset.access.site for preset in services())]
         result.update(refused_domains=rows, needed_domains=_names([*NEEDED, *listed]))
+    if service.home is not None and service.home.kids:
+        result['kid_domains'] = service.home.names.rows()       # Without any the devices of the children stay closed.
     return result
 
 
@@ -303,20 +362,23 @@ def _names(values):
 
 async def follow(service):
     """Once a second: a changed choice reaches a running connection, and an old list is renewed."""
-    options, names, connection = service.options(), service.names, service.connection
-    if options['block_ads'] and connection.view()['phase'] == 'connected' and time.monotonic() >= names.retry:
-        age = names.age()
-        if age is None or age >= FRESH:
-            names.retry = time.monotonic() + LATER
-            service.loop.submit(_renew(service))
-    await connection.follow(given)
+    connection, wanted = service.connection, [service.names] if _no_ads(service) else []
+    await connection.follow(given)              # First: it reads the lists in a thread of its own.
+    if service.home is not None and service.home.kids:
+        wanted.append(service.home.names)
+    for names in wanted:
+        if time.monotonic() >= names.retry and connection.view()['phase'] == 'connected':
+            age = names.age() if names.rows() else None     # A damaged list is none.
+            if age is None or age >= FRESH:
+                names.retry = time.monotonic() + (SOON if age is None else LATER)
+                service.loop.submit(_renew(service, names))
     service.exit.tick(service)
 
 
-async def _renew(service):
+async def _renew(service, names):
     """In silence: with the old list everything goes on as before."""
     try:
-        await load(service)
+        await load(service, names)
     except asyncio.CancelledError:
         raise
     except Exception as exc:
@@ -330,4 +392,5 @@ def view(service):
     # Exceptions among the sites wait as long as the address is to stay hidden, see `service_connection.everywhere`.
     wait = options['mode'] == 'except' and (
         'shield' if options.get('shield', 'one') != 'one' else 'hide' if options['hide_address'] else None) or None
-    return dict(programs=programs(options), waits=waits(options), sites_wait=wait, names=len(service.names.rows()) if options['block_ads'] else 0)
+    return dict(programs=programs(options), apps_mode=options['apps_mode'], waits=waits(options), sites_wait=wait,
+                names=len(service.names.rows()) if options['block_ads'] else 0)

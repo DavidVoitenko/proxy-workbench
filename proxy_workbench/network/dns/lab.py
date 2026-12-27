@@ -524,6 +524,8 @@ def _exchange(exchange, port, case, timeout, pace, counters):
         data = exchange(port, payload, deadline)
     except (TimeoutError, socket.timeout):
         outcome = 'budget_exhausted' if deadline == pace.deadline else 'timeout'
+        if outcome == 'budget_exhausted':
+            pace.next = pace.deadline           # A timer may ring a moment early. The time of the run is over all the same.
         return outcome, None, None
     except _Oversized:
         return 'oversized', None, time.perf_counter() - start

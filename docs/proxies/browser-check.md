@@ -169,6 +169,6 @@ only the confirmed authority reaches the group.
 - Выбирайте элемент внутри `body`, который появляется или обновляется после отрисовки. Совпадение со статическим HTML само по себе не доказывает выполнение JavaScript. Повтор домена означает заявление о владении. Проверка метатега включается отдельно.
 - Отчёт и ошибки выводятся в строго анонимном JSON (только статусы HTTP/DOM, задержки, счётчики блокировок и фиксированные коды причин — без URL, доменов, портов, путей, селекторов, тел ответов и секретов).
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

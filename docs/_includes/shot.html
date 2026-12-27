@@ -1,11 +1,50 @@
 {%- comment -%}
 A screenshot of the application, only when the file exists: `name` is a file in assets/screenshots
 without its ending. A copy for another language is called <name>.<code>.webp.
+For main desktop screens (`open/connect`, `open/connected`), prefer the localized light/dark pair
+from `/assets/readme/<lang>/screen-{idle,done}-{light,dark}.webp` when available (else `en`).
+For `open/{proxies,sources,proxy-details,gateway}`, prefer exact `.lang.webp`, then localized
+`/assets/readme/<lang>/screen-*.webp` so languages with app screenshots never show English UI.
 {%- endcomment -%}
-{%- assign folder = "/assets/screenshots/" -%}
-{%- capture own -%}{{ folder }}{{ include.name }}.{{ lang }}.webp{%- endcapture -%}
-{%- capture main -%}{{ folder }}{{ include.name }}.webp{%- endcapture -%}
-{%- if shots contains own -%}{%- assign main = own -%}{%- endif -%}
-{%- if shots contains main -%}
+{%- assign mapped_pair = "" -%}
+{%- assign mapped_single = "" -%}
+{%- case include.name -%}
+  {%- when "open/connect" -%}{%- assign mapped_pair = "screen-idle" -%}
+  {%- when "open/connected" -%}{%- assign mapped_pair = "screen-done" -%}
+  {%- when "open/proxies" -%}{%- assign mapped_single = "screen-listed.webp" -%}
+  {%- when "open/sources" -%}{%- assign mapped_single = "screen-typed.webp" -%}
+  {%- when "open/proxy-details" -%}{%- assign mapped_single = "screen-found.webp" -%}
+  {%- when "open/gateway" -%}{%- assign mapped_single = "screen-listed.webp" -%}
+{%- endcase -%}
+{%- if mapped_pair != "" -%}
+  {%- capture pair_own -%}|/assets/readme/{{ lang }}/{{ mapped_pair }}-light.webp|{%- endcapture -%}
+  {%- capture pair_dark_own -%}|/assets/readme/{{ lang }}/{{ mapped_pair }}-dark.webp|{%- endcapture -%}
+  {%- assign pair_lang = "en" -%}
+  {%- if shots contains pair_own and shots contains pair_dark_own -%}{%- assign pair_lang = lang -%}{%- endif -%}
+  {%- capture light_src -%}/assets/readme/{{ pair_lang }}/{{ mapped_pair }}-light.webp{%- endcapture -%}
+  {%- capture dark_src -%}/assets/readme/{{ pair_lang }}/{{ mapped_pair }}-dark.webp{%- endcapture -%}
+  {%- capture light_check -%}|{{ light_src }}|{%- endcapture -%}
+  {%- if shots contains light_check -%}
+<picture><source media="(prefers-color-scheme: dark)" srcset="{{ dark_src | relative_url }}"><img src="{{ light_src | relative_url }}" alt="{{ include.alt | escape }}" width="960" height="640" loading="{{ include.loading | default: 'lazy' }}" decoding="async"></picture>
+  {%- else -%}
+    {%- assign folder = "/assets/screenshots/" -%}
+    {%- capture own -%}{{ folder }}{{ include.name }}.{{ lang }}.webp{%- endcapture -%}
+    {%- capture main -%}{{ folder }}{{ include.name }}.webp{%- endcapture -%}
+    {%- if shots contains own -%}{%- assign main = own -%}{%- endif -%}
+    {%- if shots contains main -%}
 <img src="{{ main | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+    {%- endif -%}
+  {%- endif -%}
+{%- else -%}
+  {%- assign folder = "/assets/screenshots/" -%}
+  {%- capture own -%}|{{ folder }}{{ include.name }}.{{ lang }}.webp|{%- endcapture -%}
+  {%- capture own_readme -%}|/assets/readme/{{ lang }}/{{ mapped_single }}|{%- endcapture -%}
+  {%- capture main_check -%}|{{ folder }}{{ include.name }}.webp|{%- endcapture -%}
+  {%- if shots contains own -%}
+<img src="{{ folder | append: include.name | append: '.' | append: lang | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+  {%- elsif mapped_single != "" and lang != "en" and shots contains own_readme -%}
+<img src="{{ '/assets/readme/' | append: lang | append: '/' | append: mapped_single | relative_url }}" alt="{{ include.alt | escape }}" width="520" height="792" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+  {%- elsif shots contains main_check -%}
+<img src="{{ folder | append: include.name | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async">
+  {%- endif -%}
 {%- endif -%}

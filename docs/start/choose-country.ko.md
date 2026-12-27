@@ -4,7 +4,7 @@ lang: ko
 title: "국가 선택"
 description: "컴퓨터나 Android 휴대전화에서 원하는 국가의 무료 서버를 이용하세요."
 entrance: open
-order: 14
+order: 5
 ---
 
 # 국가 선택

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Sites that the person has sent past the server, such as a bank that refuses visitors from abroad.
+// Sites that the person has sent past the server, such as a bank that refuses visitors from abroad, and those that no server
+// of a stranger may carry.
 
 package main
 
@@ -46,6 +47,27 @@ func (r openRequest) chosen() (rules []string) {
 	}
 	return
 }
+
+// sparing stands before the lists of sites. A bank, a payment service and the account of a seller see another country with
+// every server of a stranger, and then they lock the account. While such a server carries the connection, these sites go past
+// it. An own server keeps them, and the lists of the person come first. sentry.dial holds the same line when the server changes
+// between this rule and the connection.
+type sparing struct{ group relay }
+
+func (s sparing) Match(m *C.Metadata, _ C.RuleMatchHelper) (bool, string) {
+	if !ward.Load().spares(s.group.current(), m) {
+		return false, ""
+	}
+	if m.NetWork == C.UDP { // one datagram past the VPN would take all others of its socket along, see chosen()
+		return true, "REJECT"
+	}
+	return true, s.Adapter()
+}
+
+func (sparing) RuleType() C.RuleType    { return C.DomainSuffix }
+func (sparing) Adapter() string         { return "DIRECT" }
+func (sparing) Payload() string         { return "spared" }
+func (sparing) ProviderNames() []string { return nil }
 
 // past is the plain way out. It leaves the phone through the same sockets as openDirect does, outside of the VPN.
 type past struct{ *outbound.Direct }

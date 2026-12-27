@@ -4,7 +4,7 @@ lang: es
 title: "Pase la aplicación sin internet"
 description: "Lleve la aplicación y sus servidores a otra persona: por Wi-Fi, con códigos o en una memoria USB."
 entrance: open
-order: 11
+order: 15
 ---
 
 # Pase la aplicación sin internet

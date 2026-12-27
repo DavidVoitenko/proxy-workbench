@@ -855,4 +855,4 @@ restoration of the entire store by someone with write access. Back up the
 directory with the rest of the Workbench data. Changing operator keys
 requires a separately reviewed migration.
 
-Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
