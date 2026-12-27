@@ -36,4 +36,4 @@ The observer compares addresses and subnets about every two seconds. It also use
 
 These rules apply to the app. To start the interface explicitly with `--lan` when there are several addresses, give the chosen address with `--gateway-interface`. Standalone command-line servers are configured separately.
 
-Did it not work? [Ask an AI](../program/manual.en.md#ask-an-ai-about-the-project) or write to the project on [Telegram](https://t.me/proxy_workbench) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues).
+Did it not work? [Ask an AI](../program/manual.en.md) or write to the project on [Telegram](https://t.me/proxy_workbench) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues).
