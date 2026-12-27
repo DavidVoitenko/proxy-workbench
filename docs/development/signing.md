@@ -68,7 +68,7 @@ gh attestation verify FILE --repo DavidVoitenko/proxy-workbench --signer-workflo
 
 ## Release 3.2.0
 
-The [3.2.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](../checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0) saved on 18 December 2026.
+The 3.2.0 release has no GitHub build attestation for the complete release. The attached `SHA256SUMS` covers 11 files. The [separate checksum list](../checksums-v3.2.0.txt) also covers `SHA256SUMS` itself. All 12 file sizes and SHA-256 digests matched the GitHub release metadata saved on 18 December 2026.
 
 Use an independently trusted checkout containing the separate list. Put all 12 attachments with their original names in an otherwise empty `./downloads` directory. Include both project source archives. Exclude GitHub’s two automatic “Source code” archives and keep the separate list in `docs`. Run from the checkout root before opening any file.
 
@@ -80,7 +80,7 @@ Expect exit 0, `code: all_match` and `matched_files: 12`. Missing, extra, rename
 
 ## Release 3.1.0
 
-The [3.1.0 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) predates the attestation step. On 16 December 2026 the 20 attached files were compared with the SHA-256 digests in [GitHub release metadata](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.1.0). Their digests are recorded in [checksums-v3.1.0.txt](../checksums-v3.1.0.txt), including the Windows manifest and Python wheel which lack adjacent checksum files. This is a digest snapshot from that date. It does not establish how the binaries were built.
+The 3.1.0 release predates the attestation step. On 16 December 2026 the 20 attached files were compared with the SHA-256 digests in GitHub release metadata. Their digests are recorded in [checksums-v3.1.0.txt](../checksums-v3.1.0.txt), including the Windows manifest and Python wheel which lack adjacent checksum files. This is a digest snapshot from that date. It does not establish how the binaries were built.
 
 Use a separately trusted checkout. Run one of these commands from its root. The first takes one download with its original name. For the second, put all 20 attachments in an otherwise empty directory, keeping the checksum list outside. Omit the two archives that GitHub generates automatically.
 
@@ -116,8 +116,7 @@ rate limit or an unavailable API leaves this comparison unconfirmed.
 
 For an offline check, save the original release JSON from the same API
 on a trusted computer. Keep it **outside** the downloads directory.
-Use the endpoint for [3.2.0](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.2.0)
-or [3.1.0](https://api.github.com/repos/DavidVoitenko/proxy-workbench/releases/tags/v3.1.0).
+Use the endpoint of that release.
 The limit is 512 KiB. For example, with the older release use
 
 ```sh

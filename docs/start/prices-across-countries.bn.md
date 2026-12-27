@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**: [Select your country or region](https://www.spotify.com/select-your-country-region/) এবং [Country or region settings](https://support.spotify.com/us/article/country-region-settings/)।
    - **Netflix**: [Plans and Pricing](https://help.netflix.com/en/node/24926) (সহায়তার পাতার নিচের দেশ বাছাইকারী ব্যবহার করুন)।
    - **Steam**: [Store country rules](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) এবং [Steamworks pricing overview](https://partner.steamgames.com/doc/store/pricing)।
-   - **Google Play ও YouTube**: [Google Play country rules](https://support.google.com/googleplay/answer/7431675) এবং [YouTube membership pricing by region](https://support.google.com/youtube/answer/6306576)।
+   - **Google Play ও YouTube**: [Google Play country rules](https://support.google.com/googleplay/answer/7431675) এবং [YouTube Premium](https://support.google.com/youtube/answer/6307365)।
 3. অন্য দোকানে VPN বা প্রক্সি চালু করার আগে পাতার নিচে দেশ বা মুদ্রা বাছাইকারী আছে কি না খুঁজুন।
 4. কোনো প্রকাশ্য স্টোর পাতা তবুও IP দিয়ে দাম লুকিয়ে রাখলে এবং একসাথে কয়েকটি দেশ তুলনা করতে চাইলে Proxy Workbench-এ [অনেক দেশ থেকে একটি পাতা](../proxies/page-from-countries.md) ব্যবহার করুন।
 5. কোনো সংখ্যার ওপর ভরসা করার আগে চূড়ান্ত চেকআউট নিয়ম পড়ুন: দেখানো দামে কর, ডেলিভারি বা ব্যাংকের রূপান্তর ফি নাও থাকতে পারে, আর ডিজিটাল স্টোরগুলো সাধারণত স্থানীয় পেমেন্ট পদ্ধতি চায় এবং কতবার দেশ বদলানো যাবে তা সীমিত রাখে।

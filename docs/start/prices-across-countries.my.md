@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**: [သင့်နိုင်ငံ သို့မဟုတ် ဒေသကို ရွေးပါ](https://www.spotify.com/select-your-country-region/) နှင့် [နိုင်ငံ သို့မဟုတ် ဒေသ ဆက်တင်များ](https://support.spotify.com/us/article/country-region-settings/)။
    - **Netflix**: [အစီအစဉ်များနှင့် ဈေးနှုန်းများ](https://help.netflix.com/en/node/24926) (အကူအညီစာမျက်နှာ အောက်ခြေရှိ နိုင်ငံရွေးချယ်စနစ်ကို သုံးပါ)။
    - **Steam**: [ဆိုင်နိုင်ငံ စည်းမျဉ်းများ](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) နှင့် [Steamworks ဈေးနှုန်းသတ်မှတ်ချက် အကျဉ်းချုပ်](https://partner.steamgames.com/doc/store/pricing)။
-   - **Google Play နှင့် YouTube**: [Google Play နိုင်ငံစည်းမျဉ်းများ](https://support.google.com/googleplay/answer/7431675) နှင့် [ဒေသအလိုက် YouTube အဖွဲ့ဝင်ကြေး ဈေးနှုန်းများ](https://support.google.com/youtube/answer/6306576)။
+   - **Google Play နှင့် YouTube**: [Google Play နိုင်ငံစည်းမျဉ်းများ](https://support.google.com/googleplay/answer/7431675) နှင့် [YouTube Premium](https://support.google.com/youtube/answer/6307365)။
 3. အခြားဆိုင်များတွင် VPN သို့မဟုတ် ပရောက်စီ မဖွင့်မီ စာမျက်နှာ အောက်ခြေရှိ နိုင်ငံ သို့မဟုတ် ငွေကြေး ရွေးချယ်စနစ်ကို ရှာကြည့်ပါ။
 4. အများပြည်သူသုံး ဆိုင်စာမျက်နှာက IP ဖြင့် ဈေးနှုန်းကို ဖွက်ထားဆဲဖြစ်ပြီး နိုင်ငံအများအပြားကို တစ်ပြိုင်နက် နှိုင်းယှဉ်လိုပါက Proxy Workbench ရှိ [နိုင်ငံများစွာမှ စာမျက်နှာတစ်ခု](../proxies/page-from-countries.md) ကို သုံးပါ။
 5. ဂဏန်းကို မမှီခိုမီ နောက်ဆုံး ငွေရှင်းစည်းမျဉ်းများကို ဖတ်ပါ။ ဖော်ပြထားသော ဈေးနှုန်းများတွင် အခွန်၊ ပို့ဆောင်ခ သို့မဟုတ် ဘဏ်လဲလှယ်ခ မပါဝင်နိုင်သလို ဒစ်ဂျစ်တယ်ဆိုင်များက များသောအားဖြင့် ဒေသတွင်း ငွေပေးချေနည်းလမ်းကို တောင်းဆိုပြီး နိုင်ငံပြောင်းနိုင်သည့် အကြိမ်ရေကို ကန့်သတ်ထားတတ်သည်။

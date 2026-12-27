@@ -19,7 +19,7 @@ Quiere ver cuánto cuesta una aplicación, una suscripción o un dispositivo en 
    - **Spotify**: [Selecciona tu país o región](https://www.spotify.com/select-your-country-region/) y [configuración de país o región](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Planes y precios](https://help.netflix.com/en/node/24926) (use el selector de país al pie de la página de ayuda).
    - **Steam**: [Reglas del país de la tienda](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) y [resumen de precios de Steamworks](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play y YouTube**: [Reglas de país de Google Play](https://support.google.com/googleplay/answer/7431675) y [precios de suscripción de YouTube por región](https://support.google.com/youtube/answer/6306576).
+   - **Google Play y YouTube**: [Reglas de país de Google Play](https://support.google.com/googleplay/answer/7431675) y [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. En otras tiendas, busque el selector de país o de moneda al pie de la página antes de activar una VPN o un proxy.
 4. Si una tienda pública sigue ocultando el precio según la IP y quiere comparar varios países a la vez, use [Una página desde varios países](../proxies/page-from-countries.md) en Proxy Workbench.
 5. Lea las condiciones finales de compra antes de fiarse de una cifra: los precios mostrados pueden no incluir impuestos, envío ni comisiones bancarias de cambio de divisa, y las tiendas digitales suelen exigir un método de pago local y limitar cuántas veces puede cambiar de país.

@@ -19,7 +19,7 @@ order: 24.5
    - **Spotify**: [Елді не аймақты таңдау](https://www.spotify.com/select-your-country-region/) және [Ел не аймақ баптаулары](https://support.spotify.com/us/article/country-region-settings/).
    - **Netflix**: [Тарифтер мен бағалар](https://help.netflix.com/en/node/24926) (анықтама бетінің төменгі жағындағы ел таңдағышты қолданыңыз).
    - **Steam**: [Дүкен елінің ережелері](https://help.steampowered.com/en/faqs/view/2B3F-DAEF-846B-A0E8) және [Steamworks баға шолуы](https://partner.steamgames.com/doc/store/pricing).
-   - **Google Play және YouTube**: [Google Play ел ережелері](https://support.google.com/googleplay/answer/7431675) және [аймақ бойынша YouTube жазылым бағалары](https://support.google.com/youtube/answer/6306576).
+   - **Google Play және YouTube**: [Google Play ел ережелері](https://support.google.com/googleplay/answer/7431675) және [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Басқа дүкендерде VPN не прокси қоспай тұрып беттің төменгі жағынан ел не валюта таңдағышты іздеңіз.
 4. Ашық дүкен беті IP бойынша бағаны әлі де жасырса және бірнеше елді қатар салыстырғыңыз келсе, Proxy Workbench-тегі [Көп елден бір бет](../proxies/page-from-countries.md) құралын қолданыңыз.
 5. Санға сүйенбей тұрып соңғы төлем ережелерін оқыңыз: көрсетілген бағада салықтар, жеткізу не банк айырбастау комиссиясы болмауы мүмкін, ал цифрлық дүкендер әдетте жергілікті төлем әдісін талап етіп, елді қаншалықты жиі ауыстыруға болатынын шектейді.
