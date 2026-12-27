@@ -176,6 +176,7 @@ open:
     more: "Cách chạy kiểm tra này"
     path: start/site-does-not-open
   who:
+    road: "Bạn có máy chủ riêng? Trong bảo vệ kép, hãy đặt nó ở cuối. Khi đó máy chủ miễn phí chỉ là đường đi, còn trang web thấy máy chủ của bạn."
     heading: "Ai xem được thông tin gì"
     text: "Người vận hành máy chủ thấy bạn mở trang nào. Bảng cho biết đó là ai. Thông tin này áp dụng cho trình duyệt và chương trình khác dùng kết nối. Cuộc gọi trong trình duyệt và một số chương trình có thể không đi qua máy chủ; khi đó trang web thấy địa chỉ thật của bạn."
     way: "Cách kết nối"

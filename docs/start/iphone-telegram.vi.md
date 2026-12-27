@@ -9,6 +9,8 @@ order: 14.8
 
 # Thiết lập VPN trên iPhone qua Telegram
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 Gửi `/start` trong cuộc trò chuyện riêng với bot đáng tin cậy có cung cấp danh sách công khai của Proxy Workbench. Nếu chỉ có Mini App, hãy mở từ menu hoặc dùng thẳng Safari.

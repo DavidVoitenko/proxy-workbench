@@ -32,7 +32,7 @@
 
 **Điểm mới trong bản 4.6**<br>[Đo ping trước khi chơi](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Chia sẻ máy chủ với gia đình](https://proxyworkbench.com/start/family.vi.html) · [Thiết lập OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Thêm proxy vào Telegram](https://proxyworkbench.com/start/free-telegram-proxy.vi.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
 
 <a id="free-vpn"></a>
 

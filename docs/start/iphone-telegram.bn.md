@@ -9,6 +9,8 @@ order: 14.8
 
 # Telegram দিয়ে iPhone-এ VPN সেটআপ
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 Proxy Workbench-এর উন্মুক্ত তালিকা দেয় এমন বিশ্বস্ত বটকে ব্যক্তিগত চ্যাটে `/start` পাঠান। শুধু Mini App থাকলে মেনু থেকে খুলুন বা সরাসরি Safari ব্যবহার করুন।

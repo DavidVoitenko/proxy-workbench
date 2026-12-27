@@ -179,6 +179,7 @@ open:
     more: "Comment lancer cette vérification"
     path: start/site-does-not-open
   who:
+    road: "Vous avez votre propre serveur ? Dans la double protection, placez-le en dernier. Le serveur gratuit ne sert alors que de passage et les sites voient votre serveur."
     heading: "Qui peut voir quoi"
     text: "La personne ou l’entreprise qui gère le serveur voit quels sites vous ouvrez. Le tableau indique de qui il s’agit. Il concerne le navigateur et les autres programmes qui passent par la connexion. Les appels du navigateur et de certains programmes peuvent passer à côté : les sites voient alors votre adresse."
     way: "Solution"

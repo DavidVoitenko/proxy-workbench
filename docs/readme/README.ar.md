@@ -34,7 +34,7 @@
 
 <b>الجديد في الإصدار 4.6</b><br>[قياس زمن الاستجابة قبل اللعب](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [مشاركة خادم مع العائلة](https://proxyworkbench.com/start/family.ar.html) · [إعداد OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [إضافة وكيل إلى تيليجرام](https://proxyworkbench.com/start/free-telegram-proxy.ar.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
 
 <a id="free-vpn"></a>
 

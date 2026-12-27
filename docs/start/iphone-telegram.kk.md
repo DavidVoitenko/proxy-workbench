@@ -9,6 +9,8 @@ order: 14.8
 
 # iPhone телефонында Telegram арқылы VPN баптау
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 Proxy Workbench ашық тізімін ұсынатын сенімді ботқа жеке чатта `/start` жіберіңіз. Тек Mini App болса, оны мәзірден ашыңыз немесе бірден Safari қолданыңыз.

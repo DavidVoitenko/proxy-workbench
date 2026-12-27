@@ -20,6 +20,18 @@ Allow about ten minutes. Use Telegram, a free Cloudflare account and a separate 
 4. **Turn on replies.** In the editor’s **HTTP** tab, choose **POST** and add `/enable` to the Worker address. Under **Headers**, set `X-Telegram-Bot-Api-Secret-Token` to the value of `WEBHOOK_SECRET` only. Leave the body empty and click **Send**. Wait for `200`, then clear the header. [Other responses](#other-responses).
 5. **Check the chat.** Follow the link from BotFather and send `/start` privately. You should see Proxy Workbench, three steps and buttons. Tap **Choose a country**, then a name. The same message should now offer **Add our VPN**. The bot sets its commands and both descriptions for you.
 
+## Без Cloudflare, на серверах Telegram
+
+Бот проекта [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot) работает так. Нужен доступ к Telegram Serverless и Node.js 18 или новее.
+
+1. В @BotFather откройте своего бота, затем **Serverless**, и включите переключатель.
+2. В папке `packaging/telegram-bot/serverless` выполните `npm install --ignore-scripts`, затем `npx tgcloud login`. Ключ из **CLI Access → Access token** вставьте в скрытое поле.
+3. Выполните `npx tgcloud push`, затем один раз `npx tgcloud run tasks/introduce`: бот поставит команды и описания на 24 языках.
+
+Код пишет `serverless.py` из `worker.js`. Ключ остаётся в папке `.tgcloud`, в Git она не попадает.
+
+**Without Cloudflare.** The project's own bot [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot) runs on Telegram Serverless. In @BotFather open your bot, then **Serverless**, and turn it on. In `packaging/telegram-bot/serverless` run `npm install --ignore-scripts`, `npx tgcloud login` (paste the token from **CLI Access**), `npx tgcloud push` and once `npx tgcloud run tasks/introduce`.
+
 ## Если код другой
 
 - **307** означает, что следующая часть настройки продолжится на том же Worker. Если переход не произошёл, повторите тот же **POST** по пути из заголовка **Location**. Проверьте, что адрес совпадает с вашим, меняется только окончание от `/enable?part=2` до `/enable?part=5`. Никогда не передавайте заголовок на чужой адрес.

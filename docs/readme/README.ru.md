@@ -32,7 +32,7 @@
 
 **Что нового в 4.6**<br>[Проверить пинг перед игрой](https://proxyworkbench.com/game-mode.ru.html) · [Поделиться сервером с близкими](https://proxyworkbench.com/start/family.ru.html) · [Настроить OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.ru.html) · [Добавить прокси в Telegram](https://proxyworkbench.com/start/free-telegram-proxy.ru.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ru.html)** Установите бесплатное приложение sing-box из App Store. Откройте нашу страницу в Safari, добавьте наш профиль и включите VPN в sing-box.<br>**[Встроенный VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ru.html)** В Safari скачайте неподписанный профиль VPN Gate. Проверьте и установите его в настройках. Сервер выбирайте и меняйте вручную.<br>Своего приложения в App Store у нас нет. За чужие серверы мы не отвечаем.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ru.html)** Установите бесплатное приложение sing-box из App Store. Откройте нашу страницу в Safari, добавьте наш профиль и включите VPN в sing-box.<br>**[Встроенный VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ru.html)** В Safari скачайте неподписанный профиль VPN Gate. Проверьте и установите его в настройках. Сервер выбирайте и меняйте вручную.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Своего приложения в App Store у нас нет. За чужие серверы мы не отвечаем.
 
 <a id="free-vpn"></a>
 

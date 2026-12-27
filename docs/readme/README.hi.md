@@ -32,7 +32,7 @@
 
 <b>4.6 में नया क्या है</b><br>[खेलने से पहले पिंग जाँचें](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [परिवार के साथ सर्वर साझा करें](https://proxyworkbench.com/start/family.hi.html) · [OpenWrt सेट अप करें](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram में प्रॉक्सी जोड़ें](https://proxyworkbench.com/start/free-telegram-proxy.hi.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.hi.html)</b> App Store से मुफ़्त sing-box ऐप इंस्टॉल करें। Safari में हमारा पेज खोलें, हमारी प्रोफ़ाइल जोड़ें और sing-box में VPN चालू करें।<br><b>[फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html)</b> Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर ख़ुद चुनें और बदलें।<br>App Store में हमारा अपना ऐप नहीं है। दूसरों के सर्वरों की ज़िम्मेदारी हमारी नहीं है।
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.hi.html)</b> App Store से मुफ़्त sing-box ऐप इंस्टॉल करें। Safari में हमारा पेज खोलें, हमारी प्रोफ़ाइल जोड़ें और sing-box में VPN चालू करें।<br><b>[फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html)</b> Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर ख़ुद चुनें और बदलें।<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store में हमारा अपना ऐप नहीं है। दूसरों के सर्वरों की ज़िम्मेदारी हमारी नहीं है।
 
 <a id="free-vpn"></a>
 

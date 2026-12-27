@@ -513,7 +513,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
         f'{bold(t("release.title"))}<br>{t("release.highlights")}',
-        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>{t("iphone.note")}',
+        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>{t("iphone.note")}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),

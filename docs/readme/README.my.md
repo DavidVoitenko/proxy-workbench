@@ -32,7 +32,7 @@
 
 <b>ဗားရှင်း 4.6 တွင် ပါဝင်လာသည့် လုပ်ဆောင်ချက်များ</b><br>[ဂိမ်းမကစားမီ ပင်းချိန်တိုင်းရန်](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [မိသားစုနှင့် ဆာဗာမျှသုံးရန်](https://proxyworkbench.com/start/family.my.html) · [OpenWrt စနစ်ထည့်သွင်းရန်](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram တွင် ပရောက်စီထည့်ရန်](https://proxyworkbench.com/start/free-telegram-proxy.my.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.my.html)</b> App Store မှ အခမဲ့ sing-box အက်ပ်ကို ထည့်သွင်းပါ။ Safari တွင် ကျွန်ုပ်တို့၏ စာမျက်နှာကိုဖွင့်ပြီး ပရိုဖိုင်ကို ထည့်ပါ။ ထို့နောက် sing-box တွင် VPN ကို ဖွင့်ပါ။<br><b>[ဖုန်းတွင်ပါသည့် VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)</b> Safari မှ VPN Gate ၏ လက်မှတ်မထိုးထားသော ပရိုဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ ဆက်တင်များတွင် စစ်ဆေးပြီး ထည့်သွင်းပါ။ ဆာဗာကို ကိုယ်တိုင်ရွေးပြီး ပြောင်းပါ။<br>App Store တွင် ကျွန်ုပ်တို့၏ ကိုယ်ပိုင်အက်ပ် မရှိပါ။ အခြားသူများ၏ ဆာဗာများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.my.html)</b> App Store မှ အခမဲ့ sing-box အက်ပ်ကို ထည့်သွင်းပါ။ Safari တွင် ကျွန်ုပ်တို့၏ စာမျက်နှာကိုဖွင့်ပြီး ပရိုဖိုင်ကို ထည့်ပါ။ ထို့နောက် sing-box တွင် VPN ကို ဖွင့်ပါ။<br><b>[ဖုန်းတွင်ပါသည့် VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)</b> Safari မှ VPN Gate ၏ လက်မှတ်မထိုးထားသော ပရိုဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ ဆက်တင်များတွင် စစ်ဆေးပြီး ထည့်သွင်းပါ။ ဆာဗာကို ကိုယ်တိုင်ရွေးပြီး ပြောင်းပါ။<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store တွင် ကျွန်ုပ်တို့၏ ကိုယ်ပိုင်အက်ပ် မရှိပါ။ အခြားသူများ၏ ဆာဗာများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
 
 <a id="free-vpn"></a>
 

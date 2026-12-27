@@ -32,7 +32,7 @@
 
 <b>4.6의 새로운 기능</b><br>[게임 전에 핑 측정](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [가족과 서버 공유](https://proxyworkbench.com/start/family.ko.html) · [OpenWrt 설정](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram에 프록시 추가](https://proxyworkbench.com/start/free-telegram-proxy.ko.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
 
 <a id="free-vpn"></a>
 

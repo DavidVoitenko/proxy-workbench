@@ -9,6 +9,8 @@ order: 14.8
 
 # Configurer le VPN sur iPhone via Telegram
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 Dans une conversation privée, envoyez `/start` à un bot de confiance proposant la liste publique de Proxy Workbench. Si le bot ne propose qu’une Mini App, ouvrez-la depuis le menu ou passez directement par Safari.

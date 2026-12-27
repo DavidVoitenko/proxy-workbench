@@ -183,6 +183,7 @@ open:
     more: "How to run this check"
     path: start/site-does-not-open
   who:
+    road: "Have your own server? In “Double protection”, put it last. The free server is then only the road, and sites see your server."
     heading: "Who can see what"
     text: "Whoever runs the server sees which sites you open. The table shows who that is. It is about the browser and other programs that go through the connection. Calls in the browser and some programs can go past it, and then sites see your own address."
     way: "Way"

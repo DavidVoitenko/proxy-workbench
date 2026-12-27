@@ -9,6 +9,8 @@ order: 14.8
 
 # Telegram ကနေ iPhone မှာ VPN စနစ်ထည့်နည်း
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 Proxy Workbench ရဲ့ အများသုံးစာရင်းကို ပေးတဲ့ ယုံကြည်ရသော ဘော့ထံ သီးသန့်ချတ်မှာ `/start` ပို့ပါ။ Mini App ပဲရှိရင် မီနူးကနေ ဖွင့်ပါ သို့မဟုတ် Safari ကို တိုက်ရိုက်သုံးပါ။

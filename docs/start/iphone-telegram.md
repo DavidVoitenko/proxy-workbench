@@ -9,13 +9,15 @@ order: 14.8
 
 # VPN on iPhone through Telegram
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [Русский](iphone-telegram.ru.md)
 
 You can start on the [iPhone page](https://proxyworkbench.com/iphone.html) in Safari without Telegram. The same page opens from a Mini App menu. Use a bot only if you know who runs it. You do not need to send your phone number, a Telegram sign-in code or a password.
 
 ## Free VPN in three steps
 
-In a private chat with a bot that offers the Proxy Workbench public list, send `/start` or tap **VPN on iPhone**. A bot with only a Mini App has no chat replies. Open the page with the menu button.
+Open our bot [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot) and send `/start` or tap **VPN on iPhone**. A bot with only a Mini App has no chat replies. Open the page with the menu button.
 
 1. Tap **1. Install the app**. Install the free **sing-box** app from the App Store.
 2. Come back to the chat and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm that you want to add the profile.

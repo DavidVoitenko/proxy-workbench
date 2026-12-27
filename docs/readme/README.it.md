@@ -32,7 +32,7 @@
 
 **Novità della versione 4.6**<br>[Controllare il ping prima di giocare](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Condividere un server in famiglia](https://proxyworkbench.com/start/family.it.html) · [Configurare OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Aggiungere un proxy a Telegram](https://proxyworkbench.com/start/free-telegram-proxy.it.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.it.html)** Installa l’app gratuita sing-box dall’App Store. Apri la nostra pagina in Safari, aggiungi il nostro profilo e attiva la VPN in sing-box.<br>**[VPN integrata](https://proxyworkbench.com/start/iphone-built-in-vpn.it.html)** Scarica il profilo non firmato di VPN Gate in Safari. Controllalo e installalo in Impostazioni. Scegli e cambia server manualmente.<br>Non abbiamo un’app nostra sull’App Store. Non rispondiamo dei server di terzi.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.it.html)** Installa l’app gratuita sing-box dall’App Store. Apri la nostra pagina in Safari, aggiungi il nostro profilo e attiva la VPN in sing-box.<br>**[VPN integrata](https://proxyworkbench.com/start/iphone-built-in-vpn.it.html)** Scarica il profilo non firmato di VPN Gate in Safari. Controllalo e installalo in Impostazioni. Scegli e cambia server manualmente.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Non abbiamo un’app nostra sull’App Store. Non rispondiamo dei server di terzi.
 
 <a id="free-vpn"></a>
 

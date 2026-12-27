@@ -3,11 +3,16 @@ import { api, cache, fetch, InputFile } from 'sdk';
 import { ACTIONS, APP_STORE, DIALOG, LIMIT, LIST_BASE, makeQR } from './dialog.js';
 
 async function requestJson(url, _options, limit) {
+  // One run has three seconds, so the list is asked for once a minute and not at every tap.
+  const kept = await cache.get('list').catch(() => null);
+  if (kept) return {status: 200, body: kept};
   const response = await fetch(url);
   const text = await response.text();
   let body = null;
   if (text.length <= limit) try { body = JSON.parse(text); } catch { /* An unreadable list is no list. */ }
-  return {status: response.status, body: object(body) ? body : null};
+  if (!object(body)) body = null;
+  if (body && response.status === 200) await cache.set('list', body, {ttl: 60}).catch(() => {});
+  return {status: response.status, body};
 }
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -264,9 +269,11 @@ export async function answer(update) {
 export async function introduce(language_code) {
   const ui = dialog(language_code);
   const commands = Object.entries(ui.labels).map(([command, text]) => ({command, description: direction(ui, text)}));
-  await api.setMyCommands({language_code, commands});
-  await api.setMyDescription({language_code, description: ui.description + '\n\n' + direction(ui, ui.caution)});
-  await api.setMyShortDescription({language_code, short_description: ui.about});
+  await Promise.all([
+    api.setMyCommands({language_code, commands}),
+    api.setMyDescription({language_code, description: ui.description + '\n\n' + direction(ui, ui.caution)}),
+    api.setMyShortDescription({language_code, short_description: ui.about}),
+  ]);
 }
 
 export const languages = ['', ...Object.keys(DIALOG)];

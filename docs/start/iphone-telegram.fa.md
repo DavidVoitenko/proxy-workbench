@@ -9,6 +9,8 @@ order: 14.8
 
 # راه‌اندازی VPN در آیفون از طریق تلگرام
 
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+
 [English](iphone-telegram.md)
 
 در گفت‌وگوی خصوصی با ربات مطمئنی که فهرست عمومی Proxy Workbench را ارائه می‌دهد، `/start` را بفرستید. اگر ربات فقط Mini App دارد، آن را از منو باز کنید یا مستقیم از Safari استفاده کنید.

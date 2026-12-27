@@ -32,7 +32,7 @@
 
 **4.6 versiyasında yeniliklər**<br>[Oyundan əvvəl pinqi ölçün](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Serveri ailənizlə paylaşın](https://proxyworkbench.com/start/family.az.html) · [OpenWrt-ni quraşdırın](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram-a proksi əlavə edin](https://proxyworkbench.com/start/free-telegram-proxy.az.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
 
 <a id="free-vpn"></a>
 

@@ -32,7 +32,7 @@
 
 <b>৪.৬ সংস্করণে নতুন কী আছে</b><br>[খেলার আগে পিং মাপুন](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [পরিবারের সঙ্গে সার্ভার শেয়ার করুন](https://proxyworkbench.com/start/family.bn.html) · [OpenWrt সেট আপ করুন](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram-এ প্রক্সি যোগ করুন](https://proxyworkbench.com/start/free-telegram-proxy.bn.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.bn.html)</b> App Store থেকে বিনামূল্যে sing-box অ্যাপটি ইনস্টল করুন। Safari-তে আমাদের পেজ খুলে আমাদের প্রোফাইল যোগ করুন। তারপর sing-box-এ VPN চালু করুন।<br><b>[ফোনের নিজস্ব VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.bn.html)</b> Safari থেকে VPN Gate-এর স্বাক্ষরবিহীন প্রোফাইলটি ডাউনলোড করুন। সেটিংসে যাচাই করে ইনস্টল করুন। সার্ভার নিজে বেছে নিন ও বদলান।<br>App Store-এ আমাদের নিজস্ব অ্যাপ নেই। অন্যদের সার্ভারের জন্য আমরা দায়ী নই।
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.bn.html)</b> App Store থেকে বিনামূল্যে sing-box অ্যাপটি ইনস্টল করুন। Safari-তে আমাদের পেজ খুলে আমাদের প্রোফাইল যোগ করুন। তারপর sing-box-এ VPN চালু করুন।<br><b>[ফোনের নিজস্ব VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.bn.html)</b> Safari থেকে VPN Gate-এর স্বাক্ষরবিহীন প্রোফাইলটি ডাউনলোড করুন। সেটিংসে যাচাই করে ইনস্টল করুন। সার্ভার নিজে বেছে নিন ও বদলান।<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store-এ আমাদের নিজস্ব অ্যাপ নেই। অন্যদের সার্ভারের জন্য আমরা দায়ী নই।
 
 <a id="free-vpn"></a>
 

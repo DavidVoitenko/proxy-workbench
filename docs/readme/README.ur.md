@@ -34,7 +34,7 @@
 
 <b>ورژن 4.6 میں نیا کیا ہے</b><br>[گیم سے پہلے پنگ چیک کریں](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [گھر والوں کے ساتھ سرور شیئر کریں](https://proxyworkbench.com/start/family.ur.html) · [OpenWrt سیٹ کریں](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram میں پراکسی شامل کریں](https://proxyworkbench.com/start/free-telegram-proxy.ur.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ur.html)</b> App Store سے مفت sing-box ایپ انسٹال کریں۔ Safari میں ہمارا صفحہ کھولیں، ہماری پروفائل شامل کریں اور sing-box میں VPN آن کریں۔<br><b>[فون کا اپنا VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)</b> Safari میں VPN Gate کی غیر دستخط شدہ پروفائل ڈاؤن لوڈ کریں۔ سیٹنگز میں اسے جانچ کر انسٹال کریں۔ سرور خود منتخب کریں اور بدلیں۔<br>‏App Store میں ہماری اپنی کوئی ایپ نہیں ہے۔ ہم دوسروں کے سرورز کے ذمہ دار نہیں ہیں۔
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ur.html)</b> App Store سے مفت sing-box ایپ انسٹال کریں۔ Safari میں ہمارا صفحہ کھولیں، ہماری پروفائل شامل کریں اور sing-box میں VPN آن کریں۔<br><b>[فون کا اپنا VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)</b> Safari میں VPN Gate کی غیر دستخط شدہ پروفائل ڈاؤن لوڈ کریں۔ سیٹنگز میں اسے جانچ کر انسٹال کریں۔ سرور خود منتخب کریں اور بدلیں۔<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>‏App Store میں ہماری اپنی کوئی ایپ نہیں ہے۔ ہم دوسروں کے سرورز کے ذمہ دار نہیں ہیں۔
 
 <a id="free-vpn"></a>
 

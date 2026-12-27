@@ -177,6 +177,7 @@ open:
     more: "Come fare questo controllo"
     path: start/site-does-not-open
   who:
+    road: "Ha un server suo? Nella doppia protezione lo metta per ultimo. Il server gratuito farà solo da strada e i siti vedranno il suo server."
     heading: "Chi può vedere cosa"
     text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate dal browser e da alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
     way: "Come ti colleghi"

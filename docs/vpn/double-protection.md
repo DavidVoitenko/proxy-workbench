@@ -21,6 +21,15 @@ The main page then shows both countries, for example **Double protection: Poland
 
 Servers of other people need your consent, as before. With two servers of your own in two countries no stranger takes part.
 
+## The free server only as a road
+
+A server of a stranger can do nothing but pass an encrypted stream on. It does not see the sites. There are two ways:
+
+- **Without a server of your own** choose **Sealed**. The path is `you -> free server -> Cloudflare -> site`. Sites see Cloudflare.
+- **With a server of your own** choose **Double**, and in **Choose the servers** put your server last. The path is `you -> free server -> your server -> site`. Sites see your server.
+
+Either way the free server knows your address and sees how much data goes, but not where.
+
 ## The levels
 
 - **Usual** (on the phone **Standard**). One server. Sites see the server and not you. Its owner sees the addresses of the sites.

@@ -32,7 +32,7 @@
 
 <b>4.6 版新功能</b><br>[游戏前测延迟](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [与家人共享服务器](https://proxyworkbench.com/start/family.zh-CN.html) · [配置 OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [向 Telegram 添加代理](https://proxyworkbench.com/start/free-telegram-proxy.zh-CN.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.zh-CN.html)</b> 从 App Store 安装免费的 sing-box。用 Safari 打开我们的设置页面，添加我们的配置文件，然后在 sing-box 中开启 VPN。<br><b>[系统内置 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.zh-CN.html)</b> 在 Safari 中下载未经签名的 VPN Gate 描述文件，在“设置”中确认内容并安装。请手动选择和切换服务器。<br>我们没有在 App Store 上架自己的应用，也不对第三方服务器负责。
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.zh-CN.html)</b> 从 App Store 安装免费的 sing-box。用 Safari 打开我们的设置页面，添加我们的配置文件，然后在 sing-box 中开启 VPN。<br><b>[系统内置 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.zh-CN.html)</b> 在 Safari 中下载未经签名的 VPN Gate 描述文件，在“设置”中确认内容并安装。请手动选择和切换服务器。<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>我们没有在 App Store 上架自己的应用，也不对第三方服务器负责。
 
 <a id="free-vpn"></a>
 

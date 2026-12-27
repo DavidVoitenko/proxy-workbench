@@ -176,6 +176,7 @@ open:
     more: "Bu yoxlamanı necə başladın"
     path: start/site-does-not-open
   who:
+    road: "Öz serveriniz var? İkiqat qorunmada onu sona qoyun. Onda pulsuz server yalnız yol olur, saytlar isə sizin serverinizi görür."
     heading: "Kim nəyi görə bilər"
     text: "Serveri işlədən şəxs açdığınız saytları görür. Cədvəldə onun kim olduğu göstərilir. Bu, bağlantıdan keçən brauzer və digər proqramlara aiddir. Brauzerdəki zənglər və bəzi proqramlar kənardan keçə bilər, onda saytlar öz ünvanınızı görür."
     way: "Yol"

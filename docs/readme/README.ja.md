@@ -32,7 +32,7 @@
 
 <b>4.6の新機能</b><br>[ゲーム前にPingを測定](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [家族とサーバーを共有](https://proxyworkbench.com/start/family.ja.html) · [OpenWrtの設定](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegramにプロキシを追加](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
 
 <a id="free-vpn"></a>
 

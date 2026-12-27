@@ -178,6 +178,7 @@ open:
     more: "Como fazer essa verificação"
     path: start/site-does-not-open
   who:
+    road: "Tem um servidor próprio? Na proteção dupla, coloque-o por último. O servidor gratuito serve só de caminho, e os sites veem o seu servidor."
     heading: "Quem pode ver o quê"
     text: "Quem mantém o servidor vê quais sites você abre. A tabela mostra quem é. Ela vale para o navegador e para os outros programas que passam pela conexão. Chamadas feitas pelo navegador e alguns programas podem passar por fora; nesse caso, os sites veem seu próprio endereço."
     way: "Opção"

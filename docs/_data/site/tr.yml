@@ -177,6 +177,7 @@ open:
     more: "Bu kontrol nasıl yapılır"
     path: start/site-does-not-open
   who:
+    road: "Kendi sunucunuz mu var? Çift korumada onu sona koyun. Ücretsiz sunucu yalnızca yol olur, siteler sizin sunucunuzu görür."
     heading: "Kim neyi görebilir"
     text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir. Tarayıcıdaki aramalar ve bazı programlar VPN’i atlayabilir; o zaman siteler kendi adresinizi görür."
     way: "Yol"

@@ -178,6 +178,7 @@ open:
     more: "So starten Sie diese Prüfung"
     path: start/site-does-not-open
   who:
+    road: "Sie haben einen eigenen Server? Setzen Sie ihn beim doppelten Schutz an die letzte Stelle. Der kostenlose Server ist dann nur der Weg, und Websites sehen Ihren Server."
     heading: "Wer was sehen kann"
     text: "Wer den Server betreibt, sieht, welche Webseiten Sie öffnen. In der Tabelle steht, wer das jeweils ist. Sie gilt für den Browser und andere Programme, die über die Verbindung laufen. Anrufe im Browser und manche Programme können daran vorbeigehen. Dann sehen Webseiten Ihre eigene Adresse."
     way: "Weg"

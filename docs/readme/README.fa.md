@@ -34,7 +34,7 @@
 
 <b>تازه‌های نسخهٔ 4.6</b><br>[سنجش پینگ پیش از بازی](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [اشتراک سرور با خانواده](https://proxyworkbench.com/start/family.fa.html) · [راه‌اندازی OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [افزودن پروکسی به تلگرام](https://proxyworkbench.com/start/free-telegram-proxy.fa.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
 
 <a id="free-vpn"></a>
 

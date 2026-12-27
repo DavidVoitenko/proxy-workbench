@@ -32,7 +32,7 @@
 
 **4.6 versiyasidagi yangiliklar**<br>[Oʻyindan oldin pingni oʻlchang](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Serverni yaqinlaringiz bilan ulashing](https://proxyworkbench.com/start/family.uz.html) · [OpenWrt’ni sozlang](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram’ga proksi qoʻshing](https://proxyworkbench.com/start/free-telegram-proxy.uz.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html)** App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.<br>**[Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)** Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.<br>App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html)** App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.<br>**[Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)** Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
 
 <a id="free-vpn"></a>
 

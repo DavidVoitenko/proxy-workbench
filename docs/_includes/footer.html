@@ -11,6 +11,7 @@
       {% include link.html path="start/is-it-safe" %}{% unless url == "" %}<li><a href="{{ url }}">{{ f["limits.title"] | default: "Is it safe?" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></li>{% endunless %}
       {% include link.html path="iphone" %}<li><a href="{{ url }}">{{ t.download.iphone.heading }}</a></li>
       {% include link.html path="my" %}<li><a href="{{ url }}">{{ site.data.my[lang].home }}</a></li>
+      <li><a href="https://t.me/ProxyWorkbenchBot">Telegram · @ProxyWorkbenchBot</a></li>
       {% include link.html path="telegram-proxy" %}<li><a href="{{ url }}">Telegram · SOCKS5 / MTProto</a></li>
       {% include link.html path="vpn-check" %}<li><a href="{{ url }}">{{ t.vpn_check.nav }}</a></li>
       {% include link.html path="privacy" %}<li><a href="{{ url }}">{{ t.footer.privacy }}</a></li>

@@ -32,7 +32,7 @@
 
 **Yang baru di versi 4.6**<br>[Ukur ping sebelum bermain](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Bagikan server dengan keluarga](https://proxyworkbench.com/start/family.id.html) · [Siapkan OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Tambahkan proksi ke Telegram](https://proxyworkbench.com/start/free-telegram-proxy.id.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.id.html)** Instal aplikasi sing-box gratis dari App Store. Buka halaman kami di Safari, tambahkan profil kami, lalu aktifkan VPN di sing-box.<br>**[VPN bawaan](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)** Unduh profil VPN Gate tanpa tanda tangan di Safari. Periksa dan instal profil di Pengaturan. Pilih dan ganti server secara manual.<br>Kami tidak memiliki aplikasi sendiri di App Store. Kami tidak bertanggung jawab atas server milik pihak lain.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.id.html)** Instal aplikasi sing-box gratis dari App Store. Buka halaman kami di Safari, tambahkan profil kami, lalu aktifkan VPN di sing-box.<br>**[VPN bawaan](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)** Unduh profil VPN Gate tanpa tanda tangan di Safari. Periksa dan instal profil di Pengaturan. Pilih dan ganti server secara manual.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Kami tidak memiliki aplikasi sendiri di App Store. Kami tidak bertanggung jawab atas server milik pihak lain.
 
 <a id="free-vpn"></a>
 

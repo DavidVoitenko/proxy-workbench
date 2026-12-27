@@ -32,7 +32,7 @@
 
 **Що нового у 4.6**<br>[Перевірити пінг перед грою](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Поділитися сервером із близькими](https://proxyworkbench.com/start/family.uk.html) · [Налаштувати OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Додати проксі в Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uk.html)** Установіть безкоштовний застосунок sing-box з App Store. Відкрийте нашу сторінку в Safari, додайте наш профіль і ввімкніть VPN у sing-box.<br>**[Вбудований VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uk.html)** У Safari завантажте непідписаний профіль VPN Gate. Перевірте й установіть його в параметрах. Вибирайте та змінюйте сервер вручну.<br>Власного застосунку в App Store у нас немає. За чужі сервери ми не відповідаємо.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uk.html)** Установіть безкоштовний застосунок sing-box з App Store. Відкрийте нашу сторінку в Safari, додайте наш профіль і ввімкніть VPN у sing-box.<br>**[Вбудований VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uk.html)** У Safari завантажте непідписаний профіль VPN Gate. Перевірте й установіть його в параметрах. Вибирайте та змінюйте сервер вручну.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Власного застосунку в App Store у нас немає. За чужі сервери ми не відповідаємо.
 
 <a id="free-vpn"></a>
 

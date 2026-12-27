@@ -176,6 +176,7 @@ open:
     more: "Cara menjalankan pemeriksaan ini"
     path: start/site-does-not-open
   who:
+    road: "Punya server sendiri? Dalam perlindungan ganda, letakkan di urutan terakhir. Server gratis hanya menjadi jalan, dan situs melihat server Anda."
     heading: "Siapa yang dapat melihat apa"
     text: "Pengelola server dapat melihat situs yang Anda buka. Tabel menunjukkan siapa saja mereka. Ini berlaku untuk browser dan program lain yang menggunakan koneksi tersebut. Panggilan di browser dan beberapa program dapat melewatinya sehingga situs melihat alamat Anda sendiri."
     way: "Cara"

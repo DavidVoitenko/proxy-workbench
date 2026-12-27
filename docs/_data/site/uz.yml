@@ -176,6 +176,7 @@ open:
     more: "Bu tekshiruvni qanday ishga tushirish"
     path: start/site-does-not-open
   who:
+    road: "O‘z serveringiz bormi? Ikki tomonlama himoyada uni oxiriga qo‘ying. Shunda bepul server faqat yo‘l bo‘ladi, saytlar esa sizning serveringizni ko‘radi."
     heading: "Kim nimani ko‘ra oladi"
     text: "Serverni kim yuritsa, qaysi saytlarni ochayotganingizni ko‘radi. Jadvalda kim nimani ko‘rishi ko‘rsatilgan. Bu ulanish orqali ishlaydigan brauzer va boshqa dasturlarga tegishli. Brauzerdagi qo‘ng‘iroqlar va ayrim dasturlar ulanishdan tashqarida ishlashi mumkin, shunda saytlar o‘z manzilingizni ko‘radi."
     way: "Usul"
