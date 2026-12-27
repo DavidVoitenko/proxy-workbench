@@ -19,14 +19,16 @@ order: 14.8
 
 ## VPN على iPhone
 
+[Mini App · إعداد VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. تثبيت التطبيق** · [تثبيت sing-box من App Store](https://apps.apple.com/app/id6785326793)
-2. **اختر بلدًا** (`/country`) → **Add our VPN** → Safari.
+2. **اختر بلدًا** (`/country`) → **إضافة إلى sing-box** → Safari.
 3. اترك **كل البلدان** أو اضغط على **اختيار بلد**. اضغط على **إضافة إلى sing-box** ثم **فتح** وأكّد الاستيراد.
 4. في sing-box اختر الملف الجديد وشغّل VPN واضغط على **السماح**. في صفحة الإعداد اضغط على **فحص VPN**.
 
 للفصل أوقف VPN في sing-box. إذا عاد الاتصال فعطّل الاتصال عند الطلب في إعدادات VPN.
 
-**Show a QR code for another phone**. للهاتف الآخر، امسح الرمز داخل تطبيق VPN. يعرض البوت عدد الخوادم التي ردّت في القائمة كاملة. يضم الملف جزءًا منها فقط.
+QR. للهاتف الآخر، امسح الرمز داخل تطبيق VPN. يعرض البوت عدد الخوادم التي ردّت في القائمة كاملة. يضم الملف جزءًا منها فقط.
 
 - كل البلدان · `iphone.json`
 - اختر بلدًا · `servers/CC.json`
@@ -34,7 +36,7 @@ order: 14.8
 
 **ألا يعمل؟** حدّث قائمة الخوادم وجرّب بلدًا آخر ثم أعد الفحص. [لا يعمل: ماذا أفعل الآن](it-does-not-work.ar.md) · [VPN مجاني على iPhone من دون كمبيوتر](iphone-without-computer.ar.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

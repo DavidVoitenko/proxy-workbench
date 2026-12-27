@@ -105,7 +105,7 @@ function dialog(lang) {
   return Object.hasOwn(DIALOG, lang) ? {...DIALOG.en, ...DIALOG[lang]} : DIALOG.en;
 }
 
-function event(update) {
+function event(update, actions = ACTIONS) {
   const cb = update.callback_query;
   if (cb !== undefined && !object(cb)) return;
   const msg = (cb || update).message;
@@ -120,11 +120,11 @@ function event(update) {
                    : /^\/([a-z]{2,12})(?:@[A-Za-z0-9_]{5,32})?(?: ([a-zA-Z]{2}))?$/.exec(value);
   if (!match) return;
   const qr = cb && match[1] === 'qr' && (!match[2] || country(match[2]));
-  if (!qr && !Object.hasOwn(ACTIONS, match[1])) return;
+  if (!qr && !Object.hasOwn(actions, match[1])) return;
   const lang = typeof actor.language_code === 'string' ? actor.language_code.slice(0, 32).toLowerCase().split(/[-_]/)[0] : '';
   const messageId = cb && Number.isSafeInteger(msg.message_id) && msg.message_id > 0 && msg.message_id < 2 ** 31
     ? msg.message_id : null;
-  return {id, callback: cb?.id, messageId, alreadyThanked: match[3] === '!', action: qr ? 'qr' : ACTIONS[match[1]],
+  return {id, callback: cb?.id, messageId, alreadyThanked: match[3] === '!', action: qr ? 'qr' : actions[match[1]],
           arg: (match[2] || '').toUpperCase(), ui: dialog(lang)};
 }
 
@@ -157,7 +157,13 @@ async function allowed(id, number) {
 async function fresh() {
   try {
     const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {cache: 'no-store'}, 262144);
-    if (status !== 200 || !body || !count(body.published)) return;
+    if (status === 200) return parseFresh(body);
+  } catch { return; }
+}
+
+function parseFresh(body) {
+  try {
+    if (!object(body) || !count(body.published)) return;
     const stamp = body.checked_at;
     if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(stamp)) return;
     const time = Date.parse(stamp);
@@ -177,6 +183,7 @@ async function fresh() {
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
     const age = Math.max(0, Date.now() - time);
     return {total: body.published, countries, age, stale: age > 86400000,
+            latency: object(body.median_ms) ? body.median_ms : {},
             ready: body.published > 0 && (!profiles || (count(profiles.sing_box) && profiles.sing_box > 0))};
   } catch { return; }
 }

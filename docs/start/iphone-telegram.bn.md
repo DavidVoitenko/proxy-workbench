@@ -19,14 +19,16 @@ Proxy Workbench-এর উন্মুক্ত তালিকা দেয় 
 
 ## iPhone-এ VPN
 
+[Mini App · VPN সেট আপ করুন](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. অ্যাপ ইনস্টল করুন** · [App Store থেকে sing-box ইনস্টল করুন](https://apps.apple.com/app/id6785326793)
-2. **দেশ বেছে নিন** (`/country`) → **Add our VPN** → Safari.
+2. **দেশ বেছে নিন** (`/country`) → **sing-box-এ যোগ করুন** → Safari.
 3. **সব দেশ** রাখুন বা **দেশ বাছুন** চাপুন। **sing-box-এ যোগ করুন**, তারপর **Open** চাপুন এবং ইমপোর্ট নিশ্চিত করুন।
 4. sing-box-এ নতুন প্রোফাইল বাছুন, VPN চালু করুন ও **Allow** চাপুন। সেটআপ পেজে **VPN পরীক্ষা করুন** চাপুন।
 
 সংযোগ বন্ধ করতে sing-box-এ VPN বন্ধ করুন। আবার চালু হলে VPN সেটিংসে চাহিদামতো সংযোগের বিকল্পটি বন্ধ করুন।
 
-**Show a QR code for another phone**. অন্য ফোনে VPN অ্যাপ দিয়ে কোডটি স্ক্যান করুন। বট পুরো তালিকায় কতগুলো সার্ভার সাড়া দিয়েছে তা দেখায়। প্রোফাইলে তার কিছু অংশ থাকে।
+QR. অন্য ফোনে VPN অ্যাপ দিয়ে কোডটি স্ক্যান করুন। বট পুরো তালিকায় কতগুলো সার্ভার সাড়া দিয়েছে তা দেখায়। প্রোফাইলে তার কিছু অংশ থাকে।
 
 - সব দেশ · `iphone.json`
 - দেশ বেছে নিন · `servers/CC.json`
@@ -34,7 +36,7 @@ Proxy Workbench-এর উন্মুক্ত তালিকা দেয় 
 
 **কাজ করছে না?** সার্ভারের তালিকা রিফ্রেশ করুন, অন্য দেশ বেছে আবার পরীক্ষা করুন। [কাজ করছে না: এখন কী করবেন](it-does-not-work.bn.md) · [কম্পিউটার ছাড়া iPhone-এ বিনামূল্যের VPN](iphone-without-computer.bn.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

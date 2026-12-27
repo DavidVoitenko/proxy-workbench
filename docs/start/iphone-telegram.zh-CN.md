@@ -19,14 +19,16 @@ order: 14.8
 
 ## iPhone 上的 VPN
 
+[Mini App · 设置 VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. 安装应用** · [从 App Store 安装 sing-box](https://apps.apple.com/app/id6785326793)
-2. **选择国家** (`/country`) → **Add our VPN** → Safari.
+2. **选择国家** (`/country`) → **添加到 sing-box** → Safari.
 3. 保留“**所有国家和地区**”，或轻点“**选择国家或地区**”。轻点“**添加到 sing-box**”，再轻点“**打开**”，确认导入。
 4. 在 sing-box 中选择新配置，开启 VPN，轻点“**允许**”。回到设置页面，轻点“**检查 VPN**”。
 
 在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭按需连接。
 
-**Show a QR code for another phone**. 用另一部手机上的 VPN 应用扫码。机器人显示的是整个列表中有响应的服务器数量，配置只包含其中一部分。
+QR. 用另一部手机上的 VPN 应用扫码。机器人显示的是整个列表中有响应的服务器数量，配置只包含其中一部分。
 
 - 所有国家/地区 · `iphone.json`
 - 选择国家 · `servers/CC.json`
@@ -34,7 +36,7 @@ order: 14.8
 
 **还是不行？** 更新服务器列表，换个国家或地区再检查一次。 [无法使用时怎么办](it-does-not-work.zh-CN.md) · [不用电脑在 iPhone 上使用免费 VPN](iphone-without-computer.zh-CN.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

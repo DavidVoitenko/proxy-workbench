@@ -19,14 +19,16 @@ Proxy Workbench の公開リストを提供する信頼できるボットに、�
 
 ## iPhone VPN
 
+[Mini App · VPNを設定](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. アプリをインストール** · [App Storeからsing-boxをインストール](https://apps.apple.com/app/id6785326793)
-2. **国を選択** (`/country`) → **Add our VPN** → Safari.
+2. **国を選択** (`/country`) → **sing-boxに追加** → Safari.
 3. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。
 4. sing-boxで新しいプロファイルを選び、VPNをオンにして「**許可**」をタップします。設定ページで「**VPNを確認**」をタップします。
 
 切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
 
-**Show a QR code for another phone**. もう一台のスマートフォンの VPN アプリでコードを読み取ります。ボットに表示されるのはリスト全体で応答した台数です。プロファイルにはその一部が入ります。
+QR. もう一台のスマートフォンの VPN アプリでコードを読み取ります。ボットに表示されるのはリスト全体で応答した台数です。プロファイルにはその一部が入ります。
 
 - すべての国 · `iphone.json`
 - 国を選択 · `servers/CC.json`
@@ -34,7 +36,7 @@ Proxy Workbench の公開リストを提供する信頼できるボットに、�
 
 **うまくいきませんか？** サーバー一覧を更新し、別の国を選んでもう一度確認してください。 [うまくいかないときの対処](it-does-not-work.ja.md) · [パソコンなしでiPhoneに無料VPNを設定する](iphone-without-computer.ja.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

@@ -19,14 +19,16 @@ Proxy Workbench 공개 목록을 제공하는 신뢰할 수 있는 봇과의 개
 
 ## iPhone VPN
 
+[Mini App · VPN 설정](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. 앱 설치** · [App Store에서 sing-box 설치](https://apps.apple.com/app/id6785326793)
-2. **국가 선택** (`/country`) → **Add our VPN** → Safari.
+2. **국가 선택** (`/country`) → **sing-box에 추가** → Safari.
 3. **모든 국가**를 그대로 두거나 **국가 선택** 버튼을 누르세요. **sing-box에 추가** 버튼을 누르고 **열기**를 선택한 다음 가져오기를 승인하세요.
 4. sing-box에서 새 프로필을 선택하고 VPN을 켠 다음 **허용**을 누르세요. 설정 페이지에서 **VPN 확인** 버튼을 누르세요.
 
 sing-box에서 VPN을 끄세요. 다시 연결되면 VPN 설정에서 요청 시 연결도 끄세요.
 
-**Show a QR code for another phone**. 다른 휴대폰의 VPN 앱으로 코드를 스캔하세요. 봇에 표시되는 수는 전체 목록에서 응답한 서버 수입니다. 프로필에는 일부만 들어갑니다.
+QR. 다른 휴대폰의 VPN 앱으로 코드를 스캔하세요. 봇에 표시되는 수는 전체 목록에서 응답한 서버 수입니다. 프로필에는 일부만 들어갑니다.
 
 - 모든 국가 · `iphone.json`
 - 국가 선택 · `servers/CC.json`
@@ -34,7 +36,7 @@ sing-box에서 VPN을 끄세요. 다시 연결되면 VPN 설정에서 요청 시
 
 **연결이 안 되나요?** 서버 목록을 업데이트하고 다른 국가를 선택해 다시 확인하세요. [작동하지 않을 때: 이제 어떻게 하나요](it-does-not-work.ko.md) · [컴퓨터 없이 iPhone에서 무료 VPN 사용하기](iphone-without-computer.ko.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

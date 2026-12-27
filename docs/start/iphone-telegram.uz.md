@@ -19,14 +19,16 @@ Proxy Workbench ochiq ro‘yxatini beradigan ishonchli botga shaxsiy chatda `/st
 
 ## iPhone’da VPN
 
+[Mini App · VPN sozlash](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. Ilovani o‘rnatish** · [App Store’dan sing-box ilovasini o‘rnatish](https://apps.apple.com/app/id6785326793)
-2. **Mamlakatni tanlang** (`/country`) → **Add our VPN** → Safari.
+2. **Mamlakatni tanlang** (`/country`) → **sing-box ilovasiga qo‘shish** → Safari.
 3. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.
 4. sing-box’da yangi profilni tanlang, VPN’ni yoqing va **Allow** tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
 
-**Show a QR code for another phone**. Ikkinchi telefonda kodni VPN ilovasi bilan skanerlang. Bot butun ro‘yxatda javob bergan serverlar sonini ko‘rsatadi. Profilga ularning bir qismi kiradi.
+QR. Ikkinchi telefonda kodni VPN ilovasi bilan skanerlang. Bot butun ro‘yxatda javob bergan serverlar sonini ko‘rsatadi. Profilga ularning bir qismi kiradi.
 
 - Barcha mamlakatlar · `iphone.json`
 - Mamlakatni tanlang · `servers/CC.json`
@@ -34,7 +36,7 @@ sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo�
 
 **Ishlamayaptimi?** Serverlar ro‘yxatini yangilang, boshqa mamlakatni tanlang va qayta tekshiring. [Ishlamayapti: endi nima qilaman](it-does-not-work.uz.md) · [iPhone’da kompyutersiz bepul VPN](iphone-without-computer.uz.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

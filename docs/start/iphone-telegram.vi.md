@@ -19,14 +19,16 @@ Gửi `/start` trong cuộc trò chuyện riêng với bot đáng tin cậy có 
 
 ## VPN trên iPhone
 
+[Mini App · Thiết lập VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. Cài đặt ứng dụng** · [Cài sing-box từ App Store](https://apps.apple.com/app/id6785326793)
-2. **Chọn quốc gia** (`/country`) → **Add our VPN** → Safari.
+2. **Chọn quốc gia** (`/country`) → **Thêm vào sing-box** → Safari.
 3. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
 4. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
 
 Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết nối theo yêu cầu trong phần cài đặt VPN.
 
-**Show a QR code for another phone**. Trên điện thoại thứ hai, quét mã trong ứng dụng VPN. Bot hiển thị tổng số máy chủ đã phản hồi trong cả danh sách. Hồ sơ chỉ chứa một phần trong số đó.
+QR. Trên điện thoại thứ hai, quét mã trong ứng dụng VPN. Bot hiển thị tổng số máy chủ đã phản hồi trong cả danh sách. Hồ sơ chỉ chứa một phần trong số đó.
 
 - Tất cả quốc gia · `iphone.json`
 - Chọn quốc gia · `servers/CC.json`
@@ -34,7 +36,7 @@ Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết n�
 
 **Không hoạt động?** Làm mới danh sách máy chủ, thử quốc gia khác rồi kiểm tra lại. [Không hoạt động: giờ phải làm gì](it-does-not-work.vi.md) · [VPN miễn phí trên iPhone không cần máy tính](iphone-without-computer.vi.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 
