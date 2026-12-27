@@ -688,7 +688,7 @@ Những người đã đóng góp:
 
 Dịch vụ Python chạy trên máy tính của bạn, có trang web, dữ liệu lưu bằng SQLite và dùng Mihomo làm VPN. Ứng dụng Android riêng biệt, viết bằng Java và dùng bộ máy Go.
 
-[Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.vi.md#en) · [Nhật ký thay đổi](../../CHANGELOG.md)
+[Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.vi.md) · [Nhật ký thay đổi](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Các mục nằm ở đâu</b></summary>

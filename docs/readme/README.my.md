@@ -688,7 +688,7 @@ EN ဟု အမှတ်အသားပြုထားသော စာမျက
 
 ကိုယ်ပိုင်ကွန်ပျူတာပေါ်တွင် Python ဝန်ဆောင်မှုနှင့် ဝဘ်စာမျက်နှာ၊ SQLite ထဲရှိ ဒေတာ၊ VPN အတွက် Mihomo။ Android အက်ပ်ကို သီးခြား Java နှင့် Go အင်ဂျင်ဖြင့် တည်ဆောက်ထားသည်။
 
-[ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.my.md#en) · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
+[ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.my.md) · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ဘယ်အရာက ဘယ်မှာရှိသလဲ</b></summary>

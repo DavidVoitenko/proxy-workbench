@@ -698,7 +698,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 یک سرویس Python روی رایانهٔ خودتان، با صفحهٔ وب، داده‌ها در SQLite و Mihomo برای VPN. برنامهٔ Android جداست: Java و یک موتور در Go.
 
-[ساختار کد و روش بررسی آن](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [برنامه‌ها](../development/next.fa.md#en) · [تاریخچهٔ تغییرها](../../CHANGELOG.md)
+[ساختار کد و روش بررسی آن](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [برنامه‌ها](../development/next.fa.md) · [تاریخچهٔ تغییرها](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>هر چیز کجاست</b></summary>

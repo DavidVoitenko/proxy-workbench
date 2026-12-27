@@ -680,6 +680,18 @@ links:
   plans:
     default: "docs/development/next.md#en"
     ru: "docs/development/next.md#ru"
+    ar: docs/development/next.ar.md
+    az: docs/development/next.az.md
+    bn: docs/development/next.bn.md
+    fa: docs/development/next.fa.md
+    hi: docs/development/next.hi.md
+    id: docs/development/next.id.md
+    kk: docs/development/next.kk.md
+    ko: docs/development/next.ko.md
+    my: docs/development/next.my.md
+    ur: docs/development/next.ur.md
+    uz: docs/development/next.uz.md
+    vi: docs/development/next.vi.md
     uk: docs/development/next.uk.md
     de: docs/development/next.de.md
     es: docs/development/next.es.md

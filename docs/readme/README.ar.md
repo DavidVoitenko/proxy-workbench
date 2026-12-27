@@ -698,7 +698,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 خدمة Python على كمبيوترك، بصفحة ويب وبيانات في SQLite، وتستخدم Mihomo لـVPN. تطبيق Android منفصل، بلغة Java ومحرك بلغة Go.
 
-[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.ar.md#en) · [سجل التغييرات](../../CHANGELOG.md)
+[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.ar.md) · [سجل التغييرات](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ما مكان كل شيء</b></summary>

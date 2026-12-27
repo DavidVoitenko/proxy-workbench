@@ -688,7 +688,7 @@ Yordam berganlar:
 
 O‘z kompyuteringizdagi veb-sahifali Python xizmati, SQLite’da ma’lumotlar, VPN uchun Mihomo. Android ilovasi alohida: Java va Go’da yozilgan dasturiy modul.
 
-[Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.uz.md#en) · [O‘zgarishlar tarixi](../../CHANGELOG.md)
+[Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.uz.md) · [O‘zgarishlar tarixi](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Nima qayerda</b></summary>

@@ -688,7 +688,7 @@ EN белгісі бар беттер ағылшын тілінде.
 
 Өз компьютеріңіздегі Python қызметі: веб-беті және SQLite-тағы деректері бар, VPN үшін Mihomo қолданылады. Android қолданбасы бөлек: Java және Go тіліндегі қозғалтқыш.
 
-[Кодтың құрылымы мен сынақтары](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Жоспарлар](../development/next.kk.md#en) · [Өзгерістер тарихы](../../CHANGELOG.md)
+[Кодтың құрылымы мен сынақтары](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Жоспарлар](../development/next.kk.md) · [Өзгерістер тарихы](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Не қайда орналасқан</b></summary>

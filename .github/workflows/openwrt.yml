@@ -28,7 +28,7 @@ env:
 jobs:
   lint-and-unit:
     name: Shell, LuCI JS and unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # The SDK asks for GNU install, newer images bring another one.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -61,7 +61,7 @@ jobs:
   sdk-build-and-rootfs-smoke:
     name: OpenWrt SDK build and Docker rootfs smoke test
     needs: lint-and-unit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # The SDK asks for GNU install, newer images bring another one.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

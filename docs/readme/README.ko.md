@@ -688,7 +688,7 @@ EN 표시가 있는 페이지는 영어로 되어 있어요.
 
 내 컴퓨터에서 실행하는 Python 서비스로, 웹 페이지와 SQLite 데이터베이스를 사용하고 VPN에는 Mihomo를 사용해요. Android 앱은 별도이며 Java와 Go 엔진으로 만들었어요.
 
-[코드 구성과 테스트 방법](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [계획](../development/next.ko.md#en) · [변경 기록](../../CHANGELOG.md)
+[코드 구성과 테스트 방법](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [계획](../development/next.ko.md) · [변경 기록](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>폴더 안내</b></summary>

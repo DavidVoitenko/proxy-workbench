@@ -688,7 +688,7 @@ EN के निशान वाले पेज अंग्रेज़ी म
 
 आपके कंप्यूटर पर Python सेवा और वेब पेज, SQLite में डेटा, VPN के लिए Mihomo। Android ऐप अलग है: Java और Go में बना इंजन।
 
-[कोड की बनावट और जाँच](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [योजनाएँ](../development/next.hi.md#en) · [बदलावों का इतिहास](../../CHANGELOG.md)
+[कोड की बनावट और जाँच](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [योजनाएँ](../development/next.hi.md) · [बदलावों का इतिहास](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कहाँ क्या है</b></summary>

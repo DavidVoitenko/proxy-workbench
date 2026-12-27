@@ -688,7 +688,7 @@ Mereka telah membantu:
 
 Layanan Python di komputer Anda dengan halaman web, data di SQLite, dan Mihomo untuk VPN. Aplikasi Android terpisah, dibuat dengan Java dan mesin Go.
 
-[Susunan kode dan cara mengujinya](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rencana](../development/next.id.md#en) · [Catatan perubahan](../../CHANGELOG.md)
+[Susunan kode dan cara mengujinya](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rencana](../development/next.id.md) · [Catatan perubahan](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Isi tiap folder</b></summary>

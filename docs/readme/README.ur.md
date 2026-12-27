@@ -698,7 +698,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 آپ کے کمپیوٹر پر Python کی سروس، ویب صفحے کے ساتھ؛ SQLite میں ڈیٹا، اور VPN کے لیے Mihomo۔ Android ایپ الگ ہے: Java اور Go کا انجن۔
 
-[کوڈ کی ترتیب اور جانچ کا طریقہ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [منصوبے](../development/next.ur.md#en) · [تبدیلیوں کی فہرست](../../CHANGELOG.md)
+[کوڈ کی ترتیب اور جانچ کا طریقہ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [منصوبے](../development/next.ur.md) · [تبدیلیوں کی فہرست](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>کیا کہاں ہے</b></summary>

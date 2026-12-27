@@ -688,7 +688,7 @@ Kömək edənlər:
 
 Kompüterinizdə Python ilə işləyən, veb-səhifəsi və SQLite-da məlumatları olan xidmət, VPN üçün Mihomo. Android tətbiqi ayrıdır: Java və Go mühərriki.
 
-[Kodun quruluşu və yoxlanması](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Planlar](../development/next.az.md#en) · [Dəyişikliklər tarixçəsi](../../CHANGELOG.md)
+[Kodun quruluşu və yoxlanması](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Planlar](../development/next.az.md) · [Dəyişikliklər tarixçəsi](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Nə haradadır</b></summary>

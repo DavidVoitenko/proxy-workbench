@@ -688,7 +688,7 @@ EN চিহ্নিত পাতাগুলো ইংরেজিতে।
 
 নিজের কম্পিউটারে Python পরিষেবা ও ওয়েব পাতা, SQLite-এ তথ্য, VPN-এর জন্য Mihomo। Android অ্যাপটি আলাদা: Java ও Go-তে তৈরি ইঞ্জিন।
 
-[কোডের বিন্যাস ও পরীক্ষা](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [পরিকল্পনা](../development/next.bn.md#en) · [পরিবর্তনের তালিকা](../../CHANGELOG.md)
+[কোডের বিন্যাস ও পরীক্ষা](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [পরিকল্পনা](../development/next.bn.md) · [পরিবর্তনের তালিকা](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>কোন জিনিস কোথায়</b></summary>
