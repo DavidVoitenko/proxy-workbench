@@ -135,9 +135,7 @@
 .live-search-wrap { position: relative; flex: 1 1 16rem; min-width: 0; }
 .live-search-wrap svg { position: absolute; inset-inline-start: 1rem; top: 50%; width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--pw-muted); stroke-width: 2; stroke-linecap: round; transform: translateY(-50%); pointer-events: none; }
 .live-search-wrap input[type="search"] { width: 100%; min-height: 3.25rem; padding-block: .5rem; padding-inline: 2.85rem 1rem; font-size: 1rem; }
-/* Safari draws a tiny field of its own without appearance: none, so the arrow is ours too. */
-.live-sort-wrap select { appearance: none; -webkit-appearance: none; min-height: 3.25rem; padding: .5rem 2.6rem .5rem 1.05rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 1.45rem) 55%, calc(100% - 1.1rem) 55%; background-size: .36rem .36rem; background-repeat: no-repeat; font-size: .9375rem; cursor: pointer; }
-[dir=rtl] .live-sort-wrap select { padding: .5rem 1.05rem .5rem 2.6rem; background-position: 1.1rem 55%, 1.45rem 55%; }
+.live-sort-wrap select { min-height: 3.25rem; padding-block: .5rem; font-size: .9375rem; }
 .live-sort-keys { display: none; }
 .live-filter-bar.has-sort-keys .live-sort-wrap { display: none; }
 .live-filter-bar.has-sort-keys .live-sort-keys { display: inline-flex; }
