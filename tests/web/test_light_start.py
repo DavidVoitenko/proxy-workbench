@@ -198,13 +198,17 @@ class LightPage(unittest.TestCase):
             '<html><head></head><body>__PRODUCT_VERSION__</body></html>', encoding='utf-8')
         (ui / 'style.css').write_bytes(b'')
         (ui / 'app.js').write_bytes(b'')
+        # A newly written file on Windows can still acquire its final write time on close.
+        for asset in ui.iterdir():
+            os.utime(asset, (1700000000, 1700000000))
         with patch.object(app, 'ROOT', self.home):
             read = self.fixture.client.get
             first = read('/')
             self.assertEqual(first.status_code, 200)
             self.assertIn(app.PRODUCT_VERSION.encode(), first.content)
-            with patch.object(Path, 'open', side_effect=OSError('unneeded read')):
+            with patch.object(Path, 'open', side_effect=OSError('unneeded read')) as reopen:
                 again = read('/')
+                reopen.assert_not_called()
                 self.assertEqual(again.status_code, 200)
                 self.assertEqual(again.content, first.content)
             with patch.object(app, 'PRODUCT_VERSION', '9.9.9'):

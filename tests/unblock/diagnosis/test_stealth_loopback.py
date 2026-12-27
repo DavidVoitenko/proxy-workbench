@@ -57,7 +57,8 @@ class Interference(local.Loopback):
             loop.default_exception_handler(context)
 
         asyncio.get_running_loop().set_exception_handler(on_error)
-        # Loopback trials must not start a background check of the machine's router.
+        # A watcher from an earlier test may still have the previous gateway cached.
+        self.enterContext(patch.object(pace, 'answer_time', return_value=None))
         isolated = pace.Pace()
         isolated._watch = lambda: None
         self.enterContext(patch.object(pace, 'CURRENT', isolated))

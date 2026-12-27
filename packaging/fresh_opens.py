@@ -358,9 +358,10 @@ def run_opens_engine(
     observations: list[OpensObservation] = []
     asked = 0
     step = max(1, batch_size)
-    deadline = clock() + budget
+    started = clock()
     for start in range(0, len(nodes), step):
-        remaining = deadline - clock()
+        # Adding the budget to a fractional clock reading can round the deadline up.
+        remaining = budget - (clock() - started)
         if remaining < 30 and asked > 0:
             break
         batch = nodes[start:start + step]
