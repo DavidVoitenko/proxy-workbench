@@ -246,6 +246,87 @@ assert.equal(stored.size,0);
 assert.equal(find('save').checked,false);
 """)
 
+    def test_turning_off_while_another_tab_installs_cannot_restore_the_copy(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+let writes = 0, unregistered = 0;
+const localStorage = {getItem:()=>null,setItem(){writes++},removeItem(){}};
+const caches = window.caches = {keys:async()=>[], delete:async()=>true};
+const worker = new EventTarget();
+worker.scriptURL = 'https://site.test/my-sw.js';
+worker.state = 'installing';
+const reg = {scope:location.href,installing:worker,unregister:async()=>{unregistered++;return true}};
+navigator.serviceWorker = {getRegistration:async()=>reg,register:async()=>reg};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+""", MY, """
+await new Promise(setImmediate);
+const save = find('save');
+save.checked = true;
+const done = save.change();
+await new Promise(setImmediate);
+window.dispatchEvent(Object.assign(new Event('storage'), {key:'pw.my.offline.en',newValue:null}));
+worker.state = 'activated';
+reg.active = worker;
+worker.dispatchEvent(new Event('statechange'));
+await done;
+assert.equal(unregistered, 1);
+assert.equal(writes, 0);
+assert.equal(save.checked,false);
+""")
+
+    def test_install_failure_does_not_leave_cached_files_or_a_pending_registration(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const localStorage = {getItem:()=>null,setItem(){assert.fail()},removeItem(){}};
+const removed = [];
+const caches = window.caches = {keys:async()=>['pw-my-en-4','pw-my-ru-4'],delete:async k=>removed.push(k)};
+const worker = new EventTarget();
+worker.scriptURL = 'https://site.test/my-sw.js';
+worker.state = 'redundant';
+const reg = {scope:location.href,installing:worker,unregister:async()=>{removed.push('worker');return true}};
+navigator.serviceWorker = {getRegistration:async()=>undefined,register:async()=>reg};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"save_error":"failed"}';
+""", MY, """
+await new Promise(setImmediate);
+const save = find('save');
+save.checked = true;
+await save.change();
+assert.deepEqual(removed, ['worker','pw-my-en-4']);
+assert.equal(save.checked,false);
+assert.equal(find('saved').textContent,'failed');
+""")
+
+    def test_when_browser_denies_snapshot_storage_installation_is_undone(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const localStorage = {getItem:()=>null,setItem(){throw new Error('quota')}};
+let removed = false;
+const caches = window.caches = {keys:async()=>[],delete:async()=>true};
+const worker = new EventTarget();
+worker.scriptURL = 'https://site.test/my-sw.js';
+worker.state = 'activated';
+const reg = {scope:location.href,active:worker,unregister:async()=>{removed=true;return true}};
+navigator.serviceWorker = {getRegistration:async()=>undefined,register:async()=>reg};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"save_error":"failed","saved":"saved"}';
+""", MY, """
+await new Promise(setImmediate);
+const save = find('save');
+save.checked = true;
+await save.change();
+assert.ok(removed);
+assert.equal(save.checked,false);
+assert.equal(find('saved').textContent,'failed');
+assert.equal(find('storage-error').hidden,false);
+""")
+
     def test_oversized_download_does_not_wait_for_stream_cancellation(self):
         prelude = """
 const location = new URL('https://site.test/iphone.html');
@@ -329,6 +410,20 @@ assert.ok(!find('#vc-rtc-ip').textContent.includes('203.0.113.2'));
 await next;
 """)
 
+    def test_vpn_check_never_accepts_a_private_address_as_a_public_result(self):
+        helpers = web.js_slice('// -- helpers start --', '// -- helpers end --', CHECK)
+        mine = web.js_slice('const isRegion =', 'function summary', MY)
+        for source in (helpers, mine):
+            with self.subTest(page='check' if source == helpers else 'my'):
+                web.node_ok(ASSERT + source + r"""
+for (const ip of ['127.0.0.1','10.0.0.1','192.168.1.1','100.64.1.1','198.18.0.1','0.0.0.0',
+                  '::1','::','fc00::1','fe80::1','::ffff:127.0.0.1','::ffff:7f00:1']) {
+  assert.equal(parseTrace('ip='+ip+'\nloc=PT'),null);
+}
+assert.ok(parseTrace('ip=203.0.113.12\nloc=PT'));
+assert.ok(parseTrace('ip=2001:db8::1\nloc=PT'));
+""")
+
 
 class Bot(unittest.TestCase):
     def worker(self, check):
@@ -403,4 +498,37 @@ Date.now = () => now;
   assert.equal(await second,503);
   now += 10000;
   assert.ok(retryAt > now);
+""" + END).strip(), 'done')
+
+    def test_callback_flood_wait_does_not_start_a_list_download(self):
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(ASSERT + """
+const calls = [];
+const fetch = async url => {
+  calls.push(new URL(url).hostname);
+  return Response.json({parameters:{retry_after:30}}, {status:429});
+};
+""" + js + """
+(async () => {
+  const req = new Request('https://worker.test/telegram', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({update_id:1,callback_query:{id:'b',data:'country',from:{id:3,is_bot:false},
+      message:{chat:{id:3,type:'private'}}}})});
+  assert.equal((await webhook(req,{})).status,503);
+  assert.deepEqual(calls,['api.telegram.org']);
+  assert.equal(seen.size,0);
+""" + END).strip(), 'done')
+
+    def test_worker_uses_only_available_profile_countries_and_fresh_counts(self):
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(ASSERT + """
+const fetch = async (url, opts) => {
+  assert.equal(opts.cache, 'no-store');
+  return Response.json({published:50,checked_at:'2025-01-01T00:00:00Z',
+    countries:{DE:12,XX:14,ZZ:11},iphone_profiles:{sing_box:1,countries:['DE','XX','ZZ']}});
+};
+""" + js + """
+(async () => {
+  const result = await fresh();
+  assert.deepEqual([...result.countries], [['DE',12]]);
 """ + END).strip(), 'done')

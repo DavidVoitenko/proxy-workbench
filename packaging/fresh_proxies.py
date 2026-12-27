@@ -600,6 +600,8 @@ def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
 
 def _read_server_list(path: Path, *, publication=False) -> str | None:
     """Keep foreign subscription URLs and directives out of published node lists."""
+    if publication:
+        from fresh_iphone import safe_public_node
     text = _read_nonempty_text(path)
     if not text:
         return None
@@ -627,8 +629,7 @@ def _read_server_list(path: Path, *, publication=False) -> str | None:
             continue  # Older list entries may use fields this parser does not understand.
         hosts = pins.dial_hosts(node)
         if publication:
-            if (node.kind not in fresh_servers.KINDS or fresh_servers.fresh_quality.suspicious_reason(node)
-                    or not all(map(fresh_servers.public_nodes.public_host, hosts))):
+            if node.kind not in fresh_servers.KINDS or not safe_public_node(node):
                 return None
         elif not all(fresh_servers.public_nodes.public_host(host) if pins._is_name(host)
                      else pins._literal_allowed(host) for host in hosts):
@@ -649,6 +650,33 @@ def _read_proxy_list(path: Path) -> str | None:
         if not parsed or not parsed[3] or row != f'{parsed[3]}://{parsed[0]}':
             return None
     return text
+
+
+def verify_exports(directory, sizes):
+    """Recreate derivative lists from the snapshot before the full job uploads it."""
+    names = ('proxies/telegram.json', 'proxies/telegram.txt')
+    exports = {f'proxies/{kind}.txt' for kind in PROXY_KINDS}
+    if any(n.startswith('proxies/') and n not in names and n not in exports for n in sizes):
+        raise ValueError('Unexpected proxy export')
+    text = _read_proxy_list(directory / 'proxies.txt')
+    if 'proxies.txt' in sizes and not text:
+        raise ValueError('Invalid proxy list')
+    for kind in PROXY_KINDS:
+        name = f'proxies/{kind}.txt'
+        expected = ''.join(row + '\n' for row in (text or '').splitlines() if row.startswith(kind + '://'))
+        if expected or name in sizes:
+            if not expected or _read_proxy_list(directory / name) != expected:
+                raise ValueError('Inconsistent proxy export')
+    if any(name in sizes for name in names):
+        import fresh_telegram
+
+        with tempfile.TemporaryDirectory() as temp:
+            copy = Path(temp)
+            fresh_telegram.sync(directory / 'proxies', copy, datetime.datetime.now(datetime.UTC))
+            for name in names:
+                if (name not in sizes or not (copy / name).is_file()
+                        or (copy / name).read_bytes() != (directory / name).read_bytes()):
+                    raise ValueError('Inconsistent Telegram export')
 
 
 def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:

@@ -116,7 +116,7 @@
         loc = val.toUpperCase();
       }
     }
-    if (!loc || loc === 'XX' || loc === 'ZZ' || !isValidIp(ip)) return null;
+    if (!loc || loc === 'XX' || loc === 'ZZ' || !isPublicIp(ip)) return null;
     return { ip, loc };
   }
 

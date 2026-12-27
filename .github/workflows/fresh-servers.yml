@@ -113,6 +113,7 @@ jobs:
               echo "base=$base" >> "$GITHUB_OUTPUT"
             )
             env -u GH_TOKEN python packaging/keep_fresh.py --prev-dir "$PREV" --verify-previous
+            env -u GH_TOKEN python packaging/fresh_iphone.py --screen-lists --dir "$PREV"
           elif [ "$rc" -eq 2 ]; then
             echo "base=absent" >> "$GITHUB_OUTPUT"
           else
@@ -128,6 +129,10 @@ jobs:
           batch="$RUNNER_TEMP/server-batch"
           python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
           rc=$?
+          if [ "$rc" -eq 0 ]; then
+            python packaging/fresh_iphone.py --screen-lists --dir "$batch" --least 100
+            rc=$?
+          fi
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 0 ]; then
@@ -257,6 +262,9 @@ jobs:
           )
           # A part that is kept from the last time also loses the servers whose owners asked for it.
           env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
+          if [ -s "$PREV/manifest.sig" ]; then
+            env -u GH_TOKEN python packaging/fresh_iphone.py --screen-lists --dir "$PREV"
+          fi
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           # The report is an extra. Whatever happens to it, the lists of this run are published.
           rc=0
@@ -330,6 +338,12 @@ jobs:
           from pathlib import Path
           import re, tarfile
           root = Path('publish-servers')
+          allowed = re.compile(
+              r'README\.md|manifest\.(?:sig|txt)|(?:fresh|proxies)\.(?:txt|json)|reliable\.txt|'
+              r'(?:life|stability|history|opens|report)\.json|iphone\.(?:json|yaml)|'
+              r'proxies/(?:(?:http|socks5|telegram)\.txt|telegram\.json)|'
+              r'servers/(?:[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)|(?:badge|checked|countries)(?:\.ru)?\.svg|'
+              r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE))')
           archive = Path('download/snapshot.tar')
           if archive.is_symlink() or not archive.is_file() or archive.stat().st_size > 20 << 20:
               raise SystemExit('Invalid snapshot archive')
@@ -345,7 +359,7 @@ jobs:
                   total += item.size
                   if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse is not None
                           or not 0 <= item.size <= 4 << 20 or total > 16 << 20
-                          or not re.fullmatch(r'(?:(?:servers|proxies)/)?[A-Za-z0-9][A-Za-z0-9_.-]{0,80}', name)):
+                          or not allowed.fullmatch(name)):
                       raise SystemExit('Unexpected snapshot member')
                   path = root / name
                   path.parent.mkdir(exist_ok=True)

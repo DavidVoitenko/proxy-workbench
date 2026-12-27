@@ -764,15 +764,17 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
         survival_buckets=survival_buckets or None,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
+    before_trim = fresh_quality.branch_size_bytes(out_dir)
     branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
-    # The final size pass can evict country profiles after the summary was built.
-    countries = [code for code in iphone_info['countries']
-                 if any((out_dir / 'servers' / f'{code}.{ext}').is_file() for ext in ('json', 'yaml'))]
-    if has_iphone_profiles and countries != iphone_info['countries']:
-        iphone_info['countries'] = summary['iphone_profiles']['countries'] = countries
-        iphone_info['total_bytes'] = sum(path.stat().st_size for path in out_dir.rglob('*')
-                                         if path.name.startswith('iphone.') or
-                                         fresh_iphone.iphone_profiles._COUNTRY_PROFILE_RE.fullmatch(path.name))
+    if has_iphone_profiles and branch_bytes < before_trim:
+        # A country list can shrink below the number of exits in its profile.
+        room = sum(path.stat().st_size for path in out_dir.rglob('*')
+                   if path.name.startswith('iphone.') or
+                   fresh_iphone.iphone_profiles._COUNTRY_PROFILE_RE.fullmatch(path.name))
+        retained = {code for code in iphone_info['countries']
+                    if any((out_dir / 'servers' / f'{code}.{ext}').is_file() for ext in ('json', 'yaml'))}
+        iphone_info = fresh_iphone.build(out_dir, max_total_bytes=room, countries=retained)
+        summary['iphone_profiles'] = {key: value for key, value in iphone_info.items() if key != 'total_bytes'}
         fresh_servers._atomic_write(out_dir / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
         branch_bytes = fresh_quality.branch_size_bytes(out_dir)
     # Never trim a full list or evict an iPhone profile to fit a short subscription.

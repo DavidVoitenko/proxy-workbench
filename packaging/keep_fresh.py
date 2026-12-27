@@ -18,7 +18,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fresh_servers as servers  # noqa: E402
 import fresh_sign  # noqa: E402
-from proxy_workbench.unblock.connection.pins import dial_hosts  # noqa: E402
+from fresh_iphone import safe_public_node  # noqa: E402
 from proxy_workbench.unblock.nodes import opens, signed_list  # noqa: E402
 from proxy_workbench.unblock.sharing import iphone_profiles as profiles  # noqa: E402
 
@@ -49,10 +49,9 @@ def candidates(directory: Path, now: int) -> list[servers.Measured]:
         text = profiles._read_bounded(directory / name)
         nodes = profiles.parse_public_links(text, max_lines=limit)
         kept = servers.left_out.keep_nodes(nodes, excluded)
-        clean, _ = quality.filter_suspicious_nodes(kept)
         group = []
-        for node in clean:
-            if not servers.exportable(node) or not all(map(servers.public_nodes.public_host, dial_hosts(node))):
+        for node in kept:
+            if not servers.exportable(node) or not safe_public_node(node):
                 continue
             key = life.server_key(node)
             checks, _, hours = life.prospective(previous, key, now)
@@ -157,12 +156,16 @@ def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
             check_snapshot(args.prev_dir, previous_full=True)
             return 0
         if args.verify_publication:
-            from fresh_proxies import _read_server_list
+            from fresh_iphone import verify_publication
+            from fresh_proxies import _read_server_list, verify_exports
 
-            for name in check_snapshot(args.prev_dir):
+            sizes = check_snapshot(args.prev_dir)
+            for name in sizes:
                 if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
                     if _read_server_list(args.prev_dir / name, publication=True) is None:
                         raise ValueError('Invalid public list')
+            verify_publication(args.prev_dir, sizes)
+            verify_exports(args.prev_dir, sizes)
             return 0
         if not args.dry_run and args.out_dir.resolve().is_relative_to(args.prev_dir.resolve()):
             raise ValueError('Write updates outside the base snapshot')

@@ -6,6 +6,13 @@
   const isCount = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
   const isTime = ms => Number.isSafeInteger(ms) && ms > 0 && ms <= Date.now() + 300000;
 
+  function publicV4(a, b) {
+    return a > 0 && a < 224 && a !== 10 && a !== 127 &&
+      !(a === 100 && b >= 64 && b < 128) && !(a === 169 && b === 254) &&
+      !(a === 172 && b >= 16 && b < 32) && !(a === 192 && b === 168) &&
+      !(a === 198 && (b === 18 || b === 19));
+  }
+
   function parseTrace(body) {
     if (typeof body !== 'string' || body.length > 16384) return null;
     const ips = body.match(/^ip=.*$/gm);
@@ -16,8 +23,20 @@
     if (!isRegion(country) || ip.length > 45 || !/^[0-9a-f:.]+$/i.test(ip)) return null;
     // The URL parser validates compressed IPv6 and canonicalizes it for comparison.
     try {
-      if (ip.includes(':')) return { ip: new URL('https://[' + ip + ']/').hostname, country };
-      if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) && new URL('https://' + ip).hostname === ip) {
+      if (ip.includes(':')) {
+        const host = new URL('https://[' + ip + ']/').hostname;
+        const first = parseInt(host.slice(1).split(':')[0], 16);
+        if (host === '[::]' || host === '[::1]' || (first & 0xfe00) === 0xfc00 ||
+            (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00) return null;
+        const mapped = /^\[::ffff:([a-f0-9]+):/.exec(host);
+        if (mapped) {
+          const high = parseInt(mapped[1], 16);
+          if (!publicV4(high >> 8, high & 255)) return null;
+        }
+        return { ip: host, country };
+      }
+      if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) && new URL('https://' + ip).hostname === ip &&
+          publicV4(...ip.split('.').map(Number))) {
         return { ip, country };
       }
     } catch { /* Invalid address. */ }
@@ -137,10 +156,12 @@
   }
 
   function remember(initial = false) {
-    if (!offlineEnabled || !save.checked || save.disabled) return;
+    if (!offlineEnabled || !save.checked || (save.disabled && !initial)) return false;
     // A check may finish before the storage event from a tab that removed the copy.
     if (!initial && read(snapshot) === null) return forgetCopy();
-    if (write(snapshot, JSON.stringify({ last, list, profile: choice.value })) && thanked) write('thanks', '1');
+    const ok = write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
+    if (ok && thanked) write('thanks', '1');
+    return ok;
   }
 
   function showResult() {
@@ -461,8 +482,7 @@
     }
   }
 
-  async function installCopy() {
-    const reg = await navigator.serviceWorker.register(worker, { scope });
+  async function installCopy(reg) {
     const current = reg.installing || reg.waiting || reg.active;
     if (!current) throw new Error('No offline copy');
     await new Promise((resolve, reject) => {
@@ -482,35 +502,47 @@
     });
   }
 
+  async function removeCopy(reg) {
+    try {
+      reg ??= await registration();
+      if (reg) await reg.unregister();
+    } finally {
+      for (const name of await caches.keys()) {
+        if (name.startsWith(cachePrefix)) await caches.delete(name);
+      }
+    }
+  }
+
   save.addEventListener('change', async () => {
     save.disabled = true;
     saved.textContent = t.saving;
-    let installed = false;
+    let installed = false, pending;
     try {
       if (save.checked) {
-        await installCopy();
-        installed = offlineEnabled = true;
-        saved.textContent = t.saved;
+        pending = await navigator.serviceWorker.register(worker, { scope });
+        await installCopy(pending);
+        // A storage event can revoke consent while this tab waits for activation.
+        if (!save.checked) return;
+        offlineEnabled = true;
+        installed = remember(true);
+        saved.textContent = installed ? t.saved : t.save_error;
       } else {
         // Revoking storage must survive a failed unregister or an in-flight check.
         offlineEnabled = false;
         const removed = write(snapshot, null);
-        try {
-          const reg = await registration();
-          if (reg) await reg.unregister();
-        } finally {
-          for (const name of await caches.keys()) {
-            if (name.startsWith(cachePrefix)) await caches.delete(name);
-          }
-        }
+        await removeCopy();
         saved.textContent = removed ? '' : t.save_error;
       }
     } catch {
       save.checked = Boolean(await registration().catch(() => null));
       saved.textContent = t.save_error;
     } finally {
+      if (pending && !installed) {
+        offlineEnabled = false;
+        try { await removeCopy(pending); save.checked = false; }
+        catch { saved.textContent = t.save_error; }
+      }
       save.disabled = false;
-      if (installed) remember(true);
     }
   });
   if ('serviceWorker' in navigator && 'caches' in window) restore();

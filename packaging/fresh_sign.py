@@ -425,6 +425,13 @@ def _cmd_sign(directory: Path, timestamp: str | None, base_dir: Path | None = No
         if private_key is None or not verify_directory(base_dir, private_key.public_key())[0]:
             print('Cannot sign updates without a verified base and its signing key.', file=sys.stderr)
             return 1
+        from fresh_iphone import verify_updates
+
+        try:
+            verify_updates(directory, base_dir)
+        except (OSError, ValueError, RecursionError, OverflowError):
+            print('Unsafe or inconsistent profile update.', file=sys.stderr)
+            return 1
     try:
         if private_key is not None:
             sign_lists(directory, private_key, timestamp)

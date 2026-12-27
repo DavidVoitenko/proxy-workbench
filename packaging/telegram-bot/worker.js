@@ -151,7 +151,7 @@ async function allowed(id, number) {
 
 async function fresh() {
   try {
-    const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {}, 262144);
+    const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {cache: 'no-store'}, 262144);
     if (status !== 200 || !body || !count(body.published)) return;
     const stamp = body.checked_at;
     if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(stamp)) return;
@@ -160,8 +160,8 @@ async function fresh() {
     const profiles = object(body.iphone_profiles) ? body.iphone_profiles : null;
     const available = new Set(Array.isArray(profiles?.countries) ? profiles.countries.filter(country) : []);
     const counts = object(body.countries) ? Object.entries(body.countries).filter(([cc, n]) =>
-      country(cc) && count(n) && n > 0 && n <= body.published) : [];
-    // Match pickCountries in docs/iphone.js. It resets a hidden selection to ALL.
+      country(cc) && cc !== 'XX' && cc !== 'ZZ' && count(n) && n > 0 && n <= body.published) : [];
+    // Match the country picker in docs/iphone.js.
     const min = counts.some(([, n]) => n >= 10) ? 10 : 1;
     const countries = new Map(counts.filter(([cc, n]) => n >= min && available.has(cc))
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
@@ -332,6 +332,10 @@ async function webhook(request, env) {
     if (!await allowed(item.id, number)) return ack();
     if (item.callback) {
       await telegram(env, 'answerCallbackQuery', {callback_query_id: item.callback}).catch(() => {});
+      if (Date.now() < retryAt) {
+        seen.delete(number);
+        return ack(503);
+      }
     }
     const result = await reply(env, item);
     if (result !== 503) return ack();
