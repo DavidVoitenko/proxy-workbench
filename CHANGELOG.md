@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Docs:** the [VPN platform evidence guide](docs/development/vpn-platform-evidence.md) is now available in English; the Russian original moved to `docs/development/vpn-platform-evidence.ru.md`.
+
 ## [4.6.0] — 2026-12-27
 
 **VPN на iPhone без компьютера.**
