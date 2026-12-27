@@ -401,7 +401,7 @@ func (p *pilot) use(at int) {
 func (p *pilot) ranked() (list []int) {
 	rows := slices.DeleteFunc(slices.Clone(p.rows), func(row tested) bool { return row.delay == 0 || p.members[row.at] == nil })
 	unverified := func(at int) bool {
-		return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+		return at >= 0 && at < len(p.request.Nodes) && p.request.unverified(at, p.request.Nodes[at])
 	}
 	slices.SortStableFunc(rows, func(a, b tested) int {
 		if p.cut[a.at] != p.cut[b.at] {
@@ -541,7 +541,7 @@ func (p *pilot) relieve() bool {
 			switch {
 			case at == silent:
 				return 2
-			case at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at]):
+			case at < len(p.request.Nodes) && p.request.unverified(at, p.request.Nodes[at]):
 				return 1
 			}
 			return 0
