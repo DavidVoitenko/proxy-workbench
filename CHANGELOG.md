@@ -59,6 +59,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Fixed.** On Linux our DNS rules no longer stay behind after the VPN is turned off, which could cut off the internet. On Windows home sharing opens under the same number again, and device subscriptions, updates and switching servers work without failures.
 - **ZeroOmega и логин прокси.** Пример [zeroomega.py](examples/converters/zeroomega.py) превращает строки `proxies.txt` в файл, который ZeroOmega восстанавливает. Логин HTTP-прокси сохраняется в профиле, а строку SOCKS с логином пример пропускает: в Chrome у SOCKS нет поля для логина. Строки с портом 0 тоже пропускаются.
 - **ZeroOmega proxies with a login.** The example [zeroomega.py](examples/converters/zeroomega.py) turns `proxies.txt` lines into a file ZeroOmega restores. An HTTP proxy login is kept in the profile, while a SOCKS line with a login is skipped, since Chrome has no login field for SOCKS. Lines with port 0 are skipped too.
+- **READMEs for the integration folders.** The changedetection, crawl4ai and firecrawl folders now each have a README saying what is inside and linking to the matching section of the change-monitor guide.
 
 ## [4.5.0] — 2026-12-26
 
