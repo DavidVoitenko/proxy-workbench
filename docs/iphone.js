@@ -636,6 +636,8 @@
     smart: query.get('step') === 'open' && SMART_LANGS.includes(query.get('groups')),
   };
 
+  const options = $('ip-options');
+  if (options && (inTelegram || state.app !== 'sing-box')) options.open = true;
   const appButtons = [...document.querySelectorAll('#ip-apps .iphone-app-btn')];
   const heading = $('ip-heading');
   const lead = $('ip-lead');

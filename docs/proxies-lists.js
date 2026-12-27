@@ -209,6 +209,8 @@
   async function init() {
     const data = await fetchLists();
     if (!data) {
+      const files = document.getElementById('pxlists-files');
+      if (files) files.hidden = true;
       if (els.status) els.status.textContent = els.status.dataset.error || T.error || 'Unavailable';
       return;
     }

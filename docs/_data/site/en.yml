@@ -2,7 +2,7 @@
 # is a copy of this file with the same keys, plus the <page>.<code>.html stubs.
 # {version} and {sources} come from _config.yml. **bold** and `code` work in every text.
 # Button names in bold are the ones the app shows: check frontend/app/en.mjs before changing them.
-# The computer program has 12 languages. The other files name its buttons in English, as it shows them.
+# The desktop app and the site share the same 24 languages.
 locale: en_US
 
 # The two parts of the app. The menu, the headings and the filters take the names from here.
@@ -126,7 +126,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "You need it on a phone"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy."
+        text: "Android · Workbench VPN. iPhone · We have no app of our own in the App Store. Install the free sing-box app and add our profile."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -188,32 +188,25 @@ open:
     way: "Way"
     sees: "Who sees which sites you open"
     hides: "Do sites see your IP address?"
-    price: "Price"
     items:
       - way: "Free servers and proxies"
         sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
         hides: "No, they see the server’s address"
-        price: "Free"
       - way: "Your own proxy"
         sees: "The seller and your provider"
         hides: "No, they see the server’s address"
-        price: "What the seller asks"
       - way: "Without a server"
         sees: "Your provider, as before"
         hides: "Yes"
-        price: "Free"
       - way: "Your own server"
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s address"
-        price: "Monthly rent"
       - way: "Tor"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
         hides: "No, they see a Tor server’s address"
-        price: "Free, slow"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, they see a Cloudflare address near your region"
-        price: "Free"
     note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
     more: "Safety in full, and what to do if you already typed a password"
   stuck:
@@ -308,7 +301,7 @@ download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"
   description: "Free download of Proxy Workbench {version}: Windows, Mac (Apple chip M1+ and Intel), Linux, Android and Docker, with SHA-256 file check."
   heading: "Download Proxy Workbench"
-  lead: "Free, no account needed. One file for your device — everything needed for the VPN is already inside."
+  lead: "Free, no account needed. Choose the file for your device."
   other_devices: "Other devices"
   origin: "Files download from github.com."
   copy_cmd: "Copy command"
@@ -321,6 +314,7 @@ download:
     installer: "Installer"
     portable: "Portable"
     portable_text: "The ZIP needs no installation: unpack it into a folder of its own."
+    arm: "On Windows 11 for Arm, the app runs through x64 emulation and downloads the Arm network component on first connection. Windows 10 for Arm cannot run this build."
   mac:
     heading: "Mac"
     text: "Not sure which one? Open the Apple menu and choose **About This Mac**. If you see **Chip: Apple M…**, choose the first file. If you see **Processor: Intel**, choose the second. macOS 11 or newer."
@@ -352,7 +346,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone and iPad"
-    text: "There is no app of ours for iPhone. You can set it up with a computer (one QR code), or without a computer using a free App Store app."
+    text: "We have no app of our own in the App Store. Install the free sing-box app and add our profile."
     setup: "How to connect an iPhone"
     setup_path: start/iphone
     no_pc: "Without a computer"

@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Perlu di ponsel"
-        text: "Android memiliki aplikasi sendiri dengan tombol yang sama. Untuk iPhone ada tiga cara: memakai server gratis, tanpa aplikasi melalui Wi-Fi yang sama, atau memakai proxy sendiri."
+        text: "Android · Workbench VPN. iPhone · Kami tidak punya aplikasi sendiri di App Store. Instal aplikasi sing-box gratis dan tambahkan profil kami."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -181,32 +181,25 @@ open:
     way: "Cara"
     sees: "Siapa yang melihat situs yang Anda buka"
     hides: "Apakah situs melihat alamat IP Anda?"
-    price: "Biaya"
     items:
       - way: "Server dan proxy gratis"
         sees: "Orang yang tidak Anda kenal. Jika memakai proxy gratis, penyedia internet Anda juga. Jangan masukkan kata sandi atau buka layanan bank."
         hides: "Tidak, situs melihat alamat server"
-        price: "Gratis"
       - way: "Proxy sendiri"
         sees: "Penjual dan penyedia internet Anda"
         hides: "Tidak, situs melihat alamat server"
-        price: "Sesuai harga dari penjual"
       - way: "Tanpa server"
         sees: "Penyedia internet Anda, seperti biasa"
         hides: "Ya"
-        price: "Gratis"
       - way: "Server sendiri"
         sees: "Anda. Perusahaan hosting tahu siapa yang menyewanya dan melihat tujuan lalu lintasnya."
         hides: "Tidak, situs melihat alamat server"
-        price: "Biaya sewa bulanan"
       - way: "Tor"
         sees: "Tidak ada satu server pun yang dapat melihat Anda dan situs sekaligus. Penyedia internet Anda mungkin tahu bahwa Anda menggunakan Tor."
         hides: "Tidak, situs melihat alamat server Tor"
-        price: "Gratis, lambat"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Tidak, situs melihat alamat Cloudflare di dekat wilayah Anda"
-        price: "Gratis"
     note: "Alamat IP adalah nomor koneksi Anda. Alamat ini menunjukkan penyedia internet dan perkiraan kota Anda, bukan jalan atau rumah Anda."
     more: "Info lengkap tentang keamanan dan langkah jika Anda sudah memasukkan kata sandi"
   stuck:
@@ -301,7 +294,7 @@ download:
   title: "Unduh Proxy Workbench untuk Windows, Mac, Linux, dan Android"
   description: "Unduh gratis Proxy Workbench {version}: Windows, Mac (chip Apple M1+ dan Intel), Linux, Android, dan Docker, lengkap dengan pemeriksaan file SHA-256."
   heading: "Unduh Proxy Workbench"
-  lead: "Gratis, tanpa akun. Satu file untuk perangkat Anda — semua yang dibutuhkan VPN sudah ada di dalamnya."
+  lead: "Gratis, tanpa akun. Pilih file untuk perangkat Anda."
   other_devices: "Perangkat lain"
   origin: "File diunduh dari github.com."
   copy_cmd: "Salin perintah"
@@ -314,6 +307,7 @@ download:
     installer: "Pemasang"
     portable: "Portabel"
     portable_text: "File ZIP tidak perlu dipasang. Ekstrak ke folder tersendiri."
+    arm: "Di Windows 11 untuk Arm, aplikasi berjalan dengan emulasi x64 dan mengunduh komponen jaringan Arm saat pertama kali terhubung. Versi ini tidak berjalan di Windows 10 untuk Arm."
   mac:
     heading: "Mac"
     text: "Tidak yakin yang mana? Buka menu Apple dan pilih **About This Mac**. Jika tertulis **Chip: Apple M…**, pilih file pertama. Jika tertulis **Processor: Intel**, pilih file kedua. Perlu macOS 11 atau lebih baru."
@@ -345,7 +339,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone dan iPad"
-    text: "Kami belum punya aplikasi untuk iPhone. Anda bisa mengaturnya lewat komputer (satu kode QR), atau tanpa komputer memakai aplikasi gratis dari App Store."
+    text: "Kami tidak punya aplikasi sendiri di App Store. Instal aplikasi sing-box gratis dan tambahkan profil kami."
     setup: "Cara menghubungkan iPhone"
     setup_path: start/iphone
     no_pc: "Tanpa komputer"

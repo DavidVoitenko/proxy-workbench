@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle."
+        text: "Android · Workbench VPN. iPhone · App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,32 +182,25 @@ open:
     way: "Yol"
     sees: "Hangi siteleri açtığınızı kim görür"
     hides: "Siteler IP adresinizi görür mü?"
-    price: "Ücret"
     items:
       - way: "Ücretsiz sunucular ve proxy’ler"
         sees: "Tanımadığınız biri. Ücretsiz proxy kullanıyorsanız internet sağlayıcınız da görür. Parola girmeyin, bankanızı açmayın."
         hides: "Hayır, sunucunun adresini görürler"
-        price: "Ücretsiz"
       - way: "Kendi proxy’niz"
         sees: "Satıcı ve internet sağlayıcınız"
         hides: "Hayır, sunucunun adresini görürler"
-        price: "Satıcının istediği ücret"
       - way: "Sunucusuz"
         sees: "Eskisi gibi internet sağlayıcınız"
         hides: "Evet"
-        price: "Ücretsiz"
       - way: "Kendi sunucunuz"
         sees: "Siz. Sunucuyu kiraladığınız şirket, kiracının kim olduğunu bilir ve sunucu trafiğinin nereye gittiğini görür."
         hides: "Hayır, sunucunun adresini görürler"
-        price: "Aylık kira"
       - way: "Tor"
         sees: "Hiçbir sunucu sizi ve siteyi aynı anda görmez. İnternet sağlayıcınız Tor kullandığınızı fark edebilir."
         hides: "Hayır, bir Tor sunucusunun adresini görürler"
-        price: "Ücretsiz, yavaş"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Hayır, bölgeniz civarından bir Cloudflare adresi görürler"
-        price: "Ücretsiz"
     note: "IP adresi, bağlantınızın numarasıdır. İnternet sağlayıcınızı ve yaklaşık şehrinizi gösterir; sokağınızı veya evinizi göstermez."
     more: "Güvenlik hakkında ayrıntılar ve zaten parola girdiyseniz ne yapmalı"
   stuck:
@@ -302,7 +295,7 @@ download:
   title: "Windows, Mac, Linux ve Android için Proxy Workbench indirin"
   description: "Proxy Workbench {version} ücretsiz indirme: Windows, Mac (Apple M1+ ve Intel), Linux, Android, Docker. SHA-256 dosya kontrolüyle."
   heading: "Proxy Workbench’i indirin"
-  lead: "Ücretsiz, hesap gerekmez. Cihazınız için tek dosya — VPN’in çalışması için gereken her şey içinde."
+  lead: "Ücretsiz, hesap gerekmez. Cihazınız için uygun dosyayı seçin."
   other_devices: "Diğer cihazlar"
   origin: "Dosyalar github.com üzerinden indirilir."
   copy_cmd: "Komutu kopyala"
@@ -315,6 +308,7 @@ download:
     installer: "Yükleyici"
     portable: "Taşınabilir"
     portable_text: "ZIP kurulum gerektirmez: ayrı bir klasöre çıkarın."
+    arm: "Arm için Windows 11’de uygulama x64 öykünmesiyle çalışır. İlk bağlantıda Arm ağ bileşenini indirir. Bu sürüm Arm için Windows 10’da çalışmaz."
   mac:
     heading: "Mac"
     text: "Hangisi olduğunu bilmiyor musunuz? Apple menüsünü açıp **Bu Mac Hakkında** seçeneğine tıklayın. **Çip: Apple M…** yazıyorsa ilk dosyayı, **İşlemci: Intel** yazıyorsa ikinciyi seçin. macOS 11 veya üzeri gerekir."
@@ -346,7 +340,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone ve iPad"
-    text: "iPhone için kendi uygulamamız yok. Bilgisayarla (tek QR kodla) ya da bilgisayarsız, App Store’daki ücretsiz bir uygulamayla kurabilirsiniz."
+    text: "App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin."
     setup: "iPhone nasıl bağlanır"
     setup_path: start/iphone
     no_pc: "Bilgisayarsız"

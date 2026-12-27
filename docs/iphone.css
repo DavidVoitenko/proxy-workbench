@@ -570,9 +570,13 @@ html:not(.js) .iphone-way > h2 {
 .iphone-step-body p { margin: .55rem 0 0; }
 .iphone-step-body .actions { margin: .9rem 0 0; }
 
+.iphone-options summary { padding-block: .8rem; cursor: pointer; }
+html:not(.js) .iphone-options { display: none; }
+.iphone-page .button { white-space: normal; overflow-wrap: anywhere; }
 .iphone-app-keys {
+  margin-block: .5rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: .45rem;
   padding: .42rem .42rem .58rem;
   border-radius: 15px;
@@ -629,7 +633,7 @@ html:not(.js) .iphone-way > h2 {
 }
 .iphone-select:disabled {
   opacity: .65;
-  cursor: wait;
+  cursor: default;
 }
 
 .iphone-page .button {
@@ -746,8 +750,9 @@ html:not(.js) .iphone-way > h2 {
     text-align: center;
   }
 }
-@media (max-width: 21.5rem) {
-  .iphone-app-keys { grid-template-columns: 1fr; }
+@media (max-width: 44rem) {
+  .iphone-app-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iphone-app-btn:first-child { grid-column: 1 / -1; }
 }
 
 /* Telegram Mini App presentation: hide site chrome, respect safe areas and adopt Telegram theme variables. */

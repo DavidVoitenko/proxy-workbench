@@ -2,7 +2,7 @@
 layout: base
 ---
 {%- include setup.html -%}
-{%- assign p = site.data.proxies_country[lang] | default: site.data.proxies_country.en -%}
+{%- assign p = site.data.proxies_country[lang] | default: site.data.translations.proxies_country[lang] | default: site.data.proxies_country.en -%}
 {%- assign branch_url = repo | append: "/tree/servers" -%}
 <main class="pxcountry site-wrap" data-lang="{{ lang }}">
   <header class="opening">

@@ -2,7 +2,7 @@
 layout: base
 ---
 {%- include setup.html -%}
-{%- assign p = site.data.proxies_lists[lang] | default: site.data.proxies_lists.en -%}
+{%- assign p = site.data.proxies_lists[lang] | default: site.data.translations.proxies_lists[lang] | default: site.data.proxies_lists.en -%}
 {%- assign raw_url = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxy-lists.json" -%}
 {%- assign cdn_url = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxy-lists.json" -%}
 <main class="pxlists site-wrap" data-lang="{{ lang }}">
@@ -10,6 +10,7 @@ layout: base
     <h1>{{ p.heading }}</h1>
     <p class="lead">{{ p.lead }}</p>
     <p id="pxlists-status" class="pxlists-status" role="status" aria-live="polite" data-updated="{{ p.updated }}" data-error="{{ p.error }}">{{ p.loading }}</p>
+    {% include link.html path="proxies-country" %}<p><a href="{{ url }}">{{ p.open_countries }}</a></p>
     <noscript>
       <div class="plate pxlists-noscript" role="note">
         <p>{{ p.noscript }}</p>
@@ -62,13 +63,12 @@ layout: base
     <p>{{ p.method_counts }}</p>
     <p>{{ p.method_neutral }}</p>
     <p>{{ p.method_limits }}</p>
-    <p class="actions">
+    <p class="actions" id="pxlists-files">
       <a class="button" id="pxlists-raw" href="{{ raw_url }}">{{ p.raw_json }}</a>
       <a class="button quiet" href="{{ cdn_url }}">{{ p.mirror_json }}</a>
     </p>
     <p class="small pxlists-links">
-      {% include link.html path="proxies-country" %}<a href="{{ url }}">{{ p.open_countries }}</a>
-      · {% include link.html path="proxies" %}<a href="{{ url }}">{{ p.back_proxies }}</a>
+      {% include link.html path="proxies" %}<a href="{{ url }}">{{ p.back_proxies }}</a>
       · {% include link.html path="servers" %}<a href="{{ url }}">{{ p.open_servers }}</a>
     </p>
   </section>

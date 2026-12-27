@@ -121,7 +121,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Você precisa disso no celular"
-        text: "O Android tem um aplicativo próprio com o mesmo botão. No iPhone, há três formas: com servidores grátis, sem aplicativo usando o mesmo Wi-Fi e com seu próprio proxy."
+        text: "Android · Workbench VPN. iPhone · Não temos um app próprio na App Store. Instale o app gratuito sing-box e adicione nosso perfil."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -183,32 +183,25 @@ open:
     way: "Opção"
     sees: "Quem vê quais sites você abre"
     hides: "Os sites veem o seu endereço IP?"
-    price: "Preço"
     items:
       - way: "Servidores e proxies grátis"
         sees: "Um desconhecido. Com um proxy grátis, seu provedor também. Não digite senhas nem acesse seu banco."
         hides: "Não, eles veem o endereço do servidor"
-        price: "Grátis"
       - way: "Seu próprio proxy"
         sees: "O vendedor e seu provedor"
         hides: "Não, eles veem o endereço do servidor"
-        price: "O preço do vendedor"
       - way: "Sem servidor"
         sees: "O seu provedor, como antes"
         hides: "Sim"
-        price: "Grátis"
       - way: "Seu próprio servidor"
         sees: "Você. A empresa de hospedagem sabe quem aluga o servidor e vê para onde vai o tráfego dele."
         hides: "Não, eles veem o endereço do servidor"
-        price: "Aluguel mensal"
       - way: "Tor"
         sees: "Nenhum servidor vê você e o site ao mesmo tempo. O seu provedor pode perceber que você usa o Tor."
         hides: "Não, eles veem o endereço de um servidor do Tor"
-        price: "Grátis, lento"
       - way: "Cloudflare WARP"
         sees: "A Cloudflare"
         hides: "Não, eles veem um endereço da Cloudflare perto da sua região"
-        price: "Grátis"
     note: "O endereço IP é o número da sua conexão. Ele mostra seu provedor e, mais ou menos, sua cidade — não a sua rua nem a sua casa."
     more: "Tudo sobre segurança e o que fazer se você já digitou uma senha"
   stuck:
@@ -303,7 +296,7 @@ download:
   title: "Baixar o Proxy Workbench para Windows, Mac, Linux e Android"
   description: "Baixe grátis o Proxy Workbench {version}: Windows, Mac (chip Apple M1+ e Intel), Linux, Android e Docker, com verificação SHA-256."
   heading: "Baixar o Proxy Workbench"
-  lead: "Grátis e sem cadastro. Um arquivo para o seu aparelho — tudo o que a VPN precisa já vem dentro."
+  lead: "Grátis e sem cadastro. Escolha o arquivo para o seu aparelho."
   other_devices: "Outros aparelhos"
   origin: "Os arquivos vêm de github.com."
   copy_cmd: "Copiar comando"
@@ -316,6 +309,7 @@ download:
     installer: "Instalador"
     portable: "Portátil"
     portable_text: "O ZIP não precisa de instalação: descompacte em uma pasta só para ele."
+    arm: "No Windows 11 para Arm, o aplicativo usa a emulação x64 e baixa o módulo de rede para Arm na primeira conexão. Esta versão não funciona no Windows 10 para Arm."
   mac:
     heading: "Mac"
     text: "Não sabe qual é o seu? Abra o menu Apple e escolha **Sobre Este Mac**. Se aparecer **Chip: Apple M…**, escolha o primeiro arquivo. Se aparecer **Processador: Intel**, escolha o segundo. Precisa do macOS 11 ou mais recente."
@@ -347,7 +341,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone e iPad"
-    text: "Não temos um aplicativo próprio para iPhone. Dá para configurar usando um computador (só um código QR) ou sem computador, com um aplicativo grátis da App Store."
+    text: "Não temos um app próprio na App Store. Instale o app gratuito sing-box e adicione nosso perfil."
     setup: "Como conectar um iPhone"
     setup_path: start/iphone
     no_pc: "Sem computador"
