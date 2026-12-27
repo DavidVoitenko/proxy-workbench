@@ -267,13 +267,18 @@ def _current(service, *, changing):
 async def _held(service, *, changing):
     """Wait briefly for background rule updates holding `_turn` instead of reporting `not_running`."""
     connection = service.connection
-    _current(service, changing=changing)
+    session, generation = connection.session, connection.generation
+    # Read-only checks are already offered while start() records a working connection.
+    if changing or not connection.starting or connection.view()['phase'] != 'connected':
+        _current(service, changing=changing)
     try:
         async with asyncio.timeout(5):
             await connection._turn.acquire()
     except TimeoutError:
         raise UnblockError('busy') from None
     try:
+        if connection.session is not session or connection.generation != generation:
+            raise asyncio.CancelledError
         yield _current(service, changing=changing)
     finally:
         connection._turn.release()

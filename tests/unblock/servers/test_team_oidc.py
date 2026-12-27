@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import http.client
+import json
 import os
 from pathlib import Path
 import re
@@ -12,19 +13,37 @@ import threading
 import unittest
 from unittest.mock import patch
 
-import yaml
-
 from proxy_workbench.base.storage import db
 from proxy_workbench.web.api import legacy, server as api_server
+from proxy_workbench.workspace.yaml import loads_yaml
 
 
 ROOT = Path(__file__).resolve().parents[3]
 OIDC_DIR = ROOT / 'examples' / 'team-oidc'
 
 
+def compose_example():
+    # Expand this example's inline lists and quote Compose substitutions for the workspace reader.
+    lines = []
+    for line in (OIDC_DIR / 'compose.oidc.yml').read_text(encoding='utf-8').splitlines():
+        key, sep, value = line.partition(': ')
+        if value.startswith('['):
+            items = [value[1:-1]] if re.fullmatch(r'\[[A-Z_]+\]', value) else json.loads(value)
+            lines.append(key + ':')
+            indent = ' ' * (len(key) - len(key.lstrip()) + 2)
+            lines.extend(indent + '- ' + json.dumps(item) for item in items)
+        elif value.startswith('${'):
+            lines.append(key + sep + json.dumps(value))
+        elif line in ('  oidc-egress:', '  caddy-data:', '  caddy-config:', '  workbench-data:'):
+            lines.append(line + ' null')
+        else:
+            lines.append(line)
+    return loads_yaml('\n'.join(lines))
+
+
 class TeamOidcExampleTest(unittest.TestCase):
     def test_compose_caddy_and_env_example_enforce_boundaries(self):
-        compose = yaml.safe_load((OIDC_DIR / 'compose.oidc.yml').read_text(encoding='utf-8'))
+        compose = compose_example()
         services = compose['services']
         networks = compose['networks']
         self.assertTrue(networks['oidc-internal']['internal'])

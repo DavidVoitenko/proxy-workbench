@@ -287,7 +287,10 @@ class OrderTests(base.Case):
         until(lambda: not self.service.connection._turn.locked() and self.names() == ['Two'])
         self.assertEqual(self.phase('connected')['selected'], two)
         self.ok('enable', ids=[two], enabled=False)
-        view = self.phase('stopped')
+        # A reload stops the session before it records why the selected server is gone.
+        until(lambda: self.view()['phase'] == 'stopped' and not self.service.connection._turn.locked(), 10)
+        view = self.view()
+        self.assertEqual(view['phase'], 'stopped')
         self.assertEqual((view['code'], self.names()), ('node_unavailable', []))
         self.ok('remove', ids=[two])                                # Nothing is left of the choice.
         self.ok('start', system_proxy=False, strategy='manual')

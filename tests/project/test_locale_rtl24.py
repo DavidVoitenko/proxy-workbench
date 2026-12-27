@@ -305,6 +305,13 @@ class I18nSplitToolTests(unittest.TestCase):
     def test_updating_a_full_pack_preserves_identical_units_and_names(self):
         with tempfile.TemporaryDirectory() as folder:
             ui = self._copy_ui(folder)
+            # Exercise a complete pack even while translations for new English keys are pending.
+            en = COVERAGE['catalogs'](ui)['en'][0]
+            target = ui / 'i18n' / 'ar.js'
+            original, duplicates = COVERAGE['read_pack'](target, 'ar')
+            self.assertFalse(duplicates)
+            complete = {**en, **original}
+            target.write_text(SPLIT['render_compressed']('ar', complete), encoding='utf-8')
             chunk = Path(folder) / 'update.json'
             chunk.write_text('{"nav.scan": "فحص"}', encoding='utf-8')
             self.assertEqual(SPLIT['main'](['assemble', 'ar', str(chunk), '--ui', str(ui)]), 0)
@@ -312,6 +319,7 @@ class I18nSplitToolTests(unittest.TestCase):
             self.assertFalse(duplicates)
             self.assertEqual(pack['nav.scan'], 'فحص')
             self.assertEqual(pack.keys(), COVERAGE['catalogs'](ui)['en'][0].keys())
+            self.assertEqual(pack, {**complete, 'nav.scan': 'فحص'})
 
     def test_assemble_rejects_bad_placeholders_html_length_bidi_and_symlinks(self):
         with tempfile.TemporaryDirectory() as folder:

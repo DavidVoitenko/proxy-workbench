@@ -89,8 +89,14 @@ class DashboardWidgetsTests(unittest.TestCase):
     def start_server(self, **kwargs):
         kwargs.setdefault('clock', self.clock.now)
         kwargs.setdefault('monotonic', self.clock.monotonic)
-        server = gm_http.GroupMetricsServer(self.home, **kwargs)
-        self.addCleanup(server.close)
+        # A random metrics port such as 38903 would contain a private group port (8903).
+        for _ in range(16):
+            server = gm_http.GroupMetricsServer(self.home, **kwargs)
+            self.addCleanup(server.close)
+            if not any(marker.isdecimal() and marker in str(server.port) for marker in SECRETS):
+                break
+        else:
+            self.fail('Could not allocate a distinct public metrics port')
         server.start(poll_interval=0.02)
         return server
 

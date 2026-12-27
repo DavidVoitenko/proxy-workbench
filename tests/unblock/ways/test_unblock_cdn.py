@@ -862,8 +862,8 @@ class CoreTests(NetworkCase):
             'vless-xhttp': ({'path': '/x'}, {'xhttp-config': {'path': '/x', 'host': DOMAIN}}),
             'vmess-ws': ({'path': '/vm'}, {'ws-path': '/vm'}),
             'trojan-grpc': ({'grpc-service-name': 'tr'}, {'grpc-service-name': 'tr'})}
-        ports = free_ports()
         listeners, nodes, wrong, local = [], {}, {}, {}
+        ports = free_ports()
         for name, (settings, inbound) in cases.items():
             kind, network = name.replace('up', 'ws').split('-')
             port, field = next(ports), f'{network}-opts'

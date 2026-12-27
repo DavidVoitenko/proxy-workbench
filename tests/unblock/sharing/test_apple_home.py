@@ -256,6 +256,9 @@ class DeliveryTests(base.Case):
                 with mock.patch.object(self.service.promise, 'options', return_value=dict(
                         kill_switch=True, hide_address=True, shield='one')):
                     self.assertNotIn(b'DIRECT', self.pac(url)[1])
+                # The watcher may have paused the session under the temporary protection.
+                self.service.connection.look()
+                self.phase('connected')
 
     def test_home_and_connection_are_checked_again_at_claim(self):
         self.assertEqual('not_running', self.act('share.apple_wifi', **WIFI)['code'])

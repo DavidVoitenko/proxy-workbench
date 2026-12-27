@@ -13,8 +13,12 @@ from tests.support import web_support as ws
 class ImportBudget(unittest.TestCase):
     def probe(self, code):
         # Count our own modules only. Python and optional dependencies vary by platform.
+        # Match the clean launch in measure_light even after another test enabled the VPN preview.
+        env = dict(os.environ, PROXY_WORKBENCH_FETCH_URL='', PROXY_WORKBENCH_SYSTEM_PROXY='0',
+                   PROXY_WORKBENCH_VPN_PREVIEW='0')
         run = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).resolve().parents[2],
-                             text=True, capture_output=True, timeout=60, check=True)
+                             text=True, capture_output=True, timeout=60, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
         return set(run.stdout.splitlines())
 
     def test_double_click_and_flags_do_not_build_the_cli(self):
@@ -111,9 +115,9 @@ print(*(name for name in sys.modules if name.startswith('proxy_workbench.')), se
 
 class LightPage(unittest.TestCase):
     def setUp(self):
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL='', PROXY_WORKBENCH_SYSTEM_PROXY='0',
-                                     HOME=str(self.home)))
+                                     PROXY_WORKBENCH_VPN_PREVIEW='0', HOME=str(self.home)))
         self.fixture = ws.ServerFixture(self.home)
         self.addCleanup(self.fixture.close)
 

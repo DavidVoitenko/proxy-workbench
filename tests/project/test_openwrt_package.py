@@ -39,6 +39,17 @@ from proxy_workbench.unblock.nodes import signed_list
 from tests.support.offline_guard import offline_network
 
 
+def _openssl_path():
+    # The router uses OpenSSL. macOS ships LibreSSL without pkeyutl -rawin.
+    path = os.environ['PATH']
+    if sys.platform == 'darwin':
+        for prefix in ('/usr/local', '/opt/homebrew'):
+            folder = Path(prefix) / 'opt/openssl@3/bin'
+            if (folder / 'openssl').is_file():
+                return str(folder) + os.pathsep + path
+    return path
+
+
 def _spki_pem_from_hex(pub_hex: str) -> str:
     pub = Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex))
     return pub.public_bytes(
@@ -179,7 +190,8 @@ class TestOpenWrtVerifyList(unittest.TestCase):
         self.script = LIBEXEC / 'verify-list.sh'
 
     def run_verify(self, args, *, now='1798052400', max_age='259200', keys_dir=None, ok=True):
-        env = dict(os.environ, PWB_KEY_DIR=str(keys_dir or self.keys), PWB_NOW=str(now), PWB_MAX_AGE=str(max_age))
+        env = dict(os.environ, PATH=_openssl_path(), PWB_KEY_DIR=str(keys_dir or self.keys),
+                   PWB_NOW=str(now), PWB_MAX_AGE=str(max_age))
         proc = subprocess.run(['sh', str(self.script), *args], env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True, timeout=30, check=False)
         self.assertEqual(proc.returncode == 0, ok, f'rc={proc.returncode} err={proc.stderr}')
@@ -519,7 +531,7 @@ exit 0
     def _env(self, **extra):
         env = dict(
             os.environ,
-            PATH=str(self.bin_dir) + os.pathsep + os.environ['PATH'],
+            PATH=str(self.bin_dir) + os.pathsep + _openssl_path(),
             FAKE_STATE=str(self.state_dir),
             PWB_LIBEXEC=str(LIBEXEC),
             PWB_KEY_DIR=str(self.keys_dir),

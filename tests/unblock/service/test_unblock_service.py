@@ -406,9 +406,10 @@ class PreferenceTests(Case):
             with mock.patch.object(pins, 'look', lambda nodes: tuple(nodes)), mock.patch.object(
                     pins, 'table', lambda nodes: {'exit1.test': ('192.0.2.13',), 'exit2.test': ('192.0.2.14',)}):
                 session.start([exit1, exit2], rt.Options(strategy='fallback'))
-                cores.wait(lambda: cores.current(session) == 'exit1' and session._heard)
+                cores.wait(lambda: cores.current(session) == 'exit1' and session._heard
+                           and all(row['code'] != 'not_checked' for row in session.state()['nodes']))
                 cores.health(exit1='error', exit2=30, logs=rt.SessionTests.REFUSED.replace('a.test', 'exit1.test'))
-                cores.wait(lambda: cores.current(session) == 'exit2' and session._home_at > 0 and not session._homing)
+                cores.after_takeover(session, 'exit2')
                 try:
                     session._core.controller.delay('exit1', rt.URL)
                 except UnblockError:

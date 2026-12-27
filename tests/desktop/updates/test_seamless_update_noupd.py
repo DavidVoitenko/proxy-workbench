@@ -69,8 +69,10 @@ pending = update_handover.prepare_receive(
     timing=runtime.Timing(tick=0.1, probe=1.0, timeout=1.0),
 )
 assert pending is not None, 'failed to prepare_receive'
+# The sender can return as soon as it receives the acknowledgement.
+with open(ready, 'w') as stream:
+    stream.write(str(pending.core_pid))
 pending.confirm()
-open(ready, 'w').write(str(pending.core_pid))
 
 if mode == 'no_word_after_adopt':
     pending.session.stop()

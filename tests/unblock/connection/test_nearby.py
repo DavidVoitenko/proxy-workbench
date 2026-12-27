@@ -269,6 +269,12 @@ class Actions(base.Case):
         self.link = self.enterContext(mock.patch.object(nearby, '_link', return_value=LINK))
         self.search = self.enterContext(mock.patch.object(nearby, 'discover', return_value=dict(reason='quiet')))
 
+    def connect(self, *names, **options):
+        view = super().connect(*names, **options)
+        # Discovery and profile changes require the start operation to have released the connection.
+        base.until(self.service.connection.steady, 10)
+        return view
+
     def check(self):
         return self.ok('nearby.check', agree=True)
 
