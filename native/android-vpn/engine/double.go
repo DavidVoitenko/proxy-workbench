@@ -110,6 +110,9 @@ func sealed(item map[string]any, own bool) bool {
 	if more, ok := item["xhttp-opts"].(map[string]any); ok && more["download-settings"] != nil {
 		return false // it would open a second connection of its own
 	}
+	if item["shadow-tls-opts"] != nil {
+		return shadowProtected(item, own)
+	}
 	switch text("type") {
 	case "trojan", "anytls":
 		return true
@@ -217,7 +220,7 @@ func marksOf(item map[string]any, label string) (marks []string) {
 		marks = append(marks, kind+" "+text)
 	}
 	add("name", item["server"])
-	if item["reality-opts"] == nil { // there the name belongs to a stranger's site
+	if item["reality-opts"] == nil && item["shadow-tls-opts"] == nil { // otherwise the name belongs to a cover site
 		add("name", item["sni"])
 		add("name", item["servername"])
 	}
@@ -719,7 +722,7 @@ func (r openRequest) halves() (first, second []*half, refused [][2]int) {
 		}
 		item, err := clean(r.Nodes[at], "n"+strconv.Itoa(at))
 		own := slices.Contains(r.Double.Own, at)
-		if err != nil || later && !sealed(item, own) {
+		if err != nil || later && !sealed(item, own) || !later && r.CheckedOnly && r.unverified(at, item) {
 			refused = append(refused, [2]int{at, -1})
 			return nil
 		}
@@ -957,7 +960,7 @@ func (r openRequest) seekSealed(conn io.Writer) {
 		}
 		used[at] = true
 		item, err := clean(r.Nodes[at], "n"+strconv.Itoa(at))
-		if err != nil || r.CheckedOnly && nodeUnverified(item) {
+		if err != nil || r.CheckedOnly && r.unverified(at, item) {
 			refused = append(refused, [2]int{at, -1})
 			continue
 		}
@@ -1158,7 +1161,7 @@ func (r openRequest) seekSealed(conn io.Writer) {
 			To:         found.Country,
 			Node:       warpRaw,
 			whole:      whole,
-			unverified: nodeUnverified(h.item),
+			unverified: r.unverified(h.at, h.item),
 		}
 		if s.Task != "" {
 			pair.measureTask(ctx, proxy, s.Task, s.TaskMetered)

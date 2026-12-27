@@ -150,11 +150,12 @@ public final class OpenLinks {
             + " persistent-keepalive idle-session-check-interval idle-session-timeout min-idle-session udp-over-tcp-version"
             + " udp-over-stream-version obfs-min-packet-size obfs-max-packet-size")
         .of("flag", "udp tfo mptcp global-padding authenticated-length udp-over-tcp disable-sni reduce-rtt fast-open"
-            + " remote-dns-resolve udp-over-stream").of("texts", "dns allowed-ips").of("raw", "reserved");
+            + " remote-dns-resolve udp-over-stream disable-reuse").of("texts", "dns allowed-ips").of("raw", "reserved");
     private static final Shape OPTIONS = new Shape()
         .of("map", "headers").of("text", "type server uuid username password token cipher flow encryption network servername sni client-fingerprint"
             + " fingerprint name-cert-verify plugin ip ipv6").of("number", "alterId").of("flag", "tls skip-cert-verify").of("texts", "alpn")
         .of("raw", "port plugin-opts").with("reality-opts", REALITY).with("ech-opts", ECH)
+        .with("shadow-tls-opts", new Shape().of("text", "password").of("number", "version"))
         .with("ws-opts", new Shape().of("text", "path early-data-header-name").of("number", "max-early-data")
             .of("flag", "v2ray-http-upgrade v2ray-http-upgrade-fast-open").of("map", "headers"))
         .with("grpc-opts", new Shape().of("text", "grpc-service-name"))
@@ -259,7 +260,7 @@ public final class OpenLinks {
         return o.get(key) == null ? new LinkedHashMap<>() : (Map<String, Object>) o.get(key);
     }
 
-    private static void tls(Map<String, Object> o) {
+    static void tls(Map<String, Object> o) {
         Map<String, Object> reality = nested(o, "reality-opts"), ech = nested(o, "ech-opts");
         if (empty(reality.get("public-key"))) o.remove("reality-opts");
         else {
@@ -269,7 +270,9 @@ public final class OpenLinks {
             o.putIfAbsent("client-fingerprint", "chrome"); // REALITY needs the hello of a browser.
         }
         String pin = (String) o.get("fingerprint");
-        if (pin != null && !pin.isEmpty()) {
+        if (o.containsKey("shadow-tls-opts") && BROWSERS.contains(pin)) {
+            o.putIfAbsent("client-fingerprint", o.remove("fingerprint"));
+        } else if (pin != null && !pin.isEmpty()) {
             pin = pin.replaceAll("[:\\s-]", "").toLowerCase(Locale.ROOT);
             if (!pin.matches("[0-9a-f]{64}")) throw bad("invalid_pin");
             o.put("fingerprint", pin);
@@ -377,7 +380,7 @@ public final class OpenLinks {
                 }
             }
         }
-        tls(o);
+        if (!o.containsKey("shadow-tls-opts")) tls(o); // ShadowTls.check also covers pools and saved nodes.
         if (kind.equals("trojan")) o.remove("tls");
         if ((kind.equals("vless") || kind.equals("vmess")) && !Boolean.TRUE.equals(o.get("tls"))) {
             for (String field : "alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint ech-opts".split(" ")) o.remove(field);
@@ -444,7 +447,7 @@ public final class OpenLinks {
         String kind = (String) raw.get("type");
         raw.values().removeIf(value -> value == null || value.equals("")); // `false` is kept only for UDP
         Object udp = raw.get("udp");
-        for (String field : new String[]{"fingerprint", "reality-opts", "mkcp-opts"}) // Never lose a setting silently.
+        for (String field : new String[]{"fingerprint", "reality-opts", "mkcp-opts", "shadow-tls-opts"}) // Never lose a setting silently.
             if (raw.containsKey(field) && !OpenNodes.FIELDS.get(kind).contains(field)) throw bad("unsupported_field");
         raw.keySet().retainAll(OpenNodes.FIELDS.get(kind));
         Map<String, Object> o = table(raw, OPTIONS);
@@ -464,7 +467,17 @@ public final class OpenLinks {
         if (mode.equals("xtls") || mode.equals("true") || mode.equals("1")) mode = "tls";
         if (mode.equals("false") || mode.equals("0")) mode = "none";
         if (mode.isEmpty() && has(q, "pbk")) mode = "reality";
-        if (!Arrays.asList("", "none", "tls", "reality").contains(mode) || mode.equals("none") && kind.equals("trojan"))
+        if (mode.equals("shadowtls") && OpenNodes.FIELDS.get(kind).contains("shadow-tls-opts")) {
+            if (has(q, "pbk")) throw bad("unsupported_security");
+            for (Map.Entry<String, String> entry : q.entrySet()) {
+                String key = entry.getKey().toLowerCase(Locale.ROOT).replace("-", "").replace("_", "");
+                if (Arrays.asList("pqv", "mldsa65verify", "mldsa65", "mldsa65publickey").contains(key) && !empty(entry.getValue())
+                        || key.equals("supportx25519mlkem768") && on(entry.getValue())) throw bad("unsupported_security");
+            }
+            if (!has(q, "shadow-tls-password")) throw bad("invalid_plugin");
+            o.put("shadow-tls-opts", map("password", q.get("shadow-tls-password"), "version", q.getOrDefault("shadow-tls-version", "3")));
+        } else if (!Arrays.asList("", "none", "tls", "reality").contains(mode) || mode.equals("none") && kind.equals("trojan")
+                || has(q, "shadow-tls-password") || has(q, "shadow-tls-version"))
             throw bad("unsupported_security");
         o.put(xray ? "servername" : "sni", first(q, "sni", "peer", "serverName"));
         if (xray && (mode.isEmpty() || mode.equals("none"))) return;

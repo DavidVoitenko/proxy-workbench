@@ -324,7 +324,7 @@ func (p *pilot) learnTask() {
 	members, order := maps.Clone(p.members), p.ranked()
 	go func() {
 		order, kbps, udp, spread, loss, _ := p.request.evaluateTask(context.Background(), members, order, func(at int) bool {
-			return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+			return at >= 0 && at < len(p.request.Nodes) && p.request.unverified(at, p.request.Nodes[at])
 		})
 		p.fits <- p.request.ranks(order, kbps, udp, spread, loss)
 	}()

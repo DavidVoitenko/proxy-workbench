@@ -284,7 +284,7 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
 		} else if item, err = r.outer(raw, at); err == nil {
-			if r.CheckedOnly && nodeUnverified(item) {
+			if r.CheckedOnly && r.unverified(at, item) {
 				refused = append(refused, [2]int{at, -1})
 				continue
 			}
@@ -490,7 +490,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
 	// Somebody on the way could stand in for a server that proves nothing. It has to be faster by 300 ms.
 	worth := func(row tested) int {
-		if nodeUnverified(nodes[row.at]) {
+		if r.unverified(row.at, nodes[row.at]) {
 			return row.delay + 300
 		}
 		return row.delay
@@ -507,7 +507,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			candidateIDs[i] = row.at
 		}
 		rankedIDs, kbpsMap, udpMap, spreadMap, lossMap, matched := r.evaluateTask(context.Background(), keptProxies, candidateIDs, func(at int) bool {
-			return nodeUnverified(nodes[at])
+			return r.unverified(at, nodes[at])
 		})
 		taskKbps, taskUdp, taskSpread, taskLoss = kbpsMap, udpMap, spreadMap, lossMap
 		taskMissed = !matched

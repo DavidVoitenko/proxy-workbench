@@ -1,6 +1,8 @@
 name: Android APK CI
 
 on:
+  push:
+    branches: [ci/46phone]
   pull_request:
     paths:
       - 'native/android-vpn/**'
