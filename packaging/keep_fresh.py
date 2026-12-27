@@ -160,13 +160,9 @@ def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
             return 0
         if args.verify_publication:
             from fresh_iphone import verify_publication
-            from fresh_proxies import _read_server_list, verify_exports
+            from fresh_proxies import verify_exports
 
             sizes = check_snapshot(args.prev_dir)
-            for name in sizes:
-                if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
-                    if _read_server_list(args.prev_dir / name, publication=True) is None:
-                        raise ValueError('Invalid public list')
             verify_publication(args.prev_dir, sizes)
             verify_exports(args.prev_dir, sizes)
             return 0

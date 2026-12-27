@@ -560,12 +560,6 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     summary.pop('iphone_profiles', None)
     proxies_summary = summary.get('proxies') if isinstance(summary.get('proxies'), dict) else None
 
-    if proxies_summary is not None:
-        fresh_servers._atomic_write(
-            out_dir / 'proxies.json',
-            json.dumps(proxies_summary, ensure_ascii=False, indent=2) + '\n',
-        )
-
     clean_survival = fresh_history.sanitize_survival(fresh_proxies._read_json_dict(new_dir / 'survival.json'))
     summary_changed = had_profiles
     if clean_survival is not None:
@@ -619,12 +613,6 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
             summary['best_ms'] = {code: best_ms[code] for code in sorted(best_ms)}
             summary_changed = True
 
-    if summary_changed:
-        fresh_servers._atomic_write(
-            out_dir / 'fresh.json',
-            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
-        )
-
     proxy_kinds: dict[str, int] = {}
     proxies_path = out_dir / 'proxies.txt'
     if proxies_path.is_file():
@@ -636,6 +624,25 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
             proxy_kinds[kind] = len(rows)
             if rows:
                 fresh_servers._atomic_write(proxies_dir / f'{kind}.txt', '\n'.join(rows) + '\n')
+        if not merge_info['proxies_updated']:
+            # Opt-outs can shorten a retained list. Its lines do not identify exit countries.
+            proxies_summary = summary.setdefault('proxies', {})
+            published = sum(proxy_kinds.values())
+            if not fresh_proxies.same_json(proxies_summary.get('published'), published):
+                proxies_summary.pop('countries', None)
+            proxies_summary.update(published=published, kinds=proxy_kinds)
+            summary_changed = True
+
+    if proxies_summary is not None:
+        fresh_servers._atomic_write(
+            out_dir / 'proxies.json',
+            json.dumps(proxies_summary, ensure_ascii=False, indent=2) + '\n',
+        )
+    if summary_changed:
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
 
     effective_survival = clean_survival or fresh_history.sanitize_survival(summary.get('survival'))
     life_src = new_dir if merge_info['servers_updated'] else prev_dir

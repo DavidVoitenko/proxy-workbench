@@ -598,10 +598,15 @@ def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
     return text if text.strip() else None
 
 
-def _read_server_list(path: Path, *, publication=False) -> str | None:
+def same_json(actual, expected):
+    # Python considers True, 1 and 1.0 equal even inside nested dictionaries.
+    return json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def _read_server_list(path: Path, *, publication=False, counts=None) -> str | None:
     """Keep foreign subscription URLs and directives out of published node lists."""
     if publication:
-        from fresh_iphone import matches_country, published_options, safe_public_node
+        from fresh_iphone import iphone_profiles, matches_country, published_options, safe_public_node
     text = _read_nonempty_text(path)
     if not text:
         return None
@@ -632,6 +637,8 @@ def _read_server_list(path: Path, *, publication=False) -> str | None:
             if (node.kind not in fresh_servers.KINDS or not safe_public_node(node)
                     or not published_options(row, node) or not matches_country(path, node)):
                 return None
+            if counts is not None:
+                counts[fresh_servers.valid_country(iphone_profiles._place(node))] += 1
         elif not all(fresh_servers.public_nodes.public_host(host) if pins._is_name(host)
                      else pins._literal_allowed(host) for host in hosts):
             return None
@@ -662,12 +669,23 @@ def verify_exports(directory, sizes):
     text = _read_proxy_list(directory / 'proxies.txt')
     if 'proxies.txt' in sizes and not text:
         raise ValueError('Invalid proxy list')
+    kinds = {}
     for kind in PROXY_KINDS:
         name = f'proxies/{kind}.txt'
         expected = ''.join(row + '\n' for row in (text or '').splitlines() if row.startswith(kind + '://'))
+        kinds[kind] = expected.count('\n')
         if expected or name in sizes:
             if not expected or _read_proxy_list(directory / name) != expected:
                 raise ValueError('Inconsistent proxy export')
+    summary = _read_json_dict(directory / 'fresh.json') if 'fresh.json' in sizes else {}
+    if summary is None:
+        raise ValueError('Invalid fresh summary')
+    if 'proxies.json' in sizes or 'proxies' in summary or (text and 'fresh.json' in sizes):
+        stats = _read_json_dict(directory / 'proxies.json')
+        if (not text or not stats or not same_json(stats.get('published'), sum(kinds.values()))
+                or not same_json(stats.get('kinds'), kinds)
+                or ('fresh.json' in sizes and not same_json(summary.get('proxies'), stats))):
+            raise ValueError('Inconsistent proxy counts')
     if any(name in sizes for name in names):
         import fresh_telegram
 

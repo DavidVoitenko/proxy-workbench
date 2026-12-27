@@ -114,6 +114,31 @@ class Snapshot(unittest.TestCase):
                 finally:
                     path.write_bytes(original)
 
+    def test_cleaning_a_retained_proxy_list_does_not_block_the_server_renewal(self):
+        previous = self.root / 'previous'
+        previous.mkdir()
+        (previous / 'proxies.txt').write_text('http://45.1.1.1:80\nsocks5://45.2.2.2:1080\n')
+        old = {'checked_at': '2026-01-01T10:00:00Z', 'published': 2,
+               'kinds': {'http': 1, 'socks5': 1}, 'countries': {'DE': 1, 'PT': 1}}
+        (previous / 'fresh.json').write_text(json.dumps({'proxies': old}))
+        excluded = hashlib.sha256(b'45.1.1.1/32').hexdigest()
+        self.assertEqual(keep.servers.left_out.clean(previous, frozenset([excluded])), 1)
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        (self.folder / 'fresh.json').write_text('{"published":1}')
+        target = self.root / 'out'
+        info = readme.build_branch_files(self.folder, previous, target)
+        self.assertTrue(info['servers_updated'])
+        self.assertFalse(info['proxies_updated'])
+        self.assertEqual(sign.main(['sign', '--dir', str(target)]), 0)
+        self.assertEqual(keep.main(['--prev-dir', str(target), '--verify-publication']), 0)
+        stats = json.loads((target / 'proxies.json').read_text())
+        self.assertEqual(stats, json.loads((target / 'fresh.json').read_text())['proxies'])
+        self.assertEqual(stats['published'], 1)
+        self.assertEqual(stats['checked_at'], old['checked_at'])
+        self.assertEqual(stats['kinds'], {'http': 0, 'socks5': 1})
+        self.assertFalse(stats.get('countries'))
+        self.assertEqual((target / 'proxies.txt').read_text(), 'socks5://45.2.2.2:1080\n')
+
     def test_limits_apply_before_reading_signature_files(self):
         self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
         sig = self.folder / 'manifest.sig'

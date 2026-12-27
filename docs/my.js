@@ -444,10 +444,14 @@
   const worker = new URL('my-sw.js', scope).href;
   const cachePrefix = 'pw-my-' + lang + '-';
   const saved = get('saved');
-  // Another tab may have removed the offline copy during a country check.
+  // Respect revocation in other tabs, including clearing site data.
   window.addEventListener('storage', event => {
-    if ((event.key === null || event.key === prefix + snapshot) && event.newValue === null) {
-      forgetCopy();
+    if (event.newValue !== null) return;
+    if (event.key === null || event.key === prefix + snapshot) forgetCopy();
+    if (event.key === null || event.key === prefix + 'shortcut') {
+      shortcut.checked = false;
+      setPower();
+      get('pending').hidden = true;
     }
   });
   async function registration() {

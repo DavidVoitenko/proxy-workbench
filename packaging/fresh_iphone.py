@@ -466,10 +466,10 @@ def published_options(line, node):
     if node.kind == 'vmess':
         # Options and title are inside the encoded JSON, not the query string.
         return False
-    def options(value):
-        return Counter(links._pairs(value.partition('#')[0].partition('?')[2]))
-
-    return options(line) <= options(encoded)
+    endpoint, _, query = line.partition('#')[0].partition('?')
+    expected, _, defaults = encoded.partition('#')[0].partition('?')
+    # Some client parsers keep a path that the node parser discards.
+    return endpoint == expected and Counter(links._pairs(query)) <= Counter(links._pairs(defaults))
 
 
 def screen_lists(directory):
@@ -649,12 +649,24 @@ def verify_updates(directory, base):
 
 def verify_publication(directory, sizes):
     """Recreate the published profiles from the final lists, including localized Groups and rules."""
-    from fresh_proxies import _read_json_dict
+    from fresh_proxies import _read_json_dict, _read_server_list, same_json
 
     ip = iphone_profiles
     summary = _read_json_dict(directory / 'fresh.json') if 'fresh.json' in sizes else {}
     if summary is None:
         raise ValueError('Invalid fresh summary')
+    counts = Counter()
+    for name in sizes:
+        if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
+            if _read_server_list(directory / name, publication=True,
+                                 counts=counts if name == 'fresh.txt' else None) is None:
+                raise ValueError('Invalid public list')
+    if 'fresh.json' in sizes and ('fresh.txt' in sizes or 'published' in summary or 'countries' in summary):
+        total = counts.total()
+        counts.pop(None, None)  # Legacy links can lack a measured flag.
+        if (not same_json(summary.get('published'), total)
+                or not same_json(summary.get('countries', {}), counts)):
+            raise ValueError('Inconsistent server counts')
     files = {name for name in sizes if name in ('iphone.json', 'iphone.yaml') or
              (name.startswith('servers/') and (name.startswith('servers/iphone.') or
                                                ip._COUNTRY_PROFILE_RE.fullmatch(Path(name).name)))}
@@ -673,7 +685,7 @@ def verify_publication(directory, sizes):
                 ip._atomic_write_bytes(work / name, text.encode())
         info = _build(work, ip.ALL_TARGET, ip.COUNTRY_TARGET, ip.MAX_PROFILE_BYTES, sum(sizes[n] for n in files))
         info.pop('total_bytes')
-        if 'fresh.json' in sizes and summary.get('iphone_profiles') != info:
+        if 'fresh.json' in sizes and not same_json(summary.get('iphone_profiles'), info):
             raise ValueError('Inconsistent iPhone summary')
         expected = {p.relative_to(work).as_posix() for p in work.rglob('*') if p.is_file() and p.suffix != '.txt'}
         if files != expected or any((work / name).read_bytes() != (directory / name).read_bytes() for name in files):

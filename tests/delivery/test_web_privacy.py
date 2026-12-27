@@ -166,6 +166,28 @@ find('different').click();
 assert.equal(find('thanks').hidden,true);
 """)
 
+    def test_disabling_shortcut_elsewhere_restores_the_setup_button(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const prefs = new Map([['pw.my.shortcut','1']]);
+const localStorage = {getItem:key=>prefs.get(key) ?? null};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('power').dataset.run='shortcuts://run-shortcut?name=Proxy%20Workbench';
+const fetch = () => assert.fail();
+""", MY, """
+const power = find('power'), shortcut = find('use-shortcut');
+assert.equal(power.href, power.dataset.run);
+prefs.clear();
+window.dispatchEvent(Object.assign(new Event('storage'), {key:'pw.my.shortcut',newValue:null}));
+assert.equal(shortcut.checked,false);
+assert.equal(power.href,'#setup');
+assert.equal(find('pending').hidden,true);
+power.click();
+assert.equal(find('setup').open,true);
+""")
+
     def test_check_rejects_conflicting_addresses_and_countries(self):
         helpers = web.js_slice('// -- helpers start --', '// -- helpers end --', CHECK)
         web.node_ok(ASSERT + helpers + r"""

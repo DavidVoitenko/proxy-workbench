@@ -6,7 +6,7 @@ const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
 const country = s => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const seen = new Map(), inFlight = new Set(), rates = new Map(), thanked = new Set();
-let windowEnd = 0, salt, thanksSalt, retryAt = 0;
+let salt, thanksSalt, retryAt = 0;
 
 function authorized(request, env) {
   const given = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
@@ -132,19 +132,22 @@ async function tagFor(id, nonce) {
 }
 
 async function allowed(id, number) {
-  if (Date.now() >= windowEnd) {
-    windowEnd = Date.now() + 60000;
-    rates.clear();
-    salt = crypto.randomUUID();
-  }
-  const nonce = salt;
-  const tag = await tagFor(id, nonce);
-  if (nonce !== salt) return allowed(id, number);
+  salt ??= crypto.randomUUID();
+  const tag = await tagFor(id, salt);
   // Two deliveries can finish hashing at once. Reserve only accepted updates.
   if (seen.has(number) || inFlight.has(number)) return false;
-  const n = rates.get(tag) || 0;
-  if (n >= LIMIT || (!n && rates.size >= MAX_PEOPLE)) return false;
-  rates.set(tag, n + 1);
+  const now = Date.now(), cutoff = now - 60000;
+  // Keep the map ordered by last acceptance, with at most LIMIT times per person.
+  for (const [key, times] of rates) {
+    if (times.at(-1) > cutoff) break;
+    rates.delete(key);
+  }
+  const times = rates.get(tag) || [];
+  while (times.length && times[0] <= cutoff) times.shift();
+  if (times.length >= LIMIT || (!times.length && rates.size >= MAX_PEOPLE)) return false;
+  times.push(now);
+  rates.delete(tag);
+  rates.set(tag, times);
   inFlight.add(number);
   return true;
 }
