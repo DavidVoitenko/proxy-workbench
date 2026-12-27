@@ -406,7 +406,8 @@ class LargeDatabaseMigrationTests(unittest.TestCase):
         self.assertEqual(report.backup.schema_version, PREVIOUS_HEAD)
         self.assertLess(peak, size_before // 8,
                         f"migration peaked at {peak} bytes on a {size_before} byte file")
-        self.assertLess(elapsed, 30.0, f"migration took {elapsed:.1f}s")
+        # A shared Mac of a test service took 34 seconds. This only catches work that grows with the square of the rows.
+        self.assertLess(elapsed, 180.0, f"migration took {elapsed:.1f}s")
         conn = db.connect(self.path)
         self.addCleanup(conn.close)
         self.assertEqual(conn.execute("SELECT count(*) FROM endpoints").fetchone()[0],

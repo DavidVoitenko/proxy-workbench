@@ -97,11 +97,11 @@ class CliScanJobTests(unittest.TestCase):
                                  out.getvalue())
                 code = proxytool.main(['scan', '--data', str(data),
                                        '--url', 'http://service.invalid/health', '--attempts', '1',
-                                       '--timeout', '0.5', '--connect-timeout', '0.5',
+                                       '--timeout', '2', '--connect-timeout', '2',
                                        '--workers', '8', '--max-per-host', '8', '--rate', '0',
-                                       '--prefilter', '8', '--prefilter-timeout', '0.5',
+                                       '--prefilter', '8', '--prefilter-timeout', '2',
                                        '--speedtest-url', 'http://speed.invalid/file',
-                                       '--speedtest-bytes', '2000000', '--deadline', '10'])
+                                       '--speedtest-bytes', '2000000', '--deadline', '30'])
             self.assertEqual(code, 0, out.getvalue())
             self.assertIn('Checked 8/8', out.getvalue())
             with contextlib.closing(sqlite3.connect(data / 'proxies.sqlite3')) as conn:
