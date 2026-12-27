@@ -104,7 +104,6 @@ russian_pages:
   - "gateway/corporate-setup.md"
   - "phone/device-invite.md"
   - "proxies/gallery-bundle.md"
-  - "gateway/gateway-lan.md"
   - "proxies/profile-gallery.md"
   - "gateway/proxmox.md"
   - "proxies/quick-find.md"

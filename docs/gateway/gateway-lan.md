@@ -1,38 +1,39 @@
-# Доступ к шлюзу с телефона
+# Gateway access from a phone
+[Русский](gateway-lan.ru.md)
 
-При обычном запуске приложения шлюз, API управления и веб-интерфейс слушают только этот компьютер. Переключатель LAN меняет адрес одного ротирующего шлюза. Адреса API и веб-интерфейса остаются локальными.
+When the app starts normally, the gateway, the management API and the web interface listen only on this computer. The LAN switch changes the address of the one rotating gateway. The API and web interface addresses stay local.
 
-## Как подключить устройство
+## Connect a device
 
-1. Откройте **Ротирующий шлюз → Путь подключения**. Если шлюз остановлен, запустите его.
-2. Нажмите **Доступ из сети**. При нескольких адресах выберите нужный адаптер и подсеть. Проверьте адрес и порт в окне подтверждения. Отмена сохраняет локальный режим.
-3. Разрешайте доступ только в доверенной сети. При переключении текущие соединения закроются. Шлюз займёт выбранный IPv4-адрес. Клиентам на этом компьютере тоже понадобятся новый адрес и пароль.
-4. Для телефона используйте показанный QR-код или реквизиты подключения. При каждом включении через интерфейс приложение создаёт отдельный пароль. QR-код и копируемая ссылка содержат его. Не публикуйте их.
+1. Open **Rotating Gateway → Connection path**. If the gateway is stopped, start it.
+2. Click **Allow LAN access**. If there are several addresses, choose the adapter and subnet you need. Check the address and port in the confirmation window. Cancelling keeps local mode.
+3. Allow access only on a trusted network. Current connections close when you switch. The gateway takes the chosen IPv4 address. Clients on this computer also need the new address and password.
+4. For a phone, use the QR code or connection details shown. Each time you turn it on in the interface, the app creates a separate password. The QR code and the copyable link contain it. Do not publish them.
 
-Сетевой порт могут видеть все устройства, у которых есть маршрут к выбранному адресу и доступ через межсетевой экран. Среди них могут быть устройства из других подсетей. Привязка к адресу сама по себе не ограничивает список клиентов. Приложение не открывает порты в межсетевом экране и не настраивает маршрутизатор.
+Every device that has a route to the chosen address and access through the firewall can see the network port. That can include devices on other subnets. Binding to an address does not by itself limit the list of clients. The app does not open firewall ports or configure the router.
 
-Пароль нужен для HTTP, SOCKS5, сведений о состоянии шлюза и метрик. Поддерживаются TCP-соединения. Аутентификация HTTP Basic и SOCKS5 передаёт пароль по локальной сети без шифрования, в том числе при подключении к HTTPS-сайту через шлюз. В общественном Wi-Fi оставьте доступ выключенным.
+A password is required for HTTP, SOCKS5, gateway status information and metrics. TCP connections are supported. HTTP Basic and SOCKS5 authentication send the password over the local network without encryption, including when connecting to an HTTPS site through the gateway. On public Wi-Fi, leave access off.
 
-## Как закрыть доступ
+## Close access
 
-Пока шлюз открыт, у раздела шлюза и в меню приложения отображается **LAN**. Нажмите **Отключить доступ из сети**. Текущие соединения закроются, шлюз вернётся на локальный адрес. Если порт занят, приложение предложит повторить запуск или выбрать свободный локальный порт.
+While the gateway is open, **LAN** is shown next to the gateway section and in the app menu. Click **Turn off LAN access**. Current connections close and the gateway returns to the local address. If the port is taken, the app offers to retry the start or choose a free local port.
 
-Подтверждение действует один раз в течение минуты и только для выбранного адреса, текущего шлюза, порта и набора сетевых интерфейсов. Новое окно подтверждения заменяет предыдущее. После перезапуска, сообщения ОС о пробуждении или обнаруженной смены сети доступ нужно разрешить заново. Если локальный запуск завершился ошибкой, восстановление также открывает только локальный порт.
+Confirmation works once, within one minute, and only for the chosen address, the current gateway, the port and the set of network interfaces. A new confirmation window replaces the previous one. After a restart, an OS wake message or a detected network change, access must be allowed again. If the local start ended with an error, recovery also opens only the local port.
 
-## Если адрес изменился
+## If the address changed
 
-При перезапуске шлюза после смены сети открытый список адаптеров закроется, даже если локальный порт остался прежним. Если сеть изменилась во время подтверждения, приложение отклонит старый выбор. Нажмите **Доступ из сети** и проверьте список заново.
+When the gateway restarts after a network change, the open adapter list closes, even if the local port stayed the same. If the network changed during confirmation, the app rejects the old choice. Click **Allow LAN access** and check the list again.
 
-Если доступ уже был включён, дождитесь появления локального адреса и нажмите **Разрешить снова**. Проверьте адаптер, подсеть и новый адрес. После подтверждения обновите настройки на телефоне по новому QR-коду.
+If access was already on, wait for the local address to appear and click **Allow again**. Check the adapter, subnet and new address. After confirming, update the settings on the phone using the new QR code.
 
-## Границы обнаружения
+## Detection limits
 
-Для проверки использовался [клиент в отдельной сетевой области Linux](../../tests/gateway/test_guest_lan153.py). Смена IP, событие пробуждения и задержка наблюдателя более восьми секунд закрыли доступ. После каждого события понадобились новое подтверждение и новый пароль. Это проверка двух сетевых областей на одном виртуальном канале. При смене сети Wi-Fi доступ может остаться открытым, если ОС не сообщит о переходе и наблюдатель не заметит изменений.
+Testing used a [client](../../tests/gateway/test_guest_lan153.py) in a separate Linux network namespace. An IP change, a wake event and an observer delay of more than eight seconds closed access. After each event, a new confirmation and a new password were needed. This tests two network namespaces on one virtual link. When switching Wi-Fi networks, access can stay open if the OS does not report the move and the observer notices no changes.
 
-Приложение предлагает активные частные IPv4-адреса из диапазонов RFC 1918. Оно исключает неоднозначные адреса, одновременно назначенные разным адаптерам. Список строится по данным ОС без сканирования сети. Если подходящих адресов нет, переключение недоступно.
+The app offers active private IPv4 addresses from the RFC 1918 ranges. It excludes ambiguous addresses assigned to different adapters at the same time. The list is built from OS data without scanning the network. If there are no suitable addresses, switching is unavailable.
 
-Наблюдатель сверяет адреса и подсети примерно каждые две секунды. Он также учитывает доступные локальные признаки смены сети, включая идентификатор сети Windows, сведения о маршруте macOS и счётчик смены состояния соединения Linux. Пауза наблюдателя от восьми секунд закрывает доступ даже без уведомления ОС. Если две сети выглядят для ОС одинаково и уведомление не пришло, переход может остаться незамеченным. Перед сменой сети безопаснее отключить доступ вручную.
+The observer compares addresses and subnets about every two seconds. It also uses the available local signs of a network change, including the Windows network identifier, macOS route information and the Linux connection state change counter. An observer pause of eight seconds or more closes access even without an OS notification. If two networks look the same to the OS and no notification arrives, the move can go unnoticed. Before changing networks, it is safer to turn access off manually.
 
-Эти правила относятся к приложению. Для явного запуска интерфейса с `--lan` при нескольких адресах укажите выбранный адрес через `--gateway-interface`. Самостоятельные серверы командной строки настраиваются отдельно.
+These rules apply to the app. To start the interface explicitly with `--lan` when there are several addresses, give the chosen address with `--gateway-interface`. Standalone command-line servers are configured separately.
 
-Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Did it not work? [Ask an AI](../program/manual.en.md) or write to the project on [Telegram](https://t.me/proxy_workbench) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues).

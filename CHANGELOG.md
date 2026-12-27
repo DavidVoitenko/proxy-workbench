@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **English gateway LAN guide.** [Read](docs/gateway/gateway-lan.md)
+
 ## [4.6.0] — 2026-12-27
 
 **VPN на iPhone без компьютера.**
