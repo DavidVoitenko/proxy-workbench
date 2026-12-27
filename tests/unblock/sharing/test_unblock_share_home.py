@@ -262,6 +262,7 @@ class WifiTests(Case):
         self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
         await proxy.close()
         # The next start of the application knows the phone, its code and the port.
+        idle.clear()
         again = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now, saved=saved[-1],
                                      ports=(saved[-1]['port'],), **HERE)
         ready.clear()

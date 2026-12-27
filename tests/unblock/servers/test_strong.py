@@ -35,7 +35,13 @@ def worker():
     space = {}
     raw = strong_worker.program().decode('ascii')
     ast.parse(raw, feature_version=(3, 8))
-    exec(raw.removesuffix(strong_worker._MAIN), space)
+    # Only the Linux entry point takes a flock. Exercise the worker itself on every host.
+    with patch.dict('sys.modules', {} if os.name == 'posix' else {'fcntl': Mock(spec=[])}):
+        exec(raw.removesuffix(strong_worker._MAIN), space)
+    if os.name == 'nt':
+        # The simulated server has POSIX file modes. Keep actual exclusive writes and replacements.
+        space['os'] = Mock(wraps=os, O_NOFOLLOW=0, fchmod=Mock(),
+                           O_WRONLY=os.O_WRONLY, O_CREAT=os.O_CREAT, O_EXCL=os.O_EXCL)
     return space
 
 

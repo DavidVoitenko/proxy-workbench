@@ -117,7 +117,7 @@ class LightPage(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL='', PROXY_WORKBENCH_SYSTEM_PROXY='0',
-                                     PROXY_WORKBENCH_VPN_PREVIEW='0', HOME=str(self.home)))
+                                     PROXY_WORKBENCH_VPN_PREVIEW='0', HOME=str(self.home), USERPROFILE=str(self.home)))
         self.fixture = ws.ServerFixture(self.home)
         self.addCleanup(self.fixture.close)
 

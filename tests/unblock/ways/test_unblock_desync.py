@@ -1103,7 +1103,8 @@ class ResolverTests(Loopback):
                 with self.assertRaisesRegex(UnblockError, 'dns_failed'):    # Or the proxy would call itself for ever.
                     await resolver.resolve('example.org')
             # The card of another program does lead somewhere.
-            self.assertEqual(await resolver.resolve('example.net'), ('198.18.0.7', 'fdfe:dcba:9877::7'))
+            with patch.object(desync.desync_strategy, 'outside', None):
+                self.assertEqual(await resolver.resolve('example.net'), ('198.18.0.7', 'fdfe:dcba:9877::7'))
 
     async def test_local_names_never_leave_the_network(self):
         resolver = self.resolver(await self.doh())

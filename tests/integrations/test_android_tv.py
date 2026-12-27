@@ -977,10 +977,16 @@ class WirelessPairingTests(unittest.IsolatedAsyncioTestCase):
         state_file.write_text(json.dumps(state), encoding='utf-8')
         script = folder / 'fake_adb.py'
         script.write_text(_FAKE_PAIRING_ADB, encoding='utf-8')
-        wrapper = folder / 'adb'
-        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "{state_file}" "$@"\n', encoding='utf-8')
-        wrapper.chmod(0o755)
-        return wrapper
+        return script
+
+    def setUp(self):
+        # Launch the same real child without a POSIX shell or a detached cmd.exe wrapper.
+        spawn = asyncio.create_subprocess_exec
+
+        async def fake_adb(script, *args, **kwargs):
+            return await spawn(sys.executable, script, str(Path(script).with_name('state.json')), *args, **kwargs)
+
+        self.enterContext(patch.object(asyncio, 'create_subprocess_exec', fake_adb))
 
     async def test_wireless_pairing_happy_path_and_cleanup(self):
         apk, cert_sha = _build_signed_apk('arm64-v8a')

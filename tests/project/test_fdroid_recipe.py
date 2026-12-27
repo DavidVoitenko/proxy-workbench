@@ -1,4 +1,5 @@
 """Unit tests for the local F-Droid recipe, source build script and lint workflow."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,8 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
+# Windows may put the WSL launcher ahead of Git Bash.
+BASH = Path(os.environ['ProgramFiles']) / 'Git/bin/bash.exe' if os.name == 'nt' else 'bash'
 sys.path.insert(0, str(ROOT / 'packaging/fdroid'))
 
 import check_recipe
@@ -54,7 +57,7 @@ class FdroidRecipeTests(unittest.TestCase):
         ):
             with self.subTest(case=label), tempfile.TemporaryDirectory() as temp:
                 path = Path(temp) / 'build.sh'
-                path.write_text(mutated, encoding='utf-8')
+                path.write_text(mutated, encoding='utf-8', newline='\n')
                 with self.assertRaisesRegex(ValueError, pattern):
                     check_recipe.check_build_script(path)
 
@@ -84,8 +87,8 @@ class FdroidRecipeTests(unittest.TestCase):
                 check_recipe.run_fdroid_lint()
 
     def test_build_script_syntax_and_workflow(self):
-        result = subprocess.run(['bash', '-n', str(check_recipe.BUILD_SCRIPT)],
-                                capture_output=True, text=True, check=False)
+        result = subprocess.run([BASH, '-n'], input=check_recipe.BUILD_SCRIPT.read_bytes(),
+                                capture_output=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         wf = (ROOT / '.github/workflows/fdroid-lint.yml').read_text(encoding='utf-8')
         self.assertIn('contents: read', wf)

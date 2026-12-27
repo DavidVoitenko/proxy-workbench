@@ -405,7 +405,9 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
         _version(version)
         _require(type(pin) is str and _DIGEST.fullmatch(pin) and (target is None or target in check.FETCH_TARGETS),
                  'invalid_update_request')
-        name, public = updates._request(version, pin, target), _publisher(public_key_file)
+        # Our staged folder has its own ACL support even before Python 3.13.
+        name, public = updates._artifact_name(version, pin, target), _publisher(public_key_file)
+        kit._check_private_directory_support(output)
     with _history(data) as (history, state), _network(data, consent):
         if version is not None:
             _advance(state, data=data, version=version, sums={origin.CATALOG: pin})

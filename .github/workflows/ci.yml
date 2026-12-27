@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches:
-      - ci/46lin
       - main
   pull_request:
   merge_group:
@@ -149,7 +148,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
       - name: Check documentation and local links
         run: python -m unittest -v tests.project.test_feature_map tests.project.test_privacy_docs
       - name: Run the entire local mock Python suite
@@ -236,15 +235,15 @@ jobs:
           - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
           - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
           - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.12", shard-index: 0, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.12", shard-index: 1, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.12", shard-index: 2, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.14", shard-index: 0, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.14", shard-index: 1, shard-count: 3}
-# ci46lin           - {os: windows-latest, python-version: "3.14", shard-index: 2, shard-count: 3}
+          - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
+          - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
+          - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
+          - {os: windows-latest, python-version: "3.12", shard-index: 0, shard-count: 3}
+          - {os: windows-latest, python-version: "3.12", shard-index: 1, shard-count: 3}
+          - {os: windows-latest, python-version: "3.12", shard-index: 2, shard-count: 3}
+          - {os: windows-latest, python-version: "3.14", shard-index: 0, shard-count: 3}
+          - {os: windows-latest, python-version: "3.14", shard-index: 1, shard-count: 3}
+          - {os: windows-latest, python-version: "3.14", shard-index: 2, shard-count: 3}
 
     steps:
       - name: Check out source
@@ -261,21 +260,8 @@ jobs:
 
       - name: Install pinned dependencies
         # The offline OpenWrt wheel test uses --no-build-isolation.
-        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0 PyYAML==6.0.3
 
-      # begin ci46lin
-      - name: Test the production workflows without temporary branch filters
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          p = Path('.github/workflows/ci.yml')
-          body = re.sub(r'(?ms)^      # begin ci46lin.*?^      # end ci46lin\n', '', p.read_text())
-          body = body.replace('      - ci/46lin\n', '').replace('    if: false  # ci46lin\n', '')
-          p.write_text(re.sub(r'(?m)^# ci46lin ', '', body))
-          p = p.with_name('core-tests.yml')
-          p.write_text(p.read_text().split('# begin ci46lin')[0].replace('[ci/46lin]', '[ci/core]'))
-      # end ci46lin
       # The test suite uses temporary data and local HTTP/DNS mocks.
       # Do not replace this command with a live proxy scan or network check.
       - name: Run local mock unit tests
@@ -293,8 +279,7 @@ jobs:
 
   client-matrix:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: Server × clients / Mihomo and sing-box
     # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.11
     # binaries require LC_BUILD_VERSION minos 26.0. Linux amd64 avoids the
@@ -350,8 +335,7 @@ jobs:
 
   accessibility:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: Accessibility / Chrome
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -439,7 +423,7 @@ jobs:
         os:
           - ubuntu-latest
           - macos-15-intel
-# ci46lin           - windows-latest
+          - windows-latest
     env:
       ALL_PROXY: ""
       HTTP_PROXY: ""
@@ -497,8 +481,7 @@ jobs:
   # Reuse the two native Linux runners for the CLI image and the desktop AppImage.
   docker-image:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: Docker and AppImage / linux/${{ matrix.arch }}
     outputs:
       amd64: ${{ steps.smoke.outputs.amd64 }}
@@ -633,8 +616,7 @@ jobs:
   # fail or end cancelled when GitHub has no macOS arm64 capacity (run 51324941834).
   macos-artifact:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: macOS .app / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -727,8 +709,7 @@ jobs:
 
   gallery-review:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: Gallery review
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -808,8 +789,7 @@ jobs:
 
   windows-artifact:
     needs: classify
-# ci46lin     if: needs.classify.outputs.scope == 'full'
-    if: false  # ci46lin
+    if: needs.classify.outputs.scope == 'full'
     name: Windows desktop
     uses: ./.github/workflows/windows.yml
     with:
@@ -830,8 +810,7 @@ jobs:
       - macos-artifact
       - gallery-review
       - windows-artifact
-# ci46lin     if: ${{ always() }}
-    if: false  # ci46lin
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
     timeout-minutes: 2

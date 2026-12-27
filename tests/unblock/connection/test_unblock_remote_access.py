@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.gateway import container_health   # noqa: F401  (before the tests name another system)
 from proxy_workbench.vpn import container as container_vpn   # noqa: F401  (before the tests name another system)
 from proxy_workbench.proxies.own import history as personal_history   # noqa: F401  (before the tests name another system)
@@ -757,7 +758,7 @@ class GatewayRealServiceTests(unittest.TestCase):
         path = self.core_dir / 'health.json'
         tmp = path.with_suffix('.tmp')
         tmp.write_text(json.dumps(data), encoding='utf-8')
-        os.replace(tmp, path)
+        patiently(lambda: os.replace(tmp, path))
 
     def calls(self):
         lines = []

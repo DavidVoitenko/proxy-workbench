@@ -74,7 +74,10 @@ def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, de
     budget = scan_ram_budget(workers, ram, available_bytes=available)
     slots = min(workers, budget // ram)
     fds = open_fd_budget(slots - (-connects // FDS_PER_REQUEST))
-    connects = max(0, min(connects, fds - slots * FDS_PER_REQUEST))
+    # A small descriptor budget (including the Windows fallback) must still let
+    # pending connects run beside full checks. Keep at least half for the latter.
+    full = min(slots * FDS_PER_REQUEST, max(FDS_PER_REQUEST, fds - fds // 2))
+    connects = max(0, min(connects, fds - full))
     fds -= connects
     return chain.Budgets(
         max_inflight=workers, max_open_fds=fds, cheap_inflight=connects,

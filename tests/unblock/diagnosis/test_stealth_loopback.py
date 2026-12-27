@@ -10,6 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from proxy_workbench.network import pace
 from proxy_workbench.unblock.diagnosis import diagnose, stealth
 from proxy_workbench.unblock.diagnosis.diagnose_net import DNS, Network, SAMPLE
 from proxy_workbench.unblock.nodes.model import Node
@@ -56,6 +57,10 @@ class Interference(local.Loopback):
             loop.default_exception_handler(context)
 
         asyncio.get_running_loop().set_exception_handler(on_error)
+        # Loopback trials must not start a background check of the machine's router.
+        isolated = pace.Pace()
+        isolated._watch = lambda: None
+        self.enterContext(patch.object(pace, 'CURRENT', isolated))
         self.attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, self.attempts, [])
         self.origin = await self.site()

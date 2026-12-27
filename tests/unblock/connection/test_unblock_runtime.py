@@ -103,11 +103,13 @@ def answer(client):
     chain = leaf('Open')
     if chain[0] == 'REJECT':
         return client.close()
+    # Receiving the header must mean that the controller can already see this connection.
+    if b'/hold' in head:
+        with lock:
+            held['%08x-0000-4000-8000-000000000000' % (len(held) + 1)] = client, chain
     client.sendall(b'HTTP/1.1 200 OK\r\nX-Node: ' + chain[0].encode() + b'\r\n\r\n')
     if b'/hold' not in head:
-        return client.close()
-    with lock:
-        held['%08x-0000-4000-8000-000000000000' % (len(held) + 1)] = client, chain
+        client.close()
 
 def drop(uid):
     with lock:
@@ -1175,6 +1177,8 @@ class SessionTests(SessionCase):
             session = self.session(timing=replace(FAST, probe=3600, hesitate=1))
             session.start([node('own'), node('other'), *strangers], Options(strategy='fallback'))
             self.wait(lambda: self.current(session) == 'own' and session._heard)
+            # Count only the failover probes, after all four startup answers.
+            self.wait(lambda: all(row['delay'] for row in session.state()['nodes']))
             before = len(self.asked())
             self.health(**table | dict(own='error', logs=self.REFUSED.replace('connection refused', 'EOF')))
             self.wait(lambda: self.current(session) not in ('own', None))
@@ -1383,6 +1387,8 @@ class SessionTests(SessionCase):
         session = self.session(timing=replace(FAST, timeout=20))
         session.start([node('a'), node('b'), node('c')], Options())
         self.wait(lambda: self.current(session) == 'a')
+        # The first answer opens the session before the other startup probes have even begun.
+        self.wait(lambda: all(row['delay'] for row in session.state()['nodes']))
         self.health(b=20, c='slow')
         self.wait(lambda: self.current(session) == 'b')
 

@@ -327,19 +327,27 @@ class Scans(Case):
         await self.afails('invalid_probe', whitelist.scan_sni(self.connect(lambda *_: True), LISTED, names))
 
     async def test_pace_and_parallelism(self):
+        from tests.network.test_pace import Clock
+        clock = Clock()
         starts, active, most = [], 0, 0
+
         async def probe(address, port, name, timeout):
             nonlocal active, most
-            starts.append(asyncio.get_running_loop().time())
+            starts.append(clock())
             active += 1
             most = max(most, active)
-            await asyncio.sleep(0.03)
+            await clock.sleep(0.03)
             active -= 1
             return 'passed'
-        await whitelist.scan_sni(probe, LISTED, [f'n{n}.ru' for n in range(6)], control=(), rate=50, parallel=2)
+
+        loop = asyncio.get_running_loop()
+        with mock.patch.object(whitelist, 'asyncio', mock.Mock(wraps=asyncio, sleep=clock.sleep)), \
+                mock.patch.object(loop, 'time', clock):
+            scan = whitelist.scan_sni(probe, LISTED, [f'n{n}.ru' for n in range(6)], control=(), rate=50, parallel=2)
+            await clock.drive(asyncio.create_task(scan))
         self.assertEqual(most, 2)
-        # A timer rings up to one step of the clock early, and the clock of Windows goes on in steps of 16 ms.
-        self.assertGreaterEqual(starts[-1] - starts[0], 5 / 50 * 0.95 - time.get_clock_info('monotonic').resolution)
+        self.assertEqual(len(starts), 6)
+        self.assertGreaterEqual(starts[-1] - starts[0], 5 / 50 * 0.95)
 
     async def test_an_error_in_a_probe_stops_the_others(self):
         cancelled = []
