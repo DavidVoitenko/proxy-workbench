@@ -11,11 +11,13 @@ Proxy Workbench and Workbench VPN are free programs with open code, not a VPN co
 - **We cannot see what you do.** Your traffic goes from your device to the server, never through the project.
 - **Your server is in our list and you do not want that?** [Tell us](#your-server), and we take it out.
 
+We have no iPhone or iPad app of our own in the App Store. You can [add our profile](https://proxyworkbench.com/iphone.html) to the free sing-box app or use the [built-in VPN](https://proxyworkbench.com/iphone.html#builtin). With the built-in VPN, you choose a VPN Gate server and update the profile yourself. We are not responsible for these servers. If the connection drops, traffic may go outside the VPN.
+
 ## What the project is
 
 The programs run on your own device. The code is open: anybody can read it, build it and change it.
 
-One person, Davyd Voitenko, keeps the project in free time, together with volunteers who send changes. It sells nothing, shows no advertising in the app and needs no account. A donation is a thank-you: it buys no service, no priority and no promise.
+Volunteers maintain the project. You can use the app without a project account.
 
 There is no contract for a service here. We try to help, but nobody has to keep the app, a list or a server working, answer a question or release a new version.
 

@@ -31,17 +31,20 @@ layout: base
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step1_title }}</h2>
-          <div class="well iphone-app-keys" id="ip-apps" role="radiogroup" aria-label="{{ p.app_group_label }}">
-            <button type="button" class="station iphone-app-btn" role="radio" data-app="sing-box" aria-checked="true" tabindex="0">sing-box</button>
-            <button type="button" class="station iphone-app-btn" role="radio" data-app="karing" aria-checked="false" tabindex="-1">Karing</button>
-            <button type="button" class="station iphone-app-btn" role="radio" data-app="hiddify" aria-checked="false" tabindex="-1">Hiddify</button>
-            <button type="button" class="station iphone-app-btn" role="radio" data-app="clash-mi" aria-checked="false" tabindex="-1">Clash Mi</button>
-            <button type="button" class="station iphone-app-btn" role="radio" data-app="happ" aria-checked="false" tabindex="-1">Happ</button>
-          </div>
           <p class="small iphone-note" id="ip-app-note">{{ p.app_singbox_note }}</p>
           <p class="actions">
-            <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
+            <a class="button" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
           </p>
+          <details class="iphone-options" id="ip-options">
+            <summary>{{ p.app_group_label }}</summary>
+            <div class="well iphone-app-keys" id="ip-apps" role="radiogroup" aria-label="{{ p.app_group_label }}">
+              <button type="button" class="station iphone-app-btn" role="radio" data-app="sing-box" aria-checked="true" tabindex="0">sing-box</button>
+              <button type="button" class="station iphone-app-btn" role="radio" data-app="karing" aria-checked="false" tabindex="-1">Karing</button>
+              <button type="button" class="station iphone-app-btn" role="radio" data-app="hiddify" aria-checked="false" tabindex="-1">Hiddify</button>
+              <button type="button" class="station iphone-app-btn" role="radio" data-app="clash-mi" aria-checked="false" tabindex="-1">Clash Mi</button>
+              <button type="button" class="station iphone-app-btn" role="radio" data-app="happ" aria-checked="false" tabindex="-1">Happ</button>
+            </div>
+          </details>
           <aside class="caution iphone-caution" id="ip-caution" role="note">
             <h2>{{ p.caution_heading }}</h2>
             <p>{{ p.caution_servers }}</p>
@@ -53,6 +56,11 @@ layout: base
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step2_title }}</h2>
+          <p class="actions">
+            <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
+          </p>
+          <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
+          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
           <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
           <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
           <select class="slot iphone-select" id="ip-country" disabled>
@@ -66,15 +74,11 @@ layout: base
               <summary>{{ p.smart_heading }}</summary>
               <p>{{ p.smart_groups }}</p>
               <p>{{ p.smart_warning }}</p>
+              <p>{{ p.smart_note }}</p>
             </details>
             <p class="small iphone-note" id="ip-smart-load" hidden>{{ p.smart_load }}</p>
             <p class="small iphone-note" id="ip-smart-result" role="status" hidden></p>
           </div>
-          <p class="actions">
-            <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
-          </p>
-          <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
-          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
           <p class="small iphone-note iphone-missing" id="ip-missing-hint" role="status" aria-live="polite" hidden></p>
         </div>
       </li>
@@ -130,6 +134,20 @@ layout: base
     </div>
   </section>
 
+  <details class="plate iphone-manual" id="builtin">
+    <summary>{{ p.builtin_summary | escape }}</summary>
+    <p>{{ my.warning }}</p>
+    <p><a href="https://www.vpngate.net/en/">VPN Gate</a> · {{ p.builtin_warning | escape }}</p>
+    <p>{{ p.builtin_install | escape }}</p>
+    <p class="actions">
+      <button type="button" class="button quiet" id="builtin-check" hidden>{{ p.builtin_check | escape }}</button>
+      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{{ p.builtin_download | escape }}</a>
+    </p>
+    <p id="builtin-status" class="small" role="status"></p>
+    <p>{{ p.builtin_connect | escape }}</p>
+    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{{ p.builtin_guide | escape }}</a></p>
+  </details>
+
   <details class="plate iphone-manual" id="ip-manual">
     <summary>{{ p.manual_summary }}</summary>
     <p id="ip-manual-text">{{ p.manual_text | replace: hole, "sing-box" }}</p>
@@ -147,20 +165,8 @@ layout: base
     <p class="small iphone-note" id="ip-copy-status" role="status" aria-live="polite"></p>
   </details>
 
-  <details class="plate iphone-manual" id="builtin">
-    <summary>{{ p.builtin_summary | escape }}</summary>
-    <p><a href="https://www.vpngate.net/en/">VPN Gate</a> · {{ p.builtin_warning | escape }}</p>
-    <p>{{ p.builtin_install | escape }}</p>
-    <p class="actions">
-      <button type="button" class="button quiet" id="builtin-check" hidden>{{ p.builtin_check | escape }}</button>
-      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{{ p.builtin_download | escape }}</a>
-    </p>
-    <p id="builtin-status" class="small" role="status"></p>
-    <p>{{ p.builtin_connect | escape }}</p>
-    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{{ p.builtin_guide | escape }}</a></p>
-  </details>
-
   <aside class="plate iphone-tg-help" id="ip-tg-help">
+    <p>{% include link.html path="telegram-proxy" %}<a href="{{ url }}">Telegram · SOCKS5 / MTProto</a></p>
     <p><b>{{ p.tg_blocked_title }}</b> {{ p.tg_blocked_text }} {% include link.html path="start/free-telegram-proxy" %}<a href="{{ url }}">{{ p.tg_blocked_link }}</a></p>
   </aside>
 
@@ -169,6 +175,11 @@ layout: base
 <script id="iphone-i18n" type="application/json">{{ p | jsonify }}</script>
 <script id="builtin-script">
 (() => {
+  const showBuiltin = () => {
+    if (window.location?.hash === '#builtin') document.getElementById('builtin').open = true;
+  };
+  showBuiltin();
+  window.addEventListener('hashchange', showBuiltin);
   const check = document.getElementById('builtin-check');
   const file = document.getElementById('builtin-file');
   const status = document.getElementById('builtin-status');

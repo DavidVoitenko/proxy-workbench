@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有自己的应用，按钮也一样。iPhone 有三种连接方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
+        text: "Android · Workbench VPN. iPhone · 我们在 App Store 没有自己的应用。请安装免费的 sing-box，再添加我们提供的配置。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -182,32 +182,25 @@ open:
     way: "方式"
     sees: "谁能看到您打开了哪些网站"
     hides: "网站能看到您的 IP 地址吗？"
-    price: "费用"
     items:
       - way: "免费服务器和代理"
         sees: "陌生人。使用免费代理时，您的网络服务提供商也能看到。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
-        price: "免费"
       - way: "您自己的代理"
         sees: "卖家和您的网络服务提供商"
         hides: "看不到，网站看到的是服务器的地址"
-        price: "由卖家定价"
       - way: "不用服务器"
         sees: "您的运营商，和以前一样"
         hides: "能看到"
-        price: "免费"
       - way: "您自己的服务器"
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
-        price: "每月付租金"
       - way: "Tor"
         sees: "没有哪一台服务器能同时看到您和网站。您的运营商可能会发现您在使用 Tor。"
         hides: "看不到，网站看到的是 Tor 服务器的地址"
-        price: "免费，速度慢"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "看不到，网站看到的是您所在地区附近的 Cloudflare 地址"
-        price: "免费"
     note: "IP 地址是您网络连接的编号。通过它大致能看出您的运营商和所在城市，但看不到街道或住址。"
     more: "详细了解安全性，以及已经输入密码该怎么办"
   stuck:
@@ -302,7 +295,7 @@ download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
   description: "免费下载 Proxy Workbench {version}：支持 Windows、Mac（Apple 芯片 M1+ 和 Intel）、Linux、Android 和 Docker，并提供 SHA-256 文件校验。"
   heading: "下载 Proxy Workbench"
-  lead: "免费，无需注册账号。每个设备只需一个文件，运行 VPN 所需的一切都已内置。"
+  lead: "免费，无需注册账号。选择适合您设备的文件。"
   other_devices: "其他设备"
   origin: "文件从 github.com 下载。"
   copy_cmd: "复制命令"
@@ -315,6 +308,7 @@ download:
     installer: "安装程序"
     portable: "便携版"
     portable_text: "ZIP 不需要安装，把它解压到一个单独的文件夹就行。"
+    arm: "在 Arm 版 Windows 11 上，应用通过 x64 模拟运行，首次连接时会下载 Arm 网络组件。此版本不支持 Arm 版 Windows 10。"
   mac:
     heading: "Mac"
     text: "不确定选哪个？打开苹果菜单，选择**关于本机**。如果看到**芯片：Apple M…**，请选第一个文件；如果看到**处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
@@ -346,7 +340,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "我们没有推出 iPhone 应用。您可以配合电脑使用（扫一个二维码即可），也可以不用电脑，改用 App Store 里的免费应用。"
+    text: "我们在 App Store 没有自己的应用。请安装免费的 sing-box，再添加我们提供的配置。"
     setup: "怎样连接 iPhone"
     setup_path: start/iphone
     no_pc: "不用电脑"
