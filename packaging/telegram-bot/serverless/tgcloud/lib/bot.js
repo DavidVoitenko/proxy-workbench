@@ -8,7 +8,7 @@ const primary = b => ({...b, style: 'success'});
 const startApp = BOT + '?startapp';
 const welcome = 'https://proxyworkbench.com/assets/readme/ru/hero-light.webp';
 const appUrl = s => typeof s === 'string' && /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\/$/.test(s);
-const cardUrl = base => appUrl(base) ? base + 'welcome.jpg' : welcome;
+const cardUrl = (base, done) => appUrl(base) ? base + (done ? 'done.jpg' : 'welcome.jpg') : welcome;
 const regionLabel = (u, cc) => flag(cc) + ' ' + countryName(u.lang, cc);
 const ago = (u, age) => {
   const minutes = Math.max(1, Math.floor(age / 60000)), hours = minutes >= 60;
@@ -113,7 +113,8 @@ async function screen({ui: u, action, arg, query}, base) {
     const inline = await api.getMe({}).then(me => me?.supports_inline_queries).catch(() => false);
     const send = inline ? {text: u.share, switch_inline_query_chosen_chat: {
       query: 'VPN', allow_user_chats: true, allow_group_chats: true}} : link(u.share, shareUrl(u));
-    return {title: 'Proxy Workbench · ' + u.free, body: action === 'success' ? u.openSource : u.intro,
+    return {title: action === 'success' ? u.success : 'Proxy Workbench · ' + u.free,
+      body: action === 'success' ? u.openSource : u.intro,
       rows: [[primary(send)], [app(u.setup, 'connect')]]};
   }
   if (action === 'proxy') {
@@ -173,12 +174,13 @@ function markup(u, view, action, star) {
 async function deliver(item, view, base, star) {
   const {id: chat_id, messageId, ui, action} = item;
   const {reply_markup, ...caption} = markup(ui, view, action, star);
-  const photo = view.qr ? new InputFile(qrPNG(view.qr), 'vpn.png', {type: 'image/png'}) : cardUrl(base);
+  const photo = view.qr ? new InputFile(qrPNG(view.qr), 'vpn.png', {type: 'image/png'}) :
+    cardUrl(base, action === 'success');
   const fields = {chat_id, reply_markup};
   if (messageId) {
     const edit = {...fields, message_id: messageId};
     try {
-      if (item.hasPhoto && !view.qr && !item.wasQR) return await api.editMessageCaption({...edit, ...caption});
+      if (item.hasPhoto && !view.qr && action !== 'success' && !item.otherPhoto) return await api.editMessageCaption({...edit, ...caption});
       return await api.editMessageMedia({...edit, media: {type: 'photo', media: photo, ...caption}});
     } catch (e) {
       if (e?.code !== 400) throw e;
@@ -224,24 +226,14 @@ export async function answer(update) {
       if (!callback && n === LIMIT + 1) await api.sendMessage({chat_id: id, text: ui.wait});
       return;
     }
-    const last = 'picker:' + id;
-    if (item.query) {
-      const saved = await cache.get(last).catch(() => null);
-      if (saved && !update.message.text.startsWith('/')) {
-        item.messageId = saved;
-        item.hasPhoto = true;
-      }
-    }
     const caption = update.callback_query?.message?.caption;
-    item.wasQR = typeof caption === 'string' && caption.slice(0, 1024).includes(LIST_BASE);
+    // A code and the card of success have a picture of their own.
+    item.otherPhoto = typeof caption === 'string' &&
+      [LIST_BASE, ui.openSource].some(mark => caption.slice(0, 1024).includes(mark));
     const base = await kv.get('app').catch(() => null);
     const [view, star] = await Promise.all([screen(item, base),
       action === 'home' || action === 'success' ? personalize(item).catch(() => false) : false]);
-    const sent = await deliver(item, view, base, star);
-    const message = sent?.message_id || item.messageId;
-    if (action === 'country' && view.back === 'iphone' && message) {
-      await cache.set(last, message, {ttl: 60}).catch(() => {});
-    } else await cache.delete(last).catch(() => {});
+    await deliver(item, view, base, star);
   } catch (e) {
     if (e?.code === 403 || (e?.code === 400 && /chat not found/i.test(e.description))) return;
     if (e?.code === 429) {

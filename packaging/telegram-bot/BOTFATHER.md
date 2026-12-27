@@ -4,8 +4,8 @@
 
 ## Файлы и адрес
 
-1. В папке `packaging/telegram-bot/art/` подготовьте аватар `avatar.jpg`, картинку описания `description.jpg` размером 640×360 и снимок первого экрана `welcome.jpg` размером 1280×720. Если у исходников другие имена, для автоматической сборки важно только последнее. Файл должен быть настоящим JPEG.
-2. Из корня проекта запустите `python packaging/telegram-bot/serverless.py` и `python packaging/telegram-bot/serverless.py --check`. Сборка без `art/welcome.jpg` использует временный снимок сайта из `app/welcome.jpg`. Кнопки питания взяты с сайта. Вручную править файлы в `serverless/static` и `serverless/tgcloud` не нужно.
+1. В папке `packaging/telegram-bot/art/` лежат картинки: `welcome.jpg` для карточки в чате, `done.jpg` для экрана «Всё работает» и `description.jpg` размером 640×360 для пустого чата. На них нет слов, поэтому они подходят всем языкам. Аватар бот берёт с сайта.
+2. Из корня проекта запустите `python packaging/telegram-bot/serverless.py` и `python packaging/telegram-bot/serverless.py --check`. Кнопки питания взяты с сайта. Вручную править файлы в `serverless/static` и `serverless/tgcloud` не нужно.
 3. После загрузки сборки руководителем скопируйте полный адрес сайта, показанный Telegram Serverless. Он имеет вид `https://app123.tgcloud.ai/`. Везде ниже замените пример на настоящий адрес со слешем в конце. Проверьте, что по адресу `welcome.jpg` открывается картинка.
 
 ## Настройки
