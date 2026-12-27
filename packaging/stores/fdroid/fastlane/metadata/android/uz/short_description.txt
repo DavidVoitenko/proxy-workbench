@@ -1,1 +1,1 @@
-Bepul VPN va bepul proksilar. Bloklangan saytlarni bitta tugma bilan ochish.
+Bepul VPN va proksi tekshiruvi. O‘z serveringiz yoki ochiq ro‘yxatdan tanlang.

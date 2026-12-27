@@ -15,8 +15,8 @@ Manifest: MV3, без тестовых адресов (`127.0.0.1`, `localhost`,
 | `proxy` | `chrome/adapter.js` (`chrome.proxy.settings.set/get/clear`, `chrome.proxy.onProxyError`) | Включает и выключает PAC-прокси только в этом браузере. |
 | `activeTab` | `shared/popup.js` (`chrome.tabs.query` при открытии окна) | Показывает кнопку «Только этот сайт» для текущей вкладки, не запрашивая широкое право `tabs`. |
 | `storage` | `chrome/adapter.js` (`chrome.storage.local`, `chrome.storage.session`) | Хранит настройки, кэш списка прокси и состояние подключения локально. |
-| `alarms` | `chrome/adapter.js` (`chrome.alarms.create/clear/onAlarm`) | Периодически проверяет, что выбранный прокси ещё отвечает, и при сбое переключается на следующий. |
-| `privacy` | `chrome/adapter.js` (`chrome.privacy.network.webRTCIPHandlingPolicy`) | Ограничивает не проксированный UDP в WebRTC, пока подключение активно. |
+| `alarms` | `chrome/adapter.js` (`chrome.alarms.create/clear/onAlarm`) | Проверяет доступность бесплатного прокси. При сбое ищет замену. Если ничего не нашлось, основной путь остаётся на паузе. |
+| `privacy` | `chrome/adapter.js` (`chrome.privacy.network.webRTCIPHandlingPolicy`) | По выбору пользователя ограничивает UDP вне прокси в WebRTC, если браузер это позволяет. |
 | `optional_permissions`: `webRequest` | `chrome/adapter.js` (`chrome.webRequest.onAuthRequired`) | Запрашивается только по нажатию «Разрешить вход на прокси», чтобы передать логин и пароль собственному HTTP-прокси. |
 | `optional_permissions`: `webRequestAuthProvider` | `chrome/adapter.js` (`asyncBlocking` в `onAuthRequired`) | Необходимо в MV3 для ответа с учётными данными собственного HTTP-прокси. |
 | `host_permissions`: `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` (`PROXY_LIST_URLS`, `METADATA_URLS`) | Читает опубликованный список проверенных бесплатных прокси. |
@@ -32,7 +32,7 @@ Manifest: MV3, без тестовых адресов (`127.0.0.1`, `localhost`,
 
 ## Privacy Practices (раздел данных пользователя)
 
-Проект не имеет своих серверов, аккаунтов и аналитики. Все 9 категорий сбора данных разработчиком: **No (не собирается и не передаётся проекту)**.
+Расширение не требует аккаунта проекта и не отправляет аналитику разработчику. Все 9 категорий сбора данных разработчиком: **No (не собирается и не передаётся проекту)**.
 
 - Personally identifiable information: **No**
 - Health information: **No**
@@ -50,6 +50,6 @@ Manifest: MV3, без тестовых адресов (`127.0.0.1`, `localhost`,
 - Data is not used/transferred for creditworthiness/lending: **Yes**
 
 ### Примечание для ревьюера
-- Сторонние бесплатные прокси видят домены и IP пользователя; перед первым подключением расширение показывает явное предупреждение и пропускает через бесплатный прокси только HTTPS (`shared/pac.js`).
-- Кнопка «Проверить IP и WebRTC» в разделе «Что видят сайты» запускается только вручную и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`).
+- Сторонние бесплатные прокси видят домены и IP пользователя; перед первым подключением расширение показывает явное предупреждение и пропускает через бесплатный прокси HTTPS и WSS (`shared/pac.js`).
+- Кнопка «Проверить IP и WebRTC» в разделе «Что видят сайты» запускается только вручную и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`). Запрос может пойти напрямую, тогда ipify увидит исходный IP. Проверка WebRTC проходит локально.
 - Расширение меняет настройки только этого браузера и не является системным VPN.

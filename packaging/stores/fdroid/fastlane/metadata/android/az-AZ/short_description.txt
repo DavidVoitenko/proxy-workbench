@@ -1,1 +1,1 @@
-Pulsuz VPN və pulsuz proxy-lər. Bloklanmış saytları bir düymə ilə açın.
+Pulsuz VPN və proksi yoxlaması. Öz serverinizi və ya açıq siyahıdan seçin.

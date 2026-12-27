@@ -1,16 +1,16 @@
 # Proxy Workbench press sheet
 
-Facts, verified numbers, images, licensing, and contact details for writers, bloggers, reviewers, and directory editors.
+## In one sentence
 
-## One-line description
+Proxy Workbench is a free, open-source app for finding and testing public VPN servers and proxies or connecting through your own server.
 
-Proxy Workbench is a free, open-source app that finds free VPN servers and free proxies in public lists, tests them from your own device and keeps the ones that work.
+## How it works
 
-## Three-line description
+On a computer or Android device, choose your own server or allow the app to search public lists. It tests connections from your network. On a computer you can also find proxies that can open a particular website.
 
-People post free servers and proxies in public lists, but most of them never answer. Proxy Workbench tests them from your own computer or phone and keeps the ones that work now.
-Someone who needs a blocked site presses one button and gets a VPN. Someone who needs proxies for a program types a site and copies the proxies that open it. Your own servers and proxies work too.
-It runs on Windows, macOS, Linux and Android, an iPhone connects through a computer. There is no account and no usage statistics, and the code is open.
+[On iPhone](https://proxyworkbench.com/iphone.html), you can get started without a computer. Proxy Workbench has no app of its own in the App Store. Install the free sing-box app, add our profile for one country or all countries and turn on the VPN in sing-box. The app can switch servers if one stops responding.
+
+Another option uses the [built-in iOS VPN](https://proxyworkbench.com/iphone.html#builtin) with an unsigned VPN Gate profile. You choose the server and update the list manually. If the connection drops, traffic may go outside the VPN.
 
 ## Key facts
 
@@ -20,56 +20,17 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects through a compu
 | Repository | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Website and guides | [proxyworkbench.com](https://proxyworkbench.com/) |
 | Browser demo (no install, sample data) | [proxyworkbench.com/try.html](https://proxyworkbench.com/try.html) |
-| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, Android TV and Google TV), Docker, Python 3.11+ |
-| iPhone | Connects through a computer (three step-by-step ways) |
-| Stack | Desktop: Python + local browser UI + SQLite + Mihomo core. Android: Java + Go/Mihomo engine |
-| Account and analytics | No account, no usage statistics, no crash reports ([Privacy](privacy.md)) |
-| Own servers | None. The app is free, runs no servers of its own and sells no keys |
-| First commit | 24 September 2026 |
-| Languages | 12 on the desktop, 24 on Android, on the website and in the browser extension |
-| Current version | 4.5.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, ARMv7, x86_64), Android TV and Google TV, Docker, Python 3.11+ |
+| Browsers | The [extension](start/extension.md) changes proxy settings only in the browser. Choose a country per site with free proxies in Chrome, Edge and Firefox, or per tab in Firefox |
+| Languages | 24 in the desktop app, Android app and browser extension |
+| Privacy | No project account required. The app sends no usage analytics or automatic crash reports to the project. [Details](privacy.md) |
+| Releases | [Latest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [What changed](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) |
 
-### Important limits to state plainly
+## How to report the results
 
-- Free servers and proxies belong to strangers. The owner sees which sites you open and can read unencrypted pages. Keep passwords and banking away from them.
-- Windows and macOS installers currently have no publisher signature. Users compare the SHA-256 checksum against `SHA256SUMS` on GitHub Releases before opening a file. The Android APK is signed with the project key.
-- A check from GitHub Actions filters dead addresses, but reachability depends on each user's own network and changes every hour. The app still checks every server locally before connecting.
+The [server page](https://proxyworkbench.com/servers.html) shows when the checks ran and how many servers responded in each country. Include the time of the check when quoting figures. A server that responds on one network may be unreachable on another.
 
-## Verified numbers
-
-Always include the date and note that public servers change every hour.
-
-### Catalog and test suite
-
-| Metric | Number | Source |
-| --- | --- | --- |
-| Enabled public proxy lists | 113 (163 total in catalog) | `proxy_workbench/source-catalog.json` |
-| Public VPN server lists | 23 whole lists plus 45 per-country files | `proxy_workbench/unblock/public_sources.json` |
-| Automated tests | 18,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
-
-### Three-hour GitHub Actions robot (23 December 2026)
-
-Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` about every 3 hours (it looks twice an hour whether the list is older than 2 hours 45 minutes) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
-
-| Run (UTC) | Asked | Opened a page | Real exit country (no WARP) | Published | Countries |
-| --- | --- | --- | --- | --- | --- |
-| VPN servers, 12:26:27 UTC | 8,193 | 5,462 (66.7%) | 5,345 (65.2%) | 1,282 | 56 |
-| VPN servers, 13:15:03 UTC | 8,230 | 5,446 (66.2%) | 5,318 (64.6%) | 1,308 | 54 |
-| HTTP/SOCKS5 proxies, 13:22:29 UTC | 10,000 | 186 (1.86%, HTTPS twice) | 153 (1.53%) | 149 (109 HTTP, 40 SOCKS5) | 47 |
-
-- **49-minute churn (12:26 UTC to 13:15 UTC):** 819 servers stayed in both published snapshots, 463 left, and 489 new ones entered. `KZ` (1) and `TH` (1) dropped out; `BG` moved 28 to 38, `IN` 13 to 23, `TR` 36 to 29.
-- **Protocol mix (13:15 UTC):** Shadowsocks (`ss`) 499, VLESS 424, VMess 234, Hysteria 2 87, Trojan 64.
-- **Country balance:** 18 countries hit the per-country cap of 40 servers; rare countries kept all working servers (for example `IS` 2, `LV` 2, `LU` 3, `AE` 3).
-- **Proxy top countries (13:22 UTC):** ID 18, US 17, JP 8, BD 7, MX 7, CN 6, SG 6, VE 6, IN 5, PH 5.
-
-### Earlier single-connection sample (22 December 2026)
-
-Measured on one home connection:
-
-- From 129 public lists (639,767 unique addresses), a random sample of 20,122 addresses yielded 83 working HTTPS proxies (0.4%) and 651 untrusted certificates.
-- Overlap signal: addresses listed in 12+ lists worked 63 of 4,746 times; addresses in 1 list only worked 3 of 3,849 times.
-- Pacing effect: without a connection-rate cap, a home router dropped live proxies (89 of 191 found vs 187 of 191 with the cap).
-- Claimed vs real country on VPN lists: across 16 country-sorted lists, 180 of 445 opened a page and 114 of 445 came out in the claimed country. On an exit-checked list (`Au1rxx/free-vpn-subscriptions`), 287 of 392 opened a page and 286 of 392 matched the country.
+Other people operate the free servers and proxies in public lists. We’re not responsible for those servers. Operators may see the sites you visit and read or change unencrypted traffic. Use a connection you trust for passwords and banking.
 
 ## Pictures to use
 
@@ -98,16 +59,12 @@ For the press and partnerships, write to the maintainer on Telegram: [@david1799
 - **General questions:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
-- **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
+- **Report where it works for you:** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Detailed network notes:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Videos:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
-## Write about us
+## Story ideas
 
-Five concrete story angles with verifiable data in the repository:
-
-- **64.6% vs 1.53% in the same hour:** Why free VPN server links answered over forty times more often than free HTTP/SOCKS5 proxies on the same GitHub Actions runner (`fresh-servers.yml`).
-- **49-minute churn in open lists:** Tracking how 463 servers left and 489 arrived in less than an hour, and how a single-commit orphan branch keeps repository history small.
-- **Why a flag in a server title is only a claim:** Measuring 16 country-sorted lists (114 of 445 matched) against exit-checked lists (286 of 392 matched) and verifying exit country behind the engine itself.
-- **How a home router makes live proxies look dead:** Why aggressive concurrency dropped 191 live proxies down to 89 found, and how adaptive pacing brought it back to 187.
-- **Honest UX for third-party servers:** Explaining risks directly before consent, blocking unencrypted traffic on free servers, keeping passwords and banking off them, and letting one button handle both a personal server and a fallback.
+- How to [choose an iPhone profile](start/iphone-auto-switch.md) and check which country websites see.
+- How to [compare gaming latency](vpn/game-mode.md) with and without a VPN, and when a direct check needs your consent.
+- How to [compare a page across countries](proxies/page-from-countries.md) and interpret the results.

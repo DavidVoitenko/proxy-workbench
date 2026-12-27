@@ -1,7 +1,8 @@
 """Generate 24-language store listings from existing repository translations.
 
 Reads (read-only):
-  - extensions/browser/_locales/<code>/messages.json
+  - copy.yml
+  - extensions/browser/_locales/<code>/messages.json and shared/country-text.js
   - packaging/readme/<lang>.yml
   - docs/_data/site/<lang>.yml
 
@@ -76,27 +77,13 @@ LIMITS: dict[str, dict[str, int]] = {
     'fdroid': {'title': 50, 'short_description': 80, 'full_description': 4000},
 }
 
-_SENTENCE_SPLIT_RE = re.compile(r'(?<=[.。।۔။])\s*')
 _LINK_RE = re.compile(r'\[([^\]]+)\]\([^)]+\)')
 _BOLD_RE = re.compile(r'\*\*([^*]+)\*\*')
 _CODE_RE = re.compile(r'`([^`]+)`')
 _SPACE_RE = re.compile(r'[ \t]{2,}')
 
-_DESKTOP_CAN_KEYS = (
-    'can.button', 'can.country', 'can.speed', 'can.proxy', 'can.ai',
-    'can.why', 'can.bank', 'can.double', 'can.guard', 'can.ads',
-    'can.find', 'can.site', 'can.clean', 'can.telegram',
-)
-_DESKTOP_VPN_KEYS = (
-    'vpn.button', 'vpn.country', 'vpn.proxy', 'vpn.whole',
-    'vpn.sites', 'vpn.guard', 'vpn.double', 'vpn.offline',
-)
-_ANDROID_KEYS = (
-    'android.button', 'android.countries', 'android.check', 'android.opens',
-    'android.ai', 'android.proxies', 'android.apps', 'android.own',
-    'android.double', 'android.guard', 'android.ads', 'android.calls',
-    'android.tv',
-)
+_DESKTOP_CAN_KEYS = ('can.proxy', 'can.why', 'can.avoid', 'can.find', 'can.site', 'can.clean')
+_ANDROID_KEYS = ('can.proxy', 'can.find', 'android.tv')
 
 
 def _clean(text: str) -> str:
@@ -111,62 +98,12 @@ def _clean(text: str) -> str:
     return out
 
 
-def _first_sentence(text: str) -> str:
-    parts = [p.strip() for p in _SENTENCE_SPLIT_RE.split(text.strip()) if p.strip()]
-    return parts[0] if parts else text.strip()
-
-
-def _end_sentence(text: str, mark: str = '.') -> str:
-    t = text.strip()
-    if not t:
-        return t
-    if t[-1] in '.。।۔။؟?':
-        return t
-    return t + mark
-
-
-def _script_mark(text: str) -> str:
-    for ch in reversed(text.strip()):
-        if ch in '。।۔။':
-            return ch
-    return '.'
-
-
-def _android_short(readme: dict, site: dict) -> str:
-    """Build a complete, natural Android short description strictly <= 80 chars."""
-    intro_first = _clean(_first_sentence(readme['intro.line']))
-    mark = _script_mark(intro_first)
-    sep = '' if mark == '。' else ' '
-    can_button = _clean(readme['can.button'])
-    jobs_open = _clean(site['jobs']['open'])
-    candidates = [
-        f'{_end_sentence(intro_first, mark)}{sep}{_end_sentence(can_button, mark)}',
-        f'{_end_sentence(jobs_open, mark)}{sep}{_end_sentence(can_button, mark)}',
-        _end_sentence(intro_first, mark),
-        _end_sentence(can_button, mark),
-    ]
-    for item in candidates:
-        if 1 <= len(item) <= 80:
-            return item
-    return intro_first[:80].rstrip()
-
-
-def _trim_paragraphs_to_limit(header: list[str], bullets: list[str], footer: list[str], limit: int) -> str:
-    """Include as many complete bullet lines as fit under `limit` without cutting mid-sentence."""
-    base_parts = header + footer
-    chosen: list[str] = []
-    for bullet in bullets:
-        trial = '\n\n'.join(header + ['\n'.join(chosen + [bullet])] + footer)
-        if len(trial) <= limit:
-            chosen.append(bullet)
-    parts = list(header)
-    if chosen:
-        parts.append('\n'.join(chosen))
-    parts.extend(footer)
-    text = '\n\n'.join(p for p in parts if p)
-    if len(text) <= limit:
-        return text
-    return '\n\n'.join(p for p in base_parts if p)[:limit].rstrip()
+def _country_labels() -> dict[str, dict[str, str]]:
+    """Read the actual popup labels without executing the extension."""
+    path = ROOT / 'extensions/browser/shared/country-text.js'
+    groups = re.findall(r"^  (\w+): \{\n(.*?)^  \},?", path.read_text(encoding='utf-8'), re.M | re.S)
+    return {code: dict(re.findall(r"^    (extplus_sites|extplus_tab): '([^'\n]+)',", block, re.M))
+            for code, block in groups}
 
 
 def _load_locale_sources(readme_code: str, ext_code: str) -> tuple[dict, dict, dict]:
@@ -180,35 +117,27 @@ def _load_locale_sources(readme_code: str, ext_code: str) -> tuple[dict, dict, d
     return ext, readme, site
 
 
-def _build_ext_description(ext: dict, readme: dict, site: dict, *, include_tab: bool) -> str:
-    lines = [
-        _clean(ext['ext_description']),
-        '',
-        _clean(readme['intro.what']),
-        '',
-        f"- {_clean(ext['source_free'])}",
-        f"- {_clean(ext['source_own'])}",
-        f"- {_clean(ext['source_gateway'])}: {_clean(ext['gateway_hint'])}",
-        f"- {_clean(ext['mode_all'])} / {_clean(ext['mode_sites'])}",
-        f"- {_clean(ext['only_site'])}",
-    ]
+def _build_ext_description(ext: dict, copy: dict, *, include_tab: bool) -> str:
+    countries = ext['extplus_sites']
     if include_tab:
-        lines.append(f"- {_clean(ext['only_tab'])}")
-    lines.extend([
-        f"- {_clean(ext['import_rules'])} (SwitchyOmega / ZeroOmega / AutoProxy)",
-        f"- {_clean(ext['rtc_limit'])}",
-        f"- {_clean(ext['visibility'])}",
-        '',
-        _clean(ext['consent_body']),
-        _clean(ext['consent_https_note']),
-        '',
+        countries += ' / ' + ext['extplus_tab']
+    return '\n'.join([
+        _clean(ext['ext_description']),
         _clean(ext['honest_browser_only']),
-        _clean(ext['honest_webrtc_on']),
-        _clean(ext['honest_nothing_sent']),
         '',
-        _clean(site['footer']['about']),
+        f"- {ext['mode_all']} / {ext['mode_sites']}",
+        f"- {ext['only_site']}" + (f" / {ext['only_tab']}" if include_tab else ''),
+        f"- {ext['source_free']}: {countries}",
+        f"- {ext['import_rules']} (SwitchyOmega / ZeroOmega / AutoProxy)",
+        f"- {ext['rtc_limit']}",
+        '',
+        f"{ext['source_gateway']}: {_clean(ext['gateway_hint'])}",
+        _clean(ext['honest_nothing_sent']),
+        _clean(ext['honest_webrtc_off']),
+        f"{ext['check_ip']}: {_clean(ext['check_note'])}",
+        '',
+        copy['warning'],
     ])
-    return '\n'.join(lines)
 
 
 def _build_ms_keywords(site: dict) -> list[str]:
@@ -236,8 +165,12 @@ def _build_ms_keywords(site: dict) -> list[str]:
 def build_all_listings() -> dict[str, dict[str, dict]]:
     stores: dict[str, dict[str, dict]] = {name: {} for name in LIMITS}
 
+    texts = yaml.safe_load((HERE / 'copy.yml').read_text(encoding='utf-8'))
+    labels = _country_labels()
     for readme_code, ext_code, bcp47 in LOCALES:
+        copy = texts[readme_code]
         ext, readme, site = _load_locale_sources(readme_code, ext_code)
+        ext.update(labels[ext_code])
         ext_title = _clean(ext['ext_name'])
         ext_desc_short = _clean(ext['ext_description'])
 
@@ -245,69 +178,52 @@ def build_all_listings() -> dict[str, dict[str, dict]]:
             'bcp47': bcp47,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, readme, site, include_tab=False),
+            'description': _build_ext_description(ext, copy, include_tab=False),
         }
 
         stores['firefox-addons'][ext_code] = {
             'bcp47': bcp47,
             'title': ext_title,
             'summary': ext_desc_short,
-            'description': _build_ext_description(ext, readme, site, include_tab=True),
+            'description': _build_ext_description(ext, copy, include_tab=True),
         }
 
         stores['edge-addons'][ext_code] = {
             'bcp47': bcp47,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, readme, site, include_tab=False),
+            'description': _build_ext_description(ext, copy, include_tab=False),
         }
 
-        ms_short = _clean(site['home']['description'])
-        ms_header = [
-            _clean(readme['intro.line']),
-            _clean(readme['intro.what']),
-            _clean(readme['intro.vpn']),
-            _clean(readme['intro.proxies']),
-        ]
-        ms_bullets = [f'- {_clean(readme[k])}' for k in _DESKTOP_VPN_KEYS if k in readme]
-        ms_footer = [
-            _clean(readme['intro.free']),
-            _clean(site['footer']['about']),
-        ]
-        ms_features = [_clean(readme[k]) for k in _DESKTOP_CAN_KEYS if k in readme][:20]
+        ms_features = [_clean(readme[k]) for k in _DESKTOP_CAN_KEYS]
         stores['microsoft-store'][readme_code] = {
             'bcp47': bcp47,
             'title': 'Proxy Workbench',
-            'short_description': ms_short,
-            'description': _trim_paragraphs_to_limit(ms_header, ms_bullets, ms_footer, 10000),
+            'short_description': copy['short'],
+            'description': '\n\n'.join([copy['intro'], copy['desktop'], copy['warning']]),
             'features': ms_features,
             'keywords': _build_ms_keywords(site),
         }
 
         android_title = 'Workbench VPN'
-        android_short = _android_short(readme, site)
-        android_header = [
-            _clean(readme['intro.line']),
-            _clean(readme['intro.what']),
-        ]
-        android_bullets = [f'- {_clean(readme[k])}' for k in _ANDROID_KEYS if k in readme]
-        android_footer = [
-            _clean(readme['intro.free']),
-            'Android VpnService: creates an encrypted VPN tunnel when you press Connect. No account, no usage tracking, GPL-3.0-only.',
-            'https://proxyworkbench.com',
-        ]
-        android_full = _trim_paragraphs_to_limit(android_header, android_bullets, android_footer, 4000)
+        android_full = '\n\n'.join([
+            copy['intro'],
+            copy['android'],
+            '\n'.join(f'- {_clean(readme[k])}' for k in _ANDROID_KEYS),
+            copy['warning'],
+            'GPL-3.0-only · https://proxyworkbench.com',
+        ])
 
         stores['google-play'][bcp47] = {
             'readme_code': readme_code,
             'title': android_title,
-            'short_description': android_short,
+            'short_description': copy['short'],
             'full_description': android_full,
         }
         stores['fdroid'][bcp47] = {
             'readme_code': readme_code,
             'title': android_title,
-            'short_description': android_short,
+            'short_description': copy['short'],
             'full_description': android_full,
         }
 

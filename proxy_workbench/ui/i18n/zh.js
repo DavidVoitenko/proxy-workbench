@@ -11750,7 +11750,7 @@
     'workspace.unblock.apple.proxy': "通过此电脑连接",
     'workspace.unblock.apple.recommended': "没有自己的服务器？推荐使用 sing-box",
     'workspace.unblock.apple.scan': "在 iPhone 或 iPad 上安装免费应用 sing-box。在应用中选择“新建配置”→“扫描二维码”。保存配置并允许添加 VPN 配置。",
-    'workspace.unblock.apple.public': "无需这台电脑也能使用。列表会自动更新。公共服务器的运营者可能看到您访问了哪些网站。",
+    'workspace.unblock.apple.public': "无需这台电脑也能使用。列表会自动更新。公共服务器的运营者可能看到您访问了哪些网站。我们不对这些服务器负责。",
     'workspace.unblock.apple.tv': "运行 tvOS 17 或更高版本的 Apple TV 可以从 iPhone 或 iPad 导入此配置。",
     'workspace.unblock.apple.mac': "在 Mac 上，请在 sing-box 中新建 Remote 类型的配置并粘贴链接。",
     'workspace.unblock.apple.ike': "如果您有自己的服务器，推荐使用内置 VPN。设置完成后无需使用这台电脑。请仅使用自己服务器提供的描述文件，并在安装前核对地址和证书。",

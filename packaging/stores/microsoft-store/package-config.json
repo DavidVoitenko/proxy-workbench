@@ -21,7 +21,6 @@
   "support_url": "https://github.com/DavidVoitenko/proxy-workbench/issues",
   "privacy_policy_url": "https://proxyworkbench.com/privacy.html",
   "category": "Utilities & tools",
-  "age_rating": "IARC All Ages (3+ / Everyone)",
   "build_command_windows": "python packaging/build_windows.py --dist dist --installer --sign",
   "assets": {
     "logo_300": "../assets/desktop/logo-300.png",

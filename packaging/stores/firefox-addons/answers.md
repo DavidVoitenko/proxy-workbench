@@ -13,20 +13,20 @@ Manifest: MV2, `browser_specific_settings.gecko.id = "browser-proxy@proxy-workbe
 ## Сбор данных (`data_collection_permissions`)
 
 **Ответ: `required: ["none"]`.**
-Разработчик не собирает и не передаёт личные данные, историю, телеметрию или отчёты об ошибках. Все настройки и кэш хранятся локально в `browser.storage.local`.
+Разработчик не собирает и не передаёт личные данные, историю, телеметрию или отчёты об ошибках. Настройки и кэш сохраняются в `browser.storage.local`. Правила вкладок хранятся в памяти или в `browser.storage.session`, если оно доступно.
 
 Оговорка для ревьюера:
 - Когда пользователь сам нажимает «Подключить» к бесплатному прокси, трафик браузера идёт через выбранный внешний прокси (перед первым подключением показывается экран согласия, а незашифрованный `http://` блокируется в `shared/pac.js`).
-- Кнопка «Проверить IP и WebRTC» работает только по клику и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`).
+- Кнопка «Проверить IP и WebRTC» работает только по клику и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`). Запрос может пойти напрямую, тогда ipify увидит исходный IP. Проверка WebRTC проходит локально.
 
 ## Обоснование прав (`manifest.firefox.json`)
 
 | Право | Где используется | Зачем нужно |
 | --- | --- | --- |
-| `proxy` | `firefox/adapter.js` (`browser.proxy.onRequest`, `browser.proxy.onError`) | Маршрутизация запросов браузера через выбранный прокси, включая режим «Только эта вкладка». |
+| `proxy` | `firefox/adapter.js` (`browser.proxy.onRequest`, `browser.proxy.onError`) | Использует выбранный прокси. Для бесплатных прокси можно задать страну сайта или отдельной вкладки. |
 | `storage` | `firefox/adapter.js` (`browser.storage.local`) | Локальные настройки, кэш списка прокси и состояние подключения. |
-| `alarms` | `firefox/adapter.js` (`browser.alarms`) | Проверка работоспособности текущего прокси и переключение при сбое. |
-| `privacy` | `firefox/adapter.js` (`browser.privacy.network.webRTCIPHandlingPolicy`) | Ограничение не проксированного UDP в WebRTC при активном подключении. |
+| `alarms` | `firefox/adapter.js` (`browser.alarms`) | Проверяет бесплатный прокси и ищет замену при сбое. |
+| `privacy` | `firefox/adapter.js` (`browser.privacy.network.webRTCIPHandlingPolicy`) | По выбору пользователя и при поддержке браузера ограничивает UDP вне прокси или выключает WebRTC на время подключения. Это может прервать звонки. |
 | `<all_urls>` | `firefox/adapter.js` (`browser.proxy.onRequest.addListener(..., { urls: ['<all_urls>'] })`) | В Firefox MV2 слушатель `proxy.onRequest` требует разрешения на все URL, чтобы применять правила маршрутизации. |
 | `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` | Список проверенных бесплатных прокси. |
 | `https://raw.githack.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` | Зеркало списка. |

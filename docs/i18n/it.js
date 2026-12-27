@@ -5797,7 +5797,7 @@
     'workspace.unblock.apple.proxy': "Tramite questo computer",
     'workspace.unblock.apple.recommended': "Non hai un server tuo? Prova sing-box",
     'workspace.unblock.apple.scan': "Installa l’app gratuita sing-box su iPhone o iPad. Scegli «Nuovo profilo» → «Scansiona codice QR». Salva il profilo e autorizza la connessione VPN.",
-    'workspace.unblock.apple.public': "Funziona senza questo computer. L’elenco si aggiorna automaticamente. I gestori dei server pubblici possono vedere quali siti visiti.",
+    'workspace.unblock.apple.public': "Funziona senza questo computer. L’elenco si aggiorna automaticamente. I gestori dei server pubblici possono vedere quali siti visiti. Non siamo responsabili di questi server.",
     'workspace.unblock.apple.tv': "Su Apple TV con tvOS 17 o versioni successive puoi importare questo profilo da iPhone o iPad.",
     'workspace.unblock.apple.mac': "Sul Mac, crea un profilo di tipo «Remote» in sing-box e incolla il link nel profilo.",
     'workspace.unblock.apple.ike': "Per il tuo server consigliamo la VPN integrata. Dopo la configurazione questo computer non ti servirà più. Usa solo un profilo del tuo server. Controlla l’indirizzo e i certificati prima di installarlo.",

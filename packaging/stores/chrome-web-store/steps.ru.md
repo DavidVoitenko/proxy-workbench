@@ -15,7 +15,7 @@
 
 ## Шаги в панели разработчика
 
-1. Войдите в Chrome Web Store Developer Dashboard и оплатите разовый регистрационный сбор разработчика (если кабинет ещё не создан).
+1. Войдите в Chrome Web Store Developer Dashboard.
 2. Нажмите **New Item** и загрузите `../packages/proxy-workbench-extension-chrome-store.zip`.
 3. На вкладке **Store Listing**:
    - Выберите категорию **Productivity** (или **Tools**).
