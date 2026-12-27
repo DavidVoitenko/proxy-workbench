@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **English gateway LAN guide.** [Read](docs/gateway/gateway-lan.md)
+
+
 ## [4.5.0] — 2026-12-26
 
 **Каждый сайт из своей страны, и понятно, что сейчас мешает.**
