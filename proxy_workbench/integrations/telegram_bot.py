@@ -217,7 +217,6 @@ class FamilyBot:
         self._started = int(time.time())
         self._expires = clock() + 8 * 3600
         self._rates = {}
-        self._window = clock()
         self.offset = 0
 
     def _tag(self, purpose, value):
@@ -239,14 +238,21 @@ class FamilyBot:
         tag = self._tag('chat', who)
         if command == 'stop':
             self._invites = {k: v for k, v in self._invites.items() if v != tag}
-        if now - self._window >= 60:
-            self._rates.clear()
-            self._window = now
-        if tag not in self._rates and len(self._rates) >= MAX_PEOPLE:
+        cutoff = now - 60
+        # The last accepted command determines the order of eviction.
+        while self._rates:
+            oldest = next(iter(self._rates))
+            if self._rates[oldest][-1] > cutoff:
+                break
+            del self._rates[oldest]
+        times = self._rates.get(tag, [])
+        while times and times[0] <= cutoff:
+            times.pop(0)
+        if len(times) >= LIMIT or (not times and len(self._rates) >= MAX_PEOPLE):
             return
-        self._rates[tag] = self._rates.get(tag, 0) + 1
-        if self._rates[tag] > LIMIT:
-            return
+        times.append(now)
+        self._rates.pop(tag, None)
+        self._rates[tag] = times
         if key:
             try:
                 call('answerCallbackQuery', dict(callback_query_id=key))
@@ -320,12 +326,16 @@ class FamilyBot:
                                                 allowed_updates=['message', 'callback_query']))
                 if not isinstance(batch, list) or len(batch) > 10:
                     raise BotError()
+                previous = self.offset
+                received = bool(batch)
                 while batch:
                     try:
                         self.handle(batch.pop(0), call)
                     except BotError as exc:
                         if exc.status not in (400, 403):
                             raise
+                if received and self.offset == previous:
+                    raise BotError()
         finally:
             self.close()
 

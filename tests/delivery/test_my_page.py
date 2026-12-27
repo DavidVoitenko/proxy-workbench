@@ -140,6 +140,7 @@ for (const code of languages) {
 """ + worker + """
   assert.equal(lang, code);
   assert.equal(prefix, 'pw-my-' + code + '-');
+  assert.ok(Number(version.slice(prefix.length)) > 8);
   assert.equal(files[0], self.registration.scope);
   assert.ok(files.includes(root + 'assets/' + name + '.webmanifest'));
   assert.equal(files.filter(url => url.endsWith('.html')).length, 1);
@@ -154,7 +155,12 @@ const scope = 'https://example.test/site/my.ru.html';
 const events = {};
 const self = {registration: {scope}, addEventListener: (key, fn) => {events[key] = fn;}};
 const matches = [];
-const caches = {match: async url => {matches.push(url);return true;}};
+const caches = {match: async (url, opts) => {
+  assert.match(opts.cacheName, /^pw-my-ru-[0-9]+$/);
+  matches.push(url);
+  return {url, type:'basic', status:200, redirected:false};
+}};
+const fetch = () => assert.fail('cached files must work without the network');
 """ + worker + """
 for (const url of [scope+'?x=3#home', 'https://example.test/site/my.js', 'https://example.test/site/my.css',
                    'https://example.test/site/my.html', 'https://example.test/site/iphone.ru.html',

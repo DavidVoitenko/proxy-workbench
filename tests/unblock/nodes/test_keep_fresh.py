@@ -412,7 +412,8 @@ def step(name):
 
 class WorkflowContract(unittest.TestCase):
     def test_only_the_short_write_shares_the_lock_and_the_signer_is_separate(self):
-        check, publish = WORKFLOW.split('\n  publish:\n', 1)
+        head, publish = WORKFLOW.split('\n  publish:\n', 1)
+        check, sign_job = head.split('\n  sign:\n', 1)
         self.assertIn("cron: '22,52 * * * *'", check)
         self.assertIn('RANDOM', step('Spread scheduled checks'))
         self.assertIn('default: true', check)
@@ -427,8 +428,18 @@ class WorkflowContract(unittest.TestCase):
         self.assertNotIn('contents: write', check)
         self.assertNotIn('checkout@', publish)
         self.assertEqual(WORKFLOW.count('secrets.'), 1)
-        signer = check.split('      - name: Sign only', 1)[1].split('\n      - ', 1)[0]
-        self.assertIn("if: steps.probe.outputs.publish == 'true'", signer)
+        self.assertNotIn('secrets.', check)
+        self.assertIn("if: steps.probe.outputs.publish == 'true'", check)
+        self.assertIn("if: steps.ready.outputs.publish == 'true'", check)
+        self.assertIn("if: needs.check.outputs.publish == 'true' && needs.check.outputs.snapshot != ''", sign_job)
+        self.assertIn('ref: ${{ needs.check.outputs.base }}', sign_job)
+        self.assertIn('artifact-ids: ${{ needs.check.outputs.snapshot }}', sign_job)
+        self.assertIn('contents: read', sign_job)
+        self.assertNotIn(': write', sign_job)
+        self.assertNotIn('group: fresh-servers', sign_job)
+        self.assertIn('needs: [check, sign]', publish)
+        signer = sign_job.split('      - name: Sign only', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn('python -I packaging/fresh_sign.py sign', signer)
         self.assertIn('LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}', signer)
         self.assertIn('--base-dir snapshot', signer)
         self.assertNotIn('LIST_SIGNING_KEY', publish)

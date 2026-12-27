@@ -18,7 +18,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fresh_servers as servers  # noqa: E402
 import fresh_sign  # noqa: E402
-from proxy_workbench.unblock.connection.pins import dial_hosts  # noqa: E402
+from fresh_iphone import safe_public_node  # noqa: E402
 from proxy_workbench.unblock.nodes import opens, signed_list  # noqa: E402
 from proxy_workbench.unblock.sharing import iphone_profiles as profiles  # noqa: E402
 
@@ -30,56 +30,62 @@ PASS_SECONDS = 90
 WAIT_SECONDS = 60
 
 
-def check_snapshot(directory: Path) -> dict[str, int]:
+def check_snapshot(directory: Path, *, previous_full=False) -> dict[str, int]:
     """Validate before probing and measure the same files as the full collector."""
-    size = count = 0
-    sizes = {}
-    limits = {'manifest.txt': opens.MANIFEST_MAX_BYTES, 'manifest.sig': opens.SIG_MAX_BYTES}
-    for folder in (directory, directory / 'servers', directory / 'proxies'):
-        if folder.is_symlink():
-            raise ValueError('Unsafe snapshot directory')
-        if not folder.exists():
-            continue
-        for path in folder.iterdir():
-            if folder == directory and path.name in ('.git', 'servers', 'proxies'):
-                continue
-            if path.is_symlink() or not path.is_file():
-                raise ValueError('Unsafe snapshot file')
-            length = path.stat().st_size
-            count += 1
-            size += length
-            if count > 2048 or size > 2 * quality.BRANCH_MAX_BYTES or length > limits.get(path.name, profiles.MAX_INPUT_BYTES):
-                raise ValueError('Oversized snapshot')
-            name = path.relative_to(directory).as_posix()
-            # The full job measures the branch before adding the report and signatures.
-            if name in ('report.json', 'manifest.txt', 'manifest.sig'):
-                continue
-            if name in ('fresh.txt', 'reliable.txt') or (folder == directory / 'servers' and path.suffix == '.txt'):
-                with path.open('rb') as stream:
-                    head = stream.readline(8192)
-                    if head.startswith(b'# signed 1 ') and stream.readline(128) == fresh_sign.RENEW:
-                        length -= len(head) + len(fresh_sign.RENEW)
-            sizes[name] = length
-    if not any(fresh_sign.verify_directory(directory, fresh_sign._load_public_key(key))[0]
+    sizes = fresh_sign.snapshot_sizes(directory, limit=2 * quality.BRANCH_MAX_BYTES)
+    if not any(fresh_sign.verify_directory(directory, fresh_sign._load_public_key(key), previous_full=previous_full)[0]
                for key in signed_list.KEYS):
         raise ValueError('Unverified snapshot')
     return sizes
 
 
+def check_publication(directory: Path) -> None:
+    """Validate a new release. Old bases may be stale and are rechecked separately."""
+    from fresh_iphone import verify_publication
+    from fresh_proxies import _read_json_dict, verify_exports
+
+    sizes = check_snapshot(directory)
+    manifest = profiles._read_bounded(directory / fresh_sign.MANIFEST_NAME, opens.MANIFEST_MAX_BYTES)
+    _, stamp, _ = fresh_sign.parse_manifest(manifest.encode())
+    now = time.time()
+    if not -opens.FUTURE_SKEW_SECONDS <= now - opens.parse_utc(stamp) <= opens.MAX_AGE_SECONDS:
+        raise ValueError('Manifest outside client freshness window')
+    for name in ('fresh.json', 'proxies.json'):
+        if name in sizes:
+            doc = _read_json_dict(directory / name)
+            if doc is None:
+                raise ValueError('Invalid summary')
+            if 'checked_at' in doc:
+                checked = opens.parse_utc(doc['checked_at'])
+                if checked is None or not doc['checked_at'].isascii() or checked > now + 300:
+                    raise ValueError('Invalid check time')
+    # Mirror clients validate the inline list proof independently of the manifest.
+    for name in sizes:
+        if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
+            raw = profiles._read_bounded(directory / name).encode()
+            body = signed_list.proved(name, raw, signed_list.KEYS)
+            if not body or body != raw.partition(b'\n')[2] or not signed_list.whole(raw, body, now):
+                raise ValueError('Invalid or incomplete mirror list')
+    verify_publication(directory, sizes)
+    verify_exports(directory, sizes)
+
+
 def candidates(directory: Path, now: int) -> list[servers.Measured]:
     """Start with reliable.txt, then fill by full-run history, preserving list order on ties."""
     stability = quality.load_stability(directory / 'stability.json', now_ts=now)
-    previous = life.load_life(directory / 'life.json', now_ts=now)
+    try:
+        previous = life.load_life(directory / 'life.json', now_ts=now)
+    except RecursionError:
+        previous = {}
     excluded = servers.left_out.load()
     ranked = []
     for name, limit in (('reliable.txt', quality.RELIABLE_MAX), ('fresh.txt', servers.MAX_TOTAL)):
         text = profiles._read_bounded(directory / name)
         nodes = profiles.parse_public_links(text, max_lines=limit)
         kept = servers.left_out.keep_nodes(nodes, excluded)
-        clean, _ = quality.filter_suspicious_nodes(kept)
         group = []
-        for node in clean:
-            if not servers.exportable(node) or not all(map(servers.public_nodes.public_host, dial_hosts(node))):
+        for node in kept:
+            if not servers.exportable(node) or not safe_public_node(node):
                 continue
             key = life.server_key(node)
             checks, _, hours = life.prospective(previous, key, now)
@@ -169,14 +175,23 @@ def build_updates(verified: list[servers.Measured], sizes: dict[str, int]) -> di
 def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--prev-dir', required=True, type=Path)
-    parser.add_argument('--engine', required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--engine', type=Path)
+    mode.add_argument('--verify-previous', action='store_true', help='check the full builder’s input without probing')
+    mode.add_argument('--verify-publication', action='store_true', help='check the signed output before upload')
     parser.add_argument('--out-dir', type=Path)
     parser.add_argument('--dry-run', action='store_true', help='probe and build in memory only')
     args = parser.parse_args(argv)
-    if not args.dry_run and not args.out_dir:
+    if args.engine and not args.dry_run and not args.out_dir:
         parser.error('--out-dir is required unless --dry-run is set')
 
     try:
+        if args.verify_previous:
+            check_snapshot(args.prev_dir, previous_full=True)
+            return 0
+        if args.verify_publication:
+            check_publication(args.prev_dir)
+            return 0
         if not args.dry_run and args.out_dir.resolve().is_relative_to(args.prev_dir.resolve()):
             raise ValueError('Write updates outside the base snapshot')
         sizes = check_snapshot(args.prev_dir)

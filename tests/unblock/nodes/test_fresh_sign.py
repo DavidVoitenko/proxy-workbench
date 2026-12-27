@@ -44,10 +44,14 @@ def _populate_branch(directory: Path) -> None:
 
 class ManifestSigningTests(unittest.TestCase):
     def test_keep_fresh_signs_an_overlay_without_renewing_retained_lists(self):
+        from proxy_workbench.unblock.sharing import iphone_profiles
+
         with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()):
             root = Path(work)
             base, updates = root / 'snapshot', root / 'updates'
             _populate_branch(base)
+            link = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+            (base / 'fresh.txt').write_text(link, encoding='utf-8')
             (updates / 'servers').mkdir(parents=True)
             signer = fresh_sign.Ed25519PrivateKey.generate()
             old, new = '2026-12-25T10:00:00Z', '2026-12-26T10:00:00Z'
@@ -59,6 +63,12 @@ class ManifestSigningTests(unittest.TestCase):
                 for name in ('iphone.json', 'iphone.yaml'):
                     (updates / name).write_bytes(b'{}')
                 args = ['sign', '--dir', str(updates), '--time', new, '--base-dir', str(base)]
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(fresh_sign.main(args), 1)
+                self.assertFalse((updates / 'manifest.sig').exists())
+                for name in ('reliable.txt', 'servers/DE.reliable.txt'):
+                    (updates / name).write_text(link, encoding='utf-8')
+                iphone_profiles.build_branch_profiles(updates)
                 self.assertEqual(fresh_sign.main(args), 0)
                 self.assertEqual((base / 'fresh.txt').read_bytes(), original)
                 self.assertFalse((updates / 'fresh.txt').exists())

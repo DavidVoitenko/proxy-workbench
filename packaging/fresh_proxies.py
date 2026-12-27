@@ -35,6 +35,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from proxy_workbench.proxies.sources import catalog as source_catalog  # noqa: E402
+from proxy_workbench.unblock.connection import pins  # noqa: E402
 
 
 def _load_fresh_servers():
@@ -49,6 +50,7 @@ def _load_fresh_servers():
 
 
 fresh_servers = _load_fresh_servers()
+public_stats = fresh_servers._load_sibling('public_stats', 'public_stats.py')
 
 PER_COUNTRY = 30
 MAX_TOTAL = 1000
@@ -58,6 +60,8 @@ BATCH_SIZE = 1000
 BUDGET_SECONDS = 540
 LEAST_PROXIES = 20
 PROXY_KINDS = frozenset({'http', 'socks5'})
+_SERVER_SCHEMES = fresh_servers.KINDS | {'wg', 'hy2', 'hy2+realm', 'hy2+realm+http',
+                                        'hysteria2+realm', 'hysteria2+realm+http'}
 _SCHEME_MAP = {
     'http': 'http',
     'https': 'http',
@@ -99,7 +103,7 @@ def parse_global_proxy(value: str, default_kind: str = '') -> tuple[str, str, in
 
     Returns `(canonical_ip_port, ip_str, port, normalized_kind)` or `None`.
     """
-    if not isinstance(value, str):
+    if not isinstance(value, str) or len(value) > 128 or not isinstance(default_kind, str):
         return None
     raw = value.strip()
     if not raw or '@' in raw or any(ch.isspace() or ord(ch) < 0x20 for ch in raw):
@@ -131,7 +135,7 @@ def parse_global_proxy(value: str, default_kind: str = '') -> tuple[str, str, in
     if ':' not in host_port or host_port.count(':') != 1:
         return None
     host, port_text = host_port.split(':', 1)
-    if not host or not port_text.isdigit():
+    if not host or not re.fullmatch(r'[0-9]{1,5}', port_text):
         return None
     port = int(port_text)
     if not 1 <= port <= 65535:
@@ -382,13 +386,13 @@ def build_proxy_summary(
 
 def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[list[MeasuredProxy], int]:
     """Parse JSON stdout from `engine --proxies` into `(measured_with_country, opened_count)`."""
-    parsed = json.loads(raw_output)
+    parsed = json.loads(raw_output, object_pairs_hook=public_stats.unique)
     if not isinstance(parsed, list):
         raise ValueError('Engine output must be a JSON list')
     measured: list[MeasuredProxy] = []
-    opened = 0
+    opened = set()
     for item in parsed:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get('forged', False) is not False:
             continue
         at = item.get('at')
         kind = item.get('kind')
@@ -399,14 +403,20 @@ def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[lis
             continue
         if not isinstance(kind, str) or kind not in PROXY_KINDS:
             continue
-        if type(delay) is not int or delay <= 0:
+        if type(delay) is not int or not 0 < delay <= fresh_servers.fresh_quality.MAX_SANE_DELAY_MS:
             continue
-        candidate_addr = item.get('address') or batch[at].address
-        parsed_addr = parse_global_proxy(str(candidate_addr), kind)
-        if parsed_addr is None:
+        if exit_ip != '':
+            exit_ip = fresh_servers.fresh_quality.valid_global_exit_ip(exit_ip)
+            if not exit_ip or '%' in exit_ip:
+                continue
+        candidate_addr = item.get('address', batch[at].address)
+        parsed_addr = parse_global_proxy(candidate_addr, kind)
+        if parsed_addr is None or parsed_addr[0] != batch[at].address or parsed_addr[3] != kind:
             continue
         address, ip_str, port, _ = parsed_addr
-        opened += 1
+        if address in opened:
+            continue
+        opened.add(address)
         code = fresh_servers.valid_country(country)
         if code is not None:
             measured.append(MeasuredProxy(
@@ -416,9 +426,9 @@ def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[lis
                 port=port,
                 country=code,
                 delay=delay,
-                exit_ip=exit_ip.strip() if isinstance(exit_ip, str) else '',
+                exit_ip=exit_ip,
             ))
-    return measured, opened
+    return measured, len(opened)
 
 
 def run_proxy_engine(
@@ -489,21 +499,21 @@ async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, coll
     with tempfile.TemporaryDirectory(prefix='fresh-proxies-') as tmp:
         db = proxytool.open_db(Path(tmp) / 'proxies.sqlite3')
         try:
-            async with asyncio.timeout(timeout):
-                await proxytool.collect(
-                    db,
-                    list(chosen),
-                    [],
-                    timeout=20,
-                    max_source_bytes=2 * 1024 * 1024,
-                    max_source_candidates=50_000,
-                    quiet=True,
-                    allow_private_sources=False,
-                    allow_private_endpoints=False,
-                )
-        except TimeoutError:
-            pass  # Keep whatever lists finished before the collection budget ended.
-        try:
+            try:
+                async with asyncio.timeout(timeout):
+                    await proxytool.collect(
+                        db,
+                        list(chosen),
+                        [],
+                        timeout=20,
+                        max_source_bytes=2 * 1024 * 1024,
+                        max_source_candidates=50_000,
+                        quiet=True,
+                        allow_private_sources=False,
+                        allow_private_endpoints=False,
+                    )
+            except TimeoutError:
+                pass  # Keep whatever lists finished before the collection budget ended.
             countries = {
                 row[0]: row[1]
                 for row in db.execute('SELECT proxy, country FROM candidate_meta')
@@ -551,19 +561,179 @@ async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, coll
 
 
 def _read_json_dict(path: Path) -> dict | None:
-    try:
-        data = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, UnicodeError, ValueError):
+    limit = 256 * 1024
+    text = _read_nonempty_text(path, limit)
+    if text is None:
         return None
-    return data if isinstance(data, dict) else None
-
-
-def _read_nonempty_text(path: Path) -> str | None:
     try:
-        text = path.read_text(encoding='utf-8')
+        data = json.loads(text, object_pairs_hook=public_stats.unique)
+        if not isinstance(data, dict):
+            return None
+        # A local timestamp can overflow when converted to UTC by the history builder.
+        for section in (data, data.get('proxies')):
+            if isinstance(section, dict):
+                fresh_servers.fresh_quality._parse_utc(section.get('checked_at'))
+        # Bound the indented form too, without materialising a deeply nested expansion.
+        encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False, indent=2)
+        for chunk in encoder.iterencode(data):
+            limit -= len(chunk.encode('utf-8'))
+            if limit < 1:
+                return None
+    except (ValueError, RecursionError, OverflowError):
+        return None
+    return data
+
+
+def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
+    try:
+        if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+            return None
+        with path.open('rb') as stream:
+            raw = stream.read(limit + 1)
+        if len(raw) > limit:
+            return None
+        text = raw.decode('utf-8')
     except (OSError, UnicodeError):
         return None
     return text if text.strip() else None
+
+
+def same_json(actual, expected):
+    # Python considers True, 1 and 1.0 equal even inside nested dictionaries.
+    return json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def _read_server_list(path: Path, *, publication=False, counts=None) -> str | None:
+    """Keep foreign subscription URLs and directives out of published node lists."""
+    if publication:
+        from fresh_iphone import iphone_profiles, matches_country, published_options, safe_public_node
+    text = _read_nonempty_text(path)
+    if not text:
+        return None
+    lines = text
+    if publication and lines.startswith('# signed 1 '):
+        from fresh_sign import RENEW
+
+        lines = lines.partition('\n')[2]
+        if not lines.startswith(RENEW.decode('ascii')):
+            return None
+        lines = lines[len(RENEW):]
+    started = False
+    for row in lines.splitlines():
+        if not row or (not publication and not started and row.startswith('#')):
+            continue
+        scheme, separator, body = row.partition('://')
+        if not separator or not body or len(row) > fresh_servers.links.MAX_LINK or scheme not in _SERVER_SCHEMES:
+            return None
+        started = True
+        try:
+            node = fresh_servers.links.parse_link(row)
+        except fresh_servers.UnblockError:
+            if publication:
+                return None
+            continue  # Older list entries may use fields this parser does not understand.
+        hosts = pins.dial_hosts(node)
+        if publication:
+            if (node.kind not in fresh_servers.KINDS or not safe_public_node(node)
+                    or not published_options(row, node) or not matches_country(path, node)):
+                return None
+            if counts is not None:
+                counts[fresh_servers.valid_country(iphone_profiles._place(node))] += 1
+        elif not all(fresh_servers.public_nodes.public_host(host) if pins._is_name(host)
+                     else pins._literal_allowed(host) for host in hosts):
+            return None
+    return text if started or not publication else None
+
+
+def _read_proxy_list(path: Path) -> str | None:
+    """Only publish the canonical addresses produced by render_proxies."""
+    text = _read_nonempty_text(path, MAX_TOTAL * 40)
+    if not text:
+        return None
+    rows = text.removesuffix('\n').split('\n')
+    if len(rows) > MAX_TOTAL:
+        return None
+    for row in rows:
+        parsed = parse_global_proxy(row)
+        if not parsed or not parsed[3] or row != f'{parsed[3]}://{parsed[0]}':
+            return None
+    return text
+
+
+def country_export(directory, text, stats):
+    """Only reuse a country index for the exact published batch, including opt-outs."""
+    import fresh_proxy_countries as countries
+
+    if not text or not stats:
+        return None
+    doc = _read_json_dict(directory / 'proxies' / countries.FILE_NAME)
+    clean = countries.sanitize_countries_doc(doc)
+    if not clean or not same_json(clean, doc) or clean['checked_at'] != stats.get('checked_at'):
+        return None
+    groups = clean['countries']
+    counts = {code: len(rows) for code, rows in groups.items()}
+    lines = ''.join(countries.render_country_proxies(rows) for rows in groups.values())
+    if not same_json(counts, stats.get('countries')) or sorted(lines.splitlines()) != sorted(text.splitlines()):
+        return None
+    return clean
+
+
+def verify_exports(directory, sizes):
+    """Recreate derivative lists from the snapshot before the full job uploads it."""
+    names = ('proxies/telegram.json', 'proxies/telegram.txt')
+    exports = {f'proxies/{kind}.txt' for kind in PROXY_KINDS}
+    text = _read_proxy_list(directory / 'proxies.txt')
+    stats = _read_json_dict(directory / 'proxies.json') if 'proxies.json' in sizes else None
+    if 'proxies/countries.json' in sizes:
+        import fresh_proxy_countries as countries
+
+        doc = country_export(directory, text, stats)
+        if not doc:
+            raise ValueError('Inconsistent proxy countries')
+        exports.add('proxies/countries.json')
+        for code, rows in doc['countries'].items():
+            name = f'proxies/{code}.txt'
+            if _read_proxy_list(directory / name) != countries.render_country_proxies(rows):
+                raise ValueError('Inconsistent country proxy list')
+            exports.add(name)
+    if any(n.startswith('proxies/') and n not in names and n not in exports for n in sizes):
+        raise ValueError('Unexpected proxy export')
+    if 'proxies.txt' in sizes and not text:
+        raise ValueError('Invalid proxy list')
+    kinds = {}
+    for kind in PROXY_KINDS:
+        name = f'proxies/{kind}.txt'
+        expected = ''.join(row + '\n' for row in (text or '').splitlines() if row.startswith(kind + '://'))
+        kinds[kind] = expected.count('\n')
+        if expected or name in sizes:
+            if not expected or _read_proxy_list(directory / name) != expected:
+                raise ValueError('Inconsistent proxy export')
+    summary = _read_json_dict(directory / 'fresh.json') if 'fresh.json' in sizes else {}
+    if summary is None:
+        raise ValueError('Invalid fresh summary')
+    if 'proxies.json' in sizes or 'proxies' in summary or (text and 'fresh.json' in sizes):
+        if (not text or not stats or not same_json(stats.get('published'), sum(kinds.values()))
+                or not same_json(stats.get('kinds'), kinds)
+                or ('fresh.json' in sizes and not same_json(summary.get('proxies'), stats))):
+            raise ValueError('Inconsistent proxy counts')
+    if 'proxy-lists.json' in sizes:
+        import fresh_proxy_lists as lists
+
+        doc = lists._read_bounded_json(directory / lists.FILE_NAME)
+        clean = lists.sanitize_proxy_lists(doc, allowed_repos=lists.allowed_github_repos(),
+                                           now=datetime.datetime.now(datetime.UTC))
+        if not clean or not same_json(clean, doc):
+            raise ValueError('Inconsistent proxy list statistics')
+    if any(name in sizes for name in names):
+        import fresh_telegram
+
+        with tempfile.TemporaryDirectory() as temp:
+            copy = Path(temp)
+            fresh_telegram.sync(directory / 'proxies', copy, datetime.datetime.now(datetime.UTC))
+            for name in names:
+                if (name not in sizes or not (copy / name).is_file()
+                        or (copy / name).read_bytes() != (directory / name).read_bytes()):
+                    raise ValueError('Inconsistent Telegram export')
 
 
 def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:
@@ -573,13 +743,13 @@ def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict
     previous text file and its previous section inside `fresh.json`.
     """
     prev_json = _read_json_dict(prev_dir / 'fresh.json') if prev_dir is not None else None
-    new_servers_text = _read_nonempty_text(new_dir / 'fresh.txt')
+    new_servers_text = _read_server_list(new_dir / 'fresh.txt')
     new_servers_json = _read_json_dict(new_dir / 'fresh.json')
-    new_proxies_text = _read_nonempty_text(new_dir / 'proxies.txt')
+    new_proxies_text = _read_proxy_list(new_dir / 'proxies.txt')
     new_proxies_json = _read_json_dict(new_dir / 'proxies.json')
 
-    prev_servers_text = _read_nonempty_text(prev_dir / 'fresh.txt') if prev_dir is not None else None
-    prev_proxies_text = _read_nonempty_text(prev_dir / 'proxies.txt') if prev_dir is not None else None
+    prev_servers_text = _read_server_list(prev_dir / 'fresh.txt') if prev_dir is not None else None
+    prev_proxies_text = _read_proxy_list(prev_dir / 'proxies.txt') if prev_dir is not None else None
 
     servers_updated = new_servers_text is not None and new_servers_json is not None
     proxies_updated = new_proxies_text is not None and new_proxies_json is not None

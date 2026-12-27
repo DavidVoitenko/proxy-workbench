@@ -196,6 +196,30 @@ class FamilyTests(unittest.TestCase):
         self.assertFalse(self.bot._servers)
         self.assertFalse(self.bot._rates)
 
+    def test_limit_has_no_reset_at_minute_boundary(self):
+        self.now += 59
+        for number in range(bot.LIMIT):
+            self.send(number + 1, '/help')
+        self.now += 1
+        self.send(100, '/help')
+        self.assertEqual(len(self.calls), bot.LIMIT)
+        self.send(101, '/help', 222)
+        self.assertEqual(len(self.calls), bot.LIMIT + 1)
+        self.now += 59
+        self.send(102, '/help')
+        self.assertEqual(len(self.calls), bot.LIMIT + 2)
+
+    def test_poll_stops_on_a_stuck_offset(self):
+        calls = []
+        def api(method, fields):
+            calls.append(method)
+            if len(calls) > 1:
+                self.fail('polling the same malformed batch')
+            return [{'update_id': False}]
+        with self.assertRaises(bot.BotError):
+            self.bot.poll(api)
+        self.assertFalse(self.bot._servers)
+
     def test_stop_even_when_rate_limited(self):
         self.send(1, '/start ' + CODE)
         for n in range(2, 20):

@@ -10,19 +10,29 @@ The old URLs stay independent of rule downloads and extra country probes.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import gzip
 import hashlib
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from urllib.parse import urlsplit
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fresh_quality  # noqa: E402
 from proxy_workbench.base.licences import UNICODE  # noqa: E402
+from proxy_workbench.unblock.connection.pins import dial_hosts  # noqa: E402
+from proxy_workbench.unblock.nodes import links, model, public_nodes  # noqa: E402
 from proxy_workbench.unblock.sharing import iphone_profiles  # noqa: E402
 
 
@@ -413,17 +423,338 @@ LEGACY_BYTES = iphone_profiles.MAX_PROFILES_TOTAL_BYTES
 MAX_ALL_BYTES = 4_700_000
 
 
+def _safe_host(value, *, lookup=False):
+    """Parse the whole authority before checking a name, including IDNA and optional ports."""
+    if not isinstance(value, str) or not value or '%' in value or any(c.isspace() for c in value):
+        return False
+    try:
+        if not lookup and (value.count(':') == 1 or ']:' in value):
+            value, port = links.endpoint(value)
+            if not port or len(port) > 5:
+                return False
+            model.port(port)
+        if ('[' in value or ']' in value) and not (value.startswith('[') and value.endswith(']') and ':' in value):
+            return False
+        host = model.host(value).rstrip('.')
+    except model.UnblockError:
+        return False
+    # A single TLS label isn't looked up. Numeric aliases and localhost still count.
+    address = lookup or '.' in host or ':' in host or re.fullmatch(r'0x[a-f0-9]+|[0-9]+', host)
+    return not fresh_quality._is_spoofed_host_value(host) and (not address or public_nodes.public_host(host))
+
+
+def safe_public_node(node):
+    if fresh_quality.suspicious_reason(node) or not all(_safe_host(h, lookup=True) for h in dial_hosts(node)):
+        return False
+    for value in node.options.get('dns', ()):
+        try:
+            if '://' in value:
+                parsed = urlsplit(value)
+                if parsed.port == 0:
+                    return False
+                value = parsed.hostname
+            if not _safe_host(value, lookup=True):
+                return False
+        except ValueError:
+            return False
+    plugin = node.options.get('plugin-opts', {})
+    download = node.options.get('xhttp-opts', {}).get('download-settings', {})
+    for settings in (node.options, plugin, download):
+        query = settings.get('ech-opts', {}).get('query-server-name')
+        if query and not _safe_host(query, lookup=True):
+            return False
+        for key, value in settings.get('headers', {}).items():
+            if key.lower() == 'host' and not _safe_host(value):
+                return False
+    for value in (node.sni, plugin.get('host'), download.get('servername'), download.get('host'),
+                  node.options.get('realm-opts', {}).get('sni'), *fresh_quality._transport_hosts(node)):
+        if value and not _safe_host(value):
+            return False
+    return True
+
+
+def published_options(line, node):
+    """Allow omitted defaults, but no options lost or changed by the parser."""
+    try:
+        encoded = links.to_link(node)
+    except iphone_profiles.UnblockError:
+        return False
+    if line == encoded:
+        return True
+    if node.kind == 'vmess':
+        # Options and title are inside the encoded JSON, not the query string.
+        return False
+    endpoint, _, query = line.partition('#')[0].partition('?')
+    expected, _, defaults = encoded.partition('#')[0].partition('?')
+    # Some client parsers keep a path that the node parser discards.
+    return endpoint == expected and Counter(links._pairs(query)) <= Counter(links._pairs(defaults))
+
+
+def screen_lists(directory):
+    """Filter disposable runner copies before probes or merging. Leave signed originals upstream."""
+    from fresh_proxies import _read_json_dict, _read_nonempty_text, fresh_servers
+
+    servers = directory / 'servers'
+    if directory.is_symlink() or servers.is_symlink():
+        raise ValueError('Unsafe list directory')
+    summary = _read_json_dict(directory / 'fresh.json')
+    changed = False
+    count = 0
+    files = [directory / 'fresh.txt', directory / 'reliable.txt']
+    files.extend(p for p in servers.glob('??.txt') if iphone_profiles._COUNTRY_TXT_RE.fullmatch(p.name))
+    for path in files:
+        if not path.exists():
+            continue
+        raw = _read_nonempty_text(path)
+        if raw is None and path.is_file() and not path.is_symlink() and path.stat().st_size == 0:
+            continue
+        if raw is None:
+            raise ValueError('Unreadable public list')
+        kept, countries = [], Counter()
+        for line in raw.splitlines():
+            if not line or line.startswith('#'):
+                continue
+            if len(line) > links.MAX_LINK:
+                continue
+            query = line.partition('#')[0].partition('?')[2]
+            fields = [key.lower() for key, _ in links._pairs(query) if key != 'stun']
+            if len(set(fields)) != len(fields):
+                continue
+            try:
+                node = links.parse_link(line)
+                if node.kind not in fresh_servers.KINDS or not safe_public_node(node):
+                    continue
+                # Re-encode only checked fields, so clients see the same options as the probe.
+                kept.append(links.to_link(node) + '\n')
+            except iphone_profiles.UnblockError:
+                continue
+            if code := fresh_servers.valid_country(iphone_profiles._place(node)):
+                countries[code] += 1
+        if path.name == 'fresh.txt':
+            count = len(kept)
+        if ''.join(kept) != raw:
+            fresh_servers._atomic_write(path, ''.join(kept))
+        if summary is not None and path.parent == directory:
+            if path.name == 'fresh.txt':
+                summary.update(published=len(kept), countries=dict(sorted(countries.items())))
+            elif kept:
+                summary['reliable'] = dict(published=len(kept), countries=len(countries))
+            else:
+                summary.pop('reliable', None)
+            changed = True
+    if changed:
+        fresh_servers._atomic_write(directory / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    return count
+
+
+def matches_country(path, node):
+    # Legacy titles may lack a flag. A measured flag must agree with the file.
+    code = iphone_profiles._place(node)
+    return not code or not re.fullmatch(r'[A-Z]{2}\.(?:reliable\.txt|txt|json|yaml)', path.name) or path.name[:2] == code
+
+
+def _profile_input(path):
+    ip = iphone_profiles
+    result = []
+    seen = 0
+    for line in ip._read_bounded(path).splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        seen += 1
+        if seen > ip.MAX_INPUT_LINES:
+            break
+        for node in ip.parse_public_links(line):
+            if not safe_public_node(node) or not matches_country(path, node):
+                continue
+            # The extra Clash group is not reserved by the general profile builder.
+            if node.name == ip._FALLBACK_GROUP:
+                try:
+                    line = links.to_link(node.replace(name=f'{node.kind.upper()} {seen}'))
+                except ip.UnblockError:
+                    continue
+            result.append(line)
+    return ''.join(line + '\n' for line in result)
+
+
+def _exit_key(parts, field):
+    # Mask measured names but keep their position. Explicit and default UDP can
+    # produce identical fields in different orders, and we verify the exact bytes.
+    return json.dumps([{k: None if k in (field, 'detour') else v for k, v in part.items()}
+                       for part in parts], allow_nan=False)
+
+
+def _verify_pair_member(path, allowed, limit):
+    """Rebuild the entire profile using the selected order and only known exits."""
+    from public_stats import unique
+
+    ip = iphone_profiles
+    raw = ip._read_bounded(path, ip.MAX_PROFILE_BYTES).encode()
+    sb = path.suffix == '.json'
+    config = json.loads(raw if sb else raw.removeprefix(ip.YAML_UPDATE_HEADER), object_pairs_hook=unique)
+    if sb:
+        rows = {item['tag']: item for item in config['outbounds'] + config.get('endpoints', [])}
+        names = rows[ip.profile.AUTO]['outbounds']
+        field, builder = 'tag', ip.build_singbox_profile
+    else:
+        rows = {item['name']: item for item in config['proxies']}
+        names = list(rows)
+        field, builder = 'name', ip.build_clash_profile
+    if not isinstance(names, list) or not 1 <= len(names) <= limit:
+        raise ValueError('Invalid exit count')
+    nodes = []
+    for name in names:
+        if not isinstance(name, str) or name == ip._FALLBACK_GROUP or len(name) > ip.model.MAX_NAME:
+            raise ValueError('Invalid exit name')
+        parts = [rows[name]]
+        if sb and 'detour' in rows[name]:
+            parts.append(rows[rows[name]['detour']])
+        node = allowed[_exit_key(parts, field)].replace(name=name)
+        if not matches_country(path, node):
+            raise ValueError('Mismatched profile country')
+        nodes.append(node)
+    expected = builder(nodes, limit=limit)
+    if raw != expected.body:
+        raise ValueError('Inconsistent iPhone profile')
+
+
+def verify_updates(directory, base):
+    """A short run can reorder and relabel exits from its signed input, including slower backups."""
+    from fresh_proxies import _read_server_list, fresh_servers
+
+    ip = iphone_profiles
+    options = ip.profile_options()
+    allowed = {'.json': {}, '.yaml': {}}
+    known = set()
+    original = set()
+    try:
+        for name, limit in [('reliable.txt', fresh_quality.RELIABLE_MAX), ('fresh.txt', fresh_servers.MAX_TOTAL)]:
+            source = ip._read_bounded(base / name)
+            original.update(line for line in source.splitlines() if line and not line.startswith('#'))
+            for node in ip.parse_public_links(source, max_lines=limit):
+                if not fresh_servers.exportable(node) or not safe_public_node(node):
+                    continue
+                # The probe writes share links before building its profiles.
+                converted = ip.parse_public_links(links.to_link(node))
+                if not converted:
+                    continue
+                node = converted[0]
+                known.add(node.key)
+                plan = ip.profile.plan([node], options)
+                clash = ip.profile._outbounds(plan, options)
+                allowed['.yaml'][_exit_key(clash, 'name')] = node
+                try:
+                    sb = ip.profile_singbox._convert(plan.links[0], options, set())
+                except ip.UnblockError:
+                    continue
+                allowed['.json'][_exit_key(sb, 'tag')] = node
+        for path in [directory / 'reliable.txt', *(directory / 'servers').glob('*.reliable.txt')]:
+            text = _read_server_list(path, publication=True)
+            nodes = ip.parse_public_links(text)
+            lines = [line for line in (text or '').splitlines() if line and not line.startswith('#')]
+            if not nodes or len(nodes) != len(lines) or len(nodes) > fresh_quality.RELIABLE_MAX:
+                raise ValueError('Invalid short list')
+            # Parsing alone discards unknown options. A new line must be the probe's exact encoding.
+            for line, node in zip(lines, nodes, strict=True):
+                if node.key not in known or (line not in original and line != links.to_link(node)):
+                    raise ValueError('Unexpected short list entry')
+        for suffix, exits in allowed.items():
+            _verify_pair_member(directory / ('iphone' + suffix), exits, ip.ALL_TARGET)
+            for path in (directory / 'servers').glob('??' + suffix):
+                _verify_pair_member(path, exits, ip.COUNTRY_TARGET)
+    except (ip.UnblockError, IndexError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError('Invalid short update') from exc
+
+
+def verify_publication(directory, sizes):
+    """Recreate the published profiles from the final lists, including localized Groups and rules."""
+    from fresh_proxies import _read_json_dict, _read_server_list, same_json
+
+    ip = iphone_profiles
+    summary = _read_json_dict(directory / 'fresh.json') if 'fresh.json' in sizes else {}
+    if summary is None:
+        raise ValueError('Invalid fresh summary')
+    counts = Counter()
+    for name in sizes:
+        if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
+            if _read_server_list(directory / name, publication=True,
+                                 counts=counts if name == 'fresh.txt' else None) is None:
+                raise ValueError('Invalid public list')
+    if 'fresh.json' in sizes and ('fresh.txt' in sizes or 'published' in summary or 'countries' in summary):
+        total = counts.total()
+        counts.pop(None, None)  # Legacy links can lack a measured flag.
+        if (not same_json(summary.get('published'), total)
+                or not same_json(summary.get('countries', {}), counts)):
+            raise ValueError('Inconsistent server counts')
+    files = {name for name in sizes if name in ('iphone.json', 'iphone.yaml') or
+             (name.startswith('servers/') and (name.startswith('servers/iphone.') or
+                                               ip._COUNTRY_PROFILE_RE.fullmatch(Path(name).name)))}
+    if not files:
+        if 'iphone_profiles' in summary:
+            raise ValueError('Missing published profiles')
+        return
+    # Only countries retained by the final size pass contributed to these profiles.
+    sources = {'fresh.txt', 'reliable.txt'}
+    sources.update(str(Path(name).with_suffix('.txt')) for name in files
+                   if ip._COUNTRY_PROFILE_RE.fullmatch(Path(name).name))
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        for name in sources:
+            if text := _profile_input(directory / name):
+                ip._atomic_write_bytes(work / name, text.encode())
+        info = _build(work, ip.ALL_TARGET, ip.COUNTRY_TARGET, ip.MAX_PROFILE_BYTES, sum(sizes[n] for n in files))
+        info.pop('total_bytes')
+        if 'fresh.json' in sizes and not same_json(summary.get('iphone_profiles'), info):
+            raise ValueError('Inconsistent iPhone summary')
+        expected = {p.relative_to(work).as_posix() for p in work.rglob('*') if p.is_file() and p.suffix != '.txt'}
+        if files != expected or any((work / name).read_bytes() != (directory / name).read_bytes() for name in files):
+            raise ValueError('Inconsistent published profiles')
+
+
 def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=iphone_profiles.COUNTRY_TARGET,
-          max_file_bytes=iphone_profiles.MAX_PROFILE_BYTES, max_total_bytes=MAX_ALL_BYTES):
+          max_file_bytes=iphone_profiles.MAX_PROFILE_BYTES, max_total_bytes=MAX_ALL_BYTES, countries=None):
+    ip = iphone_profiles
+    target = directory / 'servers'
+    if directory.is_symlink() or target.is_symlink():
+        raise ValueError('Unsafe profile directory')
+    # Build from clean inputs without changing signed lists or reusing an old profile.
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        sources = [directory / 'reliable.txt', directory / 'fresh.txt']
+        sources.extend(path for path in target.glob('??.txt') if ip._COUNTRY_TXT_RE.fullmatch(path.name)
+                       and (countries is None or path.stem in countries))
+        for source in sources:
+            if text := _profile_input(source):
+                ip._atomic_write_bytes(work / source.relative_to(directory), text.encode())
+        info = _build(work, all_limit, country_limit, max_file_bytes, max_total_bytes)
+        generated = set()
+        for path in work.rglob('*'):
+            if path.is_file() and path.suffix != '.txt':
+                output = directory / path.relative_to(work)
+                ip._atomic_write_bytes(output, path.read_bytes())
+                generated.add(output)
+    managed = {target / f'iphone{suffix}.{ext}' for ext in ('yaml', 'json')
+               for suffix in ('', *('.' + lang for lang in LABELS))}
+    managed.update(target / name for name in ('iphone.srs', 'iphone.mrs', 'iphone.LICENSE'))
+    managed.update(directory / name for name in ('iphone.json', 'iphone.yaml'))
+    managed.update(path for path in target.glob('??.*') if ip._COUNTRY_PROFILE_RE.fullmatch(path.name))
+    for path in managed - generated:
+        ip._remove_if_exists(path)
+    return info
+
+
+def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes):
     ip = iphone_profiles
     limit = max(1, all_limit)
     info = ip.build_branch_profiles(directory, all_limit=limit, country_limit=country_limit,
                                     max_file_bytes=max_file_bytes,
                                     max_total_bytes=min(max_total_bytes, LEGACY_BYTES))
     target = directory / 'servers'
+    # Legacy clients use the union. One client may be unable to represent every exit of a country.
+    by_format = {ext: [cc for cc in info['countries'] if (target / f'{cc}.{ext}').is_file()]
+                 for ext in ('json', 'yaml')}
+    if by_format['json'] != by_format['yaml']:
+        info['by_format'] = by_format
     info['smart'] = {}
-    if target.is_symlink():
-        return info
     files = {}
     if info['sing_box'] or info['clash']:
         nodes = [*ip.parse_public_links(ip._read_bounded(directory / 'reliable.txt')),
@@ -462,12 +793,6 @@ def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=ipho
                 files = {**rules, **profiles}
                 info['smart'] = features
                 break
-    # Rebuilding after an owner's opt-out must also retire every stale translation.
-    managed = {f'iphone{suffix}.{ext}' for ext in ('yaml', 'json')
-               for suffix in ('', *('.' + lang for lang in LABELS))}
-    managed.update(('iphone.srs', 'iphone.mrs', 'iphone.LICENSE'))
-    for name in managed - files.keys():
-        ip._remove_if_exists(target / name)
     for name, data in files.items():
         ip._atomic_write_bytes(target / name, data)
         info['total_bytes'] += len(data)
@@ -477,6 +802,8 @@ def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=ipho
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--dir', type=Path, required=True, help='servers branch snapshot directory')
+    parser.add_argument('--screen-lists', action='store_true', help='clean temporary input lists in place, without building profiles')
+    parser.add_argument('--least', type=int, default=0, help='minimum public servers after screening')
     parser.add_argument('--all-limit', type=int, default=iphone_profiles.ALL_TARGET,
                         help='max servers in iphone.json and iphone.yaml')
     parser.add_argument('--country-limit', type=int, default=iphone_profiles.COUNTRY_TARGET,
@@ -490,6 +817,14 @@ def main(argv=None) -> int:
     if not args.dir.is_dir():
         print('Target directory does not exist.', file=sys.stderr)
         return 1
+    if args.screen_lists:
+        try:
+            if screen_lists(args.dir) < args.least:
+                return 2
+        except (ValueError, OSError, RecursionError, OverflowError):
+            print('Cannot prepare public server lists.', file=sys.stderr)
+            return 1
+        return 0
     info = build(
         args.dir,
         all_limit=args.all_limit,

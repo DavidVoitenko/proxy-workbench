@@ -5,8 +5,10 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
 const country = s => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const seen = new Map(), rates = new Map(), thanked = new Set();
-let windowEnd = 0, salt, thanksSalt, retryAt = 0;
+const seen = new Map(), inFlight = new Set(), rates = new Map(), thanked = new Set();
+// Bound simultaneous request buffers and outbound responses, including stalled uploads.
+const MAX_WEBHOOKS = 64;
+let salt, thanksSalt, retryAt = 0, pendingWebhooks = 0;
 
 function authorized(request, env) {
   const given = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
@@ -32,6 +34,7 @@ async function readJson(input, limit) {
     if (Number(input.headers.get('content-length')) > limit) throw Error();
     while (true) {
       const {done, value} = await reader.read();
+      // Cancellation also resolves a pending read with done=true.
       if (expired) throw Error();
       if (done) break;
       if (value.length > limit - length) throw Error();
@@ -43,7 +46,8 @@ async function readJson(input, limit) {
     return result;
   } finally {
     clearTimeout(timer);
-    await reader.cancel().catch(() => {});
+    // The sender can stall cancellation even after exceeding the byte limit.
+    reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }
@@ -58,6 +62,7 @@ async function requestJson(url, options, limit) {
     return {status: response.status, body};
   } finally {
     clearTimeout(timer);
+    controller.abort();
   }
 }
 
@@ -87,9 +92,9 @@ async function telegram(env, method, fields, photo) {
     if (code === 429) {
       const wait = body?.parameters?.retry_after;
       if (Number.isSafeInteger(wait) && wait > 0) delay = Math.min(wait, 3600);
-      retryAt = Date.now() + delay * 1000;
+      retryAt = Math.max(retryAt, Date.now() + delay * 1000);
     } else if (!(code >= 500 && code <= 599)) {
-      return code === 400 || code === 403 ? 400 : 503;
+      return code === 400 || code === 403 ? code : 503;
     }
     if (delay > 3 || attempt === 2) return 503;
     await pause(delay * 1000);
@@ -128,22 +133,30 @@ async function tagFor(id, nonce) {
   return new DataView(bytes).getBigUint64(0);
 }
 
-async function allowed(id) {
-  if (Date.now() >= windowEnd) {
-    windowEnd = Date.now() + 60000;
-    rates.clear();
-    salt = crypto.randomUUID();
-  }
+async function allowed(id, number) {
+  salt ??= crypto.randomUUID();
   const tag = await tagFor(id, salt);
-  const n = rates.get(tag) || 0;
-  if (n >= LIMIT || (!n && rates.size >= MAX_PEOPLE)) return false;
-  rates.set(tag, n + 1);
+  // Two deliveries can finish hashing at once. Reserve only accepted updates.
+  if (seen.has(number) || inFlight.has(number)) return false;
+  const now = Date.now(), cutoff = now - 60000;
+  // Keep the map ordered by last acceptance, with at most LIMIT times per person.
+  for (const [key, times] of rates) {
+    if (times.at(-1) > cutoff) break;
+    rates.delete(key);
+  }
+  const times = rates.get(tag) || [];
+  while (times.length && times[0] <= cutoff) times.shift();
+  if (times.length >= LIMIT || (!times.length && rates.size >= MAX_PEOPLE)) return false;
+  times.push(now);
+  rates.delete(tag);
+  rates.set(tag, times);
+  inFlight.add(number);
   return true;
 }
 
 async function fresh() {
   try {
-    const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {}, 262144);
+    const {status, body} = await requestJson(LIST_BASE + 'fresh.json', {cache: 'no-store'}, 262144);
     if (status !== 200 || !body || !count(body.published)) return;
     const stamp = body.checked_at;
     if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(stamp)) return;
@@ -151,9 +164,14 @@ async function fresh() {
     if (new Date(time).toISOString() !== stamp.replace('Z', '.000Z') || time > Date.now() + 300000) return;
     const profiles = object(body.iphone_profiles) ? body.iphone_profiles : null;
     const available = new Set(Array.isArray(profiles?.countries) ? profiles.countries.filter(country) : []);
+    if (profiles && Object.hasOwn(profiles, 'by_format')) {
+      const codes = profiles.by_format?.json;
+      const offered = new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []);
+      for (const cc of available) if (!offered.has(cc)) available.delete(cc);
+    }
     const counts = object(body.countries) ? Object.entries(body.countries).filter(([cc, n]) =>
-      country(cc) && count(n) && n > 0 && n <= body.published) : [];
-    // Match pickCountries in docs/iphone.js. It resets a hidden selection to ALL.
+      country(cc) && cc !== 'XX' && cc !== 'ZZ' && count(n) && n > 0 && n <= body.published) : [];
+    // Match the country picker in docs/iphone.js.
     const min = counts.some(([, n]) => n >= 10) ? 10 : 1;
     const countries = new Map(counts.filter(([cc, n]) => n >= min && available.has(cc))
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
@@ -318,18 +336,26 @@ async function webhook(request, env) {
     seen.delete(key);
   }
   if (seen.has(number)) return ack();
-  if (now < retryAt) return ack(503);
-  seen.set(number, now + 600000);
-  if (seen.size > 4096) seen.delete(seen.keys().next().value);
+  if (inFlight.has(number) || now < retryAt) return ack(503);
+  let reserved = false;
   try {
-    if (!await allowed(item.id)) return ack();
+    reserved = await allowed(item.id, number);
+    if (!reserved) return ack(inFlight.has(number) ? 503 : 200);
+    if (Date.now() < retryAt) return ack(503);
     if (item.callback) {
       await telegram(env, 'answerCallbackQuery', {callback_query_id: item.callback}).catch(() => {});
+      if (Date.now() < retryAt) return ack(503);
     }
     const result = await reply(env, item);
-    if (result !== 503) return ack();
+    if (result === 503) return ack(503);
+    // A duplicate must remain retryable until the first reply finishes.
+    seen.set(number, Date.now() + 600000);
+    if (seen.size > 4096) seen.delete(seen.keys().next().value);
+    return ack();
   } catch { /* Telegram can retry the update. Never log the request or the Bot API URL. */ }
-  seen.delete(number);
+  finally {
+    if (reserved) inFlight.delete(number);
+  }
   return ack(503);
 }
 
@@ -368,9 +394,14 @@ export default {
     if (typeof env.BOT_TOKEN !== 'string' || !/^[1-9]\d{4,15}:[A-Za-z0-9_-]{20,128}$/.test(env.BOT_TOKEN)) return ack(503);
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/telegram') return await webhook(request, env);
       // Do not register a URL derived from an untrusted Host header.
       if (env.WORKER_URL !== url.origin || url.protocol !== 'https:') return ack(404);
+      if (url.pathname === '/telegram') {
+        if (pendingWebhooks >= MAX_WEBHOOKS) return ack(503);
+        pendingWebhooks++;
+        try { return await webhook(request, env); }
+        finally { pendingWebhooks--; }
+      }
       if (url.pathname === '/enable') return await enable(env, url);
       if (url.pathname === '/disable') return ack(await telegram(env, 'deleteWebhook', {}));
       return ack(404);
