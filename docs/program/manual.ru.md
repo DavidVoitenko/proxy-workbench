@@ -971,7 +971,7 @@ Linux AppImage очищает унаследованные настройки Wo
 
 Владелец может [разрешить телефону выбрать страну](../phone/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](../phone/device-bundle.md#check-with-installed-clients).
 
-В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
+В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.ru.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
 
 Для [одной доверенной команды CI](../proxies/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. По умолчанию правила не охватывают прямые подключения. В Linux для доверенного задания с HTTPS включите [изоляцию процессов](../proxies/allowlist-from-usage.md#require-private-networking-on-linux) и [проверку адресов](../proxies/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) флагами `--strict-linux --public-dns`. В этом режиме обычный HTTP отклоняется.
 

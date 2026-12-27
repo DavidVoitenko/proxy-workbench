@@ -884,7 +884,7 @@ const roadmapItems = [
     "status": "verified",
     "title": "Безопасный доступ по локальной сети",
     "now": "В изолированной Linux проверены вход по паролю, смена IPv4 и смоделированный сон с возвратом доступа к localhost.",
-    "guide": "gateway-lan.md"
+    "guide": "gateway-lan.ru.md"
   },
   {
     "id": "core-6-7",
@@ -1085,7 +1085,7 @@ const roadmapItems = [
     "status": "verified",
     "title": "Гостевые ключи доступа для чтения",
     "now": "Гостевые ключи открывают чтение выбранных публичных коллекций и пулов с истечением и отзывом без общего редактирования.",
-    "guide": "team-access.md"
+    "guide": "team-access.ru.md"
   },
   {
     "id": "core-10-4",
@@ -4511,11 +4511,12 @@ const roadmapItems = [
     "id": "idea-197",
     "number": "197",
     "topic": "proxy",
-    "status": "partial",
+    "status": "review",
     "title": "Проверка списков прокси с GitHub",
-    "now": "Скрипт fresh_proxy_lists.py сравнивает списки. Страница proxies-lists показывает результаты, если опубликован файл proxy-lists.json.",
-    "todo": "Подключить проверку к регулярной сборке и публиковать таблицу.",
-    "guide": "proxy-sources.ru.md"
+    "now": "При регулярной сборке программа проверяет открытые списки с GitHub и публикует результаты в файле proxy-lists.json в ветке servers. На странице proxies-lists.html видны дата проверки и число ответивших прокси в каждом списке.",
+    "todo": "Следить за обновлением таблицы при изменениях в списках на GitHub.",
+    "guide": "proxy-sources.ru.md",
+    "next": "4.6"
   },
   {
     "id": "idea-198",

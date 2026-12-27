@@ -378,7 +378,7 @@
 
 - [Переносимый профиль](../program/portable.md) сохраняет данные рядом с Windows ZIP или Linux AppImage.
 - [Семейный комплект](../phone/family-kit.md) с `--pdf-guide` готовит PDF и проверяемую подпапку комплекта за одну операцию.
-- [Управление LAN](../gateway/gateway-lan.md) показывает выбранный адаптер. [Проверка настройки](../vpn/connection-review.md) работает отдельно и требует согласия на подключение к собственному серверу.
+- [Управление LAN](../gateway/gateway-lan.ru.md) показывает выбранный адаптер. [Проверка настройки](../vpn/connection-review.md) работает отдельно и требует согласия на подключение к собственному серверу.
 - [Наблюдение за редиректами](../proxies/region-report.md#monitor-redirects-continuously) сравнивает соседние запуски в отдельной папке. Остановка через файл STOP либо Ctrl+C.
 - [Панель Tailscale](../gateway/tailnet-exit.md#linux-desktop) предлагает личные выходы в уже настроенной сети Linux.
 - [Развёртывание на сервере](../automation/docker.ru.md), [политика для Kubernetes](../gateway/workload-proxy.ru.md), [Proxmox](../gateway/proxmox.md), [Home Assistant](../automation/home-assistant.ru.md) и [OpenWrt](../gateway/openwrt.md) описаны отдельно с ограничениями их сред.
