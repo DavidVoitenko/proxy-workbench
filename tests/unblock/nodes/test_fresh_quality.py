@@ -329,6 +329,13 @@ class ReliableListAndSigningTests(unittest.TestCase):
         # First two servers come from distinct countries (interleaved).
         self.assertEqual(len({reliable[0].country, reliable[1].country}), 2)
 
+    def test_select_reliable_survives_a_country_whose_only_server_repeats_a_subnet(self):
+        def row(host, country, delay):
+            return fresh_servers.Measured(_node('trojan', host), country, delay, checks=6, passes_24h=6, attempts_24h=6)
+        reliable = fresh_quality.select_reliable(
+            [row('45.40.1.1', 'DE', 80), row('45.40.1.2', 'PL', 90)], rank_fn=fresh_servers.rank_key, per_subnet=1)
+        self.assertEqual([r.country for r in reliable], ['DE'])
+
     def test_reliable_txt_is_published_signed_linked_and_cleaned(self):
         priv = Ed25519PrivateKey.generate()
         pub_hex = priv.public_key().public_bytes_raw().hex()
