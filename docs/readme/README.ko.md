@@ -14,9 +14,9 @@
 
 <h1>무료 VPN과 무료 프록시</h1>
 
-<b>버튼 하나로 차단된 사이트 열기</b><br>앱 하나가 작동하는 서버와 프록시를 찾아 내 기기에서 직접 확인해요. 가입 필요 없고 소스 코드가 공개돼 있어요.<br>Windows, macOS, Linux, Android를 지원해요. iPhone은 안내서가 있어요.
+<b>버튼 하나로 차단된 사이트 열기</b><br>앱 하나가 작동하는 서버와 프록시를 찾아 내 기기에서 직접 확인해요. 가입 필요 없고 소스 코드가 공개돼 있어요.<br>Windows, macOS, Linux, Android를 지원해요. iPhone과 iPad에서는 VPN 프로파일을 설치하세요.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android용 다운로드" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows용 다운로드" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac용 파일 선택" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux용 다운로드" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone 연결 방법 보기" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV와 Google TV에서 앱 사용" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android용 다운로드" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows용 다운로드" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac용 파일 선택" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux용 다운로드" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/iphone.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone 연결 방법 보기" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV와 Google TV에서 앱 사용" width="16.2%"></picture></a>
 
 <sub>아직 게시자 서명이 없어 Windows와 Mac에서 경고가 뜰 수 있어요: [파일 확인하고 여는 방법](#check-the-file).<br>Android: [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html)</sub>
 
@@ -29,6 +29,10 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br><b>왜 무료인가요?</b> 서버는 다른 사람들이 운영하고 프로젝트에는 자체 서버가 없어요. 그러니 이 서버를 통해 비밀번호를 입력하거나 은행 사이트를 열지 마세요.
 
 </td></tr></table>
+
+<b>4.6의 새로운 기능</b><br>[게임 전에 핑 측정](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [가족과 서버 공유](https://proxyworkbench.com/start/family.html)<sup>EN</sup> · [OpenWrt 설정](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram에 프록시 추가](https://proxyworkbench.com/start/free-telegram-proxy.ko.html)
+
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
 
 <a id="free-vpn"></a>
 
@@ -124,11 +128,11 @@ Linux · `sha256sum 'FILE'`
 
 | 시스템 | 다운로드 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [컴퓨터가 있든 없든 단계별 안내](https://proxyworkbench.com/start/iphone.ko.html) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64, 대부분의 PC</sub> | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple 칩<br><sub>M1 이상</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-x86_64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b> | [컴퓨터가 있든 없든 단계별 안내](https://proxyworkbench.com/iphone.ko.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows 10 / 11</b><br><sub>x64, 대부분의 PC</sub> | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple 칩<br><sub>M1 이상, macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel 프로세서<br><sub>macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>속성에서 실행을 허용한 다음 여세요</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [설치](https://proxyworkbench.com/manual.en.html#install) |
 
@@ -252,13 +256,15 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone에서 사용하는 세 가지 방법</b>&nbsp;·&nbsp;3</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
 
-- [내 프록시가 없어도](https://proxyworkbench.com/start/phone-iphone.ko.html). 컴퓨터에서 무료 서버를 찾아 휴대전화에 목록을 보내요. 컴퓨터가 켜져 있고 둘 다 같은 Wi-Fi에 있으면 목록은 저절로 갱신돼요.
-- [앱 없이 사용](https://proxyworkbench.com/start/phone-iphone.ko.html). iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
-- [내 프록시 사용](https://proxyworkbench.com/start/phone-iphone.ko.html). 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
+- [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html) App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.
+- [iPhone: 서버가 저절로 바뀌어요](https://proxyworkbench.com/start/iphone-auto-switch.ko.html) sing-box / Clash Mi
+- [내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html) Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.
+- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.ko.html) 같은 Wi-Fi에 연결하면 Safari에서 컴퓨터의 프록시를 쓸 수 있습니다. 다른 앱은 프록시를 거치지 않을 수 있습니다.
+- [내 서버 · IKEv2](https://proxyworkbench.com/start/iphone-own-server.html)<sup>EN</sup>
 
-컴퓨터가 없나요? [저희 서버 목록 주소](https://proxyworkbench.com/start/iphone-without-computer.ko.html)를 App Store의 무료 앱에 붙여넣으세요.
+App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
 
 </details>
 
@@ -293,7 +299,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>편리한 기능과 개인정보 보호</b>&nbsp;·&nbsp;8</summary>
 
-- 컴퓨터에서는 12개 언어, 휴대전화에서는 24개 언어를 지원하며 어두운 테마와 밝은 테마를 제공해요.
+- 컴퓨터에서는 24개 언어, 휴대전화에서는 24개 언어를 지원하며 어두운 테마와 밝은 테마를 제공해요.
 - [모든 도구를 한 페이지에서](../program/all-tools.md)<sup>EN</sup> 보고, 원하는 기능을 검색할 수 있어요.
 - [앱이 자동으로 업데이트돼요](../program/auto-update.md)<sup>EN</sup>. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요.
 - 계정이 필요 없고 사용 통계도 수집하지 않아요.
@@ -333,7 +339,7 @@ Linux · `sha256sum 'FILE'`
 - [꼭 열려야 하는 사이트](https://proxyworkbench.com/start/connect.ko.html). 최대 여덟 개를 지정하면 앱이 모두 열리는 방법으로만 연결해요.
 - [시계 옆 메뉴](../program/platform-tray.md)<sup>EN</sup>. Mac에서는 기본으로 지원해요. Windows에서는 <b>Interface → Advanced</b>로 바꾼 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 열고 <b>Apply</b>를 누르세요.
 - [서버 없이 사이트 열기](https://proxyworkbench.com/start/site-does-not-open.ko.html). 앱이 사이트 이름을 나누어 보내므로 일부 차단을 피할 수 있어요.
-- [암호화된 DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 앱이 보호된 연결을 통해 사이트 주소를 확인해요. 응답이 없으면 이전처럼 네트워크에 물어봐요.
+- [암호화된 DNS](../vpn/protected-dns.md)<sup>EN</sup>. VPN에 사용할 DNS 서비스를 선택할 수 있어요. 시스템 DNS 설정은 그대로 유지돼요.
 - [다른 주소](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. 다른 서버를 사용하거나 모뎀, 모바일 프록시 또는 클라우드 서버에 새 주소를 받으세요.
 
 </details>
@@ -368,7 +374,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>내보내기</b>&nbsp;·&nbsp;4</summary>
 
 - [파일](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains용 목록, PAC 파일 또는 직접 만든 형식으로 내보낼 수 있어요.
-- [안티디텍트 브라우저](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin, Kameleo를 지원해요.
+- [안티디텍트 브라우저 · 10가지 형식](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin, Kameleo를 지원해요.
 - [Clash와 sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. 이 클라이언트에서 바로 쓸 수 있는 프로필을 제공해요.
 - [내 IPv6 대역](../gateway/ipv6-prefix.md)<sup>EN</sup>. 임대한 서버 한 대를 연결할 때마다 새 주소를 쓰는 프록시로 만들 수 있어요.
 
@@ -380,7 +386,7 @@ Linux · `sha256sum 'FILE'`
 - [API](../automation/api.md)<sup>EN</sup>. 로컬 HTTP로 확인을 시작하고 결과를 읽어 보세요.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI 에이전트용 로컬 서버예요. 더 많은 권한을 허용하기 전까지는 읽기만 해요.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. 커뮤니티 노드 `n8n-nodes-proxy-workbench`를 사용할 수 있어요.
-- [Docker](https://proxyworkbench.com/start/home-gateway.ko.html). 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.
+- [Docker](../automation/docker.md)<sup>EN</sup>. 서버나 NAS에서 확인, API, 게이트웨이를 실행하세요.
 - [화면이 없는 Linux 서버](../vpn/linux-server.md)<sup>EN</sup>. SSH로 서버 전체에 VPN을 연결하고, 시스템과 함께 시작하게 할 수 있어요.
 - [연동 기능](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup>, [브라우저 확장 프로그램](../automation/browser-extension.md)<sup>EN</sup>용 파일을 바로 쓸 수 있어요.
 - [명령줄](../program/guide.md)<sup>EN</sup>. 대부분의 기능은 터미널에서도 사용할 수 있어요. Python 패키지는 `proxy-workbench --help`, Windows 설치 프로그램은 `proxy-workbench-cli --help`를 실행하세요.
@@ -425,7 +431,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기 · 1325](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -439,6 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [이 컴퓨터에서](https://proxyworkbench.com/start/connect.ko.html)
 - [Android에서](https://proxyworkbench.com/start/phone-android.ko.html)
 - [iPhone에서](https://proxyworkbench.com/start/iphone.ko.html)
+- [iPhone · 컴퓨터 없이 설정하기](https://proxyworkbench.com/start/iphone-without-computer.ko.html)
 - [국가 선택](https://proxyworkbench.com/start/choose-country.ko.html)
 - [내 프록시 사용](https://proxyworkbench.com/start/own-proxy.ko.html)
 - [AI 서비스](https://proxyworkbench.com/start/ai-services.ko.html)
@@ -560,7 +567,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [일부 사이트만 열려요](https://proxyworkbench.com/start/allowed-sites-only.ko.html)
 - [새 컴퓨터로 옮기기](https://proxyworkbench.com/start/new-computer.ko.html)
 - [앱 삭제하기](https://proxyworkbench.com/start/remove-the-app.ko.html)
-- [계정 및 광고 없음](https://proxyworkbench.com/start/no-account-no-ads.ko.html)
+- [계정 없이 사용](https://proxyworkbench.com/start/no-account-no-ads.ko.html)
 - [프로젝트 소개](https://proxyworkbench.com/start/who-we-are.ko.html)
 - [Android 권한](https://proxyworkbench.com/start/android-permissions.ko.html)
 - [합법인가요?](https://proxyworkbench.com/start/is-vpn-legal.ko.html)
@@ -588,6 +595,60 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [터미널 제어](https://proxyworkbench.com/start/terminal-control.ko.html)
 - [전체 Linux](https://proxyworkbench.com/start/linux-whole-system.ko.html)
 - [Linux의 WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.ko.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/shield-dark.svg"><img src="../assets/readme/signs/shield-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>네트워크와 VPN</b></summary>
+
+- [게임](https://proxyworkbench.com/game-mode.html)<sup>EN</sup>
+- [주변 기기](https://proxyworkbench.com/nearby-devices.html)<sup>EN</sup>
+- [사이트별 국가 설정](https://proxyworkbench.com/site-country.html)<sup>EN</sup>
+- [연결이 불안정할 때](https://proxyworkbench.com/network-modes.html)<sup>EN</sup>
+- [VPN 확인](https://proxyworkbench.com/trust-and-checks.html)<sup>EN</sup>
+- [인증서 오류](https://proxyworkbench.com/certificate-errors.html)<sup>EN</sup>
+- [암호화](https://proxyworkbench.com/encryption.html)<sup>EN</sup>
+- [특정 사이트 문제](../vpn/site-fit.md)<sup>EN</sup>
+- [보호된 DNS](../vpn/protected-dns.md)<sup>EN</sup>
+- [서버 목록](../vpn/server-lists.md)<sup>EN</sup>
+- [WhatsApp / Signal](https://proxyworkbench.com/whatsapp-proxy.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시 목록과 데이터 수집</b></summary>
+
+- [터미널에서 목록 검사](https://proxyworkbench.com/proxy-checker.html)<sup>EN</sup>
+- [새 목록 찾기](https://proxyworkbench.com/source-discovery.html)<sup>EN</sup>
+- [내보내기 형식](https://proxyworkbench.com/export-formats.html)<sup>EN</sup>
+- [예약 내보내기](https://proxyworkbench.com/scheduled-export.html)<sup>EN</sup>
+- [국가별로 같은 페이지 비교](https://proxyworkbench.com/page-from-countries.html)<sup>EN</sup>
+- [사이트에 부담을 주지 않는 데이터 수집](https://proxyworkbench.com/polite-collection.html)<sup>EN</sup>
+- [API](https://proxyworkbench.com/free-proxy-list-api.html)<sup>EN</sup>
+- [API, RSS, sitemap](https://proxyworkbench.com/polite-data.html)<sup>EN</sup>
+- [OpenStreetMap](https://proxyworkbench.com/osm-places.html)<sup>EN</sup>
+- [데이터 수집 도구 5가지](https://proxyworkbench.com/data-collection-tools.html)<sup>EN</sup>
+- [n8n](https://proxyworkbench.com/n8n-proxy-workflow.html)<sup>EN</sup>
+- [프록시가 작동하지 않는 이유](https://proxyworkbench.com/free-proxies-not-working.html)<sup>EN</sup>
+- [사이트에서 프록시 테스트](https://proxyworkbench.com/check-proxies-against-website.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>다른 프로그램 연결</b></summary>
+
+- [게이트웨이 사용 예시](https://proxyworkbench.com/gateway-clients.html)<sup>EN</sup>
+- [Android 에뮬레이터](https://proxyworkbench.com/android-emulator.html)<sup>EN</sup>
+- [AI 도구의 연결 대상](https://proxyworkbench.com/watch-ai-traffic.html)<sup>EN</sup>
+- [개발자 도구](https://proxyworkbench.com/developer-tools.html)<sup>EN</sup>
+- [Windows · 407](https://proxyworkbench.com/windows-proxy-407.html)<sup>EN</sup>
+- [PowerShell / WinHTTP / Excel](https://proxyworkbench.com/shells-winhttp-excel.html)<sup>EN</sup>
+- [Playwright / Selenium / Scrapy](https://proxyworkbench.com/browsers-and-scrapers.html)<sup>EN</sup>
+- [Python Requests / HTTPX](https://proxyworkbench.com/python-requests-rotating-proxy.html)<sup>EN</sup>
+- [Scrapy](https://proxyworkbench.com/scrapy-rotating-proxies.html)<sup>EN</sup>
+- [Playwright](https://proxyworkbench.com/playwright-rotating-proxy.html)<sup>EN</sup>
+- [n8n · HTTP Request](https://proxyworkbench.com/n8n-rotating-proxy.html)<sup>EN</sup>
+- [Android · Clash](https://proxyworkbench.com/free-proxies-android-clash.html)<sup>EN</sup>
 
 </details>
 
