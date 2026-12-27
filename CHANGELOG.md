@@ -24,7 +24,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Зашифрованный DNS](docs/vpn/protected-dns.ru.md)** можно выбрать отдельно для VPN. Перед сохранением программа с вашего согласия проверит службу напрямую, вне VPN.
 - **[Для близких](docs/start/family.ru.md)** можно создать приглашение со сроком действия. На компьютере можно посмотреть, что добавит ссылка, и отменить добавление.
 - **[Для телевизора](docs/start/android-tv.ru.md)** компьютер с вашего разрешения ищет Android TV, Google TV или Fire TV в домашней сети. Поиск и передача файла идут мимо VPN. Установку приложения вы подтверждаете отдельно.
-- **[На Android](docs/start/phone-android.ru.md)** программа реже повторяет неудачные попытки подключения, пока экран выключен.
+- **[На Android](docs/start/phone-android.ru.md)** программа реже повторяет неудачные попытки подключения, пока экран выключен. Приложение понимает серверы с ShadowTLS, как и компьютер.
 - **[На роутере с OpenWrt](docs/start/openwrt-vpn.ru.md)** отдельный пакет для LuCI позволяет выбрать страну и включить защиту при обрыве.
 - **[Для небольшой команды](docs/start/small-team.ru.md)** на своём сервере Linux можно выдать доступ каждому сотруднику и одной командой отозвать его на всех устройствах этого сотрудника.
 - **[Свой сервер для устройств Apple](docs/start/iphone-own-server.ru.md).** Из командной строки можно подготовить сервер IKEv2 и выдать отдельный профиль каждому устройству. Доступ можно отозвать.
@@ -50,7 +50,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Encrypted DNS](docs/vpn/protected-dns.md).** Choose a DNS service just for the VPN. With your permission, the app checks it directly outside the VPN before saving your choice.
 - **[Family](docs/start/family.md).** Set an expiry date for a guest invitation. On a computer, you can preview what a link will add and undo the import.
 - **[TV](docs/start/android-tv.md).** With your permission, your computer can look for Android TV, Google TV or Fire TV devices on your home network. Discovery and file transfer run outside the VPN. Installing the app requires separate confirmation.
-- **[Android](docs/start/phone-android.md).** The app retries failed connections less often while the screen is off.
+- **[Android](docs/start/phone-android.md).** The app retries failed connections less often while the screen is off. The app reads servers with ShadowTLS, as the computer does.
 - **[OpenWrt routers](docs/start/openwrt-vpn.md).** A separate LuCI package lets you choose a country and block traffic if the VPN drops.
 - **[Small teams](docs/start/small-team.md).** On your own Linux server, give each team member separate access and revoke it across that person’s devices with one command.
 - **[Your own server for Apple devices](docs/start/iphone-own-server.md).** Use the command line to set up an IKEv2 server and issue a separate profile for each device. You can revoke access later.

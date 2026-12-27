@@ -84,11 +84,12 @@ def green_checks():
     return checks
 
 
-def run_step(step, checks, event='merge_group', MACOS_TESTED='', SKIP_ARM64=''):
+def run_step(step, checks, event='merge_group', MACOS_TESTED='', SKIP_ARM64='', ATTEMPT='1'):
     """Return the exit code or message and the log of an embedded gate."""
     log = io.StringIO()
     with patch.dict(os.environ, CHECKS=json.dumps(checks), GITHUB_EVENT_NAME=event,
-                    MACOS_TESTED=MACOS_TESTED, SKIP_ARM64=SKIP_ARM64), redirect_stdout(log):
+                    MACOS_TESTED=MACOS_TESTED, SKIP_ARM64=SKIP_ARM64,
+                    ATTEMPT=ATTEMPT), redirect_stdout(log):
         try:
             exec(step, {})
         except SystemExit as outcome:
@@ -673,6 +674,11 @@ class NightlyTests(unittest.TestCase):
                 self.assertIn('macos-tests: did not pass, for example ' + row, code)
                 self.assertEqual('GitHub gave no machine' in code, lost)
                 self.assertNotIn('linux-windows-tests', code)
+        # The release of 4.6.0: the row had passed when it was asked again, and its first report was still there.
+        for status, passes in (('success', True), ('failure', False)):
+            code = run_step(gate, {**good, 'macos-tests': dict(result=status, outputs=dict(failed=row))},
+                            event='schedule', ATTEMPT='2')[0]
+            self.assertEqual(not code, passes, status)
 
 
 class AppImageAcceptanceTests(unittest.TestCase):
