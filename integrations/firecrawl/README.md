@@ -1,10 +1,18 @@
 # Firecrawl integration
 
-A disposable worker container that converts one verified HTML document, received on stdin, to Markdown with the Firecrawl html-to-markdown library and returns only its digest. No API key or Firecrawl server is needed.
+[worker.go](worker.go) reads one verified UTF-8 HTML document (up to 256 KiB)
+from stdin. It uses Firecrawl’s HTML-to-Markdown library and writes only the
+SHA-256 digest of the Markdown to stdout. No Firecrawl server or API key is needed.
 
-- `Containerfile` — multi-stage build ending in a scratch image.
-- `worker.go` — stdin/stdout entry point (`go.mod`/`go.sum` pin the library).
+From the repository root, build `localhost/workbench-firecrawl:1af9901a5d61` using
+the [Compose file](../compose.monitors.yaml) and [Containerfile](Containerfile).
 
-See [Firecrawl](../../docs/automation/change-monitor.md#firecrawl) in the change-monitor guide for building and running it.
+```sh
+docker compose -f integrations/compose.monitors.yaml build firecrawl
+```
+
+Follow [Run the converters with Docker Compose](../../docs/automation/change-monitor.md#run-the-converters-with-docker-compose)
+to check a page with networking disabled in the worker. For the Podman
+instructions, see [Firecrawl](../../docs/automation/change-monitor.md#firecrawl).
 
 License: MIT.

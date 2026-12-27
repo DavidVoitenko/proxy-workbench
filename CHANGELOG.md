@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
+- [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
+- В папках [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md) появились инструкции для Docker Compose.
+
+- The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
+- The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
+- The [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md) folders now include Docker Compose instructions.
+
 ## [4.6.0] — 2026-12-27
 
 **VPN на iPhone без компьютера.**
@@ -57,9 +65,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Offline installation](docs/start/without-internet.md).** Carry the installers and a server list in a single `.pwpack` file and verify its signature offline.
 - **The desktop app now supports 24 languages.** Arabic, Persian and Urdu read from right to left.
 - **Fixed.** On Linux our DNS rules no longer stay behind after the VPN is turned off, which could cut off the internet. On Windows home sharing opens under the same number again, and device subscriptions, updates and switching servers work without failures.
-- **ZeroOmega и логин прокси.** Пример [zeroomega.py](examples/converters/zeroomega.py) превращает строки `proxies.txt` в файл, который ZeroOmega восстанавливает. Логин HTTP-прокси сохраняется в профиле, а строку SOCKS с логином пример пропускает: в Chrome у SOCKS нет поля для логина. Строки с портом 0 тоже пропускаются.
-- **ZeroOmega proxies with a login.** The example [zeroomega.py](examples/converters/zeroomega.py) turns `proxies.txt` lines into a file ZeroOmega restores. An HTTP proxy login is kept in the profile, while a SOCKS line with a login is skipped, since Chrome has no login field for SOCKS. Lines with port 0 are skipped too.
-- **READMEs for the integration folders.** The changedetection, crawl4ai and firecrawl folders now each have a README saying what is inside and linking to the matching section of the change-monitor guide.
 
 ## [4.5.0] — 2026-12-26
 

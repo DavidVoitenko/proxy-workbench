@@ -1,10 +1,18 @@
 # Crawl4AI integration
 
-A disposable worker container that turns one verified HTML document, received on stdin, into a Markdown digest with Crawl4AI. Only the digest leaves the worker; it has no network access.
+[worker.py](worker.py) reads one verified UTF-8 HTML document (up to 256 KiB)
+from stdin. It uses Crawl4AI to convert the page to Markdown and writes only
+the SHA-256 digest of that Markdown to stdout.
 
-- `Containerfile` — pinned Python image with Crawl4AI.
-- `worker.py` — stdin/stdout entry point.
+From the repository root, build `localhost/workbench-crawl4ai:0.9.0` using
+the [Compose file](../compose.monitors.yaml) and [Containerfile](Containerfile).
 
-See [Crawl4AI](../../docs/automation/change-monitor.md#crawl4ai) in the change-monitor guide for building and running it.
+```sh
+docker compose -f integrations/compose.monitors.yaml build crawl4ai
+```
+
+Follow [Run the converters with Docker Compose](../../docs/automation/change-monitor.md#run-the-converters-with-docker-compose)
+to check a page with networking disabled in the worker. For the Podman
+instructions, see [Crawl4AI](../../docs/automation/change-monitor.md#crawl4ai).
 
 License: MIT.
