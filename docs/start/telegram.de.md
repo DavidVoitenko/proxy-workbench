@@ -11,7 +11,7 @@ order: 7
 
 [English](telegram.md)
 
-Am Computer brauchen Sie keinen Server. Die App leitet Telegram über die Adresse, die auch die Telegram-Website nutzt, ohne fremden Server. Ihr Internetanbieter kann diese Adresse sehen. Telegram verschlüsselt Ihre Nachrichten wie immer selbst. Diese Methode ist für Nachrichten gedacht. Für Anrufe [verbinden Sie sich mit einem Knopf](connect.de.md) und schalten [**Ganzer Computer**](whole-computer.de.md) ein.
+Am Computer brauchen Sie keinen Server. Die App startet einen lokalen Web-Proxy unter `127.0.0.1` (MTProto/SOCKS5) und leitet Telegram in einem TLS-WebSocket zum offiziellen Web-Einstieg (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)), ohne fremden Server. Ist eine Umgehung ohne Server aktiv, läuft der Web-Einstieg darüber. Funktionieren die Webadressen bei verbundenem VPN nicht, weicht die App auf das laufende VPN aus. Ihr Internetanbieter kann diese Adresse sehen. Telegram verschlüsselt Ihre Nachrichten wie immer selbst. Diese Methode ist für Nachrichten gedacht. Für Anrufe [verbinden Sie sich mit einem Knopf](connect.de.md) und schalten [**Ganzer Computer**](whole-computer.de.md) ein. Brauchen Sie stattdessen einen geprüften SOCKS5-Proxy? Siehe [funktionierende kostenlose Proxys für Telegram](free-telegram-proxy.de.md).
 
 **Diesen Knopf brauchen Sie: Für Telegram einschalten**
 
@@ -47,4 +47,4 @@ Auf einem iPhone nutzen Sie eine dieser [drei Möglichkeiten](phone-iphone.de.md
 - **Telegram ging nach dem Schließen der App oder einem Neustart des Computers nicht mehr.** Starten Sie die App, öffnen Sie dieselbe Stelle und klicken Sie erneut auf **Für Telegram einschalten**. Telegram verbindet sich von selbst. Oder schalten Sie den Proxy wie oben beschrieben aus.
 - **Nichts hilft.** Vielleicht sperrt Ihr Netz auch die Telegram-Website. Dann [verbinden Sie sich mit einem Knopf](connect.de.md).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

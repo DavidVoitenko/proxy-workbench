@@ -979,8 +979,13 @@ class Service:
         """The saved choices of the person, with `changes` for one connection."""
         saved = {**self.private.get('options', {}), **(changes or {})}
         saved.update(self.guard.completed(saved))
-        return {**(changes or {}), **{name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
-                                      for name, value in OPTIONS.items()}}
+        result = {**(changes or {})}
+        for name, value in OPTIONS.items():
+            raw = saved.get(name, value)
+            if type(raw) is not type(value):
+                raw = value
+            result[name] = dict(raw) if type(raw) is dict else raw
+        return result
 
     def save_options(self, changes):
         """Remember what the person chose, and only that: a default must stay a default."""
@@ -997,6 +1002,8 @@ class Service:
             changes = dict(changes, apps_mode=service_rules.clean_apps_mode(changes['apps_mode']))
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
+        if 'site_countries' in changes:
+            changes = dict(changes, site_countries=service_rules.clean_site_countries(changes['site_countries']))
         changes = service_rules.one_wish(self.options(), changes)
         self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         strange = self.options()['strange_on']

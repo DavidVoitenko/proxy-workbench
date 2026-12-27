@@ -13,6 +13,8 @@ order: 3
 
 So öffnen Sie gesperrte Websites auf einem iPhone. Wir haben keine eigene iPhone-App: Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Beide müssen mit demselben WLAN verbunden sein.
 
+Kein Computer? [Kostenloses VPN auf einem iPhone ohne Computer einrichten](iphone-without-computer.de.md). Nicht sicher, welcher Weg passt? [Drei kurze Fragen beantworten](iphone.de.md).
+
 **Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden** und **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Was Sie brauchen | Unterwegs nutzbar |
@@ -48,7 +50,7 @@ Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffne
 
 Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und manche Messenger laufen nicht über den Computer. Für Telegram gibt es auf derselben Seite eine eigene Taste. Diese Verbindung funktioniert, bis Sie die Freigabe am Computer ausschalten, auf bis zu acht Geräten gleichzeitig: Für das nächste Handy drücken Sie **Noch ein Telefon**. Wenn der Computer ausgeschaltet ist oder etwa anderthalb Minuten keine Verbindung hat, sagt das iPhone Ihnen nichts: Es geht direkt ins Internet, und Websites sehen Ihre eigene Adresse. Sobald die Verbindung wieder da ist, funktioniert dieselbe Adresse wieder. Einen neuen Code und eine neue Adresse brauchen Sie nur, wenn der Router dem Computer eine andere Adresse gegeben hat.
 
-**Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Ausgeschaltet**. Sonst öffnen sich Websites langsam, gar nicht oder direkt mit Ihrer eigenen Adresse, sobald der Computer ausgeschaltet ist.
+**Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Aus**. Sonst öffnen sich Websites langsam, gar nicht oder direkt mit Ihrer eigenen Adresse, sobald der Computer ausgeschaltet ist.
 
 ## 3. Mit eigenem Proxy
 
@@ -65,10 +67,10 @@ Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren P
 - **Die App verlangt sofort Geld.** Vergleichen Sie den Namen des Entwicklers mit der Angabe auf der Seite. Es gibt Nachahmungen. Auch manche seriösen Apps kosten Geld; wählen Sie dann eine andere.
 - **Das Handy ist verbunden, aber Websites öffnen sich nicht.** Zeigen Sie den Code noch einmal an und übertragen Sie eine aktuelle Liste oder wählen Sie den zweiten Weg.
 - **Ihr eigener Proxy passt nicht.** Der Computer nennt den Grund. Drücken Sie **Andere App wählen**.
-- **Sie haben keinen Computer.** Für den ersten und dritten Weg genügt der Computer einer Person in Ihrer Nähe. Das Handy braucht ihn nur einmal.
+- **Sie haben keinen Computer.** Nutzen Sie die [Anleitung für ein kostenloses VPN ohne Computer](iphone-without-computer.de.md). Für den dritten Weg mit eigenem Proxy genügt einmalig der Computer einer Person in Ihrer Nähe.
 
 Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich.
 
 Siehe auch: [verschlüsseltes DNS in einer Datei und WLAN-Proxy](iphone-dns-proxy.de.md) · [fünf kostenlose Apps ohne Computer](iphone-apps.de.md).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

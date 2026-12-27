@@ -801,6 +801,17 @@ public final class OpenNodes {
         return this;
     }
 
+    /** Order only the candidates that survived the current search filters. */
+    public OpenNodes first(String key) {
+        if (key != null) for (int i = 1; i < nodes.size(); i++) if (key.equals(nodes.get(i).key)) {
+            List<Node> order = new ArrayList<>(nodes);
+            order.add(0, order.remove(i));
+            return new OpenNodes(order, own, subscription, mode, picked, everything, hide, quic, sites, direct, ads,
+                outside, inside, only, strangers, service);
+        }
+        return this;
+    }
+
     /** With these nodes and no others. */
     public OpenNodes only(Predicate<Node> wanted) {
         List<Node> rest = new ArrayList<>();

@@ -34,4 +34,4 @@ order: 4
 - <b>古いパソコンが起動しない。</b> ディスクにアクセスできますか？データの[フォルダー](../program/storage.md#move-to-another-computer)をコピーできます。
 - <b>チェック結果も引き継ぎたい。</b> フォルダー全体をコピーしてください：[手順](../program/storage.md#move-to-another-computer)。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -45,7 +45,7 @@ Lascia Proxy Workbench in funzione mentre usi il programma. Puoi chiudere la pag
 - **Il programma non riesce proprio a connettersi.** Confronta l’indirizzo, la porta, il nome utente e la password con quelli mostrati nell’app e controlla che **Gateway** sia attivo. Prova l’altro tipo, HTTP o SOCKS5.
 - **Alcuni siti si aprono e altri no.** Un proxy che apre un sito potrebbe essere bloccato da un altro. Verifica i proxy sul sito che ti serve.
 - **Il tuo programma è uno script.** Vedi gli esempi pronti per [diversi linguaggi](../automation/clients-other-languages.md) (in inglese) o [collegalo all’API](api-mcp-n8n.it.md).
-- **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premila in alto per tornare alla vista semplice descritta qui.
+- **I nomi a sinistra sono diversi.** L’interfaccia è su **Avanzato**. Premila in alto per tornare a **Semplice**, la vista descritta qui.
 - **Vuoi tornare alla situazione di prima.** Disattiva il proxy nelle impostazioni del programma.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

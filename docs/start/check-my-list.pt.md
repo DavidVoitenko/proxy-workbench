@@ -40,4 +40,4 @@ Alguns proxies gratuitos mostram uma cópia falsa do site no lugar do verdadeiro
 - **Não deu tempo de verificar tudo.** Esta verificação rápida para depois de três minutos. Para uma lista longa, use o formulário completo em **Mais configurações**, na página **Teste**. [O manual](../program/manual.en.md#check) explica como fazer.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

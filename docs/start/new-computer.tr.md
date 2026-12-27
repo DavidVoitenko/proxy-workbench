@@ -34,4 +34,4 @@ Parolalı tek bir dosya sunucularınızı, proxy'lerinizi, ayarlarınızı ve si
 - **Eski bilgisayar artık açılmıyor.** Diskine hâlâ erişebiliyor musunuz? Öyleyse [verilerin bulunduğu klasörü](../program/storage.md#move-to-another-computer) kopyalayın.
 - **Denetim sonuçlarını da yanınızda götürmek istiyorsunuz.** Klasörün tamamını kopyalayın: [nasıl yapılır](../program/storage.md#move-to-another-computer).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

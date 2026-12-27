@@ -43,7 +43,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 2. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ quraşdırılmayıb? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin) düyməsinə basın.
 4. **Check whether only allowed sites open here** (Burada yalnız icazə verilən saytların açılıb-açılmadığını yoxlayın) düyməsinə basın və cavabı oxuyun.
-   - **“This network has no allowed list.”** (“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”) [Bir düymə](connect.md) kifayətdir.
+   - **“This network has no allowed list.”** (“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”) [Bir düymə](connect.az.md) kifayətdir.
    - **“Only sites from an allowed list open on this network now.”** (“Bu şəbəkədə indi yalnız icazə verilən siyahıdakı saytlar açılır.”) 5-ci addıma keçin.
    - **Aydın cavab yoxdur.** Hələlik tətbiq üç ölkənin icazə verilən saytlarını tanıyır. Başqa yerlərdə əllə yoxlayın: bankınız açılır, amma `wikipedia.org` və `github.com` açılmırsa, 5-ci addıma keçin.
 5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Connect** (Qoşulun) düyməsinə basın. Ev internetində çox vaxt belə siyahı olmur.
@@ -59,13 +59,13 @@ Belə şəbəkədə artıq heç nə yükləmək olmur. Buna görə kompüterdək
 
 1. Bir dəfə **Connect** (Qoşulun) düyməsinə basın və **Got it, connect** (Aydındır, qoşul) düyməsi ilə pulsuz serverlərə icazə verin.
 2. Tətbiqi arabir işlədin. O, gündə bir dəfə işlək 200 serverədək ehtiyatı yeniləyib kompüterinizdə saxlayır.
-3. Ehtiyatı yaxınlarınıza da verin: [tətbiqi internetsiz paylaşın](without-internet.md).
+3. Ehtiyatı yaxınlarınıza da verin: [tətbiqi internetsiz paylaşın](without-internet.az.md).
 
 Şəbəkə açıqkən bu serverlərdən hansının şəbəkə bağlanandan sonra işləyəcəyini heç kim bilmir. Bəziləri işləyir, bəzən heç biri işləmir.
 
 ## Son yol: öz giriş serveriniz
 
-Biri xaricdə, digəri ölkə daxilində olmaqla iki server icarəyə götürürsünüz. Bu, ödənişlidir, şəbəkədən keçməyən hər ünvan da sizə əlavə xərc yaradır. Ölkə daxilindəki serverin hostinq şirkəti onu kimin icarəyə götürdüyünü bilir və bu məlumatı səlahiyyətli orqanlara verməli ola bilər. Qaydalar ölkədən ölkəyə dəyişir. Əvvəlcə öz ölkənizdəki qaydaları öyrənin. [İş prinsipi](own-entry-server.md)
+Biri xaricdə, digəri ölkə daxilində olmaqla iki server icarəyə götürürsünüz. Bu, ödənişlidir, şəbəkədən keçməyən hər ünvan da sizə əlavə xərc yaradır. Ölkə daxilindəki serverin hostinq şirkəti onu kimin icarəyə götürdüyünü bilir və bu məlumatı səlahiyyətli orqanlara verməli ola bilər. Qaydalar ölkədən ölkəyə dəyişir. Əvvəlcə öz ölkənizdəki qaydaları öyrənin. [İş prinsipi](own-entry-server.az.md)
 
 ## İşləmədisə
 
@@ -73,4 +73,4 @@ Biri xaricdə, digəri ölkə daxilində olmaqla iki server icarəyə götürür
 - **Dünən işləyirdi.** Siyahı dəyişir. Başqa şəbəkəni bir də yoxlayın.
 - **Sizə yalnız zəng etmək və ya yazışmaq lazımdır.** Adi telefon zəngləri və SMS üçün internet lazım deyil.
 
-Nəsə alınmadı? Süni intellektdən soruşun və ya [layihəyə yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Nəsə alınmadı? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

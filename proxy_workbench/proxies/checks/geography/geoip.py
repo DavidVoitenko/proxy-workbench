@@ -18,6 +18,7 @@ import io
 import ipaddress
 import os
 import re
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -109,6 +110,14 @@ def country_update(path):
             if country._stamp(item.with_name(item.name + '.tmp')):
                 raise VpnError('unsafe_path')
         yield
+
+
+def replace_file(path, body):
+    """A fixed .tmp name can already be linked to another file."""
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        pending.write_bytes(body)
+        os.replace(pending, path)
 
 
 def parse_countries(value):
@@ -236,16 +245,31 @@ def candidate_months(today=None):
     return [today.strftime('%Y-%m'), previous.strftime('%Y-%m')]
 
 
+def _head_lines(body):
+    """Keep the CSV sample small, but verify the whole gzip before replacing the database."""
+    lines = []
+    try:
+        for number, raw in enumerate(_country_lines(body, max_line_bytes=4096), 1):
+            if number > MAX_COUNTRY_ROWS or len(raw) > 4096:
+                raise ValueError('GEOIP_INVALID')
+            line = raw.decode('utf-8')
+            if number <= 50:
+                lines.append(line)
+    except UnicodeDecodeError as exc:
+        raise ValueError('GEOIP_INVALID') from exc
+    return lines
+
+
 def validate_download(body):
     """Check that a downloaded body is a gzip CSV with country ranges."""
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_TOO_LARGE')
+    head = _head_lines(body)
     try:
-        with gzip.open(io.BytesIO(body), 'rt', encoding='utf-8', newline='') as handle:
-            head = [line for _, line in zip(range(50), handle)]
-    except (OSError, EOFError, UnicodeDecodeError) as exc:
+        found = any(True for _ in _parse_rows(head))
+    except csv.Error as exc:
         raise ValueError('GEOIP_INVALID') from exc
-    if not any(True for _ in _parse_rows(head)):
+    if not found:
         raise ValueError('GEOIP_INVALID')
 
 
@@ -255,7 +279,7 @@ MAX_COUNTRY_BYTES = 128 * 1024 * 1024
 MAX_COUNTRY_ROWS = 2_000_000
 
 
-def _country_lines(body):
+def _country_lines(body, *, max_line_bytes=96):
     """Stream one bounded gzip member and require its CRC and exact end."""
     if not 0 < len(body) <= MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_INVALID')
@@ -272,7 +296,7 @@ def _country_lines(body):
                 if total > MAX_COUNTRY_BYTES or decoder.unused_data:
                     raise ValueError('GEOIP_INVALID')
                 *lines, tail = (tail + chunk).split(b'\n')
-                if len(tail) > 96:
+                if len(tail) > max_line_bytes:
                     raise ValueError('GEOIP_INVALID')
                 for line in lines:
                     yield line.removesuffix(b'\r')
@@ -399,10 +423,10 @@ def validate_asn_download(body):
     """Check that a downloaded body is a gzip CSV with provider ranges."""
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValueError('GEOIP_TOO_LARGE')
+    head = _head_lines(body)
     try:
-        with gzip.open(io.BytesIO(body), 'rt', encoding='utf-8', newline='') as handle:
-            head = [line for _, line in zip(range(50), handle)]
-    except (OSError, EOFError, UnicodeDecodeError) as exc:
+        found = any(True for _ in _parse_asn_rows(head))
+    except csv.Error as exc:
         raise ValueError('GEOIP_INVALID') from exc
-    if not any(True for _ in _parse_asn_rows(head)):
+    if not found:
         raise ValueError('GEOIP_INVALID')

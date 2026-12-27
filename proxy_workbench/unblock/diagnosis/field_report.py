@@ -291,11 +291,13 @@ def text_of(report, *, now=None):
 def parse(text, *, now=None) -> Report:
     """Read a report that somebody sent. Only line ends and outer blank lines may differ."""
     if type(text) in (bytes, bytearray):
+        if len(text) > MAX_TEXT * 2:
+            raise UnblockError('report_invalid', 'report')
         try:
-            text = bytes(text[:MAX_TEXT + 1]).decode('ascii')
+            text = bytes(text).decode('ascii')
         except UnicodeDecodeError:
             raise UnblockError('report_invalid', 'report') from None
-    if type(text) is not str:
+    if type(text) is not str or len(text) > MAX_TEXT * 2:
         raise UnblockError('report_invalid', 'report')
     report = _read(text.replace('\r\n', '\n').strip('\n') + '\n')
     problems = _problems(report, now)

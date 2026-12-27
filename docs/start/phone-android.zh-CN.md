@@ -11,13 +11,13 @@ order: 2
 
 [English](phone-android.md)
 
-手机有自己的免费应用 Workbench VPN。不需要电脑或账号。它适用于 Android 10 及更新版本。
+手机有自己的免费应用 Workbench VPN。不需要电脑或账号。它适用于 Android 10 及更新版本的手机和[平板电脑](tablet.zh-CN.md)。
 
 **要找的按钮：连接**
 
 ## 操作步骤
 
-1. 在手机上打开[下载页面](https://proxyworkbench.com/download.zh-CN.html)，点按 Android 安装文件 `.apk`。只从这个页面下载，千万别用聊天里发来的文件。主文件（`ARM64`）适用于几乎所有手机。无法安装？请看[怎么办](#does-not-install)。
+1. 在手机上打开[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)，点按 Android 安装文件 `.apk`。只从这个页面下载，千万别用聊天里发来的文件。主文件（`ARM64`）适用于几乎所有手机。无法安装？请看[怎么办](#does-not-install)。
 2. 打开文件。Android 会询问是否允许浏览器安装应用。请允许，然后点按 **安装**。
 3. 打开 **Workbench VPN**，点按 **开始**，再点按 **连接**。应用会提示您将使用陌生人的服务器，点按 **了解并连接**。如果不想让您访问的网站经过这些服务器，请改为点按 **不使用他人的服务器**。
 4. Android 会警告应用可以监控您的网络流量。每个 VPN 应用都会出现这个提示，因为所有流量都会经过它。免费服务器的所有者能看到您访问了哪些网站。如果您接受这一点，请同意。
@@ -37,8 +37,9 @@ order: 2
 - **这个服务器能打开哪些内容？** 点按 **更多**，再点按 **可打开的内容**。应用会检查 YouTube、Telegram、Instagram、AI 服务等。点按打不开的项目，应用就会查找能打开它的服务器。
 - **防护。** 点按 **更多**，再点按 **保护**。选择 **标准**（一台服务器）、**封闭**（服务器后方连接 Cloudflare WARP，因此服务器所有者看不到您访问的网站，Cloudflare 也看不到您的地址）或 **双重**（位于两个国家的两台服务器）。[了解详情](../vpn/double-protection.md)
 - **只能打开获准网站的网络。** 点按 **更多**，再点按 **受限网络**。页面会显示当前网络是否受限，以及备用服务器是否已就绪。[了解详情](allowed-sites-only.zh-CN.md)
-- **与电视或游戏机共享。** 点按 **更多**，再点按 **共享 VPN**，通过 Wi-Fi 或手机热点把手机 VPN 分享给 PlayStation、Switch 或带有代理设置菜单的电视。[了解详情](tv-console-router.zh-CN.md)
-- **不让银行应用使用 VPN。** 点按 **更多**，再点按 **使用 VPN 的应用**，然后在列表中关闭银行应用的开关。
+- **把 VPN 共享给电视或游戏机。** 通过服务器连接后，在主页点按 **把 VPN 共享给电视**（或打开 **更多**，再点按 **共享 VPN**），即可通过 Wi-Fi 或手机热点把手机 VPN 共享给 PlayStation、Switch、笔记本电脑、平板电脑或带有代理设置菜单的电视。[为什么普通热点会跳过 VPN](android-hotspot-vpn.zh-CN.md) · [了解详情](tv-console-router.zh-CN.md)
+- **不让银行应用使用 VPN。** 点按 **更多**，再点按 **使用 VPN 的应用**，然后在列表中关闭银行应用的开关。手机上的所有应用都在这里，也可以按名称搜索。
+- **Android Auto、消息、Wi-Fi 通话和支付。** 开启 VPN 后，这些功能常常会出问题。连接后，主页会询问一次是否让它们绕过 VPN：点按 **允许绕过 VPN**。使用 **仅被屏蔽的网站** 时，它们会自动绕过 VPN。[具体情况与时机](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **游戏和通话。** 点按 **更多**，再点按 **游戏和通话**。您可以查看服务器对通话和游戏的响应时间及丢包情况，查找延迟更低、丢包更少的服务器，也可以只让选定的游戏使用 VPN。VPN 很少能降低延迟；游戏或其服务器受限时，VPN 才有帮助。
 - **使用自己的代理。** 点按 **更多**，再点按 **自己的服务器或代理**。粘贴卖家发来的那一行，然后点按 **检查并连接**。[了解详情](own-proxy.zh-CN.md)
 - **ChatGPT 和其他 AI 服务。** 点按 **更多**，再点按 **用于 AI 服务**。选择需要的服务，应用会寻找它们都允许访问的服务器。[了解详情](ai-services.zh-CN.md)
@@ -82,9 +83,33 @@ order: 2
 - **“应用未安装：软件包与现有软件包存在冲突。”** 手机上已经安装了从其他地方下载的 Workbench VPN。请先卸载它，再安装本页面提供的文件。
 - **三星（Samsung）手机不让安装或更新。** 是保护功能 Auto Blocker 拦住了。打开**设置**，再点**安全和隐私**，然后点 **Auto Blocker**。将它关闭，安装应用后再重新开启。
 - **手机提示不允许此来源安装应用。** 在该提示中点按**设置**，允许浏览器安装应用。安装完成后再收回这个权限。
+- **手机要求等待，或阻止安装商店以外的应用。** 您可以从电脑上的 Proxy Workbench [用数据线安装到手机](#by-cable)。
 - **存储空间不足。** 请至少腾出 200 MB 空间。
 
 还是不行？请[写信告诉我们](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose)：写明手机型号、Android 版本和屏幕上的提示文字。
+
+<a id="by-cable"></a>
+
+## 用数据线安装到手机
+
+Google 推出了 [Android Developer Verification](https://developer.android.com/developer-verification)（2026 年率先在部分地区推出，2027 年推广至全球）。当 Android 要求验证来自 Google Play 以外的 `.apk` 时，您有两个选择：
+
+1. 如果 Android 提供了针对未验证应用的高级安装流程，请在开发者选项中完成一次性设置（包括等待期），然后从我们的下载页面安装 `.apk`。请务必在那里核对 SHA-256，并且绝不要关闭恶意软件警告。
+2. 如果不想等待，想通过 USB 数据线从电脑安装，请按以下步骤操作。Google 仍保留 `adb` USB 安装方式。
+
+在电脑上的 Proxy Workbench 中，打开 **所有方式与设置 → 手机和其他设备 → Android 手机**，然后点击 **用数据线安装到手机**。卡片会监测手机状态，并显示当前所在的步骤。
+
+1. **用数据线连接手机。** 请使用能传输数据的 USB 线，而不是只能充电的线。
+2. **开启 USB 调试。**
+   - **Android：** **设置 → 关于手机** → 连续点击 **版本号** 7 次 → 返回 **设置 → 系统 → 开发者选项** → 开启 **USB 调试**。
+   - **Samsung：** **设置 → 关于手机 → 软件信息** → 连续点击 **版本号** 7 次，再进入 **开发者选项 → USB 调试**（如 Samsung 阻止安装，请在 **安全和隐私** 中关闭 **Auto Blocker**）。
+   - **Xiaomi：** **设置 → 关于手机** → 连续点击 **OS 版本** 7 次，再进入 **更多设置 → 开发者选项** → 开启 **USB 调试** 和 **USB 安装**。
+3. **在手机上允许这台电脑。** 解锁手机屏幕，在弹出 USB 调试提示时点按 **允许**。
+4. **点击“安装”。** 程序会查询手机的处理器类型，只有在您点击按钮后才会下载对应的发布版 APK，并同时核验 SHA-256 和项目的签名证书。
+
+如果电脑没有安装 Android Platform Tools（`adb`），卡片会显示官方 Google 链接（[developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)）。下载 ZIP 压缩包，解压到您的 **下载**（Downloads）文件夹，使 `platform-tools` 文件夹位于其中，然后点击 **重新检查**（也可以将 `platform-tools` 放在标准 Android SDK 文件夹中：Windows 为 `%USERPROFILE%\AppData\Local\Android\Sdk\`，macOS 为 `~/Library/Android/sdk/`，Linux 为 `~/Android/Sdk/`）。程序绝不会静默下载 `adb`。
+
+手机需要 Android 10 或更新版本。如果已安装相同或更新的版本，卡片会予以提示。由其他人签名的副本绝不会自动移除。应用在手机上安装并打开后，请在 **开发者选项** 中重新关闭 **USB 调试**。
 
 ## 如果没有成功
 
@@ -92,6 +117,9 @@ order: 2
 - **“暂时无法连接”。** 点按 **重试**。如果有 **选择其他网络** 按钮，也可以试试。
 - **有一个网站打不开。** 点按 **更多**，再点按 **网站打不开？**，然后输入网址。
 - **另一个 VPN 正在运行。** Android 一次只允许一个 VPN。请先关闭另一个。
+- **Android Auto 无法启动，或收不到 RCS 聊天和 Wi-Fi 通话。** 点按 **更多**，再点按 **使用 VPN 的应用**，然后在列表上方关闭 **Android Auto** 或 **短信、RCS 聊天和 Wi-Fi 通话**。[了解详情](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal、eBay 或银行要求额外验证或锁定账号。** 不要通过免费服务器登录这些网站。开启[**银行、支付和卖家账户**](../phone/phone-extras.md#banks-payments-and-seller-accounts)，这些网站就会绕过它。
+- **列表中找不到某个应用。** 在列表上方开启 **显示系统应用**，或直接输入应用名称。[了解详情](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **只有少数网站能打开，例如银行。** 请看[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
 
 ## 适合有经验的用户
@@ -100,4 +128,4 @@ order: 2
 - **您自己的服务器。** 在 **更多 → 自己的服务器或代理** 中也可以填写服务器链接，例如 `vless://…`。[自有服务器](i-have-a-key.zh-CN.md)
 - **从电脑传入您的服务器。** 在电脑上点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，选择 **Android**，用相机扫描二维码即可传入应用。然后点按 **应用已安装**。在应用中扫描下一个包含服务器信息的二维码：**更多 → 自己的服务器或代理 → 扫描二维码**。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

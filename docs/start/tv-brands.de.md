@@ -40,7 +40,7 @@ Die Tabelle zeigt Beispiele, und die Auswahl unterscheidet sich je nach Land und
 - **Google TV oder Android TV:** Ab Version 10 [installieren Sie unsere App auf dem Fernseher](android-tv.de.md).
 - **Fire OS 8 oder neuer:** [Installieren Sie unsere App auf dem Fire TV](fire-tv.de.md). Auf Fire OS 7 und Vega OS läuft sie nicht; [diese Seite](fire-tv.de.md#passt-es-zu-meinem-fire-tv) erklärt, was zu tun ist.
 - **Tizen oder webOS:** Keine unserer Apps lässt sich dort installieren. Siehe [Samsung und LG](tv-samsung-lg.de.md).
-- **Titan OS oder VIDAA:** Unsere App ist für Android gemacht und lässt sich dort nicht installieren. Nutzen Sie ein HDMI-Kabel vom Computer, einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router) oder das [Heim-Gateway](home-gateway.md), falls der Fernseher das manuelle Eingeben von Gateway und DNS erlaubt.
+- **Titan OS oder VIDAA:** Unsere App ist für Android gemacht und lässt sich dort nicht installieren. Nutzen Sie ein HDMI-Kabel vom Computer, einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router) oder das [Heim-Gateway](home-gateway.de.md), falls der Fernseher das manuelle Eingeben von Gateway und DNS erlaubt.
 - **Roku:** Unsere App lässt sich nicht installieren, und die [Netzwerkeinrichtung](https://support.roku.com/en-us/article/connect-to-wifi) fragt nur nach Verbindungsart, WLAN und Passwort. Es gibt also kein Feld für ein Gateway oder einen Proxy. Nutzen Sie einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router) oder einen [Windows-Hotspot](tv-samsung-lg.de.md#through-a-windows-computer).
 - **tvOS (Apple TV):** Siehe [Apple TV über ein VPN](apple-tv.de.md).
 

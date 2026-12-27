@@ -13,6 +13,8 @@ order: 3
 
 É assim que você abre sites bloqueados no iPhone. Não temos um aplicativo próprio para iPhone: o computador prepara tudo, e o iPhone lê um código. Os dois precisam estar na mesma rede Wi-Fi.
 
+Sem computador? [Configure uma VPN grátis no iPhone sem computador](iphone-without-computer.pt.md). Não sabe qual opção serve? [Responda a três perguntas rápidas](iphone.pt.md).
+
 **Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | O que você precisa | Funciona fora de casa |
@@ -65,10 +67,10 @@ Depois disso, o celular funciona sem o computador. O código dá acesso ao seu p
 - **O aplicativo pede dinheiro logo no início.** Confira se o nome do desenvolvedor é o mesmo que aparece na página: há cópias falsas. Alguns aplicativos legítimos também são pagos; nesse caso, escolha outro.
 - **O celular está conectado, mas os sites não abrem.** Mostre o código de novo e envie uma lista atualizada, ou use a segunda opção.
 - **Seu proxy não serve.** O computador explica o motivo. Pressione **Escolher outro aplicativo**.
-- **Você não tem computador.** O computador de alguém próximo serve para a primeira e a terceira opção: o celular só precisa dele uma vez.
+- **Você não tem computador.** Use o [guia para configurar uma VPN grátis sem computador](iphone-without-computer.pt.md). Para a terceira opção com seu próprio proxy, o computador de alguém próximo basta uma vez.
 
 Esses aplicativos são feitos por outras pessoas, e o projeto não é responsável por eles.
 
 Veja também: [DNS criptografado em um arquivo e proxy no Wi-Fi](iphone-dns-proxy.pt.md) · [cinco apps grátis sem computador](iphone-apps.pt.md).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

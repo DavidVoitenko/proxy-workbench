@@ -32,7 +32,7 @@ Kostenlose Server halten nicht lange.
 ## 4. Zweites VPN, WLAN-Proxy, DNS und Datum prüfen
 
 - Öffnen Sie **Einstellungen → Allgemein → VPN & Geräteverwaltung** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Schalten Sie jedes andere VPN aus und prüfen Sie **DNS**: Ein altes DNS-Profil kann stören.
-- Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“ und prüfen Sie **Proxy konfigurieren**. Außer Sie teilen die Verbindung Ihres Computers, stellen Sie dies auf **Ausgeschaltet**.
+- Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“ und prüfen Sie **Proxy konfigurieren**. Außer Sie teilen die Verbindung Ihres Computers, stellen Sie dies auf **Aus**.
 - Achten Sie darauf, dass Datum und Uhrzeit automatisch eingestellt sind: Eine falsche Uhrzeit bricht verschlüsselte Verbindungen ab.
 
 ## 5. VPN-Konfiguration löschen und neu anlegen

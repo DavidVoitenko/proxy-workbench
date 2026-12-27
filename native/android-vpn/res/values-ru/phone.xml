@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Настройки телефона</string>
+    <string name="phone_simple">Простой вид</string>
+    <string name="phone_simple_hint">Одна большая кнопка. Чтобы вернуться, нажмите «Все функции».</string>
+    <string name="phone_full">Все функции</string>
+    <string name="phone_network">Запоминать сервер для каждой сети</string>
+    <string name="phone_network_hint">Сначала пробуем сервер, который работал здесь в прошлый раз. Телефон помнит до 24 сетей 30 дней. Выключите, чтобы забыть серверы.</string>
+    <string name="phone_road">В дороге</string>
+    <string name="phone_road_hint">Эти приложения пойдут мимо VPN и увидят ваш адрес, даже если установить их позже. Ваши другие настройки сохранятся.\n%1$s</string>
+    <string name="phone_road_direct">Карты и музыка мимо VPN</string>
+    <string name="phone_road_guard">Только с VPN для всех сайтов. Режим ждёт, если VPN включён лишь для выбранных приложений, вы всегда скрываете адрес, используете два сервера или Tor либо Android блокирует связь без VPN.</string>
+    <string name="phone_road_none">Сейчас этот режим не добавляет исключений.</string>
+    <string name="phone_road_next">При следующем подключении мимо VPN пойдут\n%1$s</string>
+    <string name="phone_outside">Сейчас мимо VPN идут\n%1$s</string>
+    <string name="phone_data">Мобильный интернет</string>
+    <string name="phone_save">Экономить трафик</string>
+    <string name="phone_save_hint">Блокируем рекламу и слежку в VPN. Списки серверов и приложение обновляются сами только по Wi-Fi. Ниже можно запустить любое обновление сразу.</string>
+    <string name="phone_ads">Пока включена экономия трафика, фильтр работает. Здесь можно выбрать, что будет потом.</string>
+    <string name="phone_lists">Обновить списки серверов сейчас</string>
+    <string name="phone_lists_done">Списки серверов проверены.</string>
+    <string name="phone_tasker">Разрешить Tasker управлять VPN</string>
+    <string name="phone_tasker_hint">Только для Tasker на этом телефоне. Сначала подключитесь в приложении и дайте разрешение Android. Tasker не сможет отключить соединение с усиленной защитой.</string>
+    <string name="phone_tasker_missing">Сначала установите или включите Tasker.</string>
+    <string name="phone_tasker_use">В Tasker выберите Java Function и вызовите ContentResolver.call для %1$s. Метод on или off, аргумент null. В Bundle добавьте текстовое поле %2$s с кодом выше. При выходе код исчезнет. Для нового кода выключите и снова включите разрешение.</string>
+    <string name="phone_share_wait">Ждём VPN и местную сеть, чтобы продолжить раздачу</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">スマホ設定</string>
+    <string name="phone_simple">シンプル表示</string>
+    <string name="phone_simple_hint">大きなボタン1つだけです。戻すには「すべての機能」をタップしてください。</string>
+    <string name="phone_full">すべての機能</string>
+    <string name="phone_network">ネットワークごとにサーバーを記憶</string>
+    <string name="phone_network_hint">前回つながったサーバーから順に試します。最大24件を30日間記憶します。オフにするとサーバーを消去します。</string>
+    <string name="phone_road">外出中</string>
+    <string name="phone_road_hint">以下のアプリはVPNを通らず、後から入れてもあなたのアドレスが見えます。その他の設定は変わりません。\n%1$s</string>
+    <string name="phone_road_direct">地図と音楽をVPNの対象外に</string>
+    <string name="phone_road_guard">すべてのサイトでVPNを使う場合のみ有効です。選んだアプリ限定、常にアドレスを隠す、サーバー2台やTor、またはAndroidが他の接続をブロック中は一時停止します。</string>
+    <string name="phone_road_none">現在、この設定で追加される例外はありません。</string>
+    <string name="phone_road_next">次回接続時にVPNの対象外になるアプリ\n%1$s</string>
+    <string name="phone_outside">現在VPNの対象外のアプリ\n%1$s</string>
+    <string name="phone_data">モバイルデータ</string>
+    <string name="phone_save">モバイルデータを節約</string>
+    <string name="phone_save_hint">VPNで広告とトラッカーをブロックします。サーバーリストとアプリの自動更新はWi-Fi接続時のみ行います。下から手動でも更新できます。</string>
+    <string name="phone_ads">データ節約中はフィルターがオンのままになります。このスイッチは解除後の動作を決めます。</string>
+    <string name="phone_lists">サーバーリストを今すぐ更新</string>
+    <string name="phone_lists_done">サーバーリストを確認しました。</string>
+    <string name="phone_tasker">TaskerによるVPN操作を許可</string>
+    <string name="phone_tasker_hint">このスマホのTaskerのみ対象です。先にアプリで接続しAndroidの許可を与えてください。保護が強化された接続はTaskerから切れません。</string>
+    <string name="phone_tasker_missing">先にTaskerをインストールするか有効にしてください。</string>
+    <string name="phone_tasker_use">TaskerでJava Functionを使い、%1$sに対してContentResolver.callを呼び出します。メソッドはonまたはoff、引数はnull、Bundleにテキスト項目%2$sで上のコードを入れてください。画面を閉じるとコードは消えます。新しいコードにするにはこの設定を一度オフにしてからオンに戻してください。</string>
+    <string name="phone_share_wait">共有を再開するためVPNとローカルネットワークを待っています</string>
+</resources>

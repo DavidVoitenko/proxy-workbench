@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir ülke seçin; uygulama orada ücretsiz sunucu arar. Uygulama, siteler gerçekten o ülkeden bağlandığınızı görürse bağlantı kurar.
+Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir ülke seçin; uygulama orada ücretsiz sunucu arar. Uygulama, siteler gerçekten o ülkeden bağlandığınızı görürse bağlantı kurar. Şu anda nelerin çalıştığını [canlı ülke listesinde](free-vpn-by-country.tr.md) görebilirsiniz.
 
 **Aradığınız düğme: Ülke**
 
@@ -60,4 +60,4 @@ Uygulamanın ülkeyi yeniden seçmesi için bilgisayarda **En hızlısı**, Andr
 - **Sunucu yavaş.** Aynı ülkedeki sıradaki sunucuya geçmek için **Başka sunucu**'ya basın.
 - **Her gün aynı ülkeden bağlanmanız gerekiyor.** Ücretsiz sunucular zaman zaman kapanır. O ülkedeki [kendi proxy'niz](own-proxy.tr.md) daha uzun süre çalışabilir.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

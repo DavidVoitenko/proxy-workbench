@@ -11,13 +11,13 @@ order: 2
 
 [English](phone-android.md)
 
-Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 10 ve sonraki sürümler içindir.
+Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 10 ve sonraki sürümlere sahip telefonlar ve [tabletler](tablet.tr.md) içindir.
 
 **Size gereken düğme: Bağlan**
 
 ## Ne yapmalısınız
 
-1. Telefonunuzdan [indirme sayfasını](https://proxyworkbench.com/download.tr.html) açıp Android dosyasına, `.apk` uzantılı olana dokunun. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın. Ana dosya (`ARM64`) neredeyse tüm telefonlara uyar. Yüklenmiyor mu? [Ne yapacağınız burada](#does-not-install).
+1. Telefonunuzdan [indirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açıp Android dosyasına, `.apk` uzantılı olana dokunun. Yalnızca bu sayfadan indirin, sohbetten gelen dosyaları kullanmayın. Ana dosya (`ARM64`) neredeyse tüm telefonlara uyar. Yüklenmiyor mu? [Ne yapacağınız burada](#does-not-install).
 2. Dosyayı açın. Android, tarayıcınızın uygulama yüklemesine izin verip vermeyeceğini sorar. İzin verin ve **Yükle** düğmesine dokunun.
 3. **Workbench VPN** uygulamasını açın, **Başla**'ya, ardından **Bağlan**'a dokunun. Uygulama yabancıların sunucularıyla ilgili bilgi verir: **Anladım, bağlan**'a dokunun. Sitelerinizin bu sunuculardan geçmesini istemiyorsanız **Yabancıların sunucuları olmadan** seçeneğine dokunun.
 4. Android, uygulamanın trafiğinizi izleyebileceği konusunda uyarır. Her VPN uygulaması için bu uyarı çıkar; çünkü tüm trafik uygulamadan geçer. Ücretsiz sunucu sahibi açtığınız siteleri görebilir. Sizin için uygunsa kabul edin.
@@ -37,8 +37,9 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 - **Bu sunucudan neler açılıyor?** **Daha fazla**, ardından **Açılanlar** seçeneğine dokunun. Uygulama YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve diğerlerini denetler. Açılmayan birine dokunun; uygulama onu açan bir sunucu arar.
 - **Koruma.** **Daha fazla**, ardından **Koruma** seçeneğine dokunun. **Standart** (tek sunucu), **Mühürlü** (arkasında Cloudflare WARP bulunan sunucu; böylece sunucu sahibi sitelerinizi, Cloudflare da adresinizi görmez) veya **Çift** (iki ülkede iki sunucu) seçeneklerinden birini seçin. [Daha fazla bilgi](../vpn/double-protection.md)
 - **Yalnızca izin verilen sitelerin açıldığı ağlar.** **Daha fazla**, ardından **Kısıtlı ağlar** seçeneğine dokunun. Böyle bir ağda olup olmadığınızı ve yedek sunucuların hazır olup olmadığını görürsünüz. [Daha fazla bilgi](allowed-sites-only.tr.md)
-- **TV veya konsolla paylaşın.** PlayStation, Switch ya da proxy menüsü olan bir TV ile telefonun VPN’ini Wi-Fi veya erişim noktanız üzerinden paylaşmak için **Daha fazla**, ardından **VPN’i paylaş** seçeneğine dokunun. [Daha fazla bilgi](tv-console-router.tr.md)
-- **Bankayı VPN dışında bırakın.** **Daha fazla**, ardından **VPN kullanan uygulamalar** seçeneğine dokunup listedeki bankanın anahtarını kapatın.
+- **VPN’i bir TV veya konsolla paylaşın.** Bir sunucu üzerinden bağlıyken PlayStation, Switch, dizüstü bilgisayar, tablet ya da proxy menüsü olan bir TV ile telefonun VPN’ini Wi-Fi veya erişim noktanız üzerinden paylaşmak için ana sayfada **VPN’i TV ile paylaş**’a (veya **Daha fazla**, ardından **VPN’i paylaş** seçeneğine) dokunun. [Normal erişim noktası neden VPN’i atlar](android-hotspot-vpn.tr.md) · [Daha fazla bilgi](tv-console-router.tr.md)
+- **Bankayı VPN dışında bırakın.** **Daha fazla**, ardından **VPN kullanan uygulamalar** seçeneğine dokunup listedeki bankanın anahtarını kapatın. Telefondaki tüm uygulamalar oradadır ve arama özelliği onları adına göre bulur.
+- **Android Auto, mesajlar, Wi-Fi aramaları ve ödemeler.** Bunlar VPN açıkken sık sık çalışmaz. Bağlandıktan sonra ana sayfa bunların VPN dışında bırakılıp bırakılmayacağını bir kez sorar: **VPN dışında bırak**’a dokunun. **Yalnızca engellenenler** seçiliyken kendiliklerinden VPN dışından geçerler. [Tam olarak hangileri ve ne zaman](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
 - **Oyunlar ve aramalar.** **Daha fazla**, ardından **Oyunlar ve aramalar** seçeneğine dokunun. Aramalar ve oyunlar için sunucu yanıt süresini ve paket kaybını görebilir, gecikmesi daha düşük ve paket kaybı daha az olan bir sunucu arayabilir ve yalnızca seçtiğiniz oyunun VPN kullanmasını sağlayabilirsiniz. VPN ping değerini nadiren düşürür; oyun veya sunucuları engellendiğinde yardımcı olur.
 - **Kendi proxy'niz.** **Daha fazla**, ardından **Kendi sunucum veya proxy** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun. [Daha fazla bilgi](own-proxy.tr.md)
 - **ChatGPT ve diğer yapay zekâ hizmetleri.** **Daha fazla**, ardından **Yapay zekâ servisleri için** seçeneğine dokunun. İhtiyacınız olanları seçin; uygulama hepsinin kabul ettiği bir sunucu bulur. [Daha fazla bilgi](ai-services.tr.md)
@@ -82,9 +83,33 @@ Telefonun ne yazdığına bakın.
 - **“Paket, mevcut bir paketle çakıştığından uygulama yüklenemedi”.** Telefonda başka bir yerden yüklenmiş Workbench VPN zaten var. Onu kaldırın ve sayfamızdaki dosyayı yükleyin.
 - **Samsung telefon yüklemeye veya güncellemeye izin vermiyor.** Auto Blocker koruması engelliyor. **Ayarlar**’ı, ardından **Güvenlik ve gizlilik** bölümünü, ardından **Auto Blocker**’ı açın. Kapatın, uygulamayı yükleyin ve yeniden açın.
 - **Telefon bu kaynaktan uygulama yüklenemeyeceğini söylüyor.** O mesajda **Ayarlar**’a dokunun ve tarayıcıya yükleme izni verin. Sonrasında izni geri alın.
+- **Telefon sizi bekletiyor veya mağaza dışından gelen bir uygulamayı engelliyor.** Bilgisayardaki Proxy Workbench’ten USB üzerinden [telefona kabloyla yükleyebilirsiniz](#by-cable).
 - **Yer yetersiz.** En az 200 MB boşaltın.
 
 Hiçbiri işe yaramadı mı? [Bize yazın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): telefon modeli, Android sürümü ve ekrandaki yazılar.
+
+<a id="by-cable"></a>
+
+## Telefona kabloyla yükle
+
+Google, [Android Developer Verification](https://developer.android.com/developer-verification) sistemini kullanıma sundu (2026’da seçili bölgelerde başladı, 2027’de dünya genelinde yaygınlaşacak). Android, Google Play dışından indirilen bir `.apk` dosyasını doğrulamanızı istediğinde iki seçeneğiniz vardır:
+
+1. Android doğrulanmamış uygulamalar için gelişmiş yükleme akışını sunuyorsa Geliştirici seçenekleri’ndeki tek seferlik kurulumu (bekleme süresi dahil) tamamlayın ve indirme sayfamızdaki `.apk` dosyasını yükleyin. Oradaki SHA-256 değerini her zaman denetleyin ve kötü amaçlı yazılım uyarılarını kapatmayın.
+2. Bu bekleme süresi olmadan bir bilgisayardan USB kablosuyla yüklemek için aşağıdaki adımları izleyin. Google, `adb` ile USB yüklemesini eskisi gibi açık tutuyor.
+
+Bilgisayarınızdaki Proxy Workbench’te **Tüm yöntemler ve ayarlar → Telefon ve diğer cihazlar → Android telefon** yolunu açın, ardından **Telefona kabloyla yükle** düğmesine basın. Kart telefonu izler ve hangi adımda olduğunuzu gösterir.
+
+1. **Telefonu kabloyla bağlayın.** Yalnızca şarj eden değil, veri taşıyan bir USB kablosu kullanın.
+2. **USB hata ayıklamayı açın.**
+   - **Android:** **Ayarlar → Telefon hakkında** → **Derleme numarası** üzerine 7 kez dokunun → **Ayarlar → Sistem → Geliştirici seçenekleri**’ne dönün → **USB hata ayıklama**’yı açın.
+   - **Samsung:** **Ayarlar → Telefon hakkında → Yazılım bilgileri** → **Derleme numarası** üzerine 7 kez dokunun, ardından **Geliştirici seçenekleri → USB hata ayıklama** (Samsung yüklemeyi engellerse **Güvenlik ve gizlilik** bölümünde **Otomatik Engelleyici**’yi kapatın).
+   - **Xiaomi:** **Ayarlar → Telefon hakkında** → **OS sürümü** üzerine 7 kez dokunun, ardından **Ek ayarlar → Geliştirici seçenekleri** → **USB hata ayıklama** ve **USB üzerinden yükle** seçeneklerini açın.
+3. **Telefonda bu bilgisayara izin verin.** Telefon ekranının kilidini açın ve USB hata ayıklama sorulduğunda **İzin ver**’e dokunun.
+4. **“Yükle” düğmesine basın.** Program telefondan işlemci türünü öğrenir, yalnızca siz düğmeye bastıktan sonra eşleşen sürüm APK’sını indirir ve hem SHA-256 değerini hem de projenin imza sertifikasını denetler.
+
+Bilgisayarda Android Platform Tools (`adb`) yoksa kart, Google’ın resmi bağlantısını ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) gösterir. ZIP arşivini **İndirilenler** klasörüne, içinde `platform-tools` klasörü olacak biçimde çıkarın ve **Tekrar denetle** düğmesine basın (veya `platform-tools` klasörünü standart Android SDK klasörüne koyun: Windows’ta `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’ta `~/Library/Android/sdk/`, Linux’ta `~/Android/Sdk/`). Program `adb` aracını asla sessizce indirmez.
+
+Telefonda Android 10 veya sonraki sürüm olmalıdır. Aynı veya daha yeni bir sürüm zaten yüklüyse kart bunu söyler. Başkası tarafından imzalanmış bir kopya hiçbir zaman kendiliğinden kaldırılmaz. Uygulama yüklenip telefonda açıldıktan sonra **Geliştirici seçenekleri** bölümünde **USB hata ayıklama**’yı yeniden kapatın.
 
 <a id="işe-yaramadıysa"></a>
 ## İşe yaramadıysa
@@ -93,6 +118,9 @@ Hiçbiri işe yaramadı mı? [Bize yazın](https://github.com/DavidVoitenko/prox
 - **“Henüz bağlanamadık”.** **Yeniden deneyin** düğmesine dokunun. **Başka ağ seç** düğmesi varsa ona da dokunup deneyin.
 - **Bir site açılmıyor.** **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunup adresi yazın.
 - **Başka bir VPN açık.** Android aynı anda yalnızca bir VPN'e izin verir. Diğer VPN'i kapatın.
+- **Android Auto başlamıyor veya RCS sohbetleri ve Wi-Fi aramaları ulaşmıyor.** **Daha fazla**, ardından **VPN kullanan uygulamalar** seçeneğine dokunun ve listenin üstündeki **Android Auto** veya **SMS, RCS sohbetleri ve Wi-Fi aramaları** seçeneğini kapatın. [Daha fazla bilgi](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay veya bir banka ek doğrulama istiyor ya da hesabı kilitliyor.** Buralara ücretsiz bir sunucu üzerinden giriş yapmayın. [**Bankalar, ödemeler ve satıcı hesapları**](../phone/phone-extras.md#banks-payments-and-seller-accounts) seçeneğini açın; bu siteler VPN dışından geçer.
+- **Bir uygulama listede yok.** Listenin üstündeki **Sistem uygulamalarını göster** seçeneğini açın veya adını yazın. [Daha fazla bilgi](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 
 ## Deneyimli kullanıcılar için
@@ -101,4 +129,4 @@ Hiçbiri işe yaramadı mı? [Bize yazın](https://github.com/DavidVoitenko/prox
 - **Kendi sunucunuz.** **Daha fazla → Kendi sunucum veya proxy** alanına `vless://…` gibi bağlantıları da yapıştırabilirsiniz. [Kendi sunucunuz](i-have-a-key.tr.md)
 - **Sunucularınızı bilgisayardan aktarın.** Bilgisayarda **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** seçeneğine basıp **Android**'i seçin ve kamerayı koda tutun; bu kod uygulamayı getirir. **Uygulama kuruldu** düğmesine basın. Sunucularınızın olduğu sonraki kodu uygulamanın içinden tarayın: **Daha fazla → Kendi sunucum veya proxy → QR kodu tara**.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

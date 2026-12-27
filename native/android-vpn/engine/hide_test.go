@@ -181,12 +181,30 @@ func TestAnotherServerAfterARefusal(t *testing.T) {
 // Without the setting nothing waits, and without a server a core with it does not even begin.
 func TestWithoutHidingNothingWaits(t *testing.T) {
 	list, robbers := strangersServers(t, 1)
-	hiding(t, namesMe(t, "", time.Minute), namesMe(t, "", time.Minute))
+	// Hold both answers until the app has passed, then finish the comparison before
+	// cleanup restores the real resolvers and the next session reuses n0.
+	release, answer := context.WithCancel(t.Context())
+	defer answer()
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release.Done():
+			fmt.Fprint(w, "ip=192.0.2.1\nwarp=off\n")
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(page.Close)
+	_, port, _ := net.SplitHostPort(page.Listener.Addr().String())
+	hiding(t, port, port)
 	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
 	s.until("open", func(event any) bool { return event == byte('+') })
 	if anApp(t, "now.example"); !settledVisit(robbers[0], "now.example:8000") {
 		t.Fatal("an app had to wait")
 	}
+	answer()
+	s.until("the comparison", func(event any) bool {
+		r, ok := event.(report)
+		return ok && r.Exit != nil && r.Exit.Settled
+	})
 	s.stop()
 	near, away := net.Pipe()
 	go openRequest{Everything: true, Hide: true}.serve(away, checkOnly+100)

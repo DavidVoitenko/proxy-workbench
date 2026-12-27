@@ -9,6 +9,7 @@ Links between pages are already addresses of the site here. Pictures stand one f
 {%- capture root -%}href="{{ repo }}/blob/main/{%- endcapture -%}{%- capture docs -%}{{ root }}docs/{%- endcapture -%}
 {%- capture assets -%}src="{{ '/assets/' | relative_url }}{%- endcapture -%}
 {%- assign level = page.path | split: "/" | size -%}
+{%- capture text -%}{%- include doc-links.html text=content -%}{%- endcapture -%}
 {%- if level == 1 -%}
   {%- capture readme -%}{{ docs }}readme/{%- endcapture -%}
   {%- capture docs_dev -%}{{ docs }}development/{%- endcapture -%}
@@ -16,10 +17,10 @@ Links between pages are already addresses of the site here. Pictures stand one f
   {%- capture docs_vpn -%}{{ docs }}vpn/{%- endcapture -%}
   {%- capture docs_prog -%}{{ docs }}program/{%- endcapture -%}
   {%- capture docs_prox -%}{{ docs }}proxies/{%- endcapture -%}
-  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox -%}
+  {%- assign body = text | replace: 'href="../', root | replace: 'href="readme/', readme | replace: 'href="development/', docs_dev | replace: 'href="automation/', docs_auto | replace: 'href="vpn/', docs_vpn | replace: 'href="program/', docs_prog | replace: 'href="proxies/', docs_prox | replace: 'src="assets/', assets -%}
 {%- else -%}
-  {%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
   {%- assign folder = page.path | split: "/" | first -%}
+  {%- assign body = text | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
   {%- capture here -%}{{ docs }}{{ folder }}/{%- endcapture -%}
   {%- comment -%} An internal paper that _config.yml keeps off the site is read on GitHub. {%- endcomment -%}
   {%- for path in site.exclude -%}
@@ -58,7 +59,8 @@ so the line goes when nothing but names of languages is in it.
 {%- endif -%}
 {%- capture table_label -%}{{ t.doc.table | default: "Table" | escape }}{%- endcapture -%}
 {%- capture table_open -%}<div class="doc-table" tabindex="0" role="region" aria-label="{{ table_label }}"><table>{%- endcapture -%}
-{%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' | replace: '<img ', '<img decoding="async" ' -%}
+{%- assign body = body | replace: '<table>', table_open | replace: '</table>', '</table></div>' -%}
+{%- if body contains '<img ' -%}{%- capture body -%}{%- include img-dims.html html=body -%}{%- endcapture -%}{%- endif -%}
 {%- if body contains '<!-- who-sees -->' -%}
   {%- capture who_sees_html -%}{% include who-sees.html %}{%- endcapture -%}
   {%- assign body = body | replace_first: '<!-- who-sees -->', who_sees_html -%}
@@ -83,10 +85,9 @@ so the line goes when nothing but names of languages is in it.
 {%- assign h3_parts = body | split: '<h3 id="' -%}
 {%- assign toc_mode = "none" -%}
 {%- if h2_parts.size > 3 -%}{%- assign toc_mode = "h2" -%}{%- elsif h3_parts.size > 3 -%}{%- assign toc_mode = "h3" -%}{%- endif -%}
-{%- include link.html path="index" -%}{%- assign home_url = url -%}
-{%- include link.html path="guides" -%}{%- assign guides_url = url -%}
-{%- include link.html path="download" -%}{%- assign download_url = url -%}
-{%- include link.html path="start/it-does-not-work" -%}{%- assign stuck_url = url -%}
+{%- capture ways -%}{%- include_cached doc-ways.html lang=lang -%}{%- endcapture -%}
+{%- assign ways = ways | strip | split: "|" -%}
+{%- assign home_url = ways[0] -%}{%- assign guides_url = ways[1] -%}{%- assign download_url = ways[2] -%}{%- assign stuck_url = ways[3] | default: "" -%}
 {%- assign txt_home = t.doc.home | default: "Home" -%}
 {%- assign txt_crumb = t.doc.crumb | default: "Location" -%}
 {%- assign txt_prev = t.doc.prev | default: "Previous" -%}
@@ -103,19 +104,22 @@ so the line goes when nothing but names of languages is in it.
     <span class="doc-clamp is-top" aria-hidden="true"></span>
     <span class="doc-clamp is-bottom" aria-hidden="true"></span>
     <nav class="crumb" aria-label="{{ txt_crumb | escape }}">
-      {%- if is_guide %}
-      <a class="crumb-back" href="{{ guides_url }}">{{ t.doc.back }}</a>
-      {%- assign sec_label = "" -%}
-      {%- case page.entrance -%}
-        {%- when "open" -%}{%- assign sec_label = t.jobs.open -%}
-        {%- when "proxies" -%}{%- assign sec_label = t.jobs.proxies -%}
-        {%- when "both" -%}{%- assign sec_label = t.guides.both -%}
-        {%- when "expert" -%}{%- assign sec_label = f["expert.title"] -%}
-      {%- endcase -%}
-      {%- unless sec_label == "" %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here">{{ sec_label }}</span>{% endunless %}
-      {%- else %}
+      {%- assign crumb_title = page.title | default: "" | strip_html | split: " · " | first | normalize_whitespace | strip -%}
+      {%- if crumb_title == "" and body contains "</h1>" -%}
+        {%- assign crumb_h1 = body | split: "</h1>" | first -%}
+        {%- assign crumb_h1_open = crumb_h1 | split: "<h1" | last | split: ">" | first | append: ">" -%}
+        {%- assign crumb_title = crumb_h1 | split: "<h1" | last | remove_first: crumb_h1_open | strip_html | normalize_whitespace | strip -%}
+      {%- endif -%}
       <a class="crumb-back" href="{{ home_url }}">{{ txt_home }}</a><span class="crumb-sep" aria-hidden="true">/</span><a class="crumb-all" href="{{ guides_url }}">{{ t.doc.back }}</a>
-      {%- endif %}
+      {%- assign sec_label = "" -%}{%- assign sec_anchor = "" -%}
+      {%- case page.entrance -%}
+        {%- when "open" -%}{%- assign sec_label = t.jobs.open -%}{%- assign sec_anchor = "open" -%}
+        {%- when "proxies" -%}{%- assign sec_label = t.jobs.proxies -%}{%- assign sec_anchor = "proxies" -%}
+        {%- when "both" -%}{%- assign sec_label = t.guides.both -%}{%- assign sec_anchor = "help" -%}
+        {%- when "expert" -%}{%- assign sec_label = f["expert.title"] -%}{%- assign sec_anchor = "experts" -%}
+      {%- endcase -%}
+      {%- unless sec_label == "" %}<span class="crumb-sep" aria-hidden="true">/</span><a class="crumb-all" href="{{ guides_url }}#{{ sec_anchor }}">{{ sec_label }}</a>{% endunless %}
+      {%- unless crumb_title == "" %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-here" aria-current="page">{{ crumb_title | escape }}</span>{% endunless %}
     </nav>
     {%- if toc_mode != "none" %}
     <nav class="doc-toc" aria-label="{{ t.doc.contents }}">
@@ -169,12 +173,12 @@ so the line goes when nothing but names of languages is in it.
     {%- if page.entrance and page.order and page.entrance != "choose" %}
       {%- capture chain -%}{%- include_cached chain.html entrance=page.entrance lang=lang -%}{%- endcapture -%}
       {%- assign rows = chain | split: "^" -%}
-      {%- assign here = page.order | append: "" -%}
+      {%- assign here = page.url | relative_url -%}
       {%- assign before = "" -%}{%- assign after = "" -%}{%- assign last = "" -%}{%- assign passed = false -%}
       {%- for row in rows -%}
         {%- assign cells = row | split: "~" -%}
         {%- if passed and after == "" -%}{%- assign after = row -%}{%- endif -%}
-        {%- if cells[0] == here -%}{%- assign before = last -%}{%- assign passed = true -%}{%- endif -%}
+        {%- if cells[1] == here -%}{%- assign before = last -%}{%- assign passed = true -%}{%- endif -%}
         {%- assign last = row -%}
       {%- endfor -%}
       {%- if before != "" or after != "" %}
@@ -194,6 +198,7 @@ so the line goes when nothing but names of languages is in it.
     </nav>
       {%- endif %}
     {%- endif %}
+    {%- include related.html -%}
     {%- if is_guide %}
     <aside class="doc-next" aria-label="{{ txt_next | escape }}">
       <div class="actions">
@@ -223,6 +228,18 @@ so the line goes when nothing but names of languages is in it.
     </p>
   </div>
 </main>
+<style>
+  .doc-related { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--pw-line); }
+  .doc-related h2 { margin: 0 0 .85rem; color: var(--pw-ink); font-size: 1.0625rem; font-weight: 680; }
+  .doc-related ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .65rem; margin: 0; padding: 0; list-style: none; }
+  .doc-related a { display: flex; align-items: center; min-height: 2.75rem; padding: .6rem .95rem; border-radius: 12px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge); color: var(--pw-ink); font-size: .9375rem; font-weight: 560; line-height: 1.35; text-decoration: none; }
+  .doc-related a:hover { color: var(--pw-open); }
+  @media (min-width: 62rem) {
+    .doc.has-contents .doc-related { grid-column: 1; min-width: 0; }
+    .doc.has-contents .doc-toc { grid-row: 1 / span 7; }
+  }
+  @media print { .doc-related { display: none !important; } }
+</style>
 <script>
   // Contents, active-section lamp, safe language-link anchors, code Copy keys, table scroll hints and functions filter.
   (() => {

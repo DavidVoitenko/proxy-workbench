@@ -374,10 +374,11 @@ class Exchange:
     def _appimage(self, download):
         target = self.place.target
         new = self.stage / target.name
-        shutil.copyfile(download, new)
+        with Path(download).open('rb') as source, new.open('wb') as output:
+            shutil.copyfileobj(source, output, desktop.READ_CHUNK)
+            output.flush()
+            os.fsync(output.fileno())
         new.chmod(stat.S_IMODE(target.stat().st_mode) | stat.S_IXUSR)
-        with new.open('rb') as stream:
-            os.fsync(stream.fileno())
         if not answers(new, self.version):
             raise Problem('does_not_start')
         # One step instead of two: the name of the program exists at every moment.

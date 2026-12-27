@@ -41,4 +41,4 @@ Der Browser und alle anderen Programme gehen danach wie gewohnt ins Internet.
 - **In der Zeile steht „nicht gefunden“.** Ein Update hat das Programm verschoben. Entfernen Sie den Eintrag und wählen Sie es erneut aus.
 - **Das Programm hat kein Proxy-Feld.** Dann ist [**Ganzer Computer**](whole-computer.de.md) mit einer Liste von Programmen ohne VPN einfacher.
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

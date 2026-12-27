@@ -34,4 +34,4 @@ Eine passwortgeschützte Datei nimmt Ihre Server, Proxys, Einstellungen und Webs
 - **Der alte Computer startet nicht mehr.** Sie kommen noch an seine Festplatte? Dann kopieren Sie [den Datenordner](../program/storage.md#move-to-another-computer).
 - **Sie möchten auch Prüfergebnisse mitnehmen.** Kopieren Sie den ganzen Ordner: [so geht es](../program/storage.md#move-to-another-computer).
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

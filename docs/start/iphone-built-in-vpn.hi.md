@@ -1,0 +1,30 @@
+---
+layout: guide
+lang: hi
+title: "iPhone का इनबिल्ट VPN: यह क्या कर सकता है और क्या नहीं"
+description: "iPhone सेटिंग आपके अपने IKEv2 सर्वर को क्यों स्वीकार करती है, पर VLESS, WireGuard या खुली सर्वर सूचियों को नहीं।"
+entrance: open
+order: 14.9
+---
+
+# iPhone का इनबिल्ट VPN: यह क्या कर सकता है और क्या नहीं
+
+[English](iphone-built-in-vpn.md)
+
+आप App Store से कोई ऐप इंस्टॉल किए बिना, केवल Apple के इनबिल्ट **Settings → VPN** या `.mobileconfig` प्रोफ़ाइल से iPhone पर VPN चलाना चाहते हैं।
+
+- **यह क्या कर सकता है:** हाथ से या `.mobileconfig` प्रोफ़ाइल से जोड़े गए **आपके अपने IKEv2 सर्वर** (जैसे strongSwan) से कनेक्ट कर सकता है, जिसमें आधुनिक एन्क्रिप्शन (जैसे AES-256-GCM और SHA2-256), यूज़रनेम और पासवर्ड (EAP), सर्टिफिकेट या साझा सीक्रेट, MOBIKE और On-Demand नियम शामिल हैं। iPhone एन्क्रिप्टेड DNS के लिए भी `.mobileconfig` प्रोफ़ाइल स्वीकार करता है (`proxy-workbench unblock share --dns`), हालाँकि केवल DNS अपने आप में VPN नहीं है।
+- **यह क्या नहीं कर सकता:** Apple का इनबिल्ट क्लाइंट `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` या `WireGuard` को सपोर्ट नहीं करता। खुली सर्वर सूचियाँ इनबिल्ट VPN सेटिंग से कनेक्ट नहीं हो सकतीं। Proxy Workbench का अपना सर्वर सेटअप IKEv2 की जगह Mihomo इंस्टॉल करता है, इसलिए ऐप तैयार `.mobileconfig` VPN प्रोफ़ाइल नहीं बनाता। IKEv2 में ट्रैफ़िक छिपाने की व्यवस्था भी नहीं होती और VPN फ़िल्टर करने वाले नेटवर्क पर यह आसानी से ब्लॉक हो जाता है।
+
+1. अगर आपका अपना IKEv2 सर्वर पहले से है, तो **Settings → General → VPN & Device Management → VPN → Add VPN Configuration** खोलें, **IKEv2** चुनें, Server, Remote ID, Local ID और लॉगिन या सर्टिफिकेट डालकर इसे चालू करें।
+2. अगर आपका IKEv2 सर्वर `.mobileconfig` फ़ाइल देता है, तो उसे **Safari** में खोलें (बाकी ब्राउज़र सिर्फ़ फ़ाइल सहेजते हैं), **Allow** पर टैप करें और 8 मिनट के अंदर **Settings → Profile Downloaded → Install** खोलें ([Apple](https://support.apple.com/102400))।
+3. बिना कंप्यूटर के iPhone पर हमारी खुली सर्वर सूची या VLESS, Trojan, Shadowsocks या WireGuard कुंजी इस्तेमाल करने के लिए App Store से एक मुफ़्त ऐप इंस्टॉल करें: देखें [आपका iPhone: एक सही तरीका](iphone.hi.md) और [iPhone के लिए पाँच मुफ़्त ऐप](iphone-apps.hi.md)।
+4. अगर आप ऐप इंस्टॉल नहीं कर सकते और उसी Wi-Fi पर कंप्यूटर है, तो एक लाइन वाले Wi-Fi प्रॉक्सी या एन्क्रिप्टेड DNS प्रोफ़ाइल का इस्तेमाल करें: देखें [एन्क्रिप्टेड DNS और Wi-Fi प्रॉक्सी](iphone-dns-proxy.hi.md)।
+
+## काम न करे तो
+
+- **इनबिल्ट IKEv2 Connecting पर अटका रहता है या कट जाता है।** नेटवर्क IKEv2 (UDP 500/4500) को ब्लॉक कर रहा होगा, या सर्वर पुराने एल्गोरिथ्म इस्तेमाल करता है जिन्हें नए iOS वर्शन ने बंद कर दिया है। [Hiddify या Karing](iphone.hi.md) में ट्रैफ़िक छिपाने वाले प्रोटोकॉल पर जाएँ।
+- **डाउनलोड की गई `.mobileconfig` फ़ाइल गायब हो गई।** इसे 8 मिनट के अंदर **Settings → Profile Downloaded** में इंस्टॉल करें। पुराने प्रोफ़ाइल **Settings → General → VPN & Device Management** से हटाएँ।
+- **समझ नहीं आ रहा कि आपके iPhone के लिए कौन-सा विकल्प सही है।** [आपका iPhone: एक सही तरीका](iphone.hi.md) में तीन छोटे सवालों के जवाब दें।
+
+कुछ काम नहीं कर रहा? किसी AI से पूछें या प्रोजेक्ट को [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर लिखें।

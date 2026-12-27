@@ -1,5 +1,6 @@
 """CI only. Verify a stable release, then sign offline in a separate step."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,9 +48,19 @@ def sign(directory, names, minimum):
     output = directory / 'updates.json'
     public = os.environ['UPDATE_PUBLIC_KEY']
     schema = db.SCHEMA_VERSION
+    change = os.environ.get('UPDATE_TRANSITION', '')
+    fingerprint = os.environ.get('UPDATE_PREVIOUS_SHA256', '')
+    document = None
+    if change or fingerprint:
+        if not change or len(change) > 2048 or len(fingerprint) != 64:
+            raise check.Refusal('invalid_publisher_transition')
+        document = json.loads(change, object_pairs_hook=check._unique)
+        if (not isinstance(document, dict) or not isinstance(document.get('predecessor'), str)
+                or hashlib.sha256(bytes.fromhex(document['predecessor'])).hexdigest() != fingerprint):
+            raise check.Refusal('invalid_publisher_transition')
     result = sign_update.run(argparse.Namespace(
         release_dir=directory, min_data_schema=minimum, max_data_schema=schema,
-        target_data_schema=schema, public_key=public, sign=True, key_stdin=True, output=output))
+        target_data_schema=schema, public_key=public, sign=True, key_stdin=True, output=output), transition=document)
     if not result['ok']:
         raise check.Refusal(result['code'])
 
@@ -60,7 +71,7 @@ def sign(directory, names, minimum):
     with check._checked_open(output, stamp) as stream:
         payload = json.loads(stream.read().decode('utf-8'), object_pairs_hook=check._unique)
     entries = check._verify_catalog(payload, public, require_newer=False)
-    if entries.keys() != names:
+    if entries.keys() != names or payload.get('transition') != document:
         raise check.Refusal('incomplete')
     for path, before in stamps.items():
         check._require_unchanged(path, before)

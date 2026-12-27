@@ -28,3 +28,5 @@ order: 9
 - <b>程序仍然通过 VPN 连接。</b> 先完全退出程序，再重新打开。在 Linux 上请选择程序本身的文件，通常位于 `/usr/lib` 或 `/opt`。Snap、Flatpak 和 AppImage 程序不支持这种设置。
 - <b>程序所在的行显示“未找到”。</b> 程序可能在更新后换了位置。删除这一行，再重新选择程序。
 - <b>程序里没有代理设置。</b> 使用[<b>整台电脑</b>](whole-computer.zh-CN.md)并把程序列在 VPN 外面，操作会更简单。
+
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

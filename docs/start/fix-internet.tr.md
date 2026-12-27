@@ -71,7 +71,7 @@ proxy-workbench diagnose vpn-error 809
 Desteklenen kodlar:
 
 - **628:** Sunucu bağlantıyı sonlandırdı. **Ayarlar → Ağ ve internet → VPN** bölümünü açın. Bağlantıyı seçin, adresi ve VPN türünü sağlayıcınızla kontrol edip yeniden deneyin.
-- **691:** Oturum açma reddedildi. VPN bölümünde bağlantıyı → **Gelişmiş seçenekler** → **Oturum açma bilgilerini temizle** yolunu izleyin. Bilgilerinizi yeniden girin. Sorun sürerse yöneticinizden erişimi kontrol etmesini isteyin.
+- **691:** Oturum açma reddedildi. VPN bölümünde bağlantıyı seçin → **Gelişmiş seçenekler** → **Oturum açma bilgilerini temizle** yolunu izleyin. Bilgilerinizi yeniden girin. Sorun sürerse yöneticinizden erişimi kontrol etmesini isteyin.
 - **720:** Ağ protokolü anlaşması başarısız oldu. Win+R tuşlarına basın, `ncpa.cpl` yazın ve VPN özellikleri → **Ağ** sekmesini açın. Sağlayıcınızın istediği IPv4 veya IPv6 protokolünün etkin olduğunu kontrol edin.
 - **789:** L2TP/IPsec güvenlik anlaşması başarısız oldu. VPN özellikleri → **Güvenlik** → **Gelişmiş ayarlar** bölümünü açın. Kimlik doğrulama yöntemini, sertifikayı veya ortak anahtarı yöneticinizle doğrulayın.
 - **806:** Sunucu yanıt verdi ama tünel kurulamadı. PPTP için yöneticiden GRE’yi (protokol 47) kontrol etmesini isteyin. Sağlayıcınız destekliyorsa VPN ayarlarında başka bir tür seçin.

@@ -507,7 +507,8 @@ class Auto(Double, Steps, FarWays):
         now = self._service.promise.options()
         self._base = {**self._base, 'hide_address': now['hide_address'], 'shield': now['shield']}
         if not self._base.get('once'):
-            self._base['use_warp'] = self._service.options()['use_warp']
+            saved = self._service.options()
+            self._base.update(use_warp=saved['use_warp'], site_countries=saved['site_countries'])
         if now['shield'] != 'one' and not self._base.get('once'):
             self._base.update({name: self._service.options()[name] for name in ('entry_country', 'own_place')})
         self._settings = _tuned(self._base)
@@ -756,7 +757,8 @@ class Auto(Double, Steps, FarWays):
         # More nodes for the day when the first ones stop. A quick start has one server only, and those of strangers often
         # die in their first minute, so the search for a second one begins as soon as the first site has had its turn.
         alone = way in ('public', 'reserve') and len(service.connection.health()) < 2
-        service.sites.soon(2 if alone else 20)
+        if not self._settings.get('weak_link'):
+            service.sites.soon(2 if alone else 20)
         return None, None
 
     def _late(self):
@@ -772,7 +774,11 @@ class Auto(Double, Steps, FarWays):
             if self._settings['shield'] == SEALED:
                 return ('sealed',)
             return ('tor',)
+        if self._settings.get('strict_network'):
+            return ('own', 'public', 'reserve')
         order = WITH_SERVERS if self._consent else WAYS
+        if self._settings.get('two_paths') or self._settings.get('site_countries'):
+            return tuple(way for way in order if way != 'without_server')
         # After a way that hid the address every other one of that kind has its turn first.
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
 
@@ -882,7 +888,7 @@ class Auto(Double, Steps, FarWays):
         may = dict.fromkeys(('public', 'proxies', 'without_server'), self._consent)
         if self._settings['use_warp'] and not self._settings['hide_address']:
             may['warp'], jobs['warp'] = True, self._seek_warp
-        if self._settings['use_tor'] and not any(
+        if 'tor' in ways and self._settings['use_tor'] and not any(
                 row['way'] == 'public' and row['state'] in ('waiting', 'trying') for row in self.steps):
             # The download is long, so it begins as soon as the quickest way of all has failed.
             may['tor'], jobs['tor'], soon = True, self._bring_tor, [*soon, *(way for way in ways[1:] if way == 'tor')]
@@ -941,6 +947,8 @@ class Auto(Double, Steps, FarWays):
             if nameless and self._settings['country']:
                 extra = [node for node in service.usable(True, ordered=False, only=only, country='')
                          if of(service, node) is None]
+                if self._settings.get('strict_network'):
+                    extra = allowed(service, extra, self._settings)
                 found += [node for node in extra if not checked_only or proven(node)]
             found = [node for node in found if node.key[:16] not in service.lists.skip]
             # The next search for a country does not begin with the servers that were silent a moment ago.
@@ -992,16 +1000,18 @@ class Auto(Double, Steps, FarWays):
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
         result = dict(only=only, allow_public=allow_public)
-        if only == 'public' and self._settings['strategy'] == 'auto' and not service.private.get('selected'):
+        if (only == 'public' and self._settings['strategy'] == 'auto' and not service.private.get('selected')
+                and not options.two_paths):
             result['strategy'] = 'fallback'
 
         def stopped():
             return generation != self._generation
-        if head and len(nodes) > len(head):
+        if head and len(nodes) > len(head) and (len(head) >= 2 or not options.two_paths):
             with suppress(UnblockError):
-                await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                               budget=max(min(KNOWN, budget), budget / 3), want=2)
-                return result
+                known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
+                                       budget=max(min(KNOWN, budget), budget / 3), want=2)
+                if not options.two_paths or len(known) >= 2:
+                    return result
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
                        budget=max(5.0, end - time.monotonic()), want=3)
         return result
@@ -1051,7 +1061,12 @@ class Auto(Double, Steps, FarWays):
     def _running_nodes(self):
         """The servers of the connection that runs now."""
         session, nodes = self._service.connection.session, []
+        # A rollback resolves the auxiliary servers again, separately from the main pool.
+        exits = getattr(getattr(session, 'options', None), 'country_exits', ())
+        extras = {key[1:17] for item in exits if (key := item.partition('>')[2]).startswith('!')}
         for row in session.state()['nodes'] if session is not None else ():
+            if row['id'] in extras:
+                continue
             with suppress(UnblockError):        # It may have been deleted meanwhile.
                 nodes.append(self._service.find(row['id']))
         return nodes
@@ -1580,7 +1595,8 @@ def _pressed(service, remember, **fields):
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
      country=(str, None), use_tor=(bool, None), use_warp=(bool, None), loyal=(bool, False), shield=(str, None),
      entry_country=(str, None), own_place=(str, None), checked_only=(bool, None), direct_apps=(list, None),
-     apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None))
+     apps_mode=(str, None), answer_ports=(list, None), listen=(dict, None), weak_link=(bool, None),
+     strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None))
 async def auto_start(service, job, remember, loyal, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
     `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance
@@ -1598,6 +1614,9 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if 'apps_mode' in changes:
         changes['apps_mode'] = clean_apps_mode(changes['apps_mode'])
+    if 'site_countries' in changes:
+        from .rules import clean_site_countries
+        changes['site_countries'] = clean_site_countries(changes['site_countries'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     if 'country' in changes:

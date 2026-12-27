@@ -15,7 +15,7 @@ import sys
 from .catalog import mirrors
 from proxy_workbench.base.storage import db
 from proxy_workbench.desktop import host as desktop
-from . import offline_kit as kit, update_preflight as check
+from . import offline_kit as kit, rollout, update_preflight as check
 from proxy_workbench.vpn import distribution as dist
 from .pipx_update import _json, _sha
 from proxy_workbench.vpn.exits import VpnError
@@ -524,6 +524,7 @@ def _require_history(version, state_path):
     highest = updates._load(state_path, strict=True)['highest']
     if highest and desktop.compare_versions(version, highest) < 0:
         raise check.Refusal('catalog_rollback')
+    rollout.require_available(state_path.parent, version)
 
 
 def _desktop_plan(data):
@@ -732,6 +733,7 @@ def _stage(args):
 
         def recheck():
             unchanged()
+            rollout.require_available(data, version)
             if guard:
                 guard()
             updates._require_key(key_path, key_stamp)

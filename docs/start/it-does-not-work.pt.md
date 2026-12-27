@@ -56,14 +56,17 @@ Quando você mantém seu endereço oculto ou usa proteção dupla, a verificaç�
 
 ## Converse com outras pessoas
 
-1. No computador, ative o **Modo avançado**, abra **Como funciona** e pressione **Relatar um problema**. Em um celular Android, copie o relatório como explicado acima e vá para a etapa 3.
-2. Descreva o que você fez e pressione **Copiar relatório**. Qualquer pessoa pode ler o que você publicar, então não inclua links, senhas nem endereços de servidores.
-3. Publique-o nas [discussões do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions). Você pode escrever em qualquer idioma. É preciso ter uma conta gratuita no GitHub, e o site está em inglês.
+1. No computador, pressione **Não funcionou? Fale conosco** no cartão de erro, na verificação da conexão ou em **Como funciona**. Em um celular Android, toque em **Não funcionou? Fale conosco** no cartão **Ainda sem conexão** ou em **Mais**.
+2. Escreva o que você queria abrir e o que aconteceu. Não inclua senhas, chaves nem endereços privados. Leia o texto pronto logo abaixo da sua mensagem.
+3. Escolha **Copiar e abrir Telegram** (não precisa de conta no GitHub) ou **Copiar e abrir GitHub**, depois cole o texto no chat ou em uma nova discussão. Se os dois estiverem bloqueados agora, escolha **Só copiar** e envie depois. O aplicativo não envia nada sozinho.
 
 ## Se não funcionar
 
 - **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Conectado, mas nada abre.** [Cinco motivos em ordem](connected-but-nothing-opens.pt.md).
+- **Outra VPN está atrapalhando.** [Desative ou remova](turn-off-vpn.pt.md).
+- **Cobraram por uma VPN?** [Como cancelar](cancel-vpn-subscription.pt.md).
 - **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
 - **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#se-não-funcionar) ou [iPhone](phone-iphone.pt.md#se-não-funcionar).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

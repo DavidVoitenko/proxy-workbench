@@ -134,6 +134,157 @@ class NetworkReports(unittest.TestCase):
 
         works_wf = (WORKFLOWS / 'where-it-works.yml').read_text(encoding='utf-8')
         self.assertIn('docs/works.json', works_wf)
+        self.assertIn('docs/networks.json', works_wf)
+
+    def test_count_operators_thresholds_dedup_and_safety(self):
+        def app_issue(number, *lines, operator='ru-mts', region=None, network='mobile',
+                      person=None, days=1, labels=(), extra=''):
+            tries = [field_report.Attempt(m, w, t, lat, f's{idx}') for idx, (m, w, t, lat) in enumerate(lines)]
+            body = field_report.text_of(
+                field_report.build(tries, operator=operator, region=region, network=network, whitelist=False, now=NOW),
+                now=NOW,
+            ) + extra
+            return issue(number, body, person=person or f'user{number}', days=days, labels=labels)
+
+        # Fewer than 5 people -> empty.
+        four = [app_issue(n, ('reality_tcp', 1, 1, 120)) for n in range(4)]
+        payload, op_summary = WORKS['count_operators'](four, now=NOW)
+        self.assertEqual(payload['rows'], [])
+        self.assertIsNone(payload['updated'])
+        self.assertEqual(op_summary['cells'], 0)
+
+        # 5 people with duplicate from one sender (newest overrides older).
+        five_plus_dup = [
+            *four,
+            app_issue(10, ('reality_tcp', 1, 1, 120), person='dup-person'),
+            app_issue(11, ('reality_tcp', 0, 1, None), person='DUP-PERSON'),  # overrides #10
+            issue(12, answer(), person='short-form-person'),
+            app_issue(13, ('reality_tcp', 1, 1, 120), labels=['invalid']),
+            app_issue(14, ('reality_tcp', 1, 1, 120), days=90),
+            app_issue(15, ('reality_tcp', 1, 1, 120), extra='secret 203.0.113.5 <script>alert(1)</script>'),
+        ]
+        payload, op_summary = WORKS['count_operators'](five_plus_dup, now=NOW)
+        self.assertEqual(payload['updated'], '2026-12-23')
+        self.assertEqual(len(payload['rows']), 2)  # country-wide + ru-mts
+        mts_row = next(r for r in payload['rows'] if r['operator'] == 'ru-mts')
+        self.assertEqual(mts_row['works'], 4)
+        self.assertEqual(mts_row['fails'], 1)
+        self.assertEqual(mts_row['reports'], 5)
+        self.assertEqual(mts_row['status'], 'works')
+        self.assertTrue(mts_row['few'])
+        serialized = json.dumps([payload, op_summary])
+        self.assertNotRegex(serialized, r'dup-person|203\.0\.113\.5|<script>|user10|short-form-person')
+
+        # 20 people -> few=False.
+        twenty = [app_issue(100 + n, ('hysteria2', 1, 1, 80), operator='kz-kcell', network='home') for n in range(20)]
+        payload20, _ = WORKS['count_operators'](twenty, now=NOW)
+        kcell = next(r for r in payload20['rows'] if r['operator'] == 'kz-kcell')
+        self.assertEqual(kcell['reports'], 20)
+        self.assertFalse(kcell['few'])
+
+    def test_count_operators_keeps_last_works_and_drops_outliers(self):
+        old_week = field_report.week_of(NOW - timedelta(weeks=2))
+        now_week = field_report.week_of(NOW)
+        issues = []
+        for n in range(6):
+            r = field_report.build([field_report.Attempt('turn', 0, 1), field_report.Attempt('hysteria2', 0, 1),
+                                    field_report.Attempt('reality_tcp', 0, 1)],
+                                   operator='tr-turkcell', network='mobile', now=NOW - timedelta(weeks=0))
+            issues.append(issue(n, field_report.text_of(r, now=NOW), person=f'fail{n}'))
+        # One outlier claiming everything works should be dropped.
+        outlier_r = field_report.build([field_report.Attempt('turn', 1, 1), field_report.Attempt('hysteria2', 1, 1),
+                                        field_report.Attempt('reality_tcp', 1, 1)],
+                                       operator='tr-turkcell', network='mobile', now=NOW)
+        issues.append(issue(50, field_report.text_of(outlier_r, now=NOW), person='outlier'))
+        # Another operator with earlier success and newer failure.
+        for n in range(5):
+            r = field_report.build([field_report.Attempt('ws_cdn', 1, 1, 150)],
+                                   operator='ir-irancell', network='mobile', now=NOW - timedelta(weeks=2))
+            issues.append(issue(100 + n, field_report.text_of(r, now=NOW - timedelta(weeks=2)), person=f'early{n}', days=14))
+        for n in range(2):
+            r = field_report.build([field_report.Attempt('ws_cdn', 0, 1)],
+                                   operator='ir-irancell', network='mobile', now=NOW)
+            issues.append(issue(200 + n, field_report.text_of(r, now=NOW), person=f'late{n}', days=1))
+
+        payload, op_summary = WORKS['count_operators'](issues, now=NOW)
+        self.assertEqual(op_summary['skipped'].get('outlier'), 1)
+        turk = next(r for r in payload['rows'] if r['operator'] == 'tr-turkcell' and r['method'] == 'turn')
+        self.assertEqual((turk['works'], turk['fails'], turk['status']), (0, 6, 'fails'))
+        ws = next(r for r in payload['rows'] if r['operator'] == 'ir-irancell' and r['method'] == 'ws_cdn')
+        self.assertEqual((ws['first'], ws['last_works'], ws['last']), (old_week, old_week, now_week))
+
+    def test_networks_payload_rejects_hostile_rows_and_caps(self):
+        base = dict(country='ru', operator='ru-mts', region=None, network='mobile', whitelist='off',
+                    method='reality_tcp', works=5, unstable=0, fails=0, latency='fast',
+                    first='2026-W50', last='2026-W52', last_works='2026-W52')
+        bad_rows = [
+            'not-a-dict',
+            {**base, 'country': 'xx'},
+            {**base, 'operator': 'ru-other'},
+            {**base, 'operator': 'ir-irancell'},
+            {**base, 'operator': None, 'region': 'ru-volga'},
+            {**base, 'region': 'ir-1'},
+            {**base, 'network': 'wifi'},
+            {**base, 'whitelist': 'maybe'},
+            {**base, 'method': 'custom'},
+            {**base, 'works': True},
+            {**base, 'works': 4},
+            {**base, 'latency': 'turbo'},
+            {**base, 'first': '2026-W53', 'last': '2026-W52'},
+            {**base, 'works': 0, 'fails': 5, 'last_works': '2026-W52'},
+            {**base, 'last_works': None},
+        ]
+        payload = WORKS['networks_payload']({'updated': '2026-12-23', 'rows': [base, *bad_rows]})
+        self.assertEqual(len(payload['rows']), 1)
+        self.assertEqual(payload['rows'][0]['operator'], 'ru-mts')
+
+        many_rows = [
+            {**base, 'method': method}
+            for method in field_report.METHODS[:4]
+        ]
+        capped = WORKS['networks_payload']({'updated': '2026-12-23', 'rows': many_rows}, max_rows=2)
+        self.assertEqual(len(capped['rows']), 2)
+
+    def test_main_writes_networks_out_and_skips_date_only_churn(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / 'reports.json'
+            out_readme = root / 'readme-works.json'
+            out_site = root / 'site-works.json'
+            out_net = root / 'networks.json'
+            now_dt = datetime.now(timezone.utc)
+            items = []
+            for n in range(5):
+                r = field_report.build([field_report.Attempt('reality_tcp', 1, 1, 100)],
+                                       operator='ru-mts', network='mobile', now=now_dt)
+                items.append(dict(
+                    number=n + 1,
+                    author=dict(login=f'person{n}'),
+                    labels=[dict(name='network report')],
+                    createdAt=(now_dt - timedelta(days=1)).isoformat().replace('+00:00', 'Z'),
+                    body=field_report.text_of(r, now=now_dt),
+                ))
+            reports.write_text(json.dumps(items), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme),
+                           '--site-out', str(out_site), '--networks-out', str(out_net)])
+            net_doc = json.loads(out_net.read_text(encoding='utf-8'))
+            self.assertEqual(net_doc['schema'], 1)
+            self.assertEqual(len(net_doc['rows']), 2)
+
+            # A new run with identical rows leaves existing updated date untouched.
+            net_doc['updated'] = '2026-01-01'
+            out_net.write_text(json.dumps(net_doc), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme),
+                           '--site-out', str(out_site), '--networks-out', str(out_net)])
+            self.assertEqual(json.loads(out_net.read_text(encoding='utf-8'))['updated'], '2026-01-01')
+
+            # Oversized input file is rejected before parsing.
+            with mock.patch.dict(WORKS['main'].__globals__, MAX_INPUT_BYTES=16):
+                with self.assertRaises(ValueError):
+                    WORKS['main']([str(reports), '--write', '--out', str(out_readme),
+                                   '--site-out', str(out_site), '--networks-out', str(out_net)])
 
 
 class Page(unittest.TestCase):

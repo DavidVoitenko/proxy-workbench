@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="phone_options">Cài đặt điện thoại</string>
+    <string name="phone_simple">Giao diện đơn giản</string>
+    <string name="phone_simple_hint">Một nút lớn. Chạm “Tất cả tính năng” để quay lại.</string>
+    <string name="phone_full">Tất cả tính năng</string>
+    <string name="phone_network">Ghi nhớ máy chủ cho từng mạng</string>
+    <string name="phone_network_hint">Thử máy chủ hoạt động gần nhất trước. Điện thoại ghi nhớ tối đa 24 mạng trong 30 ngày. Tắt mục này để xóa các máy chủ đã nhớ.</string>
+    <string name="phone_road">Khi di chuyển</string>
+    <string name="phone_road_hint">Các ứng dụng này đi ngoài VPN và thấy địa chỉ của bạn, kể cả khi cài sau này. Các lựa chọn khác vẫn giữ nguyên.\n%1$s</string>
+    <string name="phone_road_direct">Bản đồ và nhạc đi ngoài VPN</string>
+    <string name="phone_road_guard">Chỉ dùng khi bật VPN cho tất cả trang web. Tạm dừng khi bạn chỉ bật VPN cho ứng dụng đã chọn, luôn ẩn địa chỉ, dùng hai máy chủ hoặc Tor, hoặc Android chặn kết nối ngoài VPN.</string>
+    <string name="phone_road_none">Tùy chọn này hiện không thêm ứng dụng nào.</string>
+    <string name="phone_road_next">Sẽ đi ngoài VPN ở lần kết nối tới\n%1$s</string>
+    <string name="phone_outside">Đang đi ngoài VPN\n%1$s</string>
+    <string name="phone_data">Dữ liệu di động</string>
+    <string name="phone_save">Tiết kiệm dữ liệu di động</string>
+    <string name="phone_save_hint">Chặn quảng cáo và theo dõi trong VPN. Tự động cập nhật danh sách máy chủ và ứng dụng sẽ chờ Wi-Fi. Bạn có thể tự chạy từng mục ở bên dưới.</string>
+    <string name="phone_ads">Chế độ tiết kiệm dữ liệu giữ bộ lọc luôn bật. Công tắc này chọn trạng thái sau khi tắt.</string>
+    <string name="phone_lists">Cập nhật danh sách máy chủ ngay</string>
+    <string name="phone_lists_done">Đã kiểm tra danh sách máy chủ.</string>
+    <string name="phone_tasker">Cho phép Tasker điều khiển VPN</string>
+    <string name="phone_tasker_hint">Chỉ Tasker trên điện thoại này. Hãy kết nối trong ứng dụng trước để cấp quyền Android. Tasker không thể tắt kết nối được bảo vệ.</string>
+    <string name="phone_tasker_missing">Hãy cài đặt hoặc bật Tasker trước.</string>
+    <string name="phone_tasker_use">Trong Tasker, dùng Java Function và ContentResolver.call với %1$s. Phương thức là on hoặc off, đối số là null, Bundle có trường văn bản %2$s chứa mã ở trên. Mã sẽ biến mất khi bạn rời trang. Tắt rồi bật lại mục này để lấy mã mới.</string>
+    <string name="phone_share_wait">Đang chờ VPN và mạng nội bộ để tiếp tục chia sẻ</string>
+</resources>

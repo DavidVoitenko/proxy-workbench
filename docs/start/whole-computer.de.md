@@ -31,13 +31,34 @@ Solange der Schalter eingeschaltet ist, nutzt die App nur Wege über einen Serve
 
 1. Drücken Sie **Alle Wege und Einstellungen** und dann **Wählen, welche Seiten über die Verbindung gehen**.
 2. Wählen Sie eine der drei Möglichkeiten:
-   - **Alles.**
+   - **Alle.**
    - **Nur Webseiten aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
    - **Alle außer.** Das eignet sich für Ihre Bank und andere Websites, die ein VPN ablehnen.
 3. Geben Sie die Websites ein, eine pro Zeile.
 4. Drücken Sie **Speichern**.
 
 Websites, die direkt geöffnet werden, sehen immer Ihre eigene Adresse.
+
+## Nur bestimmte Programme
+
+Unter Windows und Linux können Sie wählen, wie die Programmliste arbeitet:
+
+1. Drücken Sie **Alle Wege und Einstellungen** und dann **Wählen, welche Seiten über die Verbindung gehen**.
+2. Wählen Sie unter **Programme** eine der zwei Möglichkeiten:
+   - **Diese Programme ohne VPN.** Sie gehen direkt ins Internet, während alles andere das VPN nutzt.
+   - **Nur diese Programme über das VPN.** Alles andere geht direkt ins Netz, auch das DNS.
+3. Fügen Sie die Programme mit **Programm auswählen** hinzu. Startet ein Programm ein anderes, zum Beispiel einen Game-Launcher oder ein Hilfsprogramm, fügen Sie diese Datei ebenfalls hinzu.
+4. Aktivieren Sie für **Nur diese Programme über das VPN** auch **Ganzer Computer, alle Programme (VPN)** und drücken Sie **Speichern**. Ein Systemproxy kann Programme nicht unterscheiden.
+
+Wenn **Nur diese Programme über das VPN** eingeschaltet ist und kein Server antwortet, verlieren nur die aufgelisteten Programme die Verbindung. Lassen Sie **Offline bleiben, wenn die Verbindung abbricht** aktiviert: Dann gehen sie auch während eines VPN-Neustarts nicht direkt ins Internet. Ein Browser, der von Hand auf den lokalen Port der App eingestellt ist, nutzt in diesem Modus ebenfalls das VPN. Bei einer leeren Liste bleibt der Knopf **Verbinden** aus, bis Sie ein Programm hinzufügen.
+
+Unter macOS meldet das System der App nicht zuverlässig, welches Programm eine Verbindung geöffnet hat. Deshalb ist diese Auswahl dort ausgeblendet. Nutzen Sie stattdessen die Webseitenlisten oben.
+
+Übergeben Sie in der Befehlszeile `--device` und einen oder mehrere `--only-app`-Pfade:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
 
 ## Wenn das VPN ausfällt
 
@@ -51,4 +72,4 @@ Damit Websites Ihre echte Adresse nicht sehen, wenn das VPN abbricht, öffnen Si
 - **Unter Linux wird der Schalter nicht angezeigt.** Die Desktopumgebung braucht `pkexec`. Installieren Sie das Paket `polkit` (auf manchen Systemen `pkexec`) und starten Sie die App erneut.
 - **Eine Website lässt sich nicht öffnen.** Fügen Sie sie zu **Alle außer** hinzu.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

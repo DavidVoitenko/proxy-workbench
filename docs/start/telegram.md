@@ -11,7 +11,7 @@ order: 7
 
 [Русский](telegram.ru.md)
 
-On a computer you need no server. The app carries Telegram through the address that its own website uses, without a server of other people. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md). Need a checked SOCKS5 proxy instead? See [working free proxies for Telegram](free-telegram-proxy.md).
+On a computer you need no server. The app starts a local web-proxy on `127.0.0.1` (MTProto/SOCKS5) and carries Telegram inside TLS WebSocket to the official web entry (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)), without a server of other people. When a no-server bypass is active it routes the web entry through it, and if the web addresses fail while the VPN is connected it falls back to the running VPN. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md). Need a checked SOCKS5 proxy instead? See [working free proxies for Telegram](free-telegram-proxy.md).
 
 **The button you need: Turn on for Telegram**
 

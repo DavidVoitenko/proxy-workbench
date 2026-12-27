@@ -198,7 +198,8 @@ class ControlServer:
         try:
             if self.platform == 'win32':
                 self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                    self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                 self._socket.bind(('127.0.0.1', 0))
                 self.address = f'tcp://127.0.0.1:{self._socket.getsockname()[1]}'
             else:
@@ -263,7 +264,8 @@ class ControlServer:
             return dict(ok=False, error='the request is not valid JSON')
         if not isinstance(request, dict):
             return dict(ok=False, error='the request is not a JSON object')
-        if secrets.compare_digest(str(request.get('token') or ''), self.token) is False:
+        presented = str(request.get('token') or '')
+        if not presented.isascii() or not secrets.compare_digest(presented, self.token):
             return dict(ok=False, error='the control token does not match')
         try:
             reply = self.handler(request)

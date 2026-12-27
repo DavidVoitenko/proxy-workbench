@@ -39,6 +39,27 @@ Düğme açıkken uygulama yalnızca sunucu üzerinden çalışan yolları kulla
 
 Doğrudan açılan siteler kendi adresinizi görür.
 
+## Yalnızca bazı programlar
+
+Windows ve Linux'ta program listesinin nasıl çalışacağını seçebilirsiniz:
+
+1. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın.
+2. Programlar altında iki seçenekten birini belirleyin:
+   - **Bu programlar VPN kullanmadan.** Diğer her şey VPN kullanırken bu programlar doğrudan bağlanır.
+   - **Yalnızca bu programlar VPN üzerinden.** DNS dahil diğer her şey doğrudan bağlanır.
+3. **Program seç** düğmesiyle programları ekleyin. Bir program oyun başlatıcısı veya yardımcı bir araç gibi başka bir program başlatıyorsa o dosyayı da ekleyin.
+4. **Yalnızca bu programlar VPN üzerinden** seçeneği için **Tüm bilgisayar, tüm programlar (VPN)** ayarını da açıp **Kaydet** düğmesine basın. Sistem proxy'si programları birbirinden ayıramaz.
+
+**Yalnızca bu programlar VPN üzerinden** açıkken hiçbir sunucu yanıt vermiyorsa yalnızca listedeki programların bağlantısı kesilir. **Bağlantı koparsa internete çıkma** seçeneğini işaretli tutun; böylece VPN yeniden başlarken de doğrudan bağlanmazlar. Uygulamanın yerel bağlantı noktasına elle yönlendirilen bir tarayıcı da bu modda VPN kullanır. Liste boşsa bir program ekleyene kadar **Bağlan** düğmesi kapalı kalır.
+
+macOS, hangi programın bağlantı açtığını uygulamaya güvenilir biçimde bildirmediği için bu seçenek orada gizlidir. Bunun yerine yukarıdaki site listelerini kullanın.
+
+Komut satırında `--device` ve bir veya daha fazla `--only-app` yolu verin:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## VPN kesilirse
 
 VPN kesildiğinde sitelerin gerçek adresinizi görmemesi için **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** yolunu açın, **Bağlantı koparsa internete çıkma** seçeneğini işaretleyip **Kaydet** düğmesine basın. VPN geri gelene kadar tarayıcıdaki siteler bekler. VPN'i dikkate almayan programlar yine doğrudan internete çıkar; onlar için **Tüm bilgisayar** seçeneğini de açın. Uygulamadan çıkmak veya **Bağlantıyı kes** düğmesine basmak bu korumayı sona erdirir.
@@ -51,4 +72,4 @@ VPN kesildiğinde sitelerin gerçek adresinizi görmemesi için **Tüm yöntemle
 - **Linux anahtarı göstermiyor.** Masaüstü ortamında `pkexec` gerekir. `polkit` paketini (bazı sistemlerde `pkexec`) yükleyip uygulamayı yeniden başlatın.
 - **Bir site açılmıyor.** Siteyi **Şunlar dışında hepsi** listesine ekleyin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

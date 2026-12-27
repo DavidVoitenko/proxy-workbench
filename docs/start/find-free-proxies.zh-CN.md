@@ -52,4 +52,4 @@ order: 20
 - **搜索时家里的网速变慢。** 同时建立很多连接会让小型路由器负担过重。路由器拒绝连接时，应用会放慢速度。请等搜索完成。
 - **左侧名称不一样。** 这是因为开启了 **高级模式**。点击页面顶部的按钮，返回本页介绍的简洁视图。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

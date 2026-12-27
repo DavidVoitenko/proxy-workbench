@@ -44,4 +44,6 @@ More details and troubleshooting: [A TV, a console or a router: from an Android 
 
 Do not open banking or enter passwords through strangers’ free servers ([How safe is it?](is-it-safe.md)).
 
+For a second phone, a computer over a USB cable, using the phone as a proxy, or three ways with an iPhone, see [Share a phone VPN with another phone or computer](share-from-phone.md).
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

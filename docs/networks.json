@@ -1,0 +1,8 @@
+{
+ "schema": 1,
+ "updated": null,
+ "minimum": 5,
+ "few": 20,
+ "window_weeks": 8,
+ "rows": []
+}

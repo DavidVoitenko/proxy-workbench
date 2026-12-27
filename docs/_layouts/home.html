@@ -15,7 +15,6 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
 {%- assign computer = "en" -%}{%- if shots contains own_computer -%}{%- assign computer = lang -%}{%- endif -%}
 {%- assign steps = "1 2 3" | split: " " -%}
 <main class="front">
-  <script>document.documentElement.classList.add('js');</script>
 
   <section class="hero" id="start" data-state="off" data-cable-home>
     <div class="hero-in">
@@ -31,7 +30,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       </div>
       <div class="switch">
         <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-cancel="{{ p.cancel | default: 'Cancel' | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
-          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" fetchpriority="high"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880"></picture>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" loading="eager" fetchpriority="high" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880" loading="lazy" decoding="async"></picture>
           <span class="orb-word">{{ app.connect }}</span>
         </button>
         <i class="ferrule" aria-hidden="true"><i data-cable="down"></i></i>
@@ -43,7 +42,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <div class="display-in">
             {%- assign faces = "idle wait done" | split: " " %}
             {%- for face in faces %}
-            <picture data-face="{{ face }}"><source media="(prefers-color-scheme: dark)" srcset="{{ screens }}{{ computer }}/screen-{{ face }}-dark.webp"><img src="{{ screens }}{{ computer }}/screen-{{ face }}-light.webp" alt="{% if face == "done" %}{{ f["open.alt"] | escape }}{% endif %}" width="960" height="640"{% unless face == "idle" %} loading="lazy"{% endunless %} decoding="async"></picture>
+            <picture data-face="{{ face }}"><source media="(prefers-color-scheme: dark)" srcset="{{ screens }}{{ computer }}/screen-{{ face }}-dark.webp"><img src="{{ screens }}{{ computer }}/screen-{{ face }}-light.webp" alt="{% if face == "done" %}{{ f["open.alt"] | escape }}{% endif %}" width="960" height="640" loading="{% if face == "idle" %}eager{% else %}lazy{% endif %}" decoding="async"></picture>
             {%- endfor %}
           </div>
         </div>
@@ -62,7 +61,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         <figure class="handset">
           <div class="handset-body">
             {%- for state in steps %}{% case state %}{% when "1" %}{% capture file %}{{ screens }}{{ lang }}/screen-off.webp{% endcapture %}{% when "2" %}{% capture file %}{{ screens }}{{ lang }}/screen-searching.webp{% endcapture %}{% when "3" %}{% capture file %}{{ "/assets/screenshots/readme/android-on" | relative_url }}{% unless lang == "en" %}.{{ lang }}{% endunless %}.webp{% endcapture %}{% endcase %}
-            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" decoding="async">
+            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
             {%- endfor %}
           </div>
           <figcaption class="site-hidden">{{ f["top.phone"] }}</figcaption>
@@ -73,7 +72,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <p class="lead">{% include line.html key="intro.vpn" %}</p>
           <ol class="walk-steps">
             {%- for number in steps %}{% capture step %}open.step{{ number }}{% endcapture %}
-            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}">{{ number }}<i data-cable="down"></i></button><span>{% include line.html key=step %}</span></li>
+            <li data-step="{{ number }}"{% if number == "1" %} class="is-now"{% endif %}><button type="button" data-go="{{ number }}" aria-label="{{ number }}: {{ f[step] | markdownify | strip_html | strip | escape }}" aria-describedby="vpn-step-{{ number }}">{{ number }}<i data-cable="down" aria-hidden="true"></i></button><span id="vpn-step-{{ number }}">{% include line.html key=step %}</span></li>
             {%- endfor %}
           </ol>
           {% include link.html path="open" %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
@@ -109,7 +108,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
             <div><dt>{{ p.show.opened }}</dt><dd data-count="opened">438</dd></div>
             <div><dt>{{ p.show.kept }}</dt><dd data-count="published">305</dd></div>
           </dl>
-          <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now"> · {{ p.show.vpn_pool | default: "Separate VPN servers" }}: <b data-count="servers">2 266</b> · {{ p.show.vpn_countries | default: "Countries with VPN" }}: <b data-count="countries">57</b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
+          <p class="live-line">{% include link.html path="servers" %}<i class="lamp is-on" aria-hidden="true"></i><a href="{{ url }}">{{ sd.heading }}</a><span class="live-now"> · {{ p.show.vpn_pool | default: "Separate VPN servers" }}: <b data-count="servers">2 266</b> · {{ p.show.vpn_countries | default: "Countries with VPN" }}: <b data-count="countries">57</b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
         </div>
       </div>
     </div>
@@ -180,7 +179,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       <div class="who plate rise" data-way="free">
         <div class="who-tabs" role="tablist" aria-label="{{ f["choice.what"] | escape }}">
           {%- for choice in front.choices %}{% capture title %}choice.{{ choice }}{% endcapture %}
-          <button type="button" role="tab" id="way-{{ choice }}" aria-controls="who-{{ choice }}" data-way="{{ choice }}">{{ f[title] }}</button>
+          <button type="button" role="tab" id="way-{{ choice }}" aria-controls="who-{{ choice }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-way="{{ choice }}">{{ f[title] }}</button>
           {%- endfor %}
         </div>
         <div class="who-line" aria-hidden="true">

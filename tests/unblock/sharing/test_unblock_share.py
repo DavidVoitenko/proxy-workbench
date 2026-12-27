@@ -1,5 +1,6 @@
 import base64
 import contextlib
+import dataclasses
 import hashlib
 import http.client
 import io
@@ -465,11 +466,17 @@ class WireguardTests(unittest.TestCase):
         self.assertNotIn('Jc', text)
 
     def test_a_value_cannot_add_lines(self):
+        base = tunnel()
         for mark in ('\n', '\r', '\r\n', '\x85', '\u2028'):
-            for item in (tunnel(ip=f'10.0.0.2{mark}PostUp = x'), tunnel(private_key=f'{KEY}{mark}PostUp = x'),
-                         tunnel(amnezia_wg_option={'i1': f'a{mark}PostUp = x'})):
-                with self.subTest(mark=ascii(mark)), self.assertRaisesRegex(UnblockError, 'invalid_field'):
-                    share.wireguard_conf(item)
+            for changes in ({'ip': f'10.0.0.2{mark}PostUp = x'},
+                            {'private-key': f'{KEY}{mark}PostUp = x'},
+                            {'amnezia-wg-option': {'i1': f'a{mark}PostUp = x'}}):
+                with self.subTest(mark=ascii(mark), changes=changes):
+                    with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+                        share.wireguard_conf(tunnel(**{k.replace('-', '_'): v for k, v in changes.items()}))
+                    bypassed = dataclasses.replace(base, options={**base.options, **changes})
+                    with self.assertRaisesRegex(UnblockError, 'invalid_field'):
+                        share.wireguard_conf(bypassed)
         with self.assertRaisesRegex(UnblockError, 'unsupported_amnezia'):
             share.wireguard_conf(tunnel(amnezia_wg_option={'postup': 'x'}))
 

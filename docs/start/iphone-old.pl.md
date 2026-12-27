@@ -21,13 +21,13 @@ Sprawdź swoją wersję iOS w **Ustawienia → Ogólne → To urządzenie** ([Ap
 | iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | 1.1.1.1 daje szyfrowany DNS i WARP, choć w restrykcyjnych sieciach może być blokowany |
 | iOS 12.0–12.5 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | Obsługuje VLESS, VMess, Trojan i Shadowsocks |
 
-Minimalne wersje iOS i darmowe ceny sprawdzono w App Store (`itunes.apple.com/lookup`).
+Minimalne wersje iOS i to, że aplikacje są darmowe, sprawdzono w App Store (`itunes.apple.com/lookup`).
 
 ## Co zrobić na iOS 12–14
 
 1. Zainstaluj [Fair VPN](https://apps.apple.com/app/id1533873488) (iOS 12+) albo [OneClick](https://apps.apple.com/app/id1545555197) (iOS 14+). Dostępność aplikacji zależy od kraju Twojego konta Apple.
 2. Otwórz [stronę serwerów](https://proxyworkbench.com/servers.pl.html) i skopiuj link dowolnego kraju oprócz swojego albo wklej własny klucz serwera. Starsze aplikacje mogą pomijać nowsze protokoły (takie jak REALITY czy Hysteria2), więc wybieraj zwykłe wpisy VLESS, VMess, Trojan lub Shadowsocks albo własny serwer.
-3. Jeśli żadna aplikacja nie instaluje się na iPhonie, użyj opcji **Bez aplikacji, przez to Wi-Fi** z komputera ([instrukcja](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi)) albo [bramy domowej](home-gateway.md) na Linuksie. Oba sposoby działają na każdej wersji iOS z Wi-Fi.
+3. Jeśli żadna aplikacja nie instaluje się na iPhonie, użyj opcji **Bez aplikacji, przez to Wi-Fi** z komputera ([instrukcja](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi)) albo [bramy domowej](home-gateway.pl.md) na Linuksie. Oba sposoby działają na każdej wersji iOS z Wi-Fi.
 
 Te aplikacje tworzą inne osoby i ten projekt nie ma nad nimi kontroli. Sprawdź nazwę dewelopera w App Store, aby nie zainstalować płatnego odpowiednika.
 

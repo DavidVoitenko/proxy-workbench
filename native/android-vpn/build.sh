@@ -88,7 +88,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.TextsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
+for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.SupportReportTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" PWB_DIRECT_SITES="$out/direct_sites.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 java -cp "$out/jvm" org.proxyworkbench.vpn.servers.LocalPageTest
@@ -171,7 +171,8 @@ if sys.argv[3] == "test":
             element.set(name, package + element.get(name))
         # Two installed apps cannot have one provider.
         if element.tag == "provider":
-            element.set(f"{{{ns}}}authorities", package + ".test.files")
+            authority = f"{{{ns}}}authorities"
+            element.set(authority, element.get(authority).replace(package + ".", package + ".test.", 1))
     tree.write(build/"AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
 PY
 

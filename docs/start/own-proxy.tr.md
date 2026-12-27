@@ -47,4 +47,4 @@ Bir proxy satın aldınız ve bilgisayarınızın ya da telefonunuzun internete 
 - **SOCKS4.** Bu eski tür VPN ile kullanılamaz. Satıcıdan SOCKS5 isteyin.
 - **Site adresi kabul etmiyor.** Aynı proxy'yi çok kişi kullanıyor olabilir. Satıcıdan başka bir adres isteyin.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

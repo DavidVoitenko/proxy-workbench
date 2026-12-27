@@ -37,6 +37,6 @@ O sayfada her ülke için en hızlı 100 VPN sunucusu tutulur.
 - **Tüm ücretsiz sunucular yabancılara aittir.** Adresinizi ve açtığınız sitelerin adlarını görürler. Bunlar üzerinden bankanızı açmayın, parola girmeyin veya iş belgeleriyle çalışmayın ([Bu güvenli mi?](is-it-safe.tr.md)).
 - **Canlı liste bir anlık görüntüdür.** GitHub denetimi en fazla 3 saat önce GitHub’dan yanıt verenleri gösterir; sizin ağınız için bir garanti değildir. Uygulamamız bağlanmadan önce sunucuları doğrudan cihazınızdan yeniden denetler.
 - **Her ülke her zaman mevcut değildir.** Ücretsiz sunucular belirir ve kaybolur, bazı ülkelerde belirli bir gün hiç olmayabilir. Listede hiç yoksa **Daha fazla ara** (Android’de **Aramaya devam et**) düğmesine basın veya yakın bir ülke seçin.
-- **Her gün belirli bir ülke mi lazım?** O ülkede [kendi proxyniz](own-proxy.tr.md) veya [kendi sunucunuz](own-server.tr.md) ücretsiz listelerden çok daha kararlıdır.
+- **Her gün belirli bir ülke mi lazım?** O ülkede [kendi proxy’niz](own-proxy.tr.md) veya [kendi sunucunuz](own-server.tr.md) ücretsiz listelerden çok daha kararlıdır.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

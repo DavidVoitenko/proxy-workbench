@@ -23,11 +23,9 @@ order: 4
 4. 在新电脑上打开同一页面，点击 **打开旧电脑上的文件**。选择文件并输入密码。还没有应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 5. 点击 **是，全部转移**，再点击 **连接**。然后从 U 盘中删除该文件。
 
-
-
 **哪些内容不会转移。** 检查结果、主机服务商的访问密钥、给亲友的邀请、Tor 和 SSH 密钥文件。页面会列出您拥有的项目。
 
-**请留意。** 这个文件可以打开您的服务器。切勿把文件和密码一起发送。
+**请留意。** 这个文件可以访问您的服务器。切勿把文件和密码一起发送。
 
 ## 如果没有成功
 
@@ -36,4 +34,4 @@ order: 4
 - **旧电脑无法启动。** 还能访问它的磁盘吗？那就复制[数据文件夹](../program/storage.md#move-to-another-computer)。
 - **也想带上检查结果。** 复制整个文件夹：[操作方法](../program/storage.md#move-to-another-computer)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

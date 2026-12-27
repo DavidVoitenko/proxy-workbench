@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen Sie ein Land aus. Die App sucht dort nach einem kostenlosen Server und verbindet Sie erst, wenn Websites dieses Land tatsächlich sehen.
+Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen Sie ein Land aus. Die App sucht dort nach einem kostenlosen Server und verbindet Sie erst, wenn Websites dieses Land tatsächlich sehen. Was gerade funktioniert, zeigt die [aktuelle Länderliste](free-vpn-by-country.de.md).
 
 **Diesen Knopf brauchen Sie: Land**
 
@@ -60,4 +60,4 @@ Damit die App das Land wieder selbst auswählt, wählen Sie **Das schnellste**, 
 - **Der Server ist langsam.** Klicken Sie auf **Anderer Server**. Die App nimmt den nächsten Server im selben Land.
 - **Sie brauchen jeden Tag dasselbe Land.** Kostenlose Server kommen und gehen. [Ein eigener Proxy](own-proxy.de.md) in diesem Land ist zuverlässiger.
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

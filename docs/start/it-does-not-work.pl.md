@@ -56,14 +56,17 @@ Gdy ukrywasz swój adres albo używasz podwójnej ochrony, bezpośrednie sprawdz
 
 ## Zapytaj innych
 
-1. Na komputerze włącz tryb **Zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**. Na telefonie z Androidem skopiuj raport zgodnie z opisem powyżej i przejdź do kroku 3.
-2. Opisz, co zrobiłeś, i naciśnij **Kopiuj zgłoszenie**. Każdy może przeczytać to, co opublikujesz, więc nie podawaj swoich linków, haseł ani adresów serwerów.
-3. Opublikuj raport w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Możesz napisać w dowolnym języku. Potrzebujesz bezpłatnego konta GitHub, a ta strona jest po angielsku.
+1. Na komputerze naciśnij **Nie udało się? Napisz do nas** na karcie błędu, w teście połączenia albo w sekcji **Jak to działa**. Na telefonie z Androidem naciśnij **Nie udało się? Napisz do nas** na karcie **Jeszcze się nie udało** albo w sekcji **Więcej**.
+2. Napisz, co chciałeś otworzyć i co się stało. Nie wpisuj haseł, kluczy ani prywatnych adresów. Przeczytaj gotowy tekst pod swoją notatką.
+3. Wybierz **Skopiuj i otwórz Telegram** (konto GitHub nie jest potrzebne) albo **Skopiuj i otwórz GitHub**, a potem wklej tekst na czacie lub w nowej dyskusji. Jeśli oba są teraz zablokowane, wybierz **Tylko skopiuj** i wyślij później. Aplikacja sama niczego nie wysyła.
 
 ## Jeśli się nie udało
 
 - **System nie pozwala otworzyć aplikacji.** Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Połączono, ale nic się nie otwiera.** [Pięć przyczyn po kolei](connected-but-nothing-opens.pl.md).
+- **Przeszkadza inny VPN.** [Wyłącz go lub usuń](turn-off-vpn.pl.md).
+- **Pobrano opłatę za VPN?** [Jak anulować](cancel-vpn-subscription.pl.md).
 - **Za mało proxy.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.pl.md).
 - **Aplikacja w telefonie nie działa.** Zobacz instrukcję dla [Androida](phone-android.pl.md#jeśli-się-nie-udało) albo [iPhone’a](phone-iphone.pl.md#jeśli-się-nie-udało).
 
-Coś nie działa? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

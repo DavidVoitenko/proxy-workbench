@@ -27,7 +27,7 @@ Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [
 2. **Un server all’estero.** Scegli il server all’estero e premi **Continua**.
 3. **A nome di chi è il server.** Leggi l’avviso. Prosegui solo se accetti: seleziona **Capisco che il provider sa chi sono** e premi **Continua**.
 4. **Noleggia un server nel paese.** Ordina il più economico, pagando a ore. L’app mostra una riga che inizia con `ssh-ed25519`: incollala dove ti viene chiesta una chiave SSH. Scrivi l’indirizzo del nuovo server e premi **Continua**.
-5. **Verifica il suo indirizzo.** Collega di nuovo il telefono all’hotspot e premi **Verifica da questo computer**. Questa verifica è decisiva.
+5. **Verifica il suo indirizzo.** Collega di nuovo il computer all’hotspot del telefono e premi **Verifica da questo computer**. Questa verifica è decisiva.
    - **L’indirizzo si apre.** Vai al passo 6.
    - **Non si apre.** Prima procurati un nuovo indirizzo, poi elimina il vecchio server. Altrimenti potresti ricevere di nuovo lo stesso. Scrivi il nuovo indirizzo e premi **Prendi un altro indirizzo**.
 6. **Configura il server.** Collega il computer alla solita rete e premi **Inizia la configurazione**. Confronta l’impronta con quella sul sito dell’hosting. Se coincidono, premi **Sono uguali**, leggi l’elenco delle modifiche e premi **Configura il server**.
@@ -44,4 +44,4 @@ Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [
 - **Funzionava, poi ha smesso.** Riapri la stessa sezione e verifica di nuovo. L’app indica quale dei due server non risponde.
 - **Hai deciso di rinunciare.** Elimina entrambi i server sui siti di hosting, altrimenti continuerai a pagarli.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

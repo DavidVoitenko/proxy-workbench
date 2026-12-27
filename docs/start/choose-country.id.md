@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Beberapa situs hanya terbuka bagi pengunjung dari negara tertentu. Pilih negara, lalu aplikasi akan mencari server gratis di sana. Aplikasi hanya akan terhubung jika situs benar-benar melihat negara tersebut.
+Beberapa situs hanya terbuka bagi pengunjung dari negara tertentu. Pilih negara, lalu aplikasi akan mencari server gratis di sana. Aplikasi hanya akan terhubung jika situs benar-benar melihat negara tersebut. Lihat yang sedang berfungsi saat ini di [daftar negara langsung](free-vpn-by-country.id.md).
 
 **Tombol yang Anda perlukan: Negara**
 
@@ -59,7 +59,7 @@ Agar aplikasi memilih negara lagi, pilih **The fastest one** (Tercepat), di pons
 ## Jika tidak berhasil
 
 - **Tidak ada server yang berfungsi di sana.** Tekan **Search for more** (Cari lagi), di ponsel Android **Cari lagi**. Atau pilih salah satu negara di dekatnya yang sedang berfungsi.
-- **Server lambat.** Tekan **Another server** (**Server lain**) untuk menggunakan server berikutnya di negara yang sama.
-- **Anda perlu menggunakan satu negara setiap hari.** Server gratis bisa tersedia lalu hilang. [Proxy sendiri](own-proxy.md) di negara itu lebih stabil.
+- **Server lambat.** Tekan **Another server** (Server lain) untuk menggunakan server berikutnya di negara yang sama.
+- **Anda perlu menggunakan satu negara setiap hari.** Server gratis bisa tersedia lalu hilang. [Proxy sendiri](own-proxy.id.md) di negara itu lebih stabil.
 
-Ada yang tidak berfungsi? Tanyakan kepada kecerdasan buatan atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

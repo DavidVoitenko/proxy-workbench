@@ -2534,7 +2534,11 @@ function createSkeleton(el, opts = {}) {
  * ===================================================================== */
 function createFocusRing(rootEl = document, opts = {}) {
   const scope = rootEl === document ? document.documentElement : rootEl;
-  scope.classList.add('pw-focus-managed');
+  const forcedColors = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(forced-colors: active)').matches;
+  if (!forcedColors) {
+    scope.classList.add('pw-focus-managed');
+  }
 
   const canvas = document.createElement('canvas');
   canvas.className = 'pw-focus-canvas';
@@ -2647,7 +2651,8 @@ function createFocusRing(rootEl = document, opts = {}) {
   }
 
   function onKeydown(e) {
-    if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' '
+        || e.key === 'Escape' || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown') {
       keyboardMode = true;
     }
   }

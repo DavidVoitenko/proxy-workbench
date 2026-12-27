@@ -12,7 +12,7 @@ import re
 
 PRODUCT_NAME = "Proxy Workbench"
 PRODUCT_ID = "ProxyWorkbench"
-PRODUCT_VERSION = "4.4.0"
+PRODUCT_VERSION = "4.5.0"
 DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
 # Where people write to us. Change frontend/contacts.json, then `frontend/build.py --write` writes these four lines. They stand here

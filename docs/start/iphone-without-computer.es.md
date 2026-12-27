@@ -9,7 +9,9 @@ order: 14
 
 # Una VPN gratis en un iPhone sin ordenador
 
-Así se abren los sitios bloqueados en un iPhone o iPad cuando no tiene ordenador. No cuesta nada. Necesita una aplicación gratuita del App Store y la dirección de nuestra lista abierta de servidores, que se comprueba cada 3 horas. Otras personas crean la aplicación y este proyecto no la controla.
+[English](iphone-without-computer.md)
+
+Así se abren los sitios bloqueados en un iPhone o [iPad](tablet.es.md) cuando no tiene ordenador. ¿No sabe qué opción le conviene? [Responda tres preguntas cortas](iphone.es.md). No cuesta nada. Necesita una aplicación gratuita del App Store y la dirección de nuestra lista abierta de servidores, que se comprueba cada 3 horas. Otras personas crean la aplicación y este proyecto no la controla.
 
 Estos servidores los mantienen desconocidos, que pueden ver qué sitios abre. No escriba contraseñas ni abra su banco a través de ellos.
 
@@ -49,4 +51,4 @@ Para desactivar la VPN, pulse ese mismo escudo. Karing actualiza la lista solo c
 
 Vea también: [tabla de cinco aplicaciones gratuitas](iphone-apps.es.md) · [guía para iPhone antiguo](iphone-old.es.md) · [ayuda tras actualizar iOS](iphone-after-update.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

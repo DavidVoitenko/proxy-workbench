@@ -52,4 +52,4 @@ Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamay�
 - **Tarayıcı sayfanın sertifikasıyla ilgili uyarı gösteriyor.** Bu normaldir; sayfa bilgisayarınızdadır. Numarayı karşılaştırın.
 - **Diğer kişinin iPhone'u var.** [iPhone'u bağlama](phone-iphone.tr.md) sayfasına bakın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

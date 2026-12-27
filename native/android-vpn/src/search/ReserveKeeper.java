@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.search;
 
+import org.proxyworkbench.vpn.PhoneOptions;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
@@ -203,7 +205,7 @@ public final class ReserveKeeper {
         long now = SystemClock.elapsedRealtime();
         if (now < next || turn != null || Shield.doubled(context) && !Shield.sealed(context)) return; // the test would tell second servers who is here
         PowerManager power = context.getSystemService(PowerManager.class);
-        if (power != null && !power.isInteractive()) return;
+        if (power != null && !power.isInteractive() || PhoneOptions.defer(context)) return;
         next = now + 60_000;
         SharedPreferences memory = memory(context);
         long jitter = Spread.jitter(Known.seed(context), "reserve", Spread.JITTER_S);
@@ -246,6 +248,7 @@ public final class ReserveKeeper {
             OpenNodes found = OpenNodes.EMPTY;
             try {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
+                if (!allowGeneral) task.automatic();
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
                 List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"));
                 String country = Look.country(context).toLowerCase(java.util.Locale.ROOT);
@@ -273,7 +276,8 @@ public final class ReserveKeeper {
                 for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
                 found = Reserve.pinned(found, task.addresses(names));
             } catch (Exception unavailable) { /* what has come is enough */ }
-            OpenNodes list = found;
+            // Probing the collected servers would contact them outside the active tunnel.
+            OpenNodes list = !allowGeneral && Look.Download.avoidDirect(context) ? OpenNodes.EMPTY : found;
             MAIN.post(() -> {
                 if (turn != mine) return;
                 download = null;

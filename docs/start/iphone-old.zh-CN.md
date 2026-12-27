@@ -27,7 +27,7 @@ order: 14.2
 
 1. 安装 [Fair VPN](https://apps.apple.com/app/id1533873488)（iOS 12+）或 [OneClick](https://apps.apple.com/app/id1545555197)（iOS 14+）。应用是否上架取决于您的 Apple 账号所在的国家或地区。
 2. 打开[服务器页面](https://proxyworkbench.com/servers.zh-CN.html)，复制除您所在国家或地区以外的任意链接，或粘贴您自己的服务器密钥。较旧的应用可能会跳过较新的协议（如 REALITY 或 Hysteria2），因此建议优先使用普通的 VLESS、VMess、Trojan 或 Shadowsocks 条目，或您自己的服务器。
-3. 如果 iPhone 上无法安装任何应用，请通过电脑使用 **无需应用，通过此 Wi-Fi**（[指南](phone-iphone.zh-CN.md#2-不用应用通过当前-wi-fi)），或使用 Linux [家庭网关](home-gateway.md)。这两种方式适用于任何支持 Wi-Fi 的 iOS 版本。
+3. 如果 iPhone 上无法安装任何应用，请通过电脑使用 **无需应用，通过此 Wi-Fi**（[指南](phone-iphone.zh-CN.md#2-不用应用通过当前-wi-fi)），或使用 Linux [家庭网关](home-gateway.zh-CN.md)。这两种方式适用于任何支持 Wi-Fi 的 iOS 版本。
 
 这些应用由其他人开发，本项目无法控制它们。请在 App Store 中核对开发者名称，避免安装付费的仿冒应用。
 

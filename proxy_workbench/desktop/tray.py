@@ -463,6 +463,13 @@ func argument(_ name: String) -> String {
     return items[index + 1]
 }
 
+func readToken() -> String {
+    let fromArg = argument("--token")
+    if !fromArg.isEmpty { return fromArg }
+    let data = FileHandle.standardInput.readDataToEndOfFile()
+    return (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 let socketPath = argument("--socket")
 guard !socketPath.isEmpty else {
     FileHandle.standardError.write(Data("proxy-workbench-tray: --socket is required\n".utf8))
@@ -473,7 +480,7 @@ do {
     // First the application, then its item in the menu bar: macOS 15 ends a program that asks for the item before it has
     // a connection to the window server.
     let app = NSApplication.shared
-    let tray = Tray(channel: try Channel(path: socketPath), token: argument("--token"))
+    let tray = Tray(channel: try Channel(path: socketPath), token: readToken())
     app.delegate = tray
     app.run()
 } catch {
@@ -593,9 +600,15 @@ class Tray:
             log.write(f'--- {time.strftime("%Y-%m-%d %H:%M:%S")} pid={os.getpid()} {path}\n'.encode('utf-8'))
             try:
                 process = subprocess.Popen(
-                    [str(path), '--socket', str(self.socket_path), '--token', self.token],
-                    stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                    [str(path), '--socket', str(self.socket_path)],
+                    stdin=subprocess.PIPE, stdout=log, stderr=log,
                     cwd=str(self.layout.data), start_new_session=True)
+                if process.stdin is not None:
+                    with contextlib.suppress(OSError):
+                        process.stdin.write((self.token + '\n').encode('utf-8'))
+                        process.stdin.flush()
+                    with contextlib.suppress(OSError):
+                        process.stdin.close()
             except OSError as exc:
                 with self._lock:
                     self.reason = f'the menu bar helper could not be started: {exc}'

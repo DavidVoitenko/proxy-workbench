@@ -15,14 +15,14 @@ Le TV Samsung usano Tizen e le TV LG usano webOS. La nostra app non si può inst
 
 ## Tramite il gateway di casa
 
-**Cosa ti serve:** un computer Linux sempre acceso e collegato al router via cavo. Prima [configura il gateway](home-gateway.md): ti mostrerà i quattro numeri per la TV.
+**Cosa ti serve:** un computer Linux sempre acceso e collegato al router via cavo. Prima [configura il gateway](home-gateway.it.md): ti mostrerà i quattro numeri per la TV.
 
 1. Samsung: apri Impostazioni → Generali (o Connessione) → Rete → Stato rete → Impostazioni IP. Imposta Impostazione IP e Impostazione DNS su Inserisci manualmente.
 2. LG con webOS 6 o successivo: apri Tutte le impostazioni → Generali → Rete, scegli la connessione cablata o Wi-Fi, poi Modifica (per il Wi-Fi: Impostazioni Wi-Fi avanzate). Disattiva Imposta automaticamente. Sui modelli più vecchi parti da Tutte le impostazioni → Rete o Connessione.
 3. Inserisci indirizzo IP, subnet mask, gateway e DNS mostrati dal gateway e connettiti.
 4. Per tornare indietro, rimetti tutto su automatico.
 
-Controlla anche [IPv6](home-gateway.md#check-ipv6) nel router, altrimenti parte del traffico passa fuori dalla VPN.
+Controlla anche [IPv6](home-gateway.it.md#controlla-ipv6) nel router, altrimenti parte del traffico passa fuori dalla VPN.
 
 <a id="through-a-windows-computer"></a>
 

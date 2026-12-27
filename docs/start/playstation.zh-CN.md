@@ -11,7 +11,7 @@ order: 17
 
 [English](playstation.md)
 
-PlayStation 不能安装 VPN 应用，但网络设置支持代理。代理就是手机或电脑的地址，由它通过 VPN 转发游戏机的网络流量。
+PlayStation 不能安装 VPN 应用，但可以设置代理（[Sony 指南](https://www.playstation.com/en-us/support/connectivity/internet-connect-playstation/)）。PlayStation 不支持纯 IPv6 网络。
 
 <b>所需设备：</b>一台 PS5 或 PS4，以及一部 Android 手机或一台电脑。手机或电脑需要连接到同一个家庭 Wi-Fi、手机热点，或通过网线连接到同一个路由器。访客 Wi-Fi 会隔离设备，因此无法使用。
 
@@ -25,8 +25,7 @@ PlayStation 不能安装 VPN 应用，但网络设置支持代理。代理就是
 4. 在游戏机上打开代理设置：
    - PS5：进入 **设置 → 网络 → 设置 → 设置互联网连接**。选中您的 Wi-Fi 或 LAN 网络，按 DualSense 手柄上的 **选项** 按钮，选择 **高级设置**，然后打开 **代理服务器**。
    - PS4：进入 **设置 → 网络 → 设置互联网连接**，选择 **使用 Wi-Fi** 或 **使用 LAN 电缆**，然后选择 **自定义**。在出现 **代理服务器** 之前，将 **IP 地址设置** 保持为 **自动**，将 **DHCP 主机名** 设为 **不指定**，并将 **DNS 设置** 和 **MTU 设置** 保持为 **自动**。
-   - 如果系统更新后菜单名称有所不同，请打开已保存网络的设置并查找 **代理服务器**。
-5. 选择 **使用**，输入手机显示的地址和端口。PlayStation 的代理设置没有登录名或密码栏。
+5. 选择 **使用**，填写手机或电脑上显示的 **地址** 和 **端口**。PlayStation 的代理设置没有登录名或密码栏。选择 **完成**。
 6. 在游戏机上运行 **测试互联网连接**。手机会询问这台设备是不是您的，请点按 **允许**。然后在 PlayStation 上再次运行 **测试互联网连接**。
 
 <b>如何确认连接正常：</b>PlayStation 的连接测试成功，手机上的 **已允许的设备** 下方会显示游戏机地址，而且商店或视频会以 VPN 所在国家/地区打开。
@@ -43,7 +42,7 @@ PlayStation 不能安装 VPN 应用，但网络设置支持代理。代理就是
 ## 哪些流量会经过 VPN，以及如何恢复
 
 - PlayStation 商店、视频应用和游戏下载会通过 VPN（仅限 TCP）。
-- 在线游戏大多使用 UDP，会绕过代理。要进行在线游戏，需要使用带有[自己的服务器](i-have-a-key.zh-CN.md)的路由器。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)。
+- 在线游戏大多使用 UDP，会绕过代理。要进行在线游戏，需要使用带有[自己的服务器](i-have-a-key.zh-CN.md)的路由器，或在通过网线连接并装有自己服务器的 Linux 电脑上使用[家庭 VPN 网关](home-gateway.zh-CN.md)（免费服务器适合商店、视频和下载，不适合与朋友联机游戏）。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)。
 - 在 Android 手机上，授权只在当前会话中有效。如果 VPN 或 Wi-Fi 断开，共享会自动停止。点按设备旁边的 **断开** 或 **关闭共享** 即可结束共享。
 - 在电脑上，同一家庭网络中的访问权限会在重启后保留，同时最多支持 8 台设备。点按设备旁边的 **移除** 或 **全部关闭** 即可结束共享。
 - 共享停止或电脑关机后，PlayStation 将无法上网。请打开同一个 **代理服务器** 菜单，将其改回 **不使用**。
@@ -55,4 +54,4 @@ PlayStation 不能安装 VPN 应用，但网络设置支持代理。代理就是
 - <b>商店能打开，在线游戏不能用。</b>游戏流量使用 UDP，会绕过代理。在线游戏需要路由器和您自己的服务器。
 - <b>关闭共享后无法上网。</b>请在 PlayStation 上将 **代理服务器** 改回 **不使用**。
 
-遇到问题？请询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

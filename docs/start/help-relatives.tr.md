@@ -13,7 +13,7 @@ order: 33
 
 Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz, yakınınız ise yaşamıyor. Bilgisayarınız açık, uygulama çalışır ve paylaşım açıkken evdeki bilgisayarınız üzerinden internete bağlanabilir. Bu ücretsizdir. Yalnızca internet sağlayıcınız başkalarının bilgisayarınıza bağlanmasına izin veriyorsa çalışır; uygulama bunu başlarken kontrol eder.
 
-> **Yakınınızın internette yaptığı her şey sizin yapmışınız gibi görünür.** Sağlayıcınız, onun hangi siteleri açtığını görür. Yalnızca güvendiğiniz kişilerle paylaşın ve sağlayıcınızın buna izin verdiğini kontrol edin.
+> **Yakınınızın internette yaptığı her şey siz yapmışsınız gibi görünür.** Sağlayıcınız, onun hangi siteleri açtığını görür. Yalnızca güvendiğiniz kişilerle paylaşın ve sağlayıcınızın buna izin verdiğini kontrol edin.
 
 **İhtiyacınız olan düğme: Paylaşmaya başla**
 
@@ -27,7 +27,7 @@ Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde
 6. Windows veya macOS gelen bağlantılara izin vermenizi ister. İzin verin.
 7. **Daveti kopyala** düğmesine basın ve yalnızca bu kişiye, orada kesin çalışan bir yolla (örneğin e-postayla) gönderin.
 
-<img src="../assets/screenshots/open/help-sharing.webp" alt="Paylaşım açık; Daveti kopyala ve Paylaşımı durdur düğmeleri görünüyor" width="440">
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Paylaşım açık; Daveti kopyala ve Paylaşmayı durdur düğmeleri görünüyor" width="440">
 
 Daveti grup sohbetinde paylaşmayın; davete sahip olan herkes internetinizi kullanabilir. Bilgisayarınızın uykuya geçmesine izin vermeyin. Paylaşımı bitirmek için **Paylaşmayı durdur** düğmesine basın.
 
@@ -46,4 +46,4 @@ Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** düğme
 - **Yavaş çalışıyor.** Her sayfa bağlantınızdan iki kez geçer: gider ve döner.
 - **İkiniz de sitelerin engellendiği yerlerde yaşıyorsunuz.** Paylaşım işe yaramaz. Çalışan bir sunucunuz varsa [onu paylaşın](without-internet.tr.md).
 
-Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.
+Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

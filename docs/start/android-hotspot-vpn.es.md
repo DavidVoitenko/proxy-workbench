@@ -44,4 +44,6 @@ Más detalles y solución de problemas: [Un televisor, una consola o un router: 
 
 No abra el banco ni escriba contraseñas a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)).
 
+Para un segundo teléfono, un ordenador por cable USB, usar el teléfono como proxy o tres maneras con un iPhone, consulte [Compartir la VPN de un teléfono con otro teléfono u ordenador](share-from-phone.es.md).
+
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

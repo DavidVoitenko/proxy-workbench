@@ -211,7 +211,7 @@ def _parse_double_quoted(token: str, lineno: int) -> str:
         raise WorkspaceYamlError('invalid_yaml', line=lineno, reason='invalid_string') from None
     if not isinstance(value, str):
         raise WorkspaceYamlError('invalid_yaml', line=lineno, reason='invalid_string')
-    if any(_is_control_char(ch) for ch in value):
+    if any(_is_control_char(ch) or 0xD800 <= ord(ch) <= 0xDFFF or ch == '\ufeff' for ch in value):
         raise WorkspaceYamlError('forbidden_content', line=lineno)
     if _BIDI_OR_ZW_RE.search(value):
         raise WorkspaceYamlError('forbidden_content', line=lineno)
@@ -310,7 +310,10 @@ def _parse_scalar(text: str, lineno: int) -> Any:
     if _SEXAGESIMAL_RE.fullmatch(text):
         raise WorkspaceYamlError('invalid_yaml', line=lineno, reason='silent_coercion')
     if _INT_RE.fullmatch(text):
-        return int(text)
+        try:
+            return int(text)
+        except ValueError:
+            raise WorkspaceYamlError('invalid_yaml', line=lineno, reason='invalid_syntax') from None
     if _FLOAT_RE.fullmatch(text):
         val = float(text)
         if not math.isfinite(val):

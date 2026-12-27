@@ -25,7 +25,7 @@ order: 21
 6. <b>検索</b>を押します。下の行に使えるプロキシの数が表示されます。
 7. <b>コピー</b>を押して使えるものを取り出すか、左側の<b>プロキシ</b>を選んでそれぞれの速度を確認します。
 
-![ソースのページ。公開リストがグループごとに並び、それぞれに切り替えスイッチがある](../assets/screenshots/open/sources.webp)
+![取得元のページ。公開リストがグループごとに並び、それぞれに切り替えスイッチがある](../assets/screenshots/open/sources.webp)
 
 ## サイトを偽装するプロキシ
 
@@ -40,4 +40,4 @@ order: 21
 - <b>時間内に全部確認できなかった。</b> 簡易確認は 3 分で停止します。長いリストには、<b>チェック</b>ページの<b>その他の設定</b>にある詳しいフォームを使ってください。詳しくは[マニュアル](../program/manual.en.md#check)をご覧ください。
 - <b>左側の名前が違う。</b> <b>詳細モード</b>がオンです。上部で押すと、このページで説明している簡単な画面に戻ります。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに書いてください。

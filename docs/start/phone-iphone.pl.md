@@ -13,6 +13,8 @@ order: 3
 
 W ten sposób otworzysz zablokowane strony na iPhonie. Nie mamy własnej aplikacji na iPhone’a: wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Oba urządzenia muszą być w tej samej sieci Wi-Fi.
 
+Nie masz komputera? [Skonfiguruj darmowy VPN na iPhonie bez komputera](iphone-without-computer.pl.md). Nie wiesz, który sposób wybrać? [Odpowiedz na trzy krótkie pytania](iphone.pl.md).
+
 **Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router** i **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Czego potrzebujesz | Działa poza domem |
@@ -48,7 +50,7 @@ Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj 
 
 Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. To działa, dopóki nie wyłączysz udostępniania na komputerze, na maksymalnie ośmiu urządzeniach jednocześnie: aby dodać kolejny telefon, naciśnij **Jeszcze jeden telefon**. Jeśli komputer jest wyłączony albo przez około półtorej minuty nie ma połączenia, iPhone Cię o tym nie powiadomi: połączy się bezpośrednio z internetem, a strony zobaczą Twój prawdziwy adres. Gdy połączenie wróci, ten sam adres znów będzie działać. Nowy kod i nowy adres są potrzebne tylko wtedy, gdy router przydzieli komputerowi inny adres.
 
-**Gdy skończysz,** w tym samym miejscu wybierz **Wyłączona**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
+**Gdy skończysz,** w tym samym miejscu wybierz **Wyłącz**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
 
 ## 3. Z własnym proxy
 
@@ -65,9 +67,8 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 - **Aplikacja od razu prosi o pieniądze.** Sprawdź, czy nazwa dewelopera zgadza się z nazwą na stronie. Istnieją podobne aplikacje, a niektóre uczciwe również są płatne. Możesz wybrać inną.
 - **Telefon jest połączony, ale strony się nie otwierają.** Pokaż kod ponownie i przekaż nową listę albo skorzystaj z drugiego sposobu.
 - **Twoje proxy nie pasuje.** Komputer poda przyczynę. Naciśnij **Wybierz inną aplikację**.
-- **Nie masz komputera.** Wystarczy komputer kogoś bliskiego, aby skorzystać z pierwszego albo trzeciego sposobu. Telefon potrzebuje go tylko raz.
-
+- **Nie masz komputera.** Skorzystaj z [instrukcji konfiguracji darmowego VPN bez komputera](iphone-without-computer.pl.md). Dla trzeciego sposobu z własnym proxy wystarczy jednorazowo komputer kogoś bliskiego.
 
 Zobacz też: [szyfrowany DNS w jednym pliku i proxy w Wi-Fi](iphone-dns-proxy.pl.md) · [pięć darmowych aplikacji bez komputera](iphone-apps.pl.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

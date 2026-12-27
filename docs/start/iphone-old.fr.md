@@ -27,7 +27,7 @@ Les versions minimales d’iOS et la gratuité ont été vérifiées via l’App
 
 1. Installez [Fair VPN](https://apps.apple.com/app/id1533873488) (iOS 12+) ou [OneClick](https://apps.apple.com/app/id1545555197) (iOS 14+). La disponibilité des applications dépend du pays de votre compte Apple.
 2. Ouvrez la [page des serveurs](https://proxyworkbench.com/servers.fr.html) et copiez le lien de n’importe quel pays sauf le vôtre, ou collez votre propre clé de serveur. Les anciennes applications peuvent ignorer les protocoles récents (comme REALITY ou Hysteria2) : préférez les entrées simples VLESS, VMess, Trojan ou Shadowsocks, ou votre propre serveur.
-3. Si aucune application ne s’installe sur l’iPhone, utilisez **Sans application, par ce Wi‑Fi** depuis un ordinateur ([guide](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi)) ou une [passerelle domestique](home-gateway.md) Linux. Les deux fonctionnent sur n’importe quelle version d’iOS avec le Wi-Fi.
+3. Si aucune application ne s’installe sur l’iPhone, utilisez **Sans application, par ce Wi‑Fi** depuis un ordinateur ([guide](phone-iphone.fr.md#2-sans-application-sur-ce-wi-fi)) ou une [passerelle domestique](home-gateway.fr.md) Linux. Les deux fonctionnent sur n’importe quelle version d’iOS avec le Wi-Fi.
 
 D’autres personnes créent ces applications, et ce projet ne les contrôle pas. Vérifiez le nom du développeur dans l’App Store pour ne pas installer une imitation payante.
 

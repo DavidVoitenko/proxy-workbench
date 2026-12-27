@@ -29,7 +29,7 @@ Pełne kroki i jak to później wyłączyć: [Przywróć działanie Telegrama](t
 ## 2. Sprawdzone darmowe proxy SOCKS5
 
 - **Ze strony na żywo:** otwórz [servers.pl.html](https://proxyworkbench.com/servers.pl.html#links-proxies) i skopiuj `proxies/socks5.txt` (aktualizowane co 3 godziny przez sprawdzenia GitHuba; użyj linku **lustro**, jeśli GitHub się nie otwiera). Wklej adres w ustawieniach proxy Telegrama.
-- **W programie na komputerze:** wybierz **Test → Więcej ustawień**, w polu **Do czego potrzebujesz proxy?** wybierz **Strona WWW Telegrama** i naciśnij **Znajdź**. Naciśnij **Kopiuj**, aby uzyskać listę działających adresów, albo włącz **Brama** (`127.0.0.1:8899`) i naciśnij **Otwórz w Telegram Desktop**. Zobacz [Znajdź darmowe proxy](find-free-proxies.pl.md) i [Jeden adres dla mojego programu](one-address.pl.md).
+- **W programie na komputerze:** wybierz **Test → Więcej ustawień**, w polu **Do czego potrzebujesz proxy?** wybierz **Strona WWW Telegrama** i naciśnij **Szukaj**. Naciśnij **Kopiuj**, aby uzyskać listę działających adresów, albo włącz **Brama** (`127.0.0.1:8899`) i naciśnij **Otwórz w Telegram Desktop**. Zobacz [Znajdź darmowe proxy](find-free-proxies.pl.md) i [Jeden adres dla mojego programu](one-address.pl.md).
 - **Na telefonie z Androidem:** w **Workbench VPN** otwórz **Więcej → Darmowe proxy → Znajdź proxy**, przefiltruj według **SOCKS5**, skopiuj adres i wklej go w ustawieniach proxy Telegrama.
 
 ## Szczerze o darmowych proxy do Telegrama

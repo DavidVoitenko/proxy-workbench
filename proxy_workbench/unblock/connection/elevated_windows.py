@@ -356,8 +356,9 @@ def _line(index, links):
     return not [kind for kind in kinds.values() if kind == _PPP or kind not in _VIRTUAL]
 
 
-def tunnelled():
-    """Whether a virtual adapter already carries the traffic to the internet."""
+def tunnel_name():
+    """Only fixed family names from the adapter on the best route."""
+    seen = False
     api = _dll('iphlpapi')
     for family, address in ((socket.AF_INET, '8.8.8.8'), (socket.AF_INET6, '2001:4860:4860::8888')):
         raw = ipaddress.ip_address(address).packed
@@ -367,10 +368,17 @@ def tunnelled():
         if api.GetBestInterfaceEx(c.create_string_buffer(target, len(target)), c.byref(index)):
             continue
         kind, name = _card(index.value)
-        if (kind in _VIRTUAL or name.startswith(b'TAP-')) and not (
+        seen = seen or bool(kind)
+        if b'wireguard' in name.lower():
+            return 'WireGuard'
+        if (kind in _VIRTUAL or name.lower().startswith((b'tap-', b'wintun'))) and not (
                 kind == _PPP and _line(index.value, _default_links(family))):
-            return True
-    return False
+            return 'VPN'
+    return None if seen else ''
+
+
+def tunnelled():
+    return bool(tunnel_name())
 
 
 def metered():

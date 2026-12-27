@@ -87,3 +87,24 @@ function setupStartChoice() {
     }
   }, {once: true});
 }
+
+// The same connection control keeps its state, consent dialogs and safety warnings.
+function setupSimpleView(page, toggle) {
+  const key = 'proxy-workbench-simple-view-v1';
+  function show(simple) {
+    page.classList.toggle('ob-simple', simple);
+    toggle.setAttribute('aria-pressed', String(simple));
+    toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
+    toggle.textContent = t(toggle.dataset.i18n);
+    toggle.hidden = false;
+  }
+  let simple = false;
+  try { simple = localStorage.getItem(key) === 'yes'; } catch {}
+  show(simple);
+  toggle.addEventListener('click', () => {
+    simple = !simple;
+    show(simple);
+    try { localStorage.setItem(key, simple ? 'yes' : 'no'); } catch {}
+    toggle.focus({preventScroll: true});
+  });
+}

@@ -52,4 +52,4 @@ order: 15
 - **浏览器提示网页证书有问题。** 这是正常的，因为网页就在您的电脑上。请核对数字。
 - **对方使用 iPhone。** 请看[连接 iPhone](phone-iphone.zh-CN.md)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Android 10 oder neuer gedacht.
+Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Handys und [Tablets](tablet.de.md) mit Android 10 oder neuer gedacht.
 
 **Der Knopf, den Sie brauchen: Verbinden**
 
@@ -37,9 +37,10 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 - **Was sich über diesen Server öffnen lässt.** Tippen Sie auf **Mehr**, dann auf **Was sich öffnen lässt**. Die App prüft YouTube, Telegram, Instagram, KI-Dienste und weitere. Tippen Sie auf einen Dienst, der nicht geöffnet wurde. Die App sucht dann einen Server, über den er sich öffnen lässt.
 - **Schutz.** Tippen Sie auf **Mehr**, dann auf **Schutz**. Wählen Sie **Standard** (ein Server), **Abgeschirmt** (ein Server mit Cloudflare WARP dahinter, damit der Serverbetreiber Ihre Websites nicht sieht und Cloudflare Ihre Adresse nicht sieht) oder **Double** (zwei Server in zwei Ländern). [Mehr dazu](../vpn/double-protection.md)
 - **Netze, in denen nur erlaubte Seiten geöffnet werden.** Tippen Sie auf **Mehr**, dann auf **Gesperrte Netze**. Dort sehen Sie, ob Sie sich in einem solchen Netz befinden und ob die Serverreserve bereit ist. [Mehr dazu](allowed-sites-only.de.md)
-- **Mit einem Fernseher oder einer Konsole teilen.** Tippen Sie auf **Mehr**, dann auf **VPN teilen**, um das VPN des Handys über WLAN oder den Hotspot mit einer PlayStation, Switch oder einem Fernseher mit Proxy-Menü zu teilen. [Mehr dazu](tv-console-router.de.md)
-- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus.
-- **Spiele und Anrufe.** Tippen Sie auf **Mehr**, dann auf **Spiele und Anrufe**. Dort sehen Sie die Antwortzeit des Servers für Anrufe und Spiele, können nach einem Server mit kürzerer Verzögerung suchen und nur einem ausgewählten Spiel die VPN-Nutzung erlauben. Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.
+- **Das VPN an einen Fernseher oder eine Konsole weitergeben.** Wenn Sie über einen Server verbunden sind, tippen Sie auf der Startseite auf **VPN mit dem Fernseher teilen** (oder auf **Mehr**, dann auf **VPN teilen**), um das VPN des Handys über WLAN oder den Hotspot an eine PlayStation, Switch, einen Laptop, ein Tablet oder einen Fernseher mit Proxy-Menü weiterzugeben. [Warum ein normaler Hotspot das VPN umgeht](android-hotspot-vpn.de.md) · [Mehr dazu](tv-console-router.de.md)
+- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus. Dort stehen alle Apps des Handys, und die Suche findet sie nach Namen.
+- **Android Auto, Nachrichten, WLAN-Anrufe und Zahlungen.** Mit eingeschaltetem VPN funktionieren sie oft nicht richtig. Nach dem Verbinden fragt die Startseite einmal, ob sie am VPN vorbeigelassen werden sollen: Tippen Sie auf **Am VPN vorbeilassen**. Bei **Nur gesperrte** gehen sie von selbst daran vorbei. [Was genau und wann](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **Spiele und Anrufe.** Tippen Sie auf **Mehr**, dann auf **Spiele und Anrufe**. Dort sehen Sie die Antwortzeit des Servers und verlorene Pakete für Anrufe und Spiele, können nach einem Server mit kürzerer Verzögerung und weniger Verlusten suchen und nur einem ausgewählten Spiel die VPN-Nutzung erlauben. Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.
 - **Ihr eigener Proxy.** Tippen Sie auf **Mehr**, dann auf **Eigener Server oder Proxy**. Fügen Sie die Zeile des Anbieters ein und tippen Sie auf **Prüfen und verbinden**. [Mehr dazu](own-proxy.de.md)
 - **ChatGPT und andere KI-Dienste.** Tippen Sie auf **Mehr**, dann auf **Für KI-Dienste**. Wählen Sie die gewünschten Dienste aus. Die App sucht einen Server, über den Sie sie erreichen können. [Mehr dazu](ai-services.de.md)
 - **Automatisch einschalten.** Tippen Sie auf **Mehr**, dann auf **Automatisch einschalten**. Die Seite zeigt drei Schritte in den Android-Einstellungen.
@@ -82,9 +83,33 @@ Schauen Sie, was auf dem Handy steht.
 - **„Die App wurde nicht installiert, da das Paket in Konflikt mit einem bestehenden Paket steht“.** Auf dem Handy ist bereits ein Workbench VPN aus einer anderen Quelle installiert. Entfernen Sie es und installieren Sie die Datei von unserer Seite.
 - **Auf einem Samsung-Handy lässt sich die App nicht installieren oder aktualisieren.** Der Schutz Auto Blocker ist im Weg. Öffnen Sie **Einstellungen**, dann **Sicherheit und Datenschutz**, dann **Auto Blocker**. Schalten Sie ihn aus, installieren Sie die App und schalten Sie ihn wieder ein.
 - **Das Handy sagt, diese Quelle darf keine Apps installieren.** Tippen Sie in dieser Meldung auf **Einstellungen** und erlauben Sie dem Browser die Installation. Entziehen Sie die Erlaubnis danach wieder.
+- **Das Handy lässt Sie warten oder blockiert eine App von außerhalb des Stores.** Sie können sie über USB von Proxy Workbench auf einem Computer [per Kabel aufs Handy installieren](#by-cable).
 - **Zu wenig Speicherplatz.** Geben Sie mindestens 200 MB frei.
 
 Nichts hat geholfen? [Schreiben Sie uns](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose): Handymodell, Android-Version und die Meldung auf dem Bildschirm.
+
+<a id="by-cable"></a>
+
+## Per Kabel aufs Handy installieren
+
+Google hat die [Android Developer Verification](https://developer.android.com/developer-verification) eingeführt (erster Rollout 2026 in ausgewählten Regionen, weltweite Ausweitung 2027). Wenn Android bei einer `.apk`-Datei außerhalb von Google Play eine Prüfung verlangt, haben Sie zwei Möglichkeiten:
+
+1. Wenn Android den erweiterten Installationsweg für nicht verifizierte Apps anbietet, schließen Sie die einmalige Einrichtung in den Entwickleroptionen ab (einschließlich der Wartezeit) und installieren Sie die `.apk` von unserer Downloadseite. Prüfen Sie dort immer SHA-256 und schalten Sie Schadsoftware-Warnungen niemals aus.
+2. Wenn Sie ohne diese Wartezeit per USB-Kabel von einem Computer installieren möchten, folgen Sie den Schritten unten. Google lässt die USB-Installation per `adb` weiterhin zu.
+
+Öffnen Sie in Proxy Workbench auf Ihrem Computer **Alle Wege und Einstellungen → Telefon und andere Geräte → Android-Telefon** und drücken Sie **Per Kabel aufs Handy installieren**. Die Karte beobachtet das Handy und zeigt, bei welchem Schritt Sie sind.
+
+1. **Handy per Kabel verbinden.** Nutzen Sie ein USB-Kabel für Daten, nicht nur zum Laden.
+2. **USB-Debugging einschalten.**
+   - **Android:** Einstellungen → Über das Telefon → 7-mal auf „Build-Nummer“ tippen → zurück zu Einstellungen → System → Entwickleroptionen → „USB-Debugging“ einschalten.
+   - **Samsung:** Einstellungen → Über das Telefon → Softwareinformationen → 7-mal auf „Build-Nummer“ tippen, dann Entwickleroptionen → „USB-Debugging“ (falls Samsung die Installation sperrt, schalten Sie unter „Sicherheit und Datenschutz“ die „Automatische Blockierung“ / Auto Blocker aus).
+   - **Xiaomi:** Einstellungen → Über das Telefon → 7-mal auf „OS-Version“ tippen, dann Weitere Einstellungen → Entwickleroptionen → „USB-Debugging“ und „Über USB installieren“ einschalten.
+3. **Diesen Computer am Handy erlauben.** Entsperren Sie das Handy und tippen Sie bei der Frage zu USB-Debugging auf „Zulassen“.
+4. **„Installieren“ drücken.** Das Programm fragt das Handy nach seinem Prozessortyp, lädt die passende Release-APK erst nach Ihrem Klick herunter und prüft sowohl SHA-256 als auch das Signaturzertifikat des Projekts.
+
+Wenn auf dem Computer keine Android Platform Tools (`adb`) installiert sind, zeigt die Karte den offiziellen Google-Link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Laden Sie das ZIP herunter, entpacken Sie es in Ihrem Ordner **Downloads**, sodass `platform-tools` darin liegt, und drücken Sie **Neu prüfen** (oder legen Sie `platform-tools` im üblichen Android-SDK-Ordner ab: `%USERPROFILE%\AppData\Local\Android\Sdk\` unter Windows, `~/Library/Android/sdk/` unter macOS, `~/Android/Sdk/` unter Linux). Das Programm lädt `adb` niemals stillschweigend herunter.
+
+Das Handy braucht Android 10 oder neuer. Wenn dieselbe oder eine neuere Version bereits installiert ist, teilt die Karte das mit. Eine von jemand anderem signierte Kopie wird niemals automatisch entfernt. Nachdem die App installiert ist und sich auf dem Handy öffnet, schalten Sie **USB-Debugging** in den **Entwickleroptionen** wieder aus.
 
 ## Wenn es nicht funktioniert
 
@@ -92,6 +117,9 @@ Nichts hat geholfen? [Schreiben Sie uns](https://github.com/DavidVoitenko/proxy-
 - **„Noch keine Verbindung“.** Tippen Sie auf **Erneut versuchen**. Gibt es die Schaltfläche **Anderes Netz wählen**, versuchen Sie es damit.
 - **Eine Website lässt sich nicht öffnen.** Tippen Sie auf **Mehr** und dann auf **Eine Seite öffnet sich nicht?** Geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.
+- **Android Auto startet nicht, oder RCS-Chats und WLAN-Anrufe kommen nicht an.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN**, und schalten Sie oben über der Liste **Android Auto** oder **SMS, RCS-Chats und WLAN-Anrufe** aus. [Mehr dazu](../phone/phone-extras.md#android-auto-messages-and-wi-fi-calls)
+- **PayPal, eBay oder eine Bank verlangt zusätzliche Nachweise oder sperrt das Konto.** Melden Sie sich dort nicht über einen kostenlosen Server an. Schalten Sie [**Banken, Zahlungsdienste und Verkäuferkonten**](../phone/phone-extras.md#banks-payments-and-seller-accounts) ein, damit diese Seiten am VPN vorbeilaufen.
+- **Eine App fehlt in der Liste.** Schalten Sie darüber **System-Apps anzeigen** ein oder geben Sie den Namen ein. [Mehr dazu](../phone/phone-extras.md#an-app-is-not-in-the-list)
 - **Nur wenige Websites funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Websites öffnen](allowed-sites-only.de.md).
 
 ## Für Fortgeschrittene
@@ -100,4 +128,4 @@ Nichts hat geholfen? [Schreiben Sie uns](https://github.com/DavidVoitenko/proxy-
 - **Ihr eigener Server.** In das Feld unter **Mehr → Eigener Server oder Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md)
 - **Server vom Computer übernehmen.** Drücken Sie am Computer **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Eigener Server oder Proxy → QR-Code scannen**.
 
-Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

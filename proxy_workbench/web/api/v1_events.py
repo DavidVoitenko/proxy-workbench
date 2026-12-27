@@ -137,6 +137,9 @@ class EventStreamMixin:
         stream_id = query.get('stream') or (f"job:{params['id']}" if 'id' in params else 'system')
         if route.operation == 'jobs.results':
             stream_id = f"results:{params['id']}"
+        if re.search(r'[\x00-\x1f\x7f]', stream_id):
+            raise field_error('stream', tr('недопустимые символы в имени потока',
+                                           'invalid characters in stream name'))
         seq = 0
         cursor = query.get('cursor')
         if cursor:
@@ -209,7 +212,8 @@ class EventStreamMixin:
                 finally:
                     self.key_quota.release(key_slot)
 
-            stream = EventStream(str(declared or stream_id),
+            declared_stream = re.sub(r'[\x00-\x1f\x7f]', '', str(declared or stream_id))
+            stream = EventStream(declared_stream,
                                  self._guarded(events, limit, request), self.clock,
                                  self.history, cursor_seq=seq,
                                  on_close=close_stream)

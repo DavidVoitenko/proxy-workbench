@@ -42,8 +42,8 @@ order: 3
 1. 휴대전화에서 Wi-Fi와 VPN을 끈 다음 핫스팟을 켜세요. iPhone에서는 **개인용 핫스팟**을 켜세요. 컴퓨터를 핫스팟에 연결하세요. 이제 컴퓨터는 모바일 인터넷을 사용해요.
 2. Proxy Workbench를 열고 왼쪽에서 **Internet** (인터넷)을 선택하세요. 앱이 아직 없나요? [다운로드하세요](https://proxyworkbench.com/download.ko.html). 그런 다음 [안전하게 여세요](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (모든 방법 및 설정)을 누른 다음 **Find out why a site does not open** (사이트가 열리지 않는 이유 알아보기)를 누르세요.
-4. **Check whether only allowed sites open here** (여기서 허용된 사이트만 열리는지 확인해 보세요)을 누르고 결과를 읽어 보세요.
-   - **“This network has no allowed list.”** (“이 네트워크에는 허용 목록이 없어요.”) [버튼 하나](connect.md)면 돼요.
+4. **Check whether only allowed sites open here** (여기서 허용된 사이트만 열리는지 확인해 보세요)를 누르고 결과를 읽어 보세요.
+   - **“This network has no allowed list.”** (“이 네트워크에는 허용 목록이 없어요.”) [버튼 하나](connect.ko.md)면 돼요.
    - **“Only sites from an allowed list open on this network now.”** (“현재 이 네트워크에서는 허용 목록에 있는 사이트만 열려요.”) 5단계로 넘어가세요.
    - **결과가 분명하지 않아요.** 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 다른 곳에서는 직접 확인해 보세요. 은행 사이트는 열리지만 `wikipedia.org`와 `github.com`은 열리지 않으면 5단계로 넘어가세요.
 5. 집 Wi-Fi 같은 다른 네트워크에 연결하고 **Connect** (연결)을 누르세요. 집 인터넷에는 이런 목록이 없는 경우가 많아요.
@@ -59,13 +59,13 @@ order: 3
 
 1. **Connect** (연결)을 한 번 누르고 **Got it, connect** (알겠어요, 연결)을 눌러 무료 서버를 허용하세요.
 2. 앱을 가끔 실행하세요. 앱은 하루에 한 번 최대 200개의 작동 중인 서버를 예비 서버로 업데이트해 컴퓨터에 저장해요.
-3. 가까운 사람에게도 예비 서버를 건네세요. [인터넷 없이 앱 전달하기](without-internet.md)
+3. 가까운 사람에게도 예비 서버를 건네세요. [인터넷 없이 앱 전달하기](without-internet.ko.md)
 
 네트워크가 열려 있을 때는 닫힌 뒤 어떤 서버가 연결될지 아무도 알 수 없어요. 몇몇 서버는 연결되기도 하지만 하나도 연결되지 않을 때도 있어요.
 
 ## 마지막 방법: 직접 운영하는 진입 서버
 
-서버 두 대를 빌려야 해요. 하나는 해외에, 다른 하나는 해당 국가 안에 둬요. 비용이 들고 연결되지 않는 주소마다 비용이 추가돼요. 해당 국가 안의 서버를 운영하는 호스팅 업체는 서버를 빌린 사람이 누구인지 알며 당국에 알려야 할 수도 있어요. 규정은 국가마다 다르니 먼저 확인하세요. [작동 방식](own-entry-server.md)
+서버 두 대를 빌려야 해요. 하나는 해외에, 다른 하나는 해당 국가 안에 둬요. 비용이 들고 연결되지 않는 주소마다 비용이 추가돼요. 해당 국가 안의 서버를 운영하는 호스팅 업체는 서버를 빌린 사람이 누구인지 알며 당국에 알려야 할 수도 있어요. 규정은 국가마다 다르니 먼저 확인하세요. [작동 방식](own-entry-server.ko.md)
 
 ## 작동하지 않을 때
 
@@ -73,4 +73,4 @@ order: 3
 - **어제는 작동했어요.** 목록은 바뀔 수 있어요. 다른 네트워크를 다시 시도해 보세요.
 - **통화나 문자만 필요해요.** 일반 전화 통화와 문자 메시지에는 인터넷이 필요하지 않아요.
 
-문제가 있나요? 인공지능에 물어보거나 [프로젝트에 문의하세요](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

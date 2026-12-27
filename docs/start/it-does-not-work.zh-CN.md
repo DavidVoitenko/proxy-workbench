@@ -56,14 +56,17 @@ order: 1
 
 ## 联系他人
 
-1. 在电脑上，开启 **高级模式**，打开 **使用说明**，然后点击 **报告问题**。在 Android 手机上，按上文所述复制报告，然后继续第 3 步。
-2. 描述您做了什么，然后点击 **复制报告**。所有人都能看到您发布的内容，请勿写入链接、密码或服务器地址。
-3. 把报告发到[项目讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)。可以用任何语言。您需要注册免费的 GitHub 账号；该网站是英文的。
+1. 在电脑上，在错误卡片、连接检查或 **使用说明** 中点击 **没成功？写信告诉我们**。在 Android 手机上，在 **暂时无法连接** 卡片或 **更多** 中点按 **没成功？写信告诉我们**。
+2. 写下您想打开什么，以及发生了什么。不要填写密码、密钥和私人地址。阅读您说明下方生成好的文字。
+3. 选择 **复制并打开 Telegram**（无需 GitHub 账号）或 **复制并打开 GitHub**，然后将文字粘贴到聊天或新讨论中。如果这两者目前都被屏蔽，请选择 **仅复制**，稍后再发送。应用本身不会自动发送任何内容。
 
 ## 如果没有成功
 
 - **系统不让您打开应用。** 请看[如何安全地打开应用](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+- **已连接，但什么都打不开。** [按顺序排查五个原因](connected-but-nothing-opens.zh-CN.md)。
+- **另一个 VPN 造成了干扰。** [关闭或移除它](turn-off-vpn.zh-CN.md)。
+- **被 VPN 扣费了？** [如何取消](cancel-vpn-subscription.zh-CN.md)。
 - **可用代理太少。** 请看[查找能用的免费代理](find-free-proxies.zh-CN.md)。
 - **手机应用无法使用。** 请看 [Android](phone-android.zh-CN.md#如果没有成功) 或 [iPhone](phone-iphone.zh-CN.md#如果没有成功)。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

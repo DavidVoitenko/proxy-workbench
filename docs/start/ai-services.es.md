@@ -23,6 +23,8 @@ Un servicio de IA puede mostrar su página y aun así rechazar su país o su dir
 4. Pulse **Buscar una forma y conectar**. La aplicación prueba primero sus propios servidores y le pregunta antes de usar servidores de otras personas.
 5. Espere a que aparezca **Está conectado** o **Activado, sin servidor**, abra el servicio e inicie sesión como siempre.
 
+Tras aceptar los servidores públicos, la aplicación también lee `opens.json` junto a la lista de servidores (como máximo una vez cada tres horas; se ignora si tiene más de 24 horas). Debajo de ChatGPT, Claude, Gemini y Copilot muestra cuántos países permiten abrirlos, por ejemplo **Se abre en 53 de 55 países**. Cuando un país elegido rechaza uno de sus servicios, sugiere otros países y ofrece un botón para cambiar. Durante una búsqueda, primero se prueban los países donde se abrieron todos los servicios elegidos, después los desconocidos y por último los rechazados. Cada servidor se sigue comprobando antes de usarlo y el país que usted elija siempre tiene prioridad.
+
 <img src="../assets/screenshots/open/ai-services.es.webp" alt="Lista de servicios de IA con el resultado de la comprobación" width="440">
 
 ## En un teléfono Android
@@ -46,6 +48,6 @@ Un servicio de IA puede mostrar su página y aun así rechazar su país o su dir
 - **La aplicación dice «funciona», pero el navegador pregunta si es una persona.** Confírmelo usted en el navegador. La aplicación no lo hace por usted.
 - **Funcionaba y ha dejado de funcionar.** El servicio ha bloqueado la dirección. Pulse otra vez **Buscar una forma y conectar**.
 - **Ocurre a menudo.** Estos servicios bloquean muchas direcciones gratuitas. [Su propio proxy](own-proxy.es.md) suele ser más estable y mantiene la misma dirección.
-- **Prefiere usar un terminal.** Con el paquete de Python, `proxy-workbench unblock check` comprueba la conexión desde aquí, y `proxy-workbench unblock up --auto --for chatgpt --system-proxy` busca una forma de conectarse y conecta el navegador. Para todos los servicios, escriba `ai`. Con el instalador de Windows, el comando es `proxy-workbench-cli`.
+- **Prefiere usar un terminal.** Con el paquete de Python, `proxy-workbench unblock check` comprueba la conexión desde aquí (y muestra los mismos recuentos por país y sugerencias cuando hay un `opens.json` reciente guardado), y `proxy-workbench unblock up --auto --for chatgpt --system-proxy` busca una forma de conectarse y conecta el navegador. Para todos los servicios, escriba `ai`. Con el instalador de Windows, el comando es `proxy-workbench-cli`.
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

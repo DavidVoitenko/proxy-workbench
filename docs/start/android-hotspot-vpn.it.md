@@ -44,4 +44,6 @@ Altri dettagli e soluzioni ai problemi: [TV, console o router: da un telefono An
 
 Non aprire la banca e non inserire password tramite server gratuiti di sconosciuti ([È sicuro?](is-it-safe.it.md)).
 
+Per un secondo telefono, un computer via cavo USB, l’uso del telefono come proxy o i tre metodi per iPhone, vedi [Condividere la VPN del telefono con un altro telefono o computer](share-from-phone.it.md).
+
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

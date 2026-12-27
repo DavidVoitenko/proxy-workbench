@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kraj, a aplikacja poszuka tam darmowego serwera. Połączy się dopiero wtedy, gdy strony naprawdę zobaczą ten kraj.
+Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kraj, a aplikacja poszuka tam darmowego serwera. Połączy się dopiero wtedy, gdy strony naprawdę zobaczą ten kraj. Zobacz, co działa teraz, na [liście krajów na żywo](free-vpn-by-country.pl.md).
 
 **Potrzebny przycisk: Kraj**
 
@@ -60,4 +60,4 @@ Aby aplikacja znów wybrała kraj, wybierz **Najszybszy**, a na telefonie z Andr
 - **Serwer działa wolno.** Naciśnij **Inny serwer**, aby wypróbować kolejny w tym samym kraju.
 - **Codziennie potrzebujesz jednego kraju.** Darmowe serwery znikają i pojawiają się ponownie. [Własny proxy](own-proxy.pl.md) w tym kraju działa pewniej.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -19,7 +19,7 @@ Per chi se ne intende. Noleggi un piccolo server in un altro paese e l’app lo 
 
 ## Prima noleggia il server
 
-1. Apri Terminale su Mac o PowerShell su Windows. Scrivi `ssh-keygen -t ed25519` e premi Invio finché il comando ha finito. Verrà creato un file che apre il server al posto della password. Se ti chiede di sovrascrivere un file, scrivi `n`: ne hai già uno.
+1. Apri Terminale su Mac o PowerShell su Windows. Scrivi `ssh-keygen -t ed25519` e premi Invio finché smette di fare domande. Verrà creato un file che apre il server al posto della password. Se ti chiede di sovrascrivere un file, scrivi `n`: ne hai già uno.
 2. Scrivi `cat ~/.ssh/id_ed25519.pub`. Vedrai una riga che inizia con `ssh-ed25519`. Copiala.
 3. Ordina il server più piccolo all’estero con **Debian** o **Ubuntu**. Controlla prima il prezzo mensile e paga al mese, non all’anno. Incolla la riga nel campo della chiave SSH.
 
@@ -46,4 +46,4 @@ Per chi se ne intende. Noleggi un piccolo server in un altro paese e l’app lo 
 - **Funzionava, poi ha smesso.** Premi **Verifica il server**. Se funziona, potrebbero aver bloccato l’indirizzo: chiedi all’hosting di cambiarlo.
 - **Non ti serve più.** Premi **Rimuovi dal server**. Poi elimina il server sul sito dell’hosting, altrimenti continuerai a pagarlo.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

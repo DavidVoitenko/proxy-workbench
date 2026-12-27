@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_options">Телефон баптаулары</string>
+    <string name="phone_simple">Қарапайым көрініс</string>
+    <string name="phone_simple_hint">Бір үлкен түйме. Қайту үшін «Барлық мүмкіндік» түймесін басыңыз.</string>
+    <string name="phone_full">Барлық мүмкіндік</string>
+    <string name="phone_network">Әр желі үшін серверді есте сақтау</string>
+    <string name="phone_network_hint">Алдымен соңғы жұмыс істеген серверді көреміз. Телефон 24 желіні 30 күн сақтайды. Серверлерді ұмыту үшін өшіріңіз.</string>
+    <string name="phone_road">Жолда</string>
+    <string name="phone_road_hint">Бұл қолданбалар VPN-нен тыс шығып, кейін орнатсаңыз да мекенжайыңызды көре алады. Қалған баптауларыңыз сақталады.\n%1$s</string>
+    <string name="phone_road_direct">Карталар мен музыка VPN-нен тыс</string>
+    <string name="phone_road_guard">Тек барлық сайтқа арналған VPN-мен. VPN таңдалған қолданбаларға ғана қосылса, мекенжайыңыз әрдайым жасырылса, екі сервер не Tor қолданылса, я Android басқа қосылымдарды бұғаттаса, режим кідіреді.</string>
+    <string name="phone_road_none">Қазір бұл баптау ерекшелік қоспайды.</string>
+    <string name="phone_road_next">Келесі қосылғанда VPN-нен тыс шығатындар\n%1$s</string>
+    <string name="phone_outside">Қазір VPN-нен тыс тұрғандар\n%1$s</string>
+    <string name="phone_data">Мобильді интернет</string>
+    <string name="phone_save">Трафик үнемдеу</string>
+    <string name="phone_save_hint">VPN ішінде жарнама мен бақылауды бұғаттаймыз. Сервер тізімдері мен қолданба өздігінен тек Wi-Fi арқылы жаңарады. Төменде кез келгенін қазір іске қосуға болады.</string>
+    <string name="phone_ads">Трафик үнемдеу қосулы тұрғанда сүзгі жұмыс істейді. Бұл ауыстырғыш кейінгі күйін белгілейді.</string>
+    <string name="phone_lists">Сервер тізімдерін қазір жаңарту</string>
+    <string name="phone_lists_done">Сервер тізімдері тексерілді.</string>
+    <string name="phone_tasker">Tasker-ге VPN басқаруға рұқсат беру</string>
+    <string name="phone_tasker_hint">Тек осы телефондағы Tasker үшін. Алдымен қолданбада қосылып, Android рұқсатын беріңіз. Tasker қорғауы күшейтілген қосылымды өшіре алмайды.</string>
+    <string name="phone_tasker_missing">Алдымен Tasker-ді орнатыңыз не қосыңыз.</string>
+    <string name="phone_tasker_use">Tasker-де Java Function таңдап, %1$s үшін ContentResolver.call шақырыңыз. Әдісі on не off, аргументі null. Bundle ішіне жоғарыдағы кодпен %2$s мәтін өрісін қосыңыз. Шыққанда код жоғалады. Жаңа код үшін бұл рұқсатты өшіріп, қайта қосыңыз.</string>
+    <string name="phone_share_wait">Таратуды жалғастыру үшін VPN мен жергілікті желіні күтудеміз</string>
+</resources>

@@ -34,4 +34,4 @@ Um arquivo com senha leva seus servidores, proxies, ajustes e listas de sites pa
 - **O computador antigo não inicia mais.** Ainda consegue acessar o disco? Então copie [a pasta com os dados](../program/storage.md#move-to-another-computer).
 - **Você também quer levar os resultados das verificações.** Copie a pasta inteira: [veja como](../program/storage.md#move-to-another-computer).
 
-Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

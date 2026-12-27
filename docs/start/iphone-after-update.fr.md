@@ -32,7 +32,7 @@ Ouvrez l’App Store et installez toute mise à jour disponible pour [Hiddify](h
 ## 4. Vérifiez un second VPN, le proxy Wi-Fi, le DNS et la date
 
 - Ouvrez **Réglages → Général → VPN et gestion de l’appareil** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Désactivez tout autre VPN et vérifiez **DNS** : un ancien profil DNS peut créer un conflit.
-- Ouvrez **Réglages → Wi-Fi**, touchez le « i » à côté de votre réseau et vérifiez **Configurer le proxy**. Sauf si vous partagez la connexion depuis votre ordinateur, réglez-le sur **Désactivée**.
+- Ouvrez **Réglages → Wi-Fi**, touchez le « i » à côté de votre réseau et vérifiez **Configurer le proxy**. Sauf si vous partagez la connexion depuis votre ordinateur, réglez-le sur **Désactivé**.
 - Assurez-vous que la date et l’heure sont réglées automatiquement : une horloge fausse casse les connexions chiffrées.
 
 ## 5. Supprimez et recréez la configuration VPN

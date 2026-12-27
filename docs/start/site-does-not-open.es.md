@@ -36,11 +36,11 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 
 ## Si no ha funcionado
 
-- **«Desde aquí sí se abre el sitio».** Su red no lo bloquea. Recargue la página o desactive las extensiones del navegador.
+- **«El sitio se abre desde aquí».** Su red no lo bloquea. Recargue la página o desactive las extensiones del navegador.
 - **La página web se abre, pero la aplicación de mensajería no.** Estas aplicaciones también usan otras direcciones. Pulse [**Conectar**](connect.es.md).
 - **«Es una suposición».** Algunas comprobaciones no recibieron respuesta. Espere un minuto y vuelva a pulsar **Averiguar**.
 - **Solo se abren algunos sitios, como los bancos.** Lea [Solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **Un servicio de IA no le deja entrar.** Consulte [ChatGPT y otros servicios de IA](ai-services.es.md).
 - **Otra cosa.** Lea [No funciona: qué hacer](it-does-not-work.es.md).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

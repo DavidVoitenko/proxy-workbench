@@ -65,7 +65,7 @@ class Steps:
 
         The entry leads through two servers, so it waits for the keys unless the limits are certain.
         """
-        entry = None if self._single else await self._entry()
+        entry = None if self._single or self._settings.get('strict_network') else await self._entry()
         if entry is None:
             if not self._keys():
                 raise _Skip('no_nodes')
@@ -309,6 +309,9 @@ class Steps:
         _, usable, _ = await blocking(service.proxies.rows)
         if not any(not country or row.get('country') == country for row in usable):
             sites = self._settings['must_open'] or [SITES[2]]       # One that asks programs for nothing.
+            if countries := self._settings.get('site_countries'):
+                from .sites import main_sites
+                sites = list(main_sites(sites, countries))
             await service_proxies.search(service, sites, country, 10,
                                          lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False, country=country)

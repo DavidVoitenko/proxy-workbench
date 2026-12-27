@@ -41,4 +41,4 @@ VPNにつなぐとゲームや銀行アプリが使えませんか。そのア�
 - <b>一覧に「見つかりません」と表示される。</b> 更新でアプリの場所が変わりました。その行を削除して、もう一度選びます。
 - <b>アプリにプロキシの入力欄がない。</b> VPNの外にするアプリを一覧で指定して[<b>パソコン全体</b>](whole-computer.ja.md)を使うほうが簡単です。
 
-うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。
+うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

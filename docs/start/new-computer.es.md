@@ -34,4 +34,4 @@ Un archivo con contraseña guarda sus servidores, proxies, ajustes y listas de s
 - **El ordenador antiguo ya no arranca.** ¿Puede acceder a su disco? Copie [la carpeta con los datos](../program/storage.md#move-to-another-computer).
 - **También quiere llevarse los resultados de las comprobaciones.** Copie la carpeta completa: [cómo hacerlo](../program/storage.md#move-to-another-computer).
 
-¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

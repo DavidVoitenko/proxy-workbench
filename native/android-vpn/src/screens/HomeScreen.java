@@ -13,6 +13,7 @@ import android.widget.TextView;
 import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.PassingStore;
+import org.proxyworkbench.vpn.PhoneOptions;
 import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.TunnelService;
@@ -71,6 +72,8 @@ public final class HomeScreen extends Screen {
     private LinearLayout body, foot;
     private StateText heading, timer;
     private ConnectView lens;
+    private android.widget.Button simpleButton;
+    private TextView simpleState;
     private Traffic traffic;
     private StepTrack stepTrack;
     private Model.Now now;
@@ -94,6 +97,35 @@ public final class HomeScreen extends Screen {
         content = null;
         lastShownCountry = null;
         countryFlagView = null;
+        simpleButton = null;
+        simpleState = null;
+        if (PhoneOptions.simple(app)) {
+            lens = null;
+            stepTrack = null;
+            traffic = null;
+            control = body = foot = null;
+            timer = heading = null;
+            night = aurora = null;
+            app.sky(false);
+            page.setGravity(Gravity.CENTER);
+            page.setPadding(ui.edge(), ui.top(), ui.edge(), ui.dp(16));
+            simpleState = ui.type(page, "", 24, 700);
+            simpleState.setGravity(Gravity.CENTER);
+            simpleState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            simpleButton = ui.button(page, "", Ui.PRIMARY, () -> {
+                if (TunnelService.phase() == Recovery.Phase.HALTED && TunnelService.openSession()) app.reconnect();
+                else press(app);
+            });
+            simpleButton.setTextSize(28);
+            simpleButton.setMinimumHeight(ui.dp(128));
+            simpleButton.setSingleLine(false);
+            simpleButton.setFocusedByDefault(true);
+            ui.button(page, t("phone_full"), Ui.SECONDARY, () -> {
+                PhoneOptions.simple(app, false);
+                redraw();
+            });
+            return;
+        }
         FrameLayout stage = new FrameLayout(app);
         stage.setClipChildren(false);
         page.addView(stage,new LinearLayout.LayoutParams(-1,-2,1));
@@ -172,7 +204,7 @@ public final class HomeScreen extends Screen {
     @Override public void resumed() {
         active = true;
         if (stepTrack != null) stepTrack.active(true);
-        lens.active(true);
+        if (lens != null) lens.active(true);
         refresh();
     }
 
@@ -194,7 +226,37 @@ public final class HomeScreen extends Screen {
         if (rate.known()) traffic.sample(rate);
     }
 
+    private void simple() {
+        Model.Now state = Model.now(app);
+        boolean halted = TunnelService.phase() == Recovery.Phase.HALTED && TunnelService.openSession();
+        boolean cancelling = AutoRun.view().running() && AutoRun.present() == null;
+        String action = t(halted ? "connect" : cancelling ? "cancel" : app.idle() ? "connect" : "disconnect");
+        String status = app.store == null ? t("keys_unreadable") : halted ? t("note_blocked")
+            : state.state == Model.State.FAILED ? Model.why(app, state.reason)
+            : state.state == Model.State.SEARCHING ? Face.word("home_connecting")
+            : state.state == Model.State.WEAK ? Face.word("home_weak")
+            : state.serverless ? t("address_visible")
+            : t(state.state == Model.State.CONNECTED ? "health_connected" : "health_off");
+        if (TunnelService.openSession() && state.state == Model.State.CONNECTED && !state.serverless
+                && !app.state().everything) status += "\n" + t("routes_blocked") + "\n" + t("safe_address_some_more");
+        if (halted || TunnelService.apart() > 0 && !TunnelService.onlyApps()) {
+            String scope = TunnelService.blockedScope();
+            if (!scope.isEmpty()) status += "\n" + scope;
+        } else if (TunnelService.onlyApps() && !TunnelService.lockdown()) status += "\n" + t("apps_only_hint");
+        String warning = Safety.notice();
+        if (warning != null) status += "\n" + warning;
+        if (state.others && state.state == Model.State.CONNECTED) status += "\n" + t("health_stranger");
+        String outside = TunnelService.roadNames();
+        if (!outside.isEmpty()) status += "\n" + t("phone_outside", outside);
+        if (!status.contentEquals(simpleState.getText())) simpleState.setText(status);
+        if (!action.contentEquals(simpleButton.getText())) simpleButton.setText(action);
+        simpleButton.setEnabled(app.store != null && !app.starting());
+        if (now == null || now.state != state.state) Widget.changed(app);
+        now = state;
+    }
+
     @Override public void refresh() {
+        if (simpleButton != null) { simple(); return; }
         if (lens == null) return;
         Model.Now next = Model.now(app);
         Model.State prevState = now == null ? null : now.state;
@@ -273,7 +335,7 @@ public final class HomeScreen extends Screen {
         offered = on && !pool && !Remote.tv(app) ? PassingStore.offered(app, app.state(), now.others) : java.util.Collections.emptyList();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + halted + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + TunnelService.roadNames() + ":" + halted + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -303,6 +365,8 @@ public final class HomeScreen extends Screen {
                 }
                 recentCountries(code);
             }
+            String direct = TunnelService.roadNames();
+            if (!direct.isEmpty()) ui.note(foot, t("phone_outside", direct)).setGravity(Gravity.CENTER);
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             if (!pool && app.store != null && !trouble && !search && !weak && net != NetState.Kind.UNKNOWN) networkLine(net);
             Invite.below(app,ui,foot,now);

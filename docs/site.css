@@ -427,7 +427,11 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .site .site-brand { font-size: .75rem; gap: .25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
   .site *, .site *::before, .site *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .site :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }

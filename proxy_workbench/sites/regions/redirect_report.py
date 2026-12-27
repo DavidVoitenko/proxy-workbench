@@ -34,6 +34,8 @@ import stat
 import sys
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+from proxy_workbench.base.route_policy import unique_fields
+
 
 SCHEMA = 1
 REDIRECT_STATUSES = frozenset((301, 302, 303, 307, 308))
@@ -125,14 +127,17 @@ def read_har(path, max_bytes, name):
     if not data.strip():
         raise InputError(f'{name}: the HAR file is empty')
     try:
-        document = json.loads(data.decode('utf-8-sig'), parse_constant=_reject_json_constant)
+        document = json.loads(data.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                              parse_constant=_reject_json_constant)
     except UnicodeDecodeError:
         raise InputError(f'{name}: the HAR file is not UTF-8 text') from None
     except RecursionError:
         raise InputError(f'{name}: the HAR file is nested too deeply') from None
     except json.JSONDecodeError as exc:
         raise InputError(f'{name}: the HAR file is not valid JSON (line {exc.lineno}, column {exc.colno})') from None
-    except ValueError:
+    except ValueError as exc:
+        if str(exc) == 'duplicate_field':
+            raise InputError(f'{name}: the HAR file has duplicate JSON keys') from None
         raise InputError(f'{name}: invalid JSON number') from None
     return document
 

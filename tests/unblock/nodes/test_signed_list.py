@@ -85,11 +85,13 @@ class SignedList(unittest.TestCase):
     def test_a_forged_mirror_loses_to_the_next_one(self):
         source = public_nodes.Source('ours', public_nodes.FRESH_URL, 'links', 'https://github.com/DavidVoitenko/proxy-workbench', '2026-12-23', mirrors=(MIRROR,))
         forged = b'trojan://word@forged.example:443\n'
+        # Signed now: three days after its date the shared sample is an old list, and an old list gives up its last line.
+        ours = signed_list.head('fresh.txt', BODY, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), SECRET.sign) + BODY
 
         async def fetch(url):
             if url == public_nodes.FRESH_URL:
                 raise public_nodes.UnblockError('source_timeout')
-            return SIGNED if 'gcore' in url else forged
+            return ours if 'gcore' in url else forged
 
         with mock.patch.object(signed_list, 'KEYS', (PUBLIC,)), mock.patch.object(signed_list.proved, '__defaults__', ((PUBLIC,),)):
             result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(source,)))

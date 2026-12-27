@@ -154,7 +154,7 @@ def release(tag, commit, entries, uploaded=None):
     if (not positive(info['id']) or info['prerelease'] is not False or not info['published_at']
             or info.get('immutable', False) is not False):
         raise check.Refusal('ineligible_release')
-    digests, catalog = origin._release_digests(tag, info)
+    digests, catalog = origin._release_digests(tag, info, for_update=False)
     assets = {item['name']: item for item in info['assets']}
     if (any(not positive(item['id']) or not positive(item['size']) for item in assets.values())
             or len({item['id'] for item in assets.values()}) != len(assets)):

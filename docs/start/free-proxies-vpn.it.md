@@ -45,4 +45,4 @@ Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo 
 - **Funzionava, poi ha smesso.** I proxy gratuiti durano ore, non mesi. Cercane altri.
 - **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

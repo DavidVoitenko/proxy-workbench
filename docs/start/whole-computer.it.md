@@ -39,6 +39,27 @@ Quando l’interruttore è attivo, l’app usa solo metodi tramite server. Disat
 
 I siti che si aprono direttamente vedono sempre il tuo indirizzo.
 
+## Solo alcuni programmi
+
+Su Windows e Linux puoi scegliere come funziona l’elenco dei programmi:
+
+1. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**.
+2. Sotto **Programmi**, scegli una delle due opzioni:
+   - **Questi programmi senza VPN.** Si collegano direttamente mentre tutto il resto passa dalla VPN.
+   - **Solo questi programmi via VPN.** Tutto il resto si collega direttamente, incluso il DNS.
+3. Aggiungi i programmi con **Scegli un programma**. Se un programma ne avvia un altro, come un launcher di giochi o un processo ausiliario, aggiungi anche quel file.
+4. Per **Solo questi programmi via VPN**, attiva anche **Tutto il computer, tutti i programmi (VPN)** e premi **Salva**. Un proxy di sistema non sa distinguere i programmi.
+
+Quando **Solo questi programmi via VPN** è attivo e nessun server risponde, perdono la connessione solo i programmi nell’elenco. Lascia selezionato **Resta offline se la connessione cade**: così non escono direttamente nemmeno mentre la VPN si riavvia. In questa modalità, anche un browser impostato manualmente sulla porta locale dell’app passa dalla VPN. Se l’elenco è vuoto, il pulsante **Connetti** resta disattivato finché non aggiungi un programma.
+
+Su macOS il sistema non comunica in modo affidabile quale programma abbia aperto una connessione, quindi questa scelta è nascosta. Usa invece gli elenchi di siti qui sopra.
+
+Da riga di comando passa `--device` e uno o più percorsi `--only-app`:
+
+```sh
+proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox
+```
+
 ## Se la VPN si interrompe
 
 Per evitare che i siti vedano il tuo vero indirizzo quando la VPN si interrompe, apri **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**, seleziona **Resta offline se la connessione cade** e premi **Salva**. I siti nel browser aspetteranno che la VPN torni. I programmi che ignorano la VPN continueranno a collegarsi fuori: attiva anche **Tutto il computer** per loro. Uscire dall’app o premere **Disconnetti** interrompe questa protezione.
@@ -51,4 +72,4 @@ Per evitare che i siti vedano il tuo vero indirizzo quando la VPN si interrompe,
 - **Linux non mostra l’interruttore.** Il desktop ha bisogno di `pkexec`. Installa il pacchetto `polkit` (su alcuni sistemi `pkexec`) e riavvia l’app.
 - **Un sito non si apre.** Aggiungilo a **Tutti tranne**.
 
-Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

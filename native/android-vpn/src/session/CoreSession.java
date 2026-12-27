@@ -181,7 +181,7 @@ public final class CoreSession implements Runnable {
         byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
         examined = answer;
         try { control.write(whole); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { control = null; core.kill(); }
         return control != null;
     }
 
@@ -192,7 +192,7 @@ public final class CoreSession implements Runnable {
         byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'L').putInt(body.length).put(body).array();
         if (events != null) besideListener = events;
         try { control.write(whole); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { control = null; core.kill(); }
         return control != null;
     }
 
@@ -237,6 +237,7 @@ public final class CoreSession implements Runnable {
         if (AutoRun.strangers(context)) base.put("Seed", Known.seed(context));
         if (Safety.checkedOnly(context)) base.put("CheckedOnly", true);
         if (descriptor == null) return base;
+        if (org.proxyworkbench.vpn.PhoneOptions.saving(context)) base.put("BlockAds", true);
         Task.Kind task = TaskStore.get(context);
         if (!task.wire().isEmpty()) {
             base.put("Task", task.wire());

@@ -68,7 +68,7 @@ Alguns sites, às vezes até um banco, reconhecem os endereços de centros de da
 
 1. Escolha o pagamento por hora. Um servidor para uma noite custa alguns centavos.
 2. Configure-o e abra os sites de que precisa.
-3. Não serviu? **Excluir** o servidor no site da empresa de hospedagem. Um servidor desligado ainda custa dinheiro.
+3. Não serviu? **Exclua** o servidor no site da empresa de hospedagem. Um servidor desligado ainda custa dinheiro.
 
 Não dá para pagar por hora? Confira se devolvem o dinheiro e alugue por um mês.
 
@@ -198,9 +198,9 @@ Não inventamos os valores: “não informado” quer dizer que as páginas cons
 
 1. Compre o menor pacote: um endereço, um gigabyte ou um dia.
 2. No computador, pressione **Tenho meu próprio proxy**; no Android, abra **Mais → Meu servidor ou proxy**. Cole os dados do vendedor e pressione **Verificar e conectar**.
-3. Na página [Velocidade e reputação](check-connection.pt.md), confira o país, a velocidade e as listas que identificam o endereço.
+3. Na página [Velocidade e reputação](../vpn/speed-and-cleanliness.md), confira o país, a velocidade e as listas que identificam o endereço.
 4. Abra o site de que precisa. Funcionou por um ou dois dias? Então compre mais.
 
 Não funcionou? Escreva para o vendedor na mesma hora: muitas vezes você só tem um ou dois dias para pedir reembolso.
 
-Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

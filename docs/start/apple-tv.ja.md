@@ -11,7 +11,7 @@ order: 20.8
 
 [English](apple-tv.md)
 
-私たちのアプリは Apple TV では動きません。主な選択肢は 2 つあります。Apple TV（tvOS 17 以降）に App Store の無料 VPN アプリを入れて自分のサーバーや公開一覧を追加する方法と、Apple TV には何も入れず、有線接続の Linux パソコンで[ホームゲートウェイ](home-gateway.md)を動かす方法です。
+私たちのアプリは Apple TV では動きません。主な選択肢は 2 つあります。Apple TV（tvOS 17 以降）に App Store の無料 VPN アプリを入れて自分のサーバーや公開一覧を追加する方法と、Apple TV には何も入れず、有線接続の Linux パソコンで[ホームゲートウェイ](home-gateway.ja.md)を動かす方法です。
 
 ## 1. Apple TV の無料 App Store アプリ（tvOS 17 以降）
 
@@ -31,13 +31,13 @@ order: 20.8
 
 ## 2. Linux のホームゲートウェイ（Apple TV にアプリ不要）
 
-古いモデルを含むどの Apple TV でも使え、ルーターの設定も変えません。Ethernet ケーブルでルーターにつなぎ、Docker を動かしている常時起動の Linux パソコンが必要です。先に[自分に合っているか](home-gateway.md#will-it-fit-me)を確認してください。
+古いモデルを含むどの Apple TV でも使え、ルーターの設定も変えません。Ethernet ケーブルでルーターにつなぎ、Docker を動かしている常時起動の Linux パソコンが必要です。先に[自分に合っているか](home-gateway.ja.md#will-it-fit-me)を確認してください。
 
-1. [家全体で VPN](home-gateway.md#setup) の手順でコンテナーを起動し、`steps` コマンドを実行します。
+1. [家全体で VPN](home-gateway.ja.md#セットアップ) の手順でコンテナーを起動し、`steps` コマンドを実行します。
 2. Apple TV で<b>設定 → ネットワーク</b>を開き、<b>Wi-Fi</b> または <b>Ethernet</b> を選びます。
 3. <b>IPを構成</b>を開いて<b>手動</b>を選び、`steps` が表示した端末 IP アドレス、サブネットマスク、ルーター（コンテナーのアドレス）を入力します。
 4. <b>DNSを構成</b>を開いて<b>手動</b>を選び、コンテナーのアドレスを入力します。
-5. IPv4 専用のゲートウェイを通信が通り抜けないよう、ルーターの設定で IPv6 をオフにします（[IPv6 の確認](home-gateway.md#check-ipv6)）。
+5. IPv4 専用のゲートウェイを通信が通り抜けないよう、ルーターの設定で IPv6 をオフにします（[IPv6 の確認](home-gateway.ja.md#check-ipv6)）。
 
 Apple TV を通常のインターネットに戻すには、<b>IPを構成</b>と<b>DNSを構成</b>を<b>自動</b>に戻します。
 

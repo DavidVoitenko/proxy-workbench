@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="phone_options">手机设置</string>
+    <string name="phone_simple">简洁视图</string>
+    <string name="phone_simple_hint">一个大按钮。点按“全部功能”即可返回。</string>
+    <string name="phone_full">全部功能</string>
+    <string name="phone_network">为每个网络记住服务器</string>
+    <string name="phone_network_hint">优先尝试上次可用的服务器。此手机最多记住 24 个网络，保留 30 天。关闭即可忘记这些服务器。</string>
+    <string name="phone_road">出行模式</string>
+    <string name="phone_road_hint">这些应用会绕过 VPN 并看到您的地址，之后安装的也一样。其他设置保持不变。\n%1$s</string>
+    <string name="phone_road_direct">地图和音乐绕过 VPN</string>
+    <string name="phone_road_guard">仅在所有网站都走 VPN 时可用。若仅限所选应用使用 VPN、开启“始终隐藏我的地址”、使用两台服务器或 Tor，或 Android 阻止其他连接，则此模式会暂停。</string>
+    <string name="phone_road_none">此设置当前未添加任何应用。</string>
+    <string name="phone_road_next">下次连接时绕过 VPN\n%1$s</string>
+    <string name="phone_outside">当前绕过 VPN\n%1$s</string>
+    <string name="phone_data">移动数据</string>
+    <string name="phone_save">节省移动数据</string>
+    <string name="phone_save_hint">在 VPN 中拦截广告和跟踪器。服务器列表和应用仅在 Wi-Fi 下自动更新。您可以在下方手动开始更新。</string>
+    <string name="phone_ads">节省流量时会保持拦截开启。此开关设置关闭后的状态。</string>
+    <string name="phone_lists">立即更新服务器列表</string>
+    <string name="phone_lists_done">已检查服务器列表。</string>
+    <string name="phone_tasker">允许 Tasker 控制 VPN</string>
+    <string name="phone_tasker_hint">仅限此手机上的 Tasker。请先在应用内连接以授予 Android 权限。Tasker 无法关闭受保护的连接。</string>
+    <string name="phone_tasker_missing">请先安装或启用 Tasker。</string>
+    <string name="phone_tasker_use">在 Tasker 中使用 Java Function 调用 ContentResolver.call，目标为 %1$s。方法填 on 或 off，参数填 null，并在 Bundle 中添加文本字段 %2$s，填入上方显示的授权码。离开页面后授权码会消失。如需新授权码，请关闭再重新开启此选项。</string>
+    <string name="phone_share_wait">正在等待 VPN 和本地网络以恢复共享</string>
+</resources>

@@ -1,0 +1,30 @@
+---
+layout: guide
+lang: ko
+title: "iPhone 기본 VPN: 가능한 것과 불가능한 것"
+description: "iPhone 설정에서 내 IKEv2 서버는 되지만 VLESS, WireGuard, 공개 서버 목록은 안 되는 이유예요."
+entrance: open
+order: 14.9
+---
+
+# iPhone 기본 VPN: 가능한 것과 불가능한 것
+
+[English](iphone-built-in-vpn.md)
+
+App Store에서 앱을 설치하지 않고 Apple의 기본 **설정 → VPN**이나 `.mobileconfig` 프로파일만으로 iPhone에서 VPN을 쓰고 싶을 때 참고하세요.
+
+- **가능한 것:** **내 IKEv2 서버**(예: strongSwan)에 직접 입력하거나 `.mobileconfig` 프로파일로 연결할 수 있어요. 최신 암호화(예: AES-256-GCM 및 SHA2-256), 아이디와 비밀번호(EAP), 인증서 또는 공유 비밀키, MOBIKE, 요청 시 연결 규칙을 지원해요. 또한 iPhone은 암호화된 DNS용 `.mobileconfig` 프로파일(`proxy-workbench unblock share --dns`)도 받지만, DNS만으로는 VPN이 아니에요.
+- **불가능한 것:** Apple 기본 클라이언트는 `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC`, `WireGuard`를 지원하지 않아요. 공개 서버 목록은 기본 VPN 설정으로 연결할 수 없어요. Proxy Workbench의 내 서버 설정은 IKEv2가 아니라 Mihomo를 설치하므로 완성된 `.mobileconfig` VPN 프로파일을 만들지 않아요. 또 IKEv2는 트래픽 위장 기능이 없어 VPN 프로토콜을 거르는 네트워크에서 쉽게 차단돼요.
+
+1. 이미 내 IKEv2 서버를 운영 중이라면 **설정 → 일반 → VPN 및 기기 관리 → VPN → VPN 구성 추가**를 열고 **IKEv2**를 선택한 뒤 서버, 원격 ID, 로컬 ID와 로그인 정보 또는 인증서를 입력하고 켜세요.
+2. IKEv2 서버가 `.mobileconfig` 파일을 제공한다면 **Safari**에서 열고(다른 브라우저는 파일만 저장해요) **허용**을 누른 뒤 8분 안에 **설정 → 프로파일이 다운로드됨 → 설치**를 여세요([Apple](https://support.apple.com/102400)).
+3. 컴퓨터 없이 iPhone에서 공개 서버 목록이나 VLESS, Trojan, Shadowsocks, WireGuard 키를 쓰려면 대신 App Store에서 무료 앱 하나를 설치하세요. [내 iPhone에 맞는 방법 하나](iphone.ko.md)와 [iPhone용 무료 앱 다섯 가지](iphone-apps.ko.md)를 보세요.
+4. 앱을 설치할 수 없고 같은 Wi-Fi에 컴퓨터가 있다면 한 줄 Wi-Fi 프록시나 암호화된 DNS 프로파일을 사용하세요. [암호화된 DNS와 Wi-Fi 프록시](iphone-dns-proxy.ko.md)를 보세요.
+
+## 작동하지 않을 때
+
+- **기본 IKEv2가 연결 중 상태에서 멈추거나 끊겨요.** 네트워크가 IKEv2(UDP 500/4500)를 막고 있거나 서버가 최신 iOS에서 제거된 구형 암호를 쓰고 있을 수 있어요. [Hiddify 또는 Karing](iphone.ko.md)에서 위장 프로토콜로 바꿔 보세요.
+- **다운로드한 `.mobileconfig`가 사라졌어요.** 8분 안에 **설정 → 프로파일이 다운로드됨**에서 설치하세요. 오래된 프로파일은 **설정 → 일반 → VPN 및 기기 관리**에서 지울 수 있어요.
+- **iPhone에 어떤 방법이 맞는지 모르겠어요.** [내 iPhone에 맞는 방법 하나](iphone.ko.md)에서 짧은 질문 세 개에 답해 보세요.
+
+문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

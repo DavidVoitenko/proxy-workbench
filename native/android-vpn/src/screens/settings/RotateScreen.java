@@ -7,7 +7,6 @@ import org.proxyworkbench.vpn.RotateStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
-import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.ui.Parts;
 
@@ -27,7 +26,7 @@ public final class RotateScreen extends Screen {
         shownState = statusKey();
         if (PauseAlarm.peek(app).paused(System.currentTimeMillis())) {
             p.hint(page, "clock", t("rotate_waits_pause"), Parts.AMBER);
-        } else if (TunnelService.beside().phase != Beside.Phase.OFF) {
+        } else if (TunnelService.sharing()) {
             p.hint(page, "help", t("rotate_waits_tv"), Parts.AMBER);
         } else if (AutoRun.pinnedByHand(app, app.state())) {
             p.hint(page, "help", t("rotate_waits_own"), Parts.AMBER);
@@ -51,7 +50,7 @@ public final class RotateScreen extends Screen {
 
     private String statusKey() {
         return RotateStore.minutes(app) + ":" + TunnelService.rotateMinutesLeft() + ":"
-            + TunnelService.beside().phase + ":" + AutoRun.pinnedByHand(app, app.state()) + ":"
+            + TunnelService.sharing() + ":" + AutoRun.pinnedByHand(app, app.state()) + ":"
             + PauseAlarm.peek(app).paused(System.currentTimeMillis());
     }
 

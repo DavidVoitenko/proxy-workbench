@@ -175,6 +175,8 @@ jobs:
             echo "::notice::The people behind this version could not be read. Add them to the text by hand."
           }
       - name: Write the text of the release from CHANGELOG
+        env:
+          PWB_ROLLOUT: ${{ vars.PWB_ROLLOUT }}
         run: |
           python packaging/community/release_text.py "$TAG" --thanks "$RUNNER_TEMP/thanks.md" > dist/notes.md
           test -s dist/notes.md
@@ -426,7 +428,7 @@ jobs:
   # earlier in the chain was skipped, which is every unsigned release.
   pypi-publish:
     if: >-
-      !cancelled() && needs.python-package-and-desktop-release.result == 'success' &&
+      !cancelled() && needs.python-package-and-desktop-release.result == 'success' && vars.PWB_ROLLOUT != 'stop' &&
       github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
       vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner &&
       github.triggering_actor == github.repository_owner
@@ -922,7 +924,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    timeout-minutes: 45  # three cores, each compiled from nothing
+    timeout-minutes: 90  # two clean builds of all three cores
     outputs:
       android: ${{ steps.review.outputs.android }}
     env:
@@ -963,13 +965,21 @@ jobs:
         with:
           name: android-seeds
           path: ${{ runner.temp }}/seeds
-      - name: Build and verify unsigned Android input without credentials
+      - name: Build and compare two unsigned Android inputs without credentials
         env:
           OUT_DIR: ${{ runner.temp }}/android
           SEEDS: ${{ runner.temp }}/seeds/seed_servers.json
           # The runner has the Android NDK and names its folder in ANDROID_NDK_HOME.
           ABIS: arm64-v8a armeabi-v7a x86_64
-        run: native/android-vpn/build.sh --prepare-release "$TAG"
+          TZ: UTC
+          LC_ALL: C.UTF-8
+          SOURCE_DATE_EPOCH: '315532800'
+        run: |
+          set -eu
+          native/android-vpn/build.sh --prepare-release "$TAG"
+          mv "$OUT_DIR/release-build-path" "$OUT_DIR/first-build-path"
+          GOCACHE="$OUT_DIR/rebuild-cache" native/android-vpn/build.sh --prepare-release "$TAG"
+          python3 -I -B packaging/android_repro.py "$OUT_DIR"
       - name: Sign, verify both schemes and compare APK entries
         env:
           PWB_ANDROID_KEYSTORE_BASE64: ${{ secrets.PWB_ANDROID_KEYSTORE_BASE64 }}
@@ -1132,7 +1142,12 @@ jobs:
       - name: Make the complete release the latest one
         env:
           GH_TOKEN: ${{ github.token }}
+          PWB_ROLLOUT: ${{ vars.PWB_ROLLOUT }}
         run: |
+          # Older clients follow Latest without reading the rollout marker.
+          if [[ "$PWB_ROLLOUT" == stop || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            exit 0
+          fi
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           newest=$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -n 1)
           if [ "$newest" = "$TAG" ]; then
@@ -1141,7 +1156,7 @@ jobs:
 
   container-image:
     needs: python-package-and-desktop-release
-    if: ${{ !cancelled() && needs.python-package-and-desktop-release.result == 'success' }}
+    if: ${{ !cancelled() && needs.python-package-and-desktop-release.result == 'success' && vars.PWB_ROLLOUT != 'stop' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1186,7 +1201,7 @@ jobs:
 
   container-index:
     needs: container-image
-    if: ${{ !cancelled() && needs.container-image.result == 'success' }}
+    if: ${{ !cancelled() && needs.container-image.result == 'success' && vars.PWB_ROLLOUT != 'stop' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1226,10 +1241,15 @@ jobs:
           IMAGE: ${{ steps.index.outputs.image }}
           DIGEST: ${{ steps.index.outputs.digest }}
         run: |
-          docker buildx imagetools create --metadata-file published.json \
-            --tag "$IMAGE:${TAG#v}" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          tags=("${TAG#v}")
+          options=(--tag "$IMAGE:${TAG#v}")
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            tags+=(latest)
+            options+=(--tag "$IMAGE:latest")
+          fi
+          docker buildx imagetools create --metadata-file published.json "${options[@]}" "$IMAGE@$DIGEST"
           test "$(jq -er '."containerimage.descriptor".digest' published.json)" = "$DIGEST"
-          for tag in "${TAG#v}" latest; do
+          for tag in "${tags[@]}"; do
             actual=$(docker buildx imagetools inspect --raw "$IMAGE:$tag" | sha256sum | cut -d' ' -f1)
             test "sha256:$actual" = "$DIGEST"
           done

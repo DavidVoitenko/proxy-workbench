@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Ba’zi saytlar faqat ayrim mamlakatlardan kelgan tashrifchilarga ochiladi. Mamlakatni tanlang, ilova o‘sha yerdan bo‘sh server izlaydi. Saytlar sizni haqiqatan ham o‘sha mamlakatdan kirgan deb ko‘rgandagina ilova ulanadi.
+Ba’zi saytlar faqat ayrim mamlakatlardan kelgan tashrifchilarga ochiladi. Mamlakatni tanlang, ilova o‘sha yerdan bepul server izlaydi. Saytlar sizni haqiqatan ham o‘sha mamlakatdan kirgan deb ko‘rgandagina ilova ulanadi. Hozir qaysi mamlakatlar ishlayotganini [jonli mamlakatlar ro‘yxatida](free-vpn-by-country.uz.md) ko‘ring.
 
 **Kerakli tugma: Mamlakat**
 
@@ -59,7 +59,7 @@ Ilovaga mamlakatni qayta tanlatish uchun **The fastest one** (Eng tezi)ni, Andro
 ## Ishlamasa
 
 - **Ishlaydigan server topilmadi.** **Search for more** (Yana qidirish)ni, Android telefonda **Qidirishni davom ettirish**ni bosing. Yoki yon-atrofdagi hozir ishlayotgan mamlakatlardan birini tanlang.
-- **Server sekin.** Shu mamlakatdagi keyingi serverga o‘tish uchun **Another server** (**Boshqa server**)ni bosing.
-- **Har kuni bitta mamlakat kerak.** Bepul serverlar kelib-ketadi. O‘sha mamlakatdagi [o‘z proksingiz](own-proxy.md) barqarorroq ishlaydi.
+- **Server sekin.** Shu mamlakatdagi keyingi serverga o‘tish uchun **Another server** (Boshqa server)ni bosing.
+- **Har kuni bitta mamlakat kerak.** Bepul serverlar kelib-ketadi. O‘sha mamlakatdagi [o‘z proksingiz](own-proxy.uz.md) barqarorroq ishlaydi.
 
-Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyihaga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

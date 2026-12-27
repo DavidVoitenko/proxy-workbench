@@ -47,4 +47,4 @@ order: 10
 - **SOCKS4.** VPN не працює з цим застарілим типом. Попросіть продавця надати SOCKS5.
 - **Сайт не приймає адресу.** Багато людей користуються тим самим проксі. Попросіть іншу адресу.
 
-Не вийшло? Запитайте ШІ або напишіть у [підтримку проєкту](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

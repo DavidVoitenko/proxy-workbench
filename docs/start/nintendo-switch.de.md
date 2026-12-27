@@ -9,7 +9,7 @@ order: 18
 
 # Nintendo Switch und Switch 2 über ein VPN
 
-[Русский](nintendo-switch.ru.md)
+[English](nintendo-switch.md)
 
 Auf der Nintendo Switch und Switch 2 lässt sich keine VPN-App installieren, aber in den Netzwerkeinstellungen können Sie einen Proxy einrichten. Ein Proxy ist eine Adresse Ihres Handys oder Computers, über die der Webdatenverkehr der Konsole durch das VPN läuft.
 
@@ -20,9 +20,9 @@ Auf der Nintendo Switch und Switch 2 lässt sich keine VPN-App installieren, abe
 ## Mit einem Android-Handy
 
 1. Verbinden Sie **Workbench VPN** auf dem Handy über einen Server. Im Modus ohne Server lässt sich die Verbindung nicht teilen. So installieren Sie die App: [Android](phone-android.de.md).
-2. Öffnen Sie **Mehr → VPN teilen** und tippen Sie auf **Teilen einschalten**. Lassen Sie diese Seite geöffnet: **Adresse** und **Port** stehen direkt unter den Schritten (der Port ist meistens `8899`).
+2. Tippen Sie auf der Startseite auf **VPN mit dem Fernseher teilen** (oder öffnen Sie **Mehr → VPN teilen**) und tippen Sie auf **Teilen einschalten**. Lassen Sie diese Seite geöffnet: **Adresse** und **Port** stehen direkt unter den Schritten (der Port ist meistens `8899`).
 3. Verbinden Sie die Switch oder Switch 2 mit demselben WLAN, mit dem Hotspot des Handys oder per LAN-Kabel mit demselben Router.
-4. Öffnen Sie die Proxy-Einstellungen: **HOME-Menü → Systemeinstellungen → Internet → Interneteinstellungen**. Wählen Sie unter **Gespeicherte Netzwerke** Ihr gespeichertes Netzwerk, dann **Einstellungen ändern**. Scrollen Sie zu **Proxy-Einstellungen** und stellen Sie sie auf **Ein**. Wenn eine Bezeichnung nach einem Systemupdate auf der Switch und Switch 2 leicht abweicht, öffnen Sie die Einstellungen des gespeicherten Netzwerks und suchen Sie nach Proxy.
+4. Öffnen Sie die Proxy-Einstellungen ([Nintendo-Anleitung](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22411)): HOME-Menü → Systemeinstellungen → Internet → Interneteinstellungen. Wählen Sie bei WLAN Ihr Netzwerk unter Registrierte Netzwerke; auf der Switch 2 mit LAN über das Dock wählen Sie Kabelverbindung unter Gespeicherte Netzwerke. Wählen Sie Einstellungen ändern → Proxy-Einstellungen → Ein.
 5. Geben Sie die Adresse des Handys unter **Server** und den Port unter **Port** ein. Lassen Sie **Automatische Authentifizierung** auf **Aus** (Benutzername und Passwort bleiben leer). Wählen Sie **Speichern** und dann **OK**.
 6. Verbinden Sie die Konsole mit dem Netzwerk oder starten Sie **Verbindung testen**. Das Handy fragt, ob das Gerät Ihnen gehört: Tippen Sie auf **Ja, zulassen**. Starten Sie **Verbindung testen** auf der Konsole erneut.
 
@@ -52,4 +52,4 @@ Auf der Nintendo Switch und Switch 2 lässt sich keine VPN-App installieren, abe
 - **eShop öffnet sich, aber das Online-Spiel nicht.** Spieledaten über UDP umgehen den Proxy. Für Online-Spiele brauchen Sie einen Router mit eigenem Server.
 - **Kein Internet nach dem Ausschalten der Freigabe.** Stellen Sie **Proxy-Einstellungen** auf der Switch oder Switch 2 auf **Aus** und speichern Sie.
 
-Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
