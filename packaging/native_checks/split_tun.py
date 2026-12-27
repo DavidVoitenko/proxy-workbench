@@ -196,8 +196,8 @@ class Guard:
                     status, detail = _command(argv, entry['stdin'], entry['seconds'])
                     if not status:
                         break
-                    if entry['label'] == 'profile':
-                        print(detail, file=sys.stderr)
+                    if entry['label'] in ('profile', 'trust'):
+                        print(entry['label'], argv[1], status, detail, file=sys.stderr)
                 else:
                     clean = False
             if entry['applied'] and not clean:
@@ -372,7 +372,7 @@ def add_trust(machine, authority):
         keychain = _USER_KEYCHAIN
         print('Unchanged authorization rule (-60005), using the user keychain', file=sys.stderr)
     machine.change('trust', [tool, 'add-trusted-cert', '-d', '-r', 'trustRoot', '-k', keychain, path],
-                   [[tool, 'remove-trusted-cert', '-d', '-k', keychain, path],
+                   [[tool, 'remove-trusted-cert', '-d', path],
                     [tool, 'delete-certificate', '-Z', digest, keychain]])
 
 

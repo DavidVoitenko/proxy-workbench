@@ -244,7 +244,8 @@ class SystemChanges(unittest.TestCase):
             tun.add_trust(Machine(), authority)
         self.assertEqual(forgotten, [('forget', {'label': 'trust_rule'})])
         self.assertIn(str(Path.home() / 'Library/Keychains/login.keychain-db'), changes[0][1])
-        self.assertIn('-k', changes[0][2][0])
+        self.assertEqual(changes[0][2][0][1:], ['remove-trusted-cert', '-d', authority.root])
+        self.assertEqual(changes[0][2][1][-1], changes[0][1][-2])
 
 
 class Nodes(unittest.TestCase):
@@ -737,7 +738,8 @@ class SSHSession(unittest.TestCase):
             failure(self, code, self.exercise, mistake)
 
     def test_key_readable_by_others_must_be_refused(self):
-        request, entries = dict(identity='key', known_hosts='host', sid='S-1', user='u', root='r', answers={}), []
+        request, entries = dict(identity='key', known_hosts='host', sid='S-1', user='u', root='r', answers={},
+                       result=str(self.home / 'report')), []
 
         def grant(path, *rows, reset=True):
             entries.append((path.name, rows, reset))
@@ -762,7 +764,8 @@ class SSHSession(unittest.TestCase):
         self.assertEqual({call.args[1:] for call in remove.call_args_list}, {(shell._SYSTEM, shell._ADMINS)})
 
     def test_ssh_account_removes_owner_only_files_before_profile_deletion(self):
-        request = dict(identity='test', known_hosts='host', sid='S-1', user='u', root='r', answers={})
+        request = dict(identity='test', known_hosts='host', sid='S-1', user='u', root='r', answers={},
+                       result=str(self.home / 'report'))
         with patch.dict(os.environ, USERPROFILE=str(self.home)), patch.object(shell, 'grant'), \
                 patch.object(shell, 'remove'), patch.object(shell.Session, 'once',
                 return_value=(2, {'code': 'private_identity_required'})), \

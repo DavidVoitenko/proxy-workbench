@@ -35,9 +35,12 @@ _REMOVE = 'import pathlib, shutil, sys\nif pathlib.Path(sys.argv[1]).exists(): s
 _UNSET = ('import contextlib, sys, winreg\nwith contextlib.suppress(FileNotFoundError):\n'
           '    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sys.argv[1], 0, winreg.KEY_SET_VALUE) as key:\n'
           '        winreg.DeleteValue(key, sys.argv[2])')
+_FORGET = ('import ctypes as c, sys\nlib = c.WinDLL("userenv", use_last_error=True)\n'
+           'done = lib.DeleteProfileW(c.c_wchar_p(sys.argv[1]), None, None)\n'
+           'error = 0 if done else c.get_last_error()\n'
+           'if error not in (0, 2, 3): sys.exit(f"DeleteProfileW: {error}")')
 _DWORD = c.c_uint32  # wintypes.DWORD is wider on other systems, where the layout is tested
 _LOGON_WITH_PROFILE, _CREATE_NO_WINDOW, _USE_HANDLES = 1, 0x08000000, 0x100
-_HKEY_USERS = c.c_void_p(0x80000003)
 
 
 # ---------------------------------------------------------------- a temporary standard account
@@ -120,54 +123,13 @@ def add_account(name, password):
     require(code in (0, 1378), 'group_refused', f'NetLocalGroupAddMembers returned {code}')  # already a member
 
 
-def delete_profile(name, sid, delete):
-    require(re.fullmatch('pwb[0-9a-f]{5}', name) and account_sid(name) == sid, 'wrong_account')
-    if delete(c.c_wchar_p(sid), None, None):
-        return 0
-    error = c.get_last_error()
-    if error in (2, 3):
-        return 0
-    if error == 32:
-        # DeleteProfileW can race the profile service after the last child exits.
-        # Unload only this verified temporary account before retrying the same deletion.
-        advapi = _library('advapi32')
-        unload = advapi.RegUnLoadKeyW
-        unload.argtypes = [w.HANDLE, w.LPCWSTR]
-        unload.restype = _DWORD
-        unload(_HKEY_USERS, sid)
-        if delete(c.c_wchar_p(sid), None, None):
-            return 0
-        error = c.get_last_error()
-    if error == 32:
-        import winreg
-        for suffix in ('_Classes', ''):
-            try:
-                with winreg.OpenKey(winreg.HKEY_USERS, sid + suffix):
-                    print('hive loaded', suffix, file=sys.stderr)
-            except OSError as exc:
-                print('hive', suffix, exc.winerror, file=sys.stderr)
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                            r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' + chr(92) + sid) as key:
-            for field in ('RefCount', 'State'):
-                try:
-                    print(field, winreg.QueryValueEx(key, field)[0], file=sys.stderr)
-                except OSError:
-                    pass
-        result = subprocess.run([windows_tool('tasklist.exe'), '/fo', 'csv', '/nh', '/fi', 'USERNAME eq ' + name],
-                                capture_output=True, timeout=10)
-        print('remaining', re.findall(rb'"([a-zA-Z0-9._-]+[.]exe)"', result.stdout)[:15], file=sys.stderr)
-    print('DeleteProfileW:', error, file=sys.stderr)
-    return 1  # The guard must see a successful DeleteProfileW on a subsequent attempt.
-
-
 def create_account(machine):
     account = Account()
     machine.change('account', [sys.executable, '-B', str(Path(__file__).resolve()), '--add-account', account.name],
                    [[windows_tool('net.exe'), 'user', account.name, '/delete']], stdin=account.password, attempts=5)
     account.sid = account_sid(account.name)
     # Windows unloads the profile a moment after the last process of the account.
-    machine.change('profile', [], [[sys.executable, '-B', str(Path(__file__).resolve()), '--delete-profile',
-                                    account.name, account.sid]], attempts=20)
+    machine.change('profile', [], [[sys.executable, '-c', _FORGET, account.sid]], attempts=20)
     return account
 
 
@@ -252,7 +214,7 @@ def window_access(sid):
             write(handle, before)
 
 
-def run_as(account, argv, cwd, log, seconds, *, inheritable=_inheritable):
+def run_as(account, argv, cwd, log, seconds, *, inheritable=_inheritable, load_profile=True):
     """CreateProcessWithLogonW: an interactive logon in this session, with the account's own environment."""
     advapi, kernel = _library('advapi32'), _library('kernel32')
     create = advapi.CreateProcessWithLogonW
@@ -271,7 +233,7 @@ def run_as(account, argv, cwd, log, seconds, *, inheritable=_inheritable):
         startup = _Startup(size=c.sizeof(_Startup), flags=_USE_HANDLES, stdin=inheritable(empty),
                            stdout=written, stderr=written)
         process = _Process()
-        created = create(account.name, '.', account.password, _LOGON_WITH_PROFILE, None,
+        created = create(account.name, '.', account.password, _LOGON_WITH_PROFILE if load_profile else 0, None,
                          c.create_unicode_buffer(line), _CREATE_NO_WINDOW, None, str(cwd),
                          c.byref(startup), c.byref(process))
         require(created, 'logon_failed', f'Windows error {c.get_last_error() if sys.platform == "win32" else 0}')
@@ -300,7 +262,8 @@ def run_child(account, folder, script, fields, seconds):
             '--as-user', str(request)]
     try:
         with window_access(account.sid):
-            code = run_as(account, argv, folder / 'src', log, seconds + 20)
+            # Only the Run key check needs HKCU. sshd manages its own logons.
+            code = run_as(account, argv, folder / 'src', log, seconds + 20, load_profile=script != 'windows_ssh.py')
     finally:
         request.unlink()
         print(log.read_bytes()[-20000:].decode('utf-8', 'replace') if log.exists() else '', file=sys.stderr)
@@ -462,13 +425,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--as-user', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--add-account', metavar='NAME', help=argparse.SUPPRESS)
-    parser.add_argument('--delete-profile', nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.as_user:
         return child_main(args.as_user, as_user)
-    if args.delete_profile:
-        disposable(('win32',))
-        return delete_profile(*args.delete_profile, _library('userenv').DeleteProfileW)
     if args.add_account:
         try:
             disposable(('win32',))

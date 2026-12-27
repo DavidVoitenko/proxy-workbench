@@ -118,6 +118,8 @@ def drop(uid):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    # Send headers and body together, as the real Go controller does on a persistent connection.
+    wbufsize = 8192
 
     def log_message(self, *args):
         pass

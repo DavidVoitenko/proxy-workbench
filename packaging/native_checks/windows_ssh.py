@@ -291,8 +291,8 @@ def private_file(path, text, sid):
 
 
 def as_user(request):
-    # Dedicated files in the profile. The private folder of the check itself is shared.
-    keys = Path(os.environ['USERPROFILE']) / 'pwb-keys'
+    # Use the account's writable folder without an extra interactive profile load.
+    keys = Path(request['result']).parent / 'pwb-keys'
     keys.mkdir()
     identity, known = keys / 'identity', keys / 'known_hosts'
     try:
