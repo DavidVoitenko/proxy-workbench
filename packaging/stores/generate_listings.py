@@ -166,6 +166,8 @@ def _build_ms_keywords(site: dict) -> list[str]:
 def build_all_listings() -> dict[str, dict[str, dict]]:
     stores: dict[str, dict[str, dict]] = {name: {} for name in LIMITS}
 
+    import yaml
+
     texts = yaml.safe_load((HERE / 'copy.yml').read_text(encoding='utf-8'))
     labels = _country_labels()
     for readme_code, ext_code, bcp47 in LOCALES:
