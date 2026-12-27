@@ -103,7 +103,7 @@ const btoa = globalThis.btoa || (s => Uint8Array.from(s, c => c.charCodeAt(0)).t
         files['static/' + name] = text(HERE / 'app' / name)
     for name in ('button-off.webp', 'button-off-dark.webp'):
         files['static/' + name] = read(DOCS / 'assets/site' / name)
-    for name in ('welcome.jpg', 'done.jpg'):
+    for name in ('card.jpg', 'done.jpg'):
         files['static/' + name] = read(HERE / 'art' / name, 5 * 1024 * 1024)
     return files
 

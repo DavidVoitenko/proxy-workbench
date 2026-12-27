@@ -14,7 +14,7 @@ const proxies = {schema: 1, checked_at: stamp, proxies: [
   {kind: 'socks5', server: '1.1.1.1', port: 1080, latency_ms: 37, first_ms: 37, second_ms: 31},
   {kind: 'mtproto', server: '8.8.8.8', port: 443, latency_ms: 40, first_ms: 32, second_ms: 40, secret: 'a'.repeat(32)}
 ]};
-let source = fresh, proxySource = proxies, counter = 0, slowest = 0, inlineEnabled = false;
+let source = fresh, proxySource = proxies, counter = 0, slowest = 0;
 const storage = () => {
   const values = new Map();
   return {
@@ -54,7 +54,6 @@ const sdk = {
       failures.delete(method);
       throw error;
     }
-    if (method === 'getMe') return {supports_inline_queries: inlineEnabled};
     if (method === 'getChatMenuButton') return menus.get(input.chat_id);
     if (method === 'setChatMenuButton') menus.set(input.chat_id, input.menu_button);
     if (method === 'savePreparedInlineMessage') return {id: 'prepared'};
@@ -133,9 +132,8 @@ async function send(value, lang = 'en', id = ++counter, caption = '') {
   assert.doesNotMatch(text, /undefined|\{\w+\}|\[object|NaN/);
   for (const b of buttons(m)) {
     assert(b.text && b.text.length <= 64 && !b.text.includes('undefined'), lang + ' ' + value);
-    assert.equal([b.url, b.web_app, b.callback_data, b.switch_inline_query_chosen_chat].filter(Boolean).length, 1);
+    assert.equal([b.url, b.web_app, b.callback_data].filter(Boolean).length, 1);
     if (b.callback_data) assert(Buffer.byteLength(b.callback_data) <= 64);
-    else if (b.switch_inline_query_chosen_chat) assert.equal(b.switch_inline_query_chosen_chat.query, 'VPN');
     else assert.match(b.url || b.web_app.url, /^https:\/\//);
   }
   return m;
@@ -144,7 +142,7 @@ for (const [lang, u] of Object.entries(DIALOG)) {
   sdk.cache.clear();
   const home = await send('/start', lang);
   assert.equal(home.method, 'sendPhoto');
-  assert.equal(home.photo, rootUrl + 'welcome.jpg');
+  assert.equal(home.photo, rootUrl + 'card.jpg');
   assert.equal(home.caption, home.caption.split('\n\n')[0] + '\n\n' + (['ar','fa','ur'].includes(lang) ? '\u200f' : '') + u.intro);
   assert.equal(buttons(home).length, 4);
   assert.equal(buttons(home)[0].style, 'success');
@@ -161,7 +159,7 @@ for (const [lang, u] of Object.entries(DIALOG)) {
       assert.equal(buf.subarray(1, 4).toString(), 'PNG');
       assert(inflateSync(buf.subarray(41, 41 + buf.readUInt32BE(33))).length > 2000);
       assert(m.caption.includes(action === 'qr' ? 'iphone.json' : 'servers/DE.json'));
-      assert.equal((await send('iphone', lang, ++counter, m.caption)).media, rootUrl + 'welcome.jpg');
+      assert.equal((await send('iphone', lang, ++counter, m.caption)).media, rootUrl + 'card.jpg');
     } else assert.equal(m.method, 'editMessageCaption');
     if (action === 'country') {
       assert.equal(buttons(m)[0].callback_data, 'country:DE');
@@ -178,16 +176,13 @@ for (const [lang, u] of Object.entries(DIALOG)) {
   sdk.cache.clear();
   assert(!hasStar(await send('success', lang, who)));
   await inline({id:'inline', from:actor(lang, who)});
-  assert.equal(calls.at(-1).results[0].photo_url, rootUrl + 'welcome.jpg');
+  assert.equal(calls.at(-1).results[0].photo_url, rootUrl + 'card.jpg');
   const prepared = await share({user_id: -1}, {initData:{user:actor(lang, who)}});
   assert.equal(prepared.id, 'prepared');
   assert.equal(calls.at(-1).user_id, who);
   assert(!JSON.stringify(calls.at(-1).result).includes('country='));
 }
 await assert.rejects(share({}, {}));
-inlineEnabled = true;
-assert(buttons(await send('share'))[0].switch_inline_query_chosen_chat.allow_user_chats);
-inlineEnabled = false;
 assert(buttons(await send('share'))[0].url.startsWith('https://t.me/share/url'));
 assert.equal(buttons(await send('help:2')).at(-1).callback_data, 'android');
 assert.equal(buttons(await send('fix:22')).at(-1).callback_data, 'fix:21');
@@ -202,7 +197,7 @@ await send('/country', 'ru', who);
 assert.equal((await send('>Германия', 'ru', who)).method, 'sendPhoto');
 const done = await send('success');
 assert.equal(done.method + ' ' + done.media, 'editMessageMedia ' + rootUrl + 'done.jpg');
-assert.equal((await send('home', 'en', ++counter, done.caption)).media, rootUrl + 'welcome.jpg');
+assert.equal((await send('home', 'en', ++counter, done.caption)).media, rootUrl + 'card.jpg');
 assert.equal(buttons(await send('>Germany'))[0].callback_data, 'country:DE');
 assert(buttons(await send('/country de'))[0].url.endsWith('country=DE'));
 assert((await send('country:ZW')).caption.includes(DIALOG.en.missing));

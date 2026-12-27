@@ -8,7 +8,7 @@ const primary = b => ({...b, style: 'success'});
 const startApp = BOT + '?startapp';
 const welcome = 'https://proxyworkbench.com/assets/readme/ru/hero-light.webp';
 const appUrl = s => typeof s === 'string' && /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\/$/.test(s);
-const cardUrl = (base, done) => appUrl(base) ? base + (done ? 'done.jpg' : 'welcome.jpg') : welcome;
+const cardUrl = (base, done) => appUrl(base) ? base + (done ? 'done.jpg' : 'card.jpg') : welcome;
 const regionLabel = (u, cc) => flag(cc) + ' ' + countryName(u.lang, cc);
 const ago = (u, age) => {
   const minutes = Math.max(1, Math.floor(age / 60000)), hours = minutes >= 60;
@@ -110,9 +110,8 @@ async function screen({ui: u, action, arg, query}, base) {
       back: n ? route(n - 1) : parents[origin] || 'home'};
   }
   if (action === 'share' || action === 'success') {
-    const inline = await api.getMe({}).then(me => me?.supports_inline_queries).catch(() => false);
-    const send = inline ? {text: u.share, switch_inline_query_chosen_chat: {
-      query: 'VPN', allow_user_chats: true, allow_group_chats: true}} : link(u.share, shareUrl(u));
+    // The web version of Telegram switches off a button that opens the inline mode.
+    const send = link(u.share, shareUrl(u));
     return {title: action === 'success' ? u.success : 'Proxy Workbench · ' + u.free,
       body: action === 'success' ? u.openSource : u.intro,
       rows: [[primary(send)], [app(u.setup, 'connect')]]};
