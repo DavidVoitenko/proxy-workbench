@@ -1,15 +1,16 @@
-"""Preview completed publications, archive counts locally or post them to a loopback webhook."""
+"""Preview completed publications, archive counts locally or post them to a webhook."""
 from __future__ import annotations
 
 import argparse
 from contextlib import closing
 import hashlib
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
+import ssl
 import stat
 import sys
 import time
@@ -37,18 +38,39 @@ BACKOFF_MAX = 3600
 RETRY_AFTER_MAX = 86400
 # A fixed origin and a restricted origin-form request target. No URL join,
 # credentials, arbitrary authority, encoded separators or ambiguous whitespace.
-_LOCAL_URL = re.compile(
-    r'http://127\.0\.0\.1:([1-9][0-9]{0,4})'
-    r'((?:/[a-zA-Z0-9._~-]+)+/?(?:\?[a-zA-Z0-9._~-]+=[a-zA-Z0-9._~-]+(?:&[a-zA-Z0-9._~-]+=[a-zA-Z0-9._~-]+)*)?)')
+_TARGET = (
+    r'(?:/[a-zA-Z0-9._~-]+)+/?'
+    r'(?:\?[a-zA-Z0-9._~-]+=[a-zA-Z0-9._~-]+(?:&[a-zA-Z0-9._~-]+=[a-zA-Z0-9._~-]+)*)?'
+)
+_LOCAL_URL = re.compile(r'http://127\.0\.0\.1:([1-9][0-9]{0,4})(' + _TARGET + r')')
+_REMOTE_URL = re.compile(
+    r'https://([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
+    r'(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)'
+    r'(?::([1-9][0-9]{0,4}))?(' + _TARGET + r')'
+)
 _FINISHED = {'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
              'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit'}
 
 
-def _endpoint(value):
-    match = _LOCAL_URL.fullmatch(value) if value and len(value) <= 2048 else None
-    if not match or int(match[1]) > 65535 or set(match[2].partition('?')[0].split('/')) & {'.', '..'}:
+def _endpoint(value, allow_remote=False):
+    if not value or len(value) > 2048:
         return None
-    return int(match[1]), match[2]
+    match = _LOCAL_URL.fullmatch(value)
+    if match:
+        port, target = int(match[1]), match[2]
+        if port > 65535 or set(target.partition('?')[0].split('/')) & {'.', '..'}:
+            return None
+        return 'http', '127.0.0.1', port, target
+    if not allow_remote:
+        return None
+    match = _REMOTE_URL.fullmatch(value)
+    if not match:
+        return None
+    host, raw_port, target = match[1], match[2], match[3]
+    port = int(raw_port) if raw_port else 443
+    if len(host) > 253 or port > 65535 or set(target.partition('?')[0].split('/')) & {'.', '..'}:
+        return None
+    return 'https', host, port, target
 
 
 def _pointer(root):
@@ -149,11 +171,14 @@ def _event(root, pointer, generation=None, *, protocols=None):
 
 
 def _post(endpoint, event, key, reply=None):
-    # HTTPConnection ignores ambient proxy settings and never follows a redirect.
+    # HTTP(S)Connection ignores ambient proxy settings and never follows a redirect.
     # Do not log request/response data or exceptions: the path can be secret.
     # Only a numeric Retry-After is copied into ``reply``, nothing else.
-    port, target = endpoint
-    with closing(HTTPConnection('127.0.0.1', port, timeout=TIMEOUT)) as connection:
+    scheme, host, port, target = endpoint
+    connection = (HTTPSConnection(host, port, timeout=TIMEOUT, context=ssl.create_default_context())
+                  if scheme == 'https'
+                  else HTTPConnection(host, port, timeout=TIMEOUT))
+    with closing(connection):
         connection.set_debuglevel(0)
         connection.request('POST', target, body=json.dumps(event).encode('ascii'),
                            headers={'Content-Type': 'application/json', 'Idempotency-Key': key,
@@ -674,7 +699,9 @@ def _parser():
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
+    mode.add_argument('--send', action='store_true', help=f'opt in to webhook delivery using {WEBHOOK_ENV}')
+    parser.add_argument('--allow-remote', action='store_true',
+                        help=f'with --send: also allow an https:// webhook in {WEBHOOK_ENV}')
     mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
     mode.add_argument('--archive', metavar='DIR',
                       help='archive aggregate reports or selected local group ports')
@@ -716,6 +743,8 @@ def main(argv=None):
         return export_events_github.main(argv)
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.allow_remote and not args.send:
+        parser.error('--allow-remote requires --send')
     if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
         parser.error('local report publication requires a destination and confirmed commits')
     local_git = args.local_repo or args.local_bundle
@@ -802,7 +831,7 @@ def main(argv=None):
             return 0 if outcome['status'] == 'ok' else 2
         if not args.send:
             return _watch(root, args.once)
-        endpoint = _endpoint(os.environ.get(WEBHOOK_ENV))
+        endpoint = _endpoint(os.environ.get(WEBHOOK_ENV), allow_remote=args.allow_remote)
         if endpoint is None:
             _log('invalid_webhook')
             return 2

@@ -1,6 +1,6 @@
 # Local export events and n8n
 
-Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
+Use this optional Python command to save completed export counts on disk, send them to a local HTTP receiver, or (with `--allow-remote`) send them to a remote HTTPS webhook. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -621,15 +621,28 @@ commits. A loopback URI points to the machine using it. Transferring
 the file does not transfer a listener or its settings. Check the local
 group again before use and discard the lists at expiry or when a port stops.
 
-## Enable local delivery explicitly
+## Enable webhook delivery explicitly
 
-1. Configure a local n8n Webhook to accept POST and reply promptly with a 2xx status. Use a receiver you control on the same machine and in the same network namespace as this command.
-2. Set `PROXY_WORKBENCH_EXPORT_WEBHOOK` in the sender’s environment using your secret manager. The required form is `http://127.0.0.1:PORT/path`. The port is mandatory. Path segments and optional `?name=value&name=value` fields accept letters, digits, dot, underscore, tilde and hyphen. Hostnames, embedded credentials, URL escapes and fragments are rejected. The sender ignores proxy settings and never follows redirects.
+1. Configure a local HTTP receiver (for example, n8n Webhook) or a remote HTTPS webhook to accept POST and reply promptly with a 2xx status.
+2. Set `PROXY_WORKBENCH_EXPORT_WEBHOOK` in the sender’s environment using your secret manager.
+   - By default, the required form is `http://127.0.0.1:PORT/path`. The port is mandatory.
+   - With `--allow-remote`, an `https://host[:port]/path` URL is also accepted (default port `443`). The hostname must match strict ASCII RFC 1123 labels (up to 253 characters, no trailing dot, no leading or trailing hyphens, no bracketed IPv6). Dotted-decimal IPv4 literals match those labels and are accepted with `--allow-remote`. Plain `http://` remains restricted to `127.0.0.1:PORT`.
+   - Path segments and optional `?name=value&name=value` fields accept letters, digits, dot, underscore, tilde and hyphen. Embedded credentials (userinfo), dot segments (`.` or `..`), URL escapes, whitespace and fragments are rejected.
+   - HTTPS requests verify certificates using the system default CA store (`ssl.create_default_context()`) with hostname verification enabled. TLS and timeout errors count as transport failures (`status: 0`). The sender ignores proxy settings and never follows redirects.
 3. Review the preview first. The following command **sends the current eligible publication immediately** if it has no successful receipt. Omit `--once` for ongoing delivery.
 
 ```sh
 python -m proxy_workbench.export_events --data ./data --send --once
 ```
+
+For a remote HTTPS receiver, set `PROXY_WORKBENCH_EXPORT_WEBHOOK` to its `https://` address (prefer your secret manager so the URL does not stay in shell history) and add `--allow-remote`. Using `--allow-remote` without `--send` fails with exit code 2.
+
+```sh
+export PROXY_WORKBENCH_EXPORT_WEBHOOK='https://hooks.example.com/webhook/REPLACE-ME'
+proxy-workbench export-events --data ./data --send --allow-remote --once
+```
+
+> **IP address note:** The sender ignores ambient proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) and connects directly to the webhook host. With `--allow-remote`, the remote server sees this machine’s real IP address (and the local DNS resolver sees the hostname lookup). Numeric IPv4 literals are accepted with `--allow-remote` because they match the label pattern; bracketed IPv6 literals are rejected.
 
 The request body contains only these numbers. The timestamp is Unix seconds. Counts describe the publication when written. They do not measure availability now.
 
