@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有自己的应用，按钮也一样。iPhone 有三种连接方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
+        text: "Android 有自己的应用，按钮也一样。 iPhone: 安装应用，添加配置，再开启 VPN。无需电脑。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -177,6 +177,7 @@ open:
     more: "怎样进行这项检查"
     path: start/site-does-not-open
   who:
+    road: "有自己的服务器？在双重保护中把它放在最后。这样免费服务器只是通道，网站看到的是您的服务器。"
     heading: "谁能看到什么"
     text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。浏览器里的通话和某些程序可能绕过它，这时网站会看到您的真实地址。"
     way: "方式"
@@ -302,7 +303,7 @@ download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
   description: "免费下载 Proxy Workbench {version}：支持 Windows、Mac（Apple 芯片 M1+ 和 Intel）、Linux、Android 和 Docker，并提供 SHA-256 文件校验。"
   heading: "下载 Proxy Workbench"
-  lead: "免费，无需注册账号。每个设备只需一个文件，运行 VPN 所需的一切都已内置。"
+  lead: "免费，无需注册账号。选择适合您设备的文件。"
   other_devices: "其他设备"
   origin: "文件从 github.com 下载。"
   copy_cmd: "复制命令"
@@ -315,6 +316,7 @@ download:
     installer: "安装程序"
     portable: "便携版"
     portable_text: "ZIP 不需要安装，把它解压到一个单独的文件夹就行。"
+    arm: "在 Arm 版 Windows 11 上，应用通过 x64 模拟运行，首次连接时会下载 Arm 网络组件。此版本不支持 Arm 版 Windows 10。"
   mac:
     heading: "Mac"
     text: "不确定选哪个？打开苹果菜单，选择**关于本机**。如果看到**芯片：Apple M…**，请选第一个文件；如果看到**处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
@@ -346,7 +348,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "我们没有推出 iPhone 应用。您可以配合电脑使用（扫一个二维码即可），也可以不用电脑，改用 App Store 里的免费应用。"
+    text: "我们在 App Store 没有自己的应用。请安装免费的 sing-box，再添加我们提供的配置。"
     setup: "怎样连接 iPhone"
     setup_path: start/iphone
     no_pc: "不用电脑"

@@ -15,7 +15,9 @@ scripts:
 
 [English](iphone.md)
 
-Nous n’avons pas d’application iPhone propre, il existe donc plusieurs façons de se connecter. Répondez à trois questions au maximum et cette page affiche une méthode avec ses vraies étapes.
+Nous n’avons pas d’app à nous sur l’App Store. Ajoutez notre profil à l’app gratuite sing-box ou utilisez le VPN intégré. Nous ne sommes pas responsables des serveurs gérés par des tiers.
+
+[sing-box · Profil avec options](iphone-auto-switch.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md) · [Ajouter Proxy Workbench à l’écran d’accueil](iphone-home-screen.fr.md)
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>À propos des serveurs gratuits :</strong> des inconnus les gèrent et voient quels sites vous ouvrez. N’ouvrez pas votre banque et ne saisissez pas de mots de passe via des serveurs gratuits.</p></div>
 
@@ -148,7 +150,7 @@ Si vous avez déjà un lien serveur (`vless://`, `vmess://`, `ss://`, `trojan://
 4. Touchez le grand bouton de connexion (dans Karing, le bouclier rond). Quand l’iPhone demande une configuration VPN, touchez **Autoriser** et entrez votre code.
 5. Ouvrez le site ou l’application voulus.
 
-**Vous avez un proxy payant avec identifiant et mot de passe, ou vous voulez que l’ordinateur prépare le code QR ?** Ouvrez Proxy Workbench sur l’ordinateur, choisissez **Internet**, cliquez sur **J’ai déjà un proxy**, collez la ligne et cliquez sur **Vérifier et se connecter**. Ensuite cliquez sur **Toutes les méthodes et réglages**, **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone** et **Avec mon serveur**. Scannez le code avec l’appareil photo de l’iPhone et suivez la page.
+**Vous avez un proxy payant avec identifiant et mot de passe, ou vous voulez que l’ordinateur prépare le code QR ?** Ouvrez Proxy Workbench sur l’ordinateur, choisissez **Internet**, cliquez sur **J’ai déjà un proxy**, collez la ligne et cliquez sur **Vérifier et se connecter**. Ensuite cliquez sur **Toutes les méthodes et réglages**, **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone et Apple TV** et **Avec mon serveur**. Scannez le code avec l’appareil photo de l’iPhone et suivez la page.
 
 Gardez votre lien privé : quiconque le possède peut utiliser votre serveur. L’hébergeur ou le vendeur du proxy voit où va le trafic. Guides : [Connecter votre propre serveur](i-have-a-key.fr.md) · [Se connecter via mon propre proxy](own-proxy.fr.md) · [Configurer votre propre serveur](own-server.fr.md).
 
@@ -171,7 +173,7 @@ Gardez votre lien privé : quiconque le possède peut utiliser votre serveur. L�
 Vous n’avez besoin d’aucune application sur l’iPhone. Votre ordinateur reste allumé et partage sa connexion VPN avec Safari et la plupart des applications sur votre Wi-Fi domestique. Vous n’avez pas encore Proxy Workbench ? [Téléchargez-le pour votre ordinateur](https://proxyworkbench.com/download.fr.html).
 
 1. Sur l’ordinateur, ouvrez Proxy Workbench, choisissez **Internet**, cliquez sur **Se connecter** et attendez **Vous êtes connecté**.
-2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone** et **Sans application, par ce Wi-Fi**. Un code QR s’affiche.
+2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone et Apple TV** et **Sans application, par ce Wi-Fi**. Un code QR s’affiche.
 3. Pointez l’appareil photo de l’iPhone vers le code et ouvrez la page. Sur cette page, touchez **Copier l’adresse**.
 4. Sur l’iPhone, ouvrez **Réglages → Wi-Fi** et touchez le « i » à côté de votre réseau.
 5. Tout en bas, ouvrez **Configurer le proxy**, choisissez **Automatique**, collez l’adresse dans **URL** et touchez **Enregistrer**.

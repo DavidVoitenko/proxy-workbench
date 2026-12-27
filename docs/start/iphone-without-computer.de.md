@@ -11,7 +11,21 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-So öffnen Sie gesperrte Websites auf einem iPhone oder [iPad](tablet.de.md), wenn Sie keinen Computer haben. Sie wissen nicht, welcher Weg passt? [Beantworten Sie drei kurze Fragen](iphone.de.md). Es kostet nichts. Sie brauchen eine kostenlose App aus dem App Store und die Adresse unserer offenen Serverliste, die alle 3 Stunden geprüft wird. Die App stammt von anderen Anbietern; dieses Projekt hat keinen Einfluss darauf.
+Wir haben keine eigene App im App Store. Fügen Sie unser Profil in der kostenlosen App sing-box hinzu oder nutzen Sie das integrierte VPN. Für fremde Server übernehmen wir keine Verantwortung.
+
+[sing-box · Profil mit zusätzlichen Optionen](iphone-auto-switch.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md) · [Proxy Workbench zum Home-Bildschirm hinzufügen](iphone-home-screen.de.md)
+
+## sing-box
+
+Öffnen Sie in Safari die [VPN-Seite fürs iPhone](https://proxyworkbench.com/iphone.de.html).
+
+1. Tippen Sie auf **sing-box aus dem App Store installieren**. Ist die App schon installiert, gehen Sie zum nächsten Schritt.
+2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
+3. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
+
+Schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen die Verbindung bei Bedarf.
+
+[Ihr iPhone: ein Weg, der passt](iphone.de.md) · [VPN für ein Tablet: Android und iPad](tablet.de.md)
 
 Fremde betreiben diese Server und sehen, welche Websites Sie öffnen. Geben Sie darüber keine Passwörter ein und öffnen Sie darüber nicht Ihre Bank.
 

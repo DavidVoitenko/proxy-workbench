@@ -6,6 +6,10 @@ What you can set after the first connection on a computer. The defaults are fine
 
 It is on the page **Internet** under **All ways and settings**. Messages, unfamiliar networks and programs are in **Choose which sites go through the connection**, the switch against ads is in the list itself.
 
+## After sleep or a network change
+
+With a connection running, the app can retry sooner when the computer wakes up or changes networks. This needs no extra setting. Wait for the connection status and [check the exit again](../start/check-connection.md) before resuming work. A previous check describes the old network. Press **Disconnect** to stop the session.
+
 ## Learn that the connection is lost
 
 **Tell me if the connection is lost** is on from the start. You can close the page, and the computer shows a message when something changes:

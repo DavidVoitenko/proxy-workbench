@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Signal messages, calls and TLS proxy"
-description: "Connect Signal messages and calls over VPN, or enter a Signal TLS proxy link."
+description: "Connect Signal over VPN, open a proxy link or start your own Signal TLS proxy on Linux."
 entrance: open
 order: 31
 ---
@@ -18,7 +18,18 @@ Signal does not send messages or fails to connect voice and video calls on your 
 1. First try Signal's built-in censorship circumvention (Signal Settings → Privacy → Advanced → Censorship circumvention) if it is available on your device.
 2. On a computer, open Proxy Workbench, choose **Internet**, press **Connect**, and turn on **Entire computer** ([Choose what goes through the VPN](whole-computer.md)) so Signal Desktop and UDP call traffic go through the VPN.
 3. On your phone, open a Signal proxy link (`https://signal.tube/#...`) from someone you trust and confirm in Signal ([Signal Proxy Support](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
-4. To run your own TLS proxy on a server, follow the official [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) guide. Proxy Workbench does not set up a Signal TLS proxy automatically.
+
+## Run your own Signal proxy
+
+1. You need Docker on Linux, a domain pointing to the server and an existing certificate for that name in `/etc/letsencrypt/live/`. Use an address with TCP 443 free. Anyone who can reach that port can use the proxy for Signal.
+2. Replace both examples with your server's IPv4 address and domain. Run this in the server terminal.
+
+   ```sh
+   proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
+   ```
+
+3. Review the plan and type `yes` to start. Without `--confirm` you only see the plan. Scan the QR or open the printed link on your phone. Confirm in Signal. Share the link privately.
+4. To finish, disable the proxy in Signal and run the printed command with `--stop`. See the [server guide](../gateway/whatsapp-proxy.md) for certificate renewal and the [official Signal project](https://github.com/signalapp/Signal-TLS-Proxy) for its own installation steps.
 
 ## On an Android phone
 

@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. Sprawdź wybrany profil i przełącznik VPN w sing-box. Jeśli skrót nie działa, włącz VPN w aplikacji. Odśwież listę serwerów, wybierz inny kraj i sprawdź ponownie. [Jak działają dodatkowe opcje](iphone-auto-switch.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md)
+
 Na komputerze wybierz po lewej **Internet** i spójrz na duży komunikat: wyjaśnia, co się dzieje. Na telefonie z Androidem zacznij od [Czy wszystko jest w porządku](#czy-wszystko-jest-w-porządku). Po lewej nie ma sekcji **Internet**? Pobierz wersję 4.0.0 lub nowszą ze [strony pobierania](https://proxyworkbench.com/download.pl.html).
 
 **Potrzebny przycisk: Spróbuj ponownie**

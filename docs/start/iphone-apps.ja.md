@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · 設定を切り替えられるプロファイル](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md) · [Proxy Workbenchをホーム画面に追加](iphone-home-screen.ja.md)
+
 [サーバーページ](https://proxyworkbench.com/servers.ja.html)の同じ公開一覧（3 時間ごとに確認）を、下の 5 つの無料 App Store アプリすべてで使えます。1 つが App Store にない場合や接続できなくなった場合は、別のアプリを試してください。
 
 | アプリ（開発元） | 料金 | iOS バージョン | サーバーページから一覧を追加する方法 |

@@ -1,16 +1,16 @@
 # Руководство по Proxy Workbench
 
-[Выпуск 4.5.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
+[Выпуск 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
-**Установщики 4.5.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
+**Установщики 4.6.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
 
-**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip)
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
 
-**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip)
+**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage)
 
 ## Что делает программа
 
@@ -177,15 +177,15 @@
 
 ## Быстрый старт
 
-**Установщики 4.5.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
+**Установщики 4.6.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) | Python не нужен |
-| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) | Python не нужен |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
-| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.5.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip) | Python не нужен |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) | Python не нужен |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
+| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../../compose.yml). | Docker; CLI/API/шлюз без GUI |
 
@@ -876,12 +876,20 @@ IP нет в вашем локальном denylist и (если включен�
 
 ## История изменений
 
+### Новое в 4.6.0
+
+- **iPhone и iPad.** [Добавьте наш профиль в бесплатное приложение sing-box](../start/iphone-auto-switch.ru.md), [поставьте значок на экран «Домой»](../start/iphone-home-screen.ru.md) или [настройте встроенный VPN](../start/iphone-built-in-vpn.ru.md). [Бот и QR-код](../start/iphone-telegram.ru.md) · [Прокси только для Telegram](../start/free-telegram-proxy.ru.md)
+- **Дома.** [Поиск устройств рядом](../vpn/nearby-devices.ru.md) · [Установка на телевизор](../start/android-tv.ru.md) · [Раздача на приставку](../start/xbox.ru.md) · [OpenWrt](../start/openwrt-vpn.ru.md) · [Приглашения для близких](../start/family.ru.md) · [Удалённый доступ](../start/home-pc-remote.ru.md)
+- **Подключение.** [Защищённый DNS внутри VPN](../vpn/protected-dns.ru.md) · [Проверка связи для игр](../vpn/game-mode.ru.md) · [Звонки и закрепление сервера для сайта](../vpn/site-fit.ru.md) · [Три входа на свой сервер](../start/own-server.ru.md) · [Замок для ключей](all-tools.ru.md)
+- **Инструменты.** [Установка без интернета](../start/without-internet.ru.md) · [Доступ для команды](../start/small-team.ru.md) · [Сравнение сайтов](../proxies/page-from-countries.ru.md) · [Примеры сбора данных](../automation/data-collection-tools.ru.md) · [Полное руководство](manual.ru.md)
+
 ### Новое в 4.5.0
 
 - **Сайт из выбранной страны.** Остальные сайты идут как шли. [Подробнее](../vpn/site-country.ru.md)
-- **Проверки одной кнопкой:** идёт ли видео, скрывает ли ваш адрес любой VPN, какой другой VPN мешает. [Подробнее](../vpn/trust-and-checks.ru.md)
+- **Проверки одной кнопкой:** хватит ли скорости для видео, скрывает ли ваш адрес любой VPN, какой другой VPN мешает. [Подробнее](../vpn/trust-and-checks.ru.md)
 - **VPN на iPhone** с одной страницы. [По шагам](../start/iphone-telegram.ru.md)
-- **Все инструкции на 24 языках.**
+- [Одна большая кнопка и язык](look-and-reading.ru.md) · [QR-код сервера](../start/i-have-a-key.ru.md) · [Готовые правила для сайтов](../start/whole-computer.ru.md) · [Настройки Android и Tasker](../start/phone-android.ru.md)
+- [Видео, слабая связь и строгая сеть](../vpn/network-modes.ru.md) · [Сертификаты и OONI](../vpn/certificate-errors.ru.md) · [Проверка браузера](../start/check-connection.ru.md) · [Обновления](auto-update.ru.md)
 
 ### Новое в 4.4.0
 

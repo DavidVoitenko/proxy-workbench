@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · Tənzimlənən profil](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md) · [Proxy Workbench-i əsas ekrana əlavə et](iphone-home-screen.az.md)
+
 [Serverlər səhifəmizdəki](https://proxyworkbench.com/servers.az.html) eyni açıq siyahı (hər 3 saatdan bir yoxlanılır) aşağıdakı beş pulsuz App Store tətbiqinin hamısında işləyir. Biri App Store-unuzda yoxdursa və ya qoşulmağı dayandırırsa, növbətisini sınayın.
 
 | Tətbiq (tərtibatçı) | Qiymət | iOS versiyası | Serverlər səhifəsindən siyahımızı necə əlavə etməli |

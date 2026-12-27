@@ -11,7 +11,21 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Đây là cách mở các trang web bị chặn trên iPhone hoặc [iPad](tablet.vi.md) khi bạn không có máy tính. Không chắc cách nào phù hợp? [Trả lời ba câu hỏi ngắn](iphone.vi.md). Cách này hoàn toàn miễn phí. Bạn cần một ứng dụng miễn phí trên App Store và địa chỉ danh sách máy chủ công khai của chúng tôi, được kiểm tra cứ 3 giờ một lần. Ứng dụng do người khác phát triển và dự án này không kiểm soát.
+Chúng tôi không có ứng dụng riêng trên App Store. Hãy thêm hồ sơ của chúng tôi vào ứng dụng sing-box miễn phí hoặc dùng VPN có sẵn trên thiết bị. Chúng tôi không chịu trách nhiệm về máy chủ của bên khác.
+
+[sing-box · Cấu hình tùy chỉnh](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md) · [Thêm Proxy Workbench vào Màn hình chính](iphone-home-screen.vi.md)
+
+## sing-box
+
+Mở [trang VPN cho iPhone](https://proxyworkbench.com/iphone.vi.html) trong Safari.
+
+1. Chạm vào **Cài sing-box từ App Store**. Nếu đã cài ứng dụng, hãy chuyển sang bước tiếp theo.
+2. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
+3. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
+
+Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết nối theo yêu cầu trong phần cài đặt VPN.
+
+[iPhone của bạn: một cách phù hợp](iphone.vi.md) · [VPN cho máy tính bảng: Android và iPad](tablet.vi.md)
 
 Người lạ vận hành các máy chủ này và thấy bạn mở những trang web nào. Đừng nhập mật khẩu hay mở ngân hàng qua các máy chủ này.
 

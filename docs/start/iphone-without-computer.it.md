@@ -11,7 +11,21 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Ecco come si aprono i siti bloccati su iPhone o [iPad](tablet.it.md) quando non hai un computer. Non sai quale metodo fa per te? [Rispondi a tre brevi domande](iphone.it.md). Non costa nulla. Ti servono un’app gratuita dall’App Store e l’indirizzo del nostro elenco pubblico di server, controllato ogni 3 ore. L’app è creata da altre persone e questo progetto non può controllarla.
+Non abbiamo un’app nostra sull’App Store. Aggiungi il nostro profilo all’app gratuita sing-box o usa la VPN integrata. Non siamo responsabili dei server di terzi.
+
+[sing-box · Profilo con opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md)
+
+## sing-box
+
+Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.it.html) in Safari.
+
+1. Tocca **Installa sing-box dall’App Store**. Se hai già l’app, passa al punto successivo.
+2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
+3. In sing-box seleziona il nuovo profilo, attiva la VPN e tocca **Consenti**. Sulla pagina di configurazione tocca **Verifica VPN**.
+
+Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su richiesta nelle impostazioni VPN.
+
+[Il tuo iPhone: il metodo giusto per te](iphone.it.md) · [VPN per tablet: Android e iPad](tablet.it.md)
 
 Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inserire password e non aprire la banca tramite loro.
 

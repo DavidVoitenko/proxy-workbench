@@ -11,11 +11,15 @@ order: 3
 
 [English](phone-iphone.md)
 
-iPhone'da engellenen siteleri böyle açabilirsiniz. Kendi iPhone uygulamamız yok: her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. İkisi de aynı Wi-Fi ağına bağlı olmalı.
+**Telefon ve diğer cihazlar → iPhone ve Apple TV → Sunucuyu otomatik değiştiren VPN**
+
+iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. “Yeni Profil” → “QR Kodunu Tara” seçeneğini kullanın. Profili kaydedin ve VPN bağlantısına izin verin. Bu bilgisayar olmadan da çalışır. Liste otomatik güncellenir. Herkese açık sunucuların yöneticileri hangi siteleri ziyaret ettiğinizi görebilir.
+
+[sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
 
 Bilgisayarınız yok mu? [iPhone’da bilgisayarsız ücretsiz VPN kurun](iphone-without-computer.tr.md). Hangi yöntemin uygun olduğundan emin değil misiniz? [Üç kısa soruyu yanıtlayın](iphone.tr.md).
 
-**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone ve Apple TV** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
 | --- | --- | --- |
@@ -41,6 +45,16 @@ Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebili
 
 ## 2. Uygulamasız, bu Wi-Fi'de
 
+**Evdeki Wi-Fi ağı**
+
+Bu ağdaki iPhone ve iPad’ler içindir. Bilgisayarı açık tutun ve tüm siteler için bir sunucu üzerinden bağlı kalın. Profil, Wi-Fi ve proxy ayarlarını yapar. Parola cihazınızdaki profilde kalır. Bu bilgisayar olmadan Safari’de sayfalar yüklenirken takılır veya hata verir. Proxy kullanmayan uygulamalar doğrudan bağlanabilir. Siz kapatana kadar paylaşım devam eder.
+
+**QR kodunu göster** · Ev ağında 5 dakika içinde tek indirme. Kodu kimseyle paylaşmayın. Koddaki bağlantıyı aynı ağda Safari ile açın. Uyarı çıkarsa adresi ve sertifika parmak izini karşılaştırın. İndirmeye izin verin. 8 dakika içinde Ayarlar → Profil İndirildi → Yükle yolunu izleyin.
+
+**Tüm cihazlarla paylaşımı durdur** · Paylaşım durduruldu. Önceki erişiminizi geri yüklemek için cihaz ayarlarından Wi-Fi profilini kaldırın.
+
+### Bu bilgisayarla diğer yöntemler
+
 1. Bilgisayarda **Bağlan** düğmesine basıp **Bağlandınız** yazısını bekleyin.
 2. **Uygulamasız, bu Wi-Fi üzerinden** seçeneğine basın. Bir kod görürsünüz.
 3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
@@ -55,7 +69,7 @@ Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-p
 ## 3. Kendi proxy'm
 
 1. Bilgisayarda [proxy'nizi ekleyip](own-proxy.tr.md) bağlanın.
-2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
+2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
 3. iPhone'da ilk yöntemin 2–7. adımlarını uygulayın.
 
 Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.

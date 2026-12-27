@@ -11,7 +11,21 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Begini cara membuka situs yang diblokir di iPhone atau [iPad](tablet.id.md) saat Anda tidak punya komputer. Belum yakin cara mana yang cocok? [Jawab tiga pertanyaan singkat](iphone.id.md). Tidak perlu membayar. Anda memerlukan aplikasi gratis dari App Store dan alamat daftar server terbuka kami yang diperiksa setiap 3 jam. Aplikasi ini dibuat oleh pihak lain, dan proyek ini tidak mengendalikannya.
+Kami tidak memiliki aplikasi sendiri di App Store. Tambahkan profil kami ke aplikasi gratis sing-box atau gunakan VPN bawaan. Kami tidak bertanggung jawab atas server milik pihak lain.
+
+[sing-box · Profil dengan kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md) · [Tambahkan Proxy Workbench ke Layar Utama](iphone-home-screen.id.md)
+
+## sing-box
+
+Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) di Safari.
+
+1. Ketuk **Instal sing-box dari App Store**. Jika aplikasi sudah terinstal, lanjutkan ke langkah berikutnya.
+2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
+3. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
+
+Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
+
+[iPhone Anda: satu cara yang cocok](iphone.id.md) · [VPN untuk tablet: Android dan iPad](tablet.id.md)
 
 Server ini dijalankan oleh orang yang tidak Anda kenal, dan mereka dapat melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank lewat server ini.
 

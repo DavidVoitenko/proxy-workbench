@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "スマホで使いたい"
-        text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
+        text: "Android には同じボタンの専用アプリがあります。 iPhone: アプリを入れ、プロファイルを追加してVPNをオンにします。パソコンは不要です。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -177,6 +177,7 @@ open:
     more: "この確認のやり方"
     path: start/site-does-not-open
   who:
+    road: "自分のサーバーをお持ちなら、二重保護で最後に置いてください。無料サーバーは通り道になるだけで、サイトに見えるのはあなたのサーバーです。"
     heading: "誰に何が見えるか"
     text: "サーバーを運営している人には、あなたがどのサイトを開いたかが見えます。それが誰なのかを、表にまとめました。この接続を通るブラウザーやその他のプログラムについての表です。ブラウザー内の通話や一部のプログラムは VPN を通らず、その場合はサイトにあなたのアドレスが見えます。"
     way: "方法"
@@ -302,7 +303,7 @@ download:
   title: "Proxy Workbench をダウンロード：Windows、Mac、Linux、Android"
   description: "Proxy Workbench {version} の無料ダウンロード：Windows、Mac（Apple チップ M1 以降 / Intel）、Linux、Android、Docker。SHA-256 でのファイル確認にも対応。"
   heading: "Proxy Workbench をダウンロード"
-  lead: "無料・登録不要です。お使いの端末向けのファイル 1 つに、VPN の動作に必要なものがすべて入っています。"
+  lead: "無料・登録不要です。お使いの端末に合うファイルを選んでください。"
   other_devices: "ほかの端末"
   origin: "ファイルは github.com からダウンロードします。"
   copy_cmd: "コマンドをコピー"
@@ -315,6 +316,7 @@ download:
     installer: "インストーラー"
     portable: "ポータブル版"
     portable_text: "ZIP 版はインストールが要りません。専用のフォルダーを作って展開してください。"
+    arm: "Arm 版 Windows 11 では x64 エミュレーションで動作し、初回接続時に Arm 用の通信モジュールをダウンロードします。Arm 版 Windows 10 では使えません。"
   mac:
     heading: "Mac"
     text: "どちらか分からないときは、Apple メニューから**このMacについて**を開いてください。**チップ：Apple M…** とあれば 1 つ目、**プロセッサ：Intel** とあれば 2 つ目を選びます。macOS 11 以降が必要です。"
@@ -346,7 +348,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone と iPad"
-    text: "iPhone 用の専用アプリはありません。パソコンを使う方法（QR コード 1 つ）と、App Store の無料アプリでパソコンなしに設定する方法があります。"
+    text: "App Storeに当プロジェクト独自のアプリはありません。無料のsing-boxをインストールし、こちらのプロファイルを追加してください。"
     setup: "iPhone を接続する方法"
     setup_path: start/iphone
     no_pc: "パソコンなしで使う"

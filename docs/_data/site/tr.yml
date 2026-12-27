@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle."
+        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone: Uygulamayı yükleyin, profili ekleyin ve VPN’i açın. Bilgisayar gerekmez."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -177,6 +177,7 @@ open:
     more: "Bu kontrol nasıl yapılır"
     path: start/site-does-not-open
   who:
+    road: "Kendi sunucunuz mu var? Çift korumada onu sona koyun. Ücretsiz sunucu yalnızca yol olur, siteler sizin sunucunuzu görür."
     heading: "Kim neyi görebilir"
     text: "Sunucuyu işleten kişi veya şirket, hangi siteleri açtığınızı görür. Bunun kim olduğu tabloda yazıyor. Tablo, tarayıcı ve bağlantıyı kullanan diğer programlar için geçerlidir. Tarayıcıdaki aramalar ve bazı programlar VPN’i atlayabilir; o zaman siteler kendi adresinizi görür."
     way: "Yol"
@@ -302,7 +303,7 @@ download:
   title: "Windows, Mac, Linux ve Android için Proxy Workbench indirin"
   description: "Proxy Workbench {version} ücretsiz indirme: Windows, Mac (Apple M1+ ve Intel), Linux, Android, Docker. SHA-256 dosya kontrolüyle."
   heading: "Proxy Workbench’i indirin"
-  lead: "Ücretsiz, hesap gerekmez. Cihazınız için tek dosya — VPN’in çalışması için gereken her şey içinde."
+  lead: "Ücretsiz, hesap gerekmez. Cihazınız için uygun dosyayı seçin."
   other_devices: "Diğer cihazlar"
   origin: "Dosyalar github.com üzerinden indirilir."
   copy_cmd: "Komutu kopyala"
@@ -315,6 +316,7 @@ download:
     installer: "Yükleyici"
     portable: "Taşınabilir"
     portable_text: "ZIP kurulum gerektirmez: ayrı bir klasöre çıkarın."
+    arm: "Arm için Windows 11’de uygulama x64 öykünmesiyle çalışır. İlk bağlantıda Arm ağ bileşenini indirir. Bu sürüm Arm için Windows 10’da çalışmaz."
   mac:
     heading: "Mac"
     text: "Hangisi olduğunu bilmiyor musunuz? Apple menüsünü açıp **Bu Mac Hakkında** seçeneğine tıklayın. **Çip: Apple M…** yazıyorsa ilk dosyayı, **İşlemci: Intel** yazıyorsa ikinciyi seçin. macOS 11 veya üzeri gerekir."
@@ -346,7 +348,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone ve iPad"
-    text: "iPhone için kendi uygulamamız yok. Bilgisayarla (tek QR kodla) ya da bilgisayarsız, App Store’daki ücretsiz bir uygulamayla kurabilirsiniz."
+    text: "App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin."
     setup: "iPhone nasıl bağlanır"
     setup_path: start/iphone
     no_pc: "Bilgisayarsız"

@@ -1,0 +1,52 @@
+---
+layout: base
+lang: zh-CN
+title: "免费 Telegram 代理"
+description: "选择两次都能响应 Telegram 初始请求的 SOCKS5 或 MTProto 代理。查看检测时间，然后在 Telegram 中打开代理。"
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>免费 Telegram 代理</h1>
+  <p class="lead">打开代理，在 Telegram 中确认连接。如果代理不再响应，请轻点“<strong>下一个</strong>”，再确认新地址。</p>
+  <p class="caution">代理运营者能看到您的 IP 地址和连接时间。Telegram 会加密消息，因此运营者无法阅读消息内容。请勿向任何人透露登录验证码。</p>
+  <section class="card wide" aria-label="选择代理">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="正在加载列表…" data-empty="暂时没有两次检测都通过的代理。请稍后再试。"
+         data-error="无法加载列表。请重试或查看下方指南。">如果没有显示按钮，请打开下方的 TXT 文件。</p>
+      <p id="tg-check" class="small" hidden>检测时间 <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>距离上次检测已超过 6 小时。这些代理可能已失效。</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>如果这个 MTProto 代理有推广频道，您会在聊天列表中看到它。登录前无法检测是否有推广频道。</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">在 Telegram 中打开</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">下一个</button></span>
+        <a rel="noreferrer" id="tg-web">通过 t.me 打开</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>需要备用代理吗？可以按速度从快到慢添加最多 3 个代理。每次在 Telegram 中确认后，请回到本页添加下一个。</p>
+        <button type="button" class="button quiet" id="tg-add">逐个添加 · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">重试</button></div>
+  </section>
+  <p>要断开连接，请在 Telegram 的代理设置中关闭“<strong>使用代理</strong>”。要移除已保存的地址，请打开它的菜单并选择“<strong>删除</strong>”。其他应用的设置不变。</p>
+  <p><a href="/start/free-telegram-proxy.zh-CN.html">使用 Telegram 的其他方法</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>检测方法和地址来源</summary>
+    <p>GitHub 上的检测程序通过代理发送 Telegram 的初始请求。如果收到响应，至少间隔 10 秒再检测一次。SOCKS5 使用 Telegram 的 2 号和 4 号数据中心，MTProto 两次都使用 2 号数据中心。</p>
+    <p>我们取每个代理两次响应中较慢的一次进行比较，按速度从快到慢列出最多 20 个代理。</p>
+    <p>检测在登录前结束，无法核实响应方是否为 Telegram，也不测试通话。您所在网络的实际结果可能不同。</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">申请从列表中移除您的服务器</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

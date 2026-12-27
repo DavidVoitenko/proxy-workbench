@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Dùng trên điện thoại"
-        text: "Android có ứng dụng riêng với cùng một nút. iPhone có ba cách: dùng máy chủ miễn phí, không cần ứng dụng qua cùng Wi-Fi, hoặc dùng proxy riêng."
+        text: "Android có ứng dụng riêng với cùng một nút. iPhone: Cài ứng dụng, thêm cấu hình rồi bật VPN. Không cần máy tính."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "Cách chạy kiểm tra này"
     path: start/site-does-not-open
   who:
+    road: "Bạn có máy chủ riêng? Trong bảo vệ kép, hãy đặt nó ở cuối. Khi đó máy chủ miễn phí chỉ là đường đi, còn trang web thấy máy chủ của bạn."
     heading: "Ai xem được thông tin gì"
     text: "Người vận hành máy chủ thấy bạn mở trang nào. Bảng cho biết đó là ai. Thông tin này áp dụng cho trình duyệt và chương trình khác dùng kết nối. Cuộc gọi trong trình duyệt và một số chương trình có thể không đi qua máy chủ; khi đó trang web thấy địa chỉ thật của bạn."
     way: "Cách kết nối"
@@ -301,7 +302,7 @@ download:
   title: "Tải Proxy Workbench cho Windows, Mac, Linux và Android"
   description: "Tải miễn phí Proxy Workbench {version}: Windows, Mac (chip Apple M1+ và Intel), Linux, Android và Docker, kèm kiểm tra tệp SHA-256."
   heading: "Tải Proxy Workbench"
-  lead: "Miễn phí, không cần tài khoản. Một tệp cho thiết bị của bạn — mọi thứ cần cho VPN đều có sẵn bên trong."
+  lead: "Miễn phí, không cần tài khoản. Chọn tệp cho thiết bị của bạn."
   other_devices: "Thiết bị khác"
   origin: "Tệp được tải từ github.com."
   copy_cmd: "Sao chép lệnh"
@@ -314,6 +315,7 @@ download:
     installer: "Bộ cài"
     portable: "Bản di động"
     portable_text: "Tệp ZIP không cần cài đặt: giải nén vào thư mục riêng."
+    arm: "Trên Windows 11 cho Arm, ứng dụng chạy qua trình giả lập x64 và tải thành phần mạng cho Arm khi kết nối lần đầu. Bản này không chạy trên Windows 10 cho Arm."
   mac:
     heading: "Mac"
     text: "Chưa biết chọn bản nào? Mở menu Apple rồi chọn **Giới thiệu về máy Mac này**. Nếu thấy **Chip: Apple M…**, chọn tệp đầu. Nếu thấy **Bộ xử lý: Intel**, chọn tệp thứ hai. Cần macOS 11 trở lên."
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone và iPad"
-    text: "Chúng tôi không có ứng dụng cho iPhone. Bạn có thể cài qua máy tính (một mã QR) hoặc không cần máy tính bằng ứng dụng miễn phí trên App Store."
+    text: "Chúng tôi không có ứng dụng riêng trên App Store. Hãy cài ứng dụng sing-box miễn phí và thêm cấu hình của chúng tôi."
     setup: "Cách kết nối iPhone"
     setup_path: start/iphone
     no_pc: "Không cần máy tính"

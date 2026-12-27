@@ -40,12 +40,14 @@
 
   async function snapshot() {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const stop = () => controller.abort();
+    const timer = setTimeout(stop, 8000);
+    window.addEventListener?.('pagehide', stop);
     try {
       const response = await fetch(get('json').href, {
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
       });
-      if (!response.ok || !response.body) throw new Error('unavailable');
+      if (response.status !== 200 || !response.body) throw new Error('unavailable');
       const reader = response.body.getReader();
       const bytes = new Uint8Array(limit);
       let offset = 0;
@@ -54,7 +56,7 @@
           const {value, done} = await reader.read();
           if (done) break;
           if (offset + value.byteLength > limit) {
-            await reader.cancel();
+            reader.cancel().catch(() => {});
             throw new Error('too large');
           }
           bytes.set(value, offset);
@@ -75,6 +77,7 @@
       return {rows, time: new Date(doc.checked_at)};
     } finally {
       clearTimeout(timer);
+      window.removeEventListener?.('pagehide', stop);
       controller.abort();
     }
   }
