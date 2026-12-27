@@ -954,6 +954,28 @@ class WallTests(unittest.TestCase):
         self.assertEqual(table, original)
         self.assertTrue(all('proto' in call for call in calls if 'del' in call))
 
+    def test_linux_numeric_ipproto_dump_preserves_foreign_rules_and_releases_dns(self):
+        original = {f: ['8750:\tfrom all ipproto ipproto-17 dport 53 lookup 99 proto 4'] for f in ('-4', '-6')}
+        table = {f: rows[:] for f, rows in original.items()}
+        wall = self.linux(table)
+        run = wall._ip
+
+        def numeric(family, verb, *args):
+            status, text = run(family, verb, *args)
+            if verb == 'show':
+                text = text.replace('ipproto udp', 'ipproto ipproto-17').replace('ipproto tcp', 'ipproto ipproto-6')
+                text = text.replace('unreachable proto', '7 proto')
+            return status, text
+
+        with mock.patch.object(wall, '_ip', numeric):
+            wall.answers = (22,)
+            wall.build((), True, None)
+            wall.build((), False, None)
+            for rows in table.values():
+                self.assertEqual(sum('dport 53' in row for row in rows), 5)
+            wall.clear()
+        self.assertEqual(table, original)
+
     def test_linux_8750_and_a_late_core_neighbour_survive_without_a_receipt(self):
         table = {'-4': ['8750:\tfrom all lookup 99'], '-6': []}
         wall = self.linux(table)

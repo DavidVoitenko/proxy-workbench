@@ -40,7 +40,6 @@ import (
 	"github.com/metacubex/sing/common/buf"
 	M "github.com/metacubex/sing/common/metadata"
 	N "github.com/metacubex/sing/common/network"
-	"github.com/metacubex/wireguard-go/conn"
 	"github.com/metacubex/wireguard-go/device"
 	"github.com/miekg/dns"
 )
@@ -289,45 +288,6 @@ func nodes(t *testing.T) []map[string]any {
 	add(map[string]any{"type": "http", "users": []any{map[string]any{"username": "long-key", "password": ""}}},
 		map[string]any{"type": "http", "username": "long-key", "headers": map[string]any{"Proxy-Authorization": "Basic bG9uZy1rZXk6"}})
 	return result
-}
-
-// loopBind carries a WireGuard server without a socket outside loopback.
-type loopBind struct{ *net.UDPConn }
-
-func (b *loopBind) Open(uint16) ([]conn.ReceiveFunc, uint16, error) {
-	socket, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		return nil, 0, err
-	}
-	b.UDPConn = socket
-	receive := func(packets [][]byte, sizes []int, from []conn.Endpoint) (int, error) {
-		n, address, err := socket.ReadFromUDPAddrPort(packets[0])
-		sizes[0], from[0] = n, &conn.StdNetEndpoint{AddrPort: address}
-		return 1, err
-	}
-	return []conn.ReceiveFunc{receive}, uint16(socket.LocalAddr().(*net.UDPAddr).Port), nil
-}
-
-func (b *loopBind) Close() error {
-	if b.UDPConn == nil {
-		return nil
-	}
-	return b.UDPConn.Close()
-}
-
-func (b *loopBind) Send(packets [][]byte, to conn.Endpoint) error {
-	for _, packet := range packets {
-		if _, err := b.WriteToUDPAddrPort(packet, to.(*conn.StdNetEndpoint).AddrPort); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-func (*loopBind) SetMark(uint32) error { return nil }
-func (*loopBind) BatchSize() int       { return 1 }
-func (*loopBind) ParseEndpoint(text string) (conn.Endpoint, error) {
-	address, err := netip.ParseAddrPort(text)
-	return &conn.StdNetEndpoint{AddrPort: address}, err
 }
 
 // inside is what the server of the tunnel offers: one web server for every address, and DNS.

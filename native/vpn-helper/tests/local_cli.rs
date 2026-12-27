@@ -12,8 +12,8 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 use vpn_helper::{preflight, KERNEL_PEER_CHECK};
 
-const MAC_COMPATIBLE: u64 = 60890144;
-const LINUX_COMPATIBLE: u64 = 61997182;
+const MAC_COMPATIBLE: u64 = 67195168;
+const LINUX_COMPATIBLE: u64 = 68161662;
 const WAIT: Duration = Duration::from_secs(5);
 const READY: &[u8] = b"1 Running\n2 Running\n3 Running\n";
 

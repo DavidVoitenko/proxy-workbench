@@ -291,26 +291,31 @@ def private_file(path, text, sid):
 
 
 def as_user(request):
-    # Dedicated files in the profile. The private folder of the check itself is shared.
+    # Keep private files in the standard account's own profile.
     keys = Path(os.environ['USERPROFILE']) / 'pwb-keys'
     keys.mkdir()
     identity, known = keys / 'identity', keys / 'known_hosts'
-    private_file(identity, request['identity'], request['sid'])
-    private_file(known, request['known_hosts'], request['sid'])
-    arguments = ['ssh-port', '--server', NODE_IP, '--ssh-port', str(SSH_PORT), '--user', request['user'],
-                 '--identity', str(identity), '--server-key', str(known),
-                 '--allow', f'{SERVICE_NAME}={TARGET_IP}:{SERVICE_PORT}']
-    command = [sys.executable, '-B', '-m', 'proxy_workbench']
+    try:
+        private_file(identity, request['identity'], request['sid'])
+        private_file(known, request['known_hosts'], request['sid'])
+        arguments = ['ssh-port', '--server', NODE_IP, '--ssh-port', str(SSH_PORT), '--user', request['user'],
+                     '--identity', str(identity), '--server-key', str(known),
+                     '--allow', f'{SERVICE_NAME}={TARGET_IP}:{SERVICE_PORT}']
+        command = [sys.executable, '-B', '-m', 'proxy_workbench']
 
-    # Real access lists: one additional reader makes the key unusable.
-    probe = Session(command, arguments)
-    grant(identity, '*S-1-1-0:R', reset=False)
-    require(probe.once() == (2, {'code': 'private_identity_required'}), 'shared_key_accepted')
-    identity.unlink()
-    private_file(identity, request['identity'], request['sid'])
+        # Real access lists: one additional reader makes the key unusable.
+        probe = Session(command, arguments)
+        grant(identity, '*S-1-1-0:R', reset=False)
+        require(probe.once() == (2, {'code': 'private_identity_required'}), 'shared_key_accepted')
+        identity.unlink()
+        private_file(identity, request['identity'], request['sid'])
 
-    return dict(ok=True, shared_key='refused',
-                **exercise(command, arguments, request['root'], request['answers']))
+        return dict(ok=True, shared_key='refused',
+                    **exercise(command, arguments, request['root'], request['answers']))
+    finally:
+        # These ACLs exclude both administrators and SYSTEM. Remove the files as their owner.
+        identity.unlink(missing_ok=True)
+        known.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- the check
