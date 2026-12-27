@@ -47,7 +47,7 @@
       const response = await fetch(get('json').href, {
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
       });
-      if (!response.ok || !response.body) throw new Error('unavailable');
+      if (response.status !== 200 || !response.body) throw new Error('unavailable');
       const reader = response.body.getReader();
       const bytes = new Uint8Array(limit);
       let offset = 0;
@@ -56,7 +56,7 @@
           const {value, done} = await reader.read();
           if (done) break;
           if (offset + value.byteLength > limit) {
-            await reader.cancel();
+            reader.cancel().catch(() => {});
             throw new Error('too large');
           }
           bytes.set(value, offset);

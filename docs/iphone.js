@@ -570,7 +570,7 @@
         if (done) break;
         total += value.byteLength;
         if (total > limit) {
-          await reader.cancel();
+          reader.cancel().catch(() => {});
           throw new Error('too_large');
         }
         out += decoder.decode(value, { stream: true });
@@ -905,7 +905,7 @@
         referrerPolicy: 'no-referrer',
         redirect: 'error',
       });
-      if (!response.ok) throw new Error(String(response.status));
+      if (response.status !== 200) throw new Error(String(response.status));
       const text = await readBoundedText(response, MAX_FRESH_BYTES);
       const parsed = parseFreshJson(text);
       if (!parsed) throw new Error('bad_json');

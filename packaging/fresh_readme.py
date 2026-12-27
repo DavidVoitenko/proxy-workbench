@@ -242,18 +242,10 @@ def render_badge_svg(label: str, value: str, *, color: str = '#0f9d6b') -> str:
 
 
 def _parse_timestamp(value: str | None) -> datetime.datetime | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    text = value.strip()
-    if text.endswith('Z'):
-        text = text[:-1] + '+00:00'
     try:
-        dt = datetime.datetime.fromisoformat(text)
-    except ValueError:
+        return fresh_history.parse_utc(value)
+    except OverflowError:
         return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=datetime.timezone.utc)
-    return dt.astimezone(datetime.timezone.utc)
 
 
 def _format_utc(value: str | None) -> str | None:
@@ -343,7 +335,7 @@ def _read_country_files(source_dir: Path | None, limit: int) -> tuple[dict[str, 
         code = fresh_servers.valid_country(match.group(1))
         if code is None:
             continue
-        text = fresh_proxies._read_nonempty_text(path)
+        text = fresh_proxies._read_server_list(path)
         if not text:
             continue
         parsed, parsed_best = split_servers_by_country(text)
@@ -542,7 +534,10 @@ def render_readme(
 
 
 def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, now: str | None = None) -> dict:
-    """Merge snapshots, split by country and proxy kind, render SVG badges and branch README."""
+    """Merge snapshots into an empty folder, split lists and render badges and the branch README."""
+    # An old list left at the destination has not passed the previous-snapshot check.
+    if out_dir.is_symlink() or (out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir()))):
+        raise ValueError('Expected an empty output directory')
     for folder in (new_dir, prev_dir, out_dir):
         if folder is not None and any(p.is_symlink() for p in (folder, folder / 'servers', folder / 'proxies')):
             raise ValueError('Unsafe snapshot directory')
@@ -634,12 +629,15 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     life_src = new_dir if merge_info['servers_updated'] else prev_dir
     life_path = (life_src / 'life.json') if life_src is not None else None
     if life_path is not None and not life_path.is_symlink() and life_path.is_file():
-        life_entries = fresh_life.load_life(life_path)
+        try:
+            life_entries = fresh_life.load_life(life_path)
+        except RecursionError:
+            life_entries = {}
         life_stamp = ''
         try:
             raw_life = json.loads(fresh_proxies._read_nonempty_text(life_path, 2 * fresh_life.MAX_BYTES) or '{}')
             if isinstance(raw_life, dict):
-                dt = fresh_history.parse_utc(raw_life.get('updated_at'))
+                dt = _parse_timestamp(raw_life.get('updated_at'))
                 if dt is not None:
                     life_stamp = fresh_history.format_utc(dt)
         except (OSError, UnicodeError, ValueError, RecursionError):
@@ -656,7 +654,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     reliable_src = new_dir if merge_info['servers_updated'] else prev_dir
     reliable_path = (reliable_src / 'reliable.txt') if reliable_src is not None else None
     if reliable_path is not None and reliable_path.is_file():
-        reliable_text = fresh_proxies._read_nonempty_text(reliable_path)
+        reliable_text = fresh_proxies._read_server_list(reliable_path)
         if reliable_text is not None:
             fresh_servers._atomic_write(out_dir / 'reliable.txt', reliable_text)
             has_reliable = True
@@ -674,7 +672,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
             try:
                 raw_stab = json.loads(fresh_proxies._read_nonempty_text(stab_path, 2 * fresh_quality.STABILITY_MAX_BYTES) or '{}')
                 if isinstance(raw_stab, dict):
-                    dt = fresh_history.parse_utc(raw_stab.get('updated_at'))
+                    dt = _parse_timestamp(raw_stab.get('updated_at'))
                     if dt is not None:
                         stab_stamp = fresh_history.format_utc(dt)
             except (OSError, UnicodeError, ValueError, RecursionError):
@@ -689,7 +687,10 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     if prev_dir is not None:
         history = prev_dir / 'history.json'
         if not history.is_symlink() and history.is_file() and history.stat().st_size <= 2 * fresh_history.MAX_BYTES:
-            prev_history = fresh_history.load_history(history)
+            try:
+                prev_history = fresh_history.load_history(history)
+            except (RecursionError, OverflowError):
+                prev_history = []
     new_row = fresh_history.build_history_row(
         summary,
         proxies_summary,
@@ -764,6 +765,16 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
     branch_bytes = fresh_quality.enforce_branch_budget(out_dir)
+    # The final size pass can evict country profiles after the summary was built.
+    countries = [code for code in iphone_info['countries']
+                 if any((out_dir / 'servers' / f'{code}.{ext}').is_file() for ext in ('json', 'yaml'))]
+    if has_iphone_profiles and countries != iphone_info['countries']:
+        iphone_info['countries'] = summary['iphone_profiles']['countries'] = countries
+        iphone_info['total_bytes'] = sum(path.stat().st_size for path in out_dir.rglob('*')
+                                         if path.name.startswith('iphone.') or
+                                         fresh_iphone.iphone_profiles._COUNTRY_PROFILE_RE.fullmatch(path.name))
+        fresh_servers._atomic_write(out_dir / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+        branch_bytes = fresh_quality.branch_size_bytes(out_dir)
     # Never trim a full list or evict an iPhone profile to fit a short subscription.
     if has_reliable:
         short_lists, _ = split_servers_by_country(reliable_text)
@@ -800,7 +811,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--new-dir', type=Path, required=True, help='directory with newly collected fresh/proxies files')
     parser.add_argument('--prev-dir', type=Path, default=None, help='optional directory with previous servers branch snapshot')
-    parser.add_argument('--out-dir', type=Path, required=True, help='output directory ready to commit on branch servers')
+    parser.add_argument('--out-dir', type=Path, required=True, help='empty output directory for the servers branch')
     args = parser.parse_args(argv)
 
     prev = args.prev_dir if args.prev_dir is not None and args.prev_dir.is_dir() else None

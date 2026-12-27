@@ -70,7 +70,7 @@
         credentials: 'omit', cache: 'no-store', redirect: 'error',
         signal: controller.signal, referrerPolicy: 'no-referrer',
       });
-      if (!response.ok || !response.body) throw new Error('No response');
+      if (response.status !== 200 || !response.body) throw new Error('No response');
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8', { fatal: true });
       let text = '';
@@ -131,10 +131,16 @@
     }
   }
 
-  function remember() {
+  function forgetCopy() {
+    offlineEnabled = save.checked = false;
+    saved.textContent = '';
+  }
+
+  function remember(initial = false) {
     if (!offlineEnabled || !save.checked || save.disabled) return;
-    write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
-    if (thanked) write('thanks', '1');
+    // A check may finish before the storage event from a tab that removed the copy.
+    if (!initial && read(snapshot) === null) return forgetCopy();
+    if (write(snapshot, JSON.stringify({ last, list, profile: choice.value })) && thanked) write('thanks', '1');
   }
 
   function showResult() {
@@ -157,7 +163,7 @@
       for (const answer of ['same', 'different']) get(answer).setAttribute('aria-pressed', String(answer === id));
       if (id === 'different' && !panel && !thanked && read('thanks') !== '1') {
         thanked = true;
-        if (offlineEnabled && save.checked && !save.disabled) write('thanks', '1');
+        remember();
         get('thanks').hidden = false;
       }
       get('answer').textContent = t[id];
@@ -417,8 +423,7 @@
   // Another tab may have removed the offline copy during a country check.
   window.addEventListener('storage', event => {
     if ((event.key === null || event.key === prefix + snapshot) && event.newValue === null) {
-      offlineEnabled = save.checked = false;
-      saved.textContent = '';
+      forgetCopy();
     }
   });
   async function registration() {
@@ -480,10 +485,11 @@
   save.addEventListener('change', async () => {
     save.disabled = true;
     saved.textContent = t.saving;
+    let installed = false;
     try {
       if (save.checked) {
         await installCopy();
-        offlineEnabled = true;
+        installed = offlineEnabled = true;
         saved.textContent = t.saved;
       } else {
         // Revoking storage must survive a failed unregister or an in-flight check.
@@ -504,7 +510,7 @@
       saved.textContent = t.save_error;
     } finally {
       save.disabled = false;
-      remember();
+      if (installed) remember(true);
     }
   });
   if ('serviceWorker' in navigator && 'caches' in window) restore();

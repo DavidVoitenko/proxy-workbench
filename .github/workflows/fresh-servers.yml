@@ -125,11 +125,17 @@ jobs:
         id: servers
         run: |
           set +e
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
+          batch="$RUNNER_TEMP/server-batch"
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 0 ]; then
+            # The summary can exist before the collector finishes its country lists.
+            mv "$batch/fresh.txt" "$batch/fresh.json" "$RUNNER_TEMP/fresh/"
+            for file in reliable.txt servers life.json stability.json; do
+              if [ -e "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
+            done
             echo "ok=true" >> "$GITHUB_OUTPUT"
           elif [ "$rc" -eq 2 ]; then
             echo "::notice::Too few servers answered; keeping the previous fresh.txt on branch servers."
@@ -143,21 +149,30 @@ jobs:
         run: |
           set -eu
           rc=0
-          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$RUNNER_TEMP/fresh" --budget 240 || rc=$?
+          batch="$RUNNER_TEMP/opens-batch"
+          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$batch" --budget 240 || rc=$?
           if [ "$rc" -eq 2 ]; then
             echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
           elif [ "$rc" -ne 0 ]; then
             echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
+          elif [ -s "$batch/opens.json" ]; then
+            mv "$batch/opens.json" "$RUNNER_TEMP/fresh/"
           fi
       - name: Collect and check free proxies
         id: proxies
         run: |
           set +e
-          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$RUNNER_TEMP/fresh" --budget 540 --least 20 --telegram
+          batch="$RUNNER_TEMP/proxy-batch"
+          python packaging/fresh_proxies.py --engine "$RUNNER_TEMP/engine" --out-dir "$batch" --budget 540 --least 20 --telegram
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # Telegram has its own check. Rejected proxy batches can still report totals.
+          for file in telegram.json proxy-check.json; do
+            if [ -f "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
+          done
           if [ "$rc" -eq 0 ]; then
+            mv "$batch/proxies.txt" "$batch/proxies.json" "$RUNNER_TEMP/fresh/"
             echo "ok=true" >> "$GITHUB_OUTPUT"
           elif [ "$rc" -eq 2 ]; then
             echo "::notice::Too few proxies answered; keeping the previous proxies.txt on branch servers."
@@ -264,6 +279,9 @@ jobs:
           python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
           test -s "$RUNNER_TEMP/publish/manifest.txt"
           test -s "$RUNNER_TEMP/publish/manifest.sig"
+      - name: Verify the new snapshot with the keys the clients trust
+        if: steps.check.outputs.publish == 'true'
+        run: python packaging/keep_fresh.py --prev-dir "$RUNNER_TEMP/publish" --verify-publication
       - name: Seal publication files
         id: seal
         if: steps.check.outputs.publish == 'true'
@@ -307,8 +325,33 @@ jobs:
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
           actual=$(sha256sum download/snapshot.tar)
           test "${actual%% *}" = "$EXPECTED"
-          mkdir publish-servers
-          tar -xf download/snapshot.tar -C publish-servers
+          # A digest binds the download to the build. Do not trust tar paths or metadata.
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import re, tarfile
+          root = Path('publish-servers')
+          archive = Path('download/snapshot.tar')
+          if archive.is_symlink() or not archive.is_file() or archive.stat().st_size > 20 << 20:
+              raise SystemExit('Invalid snapshot archive')
+          root.mkdir()
+          total = 0
+          with tarfile.open(archive, 'r:') as bundle:
+              for index, item in enumerate(bundle):
+                  name = item.name.removeprefix('./')
+                  if index > 2050:
+                      raise SystemExit('Too many files')
+                  if item.isdir() and name in ('.', 'servers', 'proxies'):
+                      continue
+                  total += item.size
+                  if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse is not None
+                          or not 0 <= item.size <= 4 << 20 or total > 16 << 20
+                          or not re.fullmatch(r'(?:(?:servers|proxies)/)?[A-Za-z0-9][A-Za-z0-9_.-]{0,80}', name)):
+                      raise SystemExit('Unexpected snapshot member')
+                  path = root / name
+                  path.parent.mkdir(exist_ok=True)
+                  with bundle.extractfile(item) as source, path.open('xb') as target:
+                      target.write(source.read())
+          PY
       - name: Replace the orphan servers branch with a single commit
         env:
           BASE: ${{ needs.collect.outputs.base }}

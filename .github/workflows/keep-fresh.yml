@@ -151,8 +151,33 @@ jobs:
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
           actual=$(sha256sum download/snapshot.tar)
           test "${actual%% *}" = "$EXPECTED"
-          mkdir updates
-          tar -xf download/snapshot.tar -C updates
+          # A digest binds the download to the build. Do not trust tar paths or metadata.
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import re, tarfile
+          root = Path('updates')
+          archive = Path('download/snapshot.tar')
+          if archive.is_symlink() or not archive.is_file() or archive.stat().st_size > 20 << 20:
+              raise SystemExit('Invalid snapshot archive')
+          root.mkdir()
+          total = 0
+          with tarfile.open(archive, 'r:') as bundle:
+              for index, item in enumerate(bundle):
+                  name = item.name.removeprefix('./')
+                  if index > 2050:
+                      raise SystemExit('Too many files')
+                  if item.isdir() and name in ('.', 'servers'):
+                      continue
+                  total += item.size
+                  if (item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse is not None
+                          or not 0 <= item.size <= 4 << 20 or total > 16 << 20
+                          or not re.fullmatch(r'manifest\.(txt|sig)|iphone\.(json|yaml)|reliable\.txt|servers/[A-Z]{2}\.(reliable\.txt|json|yaml)', name)):
+                      raise SystemExit('Unexpected snapshot member')
+                  path = root / name
+                  path.parent.mkdir(exist_ok=True)
+                  with bundle.extractfile(item) as source, path.open('xb') as target:
+                      target.write(source.read())
+          PY
       - name: Apply the signed updates to a single parentless snapshot
         env:
           BASE: ${{ needs.check.outputs.base }}
@@ -193,7 +218,8 @@ jobs:
             # Reapply over an unrelated change only. A newer list needs a new check and signature.
             if [ "$head" != "$BASE" ] && { ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
               ! git diff --quiet "$BASE" "$head" -- fresh.txt fresh.json reliable.txt iphone.json iphone.yaml \
-                servers proxies proxies.txt opens.json report.json life.json stability.json manifest.txt manifest.sig; }; then
+                servers proxies proxies.txt proxies.json history.json opens.json report.json life.json stability.json \
+                manifest.txt manifest.sig; }; then
               echo "::notice::The checked snapshot was superseded. Keeping the newer one."
               exit 0
             fi

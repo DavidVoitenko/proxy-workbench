@@ -145,15 +145,24 @@ def main(argv=None, *, runner=subprocess.run, sleeper=time.sleep) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--engine', type=Path)
     mode.add_argument('--verify-previous', action='store_true', help='check the full builder’s input without probing')
+    mode.add_argument('--verify-publication', action='store_true', help='check the signed output before upload')
     parser.add_argument('--out-dir', type=Path)
     parser.add_argument('--dry-run', action='store_true', help='probe and build in memory only')
     args = parser.parse_args(argv)
-    if not args.verify_previous and not args.dry_run and not args.out_dir:
+    if args.engine and not args.dry_run and not args.out_dir:
         parser.error('--out-dir is required unless --dry-run is set')
 
     try:
         if args.verify_previous:
             check_snapshot(args.prev_dir, previous_full=True)
+            return 0
+        if args.verify_publication:
+            from fresh_proxies import _read_server_list
+
+            for name in check_snapshot(args.prev_dir):
+                if name in ('fresh.txt', 'reliable.txt') or (name.startswith('servers/') and name.endswith('.txt')):
+                    if _read_server_list(args.prev_dir / name, publication=True) is None:
+                        raise ValueError('Invalid public list')
             return 0
         if not args.dry_run and args.out_dir.resolve().is_relative_to(args.prev_dir.resolve()):
             raise ValueError('Write updates outside the base snapshot')

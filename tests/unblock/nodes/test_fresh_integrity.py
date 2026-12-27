@@ -2,11 +2,13 @@
 """Offline invariants at the boundaries of the two publication jobs."""
 import asyncio
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import tempfile
 from textwrap import dedent
 import unittest
@@ -66,6 +68,106 @@ class Snapshot(unittest.TestCase):
         source.write_bytes(b'a' * keep.profiles.MAX_INPUT_BYTES)
         self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 1)
         self.assertFalse((self.folder / 'manifest.sig').exists())
+
+    def test_publication_folders_cannot_smuggle_unsigned_or_linked_files(self):
+        source = self.root / 'outside'
+        source.write_text('fixture')
+        for name in ('servers/other.json', 'proxies/other.js', 'servers/DE.json'):
+            with self.subTest(name=name):
+                target = self.folder / name
+                target.parent.mkdir(exist_ok=True)
+                if name.endswith('DE.json'):
+                    target.hardlink_to(source)
+                else:
+                    target.write_text('fixture')
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 1)
+                self.assertFalse((self.folder / 'manifest.sig').exists())
+                target.unlink()
+
+    def test_foreign_subscription_cannot_enter_full_short_or_country_lists(self):
+        previous = 'trojan://demo@45.10.1.1:443?sni=ok.example#🇩🇪%2080%20ms\n'
+        other = 'https://other.invalid/list#🇩🇪%201%20ms\n'
+        (self.folder / 'fresh.txt').write_text(previous)
+        (self.folder / 'fresh.json').write_text('{"published":1}')
+        new = self.root / 'new'
+        (new / 'servers').mkdir(parents=True)
+        (new / 'fresh.json').write_text('{"published":2}')
+        (new / 'fresh.txt').write_text(previous + other)
+        (new / 'servers/DE.txt').write_text(other)
+        (new / 'reliable.txt').write_text(other)
+        for stage in ('full', 'derived'):
+            with self.subTest(stage=stage):
+                out = self.root / stage
+                info = readme.build_branch_files(new, self.folder, out)
+                self.assertEqual(info['servers_updated'], stage == 'derived')
+                self.assertEqual((out / 'fresh.txt').read_text(), previous)
+                self.assertEqual((out / 'servers/DE.txt').read_text(), previous)
+                self.assertFalse((out / 'reliable.txt').exists())
+            (new / 'fresh.txt').write_text(previous)
+
+    def test_removed_country_is_not_advertised_in_the_final_summary(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#🇩🇪%2080%20ms\n')
+        (self.folder / 'fresh.json').write_text('{"published":1,"countries":{"DE":1}}')
+        target = self.root / 'out'
+        enforce = readme.fresh_quality.enforce_branch_budget
+        def trim(directory):
+            self.assertTrue((directory / 'servers/DE.json').is_file())
+            return enforce(directory, max_bytes=readme.fresh_quality.branch_size_bytes(directory) - 1)
+        with patch.object(readme.fresh_quality, 'enforce_branch_budget', side_effect=trim):
+            info = readme.build_branch_files(self.folder, None, target)
+        self.assertFalse((target / 'servers/DE.json').exists())
+        self.assertTrue((target / 'iphone.json').is_file())
+        self.assertEqual(json.loads((target / 'fresh.json').read_text())['iphone_profiles']['countries'], [])
+        self.assertEqual(info['iphone_profiles']['countries'], [])
+        self.assertEqual(info['branch_bytes'], readme.fresh_quality.branch_size_bytes(target))
+
+    def test_raw_lists_recheck_secondary_hosts_before_publication(self):
+        source = self.folder / 'fresh.txt'
+        realm = 'hysteria2+realm://dummy@r.example/my-cabin?auth=p&sni=s.example&stun='
+        valid = realm + 's1.example:3478#demo\n'
+        source.write_text(valid)
+        self.assertEqual(readme.fresh_proxies._read_server_list(source), valid)
+        for line in [realm + '127.0.0.1:3478', realm + 'printer.lan:3478',
+                     'trojan://demo@10.0.0.1:443?sni=ok.example']:
+            with self.subTest(line=line):
+                source.write_text(valid + line + '\n')
+                self.assertIsNone(readme.fresh_proxies._read_server_list(source))
+
+    def test_summary_cannot_expand_past_the_reader_limit_when_indented(self):
+        path = self.folder / 'fresh.json'
+        path.write_text('{"published":1,"x":' + '[' * 40 + '0,' * 4096 + '0' + ']' * 40 + '}')
+        self.assertIsNone(readme.fresh_proxies._read_json_dict(path))
+
+    def test_signed_summary_must_fit_the_page_and_worker_readers(self):
+        (self.folder / 'fresh.json').write_text(json.dumps({'extra': 'a' * 262144}))
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 1)
+        self.assertFalse((self.folder / 'manifest.sig').exists())
+
+    def test_corrupt_optional_history_cannot_stop_a_new_list(self):
+        new = self.root / 'new'
+        new.mkdir()
+        (new / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        (new / 'fresh.json').write_text('{"published":1,"checked_at":"2026-01-01T10:00:00Z"}')
+        history = self.folder / 'history.json'
+        life = new / 'life.json'
+        for i, path in enumerate([history, life]):
+            with self.subTest(file=path.name):
+                history.write_text('{}')
+                path.write_text('[' * 2000 + ']' * 2000)
+                out = self.root / f'out{i}'
+                self.assertTrue(readme.build_branch_files(new, self.folder, out)['servers_updated'])
+                self.assertEqual(json.loads((out / 'fresh.json').read_text())['published'], 1)
+
+    def test_bad_timezone_cannot_abort_a_renewal(self):
+        new = self.root / 'new'
+        new.mkdir()
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        (self.folder / 'fresh.json').write_text('{"published":1,"checked_at":"2026-01-01T10:00:00Z"}')
+        (new / 'fresh.txt').write_text('trojan://demo@45.10.1.2:443?sni=ok.example#DE\n')
+        (new / 'fresh.json').write_text('{"published":1,"checked_at":"0001-01-01T00:00:00+03:00"}')
+        out = self.root / 'out'
+        self.assertFalse(readme.build_branch_files(new, self.folder, out)['servers_updated'])
+        self.assertEqual((out / 'fresh.txt').read_bytes(), (self.folder / 'fresh.txt').read_bytes())
 
     def test_a_bad_new_proxy_batch_cannot_replace_the_last_usable_one(self):
         previous = 'http://45.1.1.1:8080\n'
@@ -136,6 +238,83 @@ class Snapshot(unittest.TestCase):
         metadata.write_bytes(b'[]')
         self.assertEqual(keep.main(args), 1)
 
+    def test_check_new_publication_against_client_keys_and_parse_every_node(self):
+        check = 'python packaging/keep_fresh.py --prev-dir "$RUNNER_TEMP/publish" --verify-publication'
+        self.assertIn(check, FULL)
+        self.assertLess(FULL.index('packaging/fresh_sign.py sign'), FULL.index(check))
+        self.assertLess(FULL.index(check), FULL.index('tar -cf snapshot.tar'))
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        good = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+        (self.folder / 'fresh.txt').write_text(good)
+        (self.folder / 'servers').mkdir()
+        country = self.folder / 'servers/DE.txt'
+        for line in (good, 'trojan://bad\n', 'trojan://demo@10.0.0.1:443#DE\n'):
+            country.write_text(line)
+            self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+            self.assertEqual(keep.main(args), 0 if line == good else 1)
+        country.write_text(good)
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        other = Ed25519PrivateKey.generate().public_key().public_bytes_raw().hex()
+        with patch.object(keep.signed_list, 'KEYS', (other,)):
+            self.assertEqual(keep.main(args), 1)
+
+    def test_published_lists_reject_extra_directives_and_local_transport_names(self):
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        good = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+        for body in ('\n#profile-update-interval: 1\n' + good, good.replace('ok.example', 'internal.lan'),
+                     good.replace('#DE', '&type=ws&host=localhost#DE'), '\n'):
+            with self.subTest(body=body):
+                (self.folder / 'fresh.txt').write_text(body)
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                self.assertEqual(keep.main(args), 1)
+
+    def test_published_phone_profiles_cannot_override_the_default_route(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        readme.fresh_iphone.build(self.folder)
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        self.assertEqual(keep.main(args), 0)
+        for stem in ('iphone', 'servers/iphone.ru'):
+            for ext in ('json', 'yaml'):
+                path = self.folder / (stem + '.' + ext)
+                with self.subTest(profile=path.name):
+                    original = path.read_bytes()
+                    header = keep.profiles.YAML_UPDATE_HEADER if ext == 'yaml' else b''
+                    config = json.loads(original.removeprefix(header))
+                    if ext == 'yaml':
+                        config['rules'].insert(0, 'MATCH,DIRECT')
+                    else:
+                        config['route']['rules'].insert(0, {'outbound': 'DIRECT'})
+                    path.write_bytes(header + json.dumps(config, ensure_ascii=False).encode())
+                    try:
+                        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                        self.assertEqual(keep.main(args), 1)
+                    finally:
+                        path.write_bytes(original)
+
+    def test_short_signer_rechecks_profile_contents_and_raw_nodes(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        update = self.root / 'updates'
+        update.mkdir()
+        (update / 'reliable.txt').write_bytes((self.folder / 'fresh.txt').read_bytes().split(b'\n', 2)[2])
+        readme.fresh_iphone.build(update, max_total_bytes=50000)
+        args = ['sign', '--dir', str(update), '--base-dir', str(self.folder)]
+        self.assertEqual(sign.main(args), 0)
+        for name, old, bad in [('iphone.json', b'"final":"Open"', b'"final":"DIRECT"'),
+                               ('iphone.yaml', b'MATCH,Open', b'MATCH,DIRECT'),
+                               ('reliable.txt', b'45.10.1.1', b'127.0.0.1')]:
+            with self.subTest(name=name):
+                path = update / name
+                original = path.read_bytes()
+                self.assertIn(old, original)
+                path.write_bytes(original.replace(old, bad))
+                try:
+                    self.assertEqual(sign.main(args), 1)
+                    self.assertFalse((update / 'manifest.sig').exists())
+                finally:
+                    path.write_bytes(original)
+
     def test_derived_lists_ignore_links_and_large_inputs(self):
         source = self.root / 'source'
         source.write_text('fixture')
@@ -199,6 +378,23 @@ class Snapshot(unittest.TestCase):
             readme.build_branch_files(self.folder, None, target)
         self.assertFalse((self.folder / 'badge.svg').exists())
 
+    def test_proxy_only_run_cannot_import_an_unverified_list_from_the_destination(self):
+        (self.folder / 'proxies.txt').write_text('http://45.1.1.1:8080\n')
+        (self.folder / 'proxies.json').write_text('{"published":1}')
+        other = self.root / 'unverified'
+        other.write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        for linked in (True, False):
+            with self.subTest(linked=linked):
+                out = self.root / str(linked)
+                out.mkdir()
+                if linked:
+                    (out / 'fresh.txt').symlink_to(other)
+                else:
+                    (out / 'fresh.txt').write_bytes(other.read_bytes())
+                with self.assertRaises(ValueError):
+                    readme.build_branch_files(self.folder, None, out)
+                self.assertEqual(list(out.iterdir()), [out / 'fresh.txt'])
+
 
 class Inputs(unittest.TestCase):
     def test_collection_cancellation_closes_the_database(self):
@@ -243,6 +439,55 @@ def script(flow, name):
 
 
 class Publication(unittest.TestCase):
+    def test_even_a_matching_archive_cannot_install_links_or_hidden_files(self):
+        for flow, dest in [(FULL, 'publish-servers'), (WORKFLOW, 'updates')]:
+            verify = script(flow, 'Check publication files')
+            for name in ('servers/DE.json', '.git/config', 'servers/.gitattributes', 'unrelated/file'):
+                with self.subTest(dest=dest, name=name), tempfile.TemporaryDirectory() as tmp:
+                    folder = Path(tmp)
+                    (folder / 'download').mkdir()
+                    archive = folder / 'download/snapshot.tar'
+                    with tarfile.open(archive, 'w') as bundle:
+                        member = tarfile.TarInfo(name)
+                        if name.endswith('.json'):
+                            member.type = tarfile.SYMTYPE
+                            member.linkname = 'other.json'
+                        bundle.addfile(member)
+                    result = subprocess.run(['/bin/bash', '-e', '-c', verify], cwd=tmp, capture_output=True,
+                                            env=dict(PATH='/bin:/usr/bin:/sbin:/usr/sbin', RUNNER_TEMP=tmp,
+                                                     EXPECTED=hashlib.sha256(archive.read_bytes()).hexdigest()),
+                                            timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse((folder / dest / name).is_symlink())
+                    self.assertFalse((folder / dest / name).exists())
+
+    def test_partial_files_of_failed_collectors_never_reach_the_builder(self):
+        steps = [('Collect and check public servers', 'fresh.json'),
+                 ('Collect and check free proxies', 'proxies.json'),
+                 ('Check where services open', 'opens.json')]
+        for name, file in steps:
+            for rc in (1, 2, 0):
+                with self.subTest(file=file, rc=rc), tempfile.TemporaryDirectory() as tmp:
+                    work = Path(tmp) / 'fresh'
+                    work.mkdir()
+                    (work / 'survival.json').write_text('{}')
+                    stub = """
+python() {
+  while [ "$1" != --out-dir ]; do shift; done
+  mkdir -p "$2"
+  echo '{}' > "$2/$FILE"
+  echo 'fixture' > "$2/${FILE%.json}.txt"
+  return "$RC"
+}
+"""
+                    result = subprocess.run(['/bin/bash', '-e', '-c', stub + script(FULL, name)], cwd=tmp,
+                                            env=dict(PATH='/bin:/usr/bin', FILE=file, RC=str(rc), RUNNER_TEMP=tmp,
+                                                     GITHUB_OUTPUT=str(Path(tmp) / 'output')),
+                                            capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual((work / file).exists(), rc == 0)
+                    self.assertTrue((work / 'survival.json').exists())
+
     def test_short_retry_checks_every_signed_root_file(self):
         apply = script(WORKFLOW, 'Apply the signed updates to a single parentless snapshot')
         with tempfile.TemporaryDirectory() as tmp:

@@ -313,7 +313,7 @@
       const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error',
         referrerPolicy: 'no-referrer', signal: ctrl.signal };
       const response = await fetch(url, opts);
-      if (!response.ok) {
+      if (response.status !== 200) {
         const msg = String(text.err_refused || 'HTTP {n}').replace('{n}', String(response.status));
         throw Object.assign(new Error(msg), { userMessage: msg });
       }

@@ -43,6 +43,7 @@ _STATS = ('fresh.json', 'history.json', 'life.json', 'proxies.json', 'stability.
 _ROOT_FILES = (*_STATS, 'fresh.txt', 'iphone.json', 'iphone.yaml', 'opens.json', 'proxies.txt', 'reliable.txt', 'report.json')
 _SERVER_MANIFEST_RE = re.compile(r'^[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)$')
 _GROUPS_RE = re.compile(r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE)')
+_BADGE_RE = re.compile(r'servers/(?:badge|checked|countries)(?:\.ru)?\.svg')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _ENTRY_RE = re.compile(r'^([0-9a-f]{64}) (\d+) ([A-Za-z0-9_./-]+)$')
 _HEX_RE = re.compile(r'^[0-9a-fA-F]{64}$')
@@ -69,7 +70,8 @@ def snapshot_sizes(directory: Path, *, limit: int = 16 * 1024 * 1024) -> dict[st
 
     size = count = 0
     sizes = {}
-    limits = {'manifest.txt': opens.MANIFEST_MAX_BYTES, 'manifest.sig': opens.SIG_MAX_BYTES}
+    limits = {'manifest.txt': opens.MANIFEST_MAX_BYTES, 'manifest.sig': opens.SIG_MAX_BYTES,
+              'fresh.json': 256 * 1024, 'proxies.json': 256 * 1024}
     for folder in (directory, directory / 'servers', directory / 'proxies'):
         if folder.is_symlink():
             raise ValueError('Unsafe snapshot directory')
@@ -80,12 +82,17 @@ def snapshot_sizes(directory: Path, *, limit: int = 16 * 1024 * 1024) -> dict[st
                 continue
             if path.is_symlink() or not path.is_file():
                 raise ValueError('Unsafe snapshot file')
-            length = path.stat().st_size
+            info = path.stat()
+            name = path.relative_to(directory).as_posix()
+            # The full job stages these two folders wholesale, including the public badges.
+            if info.st_nlink != 1 or (folder != directory and not _is_manifest_path(name)
+                                     and not _BADGE_RE.fullmatch(name)):
+                raise ValueError('Unexpected snapshot file')
+            length = info.st_size
             count += 1
             size += length
             if count > 2048 or size > limit or length > limits.get(path.name, profiles.MAX_INPUT_BYTES):
                 raise ValueError('Oversized snapshot')
-            name = path.relative_to(directory).as_posix()
             # The full job measures the branch before adding the report and signatures.
             if name in ('report.json', 'manifest.txt', 'manifest.sig'):
                 continue
@@ -418,10 +425,16 @@ def _cmd_sign(directory: Path, timestamp: str | None, base_dir: Path | None = No
         if private_key is None or not verify_directory(base_dir, private_key.public_key())[0]:
             print('Cannot sign updates without a verified base and its signing key.', file=sys.stderr)
             return 1
-    if private_key is not None:
-        sign_lists(directory, private_key, timestamp)
-    manifest_bytes = build_manifest(directory, timestamp=timestamp, base_dir=base_dir)
-    _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    try:
+        if private_key is not None:
+            sign_lists(directory, private_key, timestamp)
+        manifest_bytes = build_manifest(directory, timestamp=timestamp, base_dir=base_dir)
+        _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+        # The next renewal reads the headers and the manifest within the same limits.
+        snapshot_sizes(directory)
+    except (OSError, ValueError):
+        print('Cannot build a valid snapshot.', file=sys.stderr)
+        return 1
     if private_key is None:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not set; wrote {MANIFEST_NAME} without {SIGNATURE_NAME}.')

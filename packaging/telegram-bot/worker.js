@@ -43,7 +43,8 @@ async function readJson(input, limit) {
     return result;
   } finally {
     clearTimeout(timer);
-    await reader.cancel().catch(() => {});
+    // The sender can stall cancellation even after exceeding the byte limit.
+    reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }
@@ -88,7 +89,7 @@ async function telegram(env, method, fields, photo) {
     if (code === 429) {
       const wait = body?.parameters?.retry_after;
       if (Number.isSafeInteger(wait) && wait > 0) delay = Math.min(wait, 3600);
-      retryAt = Date.now() + delay * 1000;
+      retryAt = Math.max(retryAt, Date.now() + delay * 1000);
     } else if (!(code >= 500 && code <= 599)) {
       return code === 400 || code === 403 ? 400 : 503;
     }

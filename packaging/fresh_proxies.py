@@ -35,6 +35,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from proxy_workbench.proxies.sources import catalog as source_catalog  # noqa: E402
+from proxy_workbench.unblock.connection import pins  # noqa: E402
 
 
 def _load_fresh_servers():
@@ -49,6 +50,7 @@ def _load_fresh_servers():
 
 
 fresh_servers = _load_fresh_servers()
+public_stats = fresh_servers._load_sibling('public_stats', 'public_stats.py')
 
 PER_COUNTRY = 30
 MAX_TOTAL = 1000
@@ -58,6 +60,8 @@ BATCH_SIZE = 1000
 BUDGET_SECONDS = 540
 LEAST_PROXIES = 20
 PROXY_KINDS = frozenset({'http', 'socks5'})
+_SERVER_SCHEMES = fresh_servers.KINDS | {'wg', 'hy2', 'hy2+realm', 'hy2+realm+http',
+                                        'hysteria2+realm', 'hysteria2+realm+http'}
 _SCHEME_MAP = {
     'http': 'http',
     'https': 'http',
@@ -382,13 +386,13 @@ def build_proxy_summary(
 
 def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[list[MeasuredProxy], int]:
     """Parse JSON stdout from `engine --proxies` into `(measured_with_country, opened_count)`."""
-    parsed = json.loads(raw_output)
+    parsed = json.loads(raw_output, object_pairs_hook=public_stats.unique)
     if not isinstance(parsed, list):
         raise ValueError('Engine output must be a JSON list')
     measured: list[MeasuredProxy] = []
-    opened = 0
+    opened = set()
     for item in parsed:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get('forged', False) is not False:
             continue
         at = item.get('at')
         kind = item.get('kind')
@@ -399,14 +403,20 @@ def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[lis
             continue
         if not isinstance(kind, str) or kind not in PROXY_KINDS:
             continue
-        if type(delay) is not int or delay <= 0:
+        if type(delay) is not int or not 0 < delay <= fresh_servers.fresh_quality.MAX_SANE_DELAY_MS:
             continue
+        if exit_ip != '':
+            exit_ip = fresh_servers.fresh_quality.valid_global_exit_ip(exit_ip)
+            if not exit_ip or '%' in exit_ip:
+                continue
         candidate_addr = item.get('address', batch[at].address)
         parsed_addr = parse_global_proxy(candidate_addr, kind)
         if parsed_addr is None or parsed_addr[0] != batch[at].address or parsed_addr[3] != kind:
             continue
         address, ip_str, port, _ = parsed_addr
-        opened += 1
+        if address in opened:
+            continue
+        opened.add(address)
         code = fresh_servers.valid_country(country)
         if code is not None:
             measured.append(MeasuredProxy(
@@ -416,9 +426,9 @@ def _parse_proxy_rows(raw_output: str, batch: list[ProxyCandidate]) -> tuple[lis
                 port=port,
                 country=code,
                 delay=delay,
-                exit_ip=exit_ip.strip() if isinstance(exit_ip, str) else '',
+                exit_ip=exit_ip,
             ))
-    return measured, opened
+    return measured, len(opened)
 
 
 def run_proxy_engine(
@@ -551,14 +561,27 @@ async def collect_upstream_proxies(*, sources=None, timeout: float = 120.0, coll
 
 
 def _read_json_dict(path: Path) -> dict | None:
-    text = _read_nonempty_text(path, 256 * 1024)
+    limit = 256 * 1024
+    text = _read_nonempty_text(path, limit)
     if text is None:
         return None
     try:
-        data = json.loads(text)
-    except (ValueError, RecursionError):
+        data = json.loads(text, object_pairs_hook=public_stats.unique)
+        if not isinstance(data, dict):
+            return None
+        # A local timestamp can overflow when converted to UTC by the history builder.
+        for section in (data, data.get('proxies')):
+            if isinstance(section, dict):
+                fresh_servers.fresh_quality._parse_utc(section.get('checked_at'))
+        # Bound the indented form too, without materialising a deeply nested expansion.
+        encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False, indent=2)
+        for chunk in encoder.iterencode(data):
+            limit -= len(chunk.encode('utf-8'))
+            if limit < 1:
+                return None
+    except (ValueError, RecursionError, OverflowError):
         return None
-    return data if isinstance(data, dict) else None
+    return data
 
 
 def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
@@ -575,6 +598,59 @@ def _read_nonempty_text(path: Path, limit: int = 4 * 1024 * 1024) -> str | None:
     return text if text.strip() else None
 
 
+def _read_server_list(path: Path, *, publication=False) -> str | None:
+    """Keep foreign subscription URLs and directives out of published node lists."""
+    text = _read_nonempty_text(path)
+    if not text:
+        return None
+    lines = text
+    if publication and lines.startswith('# signed 1 '):
+        from fresh_sign import RENEW
+
+        lines = lines.partition('\n')[2]
+        if not lines.startswith(RENEW.decode('ascii')):
+            return None
+        lines = lines[len(RENEW):]
+    started = False
+    for row in lines.splitlines():
+        if not row or (not publication and not started and row.startswith('#')):
+            continue
+        scheme, separator, body = row.partition('://')
+        if not separator or not body or len(row) > fresh_servers.links.MAX_LINK or scheme not in _SERVER_SCHEMES:
+            return None
+        started = True
+        try:
+            node = fresh_servers.links.parse_link(row)
+        except fresh_servers.UnblockError:
+            if publication:
+                return None
+            continue  # Older list entries may use fields this parser does not understand.
+        hosts = pins.dial_hosts(node)
+        if publication:
+            if (node.kind not in fresh_servers.KINDS or fresh_servers.fresh_quality.suspicious_reason(node)
+                    or not all(map(fresh_servers.public_nodes.public_host, hosts))):
+                return None
+        elif not all(fresh_servers.public_nodes.public_host(host) if pins._is_name(host)
+                     else pins._literal_allowed(host) for host in hosts):
+            return None
+    return text if started or not publication else None
+
+
+def _read_proxy_list(path: Path) -> str | None:
+    """Only publish the canonical addresses produced by render_proxies."""
+    text = _read_nonempty_text(path, MAX_TOTAL * 40)
+    if not text:
+        return None
+    rows = text.removesuffix('\n').split('\n')
+    if len(rows) > MAX_TOTAL:
+        return None
+    for row in rows:
+        parsed = parse_global_proxy(row)
+        if not parsed or not parsed[3] or row != f'{parsed[3]}://{parsed[0]}':
+            return None
+    return text
+
+
 def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:
     """Merge newly built server/proxy files with the previous `servers` branch snapshot.
 
@@ -582,13 +658,13 @@ def merge_published(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict
     previous text file and its previous section inside `fresh.json`.
     """
     prev_json = _read_json_dict(prev_dir / 'fresh.json') if prev_dir is not None else None
-    new_servers_text = _read_nonempty_text(new_dir / 'fresh.txt')
+    new_servers_text = _read_server_list(new_dir / 'fresh.txt')
     new_servers_json = _read_json_dict(new_dir / 'fresh.json')
-    new_proxies_text = _read_nonempty_text(new_dir / 'proxies.txt')
+    new_proxies_text = _read_proxy_list(new_dir / 'proxies.txt')
     new_proxies_json = _read_json_dict(new_dir / 'proxies.json')
 
-    prev_servers_text = _read_nonempty_text(prev_dir / 'fresh.txt') if prev_dir is not None else None
-    prev_proxies_text = _read_nonempty_text(prev_dir / 'proxies.txt') if prev_dir is not None else None
+    prev_servers_text = _read_server_list(prev_dir / 'fresh.txt') if prev_dir is not None else None
+    prev_proxies_text = _read_proxy_list(prev_dir / 'proxies.txt') if prev_dir is not None else None
 
     servers_updated = new_servers_text is not None and new_servers_json is not None
     proxies_updated = new_proxies_text is not None and new_proxies_json is not None

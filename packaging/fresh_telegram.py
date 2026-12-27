@@ -183,6 +183,8 @@ async def check(*, report=False):
 
 
 def write_lists(folder, results, checked_at, *, max_bytes=None):
+    if folder.is_symlink():
+        return 0
     rows, links, seen = [], [], set()
     for item, first, second in sorted(results, key=lambda x: (max(x[1:]), sum(x[1:]), x[0].server, x[0].port)):
         if item.server in seen:
@@ -214,7 +216,7 @@ def sync(new_dir, out_dir, now, *, max_bytes=None):
     """Rebuild both files from this run only. Never copy links or stale results."""
     path = new_dir / 'telegram.json'
     try:
-        if path.is_symlink() or not path.is_file():
+        if new_dir.is_symlink() or out_dir.is_symlink() or path.is_symlink() or not path.is_file():
             return 0
         with path.open('rb') as handle:
             raw = handle.read(MAX_SNAPSHOT + 1)

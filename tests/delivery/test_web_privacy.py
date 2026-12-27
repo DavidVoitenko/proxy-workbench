@@ -147,6 +147,30 @@ for (const extra of ['ip=203.0.113.2','loc=NL','ip=','loc=']) {
 }
 """)
 
+    def test_partial_http_replies_cannot_claim_a_country_or_supply_links(self):
+        prelude = r"""
+const location = new URL('https://site.test/iphone.html');
+find('tg-json').href='https://feed.test/telegram.json';
+const localStorage = {getItem:()=>null};
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"last":"{when}"}';
+const fetch = async url => new Response(url.endsWith('/trace') ? 'ip=203.0.113.8\nloc=PT\n' :
+  JSON.stringify({schema:1,published:1,checked_at:'2025-01-01T00:00:00Z',countries:{PT:1},
+    proxies:[{kind:'socks5',server:'45.1.1.1',port:80,first_ms:10,second_ms:12,latency_ms:12}]}),
+  {status:206});
+"""
+        for source, check in [
+            (CHECK, "await find('#vc-start').click(); assert.ok(find('#vc-results').hidden);"),
+            (MY, "await find('check').click(); assert.ok(find('compare').hidden);"),
+            (IPHONE, "await find('ip-load').click(); assert.equal(find('ip-mirror-box').hidden,false);"),
+            ((DOCS / 'pages/telegram-proxy.js').read_text(),
+             "await new Promise(setImmediate); assert.equal(find('tg-open').href,undefined);"),
+        ]:
+            with self.subTest(check=check):
+                self.run_js(prelude, source, check)
+
     def test_failed_unregistration_never_restores_or_rewrites_the_snapshot(self):
         self.run_js("""
 const location = new URL('https://site.test/my.html');
@@ -193,6 +217,52 @@ for (const change of [{url:''},{url:'https://other.test/my.html'},{redirected:tr
   cached = {ok:true,status:200,url:scope,redirected:false,type:'basic',...change};
   assert.equal(await load(), 'network');
 }
+""")
+
+    def test_inflight_check_cannot_recreate_storage_before_the_other_tabs_event(self):
+        self.run_js("""
+const location = new URL('https://site.test/my.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+const stored = new Map([['pw.my.offline.en','{}']]);
+const localStorage = {getItem:k=>stored.get(k) ?? null, setItem:(k,v)=>stored.set(k,v)};
+window.caches = {};
+navigator.serviceWorker = {getRegistration:async()=>({
+  scope:location.href,active:{scriptURL:'https://site.test/my-sw.js'}
+})};
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+find('my-text').textContent='{"last":"{when}"}';
+let finish;
+const fetch = () => new Promise(resolve=>{finish=resolve;});
+""", MY, r"""
+await new Promise(setImmediate);
+assert.ok(find('save').checked);
+const done = find('check').click();
+stored.clear();
+finish(new Response('ip=203.0.113.1\nloc=PT'));
+await done;
+find('different').click();
+assert.equal(stored.size,0);
+assert.equal(find('save').checked,false);
+""")
+
+    def test_oversized_download_does_not_wait_for_stream_cancellation(self):
+        prelude = """
+const location = new URL('https://site.test/iphone.html');
+find('tg-json').href='https://feed.test/telegram.json';
+let cancelled = false;
+const fetch = async () => new Response(new ReadableStream({
+  start(c){c.enqueue(new Uint8Array(262145));},
+  cancel(){cancelled=true; return new Promise(()=>{});}
+}));
+"""
+        for page, action, error in [(IPHONE, 'find("ip-load").click()', 'ip-mirror-box'),
+                                    ((DOCS / 'pages/telegram-proxy.js').read_text(), '', 'tg-failed')]:
+            with self.subTest(control=error):
+                self.run_js(prelude, page, action + f"""
+await new Promise(setImmediate);
+assert.equal(cancelled,true);
+assert.equal(find('{error}').hidden,false);
 """)
 
     def test_leaving_telegram_picker_cancels_pending_list_request(self):
@@ -299,3 +369,38 @@ assert.equal(calls.length,LIMIT);
 assert.equal(seen.size,LIMIT);
 assert.ok(seen.has(1));
 """)
+
+    def test_oversized_body_returns_even_when_cancellation_stalls(self):
+        self.worker("""
+const input = request(1);
+let cancelled = false, status;
+const body = new ReadableStream({
+  start(c){c.enqueue(new Uint8Array(65537));},
+  cancel(){cancelled=true; return new Promise(()=>{});}
+});
+worker.fetch({method:'POST',url:input.url,headers:input.headers,body},fake).then(r=>status=r.status);
+await new Promise(setImmediate);
+assert.equal(cancelled,true);
+assert.equal(status,400);
+assert.equal(body.locked,false);
+assert.deepEqual(calls,[]);
+""")
+
+    def test_overlapping_rate_limits_keep_the_longer_wait(self):
+        js = WORKER.replace('export default {', 'const worker = {', 1)
+        self.assertEqual(web.node_ok(ASSERT + """
+const pending = [];
+const fetch = () => new Promise(resolve => pending.push(seconds =>
+  resolve(Response.json({parameters:{retry_after:seconds}}, {status:429}))));
+let now=100000;
+Date.now = () => now;
+""" + js + """
+(async () => {
+  const first = telegram({},'sendMessage',{}), second = telegram({},'sendMessage',{});
+  pending[0](60);
+  assert.equal(await first,503);
+  pending[1](5);
+  assert.equal(await second,503);
+  now += 10000;
+  assert.ok(retryAt > now);
+""" + END).strip(), 'done')
