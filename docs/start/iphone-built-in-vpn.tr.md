@@ -13,8 +13,22 @@ order: 14.9
 
 App Store'dan hiçbir uygulama kurmadan, yalnızca Apple'ın yerleşik **Ayarlar → VPN** bölümünü veya bir `.mobileconfig` profilini kullanarak iPhone'unuzda VPN açmak istiyorsunuz.
 
+## VPN Gate
+
+Sunucuları tanımadığınız kişiler işletir. Site adreslerini görebilir ve kaydedebilirler. L2TP/IPsec eski bir şifreleme yöntemi ve herkesin bildiği ortak bir anahtar kullanır.
+
+[Uygulama ve App Store olmadan](https://proxyworkbench.com/iphone.tr.html#builtin) · Son kontrolü göster
+
+Tarihi kontrol edin. Liste kendiliğinden güncellenmez. Profili Safari’de indirip açın ve İzin Ver’e dokunun. Ayarlar’da indirilen profili açın. Profil imzasızdır. Yüklemeden önce yalnızca VPN Gate bağlantıları içerdiğini, sertifika ve aygıt yönetimi olmadığını doğrulayın.
+
+Genel → VPN ve Aygıt Yönetimi → VPN bölümünde bir sunucu seçip VPN’i açın. Bağlantı koparsa veriler VPN dışında gidebilir. Başka bir sunucuyu elle seçin. Tüm kayıtları silmek için Proxy Workbench · VPN Gate’i açıp Profili Sil’e dokunun.
+
+[VPN Gate](https://www.vpngate.net/en/) üzerinden bir L2TP/IPsec sunucusu seçin ve sunucuyu işleten kişinin koşullarını okuyun. VPN listesine bir L2TP yapılandırması ekleyin. Sunucu adresini ve [giriş bilgilerini](https://www.vpngate.net/en/howto_l2tp.aspx) yazın. Tüm trafiğin VPN’den geçip geçmeyeceğini seçip kaydedin.
+
+## IKEv2
+
 - **Neler yapabilir:** elle veya `.mobileconfig` profiliyle eklenen **kendi IKEv2 sunucunuza** (örneğin strongSwan) bağlanabilir; modern şifreleme (AES-256-GCM ve SHA2-256 gibi), kullanıcı adı ve parola (EAP), sertifika veya paylaşılan gizli anahtar, MOBIKE ve isteğe bağlı bağlantı kurallarını destekler. iPhone şifrelenmiş DNS için de bir `.mobileconfig` profili kabul eder (`proxy-workbench unblock share --dns`), ancak DNS tek başına VPN değildir.
-- **Neler yapamaz:** Apple'ın yerleşik istemcisi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` veya `WireGuard` desteklemez. Açık sunucu listeleri yerleşik VPN ayarlarıyla bağlanamaz. Proxy Workbench'in kendi sunucu kurulumu IKEv2 yerine Mihomo kurar; bu nedenle uygulama hazır bir `.mobileconfig` VPN profili üretmez. Ayrıca IKEv2 trafik gizleme özelliğine sahip değildir ve VPN protokollerini filtreleyen ağlarda kolayca engellenir.
+- **Neler yapamaz:** Apple'ın yerleşik istemcisi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` veya `WireGuard` desteklemez.
 
 1. Zaten kendi IKEv2 sunucunuz varsa **Ayarlar → Genel → VPN ve Aygıt Yönetimi → VPN → VPN Konfigürasyonu Ekle** bölümünü açın, **IKEv2** seçin, Sunucu, Uzak Kimlik, Yerel Kimlik ve giriş bilgilerinizi ya da sertifikanızı girin, sonra açın.
 2. IKEv2 sunucunuz size bir `.mobileconfig` dosyası veriyorsa onu **Safari** ile açın (diğer tarayıcılar dosyayı yalnızca kaydeder), **İzin Ver** seçeneğine dokunun ve 8 dakika içinde **Ayarlar → Profil İndirildi → Yükle** yolunu izleyin ([Apple](https://support.apple.com/102400)).

@@ -1481,6 +1481,28 @@ class BuiltSite(unittest.TestCase):
         ctx.close()
         self.assertEqual(outside, [])
 
+    def test_iphone_and_home_screen_pages_keep_the_selected_language(self):
+        sitemap = (self.folder / 'sitemap.xml').read_text(encoding='utf-8')
+        for stem in ('iphone', 'my'):
+            names = {code: f'{stem}.html' if code == 'en' else f'{stem}.{code}.html' for code in self.directions}
+            alternates = {code: self.root + name for code, name in names.items()}
+            alternates['x-default'] = alternates['en']
+            for code, name in names.items():
+                with self.subTest(page=name):
+                    page = self.pages[name]
+                    self.assertEqual((page.lang, page.dir), (code, self.directions[code]))
+                    self.assertEqual(page.alternates, alternates)
+                    self.assertIn(f'<loc>{self.root}{name}</loc>', sitemap)
+                    links = {item[0] for href in page.links if (item := self.local(name, href))}
+                    self.assertLessEqual(set(names.values()), links)
+                    if stem == 'iphone':
+                        self.assertIn(name.replace('iphone', 'my'), links)
+                        self.assertLessEqual({'ip-full', 'ip-smart', 'builtin', 'builtin-check'}, page.ids)
+                    else:
+                        manifest = 'assets/' + name.replace('.html', '.webmanifest')
+                        self.assertTrue((self.folder / manifest).is_file())
+                        self.assertIn(f'href="/{manifest}"', (self.folder / name).read_text(encoding='utf-8'))
+
     def test_vpn_check_built_pages(self):
         sitemap = (self.folder / 'sitemap.xml').read_text(encoding='utf-8')
         for code in self.directions:

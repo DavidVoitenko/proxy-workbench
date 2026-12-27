@@ -13,8 +13,22 @@ order: 14.9
 
 Bạn muốn dùng VPN trên iPhone chỉ bằng mục **Cài đặt → VPN** có sẵn của Apple hoặc hồ sơ `.mobileconfig`, mà không cài ứng dụng nào từ App Store.
 
+## VPN Gate
+
+Máy chủ do người lạ vận hành. Họ có thể xem và ghi lại địa chỉ trang web. L2TP/IPsec dùng cách mã hóa cũ và khóa dùng chung mà ai cũng biết.
+
+[Không cần ứng dụng hay App Store](https://proxyworkbench.com/iphone.vi.html#builtin) · Xem lần kiểm tra gần nhất
+
+Xem ngày kiểm tra. Danh sách không tự cập nhật. Tải hồ sơ bằng Safari, mở rồi chạm Cho phép. Mở hồ sơ đã tải về trong Cài đặt. Hồ sơ chưa được ký. Trước khi cài, hãy kiểm tra để chắc chắn chỉ có các kết nối VPN Gate, không có chứng chỉ hay mục quản lý thiết bị.
+
+Trong Cài đặt chung → VPN & Quản lý thiết bị → VPN, chọn máy chủ và bật VPN. Nếu mất kết nối, dữ liệu có thể đi ngoài VPN. Hãy tự chọn máy chủ khác. Để xóa tất cả, mở Proxy Workbench · VPN Gate rồi chạm Xóa cấu hình.
+
+Chọn máy chủ L2TP/IPsec trên [VPN Gate](https://www.vpngate.net/en/) và đọc điều khoản của người vận hành. Thêm cấu hình L2TP trong danh sách VPN, nhập địa chỉ máy chủ và [thông tin đăng nhập](https://www.vpngate.net/en/howto_l2tp.aspx). Chọn có gửi toàn bộ lưu lượng qua VPN hay không rồi lưu.
+
+## IKEv2
+
 - **Những gì làm được:** kết nối tới **máy chủ IKEv2 của riêng bạn** (ví dụ strongSwan) bằng cách nhập tay hoặc qua hồ sơ `.mobileconfig`, với mã hóa hiện đại (như AES-256-GCM và SHA2-256), tên đăng nhập và mật khẩu (EAP), chứng chỉ hoặc khóa chia sẻ, MOBIKE và quy tắc On-Demand. iPhone cũng chấp nhận hồ sơ `.mobileconfig` cho DNS mã hóa (`proxy-workbench unblock share --dns`), dù riêng DNS không phải là VPN.
-- **Những gì không làm được:** trình khách có sẵn của Apple không hỗ trợ `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` hoặc `WireGuard`. Danh sách máy chủ mở không thể kết nối qua cài đặt VPN tích hợp. Bộ cài máy chủ riêng của Proxy Workbench cài Mihomo chứ không phải IKEv2, nên ứng dụng không tạo sẵn hồ sơ VPN `.mobileconfig`. IKEv2 cũng không ngụy trang lưu lượng và dễ bị chặn trên các mạng lọc giao thức VPN.
+- **Những gì không làm được:** trình khách có sẵn của Apple không hỗ trợ `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` hoặc `WireGuard`.
 
 1. Nếu bạn đã chạy máy chủ IKEv2 riêng, hãy mở **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị → VPN → Thêm cấu hình VPN**, chọn **IKEv2**, nhập Server, Remote ID, Local ID cùng thông tin đăng nhập hoặc chứng chỉ, rồi bật lên.
 2. Nếu máy chủ IKEv2 cấp cho bạn tệp `.mobileconfig`, hãy mở tệp trong **Safari** (trình duyệt khác chỉ tải tệp về), chạm **Cho phép**, rồi trong vòng 8 phút mở **Cài đặt → Đã tải về hồ sơ → Cài đặt** ([Apple](https://support.apple.com/102400)).

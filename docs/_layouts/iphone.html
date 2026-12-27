@@ -148,23 +148,16 @@ layout: base
   </details>
 
   <details class="plate iphone-manual" id="builtin">
-    {% if lang == "ru" %}
-    <summary>Без приложений и App Store</summary>
-    <p>Если можно установить приложение, начните со способа выше. Встроенный VPN использует более старое шифрование L2TP/IPsec и общий ключ. Серверы <a href="https://www.vpngate.net/en/">VPN Gate</a> держат незнакомые люди. Они могут видеть адреса сайтов и вести журналы.</p>
-    <p>Сначала посмотрите дату проверки. Серверы могут отключиться, а список на телефоне сам не обновится. В Safari скачайте профиль, откройте его и нажмите «Разрешить». В настройках откройте «Профиль загружен». Профиль без подписи. Перед установкой проверьте, что в нём только подключения VPN Gate, без сертификатов и управления устройством.</p>
-    <p>В разделе «Основные → VPN и управление устройством → VPN» выберите сервер и включите VPN. Если связь оборвётся, интернет может пойти без VPN. Выберите другой сервер вручную. Чтобы удалить все записи, откройте «VPN и управление устройством → Proxy Workbench · VPN Gate → Удалить профиль».</p>
-    {% else %}
-    <summary>Without apps or the App Store</summary>
-    <p>If you can install an app, start with the method above. Built-in L2TP/IPsec uses older encryption and a public shared key. Strangers run the <a href="https://www.vpngate.net/en/">VPN Gate</a> servers. They can see site addresses and keep logs.</p>
-    <p>Check the date first. Servers can go offline and the list on your phone does not update itself. In Safari, download the profile, open it and tap Allow. Open Profile Downloaded in Settings. The profile is unsigned. Before installing, check that it contains only VPN Gate connections, with no certificates or device management.</p>
-    <p>Under General → VPN &amp; Device Management → VPN, choose a server and turn VPN on. If the connection drops, traffic may go outside the VPN. Choose another server by hand. To remove all entries, open VPN &amp; Device Management → Proxy Workbench · VPN Gate → Remove Profile.</p>
-    {% endif %}
+    <summary>{{ p.builtin_summary | escape }}</summary>
+    <p><a href="https://www.vpngate.net/en/">VPN Gate</a> · {{ p.builtin_warning | escape }}</p>
+    <p>{{ p.builtin_install | escape }}</p>
     <p class="actions">
-      <button type="button" class="button quiet" id="builtin-check" hidden>{% if lang == "ru" %}Показать последнюю проверку{% else %}Show last check{% endif %}</button>
-      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{% if lang == "ru" %}Скачать профиль VPN{% else %}Download VPN profile{% endif %}</a>
+      <button type="button" class="button quiet" id="builtin-check" hidden>{{ p.builtin_check | escape }}</button>
+      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{{ p.builtin_download | escape }}</a>
     </p>
     <p id="builtin-status" class="small" role="status"></p>
-    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{% if lang == "ru" %}Подробная инструкция и настройка вручную{% else %}Full guide and manual setup{% endif %}</a></p>
+    <p>{{ p.builtin_connect | escape }}</p>
+    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{{ p.builtin_guide | escape }}</a></p>
   </details>
 
   <aside class="plate iphone-tg-help" id="ip-tg-help">
@@ -179,7 +172,7 @@ layout: base
   const check = document.getElementById('builtin-check');
   const file = document.getElementById('builtin-file');
   const status = document.getElementById('builtin-status');
-  const ru = document.documentElement.lang === 'ru';
+  const text = JSON.parse(document.getElementById('iphone-i18n').textContent);
   const base = document.querySelector('.iphone-page').dataset.rawBase.replace(/servers\/$/, 'builtin/');
   const {createObjectURL: makeLink, revokeObjectURL: releaseLink} = URL;
   let request;
@@ -261,7 +254,7 @@ layout: base
   check.hidden = false;
   check.onclick = async () => {
     check.disabled = true;
-    status.textContent = ru ? 'Загружаем результат…' : 'Loading the last check…';
+    status.textContent = text.builtin_loading;
     request = new AbortController();
     const timer = setTimeout(() => request.abort(), 15000);
     try {
@@ -284,11 +277,11 @@ layout: base
       file.hidden = false;
       check.hidden = true;
       const countries = [...new Set(info.servers.map(s => s.country))].join(', ');
-      status.textContent = (ru ? 'Проверено ' : 'Checked ') + date.toLocaleString(ru ? 'ru' : 'en') +
-        (ru ? '. Серверов ' : '. Servers ') + info.servers.length + ' (' + countries + ').';
+      status.textContent = text.builtin_result
+        .replace('{when}', date.toLocaleString(document.documentElement.lang))
+        .replace('{n}', info.servers.length) + ' (' + countries + ').';
     } catch {
-      status.textContent = ru ? 'Не удалось получить профиль. Можно настроить VPN вручную по инструкции ниже.'
-        : 'Profile unavailable. See the guide below for manual setup.';
+      status.textContent = text.builtin_error;
     } finally {
       clearTimeout(timer);
       request.abort();

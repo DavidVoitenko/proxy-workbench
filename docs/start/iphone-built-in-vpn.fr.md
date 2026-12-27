@@ -13,8 +13,22 @@ order: 14.9
 
 Vous voulez un VPN sur votre iPhone en utilisant uniquement **Réglages → VPN** intégré par Apple ou un profil `.mobileconfig`, sans installer d’application depuis l’App Store.
 
+## VPN Gate
+
+Des inconnus gèrent ces serveurs. Ils peuvent voir et enregistrer les adresses des sites. L2TP/IPsec utilise un chiffrement ancien et une clé partagée connue de tous.
+
+[Sans application ni App Store](https://proxyworkbench.com/iphone.fr.html#builtin) · Voir la dernière vérification
+
+Vérifiez la date. La liste ne se met pas à jour toute seule. Téléchargez le profil dans Safari, ouvrez-le et touchez Autoriser. Dans Réglages, ouvrez Profil téléchargé. Il est non signé. Avant de l’installer, vérifiez qu’il contient uniquement des connexions VPN Gate, sans certificat ni gestion de l’appareil.
+
+Dans Général → VPN et gestion de l’appareil → VPN, choisissez un serveur et activez le VPN. En cas de coupure, les données peuvent passer hors du VPN. Choisissez un autre serveur à la main. Pour tout retirer, ouvrez Proxy Workbench · VPN Gate et touchez Supprimer le profil.
+
+Sur [VPN Gate](https://www.vpngate.net/en/), choisissez un serveur L2TP/IPsec et lisez les conditions de son opérateur. Dans la liste des VPN, ajoutez une configuration L2TP. Saisissez l’adresse du serveur et les [identifiants](https://www.vpngate.net/en/howto_l2tp.aspx). Choisissez si tout le trafic doit passer par le VPN et enregistrez.
+
+## IKEv2
+
 - **Ce qu’il peut faire :** se connecter à **votre propre serveur IKEv2** (par exemple strongSwan) ajouté à la main ou via un profil `.mobileconfig`, avec un chiffrement moderne (comme AES-256-GCM et SHA2-256), un identifiant et un mot de passe (EAP), un certificat ou un secret partagé, MOBIKE et des règles À la demande. L’iPhone accepte aussi un profil `.mobileconfig` pour le DNS chiffré (`proxy-workbench unblock share --dns`), même si le DNS seul n’est pas un VPN.
-- **Ce qu’il ne peut pas faire :** le client intégré d’Apple ne prend pas en charge `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` ni `WireGuard`. Les listes de serveurs ouvertes ne peuvent pas se connecter via les réglages VPN intégrés. La configuration de votre propre serveur dans Proxy Workbench installe Mihomo et non IKEv2 : l’application ne crée donc pas de profil VPN `.mobileconfig` prêt à l’emploi. De plus, IKEv2 ne masque pas le trafic et se fait facilement bloquer sur les réseaux qui filtrent les protocoles VPN.
+- **Ce qu’il ne peut pas faire :** le client intégré d’Apple ne prend pas en charge `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` ni `WireGuard`.
 
 1. Si vous avez déjà votre propre serveur IKEv2, ouvrez **Réglages → Général → VPN et gestion de l’appareil → VPN → Ajouter une configuration VPN**, choisissez **IKEv2**, saisissez **Serveur**, **ID distant**, **ID local** ainsi que votre identifiant ou votre certificat, puis activez-le.
 2. Si votre serveur IKEv2 vous fournit un fichier `.mobileconfig`, ouvrez-le dans **Safari** (les autres navigateurs ne font qu’enregistrer le fichier), touchez **Autoriser**, puis dans les 8 minutes ouvrez **Réglages → Profil téléchargé → Installer** ([Apple](https://support.apple.com/102400)).

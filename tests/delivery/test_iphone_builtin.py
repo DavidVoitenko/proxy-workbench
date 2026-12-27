@@ -6,12 +6,32 @@ from pathlib import Path
 import unittest
 
 from proxy_workbench.unblock.sharing import builtin_profile
+from proxy_workbench.workspace.yaml import loads_own_texts
 from tests.support import web_support as web
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class IphoneBuiltin(unittest.TestCase):
+    def test_built_in_setup_and_manual_fallback_in_every_page_language(self):
+        layout = (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8')
+        texts = loads_own_texts((ROOT / 'docs/_data/iphone.yml').read_bytes())
+        for key in ('summary', 'warning', 'install', 'connect', 'check', 'download', 'guide'):
+            self.assertIn('p.builtin_' + key, layout)
+        for key in ('loading', 'error', 'result'):
+            self.assertIn('text.builtin_' + key, layout)
+        for lang, own in texts.items():
+            with self.subTest(lang=lang):
+                self.assertIn('L2TP/IPsec', own['builtin_warning'])
+                self.assertIn('Safari', own['builtin_install'])
+                self.assertIn('Proxy Workbench · VPN Gate', own['builtin_connect'])
+                self.assertIn('{when}', own['builtin_result'])
+                self.assertIn('{n}', own['builtin_result'])
+                suffix = '' if lang == 'en' else '.' + lang
+                guide = (ROOT / f'docs/start/iphone-built-in-vpn{suffix}.md').read_text(encoding='utf-8')
+                self.assertIn(f'iphone{suffix}.html#builtin', guide)
+                self.assertIn('vpngate.net/en/howto_l2tp.aspx', guide)
+
     def test_existing_method_first_and_both_guides_link_back(self):
         layout = (ROOT / 'docs/_layouts/iphone.html').read_text(encoding='utf-8')
         self.assertLess(layout.index('id="ip-full"'), layout.index('id="builtin"'))
@@ -36,7 +56,9 @@ class IphoneBuiltin(unittest.TestCase):
         data = dict(checked_at='2026-12-26T14:00:00Z', checks=2, pause_seconds=60, sha256=hashlib.sha256(body).hexdigest(),
                     source='https://www.vpngate.net/api/iphone/',
                     servers=[dict(address=ip, country=code) for ip, code in servers])
-        web.node_ok('const info = ' + json.dumps(data) + ';\n' +
+        texts = loads_own_texts((ROOT / 'docs/_data/iphone.yml').read_bytes())
+        web.node_ok('const words = ' + json.dumps(texts['ru']) + ';\n' +
+                    'const info = ' + json.dumps(data) + ';\n' +
                     'const body = Buffer.from("' + base64.b64encode(body).decode() + '","base64");\n' + """
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto').webcrypto;
@@ -46,7 +68,8 @@ const check = {hidden:true};
 const status = {};
 const document = {
   documentElement:{lang:'ru'},
-  getElementById:id=>({'builtin-file':file, 'builtin-check':check, 'builtin-status':status})[id],
+  getElementById:id=>({'builtin-file':file, 'builtin-check':check, 'builtin-status':status,
+                       'iphone-i18n':{textContent:JSON.stringify(words)}})[id],
   querySelector:()=>({dataset:{rawBase:'https://test.invalid/servers/'}})
 };
 const window = {addEventListener(key, f){this[key]=f;}};
@@ -95,6 +118,7 @@ const fetch = async (url, opts) => {
   assert.equal(calls.at(-1),'https://test.invalid/builtin/iphone-builtin.mobileconfig');
   assert.equal(file.hidden,false);
   assert.equal(file.href,'blob:test');
+  assert.ok(status.textContent.startsWith('Проверено '));
   assert.match(status.textContent,/2026/);
   assert.match(status.textContent,/US, AU, CH/);
   assert.equal(blob.type,'application/x-apple-aspen-config');
