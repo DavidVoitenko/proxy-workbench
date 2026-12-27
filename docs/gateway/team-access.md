@@ -36,11 +36,13 @@ python -m proxy_workbench team-access issue \
   --confirm CONFIRM_HEX --secret-out /secure/alice-key.json
 ```
 
-For `--secret-out`, specify a new local file outside the data folder and all of its subfolders. The parent folder must already exist and be owned by the current user. On Unix, the file is created with `0600` permissions; on Windows, the inherited permissions are left unchanged. An existing file is not overwritten. If the key has already been saved and the command is repeated, the program refuses to issue it again with the `already_issued` code.
+For `--secret-out`, specify a new file outside the data folder. An existing file is not overwritten. If the key has already been saved and the command is repeated, the program refuses to issue it again with the `already_issued` code.
 
 The secret is in the `secret` field of the private JSON file. It is not printed to the console and is not written to the audit log. The `key_id`, guest, scope, expiry time, and limits are recorded in the audit log; the key itself is stored only as a hash. Transfer the secret to the guest through a separate secure channel.
 
 The confirmation is bound to the data folder, the guest, the selected objects, their composition and revision, the limits, and the available routes. If any of these change between preview and issuance, the program refuses with the `confirmation_mismatch` code. Run the preview again and check the new selection.
+
+Issue the key while the server is stopped, or through the same lock as other changes to the data folder. Do not run `issue` at the same time as a server that is writing to the database.
 
 ## 3. Use API v1
 
@@ -56,4 +58,15 @@ Selecting a collection grants the first two rights. Selecting a pool grants only
 
 On every request, the server checks the rights and the composition of the available objects in a single database snapshot. A change in composition, revision, or the list of routes takes effect immediately, without reissuing the key. The response includes a subset of the member results with their identifiers and revisions, but not the contents of the collection policy or other guests' data.
 
-Each key has its own limits: a request rate limit, a cap on simultaneous requests, and an expiry time. If a limit is exceeded, the server returns `429` with a `Retry-After` header. After the key expires, requests are rejected. To stop access immediately, block the key or remove the object from the selection and reissue access for the remaining guests.
+An object outside the scope is answered as if it did not exist: `404`. A route without the required rights: `403`. Exceeding the rate or concurrency limit: `429` with a `Retry-After` header. After it expires, the key no longer works.
+
+## 4. List and revoke keys
+
+```sh
+python -m proxy_workbench team-access list --data /path/to/data
+python -m proxy_workbench team-access revoke --data /path/to/data --key-id KEY_ID
+```
+
+The list shows the `key_id`, guest, scope, expiry time, limits, and revocation status, but not the secret or its hash. Revoking takes effect immediately: subsequent requests with that key are rejected. To stop access immediately, revoke the key or remove the object from the selection and reissue access for the remaining guests.
+
+Run `python -m proxy_workbench team-access --help` for the full list of options and their defaults.
