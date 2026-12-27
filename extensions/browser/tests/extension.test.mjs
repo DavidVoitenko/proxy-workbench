@@ -522,6 +522,23 @@ function loadRuntime() {
   return ctx.PwbRuntime;
 }
 
+test('country rules, proxy recovery and WebRTC messages follow every popup language', () => {
+  const context = {};
+  vm.runInNewContext(fs.readFileSync(path.join(EXT_ROOT, 'shared/country-text.js'), 'utf8'), context);
+  const text = context.PwbCountryText;
+  assert.deepEqual(Object.keys(text).sort(), [...EXPECTED_LANGS].sort());
+  const popup = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8');
+  const keys = [...new Set(popup.match(/extplus_\w+/g))].sort();
+  for (const code of EXPECTED_LANGS) {
+    assert.deepEqual(Object.keys(text[code]).sort(), keys, code);
+    for (const key of keys) assert.ok(text[code][key].trim(), code + ' ' + key);
+    assert.match(text[code].extplus_rtc, /WebRTC/);
+    assert.match(text[code].extplus_tab_error, /20|۲۰|২০|၂၀/);
+    const catalog = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales', code, 'messages.json'), 'utf8'));
+    assert.ok(text[code].extplus_retry.includes(catalog.disconnect.message), code);
+  }
+});
+
 test('supported language metadata covers all 24 languages with unique native labels and RTL flags', () => {
   assert.deepEqual([...C.SUPPORTED_LANGS], EXPECTED_LANGS);
   assert.equal(C.LANG_OPTIONS.length, 24);
