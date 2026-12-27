@@ -18,6 +18,7 @@ import unittest
 from unittest import mock
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location('keep_fresh', ROOT / 'packaging/keep_fresh.py')

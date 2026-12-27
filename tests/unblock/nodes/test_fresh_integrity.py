@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -19,6 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tests.unblock.nodes.test_fresh_readme import fresh_readme as readme
 from tests.unblock.nodes.test_keep_fresh import FULL, WORKFLOW, keep, sign
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 
 class Snapshot(unittest.TestCase):
@@ -948,6 +950,7 @@ def script(flow, name):
     return dedent(re.split(r'\n(?= {0,9}\S)', block, maxsplit=1)[0])
 
 
+@unittest.skipIf(os.name == 'nt', 'runs the shell steps of a workflow, which has Linux only')
 class Publication(unittest.TestCase):
     def test_only_one_artifact_id_is_accepted_before_download(self):
         step = 'Require one publication artifact'

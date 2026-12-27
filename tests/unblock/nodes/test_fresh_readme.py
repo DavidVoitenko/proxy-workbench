@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from xml.etree import ElementTree
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLE_DIR = Path('/private/tmp/claude-503/s/237261393012/scratchpad/fresh2/fresh-servers')

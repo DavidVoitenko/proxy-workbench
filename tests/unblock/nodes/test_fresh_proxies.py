@@ -20,6 +20,7 @@ import httpx
 from proxy_workbench.proxies.checks import engine as proxytool
 from proxy_workbench.proxies.sources import catalog as source_catalog
 from proxy_workbench.web import app as gui
+from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
 
 ROOT = Path(__file__).resolve().parents[3]
 
