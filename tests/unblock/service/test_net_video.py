@@ -56,6 +56,50 @@ class Video(base.Case):
             self.assertAlmostEqual(result['mbps'], 64 / (249 * self.step + self.pause), places=2)
         self.assertEqual(len(self.closed), 3)
 
+    def test_video_waits_for_the_last_step_after_connected(self):
+        # The page already offers the check while the service finishes recording the connection.
+        recorded, release = self.service.connected, threading.Event()
+
+        async def finish(port):
+            if port:
+                self.assertTrue(await asyncio.to_thread(release.wait, 5))
+            await recorded(port)
+
+        self.enterContext(mock.patch.object(self.service, 'connected', finish))
+        self.connect()
+        self.step = self.pause = .02
+        turn = self.service.connection._turn
+        acquire = turn.acquire
+
+        async def attempted():
+            release.set()
+            return await acquire()
+
+        try:
+            with mock.patch.object(turn, 'acquire', attempted):
+                row = self.job('check.video')
+        finally:
+            release.set()
+        self.assertEqual(row['state'], 'done', row)
+        self.assertEqual(len(self.closed), 1)
+
+    def test_video_does_not_follow_a_new_connection_while_waiting(self):
+        self.connect()
+        connection = self.service.connection
+        base.until(connection.steady)
+        acquire = connection._turn.acquire
+
+        async def changed():
+            await acquire()
+            connection.generation += 1
+            return True
+
+        self.step = self.pause = .02
+        with mock.patch.object(connection._turn, 'acquire', changed):
+            row = self.job('check.video')
+        self.assertEqual(row['state'], 'cancelled', row)
+        self.assertEqual(self.requests, [])
+
     def test_rejects_pages_and_compressed_data_then_asks_for_a_range(self):
         self.connect()
         self.step = self.pause = .01

@@ -16,8 +16,10 @@ import json
 import os
 from pathlib import Path
 import random
+import selectors
 import shutil
 import socket
+import socketserver
 import ssl
 import subprocess
 import tempfile
@@ -685,32 +687,33 @@ class Live(unittest.TestCase):
         context = ssl.create_default_context()
         context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
         context.set_alpn_protocols(['http/1.1'])
-        door = socket.create_server(('127.0.0.1', 0))
-        self.addCleanup(door.close)
 
-        def serve():
-            while True:
-                try:
-                    near, _ = door.accept()
-                    far = context.wrap_socket(socket.create_connection(('127.0.0.1', port), 5))
-                except OSError:
-                    if door.fileno() < 0:
-                        return
-                    continue
-                for source, target in ((near, far), (far, near)):
-                    threading.Thread(target=copy, args=(source, target), daemon=True).start()
+        class Relay(socketserver.BaseRequestHandler):
+            def handle(self):
+                # Only one thread may read, write or close a given TLS connection.
+                near = self.request
+                near.settimeout(5)
+                with (suppress(OSError), socket.create_connection(('127.0.0.1', port), 5) as raw,
+                      context.wrap_socket(raw) as far, selectors.DefaultSelector() as ready):
+                    ready.register(near, selectors.EVENT_READ, far)
+                    ready.register(far, selectors.EVENT_READ, near)
+                    while events := ready.select(5):
+                        for key, _ in events:
+                            source = key.fileobj
+                            while True:
+                                data = source.recv(65536)
+                                if not data or data.startswith(b'PRI * HTTP/2'):
+                                    return
+                                key.data.sendall(data)
+                                if source is near or not far.pending():
+                                    break
 
-        def copy(source, target):
-            try:
-                while (data := source.recv(65536)) and not data.startswith(b'PRI * HTTP/2'):
-                    target.sendall(data)
-            except OSError:
-                pass
-            finally:
-                for sock in (source, target):
-                    sock.close()
-        threading.Thread(target=serve, daemon=True).start()
-        return door.getsockname()[1]
+        door = self.enterContext(socketserver.ThreadingTCPServer(('127.0.0.1', 0), Relay))
+        thread = threading.Thread(target=door.serve_forever, args=(.05,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(door.shutdown)
+        return door.server_address[1]
 
     @unittest.skipUnless(shutil.which('openssl'), 'openssl is needed for a local certificate')
     def test_traffic_flows_through_links(self):

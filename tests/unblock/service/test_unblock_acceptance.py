@@ -150,7 +150,9 @@ class TruthTests(Case):
         self.connect('One', system_proxy=True)
         until(lambda: self.view()['system_proxy'])
         self.assertEqual(self.see('sites', 'way', 'system_proxy_wanted'), ('connection', 'key', True))
-        self.sessions[0].phase = 'no_node'
+        # Keep the fake server down even if a pending configuration refresh calls settle() again.
+        self.sessions[0].alive = set()
+        self.sessions[0].look()
         until(lambda: self.see('system_proxy') == (False,))     # The settings went back: sites open past us.
         self.assertEqual(self.see('phase', 'sites', 'way', 'system_proxy_wanted'), ('reconnecting', 'direct', None, True))
 

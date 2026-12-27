@@ -60,7 +60,7 @@ finally:
 '''
 
 FAKE_CORE_SCRIPT = r'''
-import json, os, socket, sys, threading, time
+import json, os, socket, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -138,6 +138,7 @@ def answer(client):
             pass
 
 class Handler(BaseHTTPRequestHandler):
+    disable_nagle_algorithm = True
     protocol_version = 'HTTP/1.1'
     def log_message(self, *args):
         pass
@@ -238,7 +239,11 @@ class Handler(BaseHTTPRequestHandler):
             reported = port
         return self.reply(204)
 
-server = ThreadingHTTPServer(('127.0.0.1', control), Handler)
+class Server(ThreadingHTTPServer):
+    # Avoid a reverse lookup of loopback before listen(), as in test_unblock_runtime.
+    server_bind = socketserver.TCPServer.server_bind
+
+server = Server(('127.0.0.1', control), Handler)
 server.daemon_threads = True
 server.serve_forever()
 '''

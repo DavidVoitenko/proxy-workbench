@@ -28,7 +28,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.base import local_network
-from proxy_workbench.network import system_proxy
+from proxy_workbench.network import pace, system_proxy
 from proxy_workbench.unblock.connection import controller, pins, runtime
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
 
@@ -118,6 +118,8 @@ def drop(uid):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    # Match Go's TCP listeners. Delayed ACKs on a reused socket would hold the body behind the headers.
+    disable_nagle_algorithm = True
 
     def log_message(self, *args):
         pass
@@ -458,6 +460,9 @@ def refusals(longest=2.0):
 
 class FakeCase(unittest.TestCase):
     def setUp(self):
+        # The fake core answers .test locally. Counting these as public starts a real router probe.
+        outside = pace.outside
+        self.enterContext(mock.patch.object(pace, 'outside', lambda host: not host.endswith('.test') and outside(host)))
         self.folder = Path(tempfile.mkdtemp(prefix='pwb-test-'))
         self.addCleanup(shutil.rmtree, self.folder, True)
         (self.folder / 'core.py').write_text(FAKE_CORE, encoding='utf-8')
@@ -2062,7 +2067,7 @@ class SessionTests(SessionCase):
 
             worker = threading.Thread(target=start)
             worker.start()
-            self.wait(self.calls)
+            self.wait(self.asked)
             started = time.monotonic()
             session.stop()
             worker.join(5)
@@ -2071,10 +2076,13 @@ class SessionTests(SessionCase):
 
     def test_stop_interrupts_the_search_for_refused_keys(self):
         load, caught, seen = controller.Controller.load, [], []
+        searching = threading.Event()
 
         def slow(found, payload, **options):
             seen.append(payload)
-            time.sleep(.1)                  # One hundred such keys take about twenty seconds.
+            if len(seen) == 4:
+                searching.set()
+                self.assertTrue(session._stop.wait(5))
             return load(found, payload, **options)
 
         session = self.session()
@@ -2088,11 +2096,12 @@ class SessionTests(SessionCase):
         with mock.patch.object(controller.Controller, 'load', slow):
             worker = threading.Thread(target=start)
             worker.start()
-            self.wait(lambda: len(seen) > 3)
+            self.assertTrue(searching.wait(5))
             started = time.monotonic()
             session.stop()
             worker.join(5)
         self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(len(seen), 4)
         self.assertEqual((caught, session.state()['state']), (['interrupted'], 'off'))
 
     def test_unsafe_options_are_refused_before_a_core_starts(self):

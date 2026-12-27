@@ -21,8 +21,6 @@ from pathlib import Path
 import re
 import sys
 
-import yaml
-
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 if str(ROOT) not in sys.path:
@@ -170,6 +168,9 @@ def _trim_paragraphs_to_limit(header: list[str], bullets: list[str], footer: lis
 
 
 def _load_locale_sources(readme_code: str, ext_code: str) -> tuple[dict, dict, dict]:
+    # Only regenerating listings needs PyYAML. Validating shipped JSON does not.
+    import yaml
+
     ext_path = ROOT / 'extensions' / 'browser' / '_locales' / ext_code / 'messages.json'
     readme_path = ROOT / 'packaging' / 'readme' / f'{readme_code}.yml'
     site_path = ROOT / 'docs' / '_data' / 'site' / f'{readme_code}.yml'

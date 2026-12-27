@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import stat
 import tempfile
 import unittest
@@ -20,7 +21,7 @@ from proxy_workbench.proxies.checks import engine as proxytool
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.nodes.store import Store
 from proxy_workbench.unblock.service import undo as service_undo
-from proxy_workbench.unblock.terminal import vault as cli_vault
+from proxy_workbench.unblock.terminal import cli
 from proxy_workbench.unblock.ways import warp
 from proxy_workbench.workspace import records as workspace_records
 from tests.unblock.service import test_unblock_service as base
@@ -231,10 +232,11 @@ class VaultIntegrationTests(base.Case):
 
         def run_cli(*args):
             out = io.StringIO()
+            before = signal.getsignal(signal.SIGTERM)
             with redirect_stdout(out):
-                code = cli_vault._vault(mock.Mock(
-                    data=self.data, what=args[0], yes=('--yes' in args), json=True,
-                ))
+                # The CLI restores the caller's signal handlers after Client suppresses interrupts on exit.
+                code = cli.main(['vault', *args, '--data', str(self.data), '--json'])
+            self.assertEqual(signal.getsignal(signal.SIGTERM), before)
             return code, json.loads(out.getvalue())
 
         code, res = run_cli('status')
