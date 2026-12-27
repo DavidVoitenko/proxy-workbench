@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Perlu di ponsel"
-        text: "Android memiliki aplikasi sendiri dengan tombol yang sama. iPhone: Pasang aplikasi, tambahkan profil, lalu nyalakan VPN. Tidak perlu komputer."
+        text: "Android memiliki aplikasi sendiri dengan tombol yang sama. Untuk iPhone ada tiga cara: memakai server gratis, tanpa aplikasi melalui Wi-Fi yang sama, atau memakai proxy sendiri."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,7 +176,6 @@ open:
     more: "Cara menjalankan pemeriksaan ini"
     path: start/site-does-not-open
   who:
-    road: "Punya server sendiri? Dalam perlindungan ganda, letakkan di urutan terakhir. Server gratis hanya menjadi jalan, dan situs melihat server Anda."
     heading: "Siapa yang dapat melihat apa"
     text: "Pengelola server dapat melihat situs yang Anda buka. Tabel menunjukkan siapa saja mereka. Ini berlaku untuk browser dan program lain yang menggunakan koneksi tersebut. Panggilan di browser dan beberapa program dapat melewatinya sehingga situs melihat alamat Anda sendiri."
     way: "Cara"
@@ -302,7 +301,7 @@ download:
   title: "Unduh Proxy Workbench untuk Windows, Mac, Linux, dan Android"
   description: "Unduh gratis Proxy Workbench {version}: Windows, Mac (chip Apple M1+ dan Intel), Linux, Android, dan Docker, lengkap dengan pemeriksaan file SHA-256."
   heading: "Unduh Proxy Workbench"
-  lead: "Gratis, tanpa akun. Pilih file untuk perangkat Anda."
+  lead: "Gratis, tanpa akun. Satu file untuk perangkat Anda — semua yang dibutuhkan VPN sudah ada di dalamnya."
   other_devices: "Perangkat lain"
   origin: "File diunduh dari github.com."
   copy_cmd: "Salin perintah"
@@ -315,7 +314,6 @@ download:
     installer: "Pemasang"
     portable: "Portabel"
     portable_text: "File ZIP tidak perlu dipasang. Ekstrak ke folder tersendiri."
-    arm: "Di Windows 11 untuk Arm, aplikasi berjalan dengan emulasi x64 dan mengunduh komponen jaringan Arm saat pertama kali terhubung. Versi ini tidak berjalan di Windows 10 untuk Arm."
   mac:
     heading: "Mac"
     text: "Tidak yakin yang mana? Buka menu Apple dan pilih **About This Mac**. Jika tertulis **Chip: Apple M…**, pilih file pertama. Jika tertulis **Processor: Intel**, pilih file kedua. Perlu macOS 11 atau lebih baru."
@@ -347,7 +345,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone dan iPad"
-    text: "Kami tidak punya aplikasi sendiri di App Store. Instal aplikasi sing-box gratis dan tambahkan profil kami."
+    text: "Kami belum punya aplikasi untuk iPhone. Anda bisa mengaturnya lewat komputer (satu kode QR), atau tanpa komputer memakai aplikasi gratis dari App Store."
     setup: "Cara menghubungkan iPhone"
     setup_path: start/iphone
     no_pc: "Tanpa komputer"

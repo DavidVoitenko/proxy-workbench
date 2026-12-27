@@ -10,17 +10,17 @@
 
 </details>
 
-<a href="https://proxyworkbench.com/demo.html?lang=uz"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uz/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-dark.webp"><img src="../assets/readme/uz/hero-light.webp" alt="Internet sahifasi: ulangan, mamlakat va katta dumaloq tugma ko‘rsatilgan" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uz/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uz/hero-dark.webp"><img src="../assets/readme/uz/hero-light.webp" alt="Internet sahifasi: ulangan, mamlakat va katta dumaloq tugma ko‘rsatilgan" width="100%"></picture></a>
 
 <h1>Bepul VPN va bepul proksilar</h1>
 
-**Bloklangan saytlarni bitta tugma bilan ochish**<br>Bitta ilova ishlaydigan server va proksilarni o‘zi topib, qurilmangizda tekshiradi. Hisob kerak emas, ochiq kodli.<br>Windows, macOS, Linux va Android. iPhone va iPad’da VPN profilini oʻrnating.
+**Bloklangan saytlarni bitta tugma bilan ochish**<br>Bitta ilova ishlaydigan server va proksilarni o‘zi topib, qurilmangizda tekshiradi. Hisob kerak emas, ochiq kodli.<br>Windows, macOS, Linux va Android. iPhone uchun qo‘llanma bor.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android uchun yuklab olish" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows uchun yuklab olish" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac uchun faylni tanlash" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux uchun yuklab olish" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/iphone.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone’ni bosqichma-bosqich ulash" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV va Google TV uchun ilovamiz" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android uchun yuklab olish" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows uchun yuklab olish" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac uchun faylni tanlash" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux uchun yuklab olish" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/iphone.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone’ni bosqichma-bosqich ulash" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.uz.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV va Google TV uchun ilovamiz" width="16.2%"></picture></a>
 
 <sub>Windows va Mac fayl haqida ogohlantirishi mumkin, chunki unda hali nashriyotchi imzosi yo‘q: [uni tekshirish va ochish usuli](#check-the-file).<br>Android: [Bosqichma-bosqich o‘rnatish](https://proxyworkbench.com/start/phone-android.uz.html)</sub>
 
-[Brauzerda sinab ko‘ring](https://proxyworkbench.com/demo.html?lang=uz) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides)
+[Brauzerda sinab ko‘ring](https://proxyworkbench.com/demo.html) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides)
 
 </div>
 
@@ -29,10 +29,6 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br>**Nega bepul?** Serverlar boshqa odamlarga tegishli, loyihaning o‘z serverlari yo‘q. Shuning uchun ular orqali parol kiritmang va bank saytlarini ochmang.
 
 </td></tr></table>
-
-**4.6 versiyasidagi yangiliklar**<br>[Oʻyindan oldin pingni oʻlchang](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Serverni yaqinlaringiz bilan ulashing](https://proxyworkbench.com/start/family.uz.html) · [OpenWrt’ni sozlang](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram’ga proksi qoʻshing](https://proxyworkbench.com/start/free-telegram-proxy.uz.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html)** App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.<br>**[Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)** Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
 
 <a id="free-vpn"></a>
 
@@ -96,10 +92,10 @@ Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q. [Ilova 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizni qanday tekshirish mumkin</b></summary>
 
 - GitHub fayllarni shu koddan yig‘adi va bu haqdagi yozuvni imzolaydi: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS va Linux’da 21 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS va Linux’da 20 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Xavfsizlik muammosini topdingizmi? Bu haqda [maxfiy tarzda](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) xabar bering, ochiq masalada emas.
 
-Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 20 MB hajmdagi faylni yuklab oladi.
+Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 20 MB hajmdagi faylni yuklab oladi.
 
 </details>
 
@@ -107,14 +103,14 @@ Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.36](https://git
 
 <a id="download"></a>
 
-<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.6.0 versiyasini yuklab olish</h2>
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.5.0 versiyasini yuklab olish</h2>
 
 <a id="check-the-file"></a>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows yoki macOS fayl haqida ogohlantiryaptimi? Uni tekshirish va ochish</b></summary>
 
-Mac va Windows uchun 4.6.0 yig‘ilmalarida nashriyotchi imzosi yo‘q, shuning uchun tizim ular haqida ogohlantiradi. Avval fayl almashtirilmaganini tekshiring: uning SHA-256 nazorat summasi, 64 belgili «barmoq izi», [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS) faylidagi shu fayl qatoriga mos kelishi kerak. Nazorat summasi yo‘q yoki mos kelmasa, yoxud fayl notanish saytdan olingan bo‘lsa, **faylni ochmang**. Nazorat summasi mos kelishi nashriyotchini tasdiqlamaydi.
+Mac va Windows uchun 4.5.0 yig‘ilmalarida nashriyotchi imzosi yo‘q, shuning uchun tizim ular haqida ogohlantiradi. Avval fayl almashtirilmaganini tekshiring: uning SHA-256 nazorat summasi, 64 belgili «barmoq izi», [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS) faylidagi shu fayl qatoriga mos kelishi kerak. Nazorat summasi yo‘q yoki mos kelmasa, yoxud fayl notanish saytdan olingan bo‘lsa, **faylni ochmang**. Nazorat summasi mos kelishi nashriyotchini tasdiqlamaydi.
 
 `FILE` o‘rniga fayl nomini yozing:
 
@@ -128,15 +124,15 @@ Linux · `sha256sum 'FILE'`
 
 | Tizim | Yuklab olish |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 yoki yangiroq<br><sub>ARM64, aksar tele­fon­lar</sub> | [Work­bench VPN’ni yuklab olish (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [Bos­qichma-bosqich o‘rna­tish](https://proxyworkbench.com/start/phone-android.uz.html) · [Tele­vi­zor, eski telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone / iPad** | [Komp­yu­ter bilan yoki komp­yu­ter­siz, bos­qichma-bosqich](https://proxyworkbench.com/iphone.uz.html) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows 10 / 11**<br><sub>x64, deyarli barcha komp­yu­ter­lar</sub> | [O‘rna­tuvchi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [O‘rna­til­may­di­gan ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple chipi<br><sub>M1 va yangiroq, macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel prot­ses­sori<br><sub>macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>fayl xusu­si­yat­la­rida ishga tus­hi­rishga ruxsat bering, keyin oching</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ o‘rna­til­gan istalgan tizim | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [O‘rna­tish](https://proxyworkbench.com/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 yoki yangiroq<br><sub>ARM64, aksar tele­fon­lar</sub> | [Work­bench VPN’ni yuklab olish (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/workbench-vpn-4.5.0-android-arm64.apk) · [Bos­qichma-bosqich o‘rna­tish](https://proxyworkbench.com/start/phone-android.uz.html) · [Tele­vi­zor, eski telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Komp­yu­ter bilan yoki komp­yu­ter­siz, bos­qichma-bosqich](https://proxyworkbench.com/start/iphone.uz.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, deyarli barcha komp­yu­ter­lar</sub> | [O‘rna­tuvchi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [O‘rna­til­may­di­gan ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple chipi<br><sub>M1 va yangiroq</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel prot­ses­sori | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>fayl xusu­si­yat­la­rida ishga tus­hi­rishga ruxsat bering, keyin oching</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ o‘rna­til­gan istalgan tizim | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [O‘rna­tish](https://proxyworkbench.com/manual.en.html#install) |
 
-[Barcha yuklab olish fayllari](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS) · [Manba kodi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz)
+[Barcha yuklab olish fayllari](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS) · [Manba kodi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Foydasi tegdimi? [Loyiha sahifasidagi](https://github.com/DavidVoitenko/proxy-workbench) yulduz ilovani topishni osonlashtiradi. Kim yulduz berganini hamma ko‘ra oladi.<br>Kimdir ilovani so‘rayaptimi? Faylni emas, shu sahifaning havolasini yuboring. [U yerda GitHub ochilmasa](https://proxyworkbench.com/start/without-internet.uz.html)
 
@@ -256,15 +252,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone uchun uch usul</b>&nbsp;·&nbsp;3</summary>
 
-- [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uz.html) App Store’dan bepul sing-box ilovasini oʻrnating. Safari’da sahifamizni oching, profilimizni qoʻshing va sing-box’da VPN’ni yoqing.
-- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.uz.html) sing-box / Clash Mi
-- [Ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html) Safari orqali VPN Gate’ning imzosiz profilini yuklab oling. Sozlamalarda tekshiring va oʻrnating. Serverni oʻzingiz tanlang va almashtiring.
-- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.uz.html) Bir Wi-Fi tarmogʻida Safari kompyuterdagi proksidan foydalanishi mumkin. Boshqa ilovalar proksini chetlab oʻtishi mumkin.
-- [Oʻz serveringiz · IKEv2](https://proxyworkbench.com/start/iphone-own-server.uz.html)
+- [O‘zingizda hech narsa bo‘lmasa](https://proxyworkbench.com/start/phone-iphone.uz.html). Kompyuter bepul serverlarni topib, telefonga ro‘yxat beradi. Kompyuter yoqilgan va ikkalasi bir xil Wi-Fi tarmog‘ida bo‘lsa, ro‘yxat o‘z-o‘zidan yangilanadi.
+- [Hech qanday ilovasiz](https://proxyworkbench.com/start/phone-iphone.uz.html). iPhone o‘sha Wi-Fi orqali kompyuteringizdan internetga chiqadi.
+- [O‘z proksingiz bilan](https://proxyworkbench.com/start/phone-iphone.uz.html). Kompyuterdan bitta kod olgach, telefon usiz ishlaydi.
 
-App Store’da oʻz ilovamiz yoʻq. Boshqalarning serverlari uchun javob bermaymiz.
+Kompyuteringiz yo‘qmi? [Serverlar ro‘yxatimiz manzilini](https://proxyworkbench.com/start/iphone-without-computer.uz.html) App Store’dagi bepul ilovaga joylang.
 
 </details>
 
@@ -299,7 +293,7 @@ Bunday tarmoqdan chiqish yo‘lini hech kim kafolatlay olmaydi. Bu operator va h
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Qulaylik va maxfiylik</b>&nbsp;·&nbsp;8</summary>
 
-- Kompyuterda 24 til, telefonda 24 til, qorong‘i va yorug‘ mavzu.
+- Kompyuterda 12 til, telefonda 24 til, qorong‘i va yorug‘ mavzu.
 - [Barcha vositalar bitta sahifada](../program/all-tools.md)<sup>EN</sup>, kerakli amalni qidirish imkoniyati bilan.
 - [Ilova o‘zini yangilaydi](../program/auto-update.md)<sup>EN</sup>: GitHub’dan yuklab, avval faylni tekshiradi. Mac’da oxirgi qadamni o‘zingiz bajarasiz, Android esa tasdiqlashingizni so‘rashi mumkin. Bu imkoniyatni o‘chirib qo‘yishingiz mumkin.
 - Hisob talab qilinmaydi va foydalanish statistikasi yig‘ilmaydi.
@@ -339,7 +333,7 @@ Boshlash uchun bular kerak emas.
 - [Ochilishi shart bo‘lgan saytlar](https://proxyworkbench.com/start/connect.uz.html). Sakkiztagacha sayt nomini kiriting. Ilova ulardan barchasini ochadigan usul orqali ulanadi.
 - [Soat yonidagi menyu](../program/platform-tray.md)<sup>EN</sup>. Mac’da ichida bor. Windows’da **Interface → Advanced** rejimiga o‘ting, **How it works → The background layer → Show the system tray icon** bo‘limini oching va **Apply** tugmasini bosing.
 - [Serversiz sayt](https://proxyworkbench.com/start/site-does-not-open.uz.html). Ilova sayt nomini bo‘laklab yuboradi, shu bois ayrim bloklashlar uni payqamaydi.
-- [Shifrlangan DNS](../vpn/protected-dns.md)<sup>EN</sup>. VPN uchun DNS xizmatini tanlashingiz mumkin. Tizimning DNS sozlamalari oʻzgarmaydi.
+- [Shifrlangan DNS](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Ilova sayt manzillarini himoyalangan kanal orqali so‘raydi. U yerdan javob kelmasa, avvalgidek tarmog‘ingizdan so‘raydi.
 - [Boshqa manzil](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Boshqa serverni tanlang yoki o‘z modemingiz, mobil proksingiz yoxud bulut serveringiz uchun yangi manzil oling.
 
 </details>
@@ -374,7 +368,7 @@ Boshlash uchun bular kerak emas.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Eksport</b>&nbsp;·&nbsp;4</summary>
 
 - [Fayllar](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains uchun ro‘yxat, PAC fayli yoki o‘zingizning andozangiz.
-- [Antidetekt brauzerlar · 10 ta format](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin va Kameleo.
+- [Antidetekt brauzerlar](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin va Kameleo.
 - [Clash va sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. Bu dasturlar uchun tayyor profillar.
 - [O‘z IPv6 diapazoningiz](../gateway/ipv6-prefix.md)<sup>EN</sup>. Ijaradagi bitta server har bir ulanish uchun yangi manzilli proksiga aylanadi.
 
@@ -386,7 +380,7 @@ Boshlash uchun bular kerak emas.
 - [API](../automation/api.md)<sup>EN</sup>. Mahalliy HTTP orqali tekshiruvlarni boshlang va natijalarni o‘qing.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Sun’iy intellekt agentlari uchun mahalliy server. Ko‘proq ruxsat bermaguningizcha, u faqat ma’lumot o‘qiydi.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Hamjamiyat tugunlari `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Server yoki NAS’da tekshiruvlar, API va shlyuz.
+- [Docker](https://proxyworkbench.com/start/home-gateway.uz.html). Server yoki NAS’da tekshiruvlar, API va shlyuz.
 - [Ekransiz Linux serveri](../vpn/linux-server.md)<sup>EN</sup>. SSH orqali butun server uchun VPN va tizim bilan birga ishga tushirish.
 - [Integratsiyalar](../automation/home-assistant.md)<sup>EN</sup>. Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> va [brauzer kengaytmasi](../automation/browser-extension.md)<sup>EN</sup> uchun tayyor fayllar.
 - [Buyruqlar satri](../program/guide.md)<sup>EN</sup>. Deyarli hamma narsani terminalda ham bajarish mumkin: `proxy-workbench --help` Python paketi bilan, `proxy-workbench-cli --help` Windows o‘rnatuvchisi bilan.
@@ -431,7 +425,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 </details>
 
-[Har bir imkoniyat, bittadan qatorda · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Har bir imkoniyat, bittadan qatorda](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -445,7 +439,6 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [shu kompyuterda](https://proxyworkbench.com/start/connect.uz.html)
 - [Android’da](https://proxyworkbench.com/start/phone-android.uz.html)
 - [iPhone’da](https://proxyworkbench.com/start/iphone.uz.html)
-- [iPhone · Kompyutersiz sozlash](https://proxyworkbench.com/start/iphone-without-computer.uz.html)
 - [mamlakat tanlash](https://proxyworkbench.com/start/choose-country.uz.html)
 - [o‘z proksim orqali](https://proxyworkbench.com/start/own-proxy.uz.html)
 - [sun’iy intellekt xizmatlari](https://proxyworkbench.com/start/ai-services.uz.html)
@@ -490,8 +483,8 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [iPhone’da bitta ilovani chiqarib tashlash](https://proxyworkbench.com/start/iphone-exclude-app.uz.html)
 - [iPhone’da DNS va Wi-Fi proksi](https://proxyworkbench.com/start/iphone-dns-proxy.uz.html)
 - [Telegram orqali iPhone](https://proxyworkbench.com/start/iphone-telegram.uz.html)
-- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.uz.html)
-- [iPhone Bosh ekranida Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.uz.html)
+- [iPhone: server o‘zi almashadi](https://proxyworkbench.com/start/iphone-auto-switch.html)<sup>EN</sup>
+- [iPhone Bosh ekranida Proxy Workbench](https://proxyworkbench.com/start/iphone-home-screen.html)<sup>EN</sup>
 - [iPhone ichki VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uz.html)
 - [Mac’da Safari](https://proxyworkbench.com/start/safari-mac.uz.html)
 - [Windows 7](https://proxyworkbench.com/start/windows-7.uz.html)
@@ -501,34 +494,6 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [universitet VPN](https://proxyworkbench.com/start/university-vpn.uz.html)
 - [maktab yoki oliygoh cheklovi](https://proxyworkbench.com/start/school-or-university-block.uz.html)
 - [Janitor AI proksi](https://proxyworkbench.com/start/janitor-ai-proxy.uz.html)
-
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bepul VPN</b></summary>
-
-- [usullarni solishtiring](https://proxyworkbench.com/start/which-free-vpn.uz.html)
-- [Windows](https://proxyworkbench.com/start/free-vpn-windows.uz.html)
-- [Mac](https://proxyworkbench.com/start/free-vpn-mac.uz.html)
-- [Linux](https://proxyworkbench.com/start/free-vpn-linux.uz.html)
-- [Android](https://proxyworkbench.com/start/free-vpn-android.uz.html)
-- [brauzerda](https://proxyworkbench.com/start/free-vpn-browser.uz.html)
-- [TV](https://proxyworkbench.com/start/free-vpn-tv.uz.html)
-- [o‘yinlar uchun](https://proxyworkbench.com/start/free-vpn-for-games.uz.html)
-- [talabalar uchun](https://proxyworkbench.com/start/free-vpn-for-students.uz.html)
-
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Uyda va safarda</b></summary>
-
-- [Mac’ga o‘rnating](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
-- [iPhone uchun shaxsiy server](https://proxyworkbench.com/start/iphone-own-server.uz.html)
-- [OpenWrt routeri](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
-- [safarda uy internetidan foydalaning](https://proxyworkbench.com/start/home-exit.uz.html)
-- [uydagi kompyuterga ulaning](https://proxyworkbench.com/start/home-pc-remote.uz.html)
-- [yaqinlaringizga yordam bering](https://proxyworkbench.com/start/family.uz.html)
-- [do‘stingiz bilan Minecraft o‘ynang](https://proxyworkbench.com/start/minecraft-with-friend.uz.html)
 
 </details>
 
@@ -567,7 +532,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [faqat ayrim saytlar ochilyapti](https://proxyworkbench.com/start/allowed-sites-only.uz.html)
 - [yangi kompyuterga ko‘chirish](https://proxyworkbench.com/start/new-computer.uz.html)
 - [ilovani olib tashlash](https://proxyworkbench.com/start/remove-the-app.uz.html)
-- [Hisobsiz](https://proxyworkbench.com/start/no-account-no-ads.uz.html)
+- [hisobsiz va reklamasiz](https://proxyworkbench.com/start/no-account-no-ads.uz.html)
 - [biz haqimizda](https://proxyworkbench.com/start/who-we-are.uz.html)
 - [Android ruxsatlari](https://proxyworkbench.com/start/android-permissions.uz.html)
 - [bu qonuniymi?](https://proxyworkbench.com/start/is-vpn-legal.uz.html)
@@ -595,60 +560,6 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [terminaldan boshqarish](https://proxyworkbench.com/start/terminal-control.uz.html)
 - [butun Linux](https://proxyworkbench.com/start/linux-whole-system.uz.html)
 - [Linux’da WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.uz.html)
-
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/shield-dark.svg"><img src="../assets/readme/signs/shield-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tarmoq va VPN</b></summary>
-
-- [Oʻyinlar](https://proxyworkbench.com/game-mode.html)<sup>EN</sup>
-- [Yaqin atrofdagi qurilmalar](https://proxyworkbench.com/nearby-devices.html)<sup>EN</sup>
-- [Sayt uchun mamlakat](https://proxyworkbench.com/site-country.html)<sup>EN</sup>
-- [Zaif aloqa](https://proxyworkbench.com/network-modes.html)<sup>EN</sup>
-- [VPN’ni tekshirish](https://proxyworkbench.com/trust-and-checks.html)<sup>EN</sup>
-- [Sertifikat xatolari](https://proxyworkbench.com/certificate-errors.html)<sup>EN</sup>
-- [Shifrlash](https://proxyworkbench.com/encryption.html)<sup>EN</sup>
-- [Bitta saytdagi muammo](../vpn/site-fit.md)<sup>EN</sup>
-- [Himoyalangan DNS](../vpn/protected-dns.md)<sup>EN</sup>
-- [Serverlar roʻyxati](../vpn/server-lists.md)<sup>EN</sup>
-- [WhatsApp / Signal](https://proxyworkbench.com/whatsapp-proxy.html)<sup>EN</sup>
-
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proksi roʻyxatlari va maʼlumot yigʻish</b></summary>
-
-- [Roʻyxatni terminalda tekshirish](https://proxyworkbench.com/proxy-checker.html)<sup>EN</sup>
-- [Yangi roʻyxatlarni topish](https://proxyworkbench.com/source-discovery.html)<sup>EN</sup>
-- [Eksport formatlari](https://proxyworkbench.com/export-formats.html)<sup>EN</sup>
-- [Jadval boʻyicha eksport](https://proxyworkbench.com/scheduled-export.html)<sup>EN</sup>
-- [Sahifani turli mamlakatlardan solishtirish](https://proxyworkbench.com/page-from-countries.html)<sup>EN</sup>
-- [Maʼlumotlarni masʼuliyat bilan yigʻish](https://proxyworkbench.com/polite-collection.html)<sup>EN</sup>
-- [API](https://proxyworkbench.com/free-proxy-list-api.html)<sup>EN</sup>
-- [API, RSS, sitemap](https://proxyworkbench.com/polite-data.html)<sup>EN</sup>
-- [OpenStreetMap](https://proxyworkbench.com/osm-places.html)<sup>EN</sup>
-- [Maʼlumot yigʻish uchun beshta vosita](https://proxyworkbench.com/data-collection-tools.html)<sup>EN</sup>
-- [n8n](https://proxyworkbench.com/n8n-proxy-workflow.html)<sup>EN</sup>
-- [Nega proksi ishlamaydi](https://proxyworkbench.com/free-proxies-not-working.html)<sup>EN</sup>
-- [Proksini saytda tekshirish](https://proxyworkbench.com/check-proxies-against-website.html)<sup>EN</sup>
-
-</details>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Boshqa dasturlarni ulash</b></summary>
-
-- [Shlyuz misollari](https://proxyworkbench.com/gateway-clients.html)<sup>EN</sup>
-- [Android emulyatori](https://proxyworkbench.com/android-emulator.html)<sup>EN</sup>
-- [Sunʼiy intellekt vositalari ulanishlari](https://proxyworkbench.com/watch-ai-traffic.html)<sup>EN</sup>
-- [Dasturchi vositalari](https://proxyworkbench.com/developer-tools.html)<sup>EN</sup>
-- [Windows · 407](https://proxyworkbench.com/windows-proxy-407.html)<sup>EN</sup>
-- [PowerShell / WinHTTP / Excel](https://proxyworkbench.com/shells-winhttp-excel.html)<sup>EN</sup>
-- [Playwright / Selenium / Scrapy](https://proxyworkbench.com/browsers-and-scrapers.html)<sup>EN</sup>
-- [Python Requests / HTTPX](https://proxyworkbench.com/python-requests-rotating-proxy.html)<sup>EN</sup>
-- [Scrapy](https://proxyworkbench.com/scrapy-rotating-proxies.html)<sup>EN</sup>
-- [Playwright](https://proxyworkbench.com/playwright-rotating-proxy.html)<sup>EN</sup>
-- [n8n · HTTP Request](https://proxyworkbench.com/n8n-rotating-proxy.html)<sup>EN</sup>
-- [Android · Clash](https://proxyworkbench.com/free-proxies-android-clash.html)<sup>EN</sup>
 
 </details>
 
@@ -688,7 +599,7 @@ Yordam berganlar:
 
 O‘z kompyuteringizdagi veb-sahifali Python xizmati, SQLite’da ma’lumotlar, VPN uchun Mihomo. Android ilovasi alohida: Java va Go’da yozilgan dasturiy modul.
 
-[Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.uz.md) · [O‘zgarishlar tarixi](../../CHANGELOG.md)
+[Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.md#en)<sup>EN</sup> · [O‘zgarishlar tarixi](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Nima qayerda</b></summary>

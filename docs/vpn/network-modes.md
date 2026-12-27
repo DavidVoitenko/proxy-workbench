@@ -11,15 +11,7 @@ order: 13.1
 
 [Русский](network-modes.ru.md)
 
-In version 4.6 the connection service supports three extra modes. All three start off. Choose a mode when you connect. To return to the usual settings, turn it off and reconnect. A suggestion on its own changes nothing.
-
-## Find a way through this network
-
-In 4.6, disconnect the VPN and open **Internet → All ways and settings → Choose which sites go through the connection → More settings**. Save any changes to network modes before testing.
-
-Select **Find a way through this network**. The app contacts allowed servers and encrypted DNS directly. It opens the site through the server under test. Up to five attempts share a 12-second budget. Starting and stopping may take a little longer. The app skips direct tests when the kill switch, address hiding, a chain, double protection or Tor is selected.
-
-If the site opens, the app shows what helped. **Use** starts one connection and keeps your saved keys intact. Disconnect the VPN to stop. A suggestion for a known network lasts up to six hours. **Forget** clears the suggestion and cancels any unused result.
+In version 4.5.0 the connection service supports three extra modes. All three start off. Choose a mode when you connect. To return to the usual settings, turn it off and reconnect. A suggestion on its own changes nothing.
 
 ## Before you connect
 

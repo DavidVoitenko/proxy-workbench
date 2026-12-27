@@ -1,49 +1,40 @@
 ---
 layout: guide
 lang: zh-CN
-title: "通过 Telegram 在 iPhone 上设置 VPN"
-description: "保留“所有国家和地区”，或选择一个国家或地区。在 sing-box 中确认导入。 在 sing-box 中选择新配置，开启 VPN，轻点“允许”。轻点本页的“检查 VPN”，即可查看网站识别出的国家或地区。"
+title: "通过 Telegram 小程序在 iPhone 上使用免费 VPN"
+description: "了解我们的一键 iPhone 页面如何在 Safari 和 Telegram 内运行，为什么会先打开 Safari，以及 Telegram 被屏蔽时怎么办。"
 entrance: open
 order: 14.8
 ---
 
-# 通过 Telegram 在 iPhone 上设置 VPN
-
-[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+# 通过 Telegram 小程序在 iPhone 上使用免费 VPN
 
 [English](iphone-telegram.md)
 
-在私聊中向提供 Proxy Workbench 公开列表且值得信赖的机器人发送 `/start`。如果只有 Mini App，请从菜单打开，或直接用 Safari。
+Telegram 自己无法在 iPhone 上开启 VPN：Apple 只允许已安装的应用这样做。Telegram 小程序甚至不能直接启动其他应用，因为 Telegram 只允许它打开普通的 `http` 和 `https` 链接。
 
-[iPhone 免费 VPN](https://proxyworkbench.com/iphone.zh-CN.html) · [能自动切换服务器的 iPhone VPN](iphone-auto-switch.zh-CN.md) · [可用的免费 Telegram 代理](free-telegram-proxy.zh-CN.md)
+我们的 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)既可以直接在 Safari 中打开，也可以作为 Telegram 小程序使用，不需要额外服务器或机器人后端。
 
-## iPhone 上的 VPN
+## 如何连接
 
-[Mini App · 设置 VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+1. 打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)（发布后也可以在 Telegram 内从项目机器人打开）。
+2. 选择 **Karing**、**Hiddify** 或 **Happ**；如果还没有安装，请先从 App Store 下载。
+3. 选择一个国家（避开您自己所在的国家），或保留 **All countries**。
+4. 点按 **Add to Karing**（或您选择的应用）。
+   - 在 **Safari** 中，浏览器会直接询问是否打开应用。
+   - 在 **Telegram** 中，会先打开一个带按钮的 Safari 页面。在那里点按 **Open**，再在弹窗中确认。
+5. 在应用中确认添加订阅，然后点击连接。首次使用时，iPhone 会询问是否允许添加 VPN 配置：点按 **允许** 并输入解锁密码。
 
-1. **1. 安装应用** · [从 App Store 安装 sing-box](https://apps.apple.com/app/id6785326793)
-2. **选择国家** (`/country`) → **添加到 sing-box** → Safari.
-3. 保留“**所有国家和地区**”，或轻点“**选择国家或地区**”。轻点“**添加到 sing-box**”，再轻点“**打开**”，确认导入。
-4. 在 sing-box 中选择新配置，开启 VPN，轻点“**允许**”。回到设置页面，轻点“**检查 VPN**”。
+各应用的完整图文步骤和排错说明，请参阅[不用电脑在 iPhone 上使用免费 VPN](iphone-without-computer.zh-CN.md)、[五款免费应用对比表](iphone-apps.zh-CN.md)以及[iPhone 方式选择器](iphone.zh-CN.md)。
 
-在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭按需连接。
+## 安全与隐私
 
-QR. 用另一部手机上的 VPN 应用扫码。机器人显示的是整个列表中有响应的服务器数量，配置只包含其中一部分。
+- 免费服务器由陌生人运行，他们能看到您打开了哪些网站。不要通过它们输入密码或打开银行网站。
+- **应用由其他人开发。** 请在 App Store 核对开发者名称（Karing 为 Supernova Nebula LLC，Hiddify 为 Holistic Resilience，Happ 为 Flyfrog LLC）。
+- **不会读取 Telegram 中的任何数据。** 我们的页面不加载来自 `telegram.org` 的外部脚本。在 Telegram 内打开时，它会立即从页面地址中移除 Telegram 启动数据（姓名、账号 ID 和语言），从不读取，也不会向项目发送任何内容。和任何网站一样，加载页面和服务器列表时 GitHub 会看到您的 IP 地址。
 
-- 所有国家/地区 · `iphone.json`
-- 选择国家 · `servers/CC.json`
-- 已检查 · 列表已超过一天未更新。请轻点“更新列表”，然后在 sing-box 中更新配置。
+## Telegram 打不开？
 
-**还是不行？** 更新服务器列表，换个国家或地区再检查一次。 [无法使用时怎么办](it-does-not-work.zh-CN.md) · [不用电脑在 iPhone 上使用免费 VPN](iphone-without-computer.zh-CN.md)
+如果 Telegram 本身已被屏蔽，小程序也无法加载。请直接在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.html)，或查看[可用的免费 Telegram 代理](free-telegram-proxy.zh-CN.md)，了解免费 SOCKS5 代理和电脑端本地桥接方案。
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
-
-## Telegram · `/start …` · `/stop`
-
-使用私人机器人时，请发送 `/start`、一个空格和一次性邀请码。Telegram 传来的链接中含有密钥，请勿转发。机器人在所有者的电脑开机时最多运行 8 小时。发送 `/stop` 后将不再收到新链接。只有所有者能撤销已发放的密钥。
-
-[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
-
-这些免费服务器由陌生人运营，他们能看到您访问了哪些网站。连接期间请勿输入密码或使用网上银行。 这些应用不由我们管理。本页面不会读取您的 Telegram 名称或电话号码。
-
-遇到问题？请询问 AI，或通过 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 联系项目团队。
+没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

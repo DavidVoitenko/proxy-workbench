@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store-da öz tətbiqimiz yoxdur. Pulsuz sing-box tətbiqini quraşdırıb profilimizi əlavə edin və ya daxili VPN-dən istifadə edin. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
-
-[sing-box · Tənzimlənən profil](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md) · [Proxy Workbench-i əsas ekrana əlavə et](iphone-home-screen.az.md)
-
-## sing-box
-
-Safari-də [iPhone üçün VPN səhifəsini](https://proxyworkbench.com/iphone.az.html) açın.
-
-1. “**sing-box tətbiqini App Store-dan quraşdır**” düyməsinə toxunun. Tətbiq artıq quraşdırılıbsa, növbəti addıma keçin.
-2. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin.
-3. sing-box-da yeni profili seçin, VPN-i yandırın və **Allow** düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
-
-VPN-i sing-box-da söndürün. Yenidən qoşularsa, VPN ayarlarında tələb üzrə qoşulmanı söndürün.
-
-[iPhone-unuz: sizə uyğun bir yol](iphone.az.md) · [Planşet üçün VPN: Android və iPad](tablet.az.md)
+Kompüteriniz olmadıqda iPhone və ya [iPad](tablet.az.md)-də bloklanmış saytlar belə açılır. Hansı yolun uyğun olduğuna əmin deyilsiniz? [Üç qısa suala cavab verin](iphone.az.md). Bu pulsuzdur. Sizə App Store-dan pulsuz tətbiq və hər 3 saatdan bir yoxlanılan açıq server siyahımızın ünvanı lazımdır. Tətbiqi başqaları hazırlayır və bu layihə ona nəzarət etmir.
 
 Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlar vasitəsilə parol daxil etməyin və bankınızı açmayın.
 

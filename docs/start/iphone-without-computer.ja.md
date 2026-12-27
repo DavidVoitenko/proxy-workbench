@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store に当プロジェクト独自のアプリはありません。無料の sing-box に当プロジェクトのプロファイルを追加するか、端末内蔵の VPN を使います。第三者が運営するサーバーについては責任を負いかねます。
-
-[sing-box · 設定を切り替えられるプロファイル](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md) · [Proxy Workbenchをホーム画面に追加](iphone-home-screen.ja.md)
-
-## sing-box
-
-Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.ja.html)を開きます。
-
-1. 「**App Storeからsing-boxをインストール**」をタップします。すでにインストール済みなら次に進みます。
-2. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。
-3. sing-boxで新しいプロファイルを選び、VPNをオンにして「**許可**」をタップします。設定ページで「**VPNを確認**」をタップします。
-
-切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
-
-[iPhone に合った 1 つの方法を選ぶ](iphone.ja.md) · [タブレット用 VPN：Android と iPad](tablet.ja.md)
+パソコンがなくても、iPhoneや[iPad](tablet.ja.md)でブロックされたサイトを開けます。どの方法が合うかわからない場合は、[3つの短い質問に答えてください](iphone.ja.md)。無料です。必要なのは、App Storeの無料アプリと、3時間ごとに確認している公開サーバー一覧のアドレスだけです。アプリはほかの人が作っており、このプロジェクトでは管理していません。
 
 これらのサーバーはほかの人が運営しているため、どのサイトを開いたかが運営者にわかります。サーバー経由でパスワードを入力したり、銀行を開いたりしないでください。
 

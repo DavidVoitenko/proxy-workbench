@@ -15,9 +15,7 @@ scripts:
 
 [English](iphone.md)
 
-App Store-da öz tətbiqimiz yoxdur. Pulsuz sing-box tətbiqini quraşdırıb profilimizi əlavə edin və ya daxili VPN-dən istifadə edin. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
-
-[sing-box · Tənzimlənən profil](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md) · [Proxy Workbench-i əsas ekrana əlavə et](iphone-home-screen.az.md)
+Öz iPhone tətbiqimiz olmadığı üçün qoşulmağın bir neçə yolu var. Ən çoxu üç suala cavab verin, bu səhifə sizə real addımları ilə bir yolu göstərəcək.
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Pulsuz serverlər haqqında:</strong> onları tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Pulsuz serverlər vasitəsilə bankınızı açmayın və parol daxil etməyin.</p></div>
 
@@ -150,7 +148,7 @@ Artıq server linkiniz (`vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2
 4. Böyük qoşulma düyməsinə toxunun (Karing-də dairəvi qalxan). iPhone VPN konfiqurasiyası barədə soruşanda **Allow** düyməsinə toxunun və parol kodunuzu daxil edin.
 5. Lazım olan saytı və ya tətbiqi açın.
 
-**Login və parollu ödənişli proxy-niz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **I have my own proxy** (Öz proxy-m var) basın, sətri yapışdırın və **Check and connect** (Yoxla və qoşul) basın. Sonra **All ways and settings** (Bütün üsullar və ayarlar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone və Apple TV** və **With my server** (Öz serverimlə) basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
+**Login və parollu ödənişli proxy-niz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **I have my own proxy** (Öz proxy-m var) basın, sətri yapışdırın və **Check and connect** (Yoxla və qoşul) basın. Sonra **All ways and settings** (Bütün üsullar və ayarlar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone** və **With my server** (Öz serverimlə) basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
 
 Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə edə bilər. Hostinq şirkəti və ya proxy satıcısı trafikin hara getdiyini görür. Təlimatlar: [Öz serverinizi qoşun](i-have-a-key.az.md) · [Öz proxy-mlə qoşul](own-proxy.az.md) · [Öz serverinizi qurun](own-server.az.md).
 
@@ -173,7 +171,7 @@ Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə ed
 iPhone-da heç bir tətbiq lazım deyil. Kompüteriniz açıq qalır və VPN bağlantısını ev Wi-Fi şəbəkəsi ilə Safari və əksər tətbiqlərlə paylaşır. Hələ Proxy Workbench yoxdur? [Kompüteriniz üçün yükləyin](https://proxyworkbench.com/download.az.html).
 
 1. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşulun) basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone və Apple TV** və **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. QR kod görünəcək.
+2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone** və **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. QR kod görünəcək.
 3. iPhone kamerasını koda tutun və səhifəni açın. Həmin səhifədə **Copy the address** düyməsinə toxunun.
 4. iPhone-da **Settings → Wi-Fi** açın və şəbəkənizin yanındakı “i” işarəsinə toxunun.
 5. Ən aşağıda **Configure Proxy** açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.

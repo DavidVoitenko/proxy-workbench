@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. Controlla il profilo selezionato e l’interruttore della VPN in sing-box. Se il comando rapido non funziona, attiva la VPN da lì. Aggiorna l’elenco dei server, prova un altro paese e ripeti la verifica. [Come usare le opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md)
-
 Sul computer, a sinistra scegli **Internet** e guarda la riga grande: spiega cosa sta succedendo. Su un telefono Android, inizia da [Va tutto bene](#va-tutto-bene). A sinistra non c’è **Internet**? Scarica la versione 4.0.0 o una successiva dalla [pagina di download](https://proxyworkbench.com/download.it.html).
 
 **Il pulsante che ti serve: Riprova**

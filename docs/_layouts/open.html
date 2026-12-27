@@ -159,10 +159,6 @@ layout: base
       </table>
     </div>
     <p class="small sheet-note">{{ p.who.note }}</p>
-    <ul class="entry-road">
-      <li>{% include line.html key="vpn.sealed" %}</li>
-      <li>{% include line.html key="vpn.double" %} {{ p.who.road }}</li>
-    </ul>
     {% include link.html path="start/is-it-safe" %}{% unless url == "" %}<p class="entry-more"><a href="{{ url }}">{{ p.who.more | default: "Who sees what, in full" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>{% endunless %}
   </section>
 

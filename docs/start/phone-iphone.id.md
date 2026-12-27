@@ -11,17 +11,13 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Ponsel dan perangkat lain → iPhone dan Apple TV → VPN dengan pergantian server otomatis**
-
-Instal aplikasi sing-box gratis di iPhone atau iPad. Di aplikasi, pilih New Profile → Scan QR Code. Simpan profil dan izinkan penggunaan VPN. Bisa digunakan tanpa komputer ini. Daftar diperbarui otomatis. Pengelola server publik bisa melihat situs yang Anda kunjungi.
-
-[sing-box · Profil dengan kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md) · [Tambahkan Proxy Workbench ke Layar Utama](iphone-home-screen.id.md)
+Beginilah cara membuka situs yang diblokir di iPhone. Kami tidak memiliki aplikasi iPhone sendiri: komputer Anda menyiapkan semuanya, lalu iPhone memindai satu kode. Keduanya harus berada di Wi-Fi yang sama.
 
 Tidak punya komputer? [Siapkan VPN gratis di iPhone tanpa komputer](iphone-without-computer.id.md). Belum yakin cara mana yang cocok? [Jawab tiga pertanyaan singkat](iphone.id.md).
 
 Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
 
-**Pertama di komputer:** buka Proxy Workbench, pilih **Internet**, tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router) dan **iPhone dan Apple TV**. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Pertama di komputer:** buka Proxy Workbench, pilih **Internet**, tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router) dan **iPhone**. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Yang Anda perlukan | Berfungsi di luar rumah |
 | --- | --- | --- |
@@ -47,16 +43,6 @@ Server ini dijalankan oleh orang lain dan mereka dapat melihat situs yang Anda b
 
 ## 2. Tanpa aplikasi, melalui Wi-Fi ini
 
-**Wi-Fi rumah**
-
-Untuk iPhone dan iPad di jaringan ini. Biarkan komputer menyala dan tetap terhubung melalui server untuk semua situs. Profil ini mengatur Wi-Fi dan proxy. Kata sandi tersimpan di profil pada perangkat Anda. Tanpa komputer ini, pemuatan situs di Safari akan tertunda atau muncul pesan kesalahan. Aplikasi yang mengabaikan proxy bisa terhubung langsung. Fitur berbagi tetap aktif sampai Anda mematikannya.
-
-**Tampilkan kode QR** · Satu kali unduh di jaringan rumah dalam 5 menit. Jaga kerahasiaan kode. Buka kode di Safari pada jaringan yang sama. Jika muncul peringatan, cocokkan alamat dan sidik jari sertifikat. Izinkan unduhan. Dalam 8 menit, buka Pengaturan → Profil Diunduh → Instal.
-
-**Hentikan berbagi dengan semua perangkat** · Berbagi dihentikan. Hapus profil Wi-Fi di pengaturan perangkat untuk memulihkan akses sebelumnya.
-
-### Cara lain dengan komputer ini
-
 1. Di komputer, tekan **Connect** (Hubungkan), lalu tunggu sampai muncul **You are connected** (Terhubung).
 2. Pilih **Without apps, over this Wi-Fi** (Tanpa aplikasi, melalui Wi-Fi ini). Anda akan melihat sebuah kode.
 3. Pindai dengan iPhone, lalu ketuk **Copy the address** (Salin alamat) di halaman itu.
@@ -71,7 +57,7 @@ Cara ini berfungsi untuk Safari dan sebagian besar aplikasi. Panggilan, permaina
 ## 3. Dengan proxy sendiri
 
 1. Di komputer, [tambahkan proxy Anda](own-proxy.id.md) lalu hubungkan.
-2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone dan Apple TV**, dan **With my server** (Dengan server saya). Anda akan melihat sebuah kode.
+2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone**, dan **With my server** (Dengan server saya). Anda akan melihat sebuah kode.
 3. Di iPhone, ikuti langkah 2 sampai 7 pada cara pertama.
 
 Setelah itu ponsel berfungsi tanpa komputer. Kode tersebut memberi akses ke proxy Anda, jadi jangan tunjukkan kepada orang lain. Tautan [server Anda sendiri](i-have-a-key.id.md) dikirim ke ponsel dengan cara yang sama.

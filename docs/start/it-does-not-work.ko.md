@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. sing-box에서 선택한 프로필과 VPN 스위치를 확인하세요. 단축어가 작동하지 않으면 여기서 VPN을 켜세요. 서버 목록을 업데이트하고 다른 국가를 선택해 다시 확인하세요. [설정을 바꾸는 방법](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md)
-
 컴퓨터에서는 왼쪽에서 **Internet** (인터넷)을 선택하고 큰 글씨로 표시된 줄을 확인하세요. 현재 상황이 적혀 있어요. Android 휴대전화에서는 [모두 괜찮나요](#모두-괜찮나요)부터 확인하세요. 왼쪽에 **Internet** (인터넷)이 없나요? [다운로드 페이지](https://proxyworkbench.com/download.ko.html)에서 4.0.0 이상 버전을 받으세요.
 
 컴퓨터 프로그램은 아직 한국어를 지원하지 않아 영어로 표시됩니다. 이 안내서의 이름은 프로그램에서 다음과 같이 보입니다. 큰 문구: **Not connected** (연결 안 됨), **Looking for a server** (서버 찾는 중), **You are connected** (연결됨), **On, without a server** (켜짐, 서버 없음), **Weak connection** (연결이 약함), **Not yet** (아직 연결되지 않음), **No internet** (인터넷 없음). 버튼과 다른 단어: **Internet** (인터넷), **Try again** (다시 시도), **All ways and settings** (모든 방법 및 설정), **Find out why a site does not open** (사이트가 열리지 않는 이유 확인), **For experienced people** (고급 사용자용), **My servers** (내 서버), **Check all** (모두 확인), **Does not work** (작동하지 않음), **Connect** (연결), **Disconnect** (연결 끊기), **Details** (세부 정보), **Restore the settings** (설정 복원), **How it works** (작동 방식), **It did not work? Write to us** (작동하지 않나요? 문의하기).

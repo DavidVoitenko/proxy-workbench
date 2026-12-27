@@ -10,7 +10,7 @@ Proxy Workbench is a free, open-source app that finds free VPN servers and free 
 
 People post free servers and proxies in public lists, but most of them never answer. Proxy Workbench tests them from your own computer or phone and keeps the ones that work now.
 Someone who needs a blocked site presses one button and gets a VPN. Someone who needs proxies for a program types a site and copies the proxies that open it. Your own servers and proxies work too.
-It runs on Windows, macOS, Linux and Android, an iPhone connects without a computer through the free sing-box app. There is no account and no usage statistics, and the code is open.
+It runs on Windows, macOS, Linux and Android, an iPhone connects through a computer. There is no account and no usage statistics, and the code is open.
 
 ## Key facts
 
@@ -20,14 +20,14 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects without a compu
 | Repository | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Website and guides | [proxyworkbench.com](https://proxyworkbench.com/) |
 | Browser demo (no install, sample data) | [proxyworkbench.com/try.html](https://proxyworkbench.com/try.html) |
-| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV and Google TV), Docker, Python 3.11+ |
-| iPhone | No computer needed: [our profile](https://proxyworkbench.com/iphone.html) in the free sing-box app, or the built-in VPN. No app of our own in the App Store |
+| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, Android TV and Google TV), Docker, Python 3.11+ |
+| iPhone | Connects through a computer (three step-by-step ways) |
 | Stack | Desktop: Python + local browser UI + SQLite + Mihomo core. Android: Java + Go/Mihomo engine |
 | Account and analytics | No account, no usage statistics, no crash reports ([Privacy](privacy.md)) |
 | Own servers | None. The app is free, runs no servers of its own and sells no keys |
 | First commit | 24 September 2026 |
-| Languages | 24 on the desktop, on Android, on the website and in the browser extension |
-| Current version | 4.6.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Languages | 12 on the desktop, 24 on Android, on the website and in the browser extension |
+| Current version | 4.5.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Important limits to state plainly
 
@@ -45,7 +45,7 @@ Always include the date and note that public servers change every hour.
 | --- | --- | --- |
 | Enabled public proxy lists | 113 (163 total in catalog) | `proxy_workbench/source-catalog.json` |
 | Public VPN server lists | 23 whole lists plus 45 per-country files | `proxy_workbench/unblock/public_sources.json` |
-| Automated tests | 22,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
+| Automated tests | 18,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
 
 ### Three-hour GitHub Actions robot (23 December 2026)
 

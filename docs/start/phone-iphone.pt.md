@@ -11,15 +11,11 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Celular e outros dispositivos → iPhone e Apple TV → VPN com troca automática de servidor**
-
-Instale o aplicativo gratuito sing-box no iPhone ou iPad. Escolha “Novo perfil” → “Escanear código QR”. Salve o perfil e permita a conexão VPN. Funciona sem este computador. A lista é atualizada automaticamente. Os responsáveis pelos servidores públicos podem ver quais sites você acessa.
-
-[sing-box · Perfil com opções](iphone-auto-switch.pt.md) · [Sem aplicações nem App Store](iphone-built-in-vpn.pt.md) · [Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md)
+É assim que você abre sites bloqueados no iPhone. Não temos um aplicativo próprio para iPhone: o computador prepara tudo, e o iPhone lê um código. Os dois precisam estar na mesma rede Wi-Fi.
 
 Sem computador? [Configure uma VPN grátis no iPhone sem computador](iphone-without-computer.pt.md). Não sabe qual opção serve? [Responda a três perguntas rápidas](iphone.pt.md).
 
-**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone e Apple TV**. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | O que você precisa | Funciona fora de casa |
 | --- | --- | --- |
@@ -45,16 +41,6 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 
 ## 2. Sem aplicativos, usando este Wi-Fi
 
-**Wi-Fi de casa**
-
-Para iPhone e iPad nesta rede. Mantenha o computador ligado e use um servidor para acessar todos os sites. O perfil configura o Wi-Fi e o proxy. A senha fica no perfil do dispositivo. Sem este computador, as páginas no Safari ficam carregando ou mostram um erro. Aplicativos que ignoram o proxy podem se conectar diretamente. O compartilhamento continua ativo até você desativá-lo.
-
-**Mostrar código QR** · Um único download na rede de casa em até 5 minutos. Não mostre o código a outras pessoas. Abra o link do código no Safari na mesma rede. Se aparecer um aviso, compare o endereço e a impressão digital do certificado. Permita o download. Em até 8 minutos, acesse Ajustes → Perfil Baixado → Instalar.
-
-**Parar de compartilhar com todos os dispositivos** · Compartilhamento desativado. Remova o perfil de Wi-Fi nos ajustes do dispositivo para restaurar o acesso anterior.
-
-### Outras opções com este computador
-
 1. No computador, pressione **Conectar** e espere aparecer **Você está conectado**.
 2. Escolha **Sem aplicativos, por este Wi‑Fi**. Um código aparecerá.
 3. Leia o código com o iPhone e toque em **Copiar endereço** na página.
@@ -69,7 +55,7 @@ Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e 
 ## 3. Com meu próprio proxy
 
 1. No computador, [adicione seu proxy](own-proxy.pt.md) e conecte.
-2. Pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador**, **iPhone e Apple TV** e **Com o meu servidor**. Um código aparecerá.
+2. Pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador**, **iPhone** e **Com o meu servidor**. Um código aparecerá.
 3. No iPhone, siga as etapas 2 a 7 da primeira opção.
 
 Depois disso, o celular funciona sem o computador. O código dá acesso ao seu proxy, então não o mostre a desconhecidos. Um link do [seu próprio servidor](i-have-a-key.pt.md) também pode ser enviado ao celular da mesma forma.

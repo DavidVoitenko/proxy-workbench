@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "تحتاج إليه على الهاتف"
-        text: "لـ Android تطبيق مستقل بالزر نفسه. iPhone: ثبّت التطبيق وأضف ملف الإعداد وشغّل VPN. لا تحتاج إلى كمبيوتر."
+        text: "لـ Android تطبيق مستقل بالزر نفسه. ولـ iPhone ثلاث طرق: خوادم مجانية، أو دون تطبيق عبر شبكة Wi-Fi نفسها، أو باستخدام بروكسيك."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,7 +176,6 @@ open:
     more: "طريقة إجراء هذا الفحص"
     path: start/site-does-not-open
   who:
-    road: "هل لديك خادم خاص؟ ضعه أخيرًا في الحماية المزدوجة. عندها يكون الخادم المجاني مجرد طريق، وترى المواقع خادمك أنت."
     heading: "من يرى ماذا"
     text: "يرى مشغّل الخادم المواقع التي تفتحها. يوضح الجدول من هو. ينطبق ذلك على المتصفح والبرامج الأخرى التي تمر عبر الاتصال. قد تتجاوزه المكالمات في المتصفح وبعض البرامج، وعندها ترى المواقع عنوانك الحقيقي."
     way: "الطريقة"
@@ -302,7 +301,7 @@ download:
   title: "نزّل Proxy Workbench لأنظمة Windows وMac وLinux وAndroid"
   description: "تنزيل مجاني لـ Proxy Workbench {version}: Windows وMac (شريحة Apple M1+ وIntel) وLinux وAndroid وDocker مع فحص الملف بـ SHA-256."
   heading: "نزّل Proxy Workbench"
-  lead: "مجاني وبلا حساب. اختر الملف المناسب لجهازك."
+  lead: "مجاني وبلا حساب. ملف واحد لجهازك — وكل ما يلزم لتشغيل VPN موجود بداخله."
   other_devices: "أجهزة أخرى"
   origin: "تُنزَّل الملفات من github.com."
   copy_cmd: "نسخ الأمر"
@@ -315,7 +314,6 @@ download:
     installer: "المثبّت"
     portable: "نسخة محمولة"
     portable_text: "لا يحتاج ZIP إلى تثبيت. فك ضغطه في مجلد مستقل."
-    arm: "في Windows 11 لأجهزة Arm يعمل التطبيق بمحاكاة x64 ويُنزّل مكوّن الشبكة الخاص بـ Arm عند أول اتصال. هذا الإصدار لا يعمل على Windows 10 لأجهزة Arm."
   mac:
     heading: "Mac"
     text: "لست متأكدًا أيهما تختار؟ افتح قائمة Apple واختر **About This Mac**. إذا ظهر **Chip: Apple M…**، فاختر الملف الأول. وإذا ظهر **Processor: Intel**، فاختر الثاني. يلزم macOS 11 أو أحدث."
@@ -347,7 +345,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone وiPad"
-    text: "ليس لدينا تطبيق خاص بنا في App Store. ثبّت تطبيق sing-box المجاني وأضف ملف التعريف الذي نقدّمه."
+    text: "ليس لدينا تطبيق لـ iPhone. يمكنك إعداده باستخدام كمبيوتر (رمز QR واحد)، أو من دون كمبيوتر عبر تطبيق مجاني من App Store."
     setup: "طريقة توصيل iPhone"
     setup_path: start/iphone
     no_pc: "من دون كمبيوتر"

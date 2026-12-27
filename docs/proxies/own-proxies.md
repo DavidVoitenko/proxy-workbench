@@ -4,16 +4,6 @@
 
 For people who bought a list of proxies or run several servers. Everything here uses only your own servers. Where servers of strangers can take part, the text says so.
 
-## A report for the provider
-
-To share the results without logins or passwords, save a `checker.check_list`, `purchase-claim/1` or `purchase-history/1` JSON report (up to 2 MB). Run locally:
-
-```sh
-python -m proxy_workbench.proxies.providers.seller_report --input report.json --output report.html --lang en
-```
-
-Open the file and review it before sharing. Only add `--include-addresses` if you want public proxy addresses in a check report. Omit the option for a new copy without addresses. The command sends nothing.
-
 ## Add the whole list
 
 Open **Internet → I have my own proxy** and paste all lines at once, as the seller gave them. The app asks each proxy for its kind and keeps the ones it understands. If your proxies are already in **Sources → My proxies**, choose **All** there: every row is checked, not only the first 200, and the page shows how many work.

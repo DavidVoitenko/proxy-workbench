@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. sing-boxで選択中のプロファイルとVPNのスイッチを確認してください。ショートカットが動かないときは、sing-boxでVPNをオンにしてください。 サーバー一覧を更新し、別の国を選んでもう一度確認してください。 [設定の切り替え方](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md)
-
 パソコンでは、左側の<b>ネット</b>を選び、大きな表示を見てください。今の状態が書かれています。Androidスマホでは、まず[問題はありませんか](#問題はありませんか)を開いてください。左側に<b>ネット</b>がない場合は、[ダウンロードページ](https://proxyworkbench.com/download.ja.html)からバージョン4.0.0以降を入れてください。
 
 <b>使うボタン：もう一度試す</b>

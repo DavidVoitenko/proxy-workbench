@@ -31,20 +31,17 @@ layout: base
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step1_title }}</h2>
+          <div class="well iphone-app-keys" id="ip-apps" role="radiogroup" aria-label="{{ p.app_group_label }}">
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="sing-box" aria-checked="true" tabindex="0">sing-box</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="karing" aria-checked="false" tabindex="-1">Karing</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="hiddify" aria-checked="false" tabindex="-1">Hiddify</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="clash-mi" aria-checked="false" tabindex="-1">Clash Mi</button>
+            <button type="button" class="station iphone-app-btn" role="radio" data-app="happ" aria-checked="false" tabindex="-1">Happ</button>
+          </div>
           <p class="small iphone-note" id="ip-app-note">{{ p.app_singbox_note }}</p>
           <p class="actions">
-            <a class="button" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
+            <a class="button quiet" id="ip-install" href="https://apps.apple.com/app/id6785326793" target="_blank" rel="noopener">{{ p.btn_install | replace: hole, "sing-box" }}</a>
           </p>
-          <details class="iphone-options" id="ip-options">
-            <summary>{{ p.app_group_label }}</summary>
-            <div class="well iphone-app-keys" id="ip-apps" role="radiogroup" aria-label="{{ p.app_group_label }}">
-              <button type="button" class="station iphone-app-btn" role="radio" data-app="sing-box" aria-checked="true" tabindex="0">sing-box</button>
-              <button type="button" class="station iphone-app-btn" role="radio" data-app="karing" aria-checked="false" tabindex="-1">Karing</button>
-              <button type="button" class="station iphone-app-btn" role="radio" data-app="hiddify" aria-checked="false" tabindex="-1">Hiddify</button>
-              <button type="button" class="station iphone-app-btn" role="radio" data-app="clash-mi" aria-checked="false" tabindex="-1">Clash Mi</button>
-              <button type="button" class="station iphone-app-btn" role="radio" data-app="happ" aria-checked="false" tabindex="-1">Happ</button>
-            </div>
-          </details>
           <aside class="caution iphone-caution" id="ip-caution" role="note">
             <h2>{{ p.caution_heading }}</h2>
             <p>{{ p.caution_servers }}</p>
@@ -56,21 +53,12 @@ layout: base
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step2_title }}</h2>
-          <p class="actions">
-            <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
-          </p>
-          <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
-          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
           <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
           <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
           <select class="slot iphone-select" id="ip-country" disabled>
             <option value="ALL">{{ p.country_default }}</option>
           </select>
           <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
-          <label id="ip-mirror-box" class="small iphone-note" hidden>
-            <input id="ip-mirror" type="checkbox" autocomplete="off">
-            {% if lang == 'ru' %}Получать списки и профили через зеркало jsDelivr. Ему будет виден ваш IP-адрес. Копия может устареть. Страница не проверяет подпись профиля, который скачает приложение.{% else %}Use the jsDelivr mirror for lists and profiles. It sees your IP address. Its copy may be out of date. This page does not verify the signature of the profile the app downloads.{% endif %}
-          </label>
           <div id="ip-smart-box" hidden>
             <label><input id="ip-smart" type="checkbox" autocomplete="off"> {{ p.smart_choose }}</label>
             <p class="small iphone-note">{{ p.smart_hint }}</p>
@@ -78,11 +66,15 @@ layout: base
               <summary>{{ p.smart_heading }}</summary>
               <p>{{ p.smart_groups }}</p>
               <p>{{ p.smart_warning }}</p>
-              <p>{{ p.smart_note }}</p>
             </details>
             <p class="small iphone-note" id="ip-smart-load" hidden>{{ p.smart_load }}</p>
             <p class="small iphone-note" id="ip-smart-result" role="status" hidden></p>
           </div>
+          <p class="actions">
+            <a class="button" id="ip-add" href="{{ default_singbox }}">{{ p.btn_add | replace: hole, "sing-box" }}</a>
+          </p>
+          <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
+          <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
           <p class="small iphone-note iphone-missing" id="ip-missing-hint" role="status" aria-live="polite" hidden></p>
         </div>
       </li>
@@ -138,20 +130,6 @@ layout: base
     </div>
   </section>
 
-  <details class="plate iphone-manual" id="builtin">
-    <summary>{{ p.builtin_summary | escape }}</summary>
-    <p>{{ my.warning }}</p>
-    <p><a href="https://www.vpngate.net/en/">VPN Gate</a> · {{ p.builtin_warning | escape }}</p>
-    <p>{{ p.builtin_install | escape }}</p>
-    <p class="actions">
-      <button type="button" class="button quiet" id="builtin-check" hidden>{{ p.builtin_check | escape }}</button>
-      <a class="button" id="builtin-file" download="iphone-builtin.mobileconfig" hidden>{{ p.builtin_download | escape }}</a>
-    </p>
-    <p id="builtin-status" class="small" role="status"></p>
-    <p>{{ p.builtin_connect | escape }}</p>
-    <p>{% include link.html path="start/iphone-built-in-vpn" %}<a href="{{ url }}">{{ p.builtin_guide | escape }}</a></p>
-  </details>
-
   <details class="plate iphone-manual" id="ip-manual">
     <summary>{{ p.manual_summary }}</summary>
     <p id="ip-manual-text">{{ p.manual_text | replace: hole, "sing-box" }}</p>
@@ -170,147 +148,11 @@ layout: base
   </details>
 
   <aside class="plate iphone-tg-help" id="ip-tg-help">
-    <p><a href="https://t.me/ProxyWorkbenchBot">Telegram · @ProxyWorkbenchBot</a></p>
-    <p>{% include link.html path="telegram-proxy" %}<a href="{{ url }}">Telegram · SOCKS5 / MTProto</a></p>
     <p><b>{{ p.tg_blocked_title }}</b> {{ p.tg_blocked_text }} {% include link.html path="start/free-telegram-proxy" %}<a href="{{ url }}">{{ p.tg_blocked_link }}</a></p>
   </aside>
 
   <p class="small iphone-privacy">{{ p.privacy_before }}{% include link.html path="privacy" %}<a href="{{ url }}">{{ p.privacy_link }}</a>.</p>
 </main>
 <script id="iphone-i18n" type="application/json">{{ p | jsonify }}</script>
-<script id="builtin-script">
-(() => {
-  const showBuiltin = () => {
-    if (window.location?.hash === '#builtin') document.getElementById('builtin').open = true;
-  };
-  showBuiltin();
-  window.addEventListener('hashchange', showBuiltin);
-  const check = document.getElementById('builtin-check');
-  const file = document.getElementById('builtin-file');
-  const status = document.getElementById('builtin-status');
-  const text = JSON.parse(document.getElementById('iphone-i18n').textContent);
-  const base = document.querySelector('.iphone-page').dataset.rawBase.replace(/servers\/$/, 'builtin/');
-  const {createObjectURL: makeLink, revokeObjectURL: releaseLink} = URL;
-  let request;
-  const publicAddress = value => {
-    if (typeof value !== 'string' || value.length > 15) return false;
-    const parts = value.split('.');
-    if (parts.length !== 4 || parts.some(p => !/^(0|[1-9]\d{0,2})$/.test(p) || +p > 255)) return false;
-    const [a, b, c] = parts.map(Number);
-    return a > 0 && a < 224 && a !== 10 && a !== 127 && !(a === 100 && b >= 64 && b < 128) &&
-      !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b < 32) &&
-      !(a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) &&
-      !(a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) && !(a === 203 && b === 0 && c === 113);
-  };
-  // Both files come from the same host. Check the unsigned profile itself before offering it.
-  const onlyVPN = (body, servers) => {
-    const xml = new TextDecoder('utf-8', {fatal:true}).decode(body);
-    const lines = xml.split('\n').map(line => line.trim());
-    let pos = 0;
-    const take = (...values) => {
-      for (const value of values) if (lines[pos++] !== value) throw Error();
-    };
-    const field = (name, value) => take('<key>' + name + '</key>', '<string>' + value + '</string>');
-    const uuids = new Set();
-    const payload = (title, id, type) => {
-      field('PayloadDisplayName', title);
-      field('PayloadIdentifier', 'org.proxyworkbench.vpngate.l2tp' + id);
-      if (type === 'Configuration') field('PayloadOrganization', 'Proxy Workbench');
-      field('PayloadType', type);
-      take('<key>PayloadUUID</key>');
-      const uuid = lines[pos++];
-      if (uuids.has(uuid) || !/^<string>[A-F0-9]{8}(?:-[A-F0-9]{4}){3}-[A-F0-9]{12}<\/string>$/.test(uuid)) throw Error();
-      uuids.add(uuid);
-      take('<key>PayloadVersion</key>', '<integer>1</integer>');
-    };
-    take('<?xml version="1.0" encoding="UTF-8"?>',
-      '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
-      '<plist version="1.0">', '<dict>', '<key>PayloadContent</key>', '<array>');
-    servers.forEach(({country, address}, i) => {
-      const title = 'VPN Gate ' + String(i + 1).padStart(2, '0') + ' · ' + country;
-      take('<dict>', '<key>IPSec</key>', '<dict>');
-      field('AuthenticationMethod', 'SharedSecret');
-      take('<key>SharedSecret</key>', '<data>', 'dnBu', '</data>', '</dict>',
-        '<key>IPv4</key>', '<dict>', '<key>OverridePrimary</key>', '<integer>1</integer>', '</dict>',
-        '<key>PPP</key>', '<dict>');
-      field('AuthName', 'vpn');
-      field('AuthPassword', 'vpn');
-      field('CommRemoteAddress', address);
-      take('</dict>');
-      payload(title, '.' + address, 'com.apple.vpn.managed');
-      field('UserDefinedName', title);
-      field('VPNType', 'L2TP');
-      take('</dict>');
-    });
-    take('</array>');
-    field('PayloadDescription', 'Public volunteer servers · www.vpngate.net · L2TP/IPsec');
-    payload('Proxy Workbench · VPN Gate', '', 'Configuration');
-    take('</dict>', '</plist>', '');
-    if (pos !== lines.length) throw Error();
-  };
-  const read = async (name, signal) => {
-    const response = await fetch(base + name, {
-      signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store'
-    });
-    if (!response.ok || !response.body) throw Error();
-    const reader = response.body.getReader();
-    const bytes = new Uint8Array(32768);
-    let length = 0;
-    try {
-      for (;;) {
-        const {done, value} = await reader.read();
-        if (done) return bytes.subarray(0, length);
-        bytes.set(value, length);
-        length += value.length;
-      }
-    } finally {
-      reader.releaseLock();
-    }
-  };
-  check.hidden = false;
-  check.onclick = async () => {
-    check.disabled = true;
-    status.textContent = text.builtin_loading;
-    request = new AbortController();
-    const timer = setTimeout(() => request.abort(), 15000);
-    try {
-      const info = JSON.parse(new TextDecoder().decode(await read('builtin.json', request.signal)));
-      const date = new Date(info.checked_at);
-      if (!Number.isFinite(date.getTime()) || typeof info.checked_at !== 'string' ||
-          date.toISOString().replace('.000Z', 'Z') !== info.checked_at ||
-          info.source !== 'https://www.vpngate.net/api/iphone/' || info.pause_seconds !== 60 ||
-          typeof info.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(info.sha256) ||
-          info.checks !== 2 || !Array.isArray(info.servers) || info.servers.length < 3 || info.servers.length > 10 ||
-          !info.servers.every(s => publicAddress(s.address) && typeof s.country === 'string' && /^[A-Z]{2}$/.test(s.country)) ||
-          new Set(info.servers.map(s => s.address)).size !== info.servers.length) throw Error();
-      const body = await read(file.download, request.signal);
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-      if (!body.length || Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== info.sha256) throw Error();
-      onlyVPN(body, info.servers);
-      // Safari needs a profile MIME type. The raw file host may serve plain text.
-      if (request.signal.aborted) throw Error();
-      file.href = makeLink(new Blob([body], {type: 'application/x-apple-aspen-config'}));
-      file.hidden = false;
-      check.hidden = true;
-      const countries = [...new Set(info.servers.map(s => s.country))].join(', ');
-      status.textContent = text.builtin_result
-        .replace('{when}', date.toLocaleString(document.documentElement.lang))
-        .replace('{n}', info.servers.length) + ' (' + countries + ').';
-    } catch {
-      status.textContent = text.builtin_error;
-    } finally {
-      clearTimeout(timer);
-      request.abort();
-      check.disabled = false;
-    }
-  };
-  window.addEventListener('pagehide', () => {
-    request?.abort();
-    if (!file.hidden) releaseLink(file.href);
-    file.hidden = true;
-    check.hidden = false;
-  });
-})();
-</script>
 <script type="application/json" id="my-text">{{ my | jsonify }}</script>
 <script defer src="{{ '/my.js' | relative_url }}"></script>

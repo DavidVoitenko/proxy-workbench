@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasına profilimizi ekleyin veya yerleşik VPN’i kullanın. Başkalarının sunucularından sorumlu değiliz.
-
-[sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
-
-## sing-box
-
-Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.tr.html) açın.
-
-1. **sing-box uygulamasını App Store’dan yükle** düğmesine dokunun. Uygulama zaten yüklüyse sonraki adıma geçin.
-2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
-3. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
-
-sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
-
-[iPhone’unuz: size uyan tek yol](iphone.tr.md) · [Tablet için VPN: Android ve iPad](tablet.tr.md)
+Bilgisayarınız olmadığında engelli siteleri iPhone veya [iPad](tablet.tr.md)’de bu şekilde açabilirsiniz. Hangi yöntemin uygun olduğundan emin değil misiniz? [Üç kısa soruyu yanıtlayın](iphone.tr.md). Para ödemeniz gerekmez. App Store’dan ücretsiz bir uygulama ve 3 saatte bir kontrol edilen açık sunucu listemizin adresi gerekir. Bu uygulamayı başkaları geliştirir ve proje onu denetlemez.
 
 Bu sunucuları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görebilir. Bu sunucular üzerinden parola girmeyin ve bankanızı açmayın.
 

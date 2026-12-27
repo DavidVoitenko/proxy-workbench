@@ -12,8 +12,6 @@ layout: base
         <p class="lead">{% include text.html s=p.lead %}</p>
         {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
         {% include link.html path="servers" %}<p class="entry-live"><i class="lamp is-on" aria-hidden="true"></i><a href="{{ url }}">{{ p.live | default: "Need working proxies right now? Open the live checked list" }}</a></p>
-        {%- assign by_country = site.data.proxies_country[lang] | default: site.data.translations.proxies_country[lang] -%}
-        <p class="small entry-alt">{% include link.html path="proxies-country" %}<a href="{{ url }}">{{ by_country.heading }}</a> · {% include link.html path="proxies-lists" %}<a href="{{ url }}">{{ by_country.open_lists }}</a></p>
         {%- assign limit_strangers = p.limits.items[1] -%}
         <div class="caution entry-caution" role="note"><p>{% include text.html s=limit_strangers %}</p></div>
         {% include link.html path="open" %}<p class="small entry-alt"><a href="{{ url }}">{{ p.vpn }}</a></p>

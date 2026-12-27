@@ -1,16 +1,31 @@
 # 今後の予定
 
-[English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md) · [فارسی](next.fa.md) · [العربية](next.ar.md) · [हिन्दी](next.hi.md) · [Bahasa Indonesia](next.id.md) · [Tiếng Việt](next.vi.md) · [한국어](next.ko.md) · [اردو](next.ur.md) · [বাংলা](next.bn.md) · [Oʻzbekcha](next.uz.md) · [Қазақша](next.kk.md) · [Azərbaycanca](next.az.md) · [မြန်မာ](next.my.md)
+[English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
 
-取り組む順番は変わることがあります。
+<a id="en"></a>
 
-- Chrome、Firefox、Edge の各ストアで拡張機能を公開します。
-- LuCI パッケージを OpenWrt の公式パッケージ一覧に追加し、さらに多くのルーターで動作を確認します。
-- iPhone と Apple TV 向けに独自のアプリを開発します。
-- Windows と Mac のインストーラーに署名し、更新後も設定が引き継がれるか確認します。
-- Google Play と F-Droid で Workbench VPN を公開します。
-- スマートフォンの VPN 接続をゲーム機と共有して、オンライン対戦とボイスチャットを試します。
-- 家族で使うサーバーのアドレスをまとめて変更できるようにします。
-- VPN と Android アプリのセキュリティ監査を第三者に依頼し、結果を公開します。
+## これからの予定
 
-[優先する項目に投票する](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案する](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [ロシア語のロードマップを見る](https://proxyworkbench.com/roadmap.html)
+目標は、**家中のどの端末でもワンタップでインターネットにつながること。** 次の予定はこちらです。
+
+| 内容 | 理由 | 追加する機能 |
+| --- | --- | --- |
+| **ストアで配布するブラウザー拡張機能** | アプリをインストールできないパソコン向け | Chrome、Firefox、Edgeで、ワンタップ接続とサイト一覧を使えます。ブラウザーのストアからインストールできます。 |
+| **ルーター** | 一度設定すれば、家中で使える | 同じボタンで使えるOpenWrt用パッケージを用意し、その後ほかのルーターにも対応します。 |
+| **iPhoneとApple TV用の専用アプリ** | ほかのアプリを探さなくてすむ | まずAppleの有料開発者アカウントが必要です。 |
+| **WindowsとMac向けの署名済みアプリ** | システムの警告を出さずにインストール | WindowsとMac向けの署名済みインストーラーを用意し、WinGet、Microsoft Store、Homebrewでも配布します。 |
+| **Google PlayとF-Droid** | Androidアプリを一度の操作でインストール、更新 | Workbench VPNをGoogle PlayとF-Droidで配布します。 |
+| **スマホ経由でゲーム機のオンライン対戦と通話** | ルーターなしでゲーム機のオンライン対戦やボイスチャット | アプリを入れた2台目のスマホでは、UDP、通話、ゲームがすでに使えます。ゲーム機はHTTPプロキシしか使えないため、UDPの中継はこれからです。 |
+| **どこで何が使えるかを示すマップ** | 通信会社で使える方法を事前に確認 | 住所や名前を含まない任意の報告を集め、国ごとにまとめます。 |
+| **家族用サーバー** | 身近な人みんなで使えるサーバー。相手側の設定は不要 | リンクで招待でき、利用制限を設定できます。接続先が使えなくなったら、新しいアドレスを用意します。 |
+| **第三者によるセキュリティ審査** | 言葉だけでなく、根拠を見て信頼できるように | VPNとAndroidアプリを外部の専門家が監査し、報告書を公開します。 |
+| **映画や動画サイトのガイド** | 映画がどの国で見られるか確認する | 有名な動画サービスの使い方を順番に説明します。再生ボタンを押す前に確認できます。 |
+| **パソコンのカメラにQRコードをかざす** | 入力せずに、スマホからパソコンへサーバーを移す | アプリがカメラでコードを読み取ります。画像から読み取ることもできます。 |
+
+これは予定であり、確約ではありません。日程は未定で、順番が変わることもあります。 [最初に取り組む内容に投票](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [小さな作業に参加](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
+
+## 4.1でできること
+
+パソコンとAndroidでVPNをワンタップ接続（リモコン操作のAndroid TVにも対応）。「秘匿」と二重保護、パソコンとスマホで使える無料プロキシ、パソコン経由でiPhone、ゲーム機、テレビ、ルーターを接続できます。スマホはQRコードでVPNを共有し、知らないWi-Fiでは自動でVPNをオンにできます。別のアイコンとロックでVPNを隠し、コードひとつで新しいスマホへ移行できます。接続中のサーバーが応答しなくなると、約3秒で別のサーバーに切り替わります。動画、通話、ゲーム、AIなど、用途に合わせてサーバーを選びます。GitHubは3時間ごとにサーバーと無料プロキシの一覧を確認します。[アプリでできること](../readme/README.ja.md#everything)
+
+機能と現在の状況は、[インタラクティブマップ](https://proxyworkbench.com/roadmap.html)で確認できます。ロシア語のみです。

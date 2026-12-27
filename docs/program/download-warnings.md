@@ -1,17 +1,15 @@
 # If your system warns about a download
 
-The Windows and Mac builds of Proxy Workbench have no publisher signature yet, which is a paid proof of who the developer is. Your system may warn you even when the file is genuine. Compare the file first, then open it. You cannot manage the comparison? Ask someone who can, and do not open the file until then.
+The Windows and Mac builds of Proxy Workbench have no publisher signature yet, which is a paid proof of who the developer is. So your system warns you even when the file is genuine. Compare the file first, then open it. You cannot manage the comparison? Ask someone who can, and do not open the file until then.
 
 | What you see | What it means |
 | --- | --- |
 | **Windows:** “Windows protected your PC”, “Unknown publisher” | The usual warning about a file without a signature. Follow the three steps below. |
-| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | Apple could not confirm the app is safe. Follow the three steps below only if you trust the source. |
-| **Mac:** “App is damaged”, “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
+| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | It sounds frightening, but this is the usual warning too. It means that Apple has not checked the app, not that a virus was found. Follow the three steps below. |
+| **Mac:** “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
 | **Your antivirus** names a virus or removes the file | **Stop.** Do the same as above. |
 
 The Android file is signed with the project's own key, but the phone may still warn you that the app is not from the store. The [phone guide](../start/phone-android.md) says what to do there.
-
-On a Mac you can [install with one command](../start/mac.md). The script checks the archive checksum before unpacking and tests startup before replacing your existing copy. If the app fails to start, read the message in Terminal. Stop if macOS reports damage or malware.
 
 ## Step 1. Download from the right page
 
@@ -23,13 +21,13 @@ The browser holds the file back and says that it is rarely downloaded or not ver
 
 A checksum is a line of 64 letters and digits, like a fingerprint of the file. Your computer works it out, and you look for the same line on the release page.
 
-1. On **Windows**, click Start, type `cmd` and press Enter. On a **Mac**, press Cmd and Space, type `Terminal` and press Enter.
-2. Enter the command for your system and press Enter.
+1. Open a window for commands. **Windows:** click Start, type `powershell` and press Enter. **Mac:** press Cmd and Space, type `Terminal` and press Enter.
+2. Type the command for your system and press Enter. You do not have to change anything in it.
 
-   On **Windows**, type `certutil.exe -hashfile` and a space. In File Explorer, hold Shift, right-click the installer or ZIP and choose **Copy as path**. Paste the path with its quotes into Command Prompt, add a space and type `SHA256`. Your path replaces `"FILE"` below. This also works if you saved the file in OneDrive.
+   Windows:
 
-   ```bat
-   certutil.exe -hashfile "FILE" SHA256
+   ```powershell
+   Get-FileHash ~\Downloads\*workbench* | Format-List
    ```
 
    Mac:
@@ -39,7 +37,7 @@ A checksum is a line of 64 letters and digits, like a fingerprint of the file. Y
    ```
 
    The Mac may ask whether Terminal may look into the Downloads folder. Allow it. If the Mac does not let you paste the command, type it by hand.
-3. Copy the 64 letters and digits. Windows shows them on the line below the file name. On a Mac they come before the name.
+3. You see a line of 64 letters and digits: after the word `Hash` on Windows, before the name of the file on a Mac. Select it with the mouse and copy it.
 4. In the browser, open the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and find your version. If the list of files under it is shortened, open all of it.
 5. Press Ctrl+F (Cmd+F on a Mac) and paste the line. Capital and small letters do not matter.
 
@@ -49,9 +47,9 @@ A checksum is a line of 64 letters and digits, like a fingerprint of the file. Y
 
 A checksum does not say who made the file or whether it is safe. Here you trust the project and its page on GitHub.
 
-You can also open a terminal in the folder with the file. Replace `FILE` with the exact file name and keep the quotes.
+Is the file in another folder? Open the window for commands there and put the exact name of the file instead of `FILE`. Keep the quotes:
 
-- PowerShell 7 · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
+- Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`
 - macOS Terminal · `shasum -a 256 'FILE'`
 - Linux terminal · `sha256sum 'FILE'`
 
@@ -61,23 +59,22 @@ The same checksums are in the file `SHA256SUMS` on the release page. To open it,
 
 **Windows**
 
-For a ZIP, [extract the whole folder](../start/free-vpn-windows.md#how-to-run-the-zip-without-installing). For an installer, open the file ending in `setup.exe`.
-
-1. If SmartScreen says “Windows protected your PC”, click **More info** and check the file name.
-2. Choose **Run anyway** only if the checksum matches, you trust the source and the warning is about an unrecognised app or unknown publisher. If Windows names a threat, [stop here](#if-something-is-wrong).
-3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
+1. Start the downloaded file. A blue window says “Windows protected your PC”.
+2. Click **More info**. You see the name of the file and the words “Unknown publisher”.
+3. Click **Run anyway**. The installer opens.
+4. Click **Next**, then **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu under Proxy Workbench.
 
 There is no such button, and Windows mentions Smart App Control? This protection does not let programs without a signature in. Do not turn it off for us. Use another computer or an [Android phone](../start/phone-android.md).
 
 **Mac**
 
-1. Open the verified DMG, drag Proxy Workbench into Applications and eject the disk.
-2. Open the copy in Applications. If Apple cannot verify it, click **Done**. The following steps apply only to this warning.
+1. Open the downloaded disk image and drag Proxy Workbench to the Applications folder.
+2. Open the app. The Mac says that it could not verify it. Click **Done**, not “Move to Trash”.
 3. Open the Apple menu → **System Settings** → **Privacy & Security** and scroll down to “Security”.
 4. Next to the message about Proxy Workbench, click **Open Anyway** and confirm. This button stays there for about an hour after step 2.
 5. The Mac asks for the password of your computer. The system itself asks, to make sure that it is you. The app does not see the password. If a site or a person asks for it, do not give it.
 
-If the button is missing, try opening the verified copy again. An organization may restrict apps on a managed Mac. Leave security on. Once the app opens, you will see its page in your browser. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+The app opens as a page in your browser. The Mac does not ask again until the next update. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
 **Linux**
 
@@ -97,14 +94,15 @@ If the button is missing, try opening the verified copy again. An organization m
 The Windows, Mac and Linux downloads hold a separate program of other authors: [Mihomo](../development/vpn-distribution.md#inside-the-desktop-downloads). The app starts it to connect you. Attackers use programs of this kind too, so some antivirus products take every one of them away. The app itself stays and offers to install the component again.
 
 1. Open the log of your antivirus and look at the file name. On Windows it is **Windows Security → Virus & threat protection → Protection history**.
-2. The name usually starts with `mihomo-`. The archive sits beside the app and the program goes in `vpn-core` inside your data folder. The name alone cannot identify a file. If your antivirus names a threat, leave the file in quarantine and [report the warning](#if-something-is-wrong).
-3. On Windows, `mihomo-SOURCE.txt` beside the app lists the source and the archive checksum. If the component is missing and you have resolved the warning, press **Connect**. The app checks the bundled archive first and can download a new copy if needed. It verifies the checksum before installation. Keep antivirus protection on.
+2. The name begins with `mihomo-`, and the file lies beside Proxy Workbench or in the folder `vpn-core` of your data folder? Then this is it. Any other name means [stop](#if-something-is-wrong).
+3. Press the connect button in the app. If the component is no longer beside the program, the app downloads it again, about 20 MB. Before every installation it compares the SHA-256 with the release of the authors, so a replaced file never starts.
+4. The file is gone again? If you trust Mihomo, restore it from quarantine or allow this one file in your antivirus. Do not turn the antivirus off and do not exclude whole folders. `mihomo-SOURCE.txt` beside the program names the authors, the exact source code and the checksum.
 
 You would rather not allow it? Proxy lists, checks and the rest work without it. Connecting with a key and the free VPN do not.
 
 ## If you want to check more
 
-The 4.6.0, 4.5.0, 4.4.0, 4.3.1, 4.3.0, 4.2.0, 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
+The 4.5.0, 4.4.0, 4.3.1, 4.3.0, 4.2.0, 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
 
 ## Check a release through GitHub
 

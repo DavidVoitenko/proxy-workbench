@@ -43,7 +43,6 @@ layout: base
                 {%- comment -%}For a computer where nothing may be installed. The name stands in every language on the front page already.{%- endcomment %}
                 {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
               <p class="small">{{ p.windows.portable_text }}</p>
-              <p class="small">{{ p.windows.arm }}</p>
             </div>
           </section>
           <section id="mac">
@@ -52,8 +51,6 @@ layout: base
               <p>{% include text.html s=p.mac.text %}</p>
               <p class="actions"><a class="button" id="mac-arm" href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.dmg">{{ p.mac.arm }} <small dir="ltr">.dmg</small></a>
                 <a class="button quiet" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small dir="ltr">.dmg</small></a>
-                <a href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.zip">{{ p.mac.arm }} <bdi>.zip</bdi></a>
-                <a href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.zip">{{ p.mac.intel }} <bdi>.zip</bdi></a>
                 {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
             </div>
           </section>
@@ -75,7 +72,7 @@ layout: base
               {%- if p.android.old %}{% assign old_phone = p.android.old | replace: "{version}", "<span></span>" %}{% include link.html path="start/tv-console-router" %}{% assign old_hash = "" %}{% if lang == "en" or lang == "ru" or url_foreign %}{% assign old_hash = "#old-phone" %}{% endif %}
               <div class="caution" id="android-old" role="note" hidden><p>{{ old_phone }} <a href="{{ url }}{{ old_hash }}">{{ p.android.old_link }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p></div>
               {%- endif %}
-              <p class="actions"><a class="button" id="android-main" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">ARM64 · .apk</span></small></a></p>
+              <p class="actions"><a class="button" id="android-main" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>{{ p.android.most | default: "Most phones" }} · <span dir="ltr">.apk</span></small></a></p>
               <p>{{ p.android.permission }}</p>
               <p class="small">{% include text.html s=p.android.text %}</p>
               <p class="file-links">
@@ -95,18 +92,12 @@ layout: base
             <h2>{{ p.iphone.heading }}</h2>
             <div>
               <p>{{ p.iphone.text }}</p>
-              <p class="small">{{ site.data.my[lang].warning }}</p>
-              {%- assign ip = site.data.iphone[lang] -%}
-              {% include link.html path="iphone" %}<p class="actions">
-                <a class="button" href="{{ url }}">{{ p.iphone.no_pc }} · sing-box</a>
-                <a href="{{ url }}#builtin">{{ ip.builtin_summary }}</a>
-              </p>
               {%- include link.html path=p.iphone.setup_path %}{%- assign iph_url = url -%}{%- assign iph_en = url_foreign -%}
               {%- include link.html path="start/iphone-without-computer" %}{%- assign iph_nopc_url = url -%}{%- assign iph_nopc_en = url_foreign -%}
               {%- if iph_url != "" or iph_nopc_url != "" %}
               <p class="actions">
-                {%- unless iph_url == "" %}<a class="button quiet" href="{{ iph_url }}">{{ p.iphone.setup }}{% if iph_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
-                {%- unless iph_nopc_url == "" %}<a href="{{ iph_nopc_url }}">{{ ip.noscript_guide }}{% if iph_nopc_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
+                {%- unless iph_url == "" %}<a class="button" href="{{ iph_url }}">{{ p.iphone.setup }}{% if iph_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
+                {%- unless iph_nopc_url == "" %}<a class="button quiet" href="{{ iph_nopc_url }}">{{ p.iphone.no_pc | default: "Without a computer" }}{% if iph_nopc_en %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
               </p>
               {%- endif %}
               <p class="small"><a href="#windows" data-switch="windows">{{ p.iphone.for_computer | default: "Download for a computer" }}</a></p>
@@ -131,15 +122,15 @@ layout: base
   {%- unless page.command_title -%}{%- capture words -%}{%- include_cached command-words.html -%}{%- endcapture -%}{%- endunless -%}
   {%- assign words = words | strip | split: "~" -%}
   <section class="site-wrap block" id="one-command" aria-labelledby="command-title">
-    <div class="card" lang="{{ words[0] }}" dir="{{ lang_dir }}">
+    <div class="card" lang="{{ words[0] }}" dir="ltr">
       <h2 id="command-title">{{ words[1] }}</h2>
-      <dl class="commands" dir="ltr">
+      <dl class="commands">
         <dt>macOS · Linux</dt>
         <dd class="cmd-row"><pre tabindex="0" aria-label="macOS · Linux"><code id="install-sh">curl -fsSL https://proxyworkbench.com/install.sh | sh</code></pre><button type="button" class="copy" data-copy="#install-sh" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (macOS, Linux)" hidden>{{ copy_icon }}</button></dd>
         <dt>Windows PowerShell</dt>
         <dd class="cmd-row"><pre tabindex="0" aria-label="Windows PowerShell"><code id="install-ps">irm https://proxyworkbench.com/install.ps1 | iex</code></pre><button type="button" class="copy" data-copy="#install-ps" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
       </dl>
-      <p class="small">{% assign command_read = words[2] %}{% include text.html s=command_read %} <a href="{{ words[3] | relative_url }}#one-command">{{ words[4] }}</a></p>
+      <p class="small">{{ words[2] }} <code>|</code>. <a href="{{ words[3] | relative_url }}#one-command">{{ words[4] }}</a></p>
     </div>
   </section>
 
@@ -174,7 +165,7 @@ layout: base
                   </table>
                   {%- endif %}
                   {%- elsif forloop.index == 2 %}
-                  <dl class="commands" dir="ltr">
+                  <dl class="commands">
                     <dt>Windows PowerShell</dt>
                     <dd class="cmd-row"><pre tabindex="0" aria-label="Windows PowerShell"><code id="cmd-win">(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre><button type="button" class="copy" data-copy="#cmd-win" aria-label="{{ p.copy_cmd | default: 'Copy command' | escape }} (Windows)" hidden>{{ copy_icon }}</button></dd>
                     <dt>macOS</dt>

@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-我们在 App Store 没有自己的应用。请在免费应用 sing-box 中添加我们的配置，或使用系统自带的 VPN。第三方服务器由他人运营，我们不对这些服务器负责。
-
-[sing-box · 可自定义的配置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md)
-
-## sing-box
-
-在 Safari 中打开 [iPhone VPN 页面](https://proxyworkbench.com/iphone.zh-CN.html)。
-
-1. 轻点“**从 App Store 安装 sing-box**”。如果已经安装，请继续下一步。
-2. 保留“**所有国家和地区**”，或轻点“**选择国家或地区**”。轻点“**添加到 sing-box**”，再轻点“**打开**”，确认导入。
-3. 在 sing-box 中选择新配置，开启 VPN，轻点“**允许**”。回到设置页面，轻点“**检查 VPN**”。
-
-在 sing-box 中关闭 VPN 即可断开连接。如果又自动连上了，请在 VPN 设置中关闭按需连接。
-
-[您的 iPhone：一个适合您的方法](iphone.zh-CN.md) · [平板电脑 VPN：Android 和 iPad](tablet.zh-CN.md)
+没有电脑时，可以通过这种方式在 iPhone 或 [iPad](tablet.zh-CN.md) 上打开被屏蔽的网站。不确定哪种方式适合您？[回答三个简短问题](iphone.zh-CN.md)。完全免费。您只需要一个 App Store 中的免费应用，以及我们每 3 小时检查一次的公开服务器列表地址。应用由其他人开发，本项目无法控制它。
 
 这些服务器由陌生人运行，他们能看到您访问了哪些网站。请不要通过它们输入密码或打开银行网站。
 

@@ -2,20 +2,16 @@
 'use strict';
 
 const page = self.registration.scope;
-const match = /\/my(?:\.([a-z]{2}|zh-CN))?\.html$/.exec(page);
-const lang = match?.[1] || 'en';
-const stem = lang === 'en' ? 'my' : 'my.' + lang;
+const lang = page.endsWith('/my.ru.html') ? 'ru' : 'en';
+const stem = lang === 'ru' ? 'my.ru' : 'my';
 const prefix = 'pw-my-' + lang + '-';
 // Bump when changing the offline page or its assets.
-const version = prefix + '9';
+const version = prefix + '2';
 const files = [
   stem + '.html', 'my.js', 'my.css', 'assets/' + stem + '.webmanifest',
   'assets/apple-touch-icon.png', 'assets/icon.png', 'assets/icon-512.png',
   'art/aurora-light.webp', 'art/aurora-dark.webp',
 ].map(path => new URL(path, page).href);
-
-const usable = (response, url) => response?.url === url && response.status === 200 &&
-  response.type === 'basic' && !response.redirected;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -26,15 +22,7 @@ self.addEventListener('install', event => {
       const cache = await caches.open(version);
       await cache.addAll(files.map(url => new Request(url, {
         credentials: 'omit', cache: 'reload', redirect: 'error', signal: controller.signal,
-        referrerPolicy: 'no-referrer',
       })));
-      // addAll also accepts empty 204 replies. Do not replace a working offline shell with one.
-      for (const url of files) {
-        if (!usable(await cache.match(url), url)) {
-          await caches.delete(version);
-          throw new Error('Incomplete offline copy');
-        }
-      }
       await self.skipWaiting();
     } finally {
       clearTimeout(timer);
@@ -62,6 +50,5 @@ self.addEventListener('fetch', event => {
   }
   if (!files.includes(url.href)) return;
   event.respondWith(caches.match(url.href, { cacheName: version })
-    .catch(() => null)
-    .then(cached => usable(cached, url.href) ? cached : fetch(request)));
+    .then(cached => cached || fetch(request)));
 });

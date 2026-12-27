@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. Kiểm tra cấu hình đã chọn và công tắc VPN trong sing-box. Nếu phím tắt không chạy, hãy bật VPN tại đó. Làm mới danh sách máy chủ, thử quốc gia khác rồi kiểm tra lại. [Cách dùng các tùy chọn](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md)
-
 Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Trên điện thoại Android, bắt đầu từ mục [Mọi thứ ổn chứ](#mọi-thứ-ổn-chứ). Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://proxyworkbench.com/download.vi.html).
 
 Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằng tiếng Anh. Các tên trong hướng dẫn này trông như sau:

@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Nous n’avons pas d’app à nous sur l’App Store. Ajoutez notre profil à l’app gratuite sing-box ou utilisez le VPN intégré. Nous ne sommes pas responsables des serveurs gérés par des tiers.
-
-[sing-box · Profil avec options](iphone-auto-switch.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md) · [Ajouter Proxy Workbench à l’écran d’accueil](iphone-home-screen.fr.md)
-
-## sing-box
-
-Ouvrez la [page du VPN pour iPhone](https://proxyworkbench.com/iphone.fr.html) dans Safari.
-
-1. Touchez **Installer sing-box depuis l’App Store**. Si l’app est déjà installée, passez à l’étape suivante.
-2. Gardez **Tous les pays** ou touchez **Choisir un pays**. Touchez **Ajouter à sing-box**, puis **Ouvrir** et confirmez l’importation.
-3. Dans sing-box, sélectionnez le nouveau profil, activez le VPN et touchez **Autoriser**. Sur la page de configuration, touchez **Vérifier le VPN**.
-
-Désactivez le VPN dans sing-box. S’il se reconnecte, désactivez la connexion à la demande dans les réglages VPN.
-
-[Votre iPhone : la solution adaptée](iphone.fr.md) · [VPN pour tablette : Android et iPad](tablet.fr.md)
+Voici comment ouvrir les sites bloqués sur un iPhone ou un [iPad](tablet.fr.md) sans ordinateur. Vous ne savez pas quelle méthode convient ? [Répondez à trois courtes questions](iphone.fr.md). C’est entièrement gratuit. Il vous faut une application gratuite de l’App Store et l’adresse de notre liste ouverte de serveurs, vérifiée toutes les 3 heures. L’application est créée par d’autres personnes, et ce projet ne la contrôle pas.
 
 Des inconnus gèrent ces serveurs et voient les sites que vous ouvrez. N’y saisissez pas de mots de passe et n’ouvrez pas votre banque par leur intermédiaire.
 

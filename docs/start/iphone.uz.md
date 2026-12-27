@@ -15,9 +15,7 @@ scripts:
 
 [English](iphone.md)
 
-App Store’da o‘z ilovamiz yo‘q. Bepul sing-box ilovasiga profilimizni qo‘shing yoki qurilmadagi VPN’dan foydalaning. Boshqalarning serverlari uchun javob bermaymiz.
-
-[sing-box · Sozlamali profil](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md)
+Bizning o‘z iPhone ilovamiz yo‘q, shuning uchun ulanishning bir nechta usuli bor. Ko‘pi bilan uchta savolga javob bering va bu sahifa bitta usulni haqiqiy qadamlari bilan ko‘rsatadi.
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Bepul serverlar haqida:</strong> ularni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘radi. Bepul serverlar orqali bankingizni ochmang va parol kiritmang.</p></div>
 
@@ -150,7 +148,7 @@ Agar sizda server havolasi (`vless://`, `vmess://`, `ss://`, `trojan://`, `hyste
 4. Katta ulanish tugmasini (Karing’da dumaloq qalqonni) bosing. iPhone VPN konfiguratsiyasi haqida so‘rasa, **Allow** tugmasini bosing va passcode kodini kiriting.
 5. Kerakli sayt yoki ilovani oching.
 
-**Login va parolli pulli proksingiz bormi yoki kompyuter QR-kod tayyorlashini xohlaysizmi?** Kompyuterda Proxy Workbench’ni oching (dastur hozircha inglizcha), **Internet**ni tanlang, **I have my own proxy** (O‘z proksim bor) tugmasini bosing, qatorni joylashtiring va **Check and connect** (Tekshirish va ulanish)ni bosing. Keyin **All ways and settings** (Barcha usullar va sozlamalar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone va Apple TV** va **With my server** (Mening serverim bilan)ni bosing. iPhone kamerasini kodga qarating va sahifadagi ko‘rsatmalarga amal qiling.
+**Login va parolli pulli proksingiz bormi yoki kompyuter QR-kod tayyorlashini xohlaysizmi?** Kompyuterda Proxy Workbench’ni oching (dastur hozircha inglizcha), **Internet**ni tanlang, **I have my own proxy** (O‘z proksim bor) tugmasini bosing, qatorni joylashtiring va **Check and connect** (Tekshirish va ulanish)ni bosing. Keyin **All ways and settings** (Barcha usullar va sozlamalar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone** va **With my server** (Mening serverim bilan)ni bosing. iPhone kamerasini kodga qarating va sahifadagi ko‘rsatmalarga amal qiling.
 
 Havolangizni hech kimga bermang: u bor har bir kishi serveringizdan foydalana oladi. Xosting kompaniyasi yoki proksi sotuvchisi trafik qayerga ketayotganini ko‘radi. Qo‘llanmalar: [O‘z serveringizni ulang](i-have-a-key.uz.md) · [O‘z proksim orqali ulanish](own-proxy.uz.md) · [O‘z serveringizni sozlash](own-server.uz.md).
 
@@ -173,7 +171,7 @@ Havolangizni hech kimga bermang: u bor har bir kishi serveringizdan foydalana ol
 iPhone’ga hech qanday ilova o‘rnatish shart emas. Kompyuteringiz yoqiq turadi va VPN ulanishini uy Wi-Fi tarmog‘i orqali Safari va ko‘pchilik ilovalarga ulashadi. Hali Proxy Workbench yo‘qmi? [Kompyuteringiz uchun yuklab oling](https://proxyworkbench.com/download.uz.html).
 
 1. Kompyuterda Proxy Workbench’ni oching (dastur hozircha inglizcha), **Internet**ni tanlang, **Connect** (Ulanish)ni bosing va **You are connected** (Ulandingiz) yozuvini kuting.
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone va Apple TV** va **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali)ni bosing. QR-kod ko‘rinadi.
+2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol yoki routerni ulash), **iPhone** va **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali)ni bosing. QR-kod ko‘rinadi.
 3. iPhone kamerasini kodga qarating va sahifani oching. O‘sha sahifada **Copy the address** (Manzilni nusxalash) tugmasini bosing.
 4. iPhone’da **Settings → Wi-Fi** bo‘limini oching va tarmog‘ingiz yonidagi “i” belgisini bosing.
 5. Eng pastda **Configure Proxy** bo‘limini oching, **Automatic** ni tanlang, manzilni **URL** maydoniga joylashtiring va **Save** tugmasini bosing.

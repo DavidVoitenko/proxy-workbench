@@ -10,7 +10,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 Люди выкладывают в открытые списки бесплатные серверы и прокси, но большая часть из них не отвечает. Proxy Workbench проверяет их прямо с вашего компьютера или телефона и оставляет те, что работают сейчас.
 Кому нужен закрытый сайт, нажимает одну кнопку и получает VPN. Кому нужны прокси для программы, вписывает сайт и копирует те, что его открывают. Свои серверы и прокси тоже подходят.
-Работает на Windows, macOS, Linux и Android, iPhone подключается без компьютера через бесплатное приложение sing-box. Регистрации и сбора статистики нет, код открыт.
+Работает на Windows, macOS, Linux и Android, iPhone подключается через компьютер. Регистрации и сбора статистики нет, код открыт.
 
 ## Основные факты
 
@@ -20,14 +20,14 @@ Proxy Workbench: бесплатная программа с открытым к�
 | Репозиторий | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Сайт и инструкции | [proxyworkbench.com](https://proxyworkbench.com/index.ru.html) |
 | Демо в браузере (без установки, примерные данные) | [proxyworkbench.com/try.ru.html](https://proxyworkbench.com/try.ru.html) |
-| Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV и Google TV), Docker, Python 3.11+ |
-| iPhone | Без компьютера: [наш профиль](https://proxyworkbench.com/iphone.ru.html) в бесплатном sing-box или встроенный VPN. Своего приложения в App Store нет |
+| Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, Android TV и Google TV), Docker, Python 3.11+ |
+| iPhone | Подключение через компьютер (три пошаговых способа) |
 | Устройство | Компьютер: Python, локальный веб-интерфейс, SQLite, ядро Mihomo. Android: Java и движок Go/Mihomo |
 | Учётная запись и статистика | Нет аккаунта, нет аналитики использования, нет отчётов о сбоях ([Конфиденциальность](privacy.ru.md)) |
 | Свои серверы | Нет. Приложение бесплатное, не держит своих серверов и не продаёт ключи |
 | Первый коммит | 24 сентября 2026 года |
-| Языки | 24 на компьютере, на Android, на сайте и в расширении для браузера |
-| Текущая версия | 4.6.0 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Языки | 12 на компьютере, 24 на Android, на сайте и в расширении для браузера |
+| Текущая версия | 4.5.0 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Важные ограничения, о которых стоит сказать прямо
 
@@ -45,7 +45,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 | --- | --- | --- |
 | Включённых открытых списков прокси | 113 (всего в каталоге 163) | `proxy_workbench/source-catalog.json` |
 | Открытых списков VPN-серверов | 23 общих списка и 45 файлов по странам | `proxy_workbench/unblock/public_sources.json` |
-| Автоматические тесты | более 22 000 на Windows, macOS и Linux | GitHub Actions `ci.yml` |
+| Автоматические тесты | более 18 000 на Windows, macOS и Linux | GitHub Actions `ci.yml` |
 
 ### Робот в GitHub Actions каждые три часа (23 декабря 2026 года)
 

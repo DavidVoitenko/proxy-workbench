@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store’da o‘z ilovamiz yo‘q. Bepul sing-box ilovasiga profilimizni qo‘shing yoki qurilmadagi VPN’dan foydalaning. Boshqalarning serverlari uchun javob bermaymiz.
-
-[sing-box · Sozlamali profil](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md) · [Proxy Workbench’ni bosh ekranga qo‘shish](iphone-home-screen.uz.md)
-
-## sing-box
-
-Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching.
-
-1. “**App Store’dan sing-box ilovasini o‘rnatish**” tugmasini bosing. Ilova o‘rnatilgan bo‘lsa, keyingi qadamga o‘ting.
-2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.
-3. sing-box’da yangi profilni tanlang, VPN’ni yoqing va **Allow** tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
-
-sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
-
-[iPhone’ingiz uchun bitta mos usul](iphone.uz.md) · [Planshet uchun VPN: Android va iPad](tablet.uz.md)
+Kompyuteringiz bo‘lmaganda iPhone yoki [iPad](tablet.uz.md)’da bloklangan saytlar shunday ochiladi. Qaysi usul mos kelishiga ishonchingiz komil emasmi? [Uchta qisqa savolga javob bering](iphone.uz.md). Bu bepul. Sizga App Store’dagi bepul ilova va har 3 soatda tekshiriladigan ochiq serverlar ro‘yxatimizning manzili kerak. Ilovani boshqa odamlar yaratadi va bu loyiha uni nazorat qilmaydi.
 
 Bu serverlarni begona odamlar yuritadi va qaysi saytlarni ochganingizni ko‘radi. Ular orqali parol kiritmang va bankingizni ochmang.
 

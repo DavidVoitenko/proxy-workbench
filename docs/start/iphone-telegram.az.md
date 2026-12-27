@@ -1,49 +1,40 @@
 ---
 layout: guide
 lang: az
-title: "Telegram vasitəsilə iPhone-da VPN"
-description: "“Bütün ölkələr” bəndini saxlayın və ya bir ölkə seçin. Profilin əlavə edilməsini sing-box-da təsdiqləyin. sing-box-da yeni profili seçin, VPN-i yandırın və Allow düyməsinə toxunun. Saytların hansı ölkəni gördüyünü öyrənmək üçün bu səhifədə “VPN-i yoxla” düyməsinə toxunun."
+title: "Telegram Mini App vasitəsilə iPhone-da pulsuz VPN"
+description: "Bir toxunuşlu iPhone səhifəmiz Safari-də və Telegram daxilində necə işləyir, VPN tətbiqindən əvvəl niyə Safari açılır və Telegram bloklandıqda nə etməli."
 entrance: open
 order: 14.8
 ---
 
-# Telegram vasitəsilə iPhone-da VPN
-
-[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+# Telegram Mini App vasitəsilə iPhone-da pulsuz VPN
 
 [English](iphone-telegram.md)
 
-Proxy Workbench-in açıq siyahısını təqdim edən etibarlı bota şəxsi söhbətdə `/start` göndərin. Yalnız Mini App varsa, onu menyudan açın və ya birbaşa Safari-dən istifadə edin.
+Telegram təkbaşına iPhone-da VPN-i yandıra bilmir: Apple buna yalnız quraşdırılmış tətbiqlər üçün icazə verir. Telegram Mini App hətta başqa tətbiqi birbaşa aça da bilmir, çünki Telegram yalnız adi `http` və `https` keçidlərini açmağa imkan verir.
 
-[iPhone üçün pulsuz VPN](https://proxyworkbench.com/iphone.az.html) · [Serveri özü dəyişən iPhone VPN-i](iphone-auto-switch.az.md) · [Telegram üçün işlək pulsuz proksi](free-telegram-proxy.az.md)
+Bizim [iPhone VPN səhifəmiz](https://proxyworkbench.com/iphone.html) server və ya bot backend-i olmadan həm birbaşa Safari-də, həm də Telegram Mini App kimi işləyir.
 
-## iPhone-da VPN
+## Necə qoşulmalı
 
-[Mini App · VPN-i qur](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+1. [iPhone VPN səhifəsini](https://proxyworkbench.com/iphone.html) açın (və ya dərc edildikdən sonra Telegram daxilində layihə botundan açın).
+2. **Karing**, **Hiddify** və ya **Happ** seçin və hələ yoxdursa, App Store-dan quraşdırın.
+3. Ölkə seçin (öz ölkənizdən qaçının) və ya **All countries** (Bütün ölkələr) seçimini saxlayın.
+4. **Add to Karing** (Karing-ə əlavə et) və ya seçdiyiniz tətbiqə toxunun.
+   - **Safari**-də brauzer dərhal tətbiqi açmağı soruşur.
+   - **Telegram**-da əvvəlcə bir düymə ilə Safari açılır. Orada **Open** (Aç) düyməsinə toxunun, sonra sorğuda təsdiqləyin.
+5. Tətbiqdə abunəliyin əlavə edilməsini təsdiqləyin və qoşulma düyməsinə basın. İlk dəfə iPhone VPN konfiqurasiyasına icazə istəyir: **Allow** düyməsinə toxunun və giriş kodunuzu daxil edin.
 
-1. **1. Tətbiqin quraşdırılması** · [sing-box tətbiqini App Store-dan quraşdır](https://apps.apple.com/app/id6785326793)
-2. **Ölkə seçin** (`/country`) → **sing-box tətbiqinə əlavə et** → Safari.
-3. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin.
-4. sing-box-da yeni profili seçin, VPN-i yandırın və **Allow** düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
+Hər tətbiq üçün tam addım-addım ekran şəkilləri və problemlərin həlli üçün baxın: [Kompütersiz iPhone-da pulsuz VPN](iphone-without-computer.az.md), [beş pulsuz tətbiq cədvəli](iphone-apps.az.md) və [iPhone üsul seçicisi](iphone.az.md).
 
-VPN-i sing-box-da söndürün. Yenidən qoşularsa, VPN ayarlarında tələb üzrə qoşulmanı söndürün.
+## Təhlükəsizlik və məxfilik
 
-QR. Digər telefonda kodu VPN tətbiqi ilə skan edin. Bot bütün siyahıda cavab verən serverlərin sayını göstərir. Profilə onların yalnız bir hissəsi düşür.
+- Pulsuz serverləri yad adamlar işlədir və hansı saytları açdığınızı görürlər. Onlarla şifrə daxil etməyin və bankınızı açmayın.
+- **Tətbiqləri başqaları hazırlayır.** App Store-da tərtibatçının adını yoxlayın (Karing üçün Supernova Nebula LLC, Hiddify üçün Holistic Resilience, Happ üçün Flyfrog LLC).
+- **Telegram-dan heç nə oxunmur.** Səhifəmiz `telegram.org`-dan heç bir xarici skript yükləmir. Telegram daxilində açıldıqda Telegram başlatma məlumatlarını (ad, hesab ID-si və dil) dərhal səhifə ünvanından silir, onları heç vaxt oxumur və layihəyə heç nə göndərmir. Səhifə və server siyahısı yüklənərkən GitHub, istənilən sayt kimi, IP ünvanınızı görür.
 
-- Bütün ölkələr · `iphone.json`
-- Ölkə seçin · `servers/CC.json`
-- Yoxlanıb · Siyahı bir gündən çoxdur yenilənməyib. “Siyahını yenilə” düyməsinə toxunun, sonra sing-box-da profili yeniləyin.
+## Telegram açılmır?
 
-**Alınmır?** Server siyahısını yeniləyin, başqa ölkə seçin və yenidən yoxlayın. [İşləmir: indi nə etməli](it-does-not-work.az.md) · [iPhone-da kompütersiz pulsuz VPN](iphone-without-computer.az.md)
+Telegram-ın özü bloklandıqda Mini App yüklənə bilmir. [iPhone VPN səhifəsini](https://proxyworkbench.com/iphone.html) birbaşa Safari-də açın, ya da pulsuz SOCKS5 proksiləri və kompüterdəki yerli körpü üçün [Telegram üçün işləyən pulsuz proksi](free-telegram-proxy.az.md) səhifəsinə baxın.
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
-
-## Telegram · `/start …` · `/stop`
-
-Şəxsi bota `/start`, boşluq və birdəfəlik dəvət kodunu göndərin. Telegram-dan gələn keçiddə açar var, onu paylaşmayın. Bot sahibinin kompüteri açıq olduqda ən çox 8 saat işləyir. `/stop` yeni keçidlərin verilməsini dayandırır. Aldığınız açarı yalnız sahibi ləğv edə bilər.
-
-[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
-
-Bu pulsuz serverləri tanımadığınız şəxslər idarə edir. Onlar hansı saytları açdığınızı görə bilirlər. Bu serverlərlə qoşulduqda parol daxil etməyin və bank xidmətlərindən istifadə etməyin. Bu tətbiqləri biz idarə etmirik. Səhifə Telegram-dakı adınızı və telefon nömrənizi oxumur.
-
-Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə layihəyə yazın.
+Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

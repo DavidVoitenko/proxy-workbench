@@ -11,15 +11,11 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Telefon und andere Geräte → iPhone und Apple TV → VPN mit automatischem Serverwechsel**
-
-Installieren Sie die kostenlose App sing-box auf dem iPhone oder iPad. Wählen Sie „Neues Profil“ → „QR-Code scannen“. Speichern Sie das Profil und erlauben Sie die VPN-Verbindung. Funktioniert ohne diesen Computer. Die Liste wird automatisch aktualisiert. Betreiber öffentlicher Server können sehen, welche Websites Sie besuchen.
-
-[sing-box · Profil mit zusätzlichen Optionen](iphone-auto-switch.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md) · [Proxy Workbench zum Home-Bildschirm hinzufügen](iphone-home-screen.de.md)
+So öffnen Sie gesperrte Websites auf einem iPhone. Wir haben keine eigene iPhone-App: Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Beide müssen mit demselben WLAN verbunden sein.
 
 Kein Computer? [Kostenloses VPN auf einem iPhone ohne Computer einrichten](iphone-without-computer.de.md). Nicht sicher, welcher Weg passt? [Drei kurze Fragen beantworten](iphone.de.md).
 
-**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden** und **iPhone und Apple TV**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden** und **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Was Sie brauchen | Unterwegs nutzbar |
 | --- | --- | --- |
@@ -45,16 +41,6 @@ Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffne
 
 ## 2. Ohne Apps, über dieses WLAN
 
-**WLAN zu Hause**
-
-Für iPhone und iPad in diesem Netzwerk. Lassen Sie den Computer eingeschaltet. Alle Websites müssen über einen Server laufen. Das Profil richtet WLAN und Proxy ein. Das Passwort bleibt im Profil auf Ihrem Gerät gespeichert. Ohne diesen Computer laden Seiten in Safari lange oder es erscheint eine Fehlermeldung. Apps, die den Proxy ignorieren, können sich direkt verbinden. Die Freigabe bleibt aktiv, bis Sie sie ausschalten.
-
-**QR-Code zeigen** · Ein Download im Heimnetzwerk innerhalb von 5 Minuten. Zeigen Sie den Code niemandem. Öffnen Sie den Link aus dem Code im selben Netzwerk in Safari. Vergleichen Sie bei einer Warnung die Adresse und den Fingerabdruck des Zertifikats. Erlauben Sie den Download. Wählen Sie innerhalb von 8 Minuten „Einstellungen“ → „Profil geladen“ → „Installieren“.
-
-**Freigabe für alle Geräte beenden** · Freigabe beendet. Entfernen Sie das WLAN-Profil in den Geräteeinstellungen, um den bisherigen Zugang wiederherzustellen.
-
-### Weitere Möglichkeiten mit diesem Computer
-
 1. Drücken Sie am Computer **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
 2. Wählen Sie **Ohne App, über dieses WLAN**. Ein Code wird angezeigt.
 3. Scannen Sie ihn mit dem iPhone und tippen Sie auf der Seite auf **Adresse kopieren**.
@@ -69,7 +55,7 @@ Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und ma
 ## 3. Mit eigenem Proxy
 
 1. [Fügen Sie am Computer Ihren Proxy hinzu](own-proxy.de.md) und verbinden Sie sich.
-2. Drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, **iPhone und Apple TV** und **Über meinen Server**. Ein Code wird angezeigt.
+2. Drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, **iPhone** und **Über meinen Server**. Ein Code wird angezeigt.
 3. Führen Sie auf dem iPhone die Schritte 2 bis 7 des ersten Wegs aus.
 
 Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren Proxy zugreifen. Zeigen Sie ihn deshalb keinen Fremden. Einen Link zu [Ihrem eigenen Server](i-have-a-key.de.md) können Sie genauso ans Handy weitergeben.

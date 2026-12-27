@@ -11,8 +11,6 @@ order: 14.5
 
 [अंग्रेज़ी](iphone-apps.hi.md)
 
-[sing-box · अतिरिक्त सेटिंग वाली प्रोफ़ाइल](iphone-auto-switch.hi.md) · [ऐप और App Store के बिना](iphone-built-in-vpn.hi.md) · [Proxy Workbench को होम स्क्रीन पर रखें](iphone-home-screen.hi.md)
-
 हमारे [सर्वर पेज](https://proxyworkbench.com/servers.hi.html) से वही खुली सूची (हर 3 घंटे में जाँची जाती है) नीचे दिए सभी पाँच मुफ़्त App Store ऐप्स में काम करती है। अगर कोई ऐप आपके App Store में न मिले या कनेक्ट न हो, तो अगला ऐप आज़माएँ।
 
 | ऐप (डेवलपर) | कीमत | iOS वर्शन | सर्वर पेज से हमारी सूची कैसे जोड़ें |

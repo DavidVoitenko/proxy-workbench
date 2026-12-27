@@ -13,10 +13,6 @@ order: 14.05
 
 A free server can fall silent at any minute. Add our profile to let the app choose from up to 48 checked servers. The app checks them and moves to a live one, and the profile renews itself.
 
-## From a computer
-
-Open **Phone and other devices → iPhone and Apple TV → Auto-switching VPN**. Install free sing-box on the iPhone or iPad. In sing-box, choose **New Profile → Scan QR Code**. [Scan the code on iPhone or iPad](phone-iphone.md), save the profile and optionally [transfer it to Apple TV](apple-tv.md). On a Mac, press **Copy link** and paste it into a Remote profile. The computer can be off after setup.
-
 ## What to do
 
 Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) in Safari.
@@ -60,14 +56,8 @@ Open **Settings**, then **VPN**, tap the **i** next to the app and turn on **Con
 - **The page does not load the list.** At the bottom of the page open “Button did not work?” and copy the address of the profile into the app yourself.
 - **The app keeps old servers.** In sing-box open the profile and turn on **Auto Update**.
 
-Only the ordinary profile for all countries uses these addresses. A country or a profile with controls has its own link. Copy it from the setup page after making your choice.
-
 For sing-box, Karing and Hiddify the address of the profile is `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, for Clash Mi it is `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 See also [VPN on an iPhone without a computer](iphone-without-computer.md) · [free apps for iPhone](iphone-apps.md).
-
-To stop, turn off VPN in sing-box. If it reconnects, turn off Connect On Demand in VPN settings.
-
-[Put Proxy Workbench on the Home Screen](iphone-home-screen.md) · [Without apps or the App Store](iphone-built-in-vpn.md) · [Telegram](iphone-telegram.md)
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

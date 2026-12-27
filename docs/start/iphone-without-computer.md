@@ -11,21 +11,7 @@ order: 14
 
 [Русский](iphone-without-computer.ru.md)
 
-We have no app of our own in the App Store. Install the free sing-box app and add our profile, or use the built-in VPN. Other people run the public servers. We’re not responsible for them.
-
-[sing-box · Profile with controls](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md) · [Put Proxy Workbench on the Home Screen](iphone-home-screen.md)
-
-## sing-box
-
-Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) in Safari.
-
-1. Tap **Install sing-box from the App Store**. If it’s already installed, continue to the next step.
-2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import.
-3. In sing-box, select the new profile, turn on VPN and tap **Allow**. On the setup page, tap **Check VPN**.
-
-To stop, turn off VPN in sing-box. If it reconnects, turn off Connect On Demand in VPN settings.
-
-[Your iPhone: one way that fits](iphone.md) · [VPN for a tablet: Android and iPad](tablet.md)
+This is how blocked sites open on an iPhone or [iPad](tablet.md) when you have no computer. Not sure which way fits? [Answer three short questions](iphone.md). It costs nothing. You need a free app from the App Store and the address of our open server list, which is checked every 3 hours. Other people make the app, and this project does not control it.
 
 Strangers run these servers and see which sites you open. Do not type passwords or open your bank through them.
 

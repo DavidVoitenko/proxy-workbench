@@ -120,7 +120,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
-        text: "Android ha la sua app con lo stesso pulsante. iPhone: Installa l’app, aggiungi un profilo e attiva la VPN. Non serve un computer."
+        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -177,7 +177,6 @@ open:
     more: "Come fare questo controllo"
     path: start/site-does-not-open
   who:
-    road: "Ha un server suo? Nella doppia protezione lo metta per ultimo. Il server gratuito farà solo da strada e i siti vedranno il suo server."
     heading: "Chi può vedere cosa"
     text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate dal browser e da alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
     way: "Come ti colleghi"
@@ -303,7 +302,7 @@ download:
   title: "Scarica Proxy Workbench per Windows, Mac, Linux e Android"
   description: "Scarica gratis Proxy Workbench {version}: Windows, Mac (chip Apple M1+ e Intel), Linux, Android e Docker. Controllo del file con SHA-256."
   heading: "Scarica Proxy Workbench"
-  lead: "Gratis, senza registrazione. Scegli il file per il tuo dispositivo."
+  lead: "Gratis e senza registrazione. Un solo file per il tuo dispositivo: tutto ciò che serve alla VPN è già dentro."
   other_devices: "Altri dispositivi"
   origin: "I file si scaricano da github.com."
   copy_cmd: "Copia comando"
@@ -316,7 +315,6 @@ download:
     installer: "Programma di installazione"
     portable: "Portatile"
     portable_text: "Lo ZIP non va installato: estrailo in una cartella tutta sua."
-    arm: "Su Windows 11 per Arm l’app usa l’emulazione x64 e scarica il modulo di rete per Arm alla prima connessione. Questa versione non funziona su Windows 10 per Arm."
   mac:
     heading: "Mac"
     text: "Non sai quale scegliere? Apri il menu Apple e vai su **Informazioni su questo Mac**. Se leggi **Chip: Apple M…**, scegli il primo file. Se leggi **Processore: Intel**, scegli il secondo. Serve macOS 11 o successivo."
@@ -348,7 +346,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone e iPad"
-    text: "Non abbiamo un’app sull’App Store. Installa l’app gratuita sing-box e aggiungi il nostro profilo."
+    text: "Non abbiamo un’app per iPhone. Puoi configurarlo con un computer (un solo codice QR) oppure senza computer con un’app gratuita dell’App Store."
     setup: "Come collegare un iPhone"
     setup_path: start/iphone
     no_pc: "Senza computer"

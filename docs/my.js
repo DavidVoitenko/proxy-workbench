@@ -6,13 +6,6 @@
   const isCount = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
   const isTime = ms => Number.isSafeInteger(ms) && ms > 0 && ms <= Date.now() + 300000;
 
-  function publicV4(a, b) {
-    return a > 0 && a < 224 && a !== 10 && a !== 127 &&
-      !(a === 100 && b >= 64 && b < 128) && !(a === 169 && b === 254) &&
-      !(a === 172 && b >= 16 && b < 32) && !(a === 192 && b === 168) &&
-      !(a === 198 && (b === 18 || b === 19));
-  }
-
   function parseTrace(body) {
     if (typeof body !== 'string' || body.length > 16384) return null;
     const ips = body.match(/^ip=.*$/gm);
@@ -23,29 +16,8 @@
     if (!isRegion(country) || ip.length > 45 || !/^[0-9a-f:.]+$/i.test(ip)) return null;
     // The URL parser validates compressed IPv6 and canonicalizes it for comparison.
     try {
-      if (ip.includes(':')) {
-        const host = new URL('https://[' + ip + ']/').hostname;
-        const first = parseInt(host.slice(1).split(':')[0], 16);
-        if ((first & 0xfe00) === 0xfc00 || (first & 0xff80) === 0xfe80 || (first & 0xff00) === 0xff00) return null;
-        const mapped = /^\[::ffff:([a-f0-9]+):([a-f0-9]+)\]$/.exec(host);
-        if (mapped) {
-          const high = parseInt(mapped[1], 16);
-          if (!publicV4(high >> 8, high & 255)) return null;
-          const low = parseInt(mapped[2], 16);
-          return { ip: [high >> 8, high & 255, low >> 8, low & 255].join('.'), country };
-        }
-        // Check the embedded IPv4 network in NAT64 and 6to4 addresses too.
-        if (host.startsWith('[::') || host.startsWith('[64:ff9b:1:')) return null;
-        const embedded = /^\[(?:64:ff9b::|2002:)([a-f0-9]*)(?=:)/.exec(host);
-        if (host.startsWith('[64:ff9b::') && !embedded) return null;
-        if (embedded) {
-          const high = parseInt(embedded[1], 16);
-          if (!publicV4(high >> 8, high & 255)) return null;
-        }
-        return { ip: host, country };
-      }
-      if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) && new URL('https://' + ip).hostname === ip &&
-          publicV4(...ip.split('.').map(Number))) {
+      if (ip.includes(':')) return { ip: new URL('https://[' + ip + ']/').hostname, country };
+      if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) && new URL('https://' + ip).hostname === ip) {
         return { ip, country };
       }
     } catch { /* Invalid address. */ }
@@ -61,11 +33,8 @@
     const singBox = isCount(profiles?.sing_box) ? profiles.sing_box : 0;
     const countries = {};
     if (singBox && Array.isArray(profiles.countries)) {
-      const codes = profiles.by_format?.json;
-      const offered = Object.hasOwn(profiles, 'by_format')
-        ? new Set(Array.isArray(codes) && codes.length <= 676 ? codes : []) : null;
       for (const code of profiles.countries) {
-        if (!isRegion(code) || (offered && !offered.has(code))) continue;
+        if (!isRegion(code)) continue;
         const count = raw.countries?.[code];
         if (isCount(count) && count > 0 && count <= raw.published) countries[code] = count;
       }
@@ -101,7 +70,7 @@
         credentials: 'omit', cache: 'no-store', redirect: 'error',
         signal: controller.signal, referrerPolicy: 'no-referrer',
       });
-      if (response.status !== 200 || !response.body) throw new Error('No response');
+      if (!response.ok || !response.body) throw new Error('No response');
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8', { fatal: true });
       let text = '';
@@ -114,7 +83,6 @@
           text += decoder.decode(value, { stream: true });
         }
       } finally {
-        reader.cancel().catch(() => {});
         reader.releaseLock();
       }
     } finally {
@@ -128,7 +96,7 @@
   const t = JSON.parse(get('my-text').textContent);
   const panel = get('ip-check');
   const main = get('main');
-  const base = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/';
+  const base = main?.dataset.base;
   const lang = document.documentElement.lang;
   const dates = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
   const names = Intl.DisplayNames && new Intl.DisplayNames([lang], { type: 'region' });
@@ -145,8 +113,6 @@
   let list = null;
   let last = null;
   let previousIP = '';
-  let thanked = false;
-  let offlineEnabled = false;
 
   function read(key) {
     try { return localStorage.getItem(prefix + key); } catch { return null; }
@@ -163,18 +129,8 @@
     }
   }
 
-  function forgetCopy() {
-    offlineEnabled = save.checked = false;
-    saved.textContent = '';
-  }
-
-  function remember(initial = false) {
-    if (!offlineEnabled || !save.checked || (save.disabled && !initial)) return false;
-    // A check may finish before the storage event from a tab that removed the copy.
-    if (!initial && read(snapshot) === null) return forgetCopy();
-    const ok = write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
-    if (ok && thanked) write('thanks', '1');
-    return ok;
+  function remember() {
+    if (save.checked && !save.disabled) write(snapshot, JSON.stringify({ last, list, profile: choice.value }));
   }
 
   function showResult() {
@@ -195,11 +151,8 @@
   for (const id of ['same', 'different']) {
     get(id).addEventListener('click', () => {
       for (const answer of ['same', 'different']) get(answer).setAttribute('aria-pressed', String(answer === id));
-      if (id === 'different' && !panel && !thanked && read('thanks') !== '1') {
-        thanked = true;
-        remember();
-        get('thanks').hidden = false;
-      }
+      // Only a person whose country has changed has something to thank for. Without storage a dismissal could not last.
+      if (id === 'different' && !panel && read('thanks') !== '1' && write('thanks', '1')) get('thanks').hidden = false;
       get('answer').textContent = t[id];
     });
   }
@@ -450,20 +403,10 @@
   selectProfile();
 
   // An installed web app can have storage separate from Safari.
-  const scope = new URL(lang === 'en' ? 'my.html' : 'my.' + profileLanguage(lang) + '.html', location.href).href;
+  const scope = new URL(lang === 'ru' ? 'my.ru.html' : 'my.html', location.href).href;
   const worker = new URL('my-sw.js', scope).href;
   const cachePrefix = 'pw-my-' + lang + '-';
   const saved = get('saved');
-  // Respect revocation in other tabs, including clearing site data.
-  window.addEventListener('storage', event => {
-    if (event.newValue !== null) return;
-    if (event.key === null || event.key === prefix + snapshot) forgetCopy();
-    if (event.key === null || event.key === prefix + 'shortcut') {
-      shortcut.checked = false;
-      setPower();
-      get('pending').hidden = true;
-    }
-  });
   async function registration() {
     const found = await navigator.serviceWorker.getRegistration(scope);
     return found?.scope === scope && found.active?.scriptURL === worker ? found : null;
@@ -474,15 +417,10 @@
     try {
       save.checked = Boolean(await registration());
       if (!save.checked) return;
-      const raw = read(snapshot);
-      if (!raw || raw.length > 32768) {
-        saved.textContent = t.save_error;
-        return;
-      }
-      const data = JSON.parse(raw);
-      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Bad offline copy');
-      offlineEnabled = true;
       saved.textContent = t.saved;
+      const raw = read(snapshot);
+      if (!raw || raw.length > 32768) return;
+      const data = JSON.parse(raw);
       if (!last && isRegion(data?.last?.country) && isTime(data.last.time)) {
         last = { country: data.last.country, time: data.last.time };
         showResult();
@@ -500,7 +438,8 @@
     }
   }
 
-  async function installCopy(reg) {
+  async function installCopy() {
+    const reg = await navigator.serviceWorker.register(worker, { scope });
     const current = reg.installing || reg.waiting || reg.active;
     if (!current) throw new Error('No offline copy');
     await new Promise((resolve, reject) => {
@@ -520,47 +459,28 @@
     });
   }
 
-  async function removeCopy(reg) {
-    try {
-      reg ??= await registration();
-      if (reg) await reg.unregister();
-    } finally {
-      for (const name of await caches.keys()) {
-        if (name.startsWith(cachePrefix)) await caches.delete(name);
-      }
-    }
-  }
-
   save.addEventListener('change', async () => {
     save.disabled = true;
     saved.textContent = t.saving;
-    let installed = false, pending;
     try {
       if (save.checked) {
-        pending = await navigator.serviceWorker.register(worker, { scope });
-        await installCopy(pending);
-        // A storage event can revoke consent while this tab waits for activation.
-        if (!save.checked) return;
-        offlineEnabled = true;
-        installed = remember(true);
-        saved.textContent = installed ? t.saved : t.save_error;
+        await installCopy();
+        saved.textContent = t.saved;
       } else {
-        // Revoking storage must survive a failed unregister or an in-flight check.
-        offlineEnabled = false;
-        const removed = write(snapshot, null);
-        await removeCopy();
-        saved.textContent = removed ? '' : t.save_error;
+        const reg = await registration();
+        if (reg) await reg.unregister();
+        write(snapshot, null);
+        for (const name of await caches.keys()) {
+          if (name.startsWith(cachePrefix)) await caches.delete(name);
+        }
+        saved.textContent = '';
       }
     } catch {
       save.checked = Boolean(await registration().catch(() => null));
       saved.textContent = t.save_error;
     } finally {
-      if (pending && !installed) {
-        offlineEnabled = false;
-        try { await removeCopy(pending); save.checked = false; }
-        catch { saved.textContent = t.save_error; }
-      }
       save.disabled = false;
+      remember();
     }
   });
   if ('serviceWorker' in navigator && 'caches' in window) restore();

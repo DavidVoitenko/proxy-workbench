@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "VPN sem cadastro, anúncios ou documento"
-description: "O Proxy Workbench não exige conta, não mostra anúncios e não pede documento, e-mail nem telefone. Conecte passo a passo e saiba o que conferir."
+description: "O Proxy Workbench não exige conta, não mostra anúncios e não pede documento, e-mail nem telefone. Veja o que conferir em qualquer VPN grátis."
 entrance: open
 order: 4.2
 ---
@@ -13,46 +13,26 @@ order: 4.2
 
 O Proxy Workbench e o **Workbench VPN** não pedem cadastro, não mostram anúncios e não solicitam documentos, e-mail, telefone, cartão bancário nem verificação de idade. Baixe o app, abra e pressione **Conectar**.
 
-<p class="actions"><a class="button" href="https://proxyworkbench.com/download.pt.html">Baixar o Proxy Workbench</a></p>
-
-## Como conectar sem cadastro
-
-1. Baixe o Proxy Workbench para computador ou o **Workbench VPN** para Android na [página de download](https://proxyworkbench.com/download.pt.html). No Windows e no Mac, confira primeiro a soma SHA-256 ([avisos de download](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-2. Abra o app direto: não existe tela de cadastro, formulário de e-mail nem etapa de pagamento.
-3. Pressione **Conectar**. Leia o aviso inicial sobre servidores grátis e toque em **Entendi, conectar** (ou **Só sem servidores de outros** para pulá-los).
-4. Espere aparecer **Você está conectado** (ou **Conectado** no Android). Ao terminar, pressione **Desconectar**.
-
-Para iPhone ou iPad, veja [VPN grátis no iPhone sem computador](iphone-without-computer.pt.md). Para usar só no navegador sem instalar programa no computador, veja [Extensão de navegador](extension.pt.md).
+**O botão de que você precisa: Conectar**
 
 ## Como funciona aqui
 
 - **Sem conta.** Não existem perfis de usuário, logins nem servidores próprios nossos.
 - **Sem anúncios e sem rastreamento.** Não há banners, redes de anúncios, estatísticas de uso nem relatórios automáticos de erro. Todo endereço acessado pelo app está listado em [Privacidade](../privacy.md).
 - **Sem documentos.** Nunca pedimos passaporte, documento de identidade, telefone, e-mail ou meio de pagamento.
-- **Código aberto e arquivos verificados.** O código-fonte é aberto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) no computador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) no Android) com somas de verificação SHA-256 nos lançamentos.
+- **Código aberto e arquivos verificados.** O programa tem código aberto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) no computador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) no Android). Os arquivos de lançamento têm somas de verificação SHA-256 ([Como conferir um download](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 
 ## O que conferir em qualquer VPN grátis
 
-- **Por que é grátis?** Servidor custa dinheiro. Confira se o app ganha com anúncios, venda de dados de navegação ou planos pagos. O Proxy Workbench lê listas abertas de servidores de terceiros em vez de manter frota própria paga.
-- **Permissões do app.** No Android, o **Workbench VPN** pede só a permissão de VPN, a câmera apenas para códigos QR e suas próprias atualizações ([guia de permissões](android-permissions.pt.md)).
-- **Saída limpa e controle.** Prefira ferramentas de código aberto que deixam [desativar ou remover a VPN](turn-off-vpn.pt.md) de forma limpa e trocar para [seu próprio servidor](own-server.pt.md) sempre que precisar de confiança.
+1. **Por que é grátis?** Servidor custa dinheiro. Confira se o app ganha com anúncios, venda de dados de navegação ou planos pagos. O Proxy Workbench usa listas abertas de servidores e proxies de terceiros em vez de manter frota própria paga.
+2. **Sem conta não significa invisível.** Quem mantém um servidor grátis vê seu endereço IP e os nomes dos sites que você abre. Nunca digite senhas, abra banco ou envie documentos por servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)).
+3. **Permissões do app.** No Android, o **Workbench VPN** pede só a permissão de VPN, a câmera apenas ao ler um código QR e permissão para suas próprias atualizações. Ele não pede contatos, localização, arquivos nem mensagens ([guia Android](phone-android.pt.md)).
+4. **Código aberto e saída limpa.** Prefira ferramentas com código revisável, que deixam [desativar ou remover a VPN](turn-off-vpn.pt.md) sem sujeira e trocar para [seu próprio servidor](own-server.pt.md) sempre que precisar de confiança.
 
-## Por que é grátis sem anúncios e sem conta?
+## Por onde começar
 
-O Proxy Workbench é um programa de código aberto que conecta você por listas públicas de servidores e proxies de terceiros, ou pela sua própria chave. Não tem assinatura, rede de anúncios nem contas de usuário para manter.
-
-## Sem cadastro significa que fico invisível?
-
-Não. Quem mantém um servidor grátis ainda vê seu endereço IP e os nomes dos sites que você abre. Nunca digite senhas, abra o banco online nem envie documentos por servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)).
-
-## Posso usar no celular sem conta também?
-
-Sim. No Android 10 ou mais recente, instale o **Workbench VPN** pela página de download e conecte com um toque sem criar perfil ([guia Android](phone-android.pt.md)).
-
-## Se não funcionou
-
-- **O sistema avisa sobre um download sem assinatura.** Compare a soma SHA-256 na página de download antes de abrir ([detalhes](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **Nenhum servidor grátis respondeu.** Pressione **Tentar de novo**, tente outro país ou leia [Não funciona](it-does-not-work.pt.md).
-- **Você precisa acessar banco ou contas com login.** Servidores grátis pertencem a desconhecidos; use [seu próprio servidor](own-server.pt.md).
+- **Computador:** [Abra sites bloqueados com um botão](connect.pt.md).
+- **Celular ou tablet Android:** [Abra sites bloqueados em um celular Android](phone-android.pt.md) ou [VPN para tablet](tablet.pt.md).
+- **iPhone ou iPad:** [VPN grátis no iPhone sem computador](iphone-without-computer.pt.md).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

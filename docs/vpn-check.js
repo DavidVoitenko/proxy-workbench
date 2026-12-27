@@ -63,12 +63,10 @@
     return isValidIpv4(ip) || expandIpv6(ip) !== null;
   }
 
-  const ipv4FromWords = (high, low) => [high >> 8, high & 255, low >> 8, low & 255].join('.');
-
   function mappedIpv4(groups) {
     const vals = groups.map(g => parseInt(g, 16));
     if (!vals.slice(0, 5).every(v => v === 0) || vals[5] !== 0xffff) return null;
-    return ipv4FromWords(vals[6], vals[7]);
+    return [vals[6] >> 8, vals[6] & 255, vals[7] >> 8, vals[7] & 255].join('.');
   }
 
   function isPublicIp(ip) {
@@ -89,40 +87,30 @@
     const groups = expandIpv6(clean);
     if (!groups) return false;
     const vals = groups.map(g => parseInt(g, 16));
+    if (vals.every(v => v === 0)) return false;
+    if (vals.slice(0, 7).every(v => v === 0) && vals[7] === 1) return false;
     const mapped = mappedIpv4(groups);
     if (mapped) return isPublicIp(mapped);
     const first = vals[0];
-    if (vals.slice(0, 6).every(v => v === 0)) return false;
-    if (first === 0x64 && vals[1] === 0xff9b) {
-      if (vals[2] === 1) return false;
-      if (vals.slice(2, 6).every(v => v === 0)) return isPublicIp(ipv4FromWords(vals[6], vals[7]));
-    }
-    if (first === 0x2002) return isPublicIp(ipv4FromWords(vals[1], vals[2]));
     if ((first & 0xfe00) === 0xfc00) return false;
-    if ((first & 0xff80) === 0xfe80) return false;
+    if ((first & 0xffc0) === 0xfe80) return false;
     if ((first & 0xff00) === 0xff00) return false;
     return true;
   }
 
   function parseTrace(text) {
     if (typeof text !== 'string' || !text || text.length > 16384) return null;
-    let ip = null;
-    let loc = null;
+    let ip = '';
+    let loc = '';
     for (const raw of text.split(/\r?\n/)) {
       const eq = raw.indexOf('=');
       if (eq < 1) continue;
       const key = raw.slice(0, eq).trim();
       const val = raw.slice(eq + 1).trim();
-      if (key === 'ip') {
-        if (ip !== null || val.length > 45) return null;
-        ip = val;
-      }
-      if (key === 'loc') {
-        if (loc !== null || !/^[a-z]{2}$/i.test(val)) return null;
-        loc = val.toUpperCase();
-      }
+      if (key === 'ip' && val.length <= 45) ip = val;
+      if (key === 'loc') loc = val.toUpperCase();
     }
-    if (!loc || loc === 'XX' || loc === 'ZZ' || !isPublicIp(ip)) return null;
+    if (!/^[A-Z]{2}$/.test(loc) || !isValidIp(ip)) return null;
     return { ip, loc };
   }
 
@@ -313,17 +301,13 @@
     });
   }
 
-  async function fetchTrace(url = TRACE_URL, signal) {
+  async function fetchTrace(url = TRACE_URL) {
     const ctrl = new AbortController();
-    const stop = () => ctrl.abort();
-    const timer = setTimeout(stop, TRACE_TIMEOUT_MS);
-    signal?.addEventListener('abort', stop);
+    const timer = setTimeout(() => ctrl.abort(), TRACE_TIMEOUT_MS);
     try {
-      signal?.throwIfAborted();
-      const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error',
-        referrerPolicy: 'no-referrer', signal: ctrl.signal };
+      const opts = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: ctrl.signal };
       const response = await fetch(url, opts);
-      if (response.status !== 200) {
+      if (!response.ok) {
         const msg = String(text.err_refused || 'HTTP {n}').replace('{n}', String(response.status));
         throw Object.assign(new Error(msg), { userMessage: msg });
       }
@@ -335,8 +319,7 @@
           controller.enqueue(chunk);
         },
       }));
-      const bytes = await new Response(limited).arrayBuffer();
-      const parsed = parseTrace(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+      const parsed = parseTrace(await new Response(limited).text());
       if (!parsed) {
         throw Object.assign(new Error('bad_reply'), { userMessage: text.err_bad_reply });
       }
@@ -349,7 +332,6 @@
       throw Object.assign(err || new Error('network'), { userMessage: text.err_network });
     } finally {
       clearTimeout(timer);
-      signal?.removeEventListener('abort', stop);
       ctrl.abort();
     }
   }
@@ -364,12 +346,12 @@
 
   // Most lines have an IPv4 and an IPv6 address. Sites see one of them and WebRTC may name the other: that is no leak.
   // So an address of the other kind is compared with what a site sees over that kind.
-  async function seenBySites(ip, others, loc, signal) {
+  async function seenBySites(ip, others, loc) {
     const seen = new Set([lineOf(ip)]);
     const other = kindOf(ip) === 6 ? 4 : 6;
     if (others.some(item => kindOf(item) === other)) {
       try {
-        const trace = await fetchTrace(TRACE_BY_KIND[other], signal);
+        const trace = await fetchTrace(TRACE_BY_KIND[other]);
         if (trace.loc === loc && kindOf(trace.ip) === other) seen.add(lineOf(trace.ip));
       } catch {}
     }
@@ -435,46 +417,24 @@
     results.hidden = false;
   }
 
-  function clearAddresses() {
-    state.ip = '';
-    state.rtcIps = [];
-    state.ipShown = state.rtcShown = false;
-    ipEl.textContent = rtcIpEl.textContent = '';
-    ipToggle.setAttribute('aria-pressed', 'false');
-    rtcToggle.setAttribute('aria-pressed', 'false');
-  }
-
-  let check;
-  window.addEventListener?.('pagehide', () => {
-    check?.abort();
-    results.hidden = true;
-    clearAddresses();
-    setStatus('', '');
-  });
-
   async function runCheck() {
     if (state.busy) return;
     state.busy = true;
     startBtn.disabled = true;
     startBtn.textContent = text.btn_checking;
     results.hidden = true;
-    clearAddresses();
     resetAnswer();
     setStatus('', text.status_loading);
+    let check;
     try {
       check = new AbortController();
-      const { signal } = check;
-      const [trace, rtc] = await Promise.all([fetchTrace(TRACE_URL, signal), probeWebRtc(WEBRTC_TIMEOUT_MS, signal)]);
-      if (signal.aborted) return;
-      const seen = await seenBySites(trace.ip, rtc.ips, trace.loc, signal);
-      if (signal.aborted) return;
-      showResults(trace, rtc, seen);
+      const [trace, rtc] = await Promise.all([fetchTrace(), probeWebRtc(WEBRTC_TIMEOUT_MS, check.signal)]);
+      showResults(trace, rtc, await seenBySites(trace.ip, rtc.ips, trace.loc));
       setStatus('ok', text.status_done);
     } catch (err) {
-      if (!check?.signal.aborted) setStatus('error', (err && err.userMessage) || text.err_network);
+      setStatus('error', (err && err.userMessage) || text.err_network);
     } finally {
       check?.abort();
-      check = null;
       state.busy = false;
       startBtn.disabled = false;
       startBtn.textContent = text.btn_again;

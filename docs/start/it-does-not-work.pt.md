@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. Confira o perfil selecionado e o botão da VPN no sing-box. Se o atalho falhar, ative a VPN por lá. Atualize a lista de servidores, escolha outro país e faça a verificação de novo. [Como usar as opções](iphone-auto-switch.pt.md) · [Sem aplicações nem App Store](iphone-built-in-vpn.pt.md)
-
 No computador, escolha **Internet** à esquerda e veja a mensagem grande: ela explica o que está acontecendo. Em um celular Android, comece por [Está tudo certo](#está-tudo-certo). Não aparece **Internet** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://proxyworkbench.com/download.pt.html).
 
 **O botão que você precisa: Tentar de novo**

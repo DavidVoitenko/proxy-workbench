@@ -11,8 +11,6 @@ order: 14.5
 
 [English](iphone-apps.md)
 
-[sing-box · Profil dengan kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md) · [Tambahkan Proxy Workbench ke Layar Utama](iphone-home-screen.id.md)
-
 Daftar terbuka yang sama dari [halaman server](https://proxyworkbench.com/servers.id.html) kami (diperiksa setiap 3 jam) berfungsi di kelima aplikasi gratis App Store di bawah ini. Jika salah satu tidak tersedia di App Store Anda atau berhenti terhubung, coba aplikasi berikutnya.
 
 | Aplikasi (pengembang) | Harga | Versi iOS | Cara menambahkan daftar kami dari halaman server |

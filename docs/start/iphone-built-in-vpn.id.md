@@ -13,32 +13,8 @@ order: 14.9
 
 Anda ingin VPN di iPhone hanya dengan memakai **Pengaturan → VPN** bawaan Apple atau profil `.mobileconfig`, tanpa memasang aplikasi apa pun dari App Store.
 
-## VPN Gate
-
-Server dikelola orang yang tidak Anda kenal. Mereka bisa melihat dan mencatat alamat situs. L2TP/IPsec memakai enkripsi lama dan kunci bersama yang diketahui umum.
-
-[Tanpa aplikasi atau App Store](https://proxyworkbench.com/iphone.id.html#builtin) · Lihat pemeriksaan terakhir
-
-Periksa tanggalnya. Daftar tidak diperbarui otomatis. Unduh profil di Safari, buka, lalu ketuk Izinkan. Buka Profil Diunduh di Pengaturan. Profil ini tidak ditandatangani. Sebelum memasang, pastikan isinya hanya koneksi VPN Gate, tanpa sertifikat atau pengelolaan perangkat.
-
-Di Umum → VPN & Manajemen Perangkat → VPN, pilih server dan nyalakan VPN. Jika koneksi putus, data bisa lewat tanpa VPN. Pilih sendiri server lain. Untuk menghapus semua koneksi, buka Proxy Workbench · VPN Gate lalu ketuk Hapus Profil.
-
-Pilih server L2TP/IPsec di [VPN Gate](https://www.vpngate.net/en/) dan baca ketentuan pengelolanya. Tambahkan konfigurasi L2TP di daftar VPN. Masukkan alamat server dan [data masuk](https://www.vpngate.net/en/howto_l2tp.aspx). Pilih apakah semua lalu lintas akan lewat VPN, lalu simpan.
-
-## IKEv2
-
-[Server IKEv2 sendiri untuk perangkat Apple](iphone-own-server.id.md)
-
-**Ponsel dan perangkat lain → iPhone dan Apple TV → VPN bawaan**
-
-Untuk server sendiri, kami menyarankan VPN bawaan. Setelah penyiapan, komputer ini tidak diperlukan lagi. Gunakan hanya profil dari server Anda. Periksa alamat dan sertifikat sebelum menginstal. Pilih profil IKEv2 berformat XML dengan ukuran maksimal 256 KB.
-
-**Tampilkan kode QR** · Satu kali unduh di jaringan rumah dalam 5 menit. Jaga kerahasiaan kode. Buka kode di Safari pada jaringan yang sama. Jika muncul peringatan, cocokkan alamat dan sidik jari sertifikat. Izinkan unduhan. Dalam 8 menit, buka Pengaturan → Profil Diunduh → Instal.
-
-**Batalkan unduhan** · [sing-box](iphone-auto-switch.id.md)
-
 - **Yang bisa dilakukan:** terhubung ke **server IKEv2 Anda sendiri** (misalnya strongSwan) yang ditambahkan secara manual atau lewat profil `.mobileconfig`, dengan enkripsi modern (seperti AES-256-GCM dan SHA2-256), nama pengguna dan kata sandi (EAP), sertifikat atau shared secret, MOBIKE, serta aturan On-Demand. iPhone juga menerima profil `.mobileconfig` untuk DNS terenkripsi (`proxy-workbench unblock share --dns`), meskipun DNS saja bukan VPN.
-- **Yang tidak bisa dilakukan:** klien bawaan Apple tidak mendukung `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC`, atau `WireGuard`.
+- **Yang tidak bisa dilakukan:** klien bawaan Apple tidak mendukung `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC`, atau `WireGuard`. Daftar server terbuka tidak dapat terhubung lewat pengaturan VPN bawaan. Penyiapan server sendiri Proxy Workbench memasang Mihomo, bukan IKEv2, jadi aplikasi tidak membuat profil VPN `.mobileconfig` siap pakai. IKEv2 juga tidak memiliki penyamaran lalu lintas dan mudah diblokir di jaringan yang memfilter protokol VPN.
 
 1. Jika Anda sudah menjalankan server IKEv2 sendiri, buka **Pengaturan → Umum → VPN & Manajemen Perangkat → VPN → Tambah Konfigurasi VPN**, pilih **IKEv2**, masukkan Server, Remote ID, Local ID, serta data login atau sertifikat Anda, lalu aktifkan.
 2. Jika server IKEv2 Anda memberikan file `.mobileconfig`, buka di **Safari** (peramban lain hanya menyimpan file), ketuk **Izinkan**, lalu dalam 8 menit buka **Pengaturan → Profil Diunduh → Instal** ([Apple](https://support.apple.com/102400)).

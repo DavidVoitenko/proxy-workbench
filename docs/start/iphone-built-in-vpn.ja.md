@@ -13,32 +13,8 @@ order: 14.9
 
 App Store からアプリを入れずに、Apple 標準の<b>設定 → VPN</b>または `.mobileconfig` プロファイルだけで iPhone の VPN を使いたい場合のガイドです。
 
-## VPN Gate
-
-運営者は見知らぬ人です。アクセス先のアドレスを確認、記録できます。L2TP/IPsecは古い暗号化方式と公開された共有キーを使います。
-
-[アプリもApp Storeも使わない方法](https://proxyworkbench.com/iphone.ja.html#builtin) · 前回の確認結果を表示
-
-確認日を見てください。一覧は自動更新されません。Safariでプロファイルをダウンロードし、開いて「許可」をタップします。設定で「ダウンロード済みのプロファイル」を開きます。署名はありません。インストール前にVPN Gateの接続だけが含まれ、証明書やデバイス管理がないことを確認してください。
-
-「一般 → VPNとデバイス管理 → VPN」でサーバーを選び、VPNをオンにします。接続が切れるとVPNを通さずに通信する場合があります。別のサーバーを手動で選んでください。すべて削除するには「Proxy Workbench · VPN Gate」を開き、「プロファイルを削除」をタップします。
-
-[VPN Gate](https://www.vpngate.net/en/)でL2TP/IPsecサーバーを選び、運営者の利用条件を確認します。VPNの一覧でL2TPの構成を追加し、サーバーのアドレスと[接続情報](https://www.vpngate.net/en/howto_l2tp.aspx)を入力します。すべての通信をVPN経由にするかどうかを選び、保存します。
-
-## IKEv2
-
-[Apple 製品用に自分の IKEv2 サーバーを設定する](iphone-own-server.ja.md)
-
-**スマートフォンなどの端末 → iPhoneとApple TV → 標準搭載のVPN**
-
-自分のサーバーには標準搭載のVPNがおすすめです。設定後はこのパソコンがなくても使えます。自分のサーバーのプロファイルだけを使い、インストール前にアドレスと証明書を確認してください。 256 KB以下のXML形式のIKEv2プロファイルを選んでください。
-
-**QR コードを表示** · 自宅のネットワークで5分以内に1回だけダウンロード. コードは他の人に見せないでください。同じネットワークでSafariを使って開きます。警告が出たらアドレスと証明書のフィンガープリントを照合してください。ダウンロードを許可し、8分以内に「設定」→「プロファイルがダウンロード済み」→「インストール」を選んでください。
-
-**ダウンロードをキャンセル** · [sing-box](iphone-auto-switch.ja.md)
-
 - <b>できること：</b>手動または `.mobileconfig` プロファイルで追加した<b>自分の IKEv2 サーバー</b>（たとえば strongSwan）に接続できます。最新の暗号化（AES-256-GCM や SHA2-256 など）、ユーザー名とパスワード（EAP）、証明書や共有シークレット、MOBIKE、オンデマンドルールに対応しています。また、暗号化 DNS 用の `.mobileconfig` プロファイル（`proxy-workbench unblock share --dns`）も受け付けますが、DNS だけでは VPN になりません。
-- <b>できないこと：</b>Apple 標準のクライアントは `VLESS`、`VMess`、`Trojan`、`Shadowsocks`、`Hysteria 2`、`TUIC`、`WireGuard` には対応していません。
+- <b>できないこと：</b>Apple 標準のクライアントは `VLESS`、`VMess`、`Trojan`、`Shadowsocks`、`Hysteria 2`、`TUIC`、`WireGuard` には対応していません。公開サーバーリストは標準の VPN 設定では接続できません。Proxy Workbench の自分用サーバー設定は IKEv2 ではなく Mihomo をインストールするため、完成済みの VPN 用 `.mobileconfig` プロファイルは生成しません。さらに IKEv2 には通信の偽装がないため、VPN プロトコルを制限するネットワークでは簡単にブロックされます。
 
 1. すでに自分の IKEv2 サーバーを運用している場合は、<b>設定 → 一般 → VPNとデバイス管理 → VPN → VPN構成を追加</b>を開き、<b>IKEv2</b> を選んで、サーバ、リモート ID、ローカル ID とログイン情報または証明書を入力し、オンにします。
 2. IKEv2 サーバーから `.mobileconfig` ファイルを受け取った場合は、<b>Safari</b> で開き（ほかのブラウザーは保存するだけです）、<b>許可</b>をタップしてから 8 分以内に<b>設定 → プロファイルがダウンロード済み → インストール</b>を開きます（[Apple](https://support.apple.com/102400)）。

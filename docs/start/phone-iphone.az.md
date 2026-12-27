@@ -11,15 +11,11 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Telefon və digər cihazlar → iPhone və Apple TV → Serveri avtomatik dəyişən VPN**
-
-iPhone və ya iPad-ə pulsuz sing-box tətbiqini quraşdırın. Tətbiqdə “Yeni profil” → “QR kodu skan et” seçimini açın. Profili yadda saxlayın və VPN-ə icazə verin. Bu kompüter olmadan işləyir. Siyahı avtomatik yenilənir. İctimai server sahibləri hansı saytlara daxil olduğunuzu görə bilər.
-
-[sing-box · Tənzimlənən profil](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md) · [Proxy Workbench-i əsas ekrana əlavə et](iphone-home-screen.az.md)
+Bloklanmış saytlar iPhone-da belə açılır. Öz iPhone tətbiqimiz yoxdur: hər şeyi kompüteriniz hazırlayır, iPhone isə bir kodu skan edir. Hər ikisi eyni Wi-Fi şəbəkəsində olmalıdır.
 
 Kompüter yoxdur? [iPhone-da kompütersiz pulsuz VPN quraşdırın](iphone-without-computer.az.md). Hansı üsulun uyğun olduğuna əmin deyilsiniz? [Üç qısa suala cavab verin](iphone.az.md).
 
-**Əvvəlcə kompüterdə:** Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş) və **iPhone və Apple TV** düymələrinə basın. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Əvvəlcə kompüterdə:** Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş) və **iPhone** düymələrinə basın. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Nə lazımdır | Evdən kənarda işləyir |
 | --- | --- | --- |
@@ -45,16 +41,6 @@ Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açd
 
 ## 2. Tətbiqsiz, bu Wi-Fi üzərindən
 
-**Ev Wi-Fi-si**
-
-Bu şəbəkədə iPhone və iPad üçündür. Bu kompüteri açıq saxlayın və bütün saytlar üçün server vasitəsilə qoşun. Profil Wi-Fi və proksini qurur. Parol cihazdakı profildə qalır. Bu kompüter işləməsə, Safari-də səhifə yüklənməyə bilər və ya xəta görünə bilər. Proksi ayarlarına məhəl qoymayan tətbiqlər birbaşa qoşula bilər. Paylaşım siz söndürənədək davam edir.
-
-**QR kodu göstər** · Ev şəbəkəsində 5 dəqiqə ərzində bir dəfə endirmək olar. Kodu başqalarına göstərməyin. Eyni şəbəkədə Safari ilə açın. Xəbərdarlıq görsəniz, ünvanı və sertifikatın barmaq izini tutuşdurun. Endirməyə icazə verin. 8 dəqiqə ərzində “Ayarlar” → “Profil endirildi” → “Quraşdır” bölməsini açın.
-
-**Bütün cihazlarla paylaşımı dayandır** · Paylaşım dayandırıldı. Əvvəlki bağlantını bərpa etmək üçün cihazın ayarlarında Wi-Fi profilini silin.
-
-### Bu kompüterlə başqa üsullar
-
 1. Kompüterdə **Connect** (Qoşulun) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 2. **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi üzərindən) seçin. Kod görünür.
 3. Onu iPhone ilə skan edin və səhifədə **Copy the address** (Ünvanı kopyala) düyməsinə toxunun.
@@ -69,7 +55,7 @@ Bu, Safari və əksər tətbiqlər üçün işləyir. Zənglər, oyunlar, poçt 
 ## 3. Öz proksimlə
 
 1. Kompüterdə [proksinizi əlavə edin](own-proxy.az.md) və qoşulun.
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş), **iPhone və Apple TV** və **With my server** (Öz serverimlə) düymələrinə basın. Kod görünür.
+2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş), **iPhone** və **With my server** (Öz serverimlə) düymələrinə basın. Kod görünür.
 3. iPhone-da birinci üsulun 2-dən 7-dək addımlarını yerinə yetirin.
 
 Bundan sonra telefon kompütersiz işləyir. Kod sizin proksinizə giriş verir, ona görə onu kənar şəxslərə göstərməyin. [Öz serverinizin](i-have-a-key.az.md) linki də telefona eyni qaydada ötürülür.

@@ -13,8 +13,6 @@ order: 13.3
 
 You can pick a separate country for a site, for example `example.org`, while the rest of your traffic stays on the main connection. If the field is empty, everything works as before.
 
-If you also pin an exit for the same site, the country rule and the pin have to select the **same server**. Otherwise the site stays closed. Remove the pin or the country rule and retry.
-
 ## How to set a country for a site
 
 1. Open **Internet** and expand **Which sites go through the connection**.
@@ -40,7 +38,7 @@ These settings win over per-site country rules. While any of them is active, the
 - **Always hide my address**
 - **Double protection** or **Sealed protection**
 - **Tor**
-- A server fixed or chosen manually for the entire connection
+- A pinned server or manual server choice
 - Connection without a server
 - **Only these programs through the VPN**
 - Site mode rules: in **Only blocked sites**, an unlisted site is not sent through the VPN; in **Everything except**, a direct exception stays direct.

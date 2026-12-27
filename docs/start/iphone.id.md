@@ -15,9 +15,7 @@ scripts:
 
 [English](iphone.md)
 
-Kami tidak memiliki aplikasi sendiri di App Store. Tambahkan profil kami ke aplikasi gratis sing-box atau gunakan VPN bawaan. Kami tidak bertanggung jawab atas server milik pihak lain.
-
-[sing-box · Profil dengan kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md) · [Tambahkan Proxy Workbench ke Layar Utama](iphone-home-screen.id.md)
+Kami belum punya aplikasi iPhone sendiri, jadi ada beberapa cara untuk terhubung. Jawab paling banyak tiga pertanyaan, lalu halaman ini akan menampilkan satu cara lengkap dengan langkahnya.
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Tentang server gratis:</strong> server ini dikelola orang lain dan mereka dapat melihat situs yang Anda buka. Jangan buka situs bank atau masukkan kata sandi melalui server gratis.</p></div>
 
@@ -150,7 +148,7 @@ Jika Anda sudah punya tautan server (`vless://`, `vmess://`, `ss://`, `trojan://
 4. Ketuk tombol sambungkan yang besar (di Karing, perisai bulat). Saat iPhone meminta izin konfigurasi VPN, ketuk **Izinkan** dan masukkan kode sandi Anda.
 5. Buka situs atau aplikasi yang Anda perlukan.
 
-**Punya proxy berbayar dengan nama pengguna dan kata sandi, atau ingin komputer menyiapkan kode QR?** Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung. Buka Proxy Workbench di komputer, pilih **Internet**, tekan **I have my own proxy** (Saya punya proxy sendiri), tempel barisnya, lalu tekan **Check and connect** (Periksa dan hubungkan). Kemudian tekan **All ways and settings** (Semua cara dan setelan), **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone dan Apple TV**, dan **With my server** (Dengan server saya). Pindai kode itu dengan kamera iPhone dan ikuti halamannya.
+**Punya proxy berbayar dengan nama pengguna dan kata sandi, atau ingin komputer menyiapkan kode QR?** Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung. Buka Proxy Workbench di komputer, pilih **Internet**, tekan **I have my own proxy** (Saya punya proxy sendiri), tempel barisnya, lalu tekan **Check and connect** (Periksa dan hubungkan). Kemudian tekan **All ways and settings** (Semua cara dan setelan), **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone**, dan **With my server** (Dengan server saya). Pindai kode itu dengan kamera iPhone dan ikuti halamannya.
 
 Jaga kerahasiaan tautan Anda: siapa pun yang memilikinya dapat memakai server Anda. Perusahaan hosting atau penjual proxy dapat melihat ke mana lalu lintas mengarah. Panduan: [Hubungkan server sendiri](i-have-a-key.id.md) · [Hubungkan lewat proxy saya sendiri](own-proxy.id.md) · [Siapkan server sendiri](own-server.id.md).
 
@@ -175,7 +173,7 @@ Anda tidak memerlukan aplikasi apa pun di iPhone. Komputer tetap menyala dan mem
 Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
 
 1. Di komputer, buka Proxy Workbench, pilih **Internet**, tekan **Connect** (Hubungkan), lalu tunggu sampai muncul **You are connected** (Terhubung).
-2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone dan Apple TV**, dan **Without apps, over this Wi-Fi** (Tanpa aplikasi, lewat Wi-Fi ini). Anda akan melihat kode QR.
+2. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), **iPhone**, dan **Without apps, over this Wi-Fi** (Tanpa aplikasi, lewat Wi-Fi ini). Anda akan melihat kode QR.
 3. Arahkan kamera iPhone ke kode itu dan buka halamannya. Di halaman itu, ketuk **Copy the address** (Salin alamat).
 4. Di iPhone, buka **Pengaturan → Wi-Fi**, lalu ketuk ikon “i” di samping jaringan Anda.
 5. Di bagian paling bawah, buka **Konfigurasi Proxy**, pilih **Otomatis**, tempel alamat tadi ke **URL**, lalu ketuk **Simpan**.

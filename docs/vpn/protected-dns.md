@@ -3,30 +3,6 @@
 
 When you open a site, your computer asks a DNS service for its address. Proxy Workbench can encrypt these requests without a VPN or a key.
 
-## Choose DNS for the desktop VPN
-
-This choice is off by default. It applies when you connect through a server under **Internet**. Your system DNS settings stay as they are. Apps outside the VPN have a separate switch below.
-
-In the 4.6 window open **Internet → All ways and settings → Protect site addresses (encrypted DNS)**. Under **Who looks up site addresses**, select a service and press **Check and save**. With the VPN disconnected, the check contacts that service directly over HTTPS. It sees your IP address. If it does not respond or protection prevents a direct check, your previous choice stays in place.
-
-From the next connection the service receives site names. It may also see your own IP when the app looks up the VPN server. The change can affect browser DNS and local device discovery. To undo, select **Keep current behaviour**, press **Restore defaults** and reconnect. The whole-computer switch is separate.
-
-### From the terminal
-
-1. In a terminal with Proxy Workbench installed, run `python -m proxy_workbench.network.dns.guard list`. If you run from source, use the same Python as the app. For a separate data folder, put `--data "path to folder"` before `list` and before the action in each command below.
-2. Choose a service. Cloudflare and Google Public DNS answer without filtering. Quad9 can block harmful sites. The service sees the names you ask for. To find the VPN server itself and get its ECH settings, the app may contact this service directly over an encrypted connection. It can then see your regular IP address.
-3. For example, run `python -m proxy_workbench.network.dns.guard on cloudflare --protocol doh`. You can replace `cloudflare` with `google` or `quad9`. Start with `doh` (HTTPS). The list also includes `dot` (TLS), `doh3` (HTTP/3) and, for Quad9, `doq` (QUIC). The last two need a VPN server that supports UDP. Preliminary checks of public server addresses use HTTPS or TLS from the same service.
-4. Reconnect. The VPN has backup addresses at the same service. If none answer, it does not switch to your provider's unencrypted DNS. Some sites may stop opening.
-5. Open **Internet → Speed and cleanliness** and look at **Leaks**. The app asks for random names under bash.ws and shows which resolvers contacted it. A VPN server may also look up names that apps pass to it. “Not all was checked” means some answers were missing. [More about the check](speed-and-cleanliness.md).
-
-Run `python -m proxy_workbench.network.dns.guard status` to see your saved choice. To undo it, run `python -m proxy_workbench.network.dns.guard off` and reconnect.
-
-### What the choice covers
-
-- **Whole computer.** While VPN protection is active, it captures ordinary DNS over IPv4 and IPv6. The rules against unencrypted DNS stay in place during a server change or a lost connection. Finding nearby devices by name over mDNS, LLMNR or NetBIOS may stop working.
-- **System proxy.** Only requests apps send through the proxy are covered. An app that looks up addresses itself can still ask your provider. Choose whole-computer mode or turn on system DNS encryption separately below.
-- **Browser.** Inside the connection, the app stops requests to known browser DNS endpoints and names with detected local search suffixes. It suppresses address hints in HTTPS and SVCB records for sites. This may prevent ECH from hiding a site name. A custom browser resolver on another site can look like ordinary HTTPS. To use your chosen service, turn off separate DNS in your browser.
-
 ## Protect site lookups on my computer
 
 1. Open Proxy Workbench and choose **Internet** on the left.

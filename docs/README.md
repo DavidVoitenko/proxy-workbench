@@ -6,72 +6,17 @@
 
 **[Все функции](program/functions.ru.md) · [All functions](program/functions.md)** · [VPN и устройства](development/vpn-preview.ru.md)
 
-[Proxy Workbench 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
+[Proxy Workbench 4.5.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.5.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 4.6.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
+**The 4.5.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
-
-## Версия 4.6 · Version 4.6
-
-### iPhone и iPad · iPhone and iPad
-
-- [VPN на iPhone, который сам меняет сервер](start/iphone-auto-switch.ru.md) · [A VPN on iPhone that changes servers by itself](start/iphone-auto-switch.md)
-- [Proxy Workbench на экране «Домой» iPhone](start/iphone-home-screen.ru.md) · [Proxy Workbench on the iPhone Home Screen](start/iphone-home-screen.md)
-- [Встроенный VPN на iPhone без App Store](start/iphone-built-in-vpn.ru.md) · [Built-in VPN on iPhone without the App Store](start/iphone-built-in-vpn.md)
-- [Свой сервер IKEv2 для iPhone, iPad, Mac и Apple TV](start/iphone-own-server.ru.md) · [Your own IKEv2 server for iPhone, iPad, Mac and Apple TV](start/iphone-own-server.md)
-- [VPN на iPhone через Telegram](start/iphone-telegram.ru.md) · [VPN on iPhone through Telegram](start/iphone-telegram.md)
-- [Рабочий бесплатный прокси для Telegram](start/free-telegram-proxy.ru.md) · [Working free proxy for Telegram](start/free-telegram-proxy.md)
-- [Если VPN не включается](start/it-does-not-work.ru.md) · [If the VPN won’t connect](start/it-does-not-work.md)
-
-### Проверенное соединение · Check your connection
-
-- [Проверить скорость и чистоту](start/check-connection.ru.md) · [Check the speed and the address](start/check-connection.md)
-- [Защищённый DNS](vpn/protected-dns.ru.md) · [Protected DNS](vpn/protected-dns.md)
-- [Если связь слабая или серверы не отвечают](vpn/network-modes.ru.md) · [When the connection is slow or servers do not respond](vpn/network-modes.md)
-- [Игры без сюрпризов](vpn/game-mode.ru.md) · [Games without surprises](vpn/game-mode.md)
-- [Как держать нужный сайт открытым](vpn/site-fit.ru.md) · [Keep the site you need open](vpn/site-fit.md)
-
-### Свои серверы и доступ · Your servers and access
-
-- [Настроить свой сервер](start/own-server.ru.md) · [Set up your own server](start/own-server.md)
-- [Шифрование и маскировка VPN](vpn/encryption.ru.md) · [VPN encryption and traffic masking](vpn/encryption.md)
-- [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md)
-- [Двойная защита: два сервера вместо одного](vpn/double-protection.ru.md) · [Double protection: two servers instead of one](vpn/double-protection.md)
-- [Близкие: ссылка, помощь и находки](start/family.ru.md) · [Family and friends: link, help and finds](start/family.md)
-- [Команда до десяти человек, уход сотрудника и агентство](start/small-team.ru.md) · [Small office, leaving staff and client profiles](start/small-team.md)
-- [Номер устройства для подписки](vpn/vpn-subscription.md#subscription-device) · [Device ID for one subscription](vpn/vpn-subscription.md#subscription-device)
-
-### Дома и в поездке · At home and away
-
-- [Домашние устройства рядом с VPN](vpn/nearby-devices.ru.md) · [Use home devices with the VPN on](vpn/nearby-devices.md)
-- [VPN на весь дом: приставка, телевизор, iPhone](start/home-gateway.ru.md) · [VPN for the whole home: console, TV, iPhone](start/home-gateway.md)
-- [Android TV, Google TV, приставки, Apple TV, Samsung и LG](start/android-tv.ru.md) · [Android TV, Google TV, TV boxes, Apple TV, Samsung and LG](start/android-tv.md)
-- [Xbox через VPN: точка доступа, кабель или роутер](start/xbox.ru.md) · [Xbox through a VPN: hotspot, cable or router](start/xbox.md)
-- [VPN одной кнопкой на роутере OpenWrt](start/openwrt-vpn.ru.md) · [One-button VPN on an OpenWrt router](start/openwrt-vpn.md)
-- [Домашний компьютер из другого города](start/home-pc-remote.ru.md) · [Open one port of your home computer from another city](start/home-pc-remote.md)
-- [Minecraft с другом по приглашению](start/minecraft-with-friend.ru.md) · [Play Minecraft with a friend by invitation](start/minecraft-with-friend.md)
-- [Выход в интернет через свой дом в поездке](start/home-exit.ru.md) · [Use your own home internet while travelling](start/home-exit.md)
-- [Установить Proxy Workbench на Mac](start/mac.ru.md) · [Install Proxy Workbench on a Mac](start/mac.md)
-- [Передать программу без интернета](start/without-internet.ru.md) · [Pass the app on without internet](start/without-internet.md)
-- [Настройки подключения к интернету](vpn/internet-connection.ru.md) · [Settings of the Internet connection](vpn/internet-connection.md)
-- [Автоматические обновления](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md)
-
-### Прокси и данные · Proxies and data
-
-- [Много своих прокси](proxies/own-proxies.ru.md) · [Many proxies of your own](proxies/own-proxies.md)
-- [Одна страница из разных стран](proxies/page-from-countries.ru.md) · [One page from many countries](proxies/page-from-countries.md)
-- [Свой прокси для WhatsApp или Signal](gateway/whatsapp-proxy.ru.md) · [Your own proxy for WhatsApp or Signal](gateway/whatsapp-proxy.md)
-- [Поиск API, RSS и карты сайта перед сбором и подпись робота](automation/polite-data.ru.md) · [Find API, RSS and sitemap before scraping and sign your bot](automation/polite-data.md)
-- [Список заведений района из OpenStreetMap в таблицу](automation/osm-places.ru.md) · [Export OpenStreetMap places to a table](automation/osm-places.md)
-- [Ещё пять открытых инструментов сбора данных через локальный шлюз](automation/data-collection-tools.ru.md) · [Five more open-source data collection tools via the local gateway](automation/data-collection-tools.md)
-- [Готовая схема n8n для локального прокси-шлюза](automation/n8n-proxy-workflow.ru.md) · [Ready n8n workflow for the local proxy gateway](automation/n8n-proxy-workflow.md)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-4.5.0-linux-arm64.AppImage)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy_workbench-4.5.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/proxy-workbench-v4.5.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.5.0/SHA256SUMS)
 
 ## Начните с задачи · Start here
 
@@ -325,7 +270,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](proxies/iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](proxies/iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](proxies/personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](vpn/target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](proxies/personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](automation/proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](phone/personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](proxies/region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](development/asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 4.6.0 | [Install 4.6.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 4.5.0 | [Install 4.5.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](proxies/personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](phone/device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](phone/personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](development/asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](development/asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |

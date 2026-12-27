@@ -11,8 +11,6 @@ order: 14.5
 
 [English](iphone-apps.md)
 
-[sing-box · Cấu hình tùy chỉnh](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md) · [Thêm Proxy Workbench vào Màn hình chính](iphone-home-screen.vi.md)
-
 Cùng một danh sách công khai trên [trang máy chủ](https://proxyworkbench.com/servers.vi.html) (được kiểm tra cứ 3 giờ một lần) hoạt động trên cả năm ứng dụng miễn phí trên App Store dưới đây. Nếu một ứng dụng không có trong App Store của bạn hoặc ngừng kết nối, hãy thử ứng dụng tiếp theo.
 
 | Ứng dụng (nhà phát triển) | Giá | Phiên bản iOS | Cách thêm danh sách từ trang máy chủ |

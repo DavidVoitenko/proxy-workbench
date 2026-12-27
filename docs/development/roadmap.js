@@ -20,7 +20,7 @@ const topics = {
 };
 const states = {
   done: ['Готово', 'Уже есть в программе, можно пользоваться.'],
-  now: ['Делаем сейчас', 'Над этими пунктами работаем сейчас.'],
+  now: ['Делаем сейчас', 'Войдёт в ближайшую версию.'],
   next: ['Дальше по версиям', 'Стоит в очереди. Версии идут по порядку, дат нет.'],
 };
 // Addresses that were shared while the page still had six marks.
@@ -176,7 +176,7 @@ function draw() {
   byId('copied').textContent = '';
   if (byId('search').value !== current.q) byId('search').value = current.q;
   const step = versionNamed(current.version);
-  const list = allItems.filter(x => step ? versionOf.get(x.id)?.[0] === step : matchesList(x, current.list));
+  const list = allItems.filter(x => matchesList(x, current.list) && (!step || versionOf.get(x.id)?.[0] === step));
   const byVersion = !current.list || current.list === 'idea' || step;
   if (byVersion) list.sort((a, b) => (versionOf.get(a.id)?.[1] ?? 1e6) - (versionOf.get(b.id)?.[1] ?? 1e6));
   const group = list.filter(x => !current.topic || x.topic === current.topic);
@@ -237,11 +237,11 @@ function draw() {
   let last = null;
   const ready = {version: 'Готово', name: 'все функции программы', person: 'Это уже есть, можно пользоваться.'};
   rows.replaceChildren(...visible.slice(0, limit).flatMap(item => {
-    const now = byVersion && (step || (planned(item) ? versionOf.get(item.id)[0] : !current.list && ready));
+    const now = byVersion && (planned(item) ? versionOf.get(item.id)[0] : !current.list && !step && ready);
     if (!now || now === last) return [row(item)];
     last = now;
     const head = node('header', '', 'rm-version');
-    head.append(node('h3', now === nextVersions[0] ? now.name + ', ' + now.version : now.version + ' · ' + now.name), node('p', now.person));
+    head.append(node('h3', now.version + ' · ' + now.name), node('p', now.person));
     return [head, row(item)];
   }));
   if (visible.length > limit) {

@@ -1,16 +1,29 @@
-# I prossimi passi
+# Roadmap
 
-[English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md) · [فارسی](next.fa.md) · [العربية](next.ar.md) · [हिन्दी](next.hi.md) · [Bahasa Indonesia](next.id.md) · [Tiếng Việt](next.vi.md) · [한국어](next.ko.md) · [اردو](next.ur.md) · [বাংলা](next.bn.md) · [Oʻzbekcha](next.uz.md) · [Қазақша](next.kk.md) · [Azərbaycanca](next.az.md) · [မြန်မာ](next.my.md)
+[English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
 
-L’ordine può cambiare.
+## I prossimi passi
 
-- Pubblicare l’estensione negli store di Chrome, Firefox ed Edge.
-- Aggiungere il pacchetto LuCI al catalogo principale di OpenWrt e provarlo su altri router.
-- Creare un’app tutta nostra per iPhone e Apple TV.
-- Firmare i programmi di installazione per Windows e Mac e verificare che gli aggiornamenti mantengano le impostazioni.
-- Pubblicare Workbench VPN su Google Play e F-Droid.
-- Provare i giochi online e la chat vocale su una console che usa la connessione VPN condivisa dal telefono.
-- Semplificare il cambio di indirizzo del server per tutta la famiglia.
-- Affidare a esperti indipendenti la verifica della sicurezza della VPN e dell’app Android e pubblicare i risultati.
+L’obiettivo: **un solo pulsante per accedere a Internet da ogni dispositivo di casa.** Ecco cosa viene dopo:
 
-[Vota le priorità](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proponi un’idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Mappa interattiva in russo](https://proxyworkbench.com/roadmap.html)
+| Cosa | Perché | Cosa arriverà |
+| --- | --- | --- |
+| **Estensione per il browser nei negozi** | Per i computer su cui non si può installare nulla | Chrome, Firefox ed Edge: un pulsante e un elenco di siti, da installare nei negozi dei browser. |
+| **Router** | Lo configuri una volta e funziona per tutta la casa | Un pacchetto per i router OpenWrt con lo stesso pulsante, poi per gli altri router. |
+| **La nostra app per iPhone e Apple TV** | Così non devi cercare altre app | Per iniziare serve un account sviluppatore Apple a pagamento. |
+| **App firmate per Windows e Mac** | Installazione senza avvisi del sistema | Programmi di installazione firmati per Windows e Mac, oltre a WinGet, Microsoft Store e Homebrew. |
+| **Google Play e F-Droid** | Installare e aggiornare l’app Android in un solo passaggio | Pubblicare Workbench VPN su Google Play e F-Droid. |
+| **Gioco online e voce su una console tramite il telefono** | Giocare online e usare la chat vocale sulla console, senza router | Un secondo telefono con l’app riceve già UDP, chiamate e giochi. Le console accettano solo un proxy HTTP, quindi per loro l’UDP è ancora da fare. |
+| **Mappa di cosa funziona e dove** | Sapere in anticipo quale soluzione funziona con il tuo operatore | Segnalazioni volontarie senza indirizzi né nomi e un riepilogo per Paese. |
+| **Server per la famiglia** | Un server per tutte le persone care, senza configurazioni da parte loro | Invito tramite link, limiti e un nuovo indirizzo quando quello vecchio viene chiuso. |
+| **Controllo di sicurezza indipendente** | Potersi fidare senza basarsi solo sulle nostre parole | Un controllo esterno della VPN e dell’app per Android, con un rapporto pubblico. |
+| **Guide per film e piattaforme video** | Sapere in quale Paese è disponibile un film | Guide passo passo per i principali servizi video, con un controllo prima di premere Play. |
+| **Un codice QR davanti alla fotocamera del computer** | Trasferire un server dal telefono al computer senza digitare nulla | L’app legge il codice con la fotocamera o da un’immagine. |
+
+Sono progetti, non promesse: non ci sono date e l’ordine può cambiare. [Vota cosa fare per primo](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proponi un’idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Scegli un piccolo compito](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
+
+## Già disponibile nella versione 4.2
+
+VPN con un solo pulsante su computer e Android (anche Android TV con telecomando), protezione «sigillata» e protezione doppia, proxy gratuiti su computer e telefono, iPhone tramite computer, console, TV o router tramite computer. Il telefono condivide la VPN con un codice QR, la attiva da solo sulle reti Wi-Fi sconosciute, può nascondersi dietro un’altra icona e un blocco, trasferisce tutto su un nuovo telefono con un solo codice e passa a un altro server in circa tre secondi quando quello attuale smette di rispondere. Il server viene scelto in base all’uso: video, chiamate, giochi o IA. GitHub controlla ogni tre ore l’elenco dei server e dei proxy gratuiti. [Tutto quello che può fare l’app](../readme/README.it.md#everything)
+
+L’elenco completo delle funzioni e del loro stato è nella [mappa interattiva](https://proxyworkbench.com/roadmap.html), in russo.

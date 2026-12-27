@@ -11,21 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store에는 저희가 만든 앱이 없습니다. 무료 sing-box 앱에 저희 프로필을 추가하거나 기기의 내장 VPN을 사용하세요. 다른 사람이 운영하는 서버에 대해서는 저희가 책임지지 않습니다.
-
-[sing-box · 설정을 바꿀 수 있는 프로필](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md) · [홈 화면에 Proxy Workbench 추가](iphone-home-screen.ko.md)
-
-## sing-box
-
-Safari에서 [iPhone VPN 페이지](https://proxyworkbench.com/iphone.ko.html)를 여세요.
-
-1. **App Store에서 sing-box 설치** 버튼을 누르세요. 이미 설치했다면 다음 단계로 넘어가세요.
-2. **모든 국가**를 그대로 두거나 **국가 선택** 버튼을 누르세요. **sing-box에 추가** 버튼을 누르고 **열기**를 선택한 다음 가져오기를 승인하세요.
-3. sing-box에서 새 프로필을 선택하고 VPN을 켠 다음 **허용**을 누르세요. 설정 페이지에서 **VPN 확인** 버튼을 누르세요.
-
-sing-box에서 VPN을 끄세요. 다시 연결되면 VPN 설정에서 요청 시 연결도 끄세요.
-
-[내 iPhone에 맞는 한 가지 방법](iphone.ko.md) · [태블릿용 VPN: Android와 iPad](tablet.ko.md)
+컴퓨터가 없을 때 iPhone이나 [iPad](tablet.ko.md)에서 차단된 사이트를 여는 방법이에요. 어떤 방법이 맞는지 잘 모르겠나요? [간단한 질문 세 개에 답해 보세요](iphone.ko.md). 비용은 들지 않아요. App Store의 무료 앱과 이 프로젝트가 3시간마다 확인하는 공개 서버 목록 주소가 필요해요. 앱은 다른 사람이 만들며, 이 프로젝트는 앱을 관리하지 않아요.
 
 이 서버들은 낯선 사람이 운영하며, 어떤 사이트를 여는지 볼 수 있어요. 이 서버를 통해 비밀번호를 입력하거나 은행을 이용하지 마세요.
 

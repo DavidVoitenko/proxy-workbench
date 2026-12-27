@@ -1,49 +1,40 @@
 ---
 layout: guide
 lang: vi
-title: "Thiết lập VPN trên iPhone qua Telegram"
-description: "Giữ Tất cả quốc gia hoặc chọn một quốc gia. Xác nhận nhập cấu hình trong sing-box. Chọn cấu hình mới trong sing-box, bật VPN và chạm vào Cho phép. Chạm vào Kiểm tra VPN trên trang này để biết các trang web thấy bạn ở quốc gia nào."
+title: "VPN miễn phí trên iPhone qua Telegram Mini App"
+description: "Cách trang iPhone một chạm của chúng tôi hoạt động trong Safari và trong Telegram, vì sao Safari mở trước ứng dụng VPN, và cách xử lý khi Telegram bị chặn."
 entrance: open
 order: 14.8
 ---
 
-# Thiết lập VPN trên iPhone qua Telegram
-
-[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
+# VPN miễn phí trên iPhone qua Telegram Mini App
 
 [English](iphone-telegram.md)
 
-Gửi `/start` trong cuộc trò chuyện riêng với bot đáng tin cậy có cung cấp danh sách công khai của Proxy Workbench. Nếu chỉ có Mini App, hãy mở từ menu hoặc dùng thẳng Safari.
+Telegram không thể tự bật VPN trên iPhone: Apple chỉ cho phép ứng dụng đã cài đặt làm việc đó. Một Telegram Mini App thậm chí không thể mở trực tiếp ứng dụng khác, vì Telegram chỉ cho phép mở các liên kết `http` và `https` bình thường.
 
-[VPN miễn phí trên iPhone](https://proxyworkbench.com/iphone.vi.html) · [VPN tự đổi máy chủ trên iPhone](iphone-auto-switch.vi.md) · [Proxy miễn phí đang hoạt động cho Telegram](free-telegram-proxy.vi.md)
+[Trang VPN cho iPhone](https://proxyworkbench.com/iphone.html) của chúng tôi hoạt động cả trực tiếp trong Safari lẫn dưới dạng Telegram Mini App mà không cần máy chủ hay bot phụ trợ.
 
-## VPN trên iPhone
+## Cách kết nối
 
-[Mini App · Thiết lập VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+1. Mở [trang VPN cho iPhone](https://proxyworkbench.com/iphone.html) (hoặc mở từ bot của dự án trong Telegram khi được phát hành).
+2. Chọn **Karing**, **Hiddify** hoặc **Happ**, rồi cài từ App Store nếu bạn chưa có.
+3. Chọn một quốc gia (tránh quốc gia của bạn) hoặc giữ **All countries**.
+4. Chạm **Add to Karing** (hoặc ứng dụng bạn đã chọn).
+   - Trong **Safari**, trình duyệt sẽ hỏi mở ứng dụng ngay.
+   - Trong **Telegram**, Safari sẽ mở ra trước với một nút bấm. Chạm **Open** ở đó, rồi xác nhận trong hộp thoại hiện lên.
+5. Xác nhận thêm danh sách đăng ký (subscription) trong ứng dụng và nhấn kết nối. Lần đầu tiên, iPhone sẽ hỏi cho phép thêm cấu hình VPN: chạm **Cho phép** rồi nhập mật mã của bạn.
 
-1. **1. Cài đặt ứng dụng** · [Cài sing-box từ App Store](https://apps.apple.com/app/id6785326793)
-2. **Chọn quốc gia** (`/country`) → **Thêm vào sing-box** → Safari.
-3. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
-4. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
+Để xem ảnh chụp màn hình từng bước và cách xử lý sự cố cho từng ứng dụng, hãy xem [VPN miễn phí trên iPhone không cần máy tính](iphone-without-computer.vi.md), [bảng năm ứng dụng miễn phí](iphone-apps.vi.md) và [trang chọn cách cho iPhone](iphone.vi.md).
 
-Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết nối theo yêu cầu trong phần cài đặt VPN.
+## An toàn và quyền riêng tư
 
-QR. Trên điện thoại thứ hai, quét mã trong ứng dụng VPN. Bot hiển thị tổng số máy chủ đã phản hồi trong cả danh sách. Hồ sơ chỉ chứa một phần trong số đó.
+- Người lạ vận hành các máy chủ miễn phí và thấy bạn mở trang web nào. Đừng nhập mật khẩu hoặc mở ngân hàng qua đó.
+- **Các ứng dụng do người khác làm.** Kiểm tra tên nhà phát triển trên App Store (Supernova Nebula LLC cho Karing, Holistic Resilience cho Hiddify, Flyfrog LLC cho Happ).
+- **Không đọc gì từ Telegram.** Trang của chúng tôi không tải tập lệnh ngoài từ `telegram.org`. Khi mở trong Telegram, trang sẽ xóa ngay dữ liệu khởi chạy Telegram (tên, ID tài khoản và ngôn ngữ) khỏi địa chỉ trang, không bao giờ đọc và không gửi gì cho dự án. GitHub chỉ thấy địa chỉ IP của bạn khi tải trang và danh sách máy chủ, giống như bất kỳ trang web nào.
 
-- Tất cả quốc gia · `iphone.json`
-- Chọn quốc gia · `servers/CC.json`
-- Đã kiểm tra · Danh sách đã hơn một ngày chưa được cập nhật. Chạm vào Cập nhật danh sách rồi làm mới cấu hình trong sing-box.
+## Telegram không mở được?
 
-**Không hoạt động?** Làm mới danh sách máy chủ, thử quốc gia khác rồi kiểm tra lại. [Không hoạt động: giờ phải làm gì](it-does-not-work.vi.md) · [VPN miễn phí trên iPhone không cần máy tính](iphone-without-computer.vi.md)
+Mini App không thể tải khi chính Telegram bị chặn. Hãy mở trực tiếp [trang VPN cho iPhone](https://proxyworkbench.com/iphone.html) trong Safari, hoặc xem [Proxy miễn phí đang hoạt động cho Telegram](free-telegram-proxy.vi.md) để lấy proxy SOCKS5 miễn phí và cầu nối nội bộ trên máy tính.
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
-
-## Telegram · `/start …` · `/stop`
-
-Với bot riêng, gửi `/start`, một dấu cách và mã mời dùng một lần. Liên kết qua Telegram chứa khóa. Đừng chia sẻ liên kết này. Bot chạy tối đa 8 giờ khi máy tính của chủ bot đang bật. Gửi `/stop` để ngừng nhận liên kết mới. Chỉ chủ máy chủ mới có thể thu hồi khóa đã cấp.
-
-[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
-
-Người lạ vận hành các máy chủ miễn phí này và có thể thấy bạn mở trang web nào. Đừng nhập mật khẩu hay truy cập ngân hàng qua các máy chủ này. Chúng tôi không quản lý các ứng dụng này. Trang này không đọc tên hay số điện thoại của bạn trên Telegram.
-
-Bạn gặp trục trặc? Hãy hỏi AI hoặc nhắn cho nhóm dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

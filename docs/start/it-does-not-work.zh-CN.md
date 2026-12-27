@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. 请检查 sing-box 中所选的配置和 VPN 开关。如果快捷指令无法运行，请在 sing-box 中开启 VPN。 更新服务器列表，换个国家或地区再检查一次。 [如何调整设置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md)
-
 在电脑上，选择左侧的 **互联网**，然后查看大字提示，了解当前情况。在 Android 手机上，请先查看[一切正常吗](#一切正常吗)。左侧没有 **互联网**？请从[下载页面](https://proxyworkbench.com/download.zh-CN.html)下载 4.0.0 或更新版本。
 
 **要找的按钮：重试**
