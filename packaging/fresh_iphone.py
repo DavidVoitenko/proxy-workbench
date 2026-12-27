@@ -455,6 +455,23 @@ def safe_public_node(node):
     return True
 
 
+def published_options(line, node):
+    """Allow omitted defaults, but no options lost or changed by the parser."""
+    try:
+        encoded = links.to_link(node)
+    except iphone_profiles.UnblockError:
+        return False
+    if line == encoded:
+        return True
+    if node.kind == 'vmess':
+        # Options and title are inside the encoded JSON, not the query string.
+        return False
+    def options(value):
+        return Counter(links._pairs(value.partition('#')[0].partition('?')[2]))
+
+    return options(line) <= options(encoded)
+
+
 def screen_lists(directory):
     """Filter disposable runner copies before probes or merging. Leave signed originals upstream."""
     from fresh_proxies import _read_json_dict, _read_nonempty_text, fresh_servers
@@ -536,9 +553,10 @@ def _profile_input(path):
 
 
 def _exit_key(parts, field):
-    # Measurements change the display name and the tag of a possible ShadowTLS cover.
-    return json.dumps([{k: v for k, v in part.items() if k not in (field, 'detour')}
-                       for part in parts], sort_keys=True, allow_nan=False)
+    # Mask measured names but keep their position. Explicit and default UDP can
+    # produce identical fields in different orders, and we verify the exact bytes.
+    return json.dumps([{k: None if k in (field, 'detour') else v for k, v in part.items()}
+                       for part in parts], allow_nan=False)
 
 
 def _verify_pair_member(path, allowed, limit):
@@ -581,9 +599,12 @@ def verify_updates(directory, base):
     options = ip.profile_options()
     allowed = {'.json': {}, '.yaml': {}}
     known = set()
+    original = set()
     try:
         for name, limit in [('reliable.txt', fresh_quality.RELIABLE_MAX), ('fresh.txt', fresh_servers.MAX_TOTAL)]:
-            for node in ip.parse_public_links(ip._read_bounded(base / name), max_lines=limit):
+            source = ip._read_bounded(base / name)
+            original.update(line for line in source.splitlines() if line and not line.startswith('#'))
+            for node in ip.parse_public_links(source, max_lines=limit):
                 if not fresh_servers.exportable(node) or not safe_public_node(node):
                     continue
                 # The probe writes share links before building its profiles.
@@ -603,10 +624,13 @@ def verify_updates(directory, base):
         for path in [directory / 'reliable.txt', *(directory / 'servers').glob('*.reliable.txt')]:
             text = _read_server_list(path, publication=True)
             nodes = ip.parse_public_links(text)
-            if (not nodes or len(nodes) > fresh_quality.RELIABLE_MAX
-                    or len(nodes) != sum(bool(line) and not line.startswith('#') for line in text.splitlines())
-                    or any(node.key not in known for node in nodes)):
+            lines = [line for line in (text or '').splitlines() if line and not line.startswith('#')]
+            if not nodes or len(nodes) != len(lines) or len(nodes) > fresh_quality.RELIABLE_MAX:
                 raise ValueError('Invalid short list')
+            # Parsing alone discards unknown options. A new line must be the probe's exact encoding.
+            for line, node in zip(lines, nodes, strict=True):
+                if node.key not in known or (line not in original and line != links.to_link(node)):
+                    raise ValueError('Unexpected short list entry')
         for suffix, exits in allowed.items():
             _verify_pair_member(directory / ('iphone' + suffix), exits, ip.ALL_TARGET)
             for path in (directory / 'servers').glob('??' + suffix):

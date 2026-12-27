@@ -325,7 +325,8 @@
           controller.enqueue(chunk);
         },
       }));
-      const parsed = parseTrace(await new Response(limited).text());
+      const bytes = await new Response(limited).arrayBuffer();
+      const parsed = parseTrace(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
       if (!parsed) {
         throw Object.assign(new Error('bad_reply'), { userMessage: text.err_bad_reply });
       }

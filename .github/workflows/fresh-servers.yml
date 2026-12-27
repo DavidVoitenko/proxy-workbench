@@ -48,8 +48,9 @@ jobs:
           run=true
           if [ "$EVENT" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/commits/servers" --jq .commit.committer.date || true)
-            if [ -n "$last" ] && [ "$(( $(date +%s) - $(date -d "$last" +%s) ))" -lt 9900 ]; then
-              run=false
+            if [ -n "$last" ] && stamp=$(date -d "$last" +%s); then
+              age=$(( $(date +%s) - stamp ))
+              if (( age >= 0 && age < 9900 )); then run=false; fi
             fi
             echo "Published: ${last:-never}. Renew now: $run"
           fi
@@ -331,12 +332,10 @@ jobs:
           set -eu
           cd "$RUNNER_TEMP"
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          actual=$(sha256sum download/snapshot.tar)
-          test "${actual%% *}" = "$EXPECTED"
           # A digest binds the download to the build. Do not trust tar paths or metadata.
           python3 -I - <<'PY'
           from pathlib import Path
-          import re, tarfile
+          import hashlib, io, os, re, tarfile
           root = Path('publish-servers')
           allowed = re.compile(
               r'README\.md|manifest\.(?:sig|txt)|(?:fresh|proxies)\.(?:txt|json)|reliable\.txt|'
@@ -345,11 +344,15 @@ jobs:
               r'servers/(?:[A-Z]{2}\.(?:txt|reliable\.txt|json|yaml)|(?:badge|checked|countries)(?:\.ru)?\.svg|'
               r'iphone(?:\.(?:[a-z]{2}|zh-CN))?\.(?:json|yaml)|iphone\.(?:srs|mrs|LICENSE))')
           archive = Path('download/snapshot.tar')
-          if archive.is_symlink() or not archive.is_file() or archive.stat().st_size > 20 << 20:
+          if archive.parent.is_symlink() or archive.is_symlink() or not archive.is_file():
               raise SystemExit('Invalid snapshot archive')
+          with archive.open('rb') as stream:
+              data = stream.read((20 << 20) + 1)
+          if len(data) > 20 << 20 or hashlib.sha256(data).hexdigest() != os.environ['EXPECTED']:
+              raise SystemExit('Invalid snapshot digest or size')
           root.mkdir()
           total = 0
-          with tarfile.open(archive, 'r:') as bundle:
+          with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as bundle:
               for index, item in enumerate(bundle):
                   name = item.name.removeprefix('./')
                   if index > 2050:

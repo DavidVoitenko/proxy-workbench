@@ -57,6 +57,25 @@ class Snapshot(unittest.TestCase):
         (self.folder / 'servers').symlink_to(moved, target_is_directory=True)
         self.assertFalse(sign.verify_directory(self.folder, self.key.public_key())[0])
 
+    def test_unsigned_git_controls_cannot_enter_the_base_of_a_short_renewal(self):
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        for name in ('.gitattributes', '.gitmodules', '.gitignore'):
+            with self.subTest(name=name):
+                item = self.folder / name
+                item.write_text('*.txt text eol=crlf\n')
+                self.assertFalse(sign.verify_directory(self.folder, self.key.public_key())[0])
+                item.unlink()
+
+    def test_full_verifier_rechecks_options_after_screening(self):
+        source = self.folder / 'fresh.txt'
+        base = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+        for extra in ('sni=other.example&', 'unknown=1&', '%73ni=ok.example&'):
+            with self.subTest(extra=extra):
+                source.write_text(base.replace('?', '?' + extra))
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                self.assertEqual(keep.main(['--prev-dir', str(self.folder), '--verify-publication']), 1)
+
     def test_limits_apply_before_reading_signature_files(self):
         self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
         sig = self.folder / 'manifest.sig'
@@ -168,6 +187,27 @@ class Snapshot(unittest.TestCase):
         out = self.root / 'out'
         self.assertFalse(readme.build_branch_files(new, self.folder, out)['servers_updated'])
         self.assertEqual((out / 'fresh.txt').read_bytes(), (self.folder / 'fresh.txt').read_bytes())
+
+    def test_damaged_optional_opens_cannot_stop_a_proxy_renewal(self):
+        new = self.root / 'new'
+        new.mkdir()
+        (new / 'proxies.txt').write_text('http://45.1.1.1:8080\n')
+        (new / 'proxies.json').write_text('{"published":1,"checked_at":"2026-01-01T10:00:00Z"}')
+        bad_name = {'schema': 1, 'checked_at': '2026-01-01T10:00:00Z',
+                    'services': [{'id': 'site', 'name': '\ud800'}],
+                    'countries': {'DE': {'site': {'asked': 1, 'opened': 1, 'refused': 0}}}}
+        for folder in (self.folder, new):
+            for i, doc in enumerate([{'schema': 1, 'checked_at': '0001-01-01T00:00:00+03:00'}, bad_name]):
+                with self.subTest(folder=folder.name, case=i):
+                    path = folder / 'opens.json'
+                    path.write_text(json.dumps(doc))
+                    out = self.root / f'out-{folder.name}-{i}'
+                    try:
+                        result = readme.build_branch_files(new, self.folder, out)
+                        self.assertTrue(result['proxies_updated'])
+                        self.assertFalse(result['has_opens'])
+                    finally:
+                        path.unlink()
 
     def test_a_bad_new_proxy_batch_cannot_replace_the_last_usable_one(self):
         previous = 'http://45.1.1.1:8080\n'
@@ -367,6 +407,20 @@ class Snapshot(unittest.TestCase):
             keep.profiles._atomic_write_bytes(updates / name, body)
         self.assertEqual(sign.main(['sign', '--dir', str(updates), '--base-dir', str(self.folder)]), 0)
 
+    def test_short_signer_keeps_both_encodings_of_the_same_clash_exit(self):
+        from tests.unblock.sharing.test_iphone_profiles import _node
+
+        # Mihomo gets the same UDP default whether the source has opted in explicitly or omitted it.
+        rows = [keep.servers.Measured(_node('ss', 1, udp=udp), 'DE', 50) for udp in (True, None)]
+        for index, selected in enumerate(rows):
+            with self.subTest(index=index):
+                (self.folder / 'fresh.txt').write_text(keep.servers.render_links([selected, rows[1 - index]]))
+                self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                updates = self.root / str(index)
+                for name, body in keep.build_updates([selected], {}).items():
+                    keep.profiles._atomic_write_bytes(updates / name, body)
+                self.assertEqual(sign.main(['sign', '--dir', str(updates), '--base-dir', str(self.folder)]), 0)
+
     def test_nested_options_cannot_supply_local_hosts_or_a_broken_dns_port(self):
         from tests.unblock.sharing.test_iphone_profiles import _node
 
@@ -389,6 +443,22 @@ class Snapshot(unittest.TestCase):
                 self.assertNotIn(extra, source.read_text())
                 self.assertEqual('45.10.1.2' in source.read_text(), extra == '&unrecognized=1')
                 self.assertTrue(readme.fresh_proxies._read_server_list(source, publication=True))
+
+    def test_short_signer_rejects_options_the_probe_did_not_see(self):
+        source = 'trojan://demo@45.10.1.1:443?sni=ok.example#DE\n'
+        (self.folder / 'fresh.txt').write_text(source)
+        self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+        update = self.root / 'updates'
+        update.mkdir()
+        short = update / 'reliable.txt'
+        short.write_text(source)
+        readme.fresh_iphone.build(update, max_total_bytes=50000)
+        args = ['sign', '--dir', str(update), '--base-dir', str(self.folder)]
+        for field in ('sni=other.example&', 'unrecognized=1&'):
+            with self.subTest(field=field):
+                short.write_text(source.replace('?', '?' + field))
+                self.assertEqual(sign.main(args), 1)
+                self.assertFalse((update / 'manifest.sig').exists())
 
     def test_published_phone_profiles_cannot_override_the_default_route(self):
         (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
@@ -607,6 +677,46 @@ def script(flow, name):
 
 
 class Publication(unittest.TestCase):
+    def test_future_commit_date_cannot_stop_scheduled_renewals(self):
+        stubs = """
+gh() { echo 2099-01-01T00:00:00Z; }
+date() { if [ "$1" = -d ]; then echo 4070908800; else echo 1800000000; fi; }
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'output'
+            subprocess.run(['/bin/bash', '-e', '-c', stubs + script(FULL, 'Is the published list old enough')],
+                           cwd=tmp, capture_output=True, check=True, timeout=10,
+                           env=dict(PATH='', EVENT='schedule', CHAIN='', GITHUB_REPOSITORY='org/project',
+                                    GITHUB_OUTPUT=str(output)))
+            self.assertEqual(output.read_text().strip(), 'run=true')
+
+    def test_archive_must_be_local_and_bounded_before_hashing(self):
+        for flow in (FULL, WORKFLOW):
+            for case in ('linked_folder', 'linked_file', 'oversized'):
+                with self.subTest(flow=flow.splitlines()[0], case=case), tempfile.TemporaryDirectory() as tmp:
+                    folder = Path(tmp)
+                    download = folder / 'download'
+                    if case == 'linked_folder':
+                        download.symlink_to(folder, target_is_directory=True)
+                    else:
+                        download.mkdir()
+                    archive = download / 'snapshot.tar'
+                    if case == 'linked_file':
+                        archive.symlink_to(folder / 'other')
+                    with tarfile.open(archive, 'w') as bundle:
+                        bundle.addfile(tarfile.TarInfo('iphone.json'))
+                    if case == 'oversized':
+                        with archive.open('ab') as stream:
+                            stream.truncate((20 << 20) + 1)
+                    with archive.open('rb') as stream:
+                        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+                    verify = 'sha256sum() { echo read > hashed; return 1; }\n' + script(flow, 'Check publication files')
+                    result = subprocess.run(['/bin/bash', '-e', '-c', verify], cwd=tmp, capture_output=True,
+                                            env=dict(PATH='/bin:/usr/bin', RUNNER_TEMP=tmp, EXPECTED=digest),
+                                            timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse((folder / 'hashed').exists())
+
     def test_even_a_matching_archive_cannot_install_links_or_hidden_files(self):
         for flow, dest in [(FULL, 'publish-servers'), (WORKFLOW, 'updates')]:
             verify = script(flow, 'Check publication files')
@@ -681,7 +791,7 @@ git() {
   esac
 }
 """
-            for name in sign._ROOT_FILES:
+            for name in (*sign._ROOT_FILES, '.gitattributes', '.gitmodules', '.gitignore'):
                 with self.subTest(name=name):
                     result = subprocess.run(['/bin/bash', '-e', '-c', stubs + apply], cwd=tmp,
                                             env=dict(PATH='', CHANGED=name, RUNNER_TEMP=tmp, BASE='a' * 40,

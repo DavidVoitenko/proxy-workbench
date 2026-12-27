@@ -533,6 +533,18 @@ def render_readme(
     return '\n'.join(lines)
 
 
+def _optional_opens(path: Path) -> dict | None:
+    if path.is_symlink():
+        return None
+    try:
+        doc = fresh_opens.load_opens(path)
+        if doc and len(fresh_opens.format_opens(doc).encode('utf-8')) > fresh_opens.MAX_FILE_BYTES:
+            return None
+        return doc
+    except (OverflowError, UnicodeError):
+        return None
+
+
 def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, now: str | None = None) -> dict:
     """Merge snapshots into an empty folder, split lists and render badges and the branch README."""
     # An old list left at the destination has not passed the previous-snapshot check.
@@ -714,14 +726,13 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path, *, n
             if dt is not None
         ]
         ref_dt = max(stamps) if stamps else datetime.datetime.now(datetime.timezone.utc)
-    opens_doc = None if (new_dir / 'opens.json').is_symlink() else fresh_opens.load_opens(new_dir / 'opens.json')
-    if opens_doc is None and prev_dir is not None and not (prev_dir / 'opens.json').is_symlink():
-        candidate = fresh_opens.load_opens(prev_dir / 'opens.json')
+    opens_doc = _optional_opens(new_dir / 'opens.json')
+    if opens_doc is None and prev_dir is not None:
+        candidate = _optional_opens(prev_dir / 'opens.json')
         if candidate is not None:
             prev_dt = fresh_history.parse_utc(candidate['checked_at'])
             if (prev_dt is not None
-                    and prev_dt <= ref_dt + datetime.timedelta(minutes=5)
-                    and (ref_dt - prev_dt) < datetime.timedelta(hours=fresh_opens.MAX_AGE_HOURS)):
+                    and -datetime.timedelta(minutes=5) <= ref_dt - prev_dt < datetime.timedelta(hours=fresh_opens.MAX_AGE_HOURS)):
                 opens_doc = candidate
     if opens_doc is not None:
         fresh_servers._atomic_write(out_dir / 'opens.json', fresh_opens.format_opens(opens_doc))

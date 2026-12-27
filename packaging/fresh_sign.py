@@ -80,7 +80,8 @@ def snapshot_sizes(directory: Path, *, limit: int = 16 * 1024 * 1024) -> dict[st
         for path in folder.iterdir():
             if folder == directory and path.name in ('.git', 'servers', 'proxies'):
                 continue
-            if path.is_symlink() or not path.is_file():
+            # Git control files are unsigned and can change the next checkout or staging.
+            if path.name.startswith('.') or path.is_symlink() or not path.is_file():
                 raise ValueError('Unsafe snapshot file')
             info = path.stat()
             name = path.relative_to(directory).as_posix()

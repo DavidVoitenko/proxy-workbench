@@ -96,6 +96,33 @@ postTelegramEvent('web_app_open_link',{url},frame);
 assert.deepEqual(sent, ['https://web.telegram.org']);
 """)
 
+    def test_return_from_mirror_restores_primary_country_availability(self):
+        self.run_js("""
+const location = new URL('https://site.test/iphone.html?country=DE&from=mirror');
+const calls = [];
+const fetch = async url => {
+  const mirror = new URL(url).hostname === 'cdn.jsdelivr.net';
+  calls.push(mirror);
+  return Response.json({published:3, checked_at:'2025-01-01T00:00:00Z', countries:{DE:3},
+    iphone_profiles:{sing_box:3, countries:mirror ? ['DE'] : []}});
+};
+""", IPHONE, r"""
+await find('ip-load').click();
+assert.equal(find('ip-add').href,undefined);
+const mirror = find('ip-mirror');
+mirror.checked = true;
+mirror.change();
+await find('ip-load').click();
+assert.match(find('ip-address').textContent,/^https:\/\/cdn\.jsdelivr\.net\/.*\/DE\.json$/);
+mirror.checked = false;
+mirror.change();
+assert.equal(find('ip-add').href,undefined);
+assert.equal(find('ip-handoff-open').href,undefined);
+assert.equal(find('ip-copy').disabled,true);
+assert.equal(find('ip-country').disabled,false);
+assert.deepEqual(calls,[false,true]);
+""")
+
     def test_summary_cannot_swap_a_profile_for_a_plain_list(self):
         self.run_js("""
 const location = new URL('https://site.test/iphone.html');
@@ -145,6 +172,26 @@ assert.equal(find('thanks').hidden,true);
 for (const extra of ['ip=203.0.113.2','loc=NL','ip=','loc=']) {
   assert.equal(parseTrace(extra+'\nip=203.0.113.1\nloc=DE'),null);
 }
+""")
+
+    def test_mapped_ipv4_is_the_same_address_on_the_home_screen(self):
+        mine = web.js_slice('const isRegion =', 'function summary', MY)
+        web.node_ok(ASSERT + mine + r"""
+const trace = ip => parseTrace('ip=' + ip + '\nloc=PT');
+for (const mapped of ['::ffff:203.0.113.1', '0:0:0:0:0:ffff:cb00:7101']) {
+  assert.deepEqual(trace(mapped), trace('203.0.113.1'));
+}
+assert.notDeepEqual(trace('::ffff:203.0.113.2'), trace('203.0.113.1'));
+""")
+
+    def test_invalid_utf8_cannot_produce_a_successful_vpn_check(self):
+        self.run_js(r"""
+const fetch = async () => new Response(new Uint8Array([
+  ...new TextEncoder().encode('ip=203.0.113.1\nloc=PT\nother='), 255
+]));
+""", CHECK, """
+await find('#vc-start').click();
+assert.ok(find('#vc-results').hidden);
 """)
 
     def test_partial_http_replies_cannot_claim_a_country_or_supply_links(self):
@@ -246,6 +293,18 @@ assert.equal(stored.size,0);
 assert.equal(find('save').checked,false);
 """)
 
+    def test_unavailable_offline_storage_does_not_break_online_navigation(self):
+        self.run_js("""
+const handlers = {}, scope = 'https://site.test/my.html';
+const self = {registration:{scope}, addEventListener:(name,cb)=>handlers[name]=cb};
+const caches = {match:async()=>{throw Error('cache unavailable')}};
+const fetch = async request => request.url;
+""", (DOCS / 'my-sw.js').read_text(), """
+let answer;
+handlers.fetch({request:{url:scope,method:'GET',mode:'navigate'}, respondWith:p=>answer=p});
+assert.equal(await answer,scope);
+""")
+
     def test_turning_off_while_another_tab_installs_cannot_restore_the_copy(self):
         self.run_js("""
 const location = new URL('https://site.test/my.html');
@@ -330,6 +389,10 @@ assert.equal(find('storage-error').hidden,false);
     def test_oversized_download_does_not_wait_for_stream_cancellation(self):
         prelude = """
 const location = new URL('https://site.test/iphone.html');
+document.getElementById = id => id === 'ip-check' ? null : find(id);
+find('country').value='ALL';
+find('main').dataset.base='https://site.test/';
+const localStorage = {getItem:()=>null};
 find('tg-json').href='https://feed.test/telegram.json';
 let cancelled = false;
 const fetch = async () => new Response(new ReadableStream({
@@ -337,7 +400,8 @@ const fetch = async () => new Response(new ReadableStream({
   cancel(){cancelled=true; return new Promise(()=>{});}
 }));
 """
-        for page, action, error in [(IPHONE, 'find("ip-load").click()', 'ip-mirror-box'),
+        for page, action, error in [(MY, 'find("refresh").click()', 'list-error'),
+                                    (IPHONE, 'find("ip-load").click()', 'ip-mirror-box'),
                                     ((DOCS / 'pages/telegram-proxy.js').read_text(), '', 'tg-failed')]:
             with self.subTest(control=error):
                 self.run_js(prelude, page, action + f"""
@@ -463,6 +527,24 @@ for (let i=2;i<=LIMIT+1;i++) await worker.fetch(request(i),fake);
 assert.equal(calls.length,LIMIT);
 assert.equal(seen.size,LIMIT);
 assert.ok(seen.has(1));
+""")
+
+    def test_duplicate_delivery_cannot_acknowledge_an_unfinished_reply(self):
+        self.worker("""
+let started, finish;
+const pending = new Promise(resolve => {started=resolve;});
+const send = reply;
+reply = async () => { started(); return new Promise(resolve => {finish=resolve;}); };
+const first = worker.fetch(request(1),fake);
+await pending;
+const duplicate = await worker.fetch(request(1),fake);
+finish(503);
+assert.equal((await first).status,503);
+assert.equal(duplicate.status,503);
+reply = send;
+assert.equal((await worker.fetch(request(1),fake)).status,200);
+assert.equal((await worker.fetch(request(1),fake)).status,200);
+assert.deepEqual(calls,['api.telegram.org']);
 """)
 
     def test_oversized_body_returns_even_when_cancellation_stalls(self):

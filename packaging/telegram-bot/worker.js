@@ -5,7 +5,7 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000;
 const country = s => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const seen = new Map(), rates = new Map(), thanked = new Set();
+const seen = new Map(), inFlight = new Set(), rates = new Map(), thanked = new Set();
 let windowEnd = 0, salt, thanksSalt, retryAt = 0;
 
 function authorized(request, env) {
@@ -140,12 +140,11 @@ async function allowed(id, number) {
   const tag = await tagFor(id, nonce);
   if (nonce !== salt) return allowed(id, number);
   // Two deliveries can finish hashing at once. Reserve only accepted updates.
-  if (seen.has(number)) return false;
+  if (seen.has(number) || inFlight.has(number)) return false;
   const n = rates.get(tag) || 0;
   if (n >= LIMIT || (!n && rates.size >= MAX_PEOPLE)) return false;
   rates.set(tag, n + 1);
-  seen.set(number, Date.now() + 600000);
-  if (seen.size > 4096) seen.delete(seen.keys().next().value);
+  inFlight.add(number);
   return true;
 }
 
@@ -327,20 +326,26 @@ async function webhook(request, env) {
     seen.delete(key);
   }
   if (seen.has(number)) return ack();
-  if (now < retryAt) return ack(503);
+  if (inFlight.has(number) || now < retryAt) return ack(503);
+  let reserved = false;
   try {
-    if (!await allowed(item.id, number)) return ack();
+    reserved = await allowed(item.id, number);
+    if (!reserved) return ack(inFlight.has(number) ? 503 : 200);
+    if (Date.now() < retryAt) return ack(503);
     if (item.callback) {
       await telegram(env, 'answerCallbackQuery', {callback_query_id: item.callback}).catch(() => {});
-      if (Date.now() < retryAt) {
-        seen.delete(number);
-        return ack(503);
-      }
+      if (Date.now() < retryAt) return ack(503);
     }
     const result = await reply(env, item);
-    if (result !== 503) return ack();
+    if (result === 503) return ack(503);
+    // A duplicate must remain retryable until the first reply finishes.
+    seen.set(number, Date.now() + 600000);
+    if (seen.size > 4096) seen.delete(seen.keys().next().value);
+    return ack();
   } catch { /* Telegram can retry the update. Never log the request or the Bot API URL. */ }
-  seen.delete(number);
+  finally {
+    if (reserved) inFlight.delete(number);
+  }
   return ack(503);
 }
 

@@ -149,19 +149,21 @@ jobs:
           set -eu
           cd "$RUNNER_TEMP"
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          actual=$(sha256sum download/snapshot.tar)
-          test "${actual%% *}" = "$EXPECTED"
           # A digest binds the download to the build. Do not trust tar paths or metadata.
           python3 -I - <<'PY'
           from pathlib import Path
-          import re, tarfile
+          import hashlib, io, os, re, tarfile
           root = Path('updates')
           archive = Path('download/snapshot.tar')
-          if archive.is_symlink() or not archive.is_file() or archive.stat().st_size > 20 << 20:
+          if archive.parent.is_symlink() or archive.is_symlink() or not archive.is_file():
               raise SystemExit('Invalid snapshot archive')
+          with archive.open('rb') as stream:
+              data = stream.read((20 << 20) + 1)
+          if len(data) > 20 << 20 or hashlib.sha256(data).hexdigest() != os.environ['EXPECTED']:
+              raise SystemExit('Invalid snapshot digest or size')
           root.mkdir()
           total = 0
-          with tarfile.open(archive, 'r:') as bundle:
+          with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as bundle:
               for index, item in enumerate(bundle):
                   name = item.name.removeprefix('./')
                   if index > 2050:
@@ -219,7 +221,7 @@ jobs:
             if [ "$head" != "$BASE" ] && { ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
               ! git diff --quiet "$BASE" "$head" -- fresh.txt fresh.json reliable.txt iphone.json iphone.yaml \
                 servers proxies proxies.txt proxies.json history.json opens.json report.json life.json stability.json \
-                manifest.txt manifest.sig; }; then
+                manifest.txt manifest.sig .gitattributes .gitmodules .gitignore; }; then
               echo "::notice::The checked snapshot was superseded. Keeping the newer one."
               exit 0
             fi

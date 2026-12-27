@@ -28,10 +28,12 @@
         const first = parseInt(host.slice(1).split(':')[0], 16);
         if (host === '[::]' || host === '[::1]' || (first & 0xfe00) === 0xfc00 ||
             (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00) return null;
-        const mapped = /^\[::ffff:([a-f0-9]+):/.exec(host);
+        const mapped = /^\[::ffff:([a-f0-9]+):([a-f0-9]+)\]$/.exec(host);
         if (mapped) {
           const high = parseInt(mapped[1], 16);
           if (!publicV4(high >> 8, high & 255)) return null;
+          const low = parseInt(mapped[2], 16);
+          return { ip: [high >> 8, high & 255, low >> 8, low & 255].join('.'), country };
         }
         return { ip: host, country };
       }
@@ -102,6 +104,7 @@
           text += decoder.decode(value, { stream: true });
         }
       } finally {
+        reader.cancel().catch(() => {});
         reader.releaseLock();
       }
     } finally {

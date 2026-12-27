@@ -917,6 +917,69 @@
     }
   };
 
+  const selectedCountry = () => {
+    let name = state.country === 'ALL' ? T.country_default : state.country;
+    if (state.country !== 'ALL') {
+      try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
+    }
+    return new Option(name, state.country);
+  };
+  let primaryList;
+  const showList = data => {
+    const rows = pickCountries(data.countries, lang);
+    if (data.iphoneProfiles) {
+      state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
+      state.profileCountries = data.iphoneProfiles.countries;
+      state.smartFormats = data.iphoneProfiles.smart || [];
+    } else {
+      state.hasProfiles = false;
+      state.profileCountries = null;
+      state.smartFormats = [];
+    }
+
+    if (countrySelect) {
+      const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
+      for (const row of rows) {
+        options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
+      }
+      if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
+        options.push(selectedCountry());
+      }
+      countrySelect.replaceChildren(...options);
+      countrySelect.value = state.country;
+      countrySelect.disabled = false;
+    }
+
+    const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
+    let when;
+    try {
+      when = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(data.checkedAt);
+    } catch {
+      when = data.checkedAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    }
+    const parts = [fmt(T.status_ready, {
+      servers: fmtNum(data.published),
+      countries: fmtNum(Object.keys(data.countries).length),
+      when,
+    })];
+    if (state.fromMirror) parts.push(T.status_mirror || '');
+    const stale = ageHours > STALE_HOURS;
+    if (stale) parts.push(T.status_stale || '');
+    $('check-stale').hidden = !stale;
+
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.classList.remove('is-error');
+      statusEl.textContent = parts.filter(Boolean).join(' ');
+      statusEl.classList.toggle('is-warn', stale);
+      statusEl.classList.toggle('is-live', !stale);
+    }
+    loadBtn.hidden = !stale && !(state.country !== 'ALL' && state.profileCountries && !state.profileCountries.includes(state.country));
+    loadBtn.disabled = false;
+    loadBtn.textContent = T.update_list;
+    render();
+  };
+
   let loading;
   const loadList = async () => {
     const attempt = new AbortController();
@@ -931,56 +994,8 @@
     try {
       const data = await fetchFresh(state.base, attempt);
       if (loading !== attempt) return;
-      const rows = pickCountries(data.countries, lang);
-      if (data.iphoneProfiles) {
-        state.hasProfiles = data.iphoneProfiles.singBox > 0 || data.iphoneProfiles.clash > 0;
-        state.profileCountries = data.iphoneProfiles.countries;
-        state.smartFormats = data.iphoneProfiles.smart || [];
-      } else {
-        state.hasProfiles = false;
-        state.profileCountries = null;
-        state.smartFormats = [];
-      }
-
-      if (countrySelect) {
-        const options = [new Option(fmt(T.country_all, { n: fmtNum(data.published) }), 'ALL')];
-        for (const row of rows) {
-          options.push(new Option(fmt(T.country_option, { name: row.name, n: fmtNum(row.count) }), row.code));
-        }
-        if (state.country !== 'ALL' && !rows.some(row => row.code === state.country)) {
-          options.push(new Option(countrySelect.selectedOptions[0]?.textContent || state.country, state.country));
-        }
-        countrySelect.replaceChildren(...options);
-        countrySelect.value = state.country;
-        countrySelect.disabled = false;
-      }
-
-      const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
-      let when;
-      try {
-        when = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeStyle: 'short' }).format(data.checkedAt);
-      } catch {
-        when = data.checkedAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-      }
-      const parts = [fmt(T.status_ready, {
-        servers: fmtNum(data.published),
-        countries: fmtNum(Object.keys(data.countries).length),
-        when,
-      })];
-      if (state.fromMirror) parts.push(T.status_mirror || '');
-      const stale = ageHours > STALE_HOURS;
-      if (stale) parts.push(T.status_stale || '');
-      $('check-stale').hidden = !stale;
-
-      if (statusEl) {
-        statusEl.textContent = parts.filter(Boolean).join(' ');
-        statusEl.classList.toggle('is-warn', stale);
-        statusEl.classList.toggle('is-live', !stale);
-      }
-      loadBtn.hidden = !stale && !(state.country !== 'ALL' && state.profileCountries && !state.profileCountries.includes(state.country));
-      loadBtn.disabled = false;
-      loadBtn.textContent = T.update_list;
-      render();
+      if (!state.fromMirror) primaryList = data;
+      showList(data);
       return;
     } catch {
       if (loading !== attempt) return;
@@ -1006,11 +1021,16 @@
       state.fromMirror = mirror.checked;
       state.base = state.fromMirror ? cdnBase : rawBase;
       state.checking = state.unavailable = false;
+      // Changing sources must not erase a known removal or carry over mirror counts.
+      if (!state.fromMirror && primaryList) return showList(primaryList);
       state.profileCountries = null;
       state.hasProfiles = true;
       state.smartFormats = [];
       statusEl.hidden = true;
       statusEl.classList.remove('is-live', 'is-warn', 'is-error');
+      $('check-stale').hidden = true;
+      countrySelect.replaceChildren(selectedCountry());
+      countrySelect.value = state.country;
       countrySelect.disabled = true;
       loadBtn.disabled = loadBtn.hidden = false;
       loadBtn.textContent = T.country_load;
@@ -1020,9 +1040,7 @@
   render();
   if (state.step === 'full' && loadBtn) {
     if (countrySelect && state.country !== 'ALL') {
-      let name = state.country;
-      try { name = new Intl.DisplayNames([lang], { type: 'region' }).of(state.country); } catch { /* code fallback */ }
-      countrySelect.replaceChildren(new Option(name, state.country));
+      countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
     }
     loadBtn.hidden = false;
