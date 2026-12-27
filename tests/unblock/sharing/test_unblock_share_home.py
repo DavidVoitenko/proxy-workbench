@@ -241,7 +241,7 @@ class WifiTests(Case):
             turn.set()
             await asyncio.wait_for(ready.wait(), 2)
 
-        self.enterContext(mock.patch.object(share_home, 'asyncio', mock.Mock(wraps=asyncio, sleep=tick)))
+        self.enterContext(mock.patch.object(share_home, 'asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': tick}))))
         saved, tunnel = [], b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'
         proxy = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now,
                                      changed=lambda: saved.append(proxy.memory()), **HERE)

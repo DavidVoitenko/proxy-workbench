@@ -47,7 +47,6 @@ SERVICE_NAME = 'service.pwb-check.test'
 KINDS = ('vless', 'vmess', 'trojan', 'ss', 'ss2022', 'hysteria2', 'tuic')
 LIMIT = 900
 _KEYCHAIN = '/Library/Keychains/System.keychain'
-_USER_KEYCHAIN = str(Path.home() / 'Library/Keychains/login.keychain-db')
 _TRUST_RIGHT = 'com.apple.trust-settings.admin'
 _HEAD = 8192
 
@@ -193,11 +192,8 @@ class Guard:
                 for attempt in range(entry['attempts']):
                     if attempt:
                         time.sleep(self.pause)
-                    status, detail = _command(argv, entry['stdin'], entry['seconds'])
-                    if not status:
+                    if not _command(argv, entry['stdin'], entry['seconds'])[0]:
                         break
-                    if entry['label'] in ('profile', 'trust'):
-                        print(entry['label'], argv[1], status, detail, file=sys.stderr)
                 else:
                     clean = False
             if entry['applied'] and not clean:
@@ -353,13 +349,13 @@ def add_trust(machine, authority):
         machine.change('trust', [tool, '-addstore', '-f', 'Root', path], [[tool, '-delstore', 'Root', digest]])
         return
     tool = '/usr/bin/security'
-    # Without a console user this right would open a dialog. Put the exact rule back afterwards.
+
     def read_rule():
         return subprocess.run([tool, 'authorizationdb', 'read', _TRUST_RIGHT], capture_output=True, timeout=20,
                               text=True, check=True).stdout
 
+    # Without a console user this right would open a dialog. Put the exact rule back afterwards.
     saved = read_rule()
-    keychain = _KEYCHAIN
     try:
         machine.change('trust_rule', [tool, 'authorizationdb', 'write', _TRUST_RIGHT, 'allow'],
                        [[tool, 'authorizationdb', 'write', _TRUST_RIGHT]], undo_stdin=saved)
@@ -367,13 +363,12 @@ def add_trust(machine, authority):
         if exc.code != 'trust_rule_failed' or exc.detail != 'NO (-60005)' or read_rule() != saved:
             raise
         machine.ask('forget', label='trust_rule')
-        # The runner image forbids changing this rule. Keep verification intact in
-        # the user's keychain, whose entry can be removed without that authorization.
-        keychain = _USER_KEYCHAIN
-        print('Unchanged authorization rule (-60005), using the user keychain', file=sys.stderr)
-    machine.change('trust', [tool, 'add-trusted-cert', '-d', '-r', 'trustRoot', '-k', keychain, path],
+        # The same right is needed to remove a trusted certificate. Leave the keychain untouched.
+        print('Unchanged authorization rule (-60005), using a process-local CA', file=sys.stderr)
+        return authority.root_pem
+    machine.change('trust', [tool, 'add-trusted-cert', '-d', '-r', 'trustRoot', '-k', _KEYCHAIN, path],
                    [[tool, 'remove-trusted-cert', '-d', path],
-                    [tool, 'delete-certificate', '-Z', digest, keychain]])
+                    [tool, 'delete-certificate', '-Z', digest, _KEYCHAIN]])
 
 
 # ---------------------------------------------------------------- certificates and the TLS service
@@ -688,12 +683,31 @@ def _diagnose(machine, core, profile):
     return ''
 
 
-def check_profile(machine, core, label, link, platform, exit_, root, baseline):
-    """Start the exact exported bytes, use the approved address, stop, compare the routes."""
+def with_test_ca(profile, pem):
+    # Mihomo spells this field "certifactes". QUIC uses its own certificate pool.
+    document = json.loads(profile)
+    require('tls' not in document, 'unexpected_tls_settings')
+    document['tls'] = {'custom-certifactes': [pem]}
+    node, = document['proxies']
+    if node['type'] in ('hysteria2', 'tuic'):
+        require('fingerprint' not in node, 'unexpected_pin')
+        node['fingerprint'] = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
+    return json.dumps(document).encode()
+
+
+def check_profile(machine, core, label, link, platform, exit_, root, baseline, *, test_ca=None):
+    """Check the export, use the approved address, stop, compare the routes."""
     from proxy_workbench.vpn.clients import nodes as vpn_nodes
 
     node, = vpn_nodes.parse(link.encode('ascii'))
     profile = vpn_nodes.render(node, SERVICE_NAME, None, None, address=TARGET_IP, platform=platform).to_bytes()
+    if test_ca:
+        # Validate the unmodified export as well as running it with the temporary trust anchor.
+        with tempfile.TemporaryDirectory() as home:
+            checked = subprocess.run([core[0], '-t', '-d', home, '-f', '-'], input=profile, cwd=home,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        require(not checked.returncode, 'export_refused')
+        profile = with_test_ca(profile, test_ca)
     outside = lookup(TARGET_IP)
     require(not outside[0], 'target_already_tunnelled')
     started = time.monotonic()
@@ -748,7 +762,7 @@ def run(archive=None):
         original = default_routes(), resolvers(), lookup(NODE_IP), lookup(TARGET_IP)
         with Machine() as machine, Exit(authority.server, TARGET_IP + ':443', KINDS) as exit_:
             add_alias(machine, NODE_IP)
-            add_trust(machine, authority)
+            test_ca = add_trust(machine, authority)
             ports = free_ports(NODE_IP)
             links = node_links(ports)
             nodes = {label: vpn_nodes.parse(link.encode('ascii'))[0] for label, link in links.items()}
@@ -758,7 +772,8 @@ def run(archive=None):
             require(not baseline['node'][0] and not baseline['control'][0], 'unexpected_tunnel')
             rows = []
             for label, link in links.items():
-                rows.append(check_profile(machine, core, label, link, platform, exit_, authority.root, baseline))
+                rows.append(check_profile(machine, core, label, link, platform, exit_, authority.root, baseline,
+                                          test_ca=test_ca))
                 print(f'{label}: {rows[-1]["ready_ms"]} ms to tunnel, HTTPS 200', file=sys.stderr, flush=True)
             require(not exit_.refused, 'unexpected_destination')
             require(machine.ask('stop', name='server')['running'], 'test_server_stopped')
