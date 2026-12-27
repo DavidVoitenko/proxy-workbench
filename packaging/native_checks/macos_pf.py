@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import socket
 import struct
 import subprocess
@@ -270,19 +271,29 @@ def serve(stdin, stdout):
             devices.pop(request['drop'])[0].close()
             answer(True)
         else:
-            time.sleep(0.3)
-            answer({name: _drain(device) for name, (device, _) in devices.items()})
+            answer(collect(devices))
 
 
-def _drain(device):
-    found = []
-    while True:
-        try:
-            packet = parse_packet(device.recv(65536))
-        except BlockingIOError:
-            return found
-        if packet:
-            found.append(packet)
+def collect(devices):
+    # Reading a full utun queue releases more packets. Watch both until the end of the window.
+    links = {device: name for name, (device, _) in devices.items()}
+    found = {name: [] for name in devices}
+    end = time.monotonic() + 0.3
+    while (left := end - time.monotonic()) > 0:
+        ready, _, _ = select.select(list(links), [], [], left)
+        if not ready:
+            break
+        for device in ready:
+            try:
+                packet = parse_packet(device.recv(65536))
+            except BlockingIOError:
+                continue
+            if packet:
+                rows = found[links[device]]
+                if len(rows) >= 1024:
+                    raise CheckError('probe_queue_overflow')
+                rows.append(packet)
+    return found
 
 
 # The machine
@@ -291,11 +302,18 @@ def _drain(device):
 # $1 delay, $2 pfctl, $3 original rules, $4 whether PF was enabled, $5 anchor, $6 log.
 # Each step runs even if the previous one failed.
 RESCUE = '''
-sleep "$1"
 "$2" -a "$5" -F rules
 "$2" -f "$3"
 [ "$4" = 1 ] || "$2" -d
 echo released >> "$6"
+'''
+
+# Only an explicit disarm cancels the rescue. A lost parent releases PF immediately.
+_COUNTDOWN = '''
+import os, select, sys
+if select.select([0], [], [], float(sys.argv[1]))[0] and os.read(0, 1) == b"D":
+    sys.exit(0)
+os.execv("/bin/sh", ["sh", "-c", sys.argv[7], "rescue", *sys.argv[1:7]])
 '''
 
 
@@ -398,9 +416,9 @@ class Machine:
     # Rescue
 
     def _rescue(self, delay):
-        command = [*self.sudo, '/bin/sh', '-c', RESCUE, 'rescue', str(delay), self.pfctl, str(self.conf),
-                   str(int(self.enabled)), self.source.anchor, str(self.log)]
-        return subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL,
+        command = [*self.sudo, sys.executable, '-I', '-S', '-c', _COUNTDOWN, str(delay), self.pfctl,
+                   str(self.conf), str(int(self.enabled)), self.source.anchor, str(self.log), RESCUE]
+        return subprocess.Popen(command, start_new_session=True, stdin=subprocess.PIPE,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def arm(self, delay=RESCUE_SECONDS):
@@ -412,11 +430,13 @@ class Machine:
         return alive
 
     def _end(self, process):
-        # The whole session, or an orphaned script would still act after its delay.
-        if process and process.poll() is None:
-            subprocess.run([*self.sudo, '/bin/kill', '-TERM', '--', f'-{process.pid}'],
-                           capture_output=True, timeout=10)
-            process.wait(10)
+        if process:
+            if process.poll() is None:
+                process.communicate(b'D', timeout=10)
+            else:
+                process.stdin.close()
+            if process.returncode:
+                raise CheckError('rescue_failed')
 
     def _releases(self):
         return self.log.read_text().count('released\n') if self.log.is_file() else 0
@@ -424,7 +444,7 @@ class Machine:
     def rescue_now(self):
         """The same script without its delay, in its own process."""
         before = self._releases()
-        self._rescue(0).wait(30)
+        self._rescue(0).communicate(timeout=30)
         if not self.enabled:
             self.token = None  # the script disabled PF, which also dropped our reference
         return self._releases() > before

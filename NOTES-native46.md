@@ -1,10 +1,18 @@
-Изменения: нативные проверки теперь разбирают числовой вывод iproute2, удаляют только свои правила, чистят файлы временного SSH-профиля до удаления профиля Windows и используют пользовательское хранилище сертификата, если macOS запрещает менять authorizationdb.
-Changes: native checks now parse numeric iproute2 output, remove only their own rules, clean temporary SSH-profile files before deleting the Windows profile, and use the user certificate keychain when macOS refuses authorizationdb changes.
+## Изменения / Changes
 
-Функция: восстановление нативных настроек, где найти packaging/native_checks/split_tun.py, packaging/native_checks/windows_login.py, proxy_workbench/unblock/connection/elevated_linux.py.
-Feature: native setting restoration, find it in packaging/native_checks/split_tun.py, packaging/native_checks/windows_login.py, proxy_workbench/unblock/connection/elevated_linux.py.
+RU. В Linux после отключения VPN для всего компьютера программа снова убирает свои правила DNS, даже если система показывает номера протоколов как `ipproto-17` и `ipproto-6`. Чужие правила сохраняются.
+EN. On Linux, disconnecting the whole-computer VPN now removes its DNS rules even when the system displays protocols as `ipproto-17` and `ipproto-6`. Other rules stay in place.
 
-Идеи карты: native46 закрыта частично, Ubuntu восстановление правил и Windows SSH-профиль исправлены, macOS требует подтверждения полным запуском Native checks.
-Roadmap ideas: native46 is partly closed, Ubuntu rule restoration and the Windows SSH profile are fixed, macOS still needs confirmation from a complete Native checks run.
+## Список функций / Features
 
-Новые ключи текста: нет.
+RU. VPN для всего компьютера в Linux. При отключении в разделе «Интернет» программа убирает свои правила для IPv4 и IPv6. Отдельная настройка не нужна.
+EN. Whole-computer VPN on Linux. Disconnect in Internet to remove the VPN's IPv4 and IPv6 rules. No extra setting is needed.
+
+## Для сводки
+
+Отдельного номера idea-N для ремонта Native checks в поручении нет. Новых функций и ключей текста нет. Без включения VPN ничего не меняется.
+
+- Linux. В журнале № 1 остались собственные правила для порта 53, чужой приоритет 8750 сохранился. Исправлено сравнение правил в `elevated_linux.py`. В отдельном сетевом пространстве проверяются штатное отключение, отказ посреди запуска и аварийная очистка.
+- Windows. Временный профиль OpenSSH был занят при удалении (`DeleteProfileW`, ошибка 32). Проверка удаляет закрытые файлы от имени их владельца и освобождает профиль по проверенному SID. Успех требует подтверждения удаления.
+- macOS. При отказе `-60005` и неизменном правиле доверия проверка передаёт временный сертификат только тестовому ядру. Исходный профиль проверяется отдельно. У фильтра PF проверка читает обе очереди пакетов и снимает блокировку при потере родительского процесса.
+- Тесты с ядром. Сборка тестового узла использует закреплённые модули Go на обеих системах. Тесты ждут ответа SOCKS и завершения цикла наблюдения. Для локальных слушателей выделяются разные порты.

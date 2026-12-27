@@ -19,7 +19,7 @@ import sys
 import tempfile
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from proxy_workbench.desktop import host as desktop
 from proxy_workbench.vpn.ssh import port as ssh_port, port_windows as ssh_port_windows
@@ -224,9 +224,10 @@ class SystemChanges(unittest.TestCase):
         self.assertEqual([command[1] for command in trust[2]], ['remove-trusted-cert', 'delete-certificate'])
         self.assertIn('ab' * 20, trust[2][1])
 
-    def test_mac_trust_rule_refusal_uses_a_removable_user_keychain(self):
+    def test_mac_trust_rule_refusal_uses_only_process_local_trust(self):
         authority = SimpleNamespace(root='/work/root.pem', fingerprint='ab' * 20)
         saved = '<plist>original</plist>\n'
+        authority.root_pem = 'one test root'
         changes, forgotten = [], []
 
         class Machine:
@@ -241,11 +242,19 @@ class SystemChanges(unittest.TestCase):
 
         with patch.object(tun, 'sys', SimpleNamespace(platform='darwin', stderr=sys.stderr)), \
                 patch.object(tun.subprocess, 'run', return_value=SimpleNamespace(stdout=saved)):
-            tun.add_trust(Machine(), authority)
+            self.assertEqual(tun.add_trust(Machine(), authority), authority.root_pem)
         self.assertEqual(forgotten, [('forget', {'label': 'trust_rule'})])
-        self.assertIn(str(Path.home() / 'Library/Keychains/login.keychain-db'), changes[0][1])
-        self.assertEqual(changes[0][2][0][1:], ['remove-trusted-cert', '-d', authority.root])
-        self.assertEqual(changes[0][2][1][-1], changes[0][1][-2])
+        self.assertEqual(changes, [])
+
+    def test_mac_refusal_cannot_hide_a_changed_rule_or_another_failure(self):
+        authority = SimpleNamespace(root='test.pem', fingerprint='ab' * 20, root_pem='test')
+        for detail, after in [('NO (-60005)', 'changed'), ('other refusal', 'saved')]:
+            machine = Mock()
+            machine.change.side_effect = tun.CheckFailed('trust_rule_failed', detail)
+            with patch.object(tun.sys, 'platform', 'darwin'), patch.object(tun.subprocess, 'run',
+                    side_effect=[SimpleNamespace(stdout='saved'), SimpleNamespace(stdout=after)]):
+                failure(self, 'trust_rule_failed', tun.add_trust, machine, authority)
+            machine.ask.assert_not_called()
 
 
 class Nodes(unittest.TestCase):
@@ -362,6 +371,26 @@ class CheckFlow(unittest.TestCase):
         self.assertEqual((row['protocol'], row['status'], row['attempts']), ('trojan', 200, 1))
         self.assertEqual(row['sha256'], hashlib.sha256(expected).hexdigest())
         self.assertNotIn(node.credential, str(row))
+        self.assertFalse(self.up)
+
+    def test_process_local_ca_still_checks_the_export_and_uses_the_same_routes(self):
+        node, = vpn_nodes.parse(self.link.encode())
+        profile = vpn_nodes.render(node, tun.SERVICE_NAME, None, None, address=tun.TARGET_IP,
+                                   platform='macos').to_bytes()
+        args = self, ('core', 'digest'), 'trojan', self.link, 'macos', self.exit, self.authority.root, self.baseline
+        with patch.object(tun.subprocess, 'run') as check:
+            check.return_value.returncode = 1
+            failure(self, 'export_refused', tun.check_profile, *args, test_ca=self.authority.root_pem)
+            self.assertEqual(self.started, [])
+            check.return_value.returncode = 0
+            row = tun.check_profile(*args, test_ca=self.authority.root_pem)
+        for call in check.call_args_list:
+            self.assertIn('-t', call.args[0])
+            self.assertEqual(call.kwargs['input'], profile)
+        self.assertEqual(row['status'], 200)
+        actual = json.loads(self.started[0])
+        self.assertEqual(actual.pop('tls'), {'custom-certifactes': [self.authority.root_pem]})
+        self.assertEqual(actual, json.loads(profile))
         self.assertFalse(self.up)
 
     def test_changed_default_route_wrong_node_open_port_and_leftover_route_fail(self):
@@ -543,7 +572,27 @@ class StandardAccount(unittest.TestCase):
         # Every process on the machine can read an argument list, and the system can log it.
         self.assertEqual(changes[0][1][-2:], ['--add-account', account.name])
         self.assertEqual(changes[0][3]['stdin'], account.password)
+        self.assertEqual(changes[1][3]['undo_stdin'], account.password)
         self.assertNotIn(account.password, str([row[1:3] for row in changes]))
+
+    def test_busy_ssh_profile_requires_confirmed_deletion_of_the_same_account(self):
+        account, userenv, registry = self.account, Mock(), MagicMock()
+        userenv.DeleteProfileW.side_effect = [False, True]
+        hive = registry.OpenKey.return_value.__enter__.return_value
+        hive.__int__.return_value = 2**36
+        libraries = dict(userenv=userenv, advapi32=self.advapi, kernel32=self.kernel)
+        with patch.object(login, '_library', libraries.__getitem__), patch.dict(sys.modules, winreg=registry), \
+                patch.object(login, 'account_sid', return_value=account.sid), \
+                patch.object(login.c, 'get_last_error', return_value=32, create=True), redirect_stderr(io.StringIO()):
+            failure(self, 'wrong_account', login.delete_profile, account.name, account.sid + '0', account.password)
+            userenv.DeleteProfileW.assert_not_called()
+            self.assertEqual(login.delete_profile(account.name, account.sid, account.password), 1)
+            self.assertEqual(login.delete_profile(account.name, account.sid, account.password), 0)
+        registry.OpenKey.assert_called_once_with(registry.HKEY_USERS, account.sid, 0, registry.KEY_ALL_ACCESS)
+        userenv.UnloadUserProfile.assert_called_once()
+        self.assertEqual(userenv.UnloadUserProfile.call_args.args[1], int(hive))
+        hive.Detach.assert_called_once()
+        self.kernel.CloseHandle.assert_called_once()
 
     def test_new_account_joins_the_users_group_and_nothing_else(self):
         network, seen = Mock(), []
@@ -738,8 +787,7 @@ class SSHSession(unittest.TestCase):
             failure(self, code, self.exercise, mistake)
 
     def test_key_readable_by_others_must_be_refused(self):
-        request, entries = dict(identity='key', known_hosts='host', sid='S-1', user='u', root='r', answers={},
-                       result=str(self.home / 'report')), []
+        request, entries = dict(identity='key', known_hosts='host', sid='S-1', user='u', root='r', answers={}), []
 
         def grant(path, *rows, reset=True):
             entries.append((path.name, rows, reset))
@@ -764,8 +812,7 @@ class SSHSession(unittest.TestCase):
         self.assertEqual({call.args[1:] for call in remove.call_args_list}, {(shell._SYSTEM, shell._ADMINS)})
 
     def test_ssh_account_removes_owner_only_files_before_profile_deletion(self):
-        request = dict(identity='test', known_hosts='host', sid='S-1', user='u', root='r', answers={},
-                       result=str(self.home / 'report'))
+        request = dict(identity='test', known_hosts='host', sid='S-1', user='u', root='r', answers={})
         with patch.dict(os.environ, USERPROFILE=str(self.home)), patch.object(shell, 'grant'), \
                 patch.object(shell, 'remove'), patch.object(shell.Session, 'once',
                 return_value=(2, {'code': 'private_identity_required'})), \
@@ -901,7 +948,6 @@ class LiveNodes(unittest.TestCase):
     def test_seven_nodes_reach_the_exit_through_the_guard(self):
         core = vpn_distribution.resolve_pinned(Path(CORE))[:2]
         authority = tun.Authority(self.enterContext(tempfile.TemporaryDirectory()), (tun.NODE_NAME, tun.SERVICE_NAME))
-        pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(authority.root_pem)).hexdigest()
         ports = tun.free_ports(tun.LOCAL)
         nodes = {label: vpn_nodes.parse(link.encode())[0] for label, link in tun.node_links(ports).items()}
         with tun.Machine(command=GuardProcess.command(self)) as machine, \
@@ -914,13 +960,9 @@ class LiveNodes(unittest.TestCase):
                     with socket.socket() as probe:
                         probe.bind((tun.LOCAL, 0))
                         port = probe.getsockname()[1]
-                    profile = json.loads(vpn_nodes.render(dataclasses.replace(node, server=tun.LOCAL),
-                                                          tun.SERVICE_NAME, port, 'local').to_bytes())
-                    # Only here: trust the throwaway root without the system store. The key is misspelt upstream.
-                    profile['tls'] = {'custom-certifactes': [authority.root_pem]}
-                    if node.kind in ('hysteria2', 'tuic'):
-                        profile['proxies'][0]['fingerprint'] = pin
-                    machine.start('client', core, json.dumps(profile).encode())
+                    profile = vpn_nodes.render(dataclasses.replace(node, server=tun.LOCAL),
+                                               tun.SERVICE_NAME, port, 'local').to_bytes()
+                    machine.start('client', core, tun.with_test_ca(profile, authority.root_pem))
                     inbound = SimpleNamespace(port=port, logins=dict(workbench='local'))
 
                     def answered():

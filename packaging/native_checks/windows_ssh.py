@@ -291,8 +291,8 @@ def private_file(path, text, sid):
 
 
 def as_user(request):
-    # Use the account's writable folder without an extra interactive profile load.
-    keys = Path(request['result']).parent / 'pwb-keys'
+    # Keep private files in the standard account's own profile.
+    keys = Path(os.environ['USERPROFILE']) / 'pwb-keys'
     keys.mkdir()
     identity, known = keys / 'identity', keys / 'known_hosts'
     try:

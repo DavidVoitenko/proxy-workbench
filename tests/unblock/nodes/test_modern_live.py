@@ -63,7 +63,12 @@ class Mihomo(Loopback):
 
             def request():
                 client = self.add(socket.create_connection((LOCAL, self.port), 3))
-                client.sendall(b'\5\1\0\5\1\0' + lab.pack_address(LOCAL, 80))
+                # An early TCP accept can close before the core serves SOCKS.
+                client.sendall(b'\5\1\0')
+                if client.recv(1) != b'\5' or client.recv(1) != b'\0':
+                    client.close()
+                    return False
+                client.sendall(b'\5\1\0' + lab.pack_address(LOCAL, 80))
                 return True
 
             self.until(request, seconds=8)
