@@ -301,15 +301,16 @@ def collect_target_payloads(
     return payloads
 
 
-def build_zip_bytes(payloads: list[tuple[str, bytes]]) -> bytes:
+def build_zip_bytes(payloads: list[tuple[str, bytes]], *, store: bool = False) -> bytes:
+    # Store archives must match their published digest even across zlib and zlib-ng.
+    method = zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, mode='w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    with zipfile.ZipFile(buf, mode='w') as zf:
         for member_name, data in sorted(payloads, key=lambda item: item[0]):
             info = zipfile.ZipInfo(filename=member_name, date_time=ZIP_TIME)
-            info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3  # Unix
             info.external_attr = FILE_MODE << 16
-            zf.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            zf.writestr(info, data, compress_type=method, compresslevel=None if store else 9)
     return buf.getvalue()
 
 
@@ -323,7 +324,7 @@ def build_target(
     store: bool = False,
 ) -> dict:
     payloads = collect_target_payloads(target, source_dir=source_dir, version=version, store=store)
-    archive_bytes = build_zip_bytes(payloads)
+    archive_bytes = build_zip_bytes(payloads, store=store)
     digest = hashlib.sha256(archive_bytes).hexdigest()
 
     out_dir.mkdir(parents=True, exist_ok=True)

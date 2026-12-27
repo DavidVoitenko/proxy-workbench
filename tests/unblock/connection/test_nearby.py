@@ -332,12 +332,14 @@ class Actions(base.Case):
 
     def test_protection_outage_and_disabled_discovery(self):
         self.connect(device=True)
-        settings = self.service.connection.settings
+        connection = self.service.connection
+        base.until(connection.steady)
         for wishes in (dict(hide_address=True), dict(shield='two'), dict(only='tor'), dict(shield='sealed'),
                        dict(chain=['first', 'second']), dict(strict_network=True)):
-            with mock.patch.dict(settings, wishes):
+            # patch.dict clears the live settings while restoring them, even between service ticks.
+            with mock.patch.object(connection, 'settings', {**connection.settings, **wishes}):
                 self.assertEqual(self.check()['reason'], 'protected')
-        with mock.patch.object(self.service.connection, 'holding', True):
+        with mock.patch.object(connection, 'holding', True):
             self.assertEqual(self.check()['reason'], 'offline')
         self.search.assert_not_called()
         self.link.assert_not_called()
