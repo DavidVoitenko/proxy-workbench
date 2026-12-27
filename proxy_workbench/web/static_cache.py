@@ -25,6 +25,16 @@ def read_asset(path):
     return content, before
 
 
+def _read_named(path):
+    """The content and the stamp of its name, or no stamp when the file changed meanwhile.
+
+    Windows can describe one file differently by its name and by an open handle. The next look goes by name.
+    """
+    before = _stamp(path.stat())
+    content, _ = read_asset(path)
+    return content, before if _stamp(path.stat()) == before else None
+
+
 class StaticTags:
     def __init__(self):
         self._tags = {}
@@ -38,10 +48,12 @@ class StaticTags:
         if known and known[:2] == (stamp, substitutions) and matches(known[2]):
             return None, known[2]
 
-        content, stamp = read_asset(source)
+        content, stamp = _read_named(source)
         for old, new in substitutions:
             content = content.replace(old.encode(), new.encode())
         tag = hashlib.sha1(content).hexdigest()[:24]
+        if stamp is None:
+            return content, tag
         with self._lock:
             if source not in self._tags and len(self._tags) >= MAX_TAGS:
                 del self._tags[next(iter(self._tags))]
@@ -63,8 +75,10 @@ class PageCache:
             cached = self._pages.get(key)
         if cached is not None:
             return cached
-        content, stamp = read_asset(index_path)
+        content, stamp = _read_named(index_path)
         rendered = builder(content.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')).encode('utf-8')
+        if stamp is None:
+            return rendered
         key = (stamp, *key_parts)
         with self._lock:
             if key not in self._pages and len(self._pages) >= MAX_PAGES:

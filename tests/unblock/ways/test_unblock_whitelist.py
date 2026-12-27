@@ -340,8 +340,9 @@ class Scans(Case):
             active -= 1
             return 'passed'
 
-        timer = mock.Mock(wraps=asyncio, sleep=clock.sleep)
-        timer.get_running_loop.return_value.time = clock
+        # Python 3.14 gives no return_value to a wrapped function, so the virtual loop is named here.
+        timer = mock.Mock(wraps=asyncio, sleep=clock.sleep,
+                          get_running_loop=mock.Mock(return_value=mock.Mock(time=clock)))
         with mock.patch.object(whitelist, 'asyncio', timer):
             scan = whitelist.scan_sni(probe, LISTED, [f'n{n}.ru' for n in range(6)], control=(), rate=50, parallel=2)
             await clock.drive(asyncio.create_task(scan))
