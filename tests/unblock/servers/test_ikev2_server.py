@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -717,6 +716,7 @@ class InstallerTests(unittest.TestCase):
         (self.root / 'proc/net/udp').write_text('sl local rem st\n')
         program = ikev2_install._program()
         code = f'import sys;exec(sys.stdin.buffer.read({len(program)}))'
+        import fcntl
         with open(self.root / 'run/proxy-workbench-ikev2.lock', 'w') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             res = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, timeout=10,

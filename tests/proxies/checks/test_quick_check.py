@@ -136,6 +136,15 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(len(found), len(live) * 0.9)    # Without a pace one of five.
         self.assertLessEqual(found, live)
 
+    async def test_small_descriptor_budget_keeps_the_prefilter_within_the_limit(self):
+        with mock.patch.object(p, 'open_fd_budget', return_value=128):
+            budgets = p._check_budgets(config(), 64, connects=256, source_bytes=0, max_requests=None,
+                                       max_bytes=None, deadline_s=None)
+            self.assertGreater(budgets.cheap_inflight, 0)
+            self.assertGreater(budgets.worker_ceiling(), 0)
+            self.assertLessEqual(budgets.cheap_inflight + budgets.worker_ceiling() * p.FDS_PER_REQUEST, 128)
+            await self.test_a_jammed_router_does_not_bury_live_proxies()
+
     async def test_a_line_without_a_limit_is_not_searched_for_one(self):
         """At 100 new connections a second a home line lost half of the others."""
         proxies = [f'http://11.0.{i // 250}.{i % 250 + 1}:8080' for i in range(500)]

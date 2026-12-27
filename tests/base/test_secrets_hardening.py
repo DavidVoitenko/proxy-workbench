@@ -218,6 +218,7 @@ class VaultIntegrationTests(base.Case):
         (self.data / 'nodes.locked-deadbeef.vault').write_bytes(b'x')
         (self.data / '.pwb-tmp-0123456789abcdef').write_bytes(b'x')
         (self.data / 'keep-me.txt').write_text('ok', encoding='utf-8')
+        self.service.close()  # Farewell waits for the service lock before wiping the workspace.
         left_files = removal.wipe([removal.Place(self.data, False)])
         self.assertEqual(left_files, [])
         self.assertFalse((self.data / vault.STATE_FILE).exists())

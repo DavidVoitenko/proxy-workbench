@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import io
 import json
 import os
@@ -276,7 +276,12 @@ class DeviceFlowTests(unittest.TestCase):
         result = self._refresh(ident, lambda host, header: header == 'x-hwid')
         self.assertEqual(result.state, 'updated')
         self.assertEqual(result.total, 1)
-        self.assertEqual(self.devices.path.stat().st_mode & 0o777, 0o600)
+        if os.name == 'nt':
+            from proxy_workbench.base.storage.private_windows import _Windows
+            with ExitStack() as stack:
+                _Windows(self.devices.path).file(stack, self.devices.path, create=False)
+        else:
+            self.assertEqual(self.devices.path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.devices.state(ident), dict(saved=True, header='x-hwid'))
 
         self.assertNotIn('x-hwid', self.server.requests[0][1])

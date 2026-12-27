@@ -20,7 +20,7 @@ def read(path):
         raw = stream.read(1024 * 1024 + 1)
     if len(raw) > 1024 * 1024:
         raise ValueError('oversized source')
-    return raw.decode('utf-8')
+    return raw.decode('utf-8').replace('\r\n', '\n')
 
 
 def dialogs():

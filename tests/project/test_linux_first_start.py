@@ -1,5 +1,6 @@
 """Unit tests for headless Linux first-start diagnostics and workflow."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+# Windows may put the WSL launcher ahead of Git Bash.
+BASH = Path(os.environ['ProgramFiles']) / 'Git/bin/bash.exe' if os.name == 'nt' else 'bash'
 sys.path.insert(0, str(ROOT / 'packaging'))
 
 import linux_first_start as lfs
@@ -160,7 +163,8 @@ class LinuxFirstStartWorkflowTests(unittest.TestCase):
 
     def test_shell_scripts_parse_cleanly(self):
         for rel in ('packaging/linux_first_start.sh', 'packaging/linux_live_image.sh', 'packaging/linux_desktop_check.sh'):
-            result = subprocess.run(['bash', '-n', str(ROOT / rel)], capture_output=True, text=True, check=False)
+            result = subprocess.run([BASH, '-n'], input=(ROOT / rel).read_bytes(),
+                                    capture_output=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
 
 

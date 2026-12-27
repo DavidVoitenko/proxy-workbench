@@ -226,10 +226,26 @@ class WifiTests(Case):
         self.assertNotEqual(path, '/' + self.proxy.token)       # The code on the screen still waits for its phone.
 
     async def test_it_stays_on_and_opens_again_under_the_same_number(self):
-        real_sleep = asyncio.sleep
-        async def fast_sleep(delay, *args, **kwargs):
-            return await real_sleep(0.02 if delay == 1 else delay, *args, **kwargs)
-        self.enterContext(mock.patch.object(share_home.asyncio, 'sleep', fast_sleep))
+        # A refused connection on Windows takes longer than the old polling loop.
+        # Let the watcher finish each real port check before advancing its clock.
+        await self.proxy.close()
+        pulse, idle = asyncio.Event(), asyncio.Event()
+        sleep = asyncio.sleep
+
+        async def tick(delay):
+            if delay != 1:
+                return await sleep(delay)
+            idle.set()
+            await pulse.wait()
+            pulse.clear()
+
+        async def step():
+            await idle.wait()
+            idle.clear()
+            pulse.set()
+            await idle.wait()
+
+        self.enterContext(mock.patch.object(asyncio, 'sleep', tick))
         saved, tunnel = [], b'CONNECT example.org:443 HTTP/1.1\r\n\r\n'
         proxy = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now,
                                      changed=lambda: saved.append(proxy.memory()), **HERE)
@@ -240,30 +256,22 @@ class WifiTests(Case):
         self.assertEqual(200, (await self.get(port, '/' + proxy.token))[0])
         self.assertEqual((True, None), (proxy.view()['running'], proxy.view()['seconds']))
         self.now, self.up = 1e6, None
-        for _ in range(50):
-            await real_sleep(.01)
-            if not proxy.open:
-                break
+        await asyncio.wait_for(step(), 5)
         # Closed, and not forgotten: the phone goes on with its usual internet meanwhile.
         self.assertEqual((True, 'paused', False), (proxy.view()['running'], proxy.view()['state'], proxy.open))
         self.up = self.local.port, True
-        for _ in range(50):
-            await real_sleep(.01)
-            if proxy.open:
-                break
+        await asyncio.wait_for(step(), 5)
         self.assertEqual((True, port), (proxy.open, proxy.port))
         self.assertIn(b' 200 ', (await self.say(port, tunnel, size=39, more=b'x'))[0])
         await proxy.close()
         # The next start of the application knows the phone, its code and the port.
+        idle.clear()
         again = share_home.WifiProxy(lambda: self.up, minutes=None, clock=lambda: self.now, saved=saved[-1],
                                      ports=(saved[-1]['port'],), **HERE)
         await again.start(wait=True)
         self.addAsyncCleanup(again.close)
         self.assertEqual((False, 'paused'), (again.open, again.view()['state']))
-        for _ in range(100):                    # Windows does not say at once that nobody has the port.
-            await real_sleep(.01)
-            if again.open:
-                break
+        await asyncio.wait_for(step(), 5)
         self.assertEqual((True, port), (again.open, again.port))
         self.assertEqual(200, (await self.get(port, f'/{proxy.token}.pac'))[0])
 

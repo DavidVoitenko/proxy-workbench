@@ -111,6 +111,7 @@ class Choices(base.Case):
 
     def test_slow_measurements_must_continue_and_offer_is_consumed_only_once(self):
         self.connect()
+        base.until(self.service.connection.steady)
         session = runtime.Session(None)
         self.sessions[-1].weak_line = session.weak_line
         with mock.patch.object(runtime, 'time') as clock:
@@ -128,6 +129,7 @@ class Choices(base.Case):
         self.service.close()
         self.service = self.make()
         self.connect()
+        base.until(self.service.connection.steady)
         self.sessions[-1].weak_line = lambda: True
         self.assertIsNone(self.ok('network.suggest')['suggestion'])
 

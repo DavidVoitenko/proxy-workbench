@@ -246,6 +246,8 @@ class DeliveryTests(base.Case):
         self.connect()
         for direct in (True, False):
             with self.subTest(direct=direct):
+                self.service.connection.look()
+                self.phase('connected')
                 url = self.claim(*self.offer(direct=direct))['ProxyPACURL']
                 self.service.loop.run(self.service.drop('wifi'), 5)
                 self.service.loop.run(devices.come_back(self.service), 5)

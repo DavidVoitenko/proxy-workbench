@@ -149,13 +149,14 @@ class AmneziaWG(Loopback):
     def setUpClass(cls):
         project = Path(__file__).resolve().parents[3] / 'native/android-vpn/engine'
         folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
-        cls.peer = folder / 'peer.test'
-        overlay = folder / 'go.json'
+        cls.peer = folder / ('peer.test.exe' if os.name == 'nt' else 'peer.test')
+        # Only this peer and its loopback socket are portable. The Android engine uses Unix syscalls.
         source = Path(__file__).resolve().parent / 'testdata/modern_peer_test.go'
-        overlay.write_text(json.dumps({'Replace': {str(project / source.name): str(source)}}))
+        for path in (source, project / 'loop_bind_test.go'):
+            shutil.copyfile(path, folder / path.name)
         tags = 'with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,with_low_memory,no_fake_tcp'
-        subprocess.run(['go', 'test', '-c', '-p=1', '-mod=readonly', '-overlay', overlay, '-tags', tags,
-                        '-o', cls.peer, '.'], cwd=project, check=True, timeout=180,
+        subprocess.run(['go', 'test', '-c', '-p=1', '-mod=readonly', '-tags', tags, '-o', cls.peer,
+                        folder / source.name, folder / 'loop_bind_test.go'], cwd=project, check=True, timeout=180,
                        env=dict(os.environ, GOPROXY='off', GOTOOLCHAIN='local', CGO_ENABLED='0'))
 
     def through(self, version, settings):

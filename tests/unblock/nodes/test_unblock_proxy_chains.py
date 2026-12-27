@@ -287,8 +287,10 @@ class OrderTests(base.Case):
         until(lambda: not self.service.connection._turn.locked() and self.names() == ['Two'])
         self.assertEqual(self.phase('connected')['selected'], two)
         self.ok('enable', ids=[two], enabled=False)
-        view = self.phase('stopped')
-        self.assertEqual((view['code'], self.names()), ('node_unavailable', []))
+        self.phase('stopped')
+        # The service publishes the reason after shutting down the old session.
+        until(lambda: not self.service.connection._turn.locked())
+        self.assertEqual((self.view()['code'], self.names()), ('node_unavailable', []))
         self.ok('remove', ids=[two])                                # Nothing is left of the choice.
         self.ok('start', system_proxy=False, strategy='manual')
         self.assertEqual(self.phase('connected')['current']['name'], 'One')

@@ -148,7 +148,7 @@ class Devices:
                     data.setdefault(key, [header, secrets.token_hex(16)])
                 else:
                     raise UnblockError('invalid_request')
-                save_private(self.path, data)
+                save_private(self.path, data, owner_only=True)
         except (OSError, DataBusy):
             raise UnblockError('storage_failed') from None
 

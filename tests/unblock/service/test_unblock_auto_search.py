@@ -168,7 +168,6 @@ class NetworkLookTests(Case):
 
     def look(self, visit):
         async def system_dns(network, host, *, timeout):
-            await asyncio.sleep(.02)
             return diagnose_net.DNS('ok', ('192.0.2.1',))
         real = self.real_whitelist
 
@@ -190,13 +189,18 @@ class NetworkLookTests(Case):
         async def silent(network, ip, port, name, **options):
             sent.append(name)
             answer = 'refused' if len(sent) % 2 else 'timeout'
-            await asyncio.sleep(.08)                            # One look fits into the time, two do not.
+            if sent.count(name) > 1:
+                await asyncio.Event().wait()                    # Only the second look misses the deadline.
             return diagnose_net.Visit(answer)
         self.assertEqual(self.look(silent), 'offline')
         self.assertGreater(len(sent), len(set(sent)))           # It was in the second look when the time ran out.
 
+        sent.clear()
+
         async def partly(network, ip, port, name, **options):
-            await asyncio.sleep(.08)
+            sent.append(name)
+            if sent.count(name) > 1:
+                await asyncio.Event().wait()
             allowed = name in diagnose.ALLOWED[:1]
             return diagnose_net.Visit('ok', 'ok') if allowed else diagnose_net.Visit('refused')
         self.assertEqual(self.look(partly), 'unknown')

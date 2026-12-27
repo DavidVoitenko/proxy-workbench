@@ -1365,6 +1365,8 @@ class SessionTests(SessionCase):
         session = self.session(timing=replace(FAST, timeout=20))
         session.start([node('a'), node('b'), node('c')], Options())
         self.wait(lambda: self.current(session) == 'a')
+        # The first answer opens the session before the other startup probes have even begun.
+        self.wait(lambda: all(row['delay'] for row in session.state()['nodes']))
         self.health(b=20, c='slow')
         self.wait(lambda: self.current(session) == 'b')
 
