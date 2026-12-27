@@ -87,9 +87,17 @@ print(json.dumps({kind: sorted(names) for kind, names in model.FIELDS.items()}))
 	if json.Unmarshal(output, &desktop) != nil {
 		t.Fatal("unreadable model")
 	}
+	// The desktop reads ShadowTLS around these servers since 4.6. The phone refuses such a server, and only it.
+	later := []string{"shadow-tls-opts", "disable-reuse"}
 	for kind, text := range fields {
 		names := strings.Fields(text)
 		slices.Sort(names)
+		for _, name := range later {
+			if slices.Contains(names, name) {
+				t.Errorf("%s: the phone accepts %s now, take it out of this list", kind, name)
+			}
+		}
+		desktop[kind] = slices.DeleteFunc(desktop[kind], func(name string) bool { return slices.Contains(later, name) })
 		if !slices.Equal(names, desktop[kind]) {
 			t.Errorf("%s differs: phone %v desktop %v", kind, names, desktop[kind])
 		}

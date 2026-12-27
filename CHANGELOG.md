@@ -30,6 +30,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Свой сервер для устройств Apple](docs/start/iphone-own-server.ru.md).** Из командной строки можно подготовить сервер IKEv2 и выдать отдельный профиль каждому устройству. Доступ можно отозвать.
 - **[Установка без интернета](docs/start/without-internet.ru.md).** Установщики и список серверов можно перенести одним файлом `.pwpack` и проверить его подпись без сети.
 - **Окно программы на компьютере теперь на 24 языках.** На арабском, персидском и урду текст читается справа налево.
+- **Исправлено.** На Linux после отключения VPN не остаются наши правила DNS, из-за которых мог пропасть интернет. На Windows раздача по дому снова открывается под прежним номером, а подписка на устройство, обновление и замена сервера работают без сбоев.
 
 **VPN on iPhone without a computer.**
 
@@ -55,6 +56,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Your own server for Apple devices](docs/start/iphone-own-server.md).** Use the command line to set up an IKEv2 server and issue a separate profile for each device. You can revoke access later.
 - **[Offline installation](docs/start/without-internet.md).** Carry the installers and a server list in a single `.pwpack` file and verify its signature offline.
 - **The desktop app now supports 24 languages.** Arabic, Persian and Urdu read from right to left.
+- **Fixed.** On Linux our DNS rules no longer stay behind after the VPN is turned off, which could cut off the internet. On Windows home sharing opens under the same number again, and device subscriptions, updates and switching servers work without failures.
 
 ## [4.5.0] — 2026-12-26
 
