@@ -19,14 +19,16 @@ Invia `/start` in una chat privata a un bot fidato che offre l’elenco pubblico
 
 ## VPN su iPhone
 
+[Mini App · Configura VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. Installa l’app** · [Installa sing-box dall’App Store](https://apps.apple.com/app/id6785326793)
-2. **Scegli un paese** (`/country`) → **Add our VPN** → Safari.
+2. **Scegli un paese** (`/country`) → **Aggiungi a sing-box** → Safari.
 3. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione.
 4. In sing-box seleziona il nuovo profilo, attiva la VPN e tocca **Consenti**. Sulla pagina di configurazione tocca **Verifica VPN**.
 
 Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su richiesta nelle impostazioni VPN.
 
-**Show a QR code for another phone**. Sull’altro telefono, scansiona il codice nell’app VPN. Il bot conta tutti i server che hanno risposto. Il profilo ne contiene una selezione.
+QR. Sull’altro telefono, scansiona il codice nell’app VPN. Il bot conta tutti i server che hanno risposto. Il profilo ne contiene una selezione.
 
 - Tutti i paesi · `iphone.json`
 - Scegli un paese · `servers/CC.json`
@@ -34,7 +36,7 @@ Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su rich
 
 **Non funziona?** Aggiorna l’elenco dei server, prova un altro paese e ripeti la verifica. [Non funziona: cosa fare](it-does-not-work.it.md) · [VPN gratuita su iPhone senza computer](iphone-without-computer.it.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

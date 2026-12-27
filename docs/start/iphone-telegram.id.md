@@ -19,14 +19,16 @@ Kirim `/start` lewat obrolan pribadi ke bot tepercaya yang menyediakan daftar pu
 
 ## VPN di iPhone
 
+[Mini App · Siapkan VPN](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. Instal aplikasi** · [Instal sing-box dari App Store](https://apps.apple.com/app/id6785326793)
-2. **Pilih negara** (`/country`) → **Add our VPN** → Safari.
+2. **Pilih negara** (`/country`) → **Tambahkan ke sing-box** → Safari.
 3. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
 4. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
 
 Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
 
-**Show a QR code for another phone**. Pindai kode di aplikasi VPN pada ponsel kedua. Bot menghitung semua server yang merespons. Profil hanya memuat sebagian di antaranya.
+QR. Pindai kode di aplikasi VPN pada ponsel kedua. Bot menghitung semua server yang merespons. Profil hanya memuat sebagian di antaranya.
 
 - Semua negara · `iphone.json`
 - Pilih negara · `servers/CC.json`
@@ -34,7 +36,7 @@ Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai perm
 
 **Tidak berhasil?** Segarkan daftar server, coba negara lain, lalu periksa lagi. [Tidak berfungsi: apa yang harus dilakukan](it-does-not-work.id.md) · [VPN gratis di iPhone tanpa komputer](iphone-without-computer.id.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

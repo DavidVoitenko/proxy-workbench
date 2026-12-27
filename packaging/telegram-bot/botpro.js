@@ -1,0 +1,278 @@
+import {api, cache, fetch, InputFile, kv} from 'sdk';
+import {APP_STORE, BOT, DIALOG, GITHUB, LIST_BASE, countryName, flag, handoff, matches,
+        page, proxyList, proxyUrl, ranked, shareUrl} from './dialog.js';
+
+const link = (text, url) => ({text, url});
+const primary = b => ({...b, style: 'success'});
+const startApp = BOT + '?startapp';
+const welcome = 'https://proxyworkbench.com/assets/readme/ru/hero-light.webp';
+const appUrl = s => typeof s === 'string' && /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\/$/.test(s);
+const cardUrl = base => appUrl(base) ? base + 'welcome.jpg' : welcome;
+const regionLabel = (u, cc) => flag(cc) + ' ' + countryName(u.lang, cc);
+const commands = u => ({start: u.free, ...u.labels, check: u.check, share: u.share});
+
+function decode(update) {
+  const routes = {...ACTIONS, start: 'home', home: 'home', check: 'check', share: 'share',
+                  success: 'success', devices: 'devices', fix: 'fix'};
+  let query = '';
+  if (!update.callback_query && typeof update.message?.text === 'string') {
+    const raw = update.message.text;
+    if (raw.length > 128) return;
+    const deep = /^\/start (home|iphone|android|desktop|country|proxy|help|share|check)$/.exec(raw);
+    const search = /^(?:\/country )?([\p{L}\p{M}][\p{L}\p{M} .'-]{0,47})$/u.exec(raw);
+    if (deep || search) {
+      query = search?.[1].trim() || '';
+      update = {message: {...update.message, text: deep ? '/' + deep[1] : '/country'}};
+    }
+  }
+  let item = event(update, routes);
+  if (!item && typeof update.callback_query?.data === 'string' &&
+      /^[a-z]{2,12}$/.test(update.callback_query.data)) {
+    item = event({callback_query: {...update.callback_query, data: 'home'}}, routes);
+    if (item) item.obsolete = true;
+  }
+  if (!item || (item.action === 'success' && !item.callback)) return;
+  return {...item, query, hasPhoto: !!update.callback_query?.message?.photo?.length};
+}
+
+async function list(proxy = false) {
+  const path = proxy ? 'proxies/telegram.json' : 'fresh.json';
+  const parse = proxy ? proxyList : ranked;
+  try {
+    const saved = await cache.get(path).catch(() => null);
+    if (saved) return parse(saved);
+    const response = await fetch(LIST_BASE + path);
+    if (response.status !== 200) return;
+    const raw = await response.text();
+    if (typeof raw !== 'string' || raw.length > (proxy ? 32768 : 262144)) return;
+    const body = JSON.parse(raw), value = parse(body);
+    if (value) await cache.set(path, body, {ttl: 60}).catch(() => {});
+    return value;
+  } catch { return; }
+}
+
+function countries(u, data, arg, query) {
+  const codes = [...data.countries.keys()].filter(cc => !query || matches(u.lang, cc, query));
+  if (!codes.length) return {title: u.countries, body: u.missing,
+    rows: [[button(u.labels.country, 'country')], [button(u.all, 'iphone')]]};
+  const pageNo = Math.min(Number(arg) || 0, Math.floor((codes.length - 1) / 10));
+  const shown = codes.slice(pageNo * 10, pageNo * 10 + 10);
+  const rows = [];
+  for (let i = 0; i < shown.length; i += 2) {
+    rows.push(shown.slice(i, i + 2).map(cc => {
+      const label = regionLabel(u, cc);
+      return button((label.length > 17 ? flag(cc) + ' ' + cc : label) + ' · ' + data.countries.get(cc), 'country:' + cc);
+    }));
+  }
+  const nav = [button(u.all, 'iphone')];
+  if (!query && pageNo) nav.unshift(button('‹', 'country:' + (pageNo - 1)));
+  if (!query && codes.length > (pageNo + 1) * 10) nav.push(button('›', 'country:' + (pageNo + 1)));
+  if (query) rows.push([button(u.labels.country, 'country')]);
+  rows.push(nav);
+  return {title: u.labels.country, body: u.countryHint + (data.stale ? '\n' + u.stale : ''), rows};
+}
+
+async function screen({ui: u, action, arg, query}, base) {
+  const parents = ['home', 'iphone', 'android', 'desktop', 'proxy'];
+  const parent = Math.max(0, parents.indexOf(action));
+  const help = button(u.trouble, 'help:' + parent), success = button(u.success, 'success');
+  const more = button(u.share, 'share'), pick = button(u.labels.country, 'country');
+  const guide = key => link(u.guide, u.guides[key].url);
+  const app = (text, screen) => appUrl(base) ? {text, web_app: {url: base + '?view=' + screen}} :
+    link(text, startApp + '=' + screen);
+  const devices = ['iphone', 'android', 'desktop'].map((key, i) => button(i ? u.labels[key] : 'iPhone', key));
+  if (action === 'home') return {
+    title: 'Proxy Workbench', body: u.intro, rows: [[primary(app(u.setup, 'connect'))], devices],
+  };
+  if (action === 'devices') return {title: u.devices, rows: [devices, [button(u.labels.proxy, 'proxy')]]};
+  if (action === 'android' || action === 'desktop') {
+    return {title: u.free + ' · ' + u.labels[action], body: u[action + 'Step'], caution: true,
+      rows: [[primary(link(u.download, page(u, 'download') + (action === 'android' ? '#android' : '')))],
+             [guide(action), help], [success, more]]};
+  }
+  if (action === 'check') return {title: u.check, body: u.privacy, rows: [[primary(app(u.check, 'check'))]]};
+  if (action === 'help' || action === 'fix') {
+    const step = Number(arg) || 0;
+    const origin = action === 'help' ? step : Math.floor(step / 10);
+    const n = action === 'help' ? 0 : Math.min(step % 10, 2);
+    const route = i => 'fix:' + (origin * 10 + i);
+    return {title: u.trouble + ' · ' + (n + 1) + '/3', body: [u.switchNetwork, u.fix_country, u.pending][n],
+      rows: [[primary(n === 2 ? app(u.check, 'check') : button(u.next, route(n + 1)))],
+             [n === 1 ? (origin > 1 ? guide('country') : pick) : guide('help'), success]],
+      back: n ? route(n - 1) : parents[origin] || 'home'};
+  }
+  if (action === 'share' || action === 'success') {
+    const inline = await api.getMe({}).then(me => me?.supports_inline_queries).catch(() => false);
+    const send = inline ? {text: u.share, switch_inline_query_chosen_chat: {
+      query: 'VPN', allow_user_chats: true, allow_group_chats: true}} : link(u.share, shareUrl(u));
+    return {title: 'Proxy Workbench · ' + u.free, body: action === 'success' ? u.openSource : u.intro,
+      rows: [[primary(send)], [app(u.setup, 'connect')]]};
+  }
+  if (action === 'proxy') {
+    const data = await list(true);
+    if (!data) return {title: u.labels.proxy, body: u.unavailable,
+      rows: [[button(u.refresh, 'proxy')], [link(u.guide, page(u, 'telegram-proxy'))]]};
+    const i = (Number(arg) || 0) % data.rows.length, row = data.rows[i];
+    const info = (row.kind === 'mtproto' ? 'MTProto' : 'SOCKS5') + ' · ' + row.server + ':' + row.port;
+    return {title: u.labels.proxy + ' · ' + (i + 1) + '/' + data.rows.length,
+      body: [info, u.proxyNote, data.stale && u.old].filter(Boolean).join('\n'),
+      rows: [[primary(link(u.apply, proxyUrl(row)))],
+        [data.rows.length > 1 ? button(u.next, 'proxy:' + ((i + 1) % data.rows.length)) : button(u.refresh, 'proxy'),
+         guide('proxy')], [help, success]]};
+  }
+  const data = await list();
+  const code = query.toUpperCase();
+  const cc = country(arg) ? arg : /^[a-z]{2}$/i.test(query) ? code : 'ALL';
+  if (!data && action === 'iphone') {
+    return {title: u.labels.iphone, body: u.unavailable, caution: true,
+      rows: [[link('1. ' + u.install, APP_STORE)], [primary(link('2. ' + u.add, u.page))],
+             [button(u.refresh, 'iphone'), help]]};
+  }
+  if (!data || (cc !== 'ALL' && !data.countries.has(cc))) {
+    return {title: u.labels.iphone, body: data ? u.missing : u.unavailable,
+      rows: [[data ? pick : button(u.refresh, action + (arg ? ':' + arg : ''))], [link('Safari · ' + u.all, u.page)]]};
+  }
+  if (action === 'country' && cc === 'ALL') return {...countries(u, data, arg, query), back: 'iphone'};
+  const single = cc !== 'ALL', selected = single ? regionLabel(u, cc) : u.all;
+  const count = u.servers.replace('{n}', String(single ? data.countries.get(cc) : data.total));
+  const time = new Date(Date.now() - data.age).toISOString().slice(11, 16);
+  const status = data.stale ? u.stale : count + ' · ' + u.checked + ' ' + time + ' UTC';
+  const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
+  if (action === 'qr') {
+    const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
+    return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: url, caution: true,
+      rows: [[add], [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
+  }
+  return {title: u.labels.iphone + ' · ' + selected, body: 'Safari · ' + u.open + '\n' + status, caution: true,
+    rows: [...(single ? [] : [[link('1. ' + u.install, APP_STORE)]]), [primary(add)],
+      [pick, button('QR', 'qr' + (single ? ':' + cc : ''))], [help, success], [more]],
+    back: single ? 'country' : 'home'};
+}
+
+function markup(u, view, action, star) {
+  const rows = [...view.rows];
+  if (action !== 'home') rows.push([button((rtl(u) ? '› ' : '‹ ') + u.back, view.back || 'home')]);
+  const title = direction(u, view.title);
+  const caption = [title, view.body, view.caution && u.caution, star && u.star].filter(Boolean)
+    .map((s, i) => i ? direction(u, s) : s).join('\n\n');
+  const caption_entities = [{type: 'bold', offset: 0, length: title.length}];
+  if (star) caption_entities.push({type: 'text_link', url: GITHUB, length: u.star.length,
+                                  offset: caption.length - u.star.length});
+  return {caption, caption_entities, reply_markup: {inline_keyboard: rows.map(row =>
+    row.map(b => ({...b, text: direction(u, b.text)})))}};
+}
+
+async function deliver(item, view, base, star) {
+  const {id: chat_id, messageId, ui, action} = item;
+  const {reply_markup, ...caption} = markup(ui, view, action, star);
+  const photo = view.qr ? new InputFile(qrPNG(view.qr), 'vpn.png', {type: 'image/png'}) : cardUrl(base);
+  const fields = {chat_id, reply_markup};
+  if (messageId) {
+    const edit = {...fields, message_id: messageId};
+    try {
+      if (item.hasPhoto && !view.qr && !item.wasQR) return await api.editMessageCaption({...edit, ...caption});
+      return await api.editMessageMedia({...edit, media: {type: 'photo', media: photo, ...caption}});
+    } catch (e) {
+      if (e?.code !== 400) throw e;
+      if (/not modified/i.test(e.description)) return;
+    }
+  }
+  try {
+    return await api.sendPhoto({...fields, ...caption, photo});
+  } catch (e) {
+    if (e?.code !== 400 || /chat not found/i.test(e.description)) throw e;
+    return api.sendMessage({...fields, text: caption.caption, entities: caption.caption_entities,
+      link_preview_options: {is_disabled: true}});
+  }
+}
+
+function menu(u, done) {
+  return {type: 'web_app', text: u.setup, web_app: {url: startApp + (done ? '=connect' : '')}};
+}
+
+// A personalized menu remembers a confirmed setup without keeping a user database.
+async function personalize(item) {
+  const chat_id = item.id, success = item.action === 'success';
+  const previous = await api.getChatMenuButton({chat_id});
+  const done = previous?.web_app?.url === startApp + '=connect';
+  if (success && (done || !await cache.add('thanks:' + chat_id, 1, {ttl: 60}))) return false;
+  if (success || previous?.text !== item.ui.setup) {
+    await api.setChatMenuButton({chat_id, menu_button: menu(item.ui, success || done)});
+  }
+  return success && !done;
+}
+
+export async function answer(update) {
+  const item = decode(update);
+  if (!item) return;
+  const {id, callback, ui, action} = item;
+  const n = await cache.incr('minute:' + id, 1, {ttl: 60}).catch(() => 1);
+  const limited = n > LIMIT;
+  const notice = limited ? ui.wait : item.obsolete ? ui.refresh + ' · /start' : '';
+  if (callback) await api.answerCallbackQuery({callback_query_id: callback, ...(notice ? {text: notice} : {})})
+    .catch(() => {});
+  try {
+    if (limited) {
+      if (!callback && n === LIMIT + 1) await api.sendMessage({chat_id: id, text: ui.wait});
+      return;
+    }
+    const last = 'picker:' + id;
+    if (item.query) {
+      const saved = await cache.get(last).catch(() => null);
+      if (saved && !update.message.text.startsWith('/')) {
+        item.messageId = saved;
+        item.hasPhoto = true;
+      }
+    }
+    const caption = update.callback_query?.message?.caption;
+    item.wasQR = typeof caption === 'string' && caption.slice(0, 1024).includes(LIST_BASE);
+    const base = await kv.get('app').catch(() => null);
+    const [view, star] = await Promise.all([screen(item, base),
+      action === 'home' || action === 'success' ? personalize(item).catch(() => false) : false]);
+    const sent = await deliver(item, view, base, star);
+    const message = sent?.message_id || item.messageId;
+    if (action === 'country' && view.back === 'iphone' && message) {
+      await cache.set(last, message, {ttl: 60}).catch(() => {});
+    } else await cache.delete(last).catch(() => {});
+  } catch (e) {
+    if (e?.code === 403 || (e?.code === 400 && /chat not found/i.test(e.description))) return;
+    if (e?.code === 429) {
+      // The API may reject all outgoing messages for the duration of a flood wait.
+      const delay = e.parameters?.retry_after;
+      await cache.set('minute:' + id, LIMIT, {ttl: Number.isInteger(delay) ? Math.min(60, Math.max(1, delay)) : 60})
+        .catch(() => {});
+      return;
+    }
+    throw e;
+  }
+}
+
+export function language(code) {
+  return dialog(typeof code === 'string' ? code.slice(0, 32).toLowerCase().split(/[-_]/)[0] : '');
+}
+
+export async function card(u) {
+  const base = await kv.get('app').catch(() => null);
+  const url = cardUrl(base);
+  return {type: 'photo', id: 'vpn-' + u.lang, photo_url: url, thumbnail_url: url,
+    title: 'Proxy Workbench · ' + u.free, caption: u.intro + '\n' + u.openSource + '\n' + BOT + '?start=home',
+    reply_markup: {inline_keyboard: [[primary(link(u.setup, BOT + '?start=home'))]]}};
+}
+
+export const languages = ['', ...Object.keys(DIALOG)];
+
+export async function introduce(language_code, url) {
+  const u = dialog(language_code);
+  if (!language_code && url !== undefined) {
+    if (!appUrl(url)) throw Error('Expected https://app<id>.tgcloud.ai/');
+    await kv.set('app', url);
+  }
+  await Promise.all([
+    api.setMyName({language_code, name: 'Proxy Workbench · ' + u.free}),
+    api.setMyCommands({language_code, commands: Object.entries(commands(u)).map(([command, text]) =>
+      ({command, description: direction(u, text)}))}),
+    api.setMyDescription({language_code, description: [u.intro, u.openSource, u.caution].join('\n\n')}),
+    api.setMyShortDescription({language_code, short_description: u.intro + ' ' + u.openSource}),
+    !language_code && api.setChatMenuButton({menu_button: menu(u, false)}),
+  ]);
+}

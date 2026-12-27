@@ -19,14 +19,16 @@ Proxy Workbench’in herkese açık listesini sunan güvenilir bir bota özel so
 
 ## iPhone’da VPN
 
+[Mini App · VPN kur](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+
 1. **1. Uygulamayı yükle** · [sing-box uygulamasını App Store’dan yükle](https://apps.apple.com/app/id6785326793)
-2. **Ülke seçin** (`/country`) → **Add our VPN** → Safari.
+2. **Ülke seçin** (`/country`) → **sing-box uygulamasına ekle** → Safari.
 3. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
 4. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
 sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
 
-**Show a QR code for another phone**. Diğer telefonda VPN uygulamasıyla kodu tarayın. Bot, listedeki yanıt veren tüm sunucuları sayar. Profil bunların bir bölümünü içerir.
+QR. Diğer telefonda VPN uygulamasıyla kodu tarayın. Bot, listedeki yanıt veren tüm sunucuları sayar. Profil bunların bir bölümünü içerir.
 
 - Tüm ülkeler · `iphone.json`
 - Ülke seçin · `servers/CC.json`
@@ -34,7 +36,7 @@ sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe ba
 
 **Çalışmıyor mu?** Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) · [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md)
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
 
 ## Telegram · `/start …` · `/stop`
 

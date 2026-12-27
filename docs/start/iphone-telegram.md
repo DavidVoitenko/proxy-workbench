@@ -13,27 +13,27 @@ order: 14.8
 
 [Русский](iphone-telegram.ru.md)
 
-You can start on the [iPhone page](https://proxyworkbench.com/iphone.html) in Safari without Telegram. The same page opens from a Mini App menu. Use a bot only if you know who runs it. You do not need to send your phone number, a Telegram sign-in code or a password.
+Open the [Mini App](https://t.me/ProxyWorkbenchBot?startapp), or send `/start` and tap **iPhone**. The command `/iphone` opens the card directly. If Telegram is unavailable, open the [iPhone page](https://proxyworkbench.com/iphone.html) in Safari.
 
 ## Free VPN in three steps
 
-Open our bot [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot) and send `/start` or tap **VPN on iPhone**. A bot with only a Mini App has no chat replies. Open the page with the menu button.
-
 1. Tap **1. Install the app**. Install the free **sing-box** app from the App Store.
-2. Come back to the chat and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm that you want to add the profile.
-3. Select the new profile in sing-box and turn on VPN. When iPhone asks to add a VPN configuration, tap **Allow**. The app switches servers automatically. Use the same switch to turn off the VPN.
+2. Return to Telegram and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm the import.
+3. Select the profile in sing-box and turn on VPN. When iPhone asks to add a VPN configuration, tap **Allow**. The app switches servers automatically. Use the same switch to turn off the VPN.
 
-**Need a specific country?** Before step 2, tap **Choose a country**. Countries with the most servers that responded come first. Tap a name, then **Add our VPN**. Check the country in Safari before adding the profile. To clear your choice, tap **Choose a country → All countries**.
+In the Mini App, tap the step numbers to mark them as done. The green button opens the next step. Turn on the VPN in sing-box.
 
-The bot shows how many servers responded across the whole list and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of those servers. If the list is over a day old or no time appears, check the list again in Safari. If your country is missing, choose another or try again later.
+**Need a specific country?** Before step 2, tap **Choose a country** or send `/country`. Countries with the shortest response times at the last check appear first. The number beside each country counts responding servers. Type a name or country code. Select the country, then tap **Add our VPN**. To clear your choice, select **All countries**. In the Mini App, tap a star to save a favorite on this device. Tap again to remove it.
 
-**Setting up another phone?** Tap **Show a QR code for another phone**. On the second phone, scan it in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country. On the same iPhone, just tap **Add our VPN**.
+The bot shows the time of the check in UTC. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
 
-**Can’t connect?** Refresh the profile in sing-box, try another country or switch from Wi-Fi to mobile data. Tap **Can’t connect?** for tips and the [guide](it-does-not-work.md). If sing-box is missing from the App Store, see [other iPhone apps](iphone-without-computer.md).
+**Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
-**Tell a friend** opens Telegram’s chat picker. You choose where to send the link. It includes only the public iPhone page, without an invitation code or your selected country.
+**Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
 
-The public bot accepts `/iphone`, `/android`, `/desktop`, `/country`, `/proxy` and `/help`.
+Use `/check` to compare addresses. Tap the first row before connecting, turn on VPN in sing-box and check the second row. A change of address alone does not prove a VPN is on. The command `/proxy` offers a proxy for Telegram only. Confirm in Telegram. To turn it off, open Telegram’s proxy settings.
+
+**Tell a friend** opens the chat picker. The card contains just a public link to the bot. You choose the recipient and confirm before sending. For other devices use `/android` and `/desktop`.
 
 ## Use a server from someone you know
 
@@ -44,8 +44,8 @@ The bot runs while the owner's computer is on, for up to eight hours. Send `/sto
 ## Privacy and help
 
 - Strangers run the free servers. They can see which sites you open. Avoid passwords and banking through them.
-- Telegram handles the chat, including codes and links. A public Worker also processes requests at Cloudflare. The bot uses the chat number to reply and the language to choose the text. It keeps temporary limits and access checks in memory, without a chat log.
-- The Mini App page discards Telegram launch data. GitHub sees your IP address when you load the page or list. Other developers make the VPN apps.
+- This bot runs on Telegram’s servers. It uses your chat number and language to reply. For one minute it remembers the request count and the country card number. After you confirm success, the chat menu helps prevent a repeat request for a star. The bot keeps no chat log.
+- GitHub sees your IP when you open a list. Cloudflare sees it only when you request a check. Results stay in the open window’s memory. The bot never needs your phone number, password or sign-in code.
 - If Telegram does not open, use [Safari](https://proxyworkbench.com/iphone.html) or the [free Telegram proxy guide](free-telegram-proxy.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
