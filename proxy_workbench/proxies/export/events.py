@@ -1,19 +1,24 @@
-"""Preview completed publications, archive counts locally or post them to a webhook."""
+"""Preview completed publications, archive counts locally or post them to a loopback webhook."""
 from __future__ import annotations
 
 import argparse
 from contextlib import closing
 import hashlib
-from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
+import io
+import ipaddress
 import json
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
 import ssl
 import stat
 import sys
+import threading
 import time
+from time import monotonic
 
 from . import service as exportsvc
 from proxy_workbench.base.maintenance import exclusive_lock
@@ -26,6 +31,9 @@ INBOX = 'export-inbox.sqlite3'
 INBOX_LOCK = 'export-inbox.lock'
 POLL_SECONDS = 3
 TIMEOUT = 5
+MAX_REPLY_BYTES = 64 * 1024
+# A stuck system resolver must not accumulate threads in watch mode.
+_LOOKUPS = threading.BoundedSemaphore(3)
 # Journal schema 2 adds the last confirmed summary, a receiver backoff and a
 # bounded outcome log. Version 0/1 files (one delivery table) migrate in place.
 SCHEMA = 2
@@ -36,7 +44,7 @@ STATUS_LIMIT = 20
 BACKOFF_BASE = 60
 BACKOFF_MAX = 3600
 RETRY_AFTER_MAX = 86400
-# A fixed origin and a restricted origin-form request target. No URL join,
+# A restricted origin-form request target. No URL join,
 # credentials, arbitrary authority, encoded separators or ambiguous whitespace.
 _TARGET = (
     r'(?:/[a-zA-Z0-9._~-]+)+/?'
@@ -70,6 +78,13 @@ def _endpoint(value, allow_remote=False):
     port = int(raw_port) if raw_port else 443
     if len(host) > 253 or port > 65535 or set(target.partition('?')[0].split('/')) & {'.', '..'}:
         return None
+    # Resolvers may interpret shortened, octal or hex spellings as an IP
+    # while TLS treats the same string as a DNS name. Require dotted decimal.
+    if all(re.fullmatch(r'[0-9]+|0[xX][a-fA-F0-9]*', label) for label in host.split('.')):
+        try:
+            ipaddress.IPv4Address(host)
+        except ValueError:
+            return None
     return 'https', host, port, target
 
 
@@ -170,25 +185,131 @@ def _event(root, pointer, generation=None, *, protocols=None):
     return dict(published_at=at, **counts)
 
 
-def _post(endpoint, event, key, reply=None):
+def _remaining(deadline):
+    left = deadline - monotonic()
+    if left <= 0:
+        raise TimeoutError
+    return left
+
+
+def _prepare_https(host, port, deadline):
+    """Bound trust store loading and DNS. A late worker can never make a POST."""
+    result = []
+
+    def prepare():
+        try:
+            context = ssl.create_default_context()
+            if not context.check_hostname or context.verify_mode != ssl.CERT_REQUIRED:
+                return
+            _remaining(deadline)
+            addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+            result.append((context, addresses))
+        except Exception:
+            # Never let the thread's exception hook print the configured host.
+            return
+        finally:
+            _LOOKUPS.release()
+
+    worker = threading.Thread(target=prepare, daemon=True)
+    if not _LOOKUPS.acquire(blocking=False):
+        raise TimeoutError
+    try:
+        worker.start()
+    except BaseException:
+        _LOOKUPS.release()
+        raise
+    worker.join(_remaining(deadline))
+    if worker.is_alive() or not result:
+        raise OSError
+    return result[0]
+
+
+class _ReplyStream(io.RawIOBase):
+    """Apply one budget below HTTPResponse's buffering, including all 100 replies."""
+    def __init__(self, sock, deadline):
+        self.sock = sock
+        self.deadline = deadline
+        self.left = MAX_REPLY_BYTES
+
+    def makefile(self, mode):
+        return io.BufferedReader(self)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        if not self.left:
+            raise HTTPException
+        self.sock.settimeout(_remaining(self.deadline))
+        size = self.sock.recv_into(buffer, min(self.left, len(buffer)))
+        _remaining(self.deadline)
+        if not size:  # EOF before the blank line is not a complete response.
+            raise HTTPException
+        self.left -= size
+        return size
+
+
+class _WebhookHTTPS(HTTPSConnection):
+    """Share one deadline across all addresses, TLS, writes and header reads."""
+    def __init__(self, host, port):
+        self.deadline = monotonic() + TIMEOUT
+        context, self.addresses = _prepare_https(host, port, self.deadline)
+        super().__init__(host, port, timeout=_remaining(self.deadline), context=context)
+
+    def connect(self):
+        for family, kind, proto, _, address in self.addresses:
+            remaining = _remaining(self.deadline)
+            try:
+                raw = socket.socket(family, kind, proto)
+            except OSError:  # This address family may be unavailable.
+                continue
+            with raw:
+                raw.settimeout(remaining)
+                try:
+                    raw.connect(address)
+                except OSError:
+                    continue
+                raw.settimeout(_remaining(self.deadline))
+                self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+                return
+        raise OSError
+
+    def send(self, data):
+        if self.sock is None:
+            self.connect()
+        self.sock.settimeout(_remaining(self.deadline))
+        super().send(data)
+
+    def response_class(self, sock, **kwargs):
+        return HTTPResponse(_ReplyStream(sock, self.deadline), **kwargs)
+
+
+def _request(connection, target, event, key, reply):
     # HTTP(S)Connection ignores ambient proxy settings and never follows a redirect.
-    # Do not log request/response data or exceptions: the path can be secret.
-    # Only a numeric Retry-After is copied into ``reply``, nothing else.
-    scheme, host, port, target = endpoint
-    connection = (HTTPSConnection(host, port, timeout=TIMEOUT, context=ssl.create_default_context())
-                  if scheme == 'https'
-                  else HTTPConnection(host, port, timeout=TIMEOUT))
     with closing(connection):
         connection.set_debuglevel(0)
         connection.request('POST', target, body=json.dumps(event).encode('ascii'),
                            headers={'Content-Type': 'application/json', 'Idempotency-Key': key,
                                     'Connection': 'close'})
         with connection.getresponse() as response:
+            # Never read the body or copy response text into the journal.
             if reply is not None:
                 value = (response.getheader('Retry-After') or '').strip()
                 if value.isascii() and value.isdigit() and len(value) <= 9:
                     reply['retry_after'] = int(value)
             return response.status
+
+
+def _post(endpoint, event, key, reply=None):
+    scheme, host, port, target = endpoint
+    if scheme == 'http':
+        return _request(HTTPConnection(host, port, timeout=TIMEOUT), target, event, key, reply)
+    counts = {name: event[name] for name in _COUNTS}
+    try:
+        return _request(_WebhookHTTPS(host, port), target, counts, key, reply)
+    except (HTTPException, OSError, ValueError, RuntimeError):
+        # A certificate error or a malformed status line can contain the URL.
+        return 0
 
 
 def _log(result, **fields):
@@ -692,16 +813,17 @@ def _archive_once(args, inbox):
     _log(result, seq=seq)
 
 
-def _parser():
+def _parser(*, show_remote=True):
     parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False,
                      epilog='Use publish --help for a private GitHub snapshot and scheduled workflow. '
                             'For workflow only use github-workflow or gitea-workflow --help.')
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--send', action='store_true', help=f'opt in to webhook delivery using {WEBHOOK_ENV}')
+    mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
     parser.add_argument('--allow-remote', action='store_true',
-                        help=f'with --send: also allow an https:// webhook in {WEBHOOK_ENV}')
+                        help=(f'with --send: also allow an HTTPS webhook in {WEBHOOK_ENV}'
+                              if show_remote else argparse.SUPPRESS))
     mode.add_argument('--collect', action='store_true', help='save verified summaries to the local inbox')
     mode.add_argument('--archive', metavar='DIR',
                       help='archive aggregate reports or selected local group ports')
@@ -741,9 +863,10 @@ def main(argv=None):
     if argv and argv[0] in ('publish', 'github-workflow', 'publish-github', 'gitea-workflow', 'publish-gitea'):
         from . import events_github as export_events_github
         return export_events_github.main(argv)
-    parser = _parser()
+    # Keep even usage and error output stable for the original local command.
+    parser = _parser(show_remote='--allow-remote' in argv)
     args = parser.parse_args(argv)
-    if args.allow_remote and not args.send:
+    if args.allow_remote and (not args.send or args.run_command is not None):
         parser.error('--allow-remote requires --send')
     if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
         parser.error('local report publication requires a destination and confirmed commits')

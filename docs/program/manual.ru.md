@@ -1362,6 +1362,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Чтобы после сбоя сохранить [сводки выдачи](../automation/export-events.md#collect-summaries-on-disk) без повторов, используйте `export-events --collect`. Сводки не содержат самих адресов. [Постраничное чтение](../automation/proxybroker.md#resume-a-saved-queue) продолжает работу с тем же файлом по курсору.
 
+В исходном коде после версии 4.6.0 команда `export-events --send --allow-remote` позволяет [отправить четыре счётчика выгрузки по HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Укажите адрес доверенного получателя в переменной `PROXY_WORKBENCH_EXPORT_WEBHOOK`. Программа не использует настройки прокси. С одним ключом `--send` разрешена только локальная отправка по HTTP на `127.0.0.1`.
+
 Чтобы сохранить сводки по одной коллекции в [отдельную локальную папку](../automation/export-events.md#archive-reports-for-one-collection), используйте `export-events --archive DIR --collection ID --once`.
 
 В настройках VPN выберите HomeProxy и [сохраните checks.json вместе со ссылками](../gateway/router-profile.md#choose-the-best-measured-nodes) для отбора лучших узлов в CLI. Храните оба файла вместе без правок. Для [обновления с диска](../gateway/router-profile.md#refresh-homeproxy-from-local-files) проверьте исходные данные и отдельно подтвердите целевой файл.

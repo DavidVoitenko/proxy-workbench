@@ -4,8 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **`export-events --send --allow-remote` ([инструкция](docs/automation/export-events.md)).** Можно отправлять сводки экспорта на удалённый HTTPS-вебхук со строгой проверкой имени хоста и системной проверкой сертификата TLS. Без `--send` флаг запрещён; без `--allow-remote` по-прежнему разрешён только локальный `http://127.0.0.1:PORT/...`. Перенаправления не выполняются, настройки прокси не используются — удалённый сервер видит реальный IP-адрес отправителя.
-- **`export-events --send --allow-remote` ([guide](docs/automation/export-events.md)).** Export summaries can now be sent to a remote HTTPS webhook with strict hostname validation and system default TLS certificate verification. The flag is an error without `--send`; without `--allow-remote`, only loopback `http://127.0.0.1:PORT/...` remains allowed. Redirects are not followed and proxy settings are ignored, so the remote receiver sees the sender's IP address.
+- **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
+- **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
 
 ## [4.6.0] — 2026-12-27
 

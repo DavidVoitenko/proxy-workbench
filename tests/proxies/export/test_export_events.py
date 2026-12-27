@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import socket
 import sqlite3
 import ssl
 import subprocess
@@ -32,6 +33,7 @@ from tests.proxies.export.test_exportsvc_publish import NOW, rows, scope
 
 SECRET = 'SYNTHETIC-WEBHOOK-CANARY'
 EXPECTED = dict(published_at=NOW, scope_candidates=3, checked=3, passed=3, exported=3)
+COUNTS = dict(scope_candidates=3, checked=3, passed=3, exported=3)
 
 
 class ExportEventsTests(unittest.TestCase):
@@ -42,6 +44,7 @@ class ExportEventsTests(unittest.TestCase):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.root = self.home / 'exports'
         self.calls = []
+        self.bodies = []
         self.codes = []
         self.waits = []
         self.enterContext(patch.object(events, 'time', SimpleNamespace(time=time.time, sleep=self.waits.append)))
@@ -52,6 +55,7 @@ class ExportEventsTests(unittest.TestCase):
 
             def do_POST(handler):
                 body = handler.rfile.read(int(handler.headers['Content-Length']))
+                self.bodies.append(body)
                 self.calls.append((handler.path, dict(handler.headers), json.loads(body)))
                 code = self.codes.pop(0) if self.codes else 204
                 if code == 0:
@@ -125,6 +129,16 @@ class ExportEventsTests(unittest.TestCase):
         with closing(sqlite3.connect(journal)) as conn:
             self.assertEqual(conn.execute('SELECT COUNT(delivered_at) FROM delivery').fetchone()[0], 2)
         self.assertNotIn(SECRET.encode(), journal.read_bytes())
+
+    def test_loopback_wire_format_and_output_are_unchanged(self):
+        self.publish()
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            self.assertEqual(events.main(['--data', str(self.home), '--send', '--once']), 0)
+        self.assertEqual(output.getvalue(), '{"result": "delivered", "status": 204, "attempt": 1}\n')
+        self.assertEqual(self.bodies, [
+            b'{"published_at": 1700000000.0, "checked": 3, "passed": 3, "exported": 3, "scope_candidates": 3}'
+        ])
 
     def test_stopped_or_unpublished_export_is_skipped_but_goal_and_empty_publications_count(self):
         self.publish(switch=False)
@@ -275,6 +289,8 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
         self.codes = []
         self.waits = []
         self.block_requests = False
+        self.bodies = []
+        self.respond = None
         self.unblock = threading.Event()
         self.enterContext(patch.object(events, 'time', SimpleNamespace(time=time.time, sleep=self.waits.append)))
 
@@ -284,7 +300,10 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
 
             def do_POST(handler):
                 body = handler.rfile.read(int(handler.headers['Content-Length']))
+                self.bodies.append(body)
                 self.calls.append((handler.path, dict(handler.headers), json.loads(body)))
+                if self.respond:
+                    return self.respond(handler)
                 if self.block_requests:
                     self.unblock.wait(5)
                     return
@@ -311,14 +330,18 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
             events.WEBHOOK_ENV: self.url,
             'HTTP_PROXY': 'http://no-proxy.invalid:80',
             'HTTPS_PROXY': 'http://no-proxy.invalid:80',
+            'https_proxy': 'http://no-proxy.invalid:80',
+            'ALL_PROXY': 'http://no-proxy.invalid:80',
             'NO_PROXY': '',
+            'no_proxy': '',
         }))
 
     def publish(self, *, empty=False):
         artifact = exportsvc.write_snapshot(
             self.root, [] if empty else rows(), scope=scope(), kind='published', now=NOW,
             options=exportsvc.ExportOptions(published_at=NOW, readonly=False),
-            extra=dict(targets=[dict(url=f'https://private.invalid/{SECRET}')], private=SECRET))
+            extra=dict(targets=[dict(url=f'https://private.invalid/{SECRET}')], private=SECRET,
+                       login='private-user', path=str(self.home), proxy='http://private-user@203.0.113.7:8080'))
         exportsvc.publish(artifact, self.root, confirm=True)
         return artifact
 
@@ -335,16 +358,21 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
                 actual = exc.code
         raw = log.getvalue()
         self.assertEqual(actual, status, raw)
-        for marker in (SECRET, 'private.invalid', '203.0.113.', str(self.home), 'http://', 'https://', '.generation-'):
+        markers = (SECRET, 'private.invalid', 'private-user', 'localhost', 'other.invalid', '203.0.113.',
+                   str(self.home), 'http://', 'https://', '.generation-')
+        for marker in markers:
             self.assertNotIn(marker, raw)
         journal = self.home / events.JOURNAL
         if journal.exists():
-            self.assertNotIn(SECRET.encode(), journal.read_bytes())
+            contents = journal.read_bytes()
+            for marker in markers:
+                self.assertNotIn(marker.encode(), contents)
         return [json.loads(line) for line in raw.splitlines() if line.startswith('{')]
 
     def test_allow_remote_requires_send(self):
         self.publish()
-        for options in (('--allow-remote',), ('--allow-remote', '--collect'), ('--allow-remote', '--status')):
+        for options in (('--allow-remote',), ('--allow-remote', '--collect'), ('--allow-remote', '--status'),
+                        ('--allow-remote', '--send', '--run-command', 'example')):
             with self.subTest(options=options):
                 self.cli(*options, status=2)
         self.assertFalse((self.home / events.JOURNAL).exists())
@@ -364,6 +392,9 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
                          ('https', 'localhost', 8443, '/hook'))
         self.assertEqual(events._endpoint('https://127.0.0.1:8443/hook', allow_remote=True),
                          ('https', '127.0.0.1', 8443, '/hook'))
+        longest = '.'.join(['a' * 63] * 3 + ['b' * 61])
+        self.assertEqual(events._endpoint(f'https://{longest}:65535/a', allow_remote=True),
+                         ('https', longest, 65535, '/a'))
         self.assertIsNone(events._endpoint('https://hooks.example.com/hook', allow_remote=False))
         for bad in (
             '',
@@ -382,16 +413,23 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
             'https://hooks.example.com/',
             'https://hooks.example.com//evil',
             'https://hooks.example.com/%0d%0aHeader',
+            'https://hooks.example.com/hook?sig=ok%0D%0AHeader',
+            'https://hooks.example.com/hook?sig=ok#fragment',
+            'https://hooks.example.com/hook/%2e%2e/',
             'https://hooks.example.com/\npath',
             'https://hooks.example.com:0/hook',
             'https://hooks.example.com:0443/hook',
             'https://hooks.example.com:65536/hook',
             'https://hooks.example.com:abc/hook',
+            'https://hooks.example.com:/hook',
             'https://hooks.example.com./hook',
             'https://-bad.example.com/hook',
             'https://bad-.example.com/hook',
             'https://bad_host.example.com/hook',
             'https://[::1]:8443/hook',
+            'https://::1/hook',
+            'https://[::ffff:127.0.0.1]/hook',
+            f'https://{longest}a/hook',
             f'https://{"a" * 64}.example.com/hook',
             f'https://{".".join(["a" * 50] * 6)}/hook',
             f'https://hooks.example.com/{"a" * 2048}',
@@ -399,11 +437,60 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertIsNone(events._endpoint(bad, allow_remote=True))
 
+    def test_noncanonical_ip_addresses_fail_before_dns_or_journal(self):
+        self.publish()
+        with patch.object(socket, 'getaddrinfo', side_effect=OSError(SECRET)) as lookup:
+            for host in ('127.1', '2130706433', '0177.0.0.1', '127.0.00.1', '0x7f000001',
+                         '0x7F.0.0.1', '256.0.0.1', '1.2.3.4.5'):
+                with self.subTest(host=host), patch.dict(os.environ, {
+                        events.WEBHOOK_ENV: self.url.replace('localhost', host)}):
+                    self.assertEqual(self.cli('--send', '--allow-remote', status=2),
+                                     [dict(result='invalid_webhook')])
+            lookup.assert_not_called()
+        self.assertFalse((self.home / events.JOURNAL).exists())
+
     def test_https_without_allow_remote_is_refused(self):
         self.publish()
         self.assertEqual(self.cli('--send', status=2), [dict(result='invalid_webhook')])
         self.assertFalse((self.home / events.JOURNAL).exists())
         self.assertEqual(self.calls, [])
+
+    def test_cli_sends_to_certified_ipv4_only_with_both_flags(self):
+        self.publish()
+        command = [sys.executable, '-m', 'proxy_workbench', 'export-events',
+                   '--data', str(self.home), '--once']
+        with patch.dict(os.environ, {events.WEBHOOK_ENV: self.url.replace('localhost', '127.0.0.1'),
+                                     'SSL_CERT_FILE': str(self.cert_path)}):
+            for args, code, expected in (
+                    ([], 0, dict(result='preview', event=EXPECTED)),
+                    (['--send'], 2, dict(result='invalid_webhook')),
+                    (['--send', '--allow-remote'], 0, dict(result='delivered', status=204, attempt=1))):
+                result = subprocess.run([*command, *args], capture_output=True, timeout=20)
+                self.assertEqual(result.returncode, code)
+                self.assertEqual(result.stderr, b'')
+                self.assertEqual(json.loads(result.stdout), expected)
+                self.assertEqual(len(self.calls), int('--allow-remote' in args))
+        self.assertEqual(self.calls[0][2], COUNTS)
+
+    def test_reply_body_is_ignored_and_only_numeric_retry_after_is_kept(self):
+        self.publish()
+
+        def response(handler):
+            handler.send_response(429)
+            handler.send_header('Retry-After', '120')
+            handler.send_header('Content-Length', '4096')
+            handler.end_headers()
+            handler.wfile.write(self.url.encode('ascii'))
+            self.unblock.wait(3)
+
+        self.respond = response
+        events.time.time = lambda: NOW
+        with patch.object(events, 'TIMEOUT', .5), \
+                patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            run = self.cli('--send', '--allow-remote', status=1)
+        self.assertEqual([row['status'] for row in run], [429])
+        report = self.cli('--status')[0]
+        self.assertEqual(report['backoff']['retry_at'] - report['outcomes'][0]['at'], 120)
 
     def test_https_success_posts_event_without_leaking_secret(self):
         artifact = self.publish()
@@ -413,11 +500,16 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         target, headers, event = self.calls[0]
         self.assertEqual(target, self.url.split(str(self.server.server_port), 1)[1])
-        self.assertEqual(event, EXPECTED)
+        self.assertEqual(event, COUNTS)
+        self.assertTrue(all(type(value) is int for value in event.values()))
+        self.assertEqual(self.bodies, [json.dumps(COUNTS).encode('ascii')])
         self.assertEqual(headers['Idempotency-Key'], hashlib.sha256(artifact.generation.encode()).hexdigest())
         self.assertEqual(headers['Content-Type'], 'application/json')
         self.assertEqual(headers['Connection'], 'close')
         self.assertNotIn('Authorization', headers)
+        self.assertNotIn('Proxy-Authorization', headers)
+        self.assertEqual(self.cli('--status')[0]['confirmed']['summary'], EXPECTED)
+        self.assertEqual(self.cli('--diagnose')[0]['confirmed']['summary'], EXPECTED)
         journal = self.home / events.JOURNAL
         with closing(sqlite3.connect(journal)) as conn:
             self.assertEqual(conn.execute('SELECT COUNT(delivered_at) FROM delivery').fetchone()[0], 1)
@@ -450,6 +542,75 @@ class RemoteHttpsExportEventsTests(unittest.TestCase):
         run = self.cli('--send', '--allow-remote', status=1)
         self.assertEqual([row['result'] for row in run], ['retry', 'retry', 'delivery_failed'])
         self.assertEqual([row['status'] for row in run], [0, 0, 0])
+        self.assertEqual(self.calls, [])
+
+    def test_trusted_certificate_for_another_name_cannot_receive_the_post(self):
+        self.publish()
+        lookup = socket.getaddrinfo
+        with patch.dict(os.environ, {events.WEBHOOK_ENV: self.url.replace('localhost', 'other.invalid')}), \
+                patch.object(socket, 'getaddrinfo', lambda name, *a, **kw: lookup('127.0.0.1', *a, **kw)), \
+                patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            run = self.cli('--send', '--allow-remote', status=1)
+        self.assertEqual([row['status'] for row in run], [0, 0, 0])
+        self.assertEqual(self.calls, [])
+
+    def test_malformed_reply_does_not_expose_the_url_in_a_transport_exception(self):
+        self.respond = lambda handler: handler.wfile.write(self.url.encode('ascii') + b'\r\n\r\n')
+        with patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            self.assertEqual(events._post(events._endpoint(self.url, True), EXPECTED, 'a' * 64), 0)
+
+    def test_resolver_errors_are_private_transport_failures(self):
+        self.publish()
+        with patch.object(socket, 'getaddrinfo', side_effect=OSError(self.url)), \
+                patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            run = self.cli('--send', '--allow-remote', status=1)
+        self.assertEqual([row['status'] for row in run], [0, 0, 0])
+        self.assertIsNone(self.cli('--status')[0]['confirmed'])
+        self.assertEqual(self.calls, [])
+
+    def test_total_response_limit_includes_interim_headers(self):
+        self.publish()
+        block = b'X-Fill: ' + b'x' * 4096 + b'\r\n'
+        response = (b'HTTP/1.1 100 Continue\r\n' + block * 8 + b'\r\n'
+                    b'HTTP/1.1 200 OK\r\n' + block * 8 + b'\r\n')
+        self.respond = lambda handler: handler.wfile.write(response)
+        with patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            run = self.cli('--send', '--allow-remote', status=1)
+        self.assertEqual([row['status'] for row in run], [0, 0, 0])
+
+    def test_slow_trickle_does_not_extend_the_deadline(self):
+        def trickle(handler):
+            for line in (b'HTTP/1.1 200 OK\r\n', b'X-Test: ', b'value', b'\r\n\r\n'):
+                handler.wfile.write(line)
+                time.sleep(.075)
+
+        self.respond = trickle
+        self.publish()
+        with patch.object(events, 'TIMEOUT', .16), \
+                patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            run = self.cli('--send', '--allow-remote', status=1)
+        self.assertEqual([row['status'] for row in run], [0, 0, 0])
+
+    def test_dns_timeout_never_sends_after_the_deadline(self):
+        lookup = socket.getaddrinfo
+        done = threading.Event()
+
+        def stalled(*args, **kwargs):
+            try:
+                self.unblock.wait(2)
+                return lookup(*args, **kwargs)
+            finally:
+                done.set()
+
+        with patch.object(socket, 'getaddrinfo', stalled), patch.object(events, 'TIMEOUT', .1), \
+                patch.object(events.ssl, 'create_default_context', return_value=self.trust):
+            started = time.monotonic()
+            try:
+                self.assertEqual(events._post(events._endpoint(self.url, True), EXPECTED, 'a' * 64), 0)
+                self.assertLess(time.monotonic() - started, 1)
+            finally:
+                self.unblock.set()
+                self.assertTrue(done.wait(1))
         self.assertEqual(self.calls, [])
 
     def test_https_timeout_counts_as_transport_failure(self):
