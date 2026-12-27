@@ -9,6 +9,11 @@ const welcome = 'https://proxyworkbench.com/assets/readme/ru/hero-light.webp';
 const appUrl = s => typeof s === 'string' && /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\/$/.test(s);
 const cardUrl = base => appUrl(base) ? base + 'welcome.jpg' : welcome;
 const regionLabel = (u, cc) => flag(cc) + ' ' + countryName(u.lang, cc);
+const ago = (u, age) => {
+  const minutes = Math.max(1, Math.floor(age / 60000)), hours = minutes >= 60;
+  return u.checked + ' ' + new Intl.RelativeTimeFormat(u.lang)
+    .format(-(hours ? Math.floor(minutes / 60) : minutes), hours ? 'hour' : 'minute');
+};
 const commands = u => ({start: u.free, ...u.labels, check: u.check, share: u.share});
 
 function decode(update) {
@@ -57,12 +62,14 @@ function countries(u, data, arg, query) {
     rows: [[button(u.labels.country, 'country')], [button(u.all, 'iphone')]]};
   const pageNo = Math.min(Number(arg) || 0, Math.floor((codes.length - 1) / 10));
   const shown = codes.slice(pageNo * 10, pageNo * 10 + 10);
+  // Two short names share a row. A long name keeps a whole row instead of turning into a code.
   const rows = [];
-  for (let i = 0; i < shown.length; i += 2) {
-    rows.push(shown.slice(i, i + 2).map(cc => {
-      const label = regionLabel(u, cc);
-      return button((label.length > 17 ? flag(cc) + ' ' + cc : label) + ' · ' + data.countries.get(cc), 'country:' + cc);
-    }));
+  let half;
+  for (const cc of shown) {
+    const choice = button(regionLabel(u, cc) + ' · ' + data.countries.get(cc), 'country:' + cc);
+    if (choice.text.length > 23) rows.push([choice]);
+    else if (half) half = void half.push(choice);
+    else rows.push(half = [choice]);
   }
   const nav = [button(u.all, 'iphone')];
   if (!query && pageNo) nav.unshift(button('‹', 'country:' + (pageNo - 1)));
@@ -135,15 +142,15 @@ async function screen({ui: u, action, arg, query}, base) {
   if (action === 'country' && cc === 'ALL') return {...countries(u, data, arg, query), back: 'iphone'};
   const single = cc !== 'ALL', selected = single ? regionLabel(u, cc) : u.all;
   const count = u.servers.replace('{n}', String(single ? data.countries.get(cc) : data.total));
-  const time = new Date(Date.now() - data.age).toISOString().slice(11, 16);
-  const status = data.stale ? u.stale : count + ' · ' + u.checked + ' ' + time + ' UTC';
+  const status = data.stale ? u.stale : count + ' · ' + ago(u, data.age);
   const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
   if (action === 'qr') {
     const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
     return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: url, caution: true,
       rows: [[add], [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
   }
-  return {title: u.labels.iphone + ' · ' + selected, body: 'Safari · ' + u.open + '\n' + status, caution: true,
+  return {title: u.labels.iphone + ' · ' + selected, body: (single ? '' :
+    '1. ' + u.install + ' · sing-box\n2. ' + u.add + ' · Safari\n3. ') + u.open + '\n\n' + status, caution: true,
     rows: [...(single ? [] : [[link('1. ' + u.install, APP_STORE)]]), [primary(add)],
       [pick, button('QR', 'qr' + (single ? ':' + cc : ''))], [help, success], [more]],
     back: single ? 'country' : 'home'};

@@ -7,9 +7,9 @@ export function ranked(body) {
   return data;
 }
 
-export function countryName(lang, cc) {
+export function countryName(lang, cc, style = 'short') {
   try {
-    return new Intl.DisplayNames(lang, {type: 'region', fallback: 'none'}).of(cc) || cc;
+    return new Intl.DisplayNames(lang, {type: 'region', style, fallback: 'none'}).of(cc) || cc;
   } catch { return cc; }
 }
 
@@ -20,7 +20,8 @@ export function flag(cc) {
 export function matches(lang, cc, text) {
   const fold = value => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const q = fold(text);
-  return cc.toLowerCase() === q || [lang, 'en'].some(l => fold(countryName(l, cc)).includes(q));
+  return cc.toLowerCase() === q || [lang, 'en'].some(l =>
+    ['short', 'long'].some(style => fold(countryName(l, cc, style)).includes(q)));
 }
 
 export function proxyList(doc) {
