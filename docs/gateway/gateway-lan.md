@@ -28,7 +28,7 @@ If access was already on, wait for the local address to appear and click **Allow
 
 ## Detection limits
 
-Testing used a client in a separate Linux network namespace. An IP change, a wake event and an observer delay of more than eight seconds closed access. After each event, a new confirmation and a new password were needed. This tests two network namespaces on one virtual link. When switching Wi-Fi networks, access can stay open if the OS does not report the move and the observer notices no changes.
+Testing used a [client](../../tests/gateway/test_guest_lan.py) in a separate Linux network namespace. An IP change, a wake event and an observer delay of more than eight seconds closed access. After each event, a new confirmation and a new password were needed. This tests two network namespaces on one virtual link. When switching Wi-Fi networks, access can stay open if the OS does not report the move and the observer notices no changes.
 
 The app offers active private IPv4 addresses from the RFC 1918 ranges. It excludes ambiguous addresses assigned to different adapters at the same time. The list is built from OS data without scanning the network. If there are no suitable addresses, switching is unavailable.
 
@@ -36,4 +36,4 @@ The observer compares addresses and subnets about every two seconds. It also use
 
 These rules apply to the app. To start the interface explicitly with `--lan` when there are several addresses, give the chosen address with `--gateway-interface`. Standalone command-line servers are configured separately.
 
-Did it not work? Ask an AI or write to the project on Telegram or GitHub.
+Did it not work? [Ask an AI](../program/manual.md#ask-an-ai-about-the-project) or write to the project on [Telegram](https://t.me/proxy_workbench) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues).
