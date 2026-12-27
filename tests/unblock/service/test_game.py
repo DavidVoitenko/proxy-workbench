@@ -378,6 +378,7 @@ class GameServiceTests(base.Case):
     def test_game_mode_silent_server_holds_protection_and_answers(self):
         self.service.save_nodes([_udp_node('One'), _udp_node('Two', 444)])
         self.connect('One', 'Two', game_mode=True)
+        base.until(self.service.connection.steady)
         session = self.sessions[-1]
         self.service.game.tick()
         self.assertTrue(self.ok('state')['game']['active'])

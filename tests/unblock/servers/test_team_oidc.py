@@ -84,8 +84,8 @@ class TeamOidcExampleTest(unittest.TestCase):
             self.assertIn('api', legacy.accepted_host_names('0.0.0.0'))
 
         token = secrets.token_hex(24)
-        with tempfile.TemporaryDirectory(dir='/tmp') as tmp:
-            data = Path(tmp)
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp).resolve()
             conn, _ = db.open_db(data / db.DB_FILENAME)
             conn.close()
             server = api_server.make_api_server(data, host='127.0.0.1', port=0, token=token)

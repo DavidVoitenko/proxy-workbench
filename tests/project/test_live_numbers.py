@@ -116,7 +116,7 @@ class PublishedSites(unittest.TestCase):
 
         with redirect_stdout(io.StringIO()):
             code = probe.main(['--sites', '--engine', 'engine', '--list', str(source), '--least', '1',
-                               '--out-dir', str(tmp)], runner=engine)
+                               '--out-dir', str(tmp)], runner=engine, clock=lambda: 300.007)
         self.assertEqual(code, 0)
         self.assertEqual(calls, [list(IDS)])
         return (tmp / 'opens.json').read_bytes()

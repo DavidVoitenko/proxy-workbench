@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import closing, redirect_stderr, redirect_stdout
+from contextlib import asynccontextmanager, closing, redirect_stderr, redirect_stdout
 import datetime
 import io
 import json
@@ -229,7 +229,7 @@ class _ConnectProxyHandler(StreamRequestHandler):
                 if self.server.extra_mode == 'hang' and is_witness:
                     with self.server.lock:
                         self.server.extra_hits[host] = self.server.extra_hits.get(host, 0) + 1
-                    time.sleep(3.5)
+                    self.server.stop_event.wait(3.5)
                     return
                 self.wfile.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
                 self.wfile.flush()
@@ -843,6 +843,7 @@ class CertForgeryTests(unittest.TestCase):
 
     def test_personal_pair_check_runs_witness_once_outside_deadline(self):
         import hashlib
+        from proxy_workbench.proxies.own import pair
         routes = {'/': b'ok', '/a.txt': b'hello', '/b.js': b'var x=1;'}
         secrets_mod = __import__('proxy_workbench.base.secrets', fromlist=['SessionVault', 'AccessStore', 'parse_endpoint'])
         origin = f'https://{TARGET_HOST}'
@@ -857,8 +858,23 @@ class CertForgeryTests(unittest.TestCase):
         }
         rules = proxytool.Denylist.empty()
 
-        # Case A: slow main page + hanging witnesses -> passed and matched (not timeout/unverified).
-        slow_srv, _ = self.start_proxy('http', 'hang', target_delay=0.25, target_routes=routes)
+        # Observe the actual deadline scopes instead of spending part of the budget on a sleep.
+        completed = []
+
+        @asynccontextmanager
+        async def measured(deadline):
+            async with asyncio.timeout_at(deadline):
+                yield
+            completed.append(deadline)
+
+        witness = personal_check._check_cert_forgery
+
+        async def after_pair(*args, **kwargs):
+            self.assertEqual(len(completed), 3)
+            self.assertEqual(len(set(completed)), 1)
+            return await witness(*args, **kwargs)
+
+        slow_srv, _ = self.start_proxy('http', 'hang', target_routes=routes)
         conn_a = personal._connect(self.home / 'pair-a.sqlite3')
         self.addCleanup(conn_a.close)
         store_a = secrets_mod.AccessStore(conn_a, secrets_mod.SessionVault())
@@ -871,9 +887,13 @@ class CertForgeryTests(unittest.TestCase):
         cfg_a['timeout'] = 0.6
         cfg_a['connect_timeout'] = 0.3
         cfg_a['targets'][0]['reference_pair'] = pair_cfg
-        with patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'):
+        clock = SimpleNamespace(get_running_loop=asyncio.get_running_loop, timeout_at=measured)
+        with (patch.object(personal_check, 'resolve_address', return_value='127.0.0.1'),
+              patch.object(pair, 'asyncio', clock),
+              patch.object(personal_check, '_check_cert_forgery', side_effect=after_pair) as check):
             res_a = asyncio.run(personal_check.check_one(
                 store_a, acc_a, ep_a, cfg_a, proxytool.Rate(0), rules, check_certificates=True))
+        check.assert_awaited_once()
         self.assertEqual(res_a[0], 'passed', res_a)
         self.assertEqual(res_a.reference_status, 'matched')
         self.assertFalse(res_a.cert_forged)
