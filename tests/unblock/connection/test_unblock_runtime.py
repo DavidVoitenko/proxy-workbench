@@ -118,8 +118,11 @@ def drop(uid):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
-    # Match Go's TCP listeners. Delayed ACKs on a reused socket would hold the body behind the headers.
-    disable_nagle_algorithm = True
+
+    def setup(self):
+        # Match Go's TCP listeners. The elevated test uses the same handler on a Unix socket.
+        self.disable_nagle_algorithm = self.request.family == socket.AF_INET
+        super().setup()
 
     def log_message(self, *args):
         pass
@@ -892,6 +895,12 @@ class SessionCase(FakeCase):
     def current(session):
         return (session.state()['current'] or {}).get('name')
 
+    def after_takeover(self, session, name):
+        # A quick switch is followed by a check of the new route and a first probe of the spare.
+        # Restoring the old server in the middle can change the core's automatic group on its own.
+        self.wait(lambda: self.current(session) == name and session._changed > 0
+                  and session._warm_at > session._changed and not session._warming and not session._hurry)
+
     def hold(self, port):
         sock = socket.create_connection(('127.0.0.1', port), 5)
         self.addCleanup(sock.close)
@@ -1176,10 +1185,9 @@ class SessionTests(SessionCase):
         pauses = []
         for step in range(3):
             self.health(a='error', b=30, logs=self.REFUSED.replace('visited.example', f'visited{step}.example'))
-            self.wait(lambda: self.current(session) == 'b', 30)
+            self.after_takeover(session, 'b')
             pauses.append(session._away)
             self.assertGreater(session._home_at, time.monotonic())
-            self.wait(lambda: not session._hurry, 30)
             before_home = session._came_home
             self.health(a=1, b=30)
 
@@ -1193,10 +1201,10 @@ class SessionTests(SessionCase):
         self.assertEqual([round(pause / spare) for pause in pauses], [1, 2, 4])
 
     def test_a_server_that_nobody_prefers_does_not_get_the_traffic_back(self):
-        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=.05))
+        session = self.begun(dict(a=1, b=30), 'a', 'b', options=Options(strategy='fallback'), timing=dict(spare=3600))
         session.prefers = lambda node: False
         self.health(a='error', b=30, logs=self.REFUSED)
-        self.wait(lambda: self.current(session) == 'b')
+        self.after_takeover(session, 'b')
         with suppress(UnblockError):
             session._core.controller.delay('a', URL)
         self.assertEqual(session._core.controller.current('Auto'), 'b')
