@@ -11,11 +11,15 @@ order: 3
 
 [English](phone-iphone.md)
 
-C’est ainsi que vous ouvrez les sites bloqués sur un iPhone. Nous n’avons pas d’application iPhone : votre ordinateur prépare tout, puis l’iPhone lit un code. Les deux appareils doivent être sur le même Wi-Fi.
+**Téléphone et autres appareils → iPhone et Apple TV → VPN avec changement automatique de serveur**
+
+Installez l’application gratuite sing-box sur votre iPhone ou iPad. Choisissez « Nouveau profil » → « Scanner un code QR ». Enregistrez le profil et autorisez la connexion VPN. Fonctionne sans cet ordinateur. La liste se met à jour automatiquement. Les responsables des serveurs publics peuvent voir quels sites vous consultez.
+
+[sing-box · Profil avec options](iphone-auto-switch.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md) · [Ajouter Proxy Workbench à l’écran d’accueil](iphone-home-screen.fr.md)
 
 Pas d’ordinateur ? [Configurez un VPN gratuit sur un iPhone sans ordinateur](iphone-without-computer.fr.md). Vous ne savez pas quelle méthode choisir ? [Répondez à trois courtes questions](iphone.fr.md).
 
-**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur** et **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur** et **iPhone et Apple TV**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Ce qu’il vous faut | Fonctionne hors de chez vous |
 | --- | --- | --- |
@@ -41,6 +45,16 @@ Ces serveurs appartiennent à des inconnus, qui voient les sites que vous ouvrez
 
 ## 2. Sans application, sur ce Wi-Fi
 
+**Wi-Fi domestique**
+
+Pour les iPhone et iPad de ce réseau. Laissez cet ordinateur allumé et connecté via un serveur pour tous les sites. Le profil configure le Wi-Fi et le proxy. Le mot de passe reste dans le profil sur votre appareil. Sans cet ordinateur, le chargement des sites dans Safari reste en attente ou un message d’erreur s’affiche. Les applications qui ignorent le proxy peuvent se connecter directement. Le partage reste actif jusqu’à ce que vous le désactiviez.
+
+**Afficher le code QR** · Un seul téléchargement sur le réseau domestique dans les 5 minutes. Gardez le code confidentiel. Ouvrez le lien du code dans Safari sur le même réseau. En cas d’alerte, comparez l’adresse et l’empreinte du certificat. Autorisez le téléchargement. Dans les 8 minutes, ouvrez Réglages → Profil téléchargé → Installer.
+
+**Arrêter le partage pour tous les appareils** · Partage arrêté. Supprimez le profil Wi-Fi dans les réglages de l’appareil pour rétablir votre accès précédent.
+
+### Autres méthodes avec cet ordinateur
+
 1. Sur l’ordinateur, appuyez sur **Se connecter** et attendez le message **Vous êtes connecté**.
 2. Choisissez **Sans application, par ce Wi-Fi**. Un code apparaît.
 3. Scannez-le avec l’iPhone et touchez **Copier l’adresse** sur la page.
@@ -55,7 +69,7 @@ Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, 
 ## 3. Avec mon proxy
 
 1. Sur l’ordinateur, [ajoutez votre proxy](own-proxy.fr.md) et connectez-vous.
-2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone** et **Avec mon serveur**. Un code apparaît.
+2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone et Apple TV** et **Avec mon serveur**. Un code apparaît.
 3. Sur l’iPhone, suivez les étapes 2 à 7 de la première méthode.
 
 Le téléphone fonctionnera ensuite sans l’ordinateur. Le code donne accès à votre proxy : ne le montrez pas à des inconnus. Un lien de [votre propre serveur](i-have-a-key.fr.md) se transmet de la même façon.

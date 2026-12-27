@@ -1,5 +1,5 @@
 # Texts for the live list page in every language (docs/pages/servers.html and servers.<code>.html).
-# The computer program has 12 languages. The texts in the others name its buttons in English.
+# Button names follow the desktop app in each of the 24 languages.
 
 en:
   nav: "Servers"

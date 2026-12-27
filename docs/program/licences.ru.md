@@ -42,8 +42,8 @@
 | Загрузчик PyInstaller | Там же, где Python | GPL-2.0 с исключением, которое разрешает любое применение |
 | Установщик Inno Setup | `setup.exe` | Inno Setup License |
 | Оболочка AppImage с libfuse | AppImage | MIT, LGPL-2.1 |
-| **Mihomo 1.19.35** | Рядом с программой в загрузках для Windows, macOS и Linux, отдельной программой | GPL-3.0 |
-| **Mihomo 1.19.35** и его библиотеки Go | Внутри движка приложения для Android | GPL-3.0 и совместимые с ней |
+| **Mihomo 1.19.36** | Рядом с программой в загрузках для Windows, macOS и Linux, отдельной программой | GPL-3.0 |
+| **Mihomo 1.19.36** и его библиотеки Go | Внутри движка приложения для Android | GPL-3.0 и совместимые с ней |
 | Серверы для первого запуска и разрешённые сети из открытых списков | Все пакеты | MIT и BSD-3-Clause, в приложении для Android ещё GPL-3.0. Каждый список назван вместе с адресом |
 | Сети хостинговых компаний, из [IPtoASN](https://iptoasn.com) | Все пакеты | Общественное достояние (PDDL 1.0) |
 | Языки и часовые пояса стран | Программы для компьютера, пакет Python, контейнер | Unicode License, общественное достояние |
@@ -65,14 +65,14 @@ OUT_DIR="$(mktemp -d)" proxy-workbench/native/android-vpn/build.sh
 
 Версия каждой библиотеки названа в `engine/go.mod`, контрольная сумма — в `engine/go.sum`. Получится APK без подписи. Android поставит его, только когда вы подпишете его своим ключом, например программой `apksigner` из Android SDK. У опубликованного приложения другой ключ подписи, поэтому его сначала придётся удалить, а вместе с ним пропадут ваши ключи и настройки: сохраните нужное. Для пробы `build.sh --test-only` делает подписанное тестовое приложение, команда `adb install -t` ставит его рядом с опубликованным. [Подробнее о сборке](../../native/android-vpn/README.md#build-and-test) (на английском).
 
-**Mihomo.** Метка [v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35), коммит `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`. На главной странице этого проекта GitHub показывает лицензию MIT, потому что в его основной ветке лежит другая небольшая программа. Сетевой компонент под этой меткой — под [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE).
+**Mihomo.** Метка [v1.19.36](https://github.com/MetaCubeX/mihomo/tree/v1.19.36), коммит `d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0`. На главной странице этого проекта GitHub показывает лицензию MIT, потому что в его основной ветке лежит другая небольшая программа. Сетевой компонент под этой меткой — под [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE).
 
 | Что | Контрольная сумма |
 | --- | --- |
-| Модуль `github.com/metacubex/mihomo v1.19.35`, который использует приложение для Android | `h1:rXnZaSUqbnq4DJ30zrYkatcN+y25HvyuRJJHy/OJKU0=` |
+| Модуль `github.com/metacubex/mihomo v1.19.36`, который использует приложение для Android | `h1:5HTrhw5wjyQJP2QHD/e2lM1KfPJjlOnXpr3sbbjLDxU=` |
 | Архивы авторов в загрузках для компьютера | SHA-256 в [vpn-cores.json](../../proxy_workbench/vpn-cores.json) |
 
-Авторы собирают эти программы по файлу [build.yml](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/.github/workflows/build.yml) той же метки. Перед сборкой они заполняют пустой файл `component/ca/ca-certificates.crt` списком центров сертификации, которым доверяет Ubuntu. В их Go есть [изменения для старых систем](https://github.com/MetaCubeX/go). Архивы мы передаём без изменений.
+Авторы собирают эти программы по файлу [build.yml](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/.github/workflows/build.yml) той же метки. Перед сборкой они заполняют пустой файл `component/ca/ca-certificates.crt` списком центров сертификации, которым доверяет Ubuntu. В их Go есть [изменения для старых систем](https://github.com/MetaCubeX/go). Архивы мы передаём без изменений.
 
 Если вы публикуете свою программу с Mihomo: его авторы просят не использовать в её названии слово `mihomo`.
 

@@ -1,0 +1,52 @@
+---
+layout: base
+lang: bn
+title: "Telegram-এর জন্য বিনামূল্যের প্রক্সি"
+description: "এমন SOCKS5 বা MTProto প্রক্সি বাছুন যা Telegram-এর প্রথম অনুরোধে দুবার সাড়া দিয়েছে। পরীক্ষার সময় দেখুন ও Telegram-এ প্রক্সি খুলুন।"
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Telegram-এর জন্য বিনামূল্যের প্রক্সি</h1>
+  <p class="lead">প্রক্সি খুলে Telegram-এ সংযোগ নিশ্চিত করুন। সাড়া পাওয়া বন্ধ হলে <strong>পরেরটি</strong> বাছুন ও নতুন ঠিকানা নিশ্চিত করুন।</p>
+  <p class="caution">প্রক্সির মালিক আপনার IP ঠিকানা ও সংযোগের সময় দেখতে পারেন। Telegram বার্তাগুলো এনক্রিপ্ট করে, তাই মালিক সেগুলো পড়তে পারেন না। লগইন কোড কাউকে দেবেন না।</p>
+  <section class="card wide" aria-label="প্রক্সি বাছুন">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="তালিকা লোড হচ্ছে…" data-empty="এখনও কোনো প্রক্সি দুবারই পরীক্ষায় উত্তীর্ণ হয়নি। পরে চেষ্টা করুন।"
+         data-error="তালিকা লোড হয়নি। আবার চেষ্টা করুন অথবা নিচের গাইড দেখুন।">বোতাম না এলে নিচের TXT ফাইল খুলুন।</p>
+      <p id="tg-check" class="small" hidden>পরীক্ষা: <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>ছয় ঘণ্টার বেশি আগে পরীক্ষা করা হয়েছে। এই প্রক্সিগুলো এখন আর কাজ না-ও করতে পারে।</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>এই MTProto প্রক্সিতে কোনো চ্যানেলের প্রচার থাকলে সেটি আপনার চ্যাটের তালিকায় দেখা যাবে। লগইনের আগে আমরা তা পরীক্ষা করতে পারি না।</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Telegram-এ খুলুন</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">পরেরটি</button></span>
+        <a rel="noreferrer" id="tg-web">t.me দিয়ে খুলুন</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>বিকল্প রাখতে চান? দ্রুততম প্রক্সিগুলোর মধ্যে সর্বোচ্চ তিনটি যোগ করুন। প্রতিটি Telegram-এ নিশ্চিত করে পরেরটির জন্য ফিরে আসুন।</p>
+        <button type="button" class="button quiet" id="tg-add">এক এক করে যোগ করুন · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">আবার চেষ্টা করুন</button></div>
+  </section>
+  <p>সংযোগ কাটতে Telegram-এর প্রক্সি সেটিংসে <strong>প্রক্সি ব্যবহার করুন</strong> বন্ধ করুন। সেভ করা ঠিকানা মুছতে সেটির মেনু খুলে <strong>মুছুন</strong> বাছুন। অন্য অ্যাপের সেটিংস বদলাবে না।</p>
+  <p><a href="/start/free-telegram-proxy.bn.html">Telegram ব্যবহারের আরও উপায়</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>কীভাবে পরীক্ষা করি ও ঠিকানাগুলি কোথা থেকে আসে</summary>
+    <p>GitHub-এ পরীক্ষার প্রোগ্রাম প্রক্সি দিয়ে Telegram-এর প্রথম অনুরোধ পাঠায়। উত্তর পেলে অন্তত 10 সেকেন্ড পরে আবার পরীক্ষা করে। SOCKS5-এর জন্য Telegram-এর 2 ও 4 নম্বর ডেটা সেন্টার ব্যবহার করা হয়। MTProto-এর জন্য 2 নম্বর ডেটা সেন্টার দুবার ব্যবহার করা হয়।</p>
+    <p>তালিকায় সর্বোচ্চ 20টি প্রক্সি থাকে। দ্রুততমটি আগে দেখানো হয়। তুলনার জন্য প্রতিটি প্রক্সির দুটি উত্তরের মধ্যে যেটি পেতে বেশি সময় লেগেছে সেই সময়টি নেওয়া হয়।</p>
+    <p>লগইনের আগে পরীক্ষা থেমে যায়। এতে Telegram-এর পরিচয় যাচাই বা কল পরীক্ষা করা হয় না। আপনার নেটওয়ার্কে ফল আলাদা হতে পারে।</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">আপনার সার্ভার সরানোর অনুরোধ করুন</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

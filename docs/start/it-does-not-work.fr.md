@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. Vérifiez le profil sélectionné et le bouton du VPN dans sing-box. Si le raccourci échoue, activez le VPN dans sing-box. Actualisez la liste des serveurs, choisissez un autre pays et relancez la vérification. [Comment utiliser les options](iphone-auto-switch.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md)
+
 Sur ordinateur, choisissez **Internet** à gauche et regardez la grande ligne : elle indique ce qui se passe. Sur un téléphone Android, commencez par [Tout va bien ?](#health). **Internet** n’apparaît pas à gauche ? Téléchargez la version 4.0.0 ou plus récente depuis la [page de téléchargement](https://proxyworkbench.com/download.fr.html).
 
 **Le bouton qu’il vous faut : Réessayer**

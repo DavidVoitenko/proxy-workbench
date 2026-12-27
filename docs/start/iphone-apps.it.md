@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · Profilo con opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md)
+
 Lo stesso elenco pubblico della nostra [pagina dei server](https://proxyworkbench.com/servers.it.html) (controllato ogni 3 ore) funziona in tutte e cinque le app gratuite dell’App Store qui sotto. Se una manca nel tuo App Store o smette di connettersi, prova la successiva.
 
 | App (sviluppatore) | Prezzo | Versione iOS | Come aggiungere il nostro elenco dalla pagina dei server |

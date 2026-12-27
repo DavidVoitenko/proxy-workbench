@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · বাড়তি সেটিংসসহ প্রোফাইল](iphone-auto-switch.bn.md) · [অ্যাপ বা App Store ছাড়া](iphone-built-in-vpn.bn.md) · [হোম স্ক্রিনে Proxy Workbench রাখুন](iphone-home-screen.bn.md)
+
 আমাদের [সার্ভারের পাতার](https://proxyworkbench.com/servers.bn.html) একই উন্মুক্ত তালিকা (প্রতি ৩ ঘণ্টায় যাচাই করা হয়) নিচের পাঁচটি বিনামূল্যের App Store অ্যাপেই কাজ করে। একটি আপনার App Store-এ না থাকলে বা সংযোগ বন্ধ করলে পরেরটি চেষ্টা করুন।
 
 | অ্যাপ (নির্মাতা) | দাম | iOS সংস্করণ | সার্ভারের পাতা থেকে আমাদের তালিকা যোগ করার উপায় |

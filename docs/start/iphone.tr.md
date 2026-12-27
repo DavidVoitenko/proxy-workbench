@@ -15,7 +15,9 @@ scripts:
 
 [English](iphone.md)
 
-Kendi iPhone uygulamamız yok, bu yüzden bağlanmanın birkaç yolu var. En fazla üç soruyu yanıtlayın; bu sayfa size gerçek adımlarıyla tek bir yol göstersin.
+App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasına profilimizi ekleyin veya yerleşik VPN’i kullanın. Başkalarının sunucularından sorumlu değiliz.
+
+[sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Ücretsiz sunucular hakkında:</strong> bunları yabancılar işletir ve hangi siteleri açtığınızı görürler. Ücretsiz sunucular üzerinden bankanızı açmayın ve parola girmeyin.</p></div>
 
@@ -148,7 +150,7 @@ Zaten bir sunucu bağlantınız (`vless://`, `vmess://`, `ss://`, `trojan://`, `
 4. Büyük bağlan düğmesine (Karing’de yuvarlak kalkana) dokunun. iPhone VPN yapılandırması sorduğunda **İzin Ver** düğmesine dokunun ve parolanızı girin.
 5. İhtiyacınız olan siteyi veya uygulamayı açın.
 
-**Kullanıcı adı ve parolalı ücretli bir proxy’niz mi var veya QR kodunu bilgisayarın hazırlamasını mı istiyorsunuz?** Bilgisayarda Proxy Workbench’i açın, **İnternet** bölümünü seçin, **Kendi proxy’m var** seçeneğine basın, satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın. Ardından **Tüm yöntemler ve ayarlar**, **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Kodu iPhone kamerasıyla tarayın ve sayfayı izleyin.
+**Kullanıcı adı ve parolalı ücretli bir proxy’niz mi var veya QR kodunu bilgisayarın hazırlamasını mı istiyorsunuz?** Bilgisayarda Proxy Workbench’i açın, **İnternet** bölümünü seçin, **Kendi proxy’m var** seçeneğine basın, satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın. Ardından **Tüm yöntemler ve ayarlar**, **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Kendi sunucumla** seçeneklerine basın. Kodu iPhone kamerasıyla tarayın ve sayfayı izleyin.
 
 Bağlantınızı gizli tutun: elinde olan herkes sunucunuzu kullanabilir. Barındırma şirketi veya proxy satıcısı trafiğin nereye gittiğini görür. Rehberler: [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md) · [Kendi proxy’mle bağlanın](own-proxy.tr.md) · [Kendi sunucunuzu kurun](own-server.tr.md).
 
@@ -171,7 +173,7 @@ Bağlantınızı gizli tutun: elinde olan herkes sunucunuzu kullanabilir. Barın
 iPhone’da hiçbir uygulama gerekmez. Bilgisayarınız açık kalır ve ev Wi-Fi ağınız üzerinden VPN bağlantısını Safari ve çoğu uygulamayla paylaşır. Henüz Proxy Workbench yok mu? [Bilgisayarınız için indirin](https://proxyworkbench.com/download.tr.html).
 
 1. Bilgisayarda Proxy Workbench’i açın, **İnternet** bölümünü seçin, **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
-2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone** ve **Uygulamasız, bu Wi-Fi üzerinden** seçeneklerine basın. Bir QR kod görürsünüz.
+2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Uygulamasız, bu Wi-Fi üzerinden** seçeneklerine basın. Bir QR kod görürsünüz.
 3. iPhone kamerasını koda tutun ve sayfayı açın. O sayfada **Adresi kopyala** düğmesine dokunun.
 4. iPhone’da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
 5. En alttaki **Proxy’yi Yapılandır** seçeneğini açın, **Otomatik** seçin, adresi **URL** alanına yapıştırın ve **Kaydet** düğmesine dokunun.

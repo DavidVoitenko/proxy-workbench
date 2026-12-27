@@ -62,6 +62,14 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 **What the app may do.** Camera: only to scan a code, and Android asks first. Phone lock: only when you turn on the app lock. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 
+Open **More → Phone → Phone settings**. Each option can be turned off here.
+
+- **Simple view** leaves one big button. Tap **All features** to return.
+- **Remember a server for each network** tries the last working server first. Turning it off clears the saved choices.
+- Under **On the road**, check the list before allowing **Maps and music outside the VPN**. These apps see your IP. Leave the switch off to keep your usual rules. Stronger protection takes priority.
+- **Save mobile data** delays automatic updates until Wi-Fi. Tap **Update server lists now** to check immediately.
+- For Tasker, first approve VPN access in Android, then turn on **Allow Tasker to control the VPN** and copy the code before leaving the screen. Turn the option off to revoke access.
+
 ## Move to another phone
 
 One step moves your own servers with their names, your chosen country and protection level, starred and hidden servers, app and site rules, rotation, language and theme. Public lists, check results, logs and device registrations (including Cloudflare) stay on the old phone.

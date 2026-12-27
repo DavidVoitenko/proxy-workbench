@@ -2,7 +2,7 @@
 layout: base
 ---
 {%- include setup.html -%}
-{%- assign p = site.data.networks[lang] | default: site.data.networks.en -%}
+{%- assign p = site.data.networks[lang] | default: site.data.translations.networks[lang] | default: site.data.networks.en -%}
 <main class="networks site-wrap" data-lang="{{ lang }}" data-url="{{ '/networks.json' | relative_url }}">
   <header class="opening">
     <h1>{{ p.heading }}</h1>
@@ -69,7 +69,7 @@ layout: base
       </label>
       <label class="net-field net-field-search">
         <span>{{ p.filter_search }}</span>
-        <input type="search" id="net-search" class="slot" placeholder="{{ p.filter_search_placeholder }}" autocomplete="off">
+        <input type="search" id="net-search" class="slot" placeholder="{{ p.filter_search_placeholder | escape }}" autocomplete="off">
       </label>
       <button type="button" class="station net-clear" id="net-clear" hidden>{{ p.filter_clear }}</button>
     </div>
@@ -115,7 +115,7 @@ layout: base
       <a class="button quiet" id="net-file" href="{{ '/networks.json' | relative_url }}">{{ p.raw }}</a>
       {% include link.html path="servers" %}<a href="{{ url }}">{{ p.lists }}</a>
     </p>
-    <p class="small net-help">{{ p.help_before }} <a href="{{ site.telegram_url }}">Telegram</a> {{ p.help_or }} <a href="{{ repo }}/discussions">GitHub</a>.</p>
+    <p class="small net-help">{{ p.help_before }} <a href="{{ site.telegram_url }}">Telegram</a> {{ p.help_or }} <a href="{{ repo }}/discussions">GitHub</a>{{ p.help_after | default: "." }}</p>
   </section>
 </main>
 <script id="networks-i18n" type="application/json">{{ p | jsonify }}</script>

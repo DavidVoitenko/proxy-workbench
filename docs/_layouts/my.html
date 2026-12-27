@@ -15,12 +15,12 @@
 {%- assign description = p.description -%}
 {%- assign canonical = page.url | absolute_url -%}
 {%- assign suffix = '' -%}
-{%- if lang == 'ru' -%}{%- assign suffix = '.ru' -%}{%- endif -%}
+{%- unless lang == 'en' -%}{%- assign suffix = '.' | append: lang -%}{%- endunless -%}
 {%- assign raw = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/' -%}
 {%- assign default_profile = raw | append: 'iphone.json' -%}
 {%- capture profile_link -%}sing-box://import-remote-profile?url={{ default_profile | url_encode }}#Proxy%20Workbench{%- endcapture -%}
 <!doctype html>
-<html lang="{{ lang }}" dir="ltr">
+<html lang="{{ lang }}" dir="{{ lang_dir }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -36,7 +36,6 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ site.title }}">
   <meta property="og:locale" content="{{ t.locale }}">
-  <meta property="og:locale:alternate" content="{% if lang == 'ru' %}{{ site.data.site.en.locale }}{% else %}{{ site.data.site.ru.locale }}{% endif %}">
   <meta property="og:url" content="{{ canonical }}">
   <meta property="og:title" content="{{ p.title | escape }}">
   <meta property="og:description" content="{{ p.description | escape }}">
@@ -52,8 +51,14 @@
   <meta name="twitter:image:alt" content="{{ p.title | escape }}">
   {% include schema.html %}
   <link rel="canonical" href="{{ canonical }}">
-  <link rel="alternate" hreflang="en" href="{{ '/my.html' | absolute_url }}">
-  <link rel="alternate" hreflang="ru" href="{{ '/my.ru.html' | absolute_url }}">
+  {%- for item in site.languages %}
+    {%- assign target = '/my.html' -%}
+    {%- unless item.code == 'en' -%}{%- assign target = '/my.' | append: item.code | append: '.html' -%}{%- endunless %}
+  <link rel="alternate" hreflang="{{ item.code }}" href="{{ target | absolute_url }}">
+    {%- unless item.code == lang %}
+  <meta property="og:locale:alternate" content="{{ site.data.site[item.code].locale }}">
+    {%- endunless %}
+  {%- endfor %}
   <link rel="alternate" hreflang="x-default" href="{{ '/my.html' | absolute_url }}">
   <link rel="manifest" href="{{ '/assets/my' | append: suffix | append: '.webmanifest' | relative_url }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
@@ -62,7 +67,7 @@
   <script defer src="{{ '/my.js' | relative_url }}"></script>
 </head>
 <body>
-<main id="main" data-base="{{ raw }}" data-smart="{{ ip.smart_choose }}" data-missing="{{ ip.smart_missing }}" data-loading="{{ ip.smart_pending }}">
+<main id="main" data-base="{{ raw }}" data-smart="{{ ip.smart_choose | escape }}" data-missing="{{ ip.smart_missing | escape }}" data-loading="{{ ip.smart_pending | escape }}">
   <header>
     <h1><img src="{{ '/assets/apple-touch-icon.png' | relative_url }}" alt="" width="32" height="32" loading="eager" decoding="async">Proxy Workbench</h1>
     <a class="to-home" href="#home" aria-label="{{ p.home }}">
@@ -83,6 +88,7 @@
   <details class="panel" id="setup">
     <summary>{{ p.first }}</summary>
     <div class="body">
+      <p>{{ ip.lead }}</p>
       <ol>
         <li><a href="https://apps.apple.com/app/id6785326793" rel="noreferrer">{{ p.install }}</a></li>
         <li>{{ p.pick }}
@@ -92,6 +98,7 @@
         </li>
         <li>{{ p.start }}</li>
       </ol>
+      <p><a href="iphone{{ suffix }}.html#builtin">{{ ip.builtin_summary }}</a></p>
     </div>
   </details>
   <details class="panel" id="profiles">
@@ -154,8 +161,10 @@
     <summary>{{ p.home }}</summary>
     <div class="body">
       <p>{{ p.home_steps }}</p>
-      <label><input id="save" type="checkbox" autocomplete="off">{{ p.offline }}</label>
-      <p class="hint">{{ p.offline_note }}</p>
+      <label><input id="save" type="checkbox" autocomplete="off" aria-describedby="offline-note">{{ p.offline }}</label>
+      <p class="hint" id="offline-note">{{ p.offline_note }}
+        {% if lang == 'ru' %}Если вы уже видели просьбу поддержать проект, отметка об этом останется и после удаления копии. В ней нет вашего адреса и страны.{% else %}If you’ve seen the request to support the project, a note of that stays on this device after you remove the copy. It contains no IP address or country.{% endif %}
+      </p>
       <p id="saved" role="status"></p>
     </div>
   </details>
@@ -176,7 +185,14 @@
     <p>{{ p.credits }}</p>
     <a href="https://github.com/SagerNet/sing-box-for-apple">sing-box · SagerNet / nekohasekai</a>
     · <a href="https://github.com/SagerNet/sing-box-for-apple/blob/main/LICENSE">GPL-3.0+</a>
-    <p>{% if lang == 'ru' %}<a lang="en" href="my.html">English</a>{% else %}<a lang="ru" href="my.ru.html">Русский</a>{% endif %}</p>
+    <details>
+      <summary>{{ t.nav.language }}</summary>
+      <p>
+        {% for item in site.languages %}
+          <a lang="{{ item.code }}" dir="{{ item.dir | default: 'ltr' }}" hreflang="{{ item.code }}" href="my{% unless item.code == 'en' %}.{{ item.code }}{% endunless %}.html"{% if item.code == lang %} aria-current="page"{% endif %}>{{ item.name }}</a>{% unless forloop.last %} · {% endunless %}
+        {% endfor %}
+      </p>
+    </details>
   </footer>
 </main>
 <script type="application/json" id="my-text">{{ p | jsonify }}</script>

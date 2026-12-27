@@ -1,40 +1,51 @@
 ---
 layout: guide
 lang: en
-title: "Free VPN on iPhone via Telegram Mini App"
-description: "How our one-tap iPhone page works in Safari and inside Telegram, why Safari opens before the VPN app, and what to do if Telegram is blocked."
+title: "VPN on iPhone through Telegram"
+description: "Get a profile or QR code from a bot, open the setup page in Safari, or add a server shared by someone you know."
 entrance: open
 order: 14.8
 ---
 
-# Free VPN on iPhone via Telegram Mini App
+# VPN on iPhone through Telegram
+
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
 
 [Русский](iphone-telegram.ru.md)
 
-Telegram cannot turn on a VPN on an iPhone by itself: Apple allows that only for installed apps. A Telegram Mini App cannot even launch another app directly, because Telegram only lets it open normal `http` and `https` links.
+Open the [Mini App](https://t.me/ProxyWorkbenchBot?startapp), or send `/start` and tap **iPhone**. The command `/iphone` opens the card directly. If Telegram is unavailable, open the [iPhone page](https://proxyworkbench.com/iphone.html) in Safari.
 
-Our [iPhone VPN page](https://proxyworkbench.com/iphone.html) works both directly in Safari and as a Telegram Mini App without a server or a bot backend.
+## Free VPN in three steps
 
-## How to connect
+1. Tap **1. Install the app**. Install the free **sing-box** app from the App Store.
+2. Return to Telegram and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm the import.
+3. Select the profile in sing-box and turn on VPN. When iPhone asks to add a VPN configuration, tap **Allow**. The app switches servers automatically. Use the same switch to turn off the VPN.
 
-1. Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) (or open it from the project bot inside Telegram once published).
-2. Choose **Karing**, **Hiddify** or **Happ**, and install it from the App Store if you do not have it yet.
-3. Choose a country (avoid your own country) or keep **All countries**.
-4. Tap **Add to Karing** (or your chosen app).
-   - In **Safari**, the browser asks to open the app right away.
-   - In **Telegram**, Safari opens first with one button. Tap **Open** there, then confirm in the prompt.
-5. Confirm adding the subscription in the app and press connect. The first time, iPhone asks to allow the VPN configuration: tap **Allow** and enter your passcode.
+In the Mini App, tap the step numbers to mark them as done. The green button opens the next step. Turn on the VPN in sing-box.
 
-For full step-by-step screenshots and troubleshooting for each app, see [A free VPN on an iPhone without a computer](iphone-without-computer.md), the [five free apps table](iphone-apps.md) and the [iPhone way picker](iphone.md).
+**Need a specific country?** Before step 2, tap **Choose a country** or send `/country`. Countries with the shortest response times at the last check appear first. The number beside each country counts responding servers. Type a name or country code. Select the country, then tap **Add our VPN**. To clear your choice, select **All countries**. In the Mini App, tap a star to save a favorite on this device. Tap again to remove it.
 
-## Safety and privacy
+The bot shows how many servers responded and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
 
-- Strangers run free servers and see which sites you open. Do not enter passwords or open your bank through them.
-- **Other people make the apps.** Verify the developer name in the App Store (Supernova Nebula LLC for Karing, Holistic Resilience for Hiddify, Flyfrog LLC for Happ).
-- **Nothing is read from Telegram.** Our page loads no external script from `telegram.org`. When opened inside Telegram, it removes Telegram launch data (name, account ID and language) from the page address immediately, never reads it and sends nothing to the project. GitHub sees your IP address when loading the page and server list, like any website.
+**Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
-## Telegram does not open?
+**Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
 
-A Mini App cannot load when Telegram itself is blocked. Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) directly in Safari, or see [Working free proxy for Telegram](free-telegram-proxy.md) for free SOCKS5 proxies and the desktop local bridge.
+Use `/check` to compare addresses. Tap the first row before connecting, turn on VPN in sing-box and check the second row. A change of address alone does not prove a VPN is on. The command `/proxy` offers a proxy for Telegram only. Confirm in Telegram. To turn it off, open Telegram’s proxy settings.
+
+**Tell a friend** opens the chat picker. The card contains just a public link to the bot. You choose the recipient and confirm before sending. For other devices use `/android` and `/desktop`.
+
+## Use a server from someone you know
+
+The owner of a private bot gives you a separate one-time invitation. In a private chat, type `/start`, a space and that code. Copy the server link from the reply. In Karing choose **Add Profile** and **Import From Clipboard**, or scan the QR code in the app from another screen. This link already contains the key. Keep it private and do not paste it on a website.
+
+The bot runs while the owner's computer is on, for up to eight hours. Send `/stop` to give up access. This stops further replies with servers. Only the server owner can cancel a key you already received. To run your own bot, see the [owner setup](../../packaging/community/telegram-bot.md).
+
+## Privacy and help
+
+- Strangers run the free servers. They can see which sites you open. Avoid passwords and banking through them.
+- This bot runs on Telegram’s servers. It uses your chat number and language to reply. For one minute it remembers the request count. After you confirm success, the chat menu helps prevent a repeat request for a star. The bot keeps no chat log.
+- GitHub sees your IP when you open a list. Cloudflare sees it only when you request a check. Results stay in the open window’s memory. The bot never needs your phone number, password or sign-in code.
+- If Telegram does not open, use [Safari](https://proxyworkbench.com/iphone.html) or the [free Telegram proxy guide](free-telegram-proxy.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

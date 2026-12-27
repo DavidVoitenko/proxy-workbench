@@ -15,6 +15,12 @@ You are connected and want to know whether the server is any good? One button an
 
 **The button you need: Speed and cleanliness**
 
+## Check the connection in this browser
+
+Open [Check VPN](https://proxyworkbench.com/vpn-check.html). **Run deeper check** is optional. It checks DNS via bash.ws, WebRTC via Cloudflare STUN and your visible address via Cloudflare. Those services see the address used for the test. Close the page to finish. A browser result cannot confirm how another app connects.
+
+On the computer, **From the exit address** means the app checked the address seen by sites. **From the list** and **From the name or server address** are hints. Look at the time of the check. **Not checked yet** means there is no measurement.
+
 ## On a computer
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.

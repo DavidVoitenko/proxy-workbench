@@ -1,0 +1,52 @@
+---
+layout: base
+lang: ur
+title: "Telegram کے لیے مفت پراکسیاں"
+description: "ایسی SOCKS5 یا MTProto پراکسی منتخب کریں جس نے Telegram کی ابتدائی درخواست کا دو بار جواب دیا ہو۔ جانچ کا وقت دیکھیں اور پراکسی Telegram میں کھولیں۔"
+---
+{% assign feed = site.repo_url | replace: 'https://github.com/', 'https://raw.githubusercontent.com/' | append: '/servers/proxies/telegram' %}
+<main class="site-wrap opening" style="--page: 48rem">
+  <h1>Telegram کے لیے مفت پراکسیاں</h1>
+  <p class="lead">پراکسی کھولیں اور Telegram میں تصدیق کریں۔ جواب ملنا بند ہو جائے تو <strong>اگلی پراکسی</strong> منتخب کریں اور نئے پتے کی تصدیق کریں۔</p>
+  <p class="caution">پراکسی کا مالک آپ کا IP پتہ اور کنکشن کا وقت دیکھ سکتا ہے۔ Telegram پیغامات کو خفیہ بنا دیتا ہے، اس لیے مالک انہیں پڑھ نہیں سکتا۔ اپنا لاگ اِن کوڈ کسی کو نہ دیں۔</p>
+  <section class="card wide" aria-label="پراکسی منتخب کریں">
+    <div role="status" aria-atomic="true">
+      <p id="tg-status" data-loading="فہرست لوڈ ہو رہی ہے…" data-empty="ابھی کوئی پراکسی دونوں جانچوں میں کامیاب نہیں ہوئی۔ بعد میں دوبارہ کوشش کریں۔"
+         data-error="فہرست لوڈ نہیں ہوئی۔ دوبارہ کوشش کریں یا نیچے ہدایات دیکھیں۔">بٹن نظر نہ آئیں تو نیچے TXT فائل کھولیں۔</p>
+      <p id="tg-check" class="small" hidden>جانچ کا وقت: <time id="tg-time"></time></p>
+      <p id="tg-old" class="caution" hidden>جانچ کو چھ گھنٹے سے زیادہ ہو گئے ہیں۔ ہو سکتا ہے یہ پراکسیاں اب کام نہ کریں۔</p>
+      <div id="tg-result" hidden>
+        <span class="site-tag" id="tg-count"></span> <b id="tg-kind"></b>
+        <p><code id="tg-address"></code> · <span id="tg-delay"></span> ms</p>
+        <p id="tg-promo" class="caution" hidden>اگر اس MTProto پراکسی کا کوئی اشتہاری چینل ہے تو وہ آپ کی چیٹ کی فہرست میں آئے گا۔ لاگ اِن سے پہلے ہم یہ چیک نہیں کر سکتے۔</p>
+      </div>
+    </div>
+    <div id="tg-options" hidden>
+      <div class="actions">
+        <a class="button" rel="noreferrer" id="tg-open">Telegram میں کھولیں</a>
+        <span id="tg-more"><button type="button" class="button quiet" id="tg-next">اگلی پراکسی</button></span>
+        <a rel="noreferrer" id="tg-web">t.me کے ذریعے کھولیں</a>
+      </div>
+      <div id="tg-best" hidden>
+        <p>متبادل بھی چاہییں؟ تیز ترین پراکسیوں میں سے تین تک شامل کریں۔ ہر ایک کی Telegram میں تصدیق کریں اور اگلی کے لیے واپس آئیں۔</p>
+        <button type="button" class="button quiet" id="tg-add">ایک ایک کر کے شامل کریں · <span id="tg-step"></span></button>
+      </div>
+    </div>
+    <div id="tg-failed" hidden><button type="button" class="button quiet" id="tg-retry">دوبارہ کوشش کریں</button></div>
+  </section>
+  <p>کنکشن بند کرنے کے لیے Telegram کی پراکسی ترتیبات میں <strong>پراکسی استعمال کریں</strong> بند کریں۔ محفوظ پتہ ہٹانے کے لیے اس کا مینیو کھول کر <strong>حذف کریں</strong> منتخب کریں۔ دوسری ایپس کی ترتیبات نہیں بدلیں گی۔</p>
+  <p><a href="/start/free-telegram-proxy.ur.html">Telegram استعمال کرنے کے دیگر طریقے</a> ·
+    <a href="{{ feed }}.txt" rel="noreferrer">TXT</a> · <a id="tg-json" href="{{ feed }}.json" rel="noreferrer">JSON</a></p>
+  <details>
+    <summary>پتے کہاں سے آتے ہیں اور ہم انہیں کیسے جانچتے ہیں؟</summary>
+    <p>GitHub پر جانچ کا پروگرام Telegram کی پہلی درخواست پراکسی کے ذریعے بھیجتا ہے۔ جواب ملے تو کم از کم 10 سیکنڈ بعد دوبارہ جانچتا ہے۔ SOCKS5 کے لیے Telegram کے ڈیٹا سینٹر 2 اور 4 استعمال ہوتے ہیں، MTProto کے لیے سینٹر 2 دو بار۔</p>
+    <p>فہرست میں زیادہ سے زیادہ 20 پراکسیاں ہوتی ہیں۔ تیز ترین پراکسی پہلے آتی ہے۔ موازنے کے لیے ہر پراکسی کے دونوں جوابوں میں سے زیادہ وقت لینے والے جواب کو دیکھا جاتا ہے۔</p>
+    <p>جانچ لاگ اِن سے پہلے ختم ہو جاتی ہے۔ اس سے Telegram کی شناخت کی تصدیق یا کال کی جانچ نہیں ہوتی۔ آپ کے کنکشن پر نتیجہ مختلف ہو سکتا ہے۔</p>
+    <ul class="plain">
+      <li>SOCKS5 · <a href="https://github.com/monosans/proxy-list">monosans/proxy-list</a> · <a href="https://github.com/monosans/proxy-list/blob/main/LICENSE">MIT</a></li>
+      <li>MTProto · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy">0xRadikal/Free-Telegram-Proxy</a> · <a href="https://github.com/0xRadikal/Free-Telegram-Proxy/blob/main/LICENSE">MIT</a></li>
+    </ul>
+    <a href="/terms.html#your-server">اپنا سرور ہٹانے کی درخواست کریں</a>
+  </details>
+</main>
+<script>{% include_relative telegram-proxy.js %}</script>

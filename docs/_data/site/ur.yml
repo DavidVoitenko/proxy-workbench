@@ -119,7 +119,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "فون پر چاہیے"
-        text: "Android کی اپنی ایپ میں بھی یہی بٹن ہے۔ iPhone کے تین طریقے ہیں: مفت سرور، اسی Wi-Fi پر ایپ کے بغیر، یا اپنی پراکسی۔"
+        text: "Android کی اپنی ایپ میں بھی یہی بٹن ہے۔ iPhone: ایپ انسٹال کریں، پروفائل شامل کریں اور VPN آن کریں۔ کمپیوٹر کی ضرورت نہیں۔"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -176,6 +176,7 @@ open:
     more: "یہ جانچ کیسے کریں"
     path: start/site-does-not-open
   who:
+    road: "کیا آپ کا اپنا سرور ہے؟ دوہری حفاظت میں اسے آخر میں رکھیں۔ پھر مفت سرور صرف راستہ ہوگا اور سائٹس آپ کا سرور دیکھیں گی۔"
     heading: "کون کیا دیکھ سکتا ہے"
     text: "سرور چلانے والا دیکھتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں۔ جدول بتاتا ہے وہ کون ہے۔ یہ براؤزر اور کنکشن سے گزرنے والے پروگراموں کے بارے میں ہے۔ براؤزر کالز اور کچھ پروگرام اس سے باہر جا سکتے ہیں، تب ویب سائٹس آپ کا پتہ دیکھتی ہیں۔"
     way: "طریقہ"
@@ -301,7 +302,7 @@ download:
   title: "Proxy Workbench: Windows، Mac، Linux اور Android"
   description: "Proxy Workbench {version} مفت ڈاؤن لوڈ: Windows، Mac (Apple چپ M1+ اور Intel)، Linux، Android اور Docker، SHA-256 فائل جانچ کے ساتھ۔"
   heading: "Proxy Workbench ڈاؤن لوڈ"
-  lead: "مفت اور بغیر اکاؤنٹ کے۔ آپ کے آلے کے لیے ایک ہی فائل — VPN چلانے کی ہر چیز اس کے اندر موجود ہے۔"
+  lead: "مفت، اکاؤنٹ کی ضرورت نہیں۔ اپنے آلے کے لیے فائل چنیں۔"
   other_devices: "دوسرے آلات"
   origin: "فائلیں github.com سے ڈاؤن لوڈ ہوتی ہیں۔"
   copy_cmd: "کمانڈ کاپی کریں"
@@ -314,6 +315,7 @@ download:
     installer: "انسٹالر"
     portable: "قابلِ نقل"
     portable_text: "ZIP انسٹال نہیں ہوتی: اسے الگ فولڈر میں کھولیں۔"
+    arm: "Arm والے Windows 11 پر ایپ x64 ایمولیشن سے چلتی ہے اور پہلے کنکشن پر Arm کا نیٹ ورک ماڈیول ڈاؤن لوڈ کرتی ہے۔ یہ ورژن Arm والے Windows 10 پر نہیں چلتا۔"
   mac:
     heading: "Mac"
     text: "پتا نہیں کون سا Mac ہے؟ Apple مینو کھول کر **About This Mac** چنیں۔ اگر **Chip: Apple M…** لکھا ہو تو پہلی فائل لیں، اور **Processor: Intel** لکھا ہو تو دوسری۔ macOS 11 یا نیا درکار ہے۔"
@@ -345,7 +347,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone اور iPad"
-    text: "iPhone کے لیے ہماری اپنی ایپ نہیں ہے۔ آپ اسے کمپیوٹر کے ذریعے (ایک QR کوڈ سے) یا بغیر کمپیوٹر کے App Store کی ایک مفت ایپ سے چلا سکتے ہیں۔"
+    text: "App Store پر ہماری اپنی ایپ نہیں ہے۔ مفت sing-box ایپ انسٹال کریں اور ہمارا پروفائل شامل کریں۔"
     setup: "iPhone کنیکٹ کرنے کا طریقہ"
     setup_path: start/iphone
     no_pc: "کمپیوٹر کے بغیر"

@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · پروفایل با تنظیمات بیشتر](iphone-auto-switch.fa.md) · [بدون برنامه و App Store](iphone-built-in-vpn.fa.md) · [افزودن Proxy Workbench به صفحهٔ اصلی](iphone-home-screen.fa.md)
+
 همان فهرست باز از [صفحهٔ سرورهای ما](https://proxyworkbench.com/servers.fa.html) (که هر ۳ ساعت بررسی می‌شود) در هر پنج برنامهٔ رایگان App Store زیر کار می‌کند. اگر یکی در App Store شما نیست یا دیگر وصل نمی‌شود، برنامهٔ بعدی را امتحان کنید.
 
 | برنامه (سازنده) | قیمت | نسخهٔ iOS | روش افزودن فهرست ما از صفحهٔ سرورها |

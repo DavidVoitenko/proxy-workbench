@@ -102,6 +102,7 @@ layout: base
   </section>
 
   {%- assign deep = site.data.vpn_check_deep[lang] -%}
+  {%- unless deep -%}{%- assign deep = site.data.translations.vpn_check_deep[lang] -%}{%- endunless -%}
   {%- if deep %}
   <section class="site-wrap vc-deep-wrap" id="vc-deep" aria-labelledby="vc-deep-heading">
     <div class="plate vc-deep-plate">

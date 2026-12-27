@@ -1,40 +1,49 @@
 ---
 layout: guide
 lang: hi
-title: "Telegram Mini App के ज़रिए iPhone पर मुफ़्त VPN"
-description: "हमारा एक-टैप iPhone पेज Safari और Telegram के अंदर कैसे काम करता है, VPN ऐप से पहले Safari क्यों खुलता है और Telegram ब्लॉक होने पर क्या करें।"
+title: "Telegram से iPhone पर VPN सेट करना"
+description: "“सभी देश” रहने दें या कोई एक देश चुनें। sing-box में इम्पोर्ट की पुष्टि करें। sing-box में नई प्रोफ़ाइल चुनें, VPN चालू करें और “अनुमति दें” पर टैप करें। साइटों को कौन सा देश दिखता है, यह जानने के लिए यहाँ “VPN जाँचें” पर टैप करें।"
 entrance: open
 order: 14.8
 ---
 
-# Telegram Mini App के ज़रिए iPhone पर मुफ़्त VPN
+# Telegram से iPhone पर VPN सेट करना
+
+[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
 
 [English](iphone-telegram.md)
 
-Telegram खुद iPhone पर VPN चालू नहीं कर सकता: Apple इसकी अनुमति केवल इंस्टॉल किए गए ऐप को देता है। एक Telegram Mini App किसी दूसरे ऐप को सीधे खोल भी नहीं सकता, क्योंकि Telegram उसे केवल सामान्य `http` और `https` लिंक खोलने देता है।
+Proxy Workbench की सार्वजनिक सूची देने वाले किसी भरोसेमंद बॉट को निजी चैट में `/start` भेजें। अगर सिर्फ़ Mini App है, तो उसे मेन्यू से खोलें या सीधे Safari इस्तेमाल करें।
 
-हमारा [iPhone VPN पेज](https://proxyworkbench.com/iphone.html) सीधे Safari में भी और बिना किसी सर्वर या बॉट बैकएंड के Telegram Mini App की तरह भी काम करता है।
+[iPhone के लिए मुफ़्त VPN](https://proxyworkbench.com/iphone.hi.html) · [iPhone पर अपने आप सर्वर बदलने वाला VPN](iphone-auto-switch.hi.md) · [Telegram के लिए काम करने वाली मुफ़्त प्रॉक्सी](free-telegram-proxy.hi.md)
 
-## कनेक्ट कैसे करें
+## iPhone पर VPN
 
-1. [iPhone VPN पेज](https://proxyworkbench.com/iphone.html) खोलें (या प्रकाशित होने के बाद Telegram में प्रोजेक्ट बॉट से खोलें)।
-2. **Karing**, **Hiddify** या **Happ** चुनें और अगर वह पहले से नहीं है तो App Store से इंस्टॉल करें।
-3. कोई देश चुनें (अपना देश छोड़कर) या **All countries** रहने दें।
-4. **Add to Karing** (या अपने चुने हुए ऐप के बटन) पर टैप करें।
-   - **Safari** में ब्राउज़र तुरंत ऐप खोलने को पूछता है।
-   - **Telegram** में पहले एक बटन के साथ Safari खुलता है। वहाँ **Open** पर टैप करें, फिर दिखने वाले प्रॉम्प्ट की पुष्टि करें।
-5. ऐप में सब्सक्रिप्शन जोड़ने की पुष्टि करें और कनेक्ट बटन दबाएँ। पहली बार iPhone VPN कॉन्फ़िगरेशन की अनुमति माँगेगा: **Allow** पर टैप करें और अपना पासकोड डालें।
+[Mini App · VPN सेट अप करें](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
 
-हर ऐप के पूरे स्क्रीनशॉट वाले चरणों और समस्या निवारण के लिए देखें [बिना कंप्यूटर के iPhone पर मुफ़्त VPN](iphone-without-computer.hi.md), [पाँच मुफ़्त ऐप की तालिका](iphone-apps.hi.md) और [iPhone तरीका चुनने वाला पेज](iphone.hi.md)।
+1. **1. ऐप इंस्टॉल करें** · [App Store से sing-box इंस्टॉल करें](https://apps.apple.com/app/id6785326793)
+2. **देश चुनें** (`/country`) → **sing-box में जोड़ें** → Safari.
+3. **सभी देश** रहने दें या **देश चुनें** पर टैप करें। **sing-box में जोड़ें**, फिर **खोलें** पर टैप करके इम्पोर्ट की पुष्टि करें।
+4. sing-box में नई प्रोफ़ाइल चुनें, VPN चालू करें और **अनुमति दें** पर टैप करें। सेटअप पेज पर **VPN जाँचें** पर टैप करें।
 
-## सुरक्षा और गोपनीयता
+sing-box में VPN बंद करें। अगर यह फिर जुड़ जाए, तो VPN सेटिंग्स में ज़रूरत पड़ने पर अपने आप कनेक्ट होने का विकल्प बंद करें।
 
-- मुफ़्त सर्वर अनजान लोग चलाते हैं और वे देख सकते हैं कि आप कौन-सी साइटें खोलते हैं। उनके ज़रिए पासवर्ड न डालें और न अपना बैंक खोलें।
-- **ये ऐप दूसरे लोग बनाते हैं।** App Store में डेवलपर का नाम ज़रूर मिलाएँ (Karing के लिए Supernova Nebula LLC, Hiddify के लिए Holistic Resilience, Happ के लिए Flyfrog LLC)।
-- **Telegram से कुछ नहीं पढ़ा जाता।** हमारा पेज `telegram.org` से कोई बाहरी स्क्रिप्ट लोड नहीं करता। Telegram के अंदर खुलने पर यह तुरंत पेज के पते से Telegram लॉन्च डेटा (नाम, खाता ID और भाषा) हटा देता है, उसे कभी नहीं पढ़ता और प्रोजेक्ट को कुछ नहीं भेजता। पेज और सर्वर सूची लोड करते समय किसी भी वेबसाइट की तरह GitHub आपका IP पता देखता है।
+QR. दूसरे फ़ोन पर VPN ऐप से कोड स्कैन करें। बॉट पूरी सूची में जवाब देने वाले सर्वरों की संख्या दिखाता है। प्रोफ़ाइल में इनमें से कुछ ही होते हैं।
 
-## Telegram नहीं खुल रहा?
+- सभी देश · `iphone.json`
+- देश चुनें · `servers/CC.json`
+- जाँचे गए · यह सूची एक दिन से ज़्यादा पुरानी है। “सूची अपडेट करें” पर टैप करें, फिर sing-box में प्रोफ़ाइल रीफ़्रेश करें।
 
-अगर खुद Telegram ब्लॉक है तो Mini App लोड नहीं होगा। [iPhone VPN पेज](https://proxyworkbench.com/iphone.html) सीधे Safari में खोलें, या मुफ़्त SOCKS5 प्रॉक्सी और डेस्कटॉप लोकल ब्रिज के लिए देखें [Telegram के लिए काम करने वाला मुफ़्त प्रॉक्सी](free-telegram-proxy.hi.md)।
+**काम नहीं कर रहा?** सर्वर की सूची रीफ़्रेश करें, कोई दूसरा देश आज़माएँ और फिर जाँचें। [काम नहीं कर रहा: अब क्या करें](it-does-not-work.hi.md) · [बिना कंप्यूटर के iPhone पर मुफ़्त VPN](iphone-without-computer.hi.md)
 
-कुछ काम नहीं कर रहा? किसी AI से पूछें या प्रोजेक्ट को [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर लिखें।
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
+
+## Telegram · `/start …` · `/stop`
+
+निजी बॉट को `/start` के बाद एक स्पेस और एक बार इस्तेमाल होने वाला आमंत्रण कोड भेजें। लिंक Telegram से होकर आता है और उसमें कुंजी होती है। इसे साझा न करें। मालिक का कंप्यूटर चालू रहने पर बॉट अधिकतम 8 घंटे चलता है। `/stop` से नए लिंक मिलने बंद हो जाते हैं। पुरानी कुंजी सिर्फ़ मालिक रद्द कर सकता है।
+
+[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+
+ये मुफ़्त सर्वर अनजान लोग चलाते हैं। वे देख सकते हैं कि आप कौन सी साइटें खोलते हैं। इनके ज़रिए पासवर्ड न डालें और अपने बैंक खाते में लॉग इन न करें। इन ऐप पर हमारा नियंत्रण नहीं है। यह पेज आपका Telegram नाम या फ़ोन नंबर नहीं पढ़ता।
+
+कुछ काम नहीं कर रहा? AI से पूछें या [Telegram](https://t.me/david1799) या [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) पर प्रोजेक्ट को लिखें।

@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. sing-box-এ বাছা প্রোফাইল ও VPN সুইচ দেখুন। শর্টকাট না চললে সেখানেই VPN চালু করুন। সার্ভারের তালিকা রিফ্রেশ করুন, অন্য দেশ বেছে আবার পরীক্ষা করুন। [বাড়তি সেটিংস কীভাবে ব্যবহার করবেন](iphone-auto-switch.bn.md) · [অ্যাপ বা App Store ছাড়া](iphone-built-in-vpn.bn.md)
+
 কম্পিউটারে বাঁ দিকে **Internet** (ইন্টারনেট) বেছে নিয়ে বড় লেখাটি দেখুন: সেখানে কী হচ্ছে তা বলা আছে। Android ফোনে [সব ঠিক আছে তো](#is-everything-all-right) দিয়ে শুরু করুন। বাঁ দিকে **Internet** (ইন্টারনেট) নেই? [ডাউনলোড পাতাটি](https://proxyworkbench.com/download.bn.html) থেকে 4.0.0 বা পরের সংস্করণ নামান।
 
 কম্পিউটার প্রোগ্রামটিতে এখনও বাংলা নেই, তাই এটি ইংরেজি দেখায়। এই নির্দেশিকায় থাকা বড় লাইনের নামগুলো হলো: **Not connected** (সংযোগ নেই), **Looking for a server** (সার্ভার খোঁজা হচ্ছে), **You are connected** (সংযুক্ত), **On, without a server** (চালু, কোনো সার্ভার নেই), **Weak connection** (সংযোগ দুর্বল), **Not yet** (এখনও হয়নি), **No internet** (ইন্টারনেট নেই)। বোতাম ও অন্যান্য শব্দ: **Internet** (ইন্টারনেট), **Try again** (আবার চেষ্টা করুন), **All ways and settings** (সব উপায় ও সেটিংস), **Find out why a site does not open** (কোন সাইট খুলছে না তা খুঁজুন), **For experienced people** (অভিজ্ঞদের জন্য), **My servers** (আমার সার্ভার), **Check all** (সব পরীক্ষা করুন), **Does not work** (কাজ করছে না), **Connect** (সংযোগ করুন), **Disconnect** (সংযোগ বিচ্ছিন্ন করুন), **Details** (আরও তথ্য), **Restore the settings** (সেটিংস ফিরিয়ে আনুন), **How it works** (যেভাবে কাজ করে), **It did not work? Write to us** (কাজ করেনি? আমাদের লিখুন), **Copy and open Telegram** (কপি করে Telegram খুলুন), **Copy and open GitHub** (কপি করে GitHub খুলুন), **Only copy** (শুধু কপি করুন)।

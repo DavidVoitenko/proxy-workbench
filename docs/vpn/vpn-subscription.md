@@ -1,5 +1,18 @@
 # Device subscriptions
 
+<a id="subscription-device"></a>
+## A random ID for one incoming subscription
+
+For a list you receive, use `proxy-workbench unblock list` to find its ID. Connect through a server in all-sites mode. Replace `ID` below with the subscription ID. Run only the action you need.
+
+- `python -m proxy_workbench.unblock.nodes.subscription_device refresh ID` updates that list. If the provider asks for a device ID, check the host before agreeing. By default no number is sent. Declining may leave the list out of date.
+- `python -m proxy_workbench.unblock.nodes.subscription_device rotate ID` changes the random number. Refresh again to use it.
+- `python -m proxy_workbench.unblock.nodes.subscription_device forget ID` removes the local number and permission. The provider may still have the previous value.
+
+Для входящей подписки найдите её номер в `proxy-workbench unblock list`. Подключитесь через сервер для всех сайтов. В командах выше замените `ID` номером подписки. Команда `refresh` обновит список. Если служба запросит номер устройства, проверьте адрес. Без вашего согласия номер не уйдёт, и список может не обновиться. Команда `rotate` заменит случайный номер только для этой подписки. После неё повторите `refresh`. Команда `forget` удалит номер и согласие на компьютере. Копия старого номера может остаться у службы.
+
+## Profiles you share
+
 The default endpoint is local. For a separate, explicitly enabled HTTPS
 listener and one-time QR invitation see [Private network sharing](vpn-share-tls.md).
 It does not expose the desktop or control API.
@@ -978,7 +991,7 @@ process. It advances only the grant store clock to test expiry.
 
 ## Schedule exit updates in Mihomo
 
-Use this option with Mihomo 1.19.35 and a client that preserves HTTP
+Use this option with Mihomo 1.19.36 and a client that preserves HTTP
 proxy providers. Both the initial downloader and Mihomo must trust the
 [private HTTPS server](vpn-share-tls.md). Keep certificate checks enabled.
 
@@ -1046,9 +1059,9 @@ you can check a saved download before unpacking it.
 
 | Client | Official release archives in the current catalog |
 | --- | --- |
-| Mihomo 1.19.35 | macOS and Linux `.gz`, Windows `.zip`, each for amd64 and arm64 |
-| Mihomo 1.19.35 compatible | macOS and Linux `.gz`, Windows `.zip`, each for baseline x86-64 (v1) |
-| sing-box 1.14.9 | macOS and Linux `.tar.gz`, Windows `.zip`, each for amd64 and arm64 |
+| Mihomo 1.19.36 | macOS and Linux `.gz`, Windows `.zip`, each for amd64 and arm64 |
+| Mihomo 1.19.36 compatible | macOS and Linux `.gz`, Windows `.zip`, each for baseline x86-64 (v1) |
+| sing-box 1.14.11 | macOS and Linux `.tar.gz`, Windows `.zip`, each for amd64 and arm64 |
 
 For Intel and AMD, check the full platform shown in Desktop or in the
 CLI field `proposed_platform`. The baseline builds appear as
@@ -1133,8 +1146,8 @@ The CLI reads two private snapshots and any selected core files offline.
 ```sh
 proxy-workbench vpn-compat \
   --devices ./client-requirements.json --server-requirements ./server.json \
-  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-compatible-v1.19.35.zip \
-  --client "$PHONE_ID" sing-box 1.14.9 \
+  --client-file "$LAPTOP_ID" ./mihomo-windows-amd64-compatible-v1.19.36.zip \
+  --client "$PHONE_ID" sing-box 1.14.11 \
   --client "$TABLET_ID" sing-box 1.13.0
 ```
 
@@ -1247,7 +1260,7 @@ a program. The browser cannot supply a path, executable or hash.
 
 1. In **Sources → Device subscription updates**, find the device and
    match its target and release with the table. Get the corresponding
-   archive from [SagerNet sing-box 1.14.9](https://github.com/SagerNet/sing-box/releases/tag/v1.14.9).
+   archive from [SagerNet sing-box 1.14.11](https://github.com/SagerNet/sing-box/releases/tag/v1.14.11).
    Extract it locally. Compare the SHA-256 of the **unpacked** `sing-box`
    file with the value shown by Desktop. Use `shasum -a 256 sing-box` on
    macOS or `sha256sum sing-box` on Linux.
@@ -1268,7 +1281,7 @@ a program. The browser cannot supply a path, executable or hash.
    without executing it. Match the device ID, expiry, exit endings,
    credential choice, SHA-256 and release. Verify that the device uses
    the same release. The saved minimum stays in force (default `1.11.0`).
-   A minimum above `1.14.9` blocks this release.
+   A minimum above `1.14.11` blocks this release.
 4. Choose **Verify and pin this profile** within two minutes only if
    you trust this copy of sing-box with the entire profile, including
    any credentials. Desktop verifies the release and runs `sing-box check`
@@ -1281,10 +1294,10 @@ a program. The browser cannot supply a path, executable or hash.
 
 | Desktop target | Official archive |
 | --- | --- |
-| `darwin-arm64` | `sing-box-1.14.9-darwin-arm64.tar.gz` |
-| `darwin-amd64` | `sing-box-1.14.9-darwin-amd64.tar.gz` |
-| `linux-amd64` | `sing-box-1.14.9-linux-amd64.tar.gz` |
-| `linux-arm64` | `sing-box-1.14.9-linux-arm64.tar.gz` |
+| `darwin-arm64` | `sing-box-1.14.11-darwin-arm64.tar.gz` |
+| `darwin-amd64` | `sing-box-1.14.11-darwin-amd64.tar.gz` |
+| `linux-amd64` | `sing-box-1.14.11-linux-amd64.tar.gz` |
+| `linux-arm64` | `sing-box-1.14.11-linux-arm64.tar.gz` |
 
 A failed check keeps the previous settings and pin. If the installed file
 or exact profile changes after pinning, even a conditional refresh can

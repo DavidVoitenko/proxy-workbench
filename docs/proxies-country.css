@@ -1,0 +1,47 @@
+.pxcountry { max-width: 74rem; font-variant-numeric: tabular-nums; }
+.pxcountry .opening { padding-block: clamp(2rem, 5vw, 3.5rem) 1.5rem; }
+.pxcountry .opening h1 { max-width: 24ch; font-size: clamp(2.1rem, 4.8vw, 3.6rem); }
+.pxcountry .opening .lead, .pxcountry .block p { max-width: 76ch; }
+.pxc-status { color: var(--pw-muted); }
+.pxc-status .lamp { margin-inline-end: .4rem; }
+.pxc-controls-wrap:not([hidden]) { margin-bottom: 1.25rem; }
+.pxc-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.pxc-search-wrap { flex: 1 1 16rem; }
+.pxc-search-wrap input { width: 100%; }
+.pxc-country-title { margin-block: 0 1rem; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.pxc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.pxc-panel { display: flex; flex-direction: column; gap: .85rem; }
+.pxc-panel h3 { margin: 0; font-size: 1.35rem; }
+.pxc-meta { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; margin: 0; }
+.pxc-meta dt { color: var(--pw-muted); }
+.pxc-meta dd { margin: 0; font-weight: 660; }
+.pxc-meta-line { margin: 0; }
+.pxc-sub, .pxc-none, .pxc-file-links, .pxc-curl-note, .pxc-empty, .pxc-links { color: var(--pw-muted); margin: 0; }
+.pxc-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.pxc-filters { display: inline-flex; gap: .4rem; align-self: flex-start; padding: .3rem; }
+.pxc-table { width: 100%; border-collapse: collapse; }
+.pxc-table th, .pxc-table td { padding: .55rem .5rem; text-align: start; border-bottom: 1px solid var(--pw-line); }
+.pxc-table th.num, .pxc-table td.num { text-align: end; }
+.pxc-row-copy { padding: .28rem .6rem; font-size: .88rem; }
+.pxc-curl { margin: 0; padding: .7rem .9rem; overflow-x: auto; background: var(--pw-well); border-radius: .5rem; }
+.pxc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .85rem; }
+.pxc-card {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.pxc-card-name { font-weight: 660; }
+.pxc-card-counts { color: var(--pw-muted); }
+.pxc-safety { margin-top: 2.5rem; }
+@media (max-width: 56rem) {
+  .pxc-pair { grid-template-columns: minmax(0, 1fr); }
+}

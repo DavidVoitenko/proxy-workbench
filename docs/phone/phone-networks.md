@@ -93,7 +93,7 @@ The other person’s computer must stay on with sharing turned on, and their int
 
 1. Open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
 2. Tap **Help**.
-3. Scroll to the bottom to see the installed **Workbench VPN** version and the core version (**Core: Mihomo 1.19.35.**).
+3. Scroll to the bottom to see the installed **Workbench VPN** version and the core version (**Core: Mihomo 1.19.36.**).
 
 - **The app has closed because of an error.** Appears only after a crash; shows error details with no sites, servers or addresses so you can copy them if needed.
 - **Is everything all right.** Checks the phone, the network and the app in one tap and shows what to fix first.

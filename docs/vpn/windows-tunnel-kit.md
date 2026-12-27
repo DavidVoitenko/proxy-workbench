@@ -51,7 +51,7 @@ $kit = Join-Path $work 'kit'
 $trusted = @('--arch', $arch, '--service-sha256', $serviceHash,
     '--approval', (Join-Path $work 'approval/profile.sha256'))
 $inputs = @('--service', (Join-Path $work 'service.exe'),
-    '--archive', (Join-Path $work "mihomo-windows-$arch-v1.19.35.zip"),
+    '--archive', (Join-Path $work "mihomo-windows-$arch-v1.19.36.zip"),
     '--profile', (Join-Path $work 'windows-personal-default-tun.yaml'),
     '--output', $kit)
 python $tool prepare @trusted @inputs --confirm-owner --confirm-network-loss

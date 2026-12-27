@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · ملف إعداد بخيارات إضافية](iphone-auto-switch.ar.md) · [من دون تطبيقات أو App Store](iphone-built-in-vpn.ar.md) · [إضافة Proxy Workbench إلى الشاشة الرئيسية](iphone-home-screen.ar.md)
+
 تعمل القائمة المفتوحة نفسها من [صفحة الخوادم](https://proxyworkbench.com/servers.ar.html) (تُفحص كل 3 ساعات) في التطبيقات الخمسة المجانية أدناه من App Store. إذا لم تجد أحدها في App Store لديك أو توقف عن الاتصال، فجرّب التطبيق التالي.
 
 | التطبيق (المطور) | السعر | إصدار iOS | طريقة إضافة قائمتنا من صفحة الخوادم |

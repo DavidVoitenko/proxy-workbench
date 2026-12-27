@@ -8,7 +8,7 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 
 | When | What | Size |
 | --- | --- | --- |
-| You press **Connect** on a computer | The pre-checked list from GitHub first, then 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
+| You press **Connect** on a computer and allow public servers | Local reserves and the short signed `reliable.txt` list, then full lists as needed | Depends on the number of lists needed |
 | You choose a country on a computer | The pre-checked list from GitHub, these 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
 | The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.25 MB at most |
 
@@ -24,13 +24,13 @@ One list looks at the exit itself, and the app reads it by country: [Au1rxx/free
 
 ## Pre-checked list from GitHub
 
-Every 3 hours (and on demand), a GitHub Actions workflow collects the same open third-party lists from `proxy_workbench/unblock/public_sources.json`, asks each server once through the real engine (a page opens and sites see a country behind it without WARP), and publishes the working servers to the `servers` branch as `fresh.txt` and `fresh.json`. The list keeps at most 100 servers per country and 3,000 in total, without cutting rare countries in favour of larger ones. Each per-country file (`servers/DE.txt` and others) keeps all answering servers of that country up to 400. If too few servers answer, the previous list stays.
+Every three hours and on request the GitHub workflow collects public lists. It rechecks responding servers after a pause and filters out substitutions and duplicates. The `servers` branch contains `fresh.txt` and `fresh.json`. The main list has up to 3,000 servers, up to 100 per country. The short `reliable.txt` list holds up to 100 addresses. You can withdraw permission to use public servers and keep your own keys.
 
 After a server with a visible exit country opens a page, the engine runs one small download of at most 512 KB and 4 seconds to measure speed (stopping early once enough bytes arrive). The speed step has a total time limit so a run always finishes on time; if time runs short, the rest of the servers stay unmeasured and are still published.
 
 The branch keeps `life.json` with hashed server keys (the first 16 hex characters of the node key), how many checks in a row each published server passed, and since when. If a server misses one check, its count is halved. If it misses two checks in a row, its count is cleared. A missing or broken `life.json` starts a fresh count.
 
-Inside each country, long-living and fast servers come first: life tier counts most, then speed class (10 Mbps or more, 3 Mbps or more, 1 Mbps or more, unmeasured, then under 1 Mbps), then answer time. The title stays readable for people and carries marks that a program can read, for example `🇩🇪 Germany 120 ms · 36 h · 14 Mbps` (life and speed marks appear when known, percent-encoded in links as before). `fresh.json` adds per-country medians under `median_ms`, `median_life_h`, and `median_kbps`.
+Within each country, stability over the last 24 hours comes first, then lifetime, speed class and response time. See `median_ms`, `median_life_h` and `median_kbps` in `fresh.json` for the medians.
 
 ### Signature rule for mirrors
 
