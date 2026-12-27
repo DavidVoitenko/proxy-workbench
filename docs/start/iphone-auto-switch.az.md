@@ -13,6 +13,12 @@ order: 14.05
 
 Pulsuz server istənilən an cavab verməyə bilər. Profilimizi əlavə etdikdə tətbiq əvvəlcədən yoxlanmış 48-dək server arasından seçim edə bilir. Tətbiq onları yoxlayıb işlək serverə keçir. Profil də özü yenilənir.
 
+## [QR · Telefon və digər cihazlar](phone-iphone.az.md)
+
+**Telefon və digər cihazlar → iPhone və Apple TV → Serveri avtomatik dəyişən VPN**
+
+iPhone və ya iPad-ə pulsuz sing-box tətbiqini quraşdırın. Tətbiqdə “Yeni profil” → “QR kodu skan et” seçimini açın. Profili yadda saxlayın və VPN-ə icazə verin. Mac-də sing-box tətbiqində Remote tipli yeni profil yaradın və keçidi ora yapışdırın.
+
 ## Necə quraşdırmalı?
 
 Safari-də [iPhone üçün VPN səhifəsini](https://proxyworkbench.com/iphone.az.html) açın.
@@ -56,8 +62,14 @@ Rejimi dəyişdikdən sonra mövcud bağlantıları bağlayıb saytı yenidən a
 - **Səhifədə siyahı yüklənmir.** Səhifənin aşağısında “**Düymə işləmədi?**” bölməsini açın. Profilin ünvanını kopyalayıb özünüz tətbiqə yapışdırın.
 - **Tətbiqdə köhnə serverlər qalıb.** sing-box-da profili açıb **Auto Update** seçimini yandırın.
 
+Bu ünvanlar bütün ölkələr üçün adi profilə aiddir. Bir ölkə və ya idarəetmə seçimli profil üçün əvvəlcə seçiminizi edin, sonra quraşdırma səhifəsindəki keçidi köçürün.
+
 sing-box, Karing və Hiddify üçün profilin ünvanı `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi üçün isə `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` ünvanıdır.
 
 Həmçinin baxın: [iPhone-da kompütersiz VPN](iphone-without-computer.az.md) · [iPhone üçün pulsuz tətbiqlər](iphone-apps.az.md).
+
+VPN-i sing-box-da söndürün. Yenidən qoşularsa, VPN ayarlarında tələb üzrə qoşulmanı söndürün.
+
+[Proxy Workbench-i əsas ekrana əlavə et](iphone-home-screen.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md) · [Telegram](iphone-telegram.az.md)
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə layihəyə yazın.

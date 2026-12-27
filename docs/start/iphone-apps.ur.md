@@ -11,6 +11,8 @@ order: 14.5
 
 [English](iphone-apps.md)
 
+[sing-box · اضافی ترتیبات والا پروفائل](iphone-auto-switch.ur.md) · [ایپ اور App Store کے بغیر](iphone-built-in-vpn.ur.md) · [Proxy Workbench ہوم اسکرین پر شامل کریں](iphone-home-screen.ur.md)
+
 ہمارے [سرور کے صفحے](https://proxyworkbench.com/servers.ur.html) کی یہی کھلی فہرست (جو ہر 3 گھنٹے بعد جانچی جاتی ہے) نیچے دی گئی پانچوں مفت App Store ایپس میں چلتی ہے۔ اگر ایک ایپ آپ کے App Store میں نہ ہو یا کنیکٹ نہ ہو، تو اگلی آزمائیں۔
 
 | ایپ (ڈویلپر) | قیمت | iOS ورژن | سرور کے صفحے سے ہماری فہرست کیسے شامل کریں |

@@ -13,6 +13,12 @@ order: 14.05
 
 سرور رایگان ممکن است هر لحظه از کار بیفتد. پروفایل ما را اضافه کنید تا برنامه از بین حداکثر 48 سرور بررسی‌شده انتخاب کند. برنامه سرورها را می‌سنجد و به سرور فعال وصل می‌شود. پروفایل هم خودکار به‌روز می‌شود.
 
+## [QR · گوشی و دستگاه‌های دیگر](phone-iphone.fa.md)
+
+**گوشی و دستگاه‌های دیگر ← iPhone و Apple TV ← VPN با تعویض خودکار سرور**
+
+برنامهٔ رایگان sing-box را روی iPhone یا iPad نصب کنید. در برنامه New Profile → Scan QR Code را انتخاب کنید. نمایه را ذخیره کنید و اجازهٔ استفاده از VPN را بدهید. در Mac، پیوند را در یک نمایهٔ جدید از نوع Remote در sing-box جای‌گذاری کنید.
+
 ## مراحل راه‌اندازی
 
 [صفحهٔ VPN برای iPhone](https://proxyworkbench.com/iphone.fa.html) را در Safari باز کنید.
@@ -56,8 +62,14 @@ order: 14.05
 - **صفحه فهرست را دریافت نمی‌کند.** پایین صفحه «دکمه کار نکرد؟» را باز کنید و نشانی پروفایل را خودتان در برنامه کپی کنید.
 - **سرورهای قدیمی هنوز در برنامه هستند.** پروفایل را در sing-box باز کنید و **Auto Update** را روشن کنید.
 
+این نشانی‌ها فقط برای نمایهٔ معمولی همهٔ کشورها هستند. برای یک کشور یا نمایهٔ دارای گزینه‌های کنترلی، ابتدا انتخاب کنید، سپس پیوند را از صفحهٔ راه‌اندازی کپی کنید.
+
 برای sing-box، Karing و Hiddify از نشانی `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json` و برای Clash Mi از نشانی `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml` استفاده کنید.
 
 همچنین ببینید: [VPN روی iPhone بدون کامپیوتر](iphone-without-computer.fa.md) · [برنامه‌های رایگان برای iPhone](iphone-apps.fa.md).
+
+VPN را در sing-box خاموش کنید. اگر دوباره وصل شد، اتصال بنا به درخواست را در تنظیمات VPN خاموش کنید.
+
+[افزودن Proxy Workbench به صفحهٔ اصلی](iphone-home-screen.fa.md) · [بدون برنامه و App Store](iphone-built-in-vpn.fa.md) · [Telegram](iphone-telegram.fa.md)
 
 چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا در [Telegram](https://t.me/david1799) یا [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) به تیم پروژه پیام بدهید.

@@ -11,6 +11,8 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. Periksa profil terpilih dan sakelar VPN di sing-box. Jika pintasan gagal, mulai VPN di sana. Segarkan daftar server, coba negara lain, lalu periksa lagi. [Cara kerja kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md)
+
 Di komputer, pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Di ponsel Android, mulai dari [Apakah semuanya baik-baik saja](#apakah-semuanya-baik-baik-saja). Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://proxyworkbench.com/download.id.html).
 
 Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Baris besarnya terlihat seperti ini: **Not connected** (Tidak terhubung), **Looking for a server** (Mencari server), **You are connected** (Terhubung), **On, without a server** (Aktif, tanpa server), **Weak connection** (Koneksi lemah), **Not yet** (Belum berhasil), **No internet** (Tidak ada koneksi). Tombol dan teks lainnya: **Try again** (Coba lagi), **All ways and settings** (Semua cara dan setelan), **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka), **For experienced people** (Untuk pengguna berpengalaman), **My servers** (Server saya), **Check all** (Periksa semua), **Does not work** (Tidak berfungsi), **Connect** (Hubungkan), **Disconnect** (Putuskan), **Details** (Detail), **Restore the settings** (Pulihkan setelan), **How it works** (Cara kerja), **It did not work? Write to us** (Tidak berhasil? Hubungi kami), **Copy and open Telegram** (Salin dan buka Telegram), **Copy and open GitHub** (Salin dan buka GitHub), **Only copy** (Salin saja).

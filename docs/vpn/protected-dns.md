@@ -9,7 +9,7 @@ This choice is off by default. It applies when you connect through a server unde
 
 In the 4.6 window open **Internet → All ways and settings → Protect site addresses (encrypted DNS)**. Under **Who looks up site addresses**, select a service and press **Check and save**. With the VPN disconnected, the check contacts that service directly over HTTPS. It sees your IP address. If it does not respond or protection prevents a direct check, your previous choice stays in place.
 
-From the next connection the service receives the site names you request. To undo, select **Keep current behaviour**, press **Restore defaults** and reconnect. The whole-computer switch is separate.
+From the next connection the service receives site names. It may also see your own IP when the app looks up the VPN server. The change can affect browser DNS and local device discovery. To undo, select **Keep current behaviour**, press **Restore defaults** and reconnect. The whole-computer switch is separate.
 
 ### From the terminal
 

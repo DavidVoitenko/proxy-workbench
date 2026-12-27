@@ -1,40 +1,45 @@
 ---
 layout: guide
 lang: id
-title: "VPN gratis di iPhone melalui Telegram Mini App"
-description: "Cara kerja halaman iPhone satu ketuk kami di Safari dan di dalam Telegram, mengapa Safari terbuka lebih dulu sebelum aplikasi VPN, dan langkah jika Telegram diblokir."
+title: "Menyiapkan VPN di iPhone melalui Telegram"
+description: "Biarkan Semua negara atau pilih satu. Konfirmasi impor di sing-box. Pilih profil baru di sing-box, nyalakan VPN, lalu ketuk Izinkan. Ketuk Periksa VPN di halaman ini untuk mengetahui negara yang terdeteksi oleh situs web."
 entrance: open
 order: 14.8
 ---
 
-# VPN gratis di iPhone melalui Telegram Mini App
+# Menyiapkan VPN di iPhone melalui Telegram
 
 [English](iphone-telegram.md)
 
-Telegram tidak dapat mengaktifkan VPN di iPhone sendiri: Apple hanya mengizinkan hal itu untuk aplikasi yang terpasang. Telegram Mini App bahkan tidak bisa membuka aplikasi lain secara langsung, karena Telegram hanya mengizinkannya membuka tautan `http` dan `https` biasa.
+Kirim `/start` lewat obrolan pribadi ke bot tepercaya yang menyediakan daftar publik Proxy Workbench. Jika hanya ada Mini App, buka lewat menu atau langsung gunakan Safari.
 
-[Halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) kami bekerja langsung di Safari maupun sebagai Telegram Mini App tanpa server atau backend bot.
+[VPN gratis di iPhone](https://proxyworkbench.com/iphone.id.html) · [VPN di iPhone yang mengganti server sendiri](iphone-auto-switch.id.md) · [Proxy gratis yang berfungsi untuk Telegram](free-telegram-proxy.id.md)
 
-## Cara menghubungkan
+## VPN di iPhone
 
-1. Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) (atau buka dari bot proyek di dalam Telegram setelah dipublikasikan).
-2. Pilih **Karing**, **Hiddify**, atau **Happ**, lalu pasang dari App Store jika Anda belum memilikinya.
-3. Pilih sebuah negara (hindari negara Anda sendiri) atau biarkan **All countries** (Semua negara).
-4. Ketuk **Add to Karing** (Tambahkan ke Karing) (atau aplikasi pilihan Anda).
-   - Di **Safari**, peramban langsung meminta izin untuk membuka aplikasi.
-   - Di **Telegram**, Safari terbuka terlebih dahulu dengan satu tombol. Ketuk **Open** (Buka) di sana, lalu konfirmasi pada prompt yang muncul.
-5. Konfirmasi penambahan langganan di dalam aplikasi lalu tekan hubungkan. Pertama kali, iPhone meminta izin konfigurasi VPN: ketuk **Izinkan** lalu masukkan kode sandi Anda.
+1. **1. Instal aplikasi** · [Instal sing-box dari App Store](https://apps.apple.com/app/id6785326793)
+2. **Pilih negara** (`/country`) → **Add our VPN** → Safari.
+3. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
+4. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
 
-Untuk tangkapan layar langkah demi langkah dan pemecahan masalah tiap aplikasi, lihat [VPN gratis di iPhone tanpa komputer](iphone-without-computer.id.md), [tabel lima aplikasi gratis](iphone-apps.id.md), dan [pemilih cara untuk iPhone](iphone.id.md).
+Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
 
-## Keamanan dan privasi
+**Show a QR code for another phone**. Pindai kode di aplikasi VPN pada ponsel kedua. Bot menghitung semua server yang merespons. Profil hanya memuat sebagian di antaranya.
 
-- Orang asing menjalankan server gratis dan dapat melihat situs yang Anda buka. Jangan masukkan kata sandi atau membuka bank melalui server tersebut.
-- **Orang lain yang membuat aplikasi ini.** Pastikan nama pengembang di App Store benar (Supernova Nebula LLC untuk Karing, Holistic Resilience untuk Hiddify, Flyfrog LLC untuk Happ).
-- **Tidak ada data yang dibaca dari Telegram.** Halaman kami tidak memuat skrip eksternal dari `telegram.org`. Saat dibuka di dalam Telegram, halaman langsung menghapus data peluncuran Telegram (nama, ID akun, dan bahasa) dari alamat halaman, tidak pernah membacanya, dan tidak mengirim apa pun ke proyek. GitHub melihat alamat IP Anda saat memuat halaman dan daftar server, seperti situs web pada umumnya.
+- Semua negara · `iphone.json`
+- Pilih negara · `servers/CC.json`
+- Diperiksa · Daftar ini sudah berumur lebih dari sehari. Ketuk Perbarui daftar, lalu perbarui profil di sing-box.
 
-## Telegram tidak terbuka?
+**Tidak berhasil?** Segarkan daftar server, coba negara lain, lalu periksa lagi. [Tidak berfungsi: apa yang harus dilakukan](it-does-not-work.id.md) · [VPN gratis di iPhone tanpa komputer](iphone-without-computer.id.md)
 
-Mini App tidak bisa dimuat saat Telegram sendiri diblokir. Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) langsung di Safari, atau lihat [Proxy gratis yang berfungsi untuk Telegram](free-telegram-proxy.id.md) untuk proxy SOCKS5 gratis dan jembatan lokal komputer.
+`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/help`
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+## Telegram · `/start …` · `/stop`
+
+Untuk bot pribadi, kirim `/start`, spasi, lalu kode undangan sekali pakai. Tautan yang dikirim lewat Telegram berisi kunci. Jangan bagikan. Bot berjalan paling lama 8 jam selama komputer pemiliknya menyala. Kirim `/stop` untuk berhenti menerima tautan baru. Hanya pemilik yang bisa mencabut kunci lama.
+
+[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+
+Server gratis ini dikelola oleh orang yang tidak Anda kenal. Mereka bisa melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank melalui server ini. Kami tidak mengendalikan aplikasi ini. Halaman ini tidak membaca nama atau nomor telepon Telegram Anda.
+
+Ada yang tidak berfungsi? Tanyakan kepada AI atau hubungi tim proyek lewat [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

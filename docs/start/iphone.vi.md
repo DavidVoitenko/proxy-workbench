@@ -15,7 +15,9 @@ scripts:
 
 [English](iphone.md)
 
-Chúng tôi chưa có ứng dụng riêng cho iPhone, nên có một vài cách để kết nối. Trả lời tối đa ba câu hỏi, trang này sẽ hiển thị một cách phù hợp kèm các bước cụ thể.
+Chúng tôi không có ứng dụng riêng trên App Store. Hãy thêm hồ sơ của chúng tôi vào ứng dụng sing-box miễn phí hoặc dùng VPN có sẵn trên thiết bị. Chúng tôi không chịu trách nhiệm về máy chủ của bên khác.
+
+[sing-box · Cấu hình tùy chỉnh](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md) · [Thêm Proxy Workbench vào Màn hình chính](iphone-home-screen.vi.md)
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Về máy chủ miễn phí:</strong> người lạ vận hành chúng và thấy bạn mở những trang web nào. Đừng mở ngân hàng hay nhập mật khẩu qua máy chủ miễn phí.</p></div>
 
@@ -148,7 +150,7 @@ Nếu bạn đã có liên kết máy chủ (`vless://`, `vmess://`, `ss://`, `t
 4. Chạm nút kết nối lớn (trong Karing là chiếc khiên tròn). Khi iPhone hỏi về cấu hình VPN, chạm **Cho phép** rồi nhập mật mã của bạn.
 5. Mở trang web hoặc ứng dụng bạn cần.
 
-**Có proxy trả phí kèm tên đăng nhập và mật khẩu, hoặc muốn máy tính tạo mã QR?** Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh, nên tên các nút được ghi bằng tiếng Anh kèm nghĩa trong ngoặc. Mở Proxy Workbench trên máy tính, chọn **Internet**, nhấn **I have my own proxy** (Tôi có proxy riêng), dán dòng đó vào rồi nhấn **Check and connect** (Kiểm tra và kết nối). Sau đó nhấn **All ways and settings** (Tất cả cách và cài đặt), **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone** và **With my server** (Bằng máy chủ của tôi). Quét mã bằng camera iPhone rồi làm theo hướng dẫn trên trang.
+**Có proxy trả phí kèm tên đăng nhập và mật khẩu, hoặc muốn máy tính tạo mã QR?** Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh, nên tên các nút được ghi bằng tiếng Anh kèm nghĩa trong ngoặc. Mở Proxy Workbench trên máy tính, chọn **Internet**, nhấn **I have my own proxy** (Tôi có proxy riêng), dán dòng đó vào rồi nhấn **Check and connect** (Kiểm tra và kết nối). Sau đó nhấn **All ways and settings** (Tất cả cách và cài đặt), **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone và Apple TV** và **With my server** (Bằng máy chủ của tôi). Quét mã bằng camera iPhone rồi làm theo hướng dẫn trên trang.
 
 Giữ bí mật liên kết của bạn: bất kỳ ai có liên kết đều dùng được máy chủ của bạn. Đơn vị lưu trữ hoặc người bán proxy sẽ thấy lưu lượng đi tới đâu. Hướng dẫn: [Kết nối máy chủ riêng](i-have-a-key.vi.md) · [Kết nối qua proxy riêng của tôi](own-proxy.vi.md) · [Thiết lập máy chủ riêng](own-server.vi.md).
 
@@ -171,7 +173,7 @@ Giữ bí mật liên kết của bạn: bất kỳ ai có liên kết đều d�
 Bạn không cần cài ứng dụng nào trên iPhone. Máy tính luôn bật và chia sẻ kết nối VPN cho Safari cùng hầu hết ứng dụng qua Wi-Fi tại nhà. Chưa có Proxy Workbench? [Tải xuống cho máy tính của bạn](https://proxyworkbench.com/download.vi.html). Chương trình trên máy tính hiển thị bằng tiếng Anh nên tên các nút kèm nghĩa tiếng Việt trong ngoặc.
 
 1. Trên máy tính, mở Proxy Workbench, chọn **Internet**, nhấn **Connect** (Kết nối) và chờ thấy **You are connected** (Đã kết nối).
-2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone** và **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này). Một mã QR sẽ xuất hiện.
+2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone và Apple TV** và **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này). Một mã QR sẽ xuất hiện.
 3. Hướng camera iPhone vào mã QR rồi mở trang đó. Trên trang đó, chạm **Sao chép địa chỉ** (Copy the address).
 4. Trên iPhone, mở **Cài đặt → Wi-Fi** rồi chạm vào chữ “i” bên cạnh mạng của bạn.
 5. Ở dưới cùng, mở **Định cấu hình proxy**, chọn **Tự động**, dán địa chỉ vào ô **URL** rồi chạm **Lưu**.

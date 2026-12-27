@@ -13,6 +13,12 @@ order: 14.05
 
 قد يتوقّف أي خادم مجاني عن الاستجابة في أي لحظة. أضف ملف الإعداد ليختار التطبيق من بين ما يصل إلى 48 خادمًا خضعت للفحص. يفحصها التطبيق وينتقل إلى خادم يعمل، ويتحدّث الملف تلقائيًا.
 
+## [QR · الهاتف والأجهزة الأخرى](phone-iphone.ar.md)
+
+**الهاتف والأجهزة الأخرى ← iPhone وApple TV ← اتصال VPN يبدّل الخادم تلقائيًا**
+
+ثبّت تطبيق sing-box المجاني على iPhone أو iPad. في التطبيق، اختر New Profile → Scan QR Code. احفظ ملف التعريف واسمح باستخدام VPN. على Mac، انسخ الرابط إلى ملف تعريف جديد من نوع Remote في sing-box.
+
 ## خطوات الإعداد
 
 افتح [صفحة VPN على iPhone](https://proxyworkbench.com/iphone.ar.html) في Safari.
@@ -56,8 +62,14 @@ order: 14.05
 - **لا تحمّل الصفحة القائمة.** افتح «لم يعمل الزر؟» أسفل الصفحة وانسخ عنوان الملف إلى التطبيق بنفسك.
 - **ما زالت الخوادم القديمة تظهر.** افتح الملف في sing-box وفعّل **Auto Update**.
 
+هذه العناوين للملف العادي لكل البلدان فقط. لبلد واحد أو لملف بخيارات تحكم، اختر ما تريد ثم انسخ الرابط من صفحة الإعداد.
+
 عنوان الملف لتطبيقات sing-box وKaring وHiddify هو `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`، ولتطبيق Clash Mi هو `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 انظر أيضًا [VPN على iPhone من دون كمبيوتر](iphone-without-computer.ar.md) · [تطبيقات مجانية لجهاز iPhone](iphone-apps.ar.md).
+
+للفصل أوقف VPN في sing-box. إذا عاد الاتصال فعطّل الاتصال عند الطلب في إعدادات VPN.
+
+[إضافة Proxy Workbench إلى الشاشة الرئيسية](iphone-home-screen.ar.md) · [من دون تطبيقات أو App Store](iphone-built-in-vpn.ar.md) · [Telegram](iphone-telegram.ar.md)
 
 هل واجهت مشكلة؟ اسأل مساعدًا بالذكاء الاصطناعي أو راسل فريق المشروع على [Telegram](https://t.me/david1799) أو [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

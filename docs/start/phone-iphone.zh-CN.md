@@ -11,11 +11,15 @@ order: 3
 
 [English](phone-iphone.md)
 
-这就是在 iPhone 上打开被屏蔽的网站的方法。我们没有自己的 iPhone 应用：电脑会准备好连接，iPhone 扫描一个二维码即可。两台设备必须连接同一个 Wi-Fi。
+**手机和其他设备 → iPhone 和 Apple TV → 自动切换服务器的 VPN**
+
+在 iPhone 或 iPad 上安装免费应用 sing-box。在应用中选择“新建配置”→“扫描二维码”。保存配置并允许添加 VPN 配置。 无需这台电脑也能使用。列表会自动更新。公共服务器的运营者可能看到您访问了哪些网站。
+
+[sing-box · 可自定义的配置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md) · [将 Proxy Workbench 添加到主屏幕](iphone-home-screen.zh-CN.md)
 
 没有电脑？[不用电脑在 iPhone 上设置免费 VPN](iphone-without-computer.zh-CN.md)。不确定哪种方式适合您？[回答三个简短问题](iphone.zh-CN.md)。
 
-**先在电脑上操作**：打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+**先在电脑上操作**：打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone 和 Apple TV**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 
 | | 需要什么 | 离家后能用吗 |
 | --- | --- | --- |
@@ -41,6 +45,16 @@ order: 3
 
 ## 2. 不用应用，通过当前 Wi-Fi
 
+**家庭 Wi-Fi**
+
+适用于此网络中的 iPhone 和 iPad。请让这台电脑保持开机，并通过服务器访问所有网站。描述文件会设置 Wi-Fi 和代理。密码会保留在设备的描述文件中。 如果这台电脑不可用，Safari 可能一直等待网页加载或显示错误。忽略代理设置的应用可能会直连。共享会持续到您将其关闭。
+
+**显示二维码** · 仅限家庭网络，5 分钟内可下载一次. 请勿向他人展示此码。在同一网络中用 Safari 打开。如果出现警告，请核对地址和证书指纹。允许下载后，在 8 分钟内打开“设置”→“已下载描述文件”→“安装”。
+
+**停止与所有设备共享** · 共享已停止。请在设备设置中移除 Wi-Fi 描述文件以恢复之前的连接方式。
+
+### 使用这台电脑的其他方式
+
 1. 在电脑上点击 **连接**，等到显示 **您已连接**。
 2. 选择 **无需应用，通过此 Wi-Fi**。页面会显示二维码。
 3. 用 iPhone 扫描二维码，然后在网页上点按 **复制地址**。
@@ -55,7 +69,7 @@ Safari 和大多数应用都能使用这种连接。电话、游戏、邮件和�
 ## 3. 使用自己的代理
 
 1. 在电脑上[添加自己的代理](own-proxy.zh-CN.md)并连接。
-2. 点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**、**iPhone** 和 **使用我的服务器**。页面会显示二维码。
+2. 点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**、**iPhone 和 Apple TV** 和 **使用我的服务器**。页面会显示二维码。
 3. 在 iPhone 上完成第一种方法的第 2 到第 7 步。
 
 之后手机可以脱离电脑使用。二维码可以访问您的代理，请不要给陌生人看。[自有服务器](i-have-a-key.zh-CN.md)的链接也可以用同样的方法传到手机。

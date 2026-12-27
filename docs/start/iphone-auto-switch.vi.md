@@ -13,6 +13,12 @@ order: 14.05
 
 Máy chủ miễn phí có thể ngừng phản hồi bất cứ lúc nào. Thêm cấu hình của chúng tôi để ứng dụng có thể chọn trong số tối đa 48 máy chủ đã qua kiểm tra. Ứng dụng kiểm tra và chuyển sang máy chủ còn hoạt động. Cấu hình tự cập nhật.
 
+## [QR · Điện thoại và thiết bị khác](phone-iphone.vi.md)
+
+**Điện thoại và thiết bị khác → iPhone và Apple TV → VPN tự động đổi máy chủ**
+
+Cài ứng dụng sing-box miễn phí trên iPhone hoặc iPad. Trong ứng dụng, chọn New Profile → Scan QR Code. Lưu hồ sơ và cho phép dùng VPN. Trên máy Mac, dán liên kết vào một hồ sơ mới loại Remote trong sing-box.
+
 ## Các bước thiết lập
 
 Mở [trang VPN cho iPhone](https://proxyworkbench.com/iphone.vi.html) trong Safari.
@@ -56,8 +62,14 @@ Mở **Cài đặt**, chọn **VPN**, chạm vào chữ **i** bên cạnh ứng 
 - **Trang không tải được danh sách.** Mở “Nút không hoạt động?” ở cuối trang và tự sao chép địa chỉ cấu hình vào ứng dụng.
 - **Ứng dụng vẫn giữ máy chủ cũ.** Mở cấu hình trong sing-box và bật **Auto Update**.
 
+Các địa chỉ này chỉ dành cho hồ sơ thông thường của tất cả quốc gia. Nếu muốn dùng một quốc gia hoặc hồ sơ có nút điều khiển, hãy chọn trước rồi sao chép liên kết trên trang thiết lập.
+
 Địa chỉ cấu hình cho sing-box, Karing và Hiddify là `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, còn cho Clash Mi là `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Xem thêm [VPN trên iPhone không cần máy tính](iphone-without-computer.vi.md) · [ứng dụng miễn phí cho iPhone](iphone-apps.vi.md).
+
+Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết nối theo yêu cầu trong phần cài đặt VPN.
+
+[Thêm Proxy Workbench vào Màn hình chính](iphone-home-screen.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md) · [Telegram](iphone-telegram.vi.md)
 
 Bạn gặp trục trặc? Hãy hỏi AI hoặc nhắn cho nhóm dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

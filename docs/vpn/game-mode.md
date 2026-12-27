@@ -40,10 +40,14 @@ Turn on **Game mode** before you play. The connection keeps your current server 
 
 If the server goes completely silent, protection stays on and traffic does not leak directly. The app shows three choices: **Switch server**, **Keep waiting** or **Disconnect**.
 
+Clear **Keep the current server steady and avoid unsuitable NAT** when you finish to return to normal server selection.
+
 ## Ready Minecraft rule
 
 The **Minecraft direct rule** sends the launcher and game directly while other programs stay on VPN. For manual steps see [Minecraft guide](../start/minecraft.md).
 
 Enabling the rule requires explicit consent because the game server will see your real IP address. You can also list optional server domains (one per line). The rule stays paused whenever **Always hide my address**, extra protection, a server chain or apps-only mode is active.
+
+After reviewing the domains, confirm that the game server will see your IP and press **Turn on rule**. Press **Turn off rule** to return Minecraft to your usual rules. Turning off game mode alone leaves this separate choice in place.
 
 Something does not work? Ask an AI or write to the project in [Telegram](https://t.me/david1799) or on [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

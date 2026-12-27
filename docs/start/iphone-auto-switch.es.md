@@ -13,6 +13,12 @@ order: 14.05
 
 Un servidor gratuito puede dejar de responder en cualquier momento. Con nuestro perfil, la app puede elegir entre un máximo de 48 servidores comprobados. Los prueba y cambia a uno que funcione. El perfil se actualiza solo.
 
+## [QR · Teléfono y otros dispositivos](phone-iphone.es.md)
+
+**Teléfono y otros dispositivos → iPhone y Apple TV → VPN con cambio automático de servidor**
+
+Instale la aplicación gratuita sing-box en el iPhone o iPad. Elija «Nuevo perfil» → «Escanear código QR». Guarde el perfil y permita la conexión VPN. En el Mac, cree un perfil de tipo «Remote» en sing-box y pegue el enlace en él.
+
 ## Cómo configurarla
 
 Abra la [página de la VPN para iPhone](https://proxyworkbench.com/iphone.es.html) en Safari.
@@ -56,8 +62,14 @@ Abra **Ajustes** y luego **VPN**. Pulse la **i** junto a la app y active **Conec
 - **La página no carga la lista.** Al final de la página, abra el apartado **¿No funciona el botón?** y copie la dirección del perfil en la app.
 - **La app conserva los servidores anteriores.** Abra el perfil en sing-box y active **Auto Update**.
 
+Estas direcciones son solo para el perfil normal de todos los países. Para usar un país o el perfil con controles, elígelo primero y copia el enlace de la página de configuración.
+
 La dirección del perfil para sing-box, Karing y Hiddify es `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`. Para Clash Mi es `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Consulte también [VPN en el iPhone sin ordenador](iphone-without-computer.es.md) · [apps gratuitas para iPhone](iphone-apps.es.md).
+
+Desactiva la VPN en sing-box. Si vuelve a conectarse, desactiva la conexión bajo demanda en los ajustes de VPN.
+
+[Añadir Proxy Workbench a la pantalla de inicio](iphone-home-screen.es.md) · [Sin aplicaciones ni App Store](iphone-built-in-vpn.es.md) · [Telegram](iphone-telegram.es.md)
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

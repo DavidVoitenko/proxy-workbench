@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Use your own home internet while travelling"
-description: "Go online through your home computer on a trip with Proxy Workbench home VPN or Tailscale."
+description: "Home internet while travelling · WireGuard · home_exit"
 entrance: open
 order: 34.3
 ---
@@ -19,42 +19,43 @@ Everything here starts turned off. You turn it on only when you review the previ
 
 You can lend your home computer's connection to yourself on a trip in two built-in ways:
 
-### Built-in sharing ("Help someone close")
+The travel device sends IPv4 traffic through your home computer. Configure forwarding, NAT and DNS at home first. IPv6 may still go directly. Turn the tunnel off to return to your usual network.
 
-1. Leave your home computer switched on and connected to your home network.
-2. In Proxy Workbench, open **Internet** and choose **Help someone close: share your internet** (or run `proxy-workbench unblock sharing start` in a terminal).
-3. Review the ports, daily limit and expiry shown in the preview, then confirm.
-4. Send the generated invitation link to your travel device over a private channel and open it in the app on that device.
-5. When you return, turn sharing off or revoke that device in one tap.
+`0.0.0.0/0` · DNS `10.66.0.1`
 
-### WireGuard home exit profile (`peers`)
+## 1. WireGuard · UDP 51820
 
-If you prefer a standard WireGuard client file for your phone or laptop:
+Keep the home computer awake. Replace HOST with a reachable WireGuard address. Behind CGNAT you may need an existing relay (`--relay HOST:PORT` instead of `--endpoint`). Preview checks your inputs without opening ports or testing reachability. With no address, the default is local to this computer.
 
-1. On the home computer, run:
+```sh
+proxy-workbench peers presets
+proxy-workbench peers preview --preset home_exit --endpoint HOST:51820
+```
 
-   ```sh
-   proxy-workbench peers preview --preset home_exit --label "Travel laptop"
-   ```
+## 2. CODE → WireGuard
 
-2. Review the output. Notice `full_tunnel` is enabled, so all internet traffic on the travel device will pass through your home computer while the home network itself stays closed.
-3. Confirm with the one-time code from the preview:
+On the same home computer and with the same data folder, replace CODE with the confirmation from the preview within two minutes. Run the two commands in order. Paste the one-time ticket when the second command waits for input. It expires after 15 minutes by default.
 
-   ```sh
-   proxy-workbench peers invite --confirm <CODE>
-   ```
+```sh
+proxy-workbench peers invite --confirm CODE
+proxy-workbench peers claim --ticket-stdin
+```
 
-4. On your travel device, consume the one-time ticket (it works once and expires automatically):
+Send only the resulting client profile privately to the other device and import it in WireGuard. Keep the host profile from the next command on the home computer. Apply it there and limit access with your firewall before connecting. The commands prepare files. WireGuard, routing and port restrictions need separate setup. This direct connection runs outside the current VPN. Keep it off if that conflicts with your protection.
 
-   ```sh
-   proxy-workbench peers claim --ticket-stdin
-   ```
+```sh
+proxy-workbench peers wg-host
+```
 
-5. Import the printed WireGuard config into your WireGuard client. When the trip ends, revoke access in one step:
+## 3. PEER_ID
 
-   ```sh
-   proxy-workbench peers revoke --peer <PEER_ID>
-   ```
+Turn off the tunnel, look up the ID and replace PEER_ID. After revocation or expiry, apply the updated host profile or remove the peer in WireGuard. A previously imported copy stays active until updated.
+
+```sh
+proxy-workbench peers status --json
+proxy-workbench peers revoke --peer PEER_ID
+proxy-workbench peers wg-host
+```
 
 ## Way 2: Tailscale exit node
 
@@ -67,13 +68,5 @@ If you already use Tailscale on your own devices, it handles NAT traversal for y
    - **Linux with Proxy Workbench:** follow [Use a personal Tailscale exit node](../gateway/tailnet-exit.md) or run `proxy-workbench tailnet-exit list`, then `preview`, then `apply --confirm`. You can also open **Gateway → Home exit via Tailscale** in Desktop.
    - **Windows, macOS, Android, iPhone:** open the Tailscale app, choose **Exit Node**, and select your home computer.
 5. When you are done, turn the exit node off in Tailscale (or run `proxy-workbench tailnet-exit clear --node <NODE_ID> --confirm` on Linux).
-
-## Honest limits
-
-- Your home computer must stay turned on and awake the whole time.
-- Your travel speed is limited by your home connection's upload speed.
-- Home ISP traffic counts twice: once downloading from the website, once uploading to you.
-- If your home router is behind carrier NAT (CGNAT) or double NAT, direct WireGuard port forwarding cannot work. Use a Tailscale relay or rent [your own server](own-server.md) and pass `--relay HOST:PORT` to `peers preview`.
-- Active protection modes (kill switch, **Always hide my address**, double protection, or Tor) take priority and block creating or running home exit access.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

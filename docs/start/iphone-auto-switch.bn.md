@@ -13,6 +13,12 @@ order: 14.05
 
 বিনামূল্যের সার্ভার যেকোনো সময় সাড়া দেওয়া বন্ধ করতে পারে। আমাদের প্রোফাইল যোগ করলে অ্যাপটি সর্বোচ্চ 48টি পরীক্ষিত সার্ভারের মধ্যে থেকে বেছে নিতে পারে। অ্যাপ নিজে সেগুলো পরীক্ষা করে সচল সার্ভারে সংযোগ দেয়। প্রোফাইলও নিজে থেকেই আপডেট হয়।
 
+## [QR · ফোন ও অন্যান্য ডিভাইস](phone-iphone.bn.md)
+
+**ফোন ও অন্যান্য ডিভাইস → iPhone ও Apple TV → নিজে থেকেই সার্ভার বদলায় এমন VPN**
+
+iPhone বা iPad-এ বিনামূল্যের sing-box অ্যাপ ইনস্টল করুন। অ্যাপে New Profile → Scan QR Code বেছে নিন। প্রোফাইল সংরক্ষণ করে VPN ব্যবহারের অনুমতি দিন। Mac-এ sing-box খুলে Remote ধরনের নতুন প্রোফাইলে লিংকটি পেস্ট করুন।
+
 ## কী করবেন
 
 Safari-তে [iPhone VPN পেজ](https://proxyworkbench.com/iphone.bn.html) খুলুন।
@@ -56,8 +62,14 @@ sing-box 1.14-এ **Groups** বা Clash Mi-তে প্রক্সি গ্
 - **পেজে তালিকা লোড হয় না।** নিচে **বোতাম কাজ করেনি?** খুলে প্রোফাইলের ঠিকানা অ্যাপে নিজে কপি করুন।
 - **অ্যাপে এখনও পুরোনো সার্ভার দেখাচ্ছে।** sing-box-এ প্রোফাইল খুলে **Auto Update** চালু করুন।
 
+এই ঠিকানাগুলো সব দেশের সাধারণ প্রোফাইলের জন্য। নির্দিষ্ট দেশ বা নিয়ন্ত্রণসহ প্রোফাইল চাইলে আগে তা বেছে নিয়ে সেটআপ পেজ থেকে লিংক কপি করুন।
+
 sing-box, Karing ও Hiddify-এর ঠিকানা `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi-এর ঠিকানা `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`।
 
 আরও দেখুন [কম্পিউটার ছাড়া iPhone VPN](iphone-without-computer.bn.md) · [iPhone-এর বিনামূল্যের অ্যাপ](iphone-apps.bn.md)।
+
+সংযোগ বন্ধ করতে sing-box-এ VPN বন্ধ করুন। আবার চালু হলে VPN সেটিংসে চাহিদামতো সংযোগের বিকল্পটি বন্ধ করুন।
+
+[হোম স্ক্রিনে Proxy Workbench রাখুন](iphone-home-screen.bn.md) · [অ্যাপ বা App Store ছাড়া](iphone-built-in-vpn.bn.md) · [Telegram](iphone-telegram.bn.md)
 
 কিছু কাজ করছে না? AI-কে জিজ্ঞেস করুন বা [Telegram](https://t.me/david1799) অথবা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পের টিমকে লিখুন।

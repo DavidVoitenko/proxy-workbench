@@ -1,5 +1,18 @@
 # Device subscriptions
 
+<a id="subscription-device"></a>
+## A random ID for one incoming subscription
+
+For a list you receive, use `proxy-workbench unblock list` to find its ID. Connect through a server in all-sites mode. Replace `ID` below with the subscription ID. Run only the action you need.
+
+- `python -m proxy_workbench.unblock.nodes.subscription_device refresh ID` updates that list. If the provider asks for a device ID, check the host before agreeing. By default no number is sent. Declining may leave the list out of date.
+- `python -m proxy_workbench.unblock.nodes.subscription_device rotate ID` changes the random number. Refresh again to use it.
+- `python -m proxy_workbench.unblock.nodes.subscription_device forget ID` removes the local number and permission. The provider may still have the previous value.
+
+Для входящей подписки найдите её номер в `proxy-workbench unblock list`. Подключитесь через сервер для всех сайтов. В командах выше замените `ID` номером подписки. Команда `refresh` обновит список. Если служба запросит номер устройства, проверьте адрес. Без вашего согласия номер не уйдёт, и список может не обновиться. Команда `rotate` заменит случайный номер только для этой подписки. После неё повторите `refresh`. Команда `forget` удалит номер и согласие на компьютере. Копия старого номера может остаться у службы.
+
+## Profiles you share
+
 The default endpoint is local. For a separate, explicitly enabled HTTPS
 listener and one-time QR invitation see [Private network sharing](vpn-share-tls.md).
 It does not expose the desktop or control API.

@@ -15,7 +15,9 @@ scripts:
 
 [English](iphone.md)
 
-iPhone 用の独自アプリはないため、接続方法がいくつかあります。最大 3 つの質問に答えると、このページが実際の操作手順つきで 1 つの方法を表示します。
+App Store に当プロジェクト独自のアプリはありません。無料の sing-box に当プロジェクトのプロファイルを追加するか、端末内蔵の VPN を使います。第三者が運営するサーバーについては責任を負いかねます。
+
+[sing-box · 設定を切り替えられるプロファイル](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md) · [Proxy Workbenchをホーム画面に追加](iphone-home-screen.ja.md)
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>無料サーバーについて：</strong>ほかの人が運営しているため、開いたサイトが運営者に見えます。無料サーバー経由で銀行を開いたり、パスワードを入力したりしないでください。</p></div>
 

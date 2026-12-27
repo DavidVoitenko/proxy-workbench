@@ -27,6 +27,16 @@ Em [VPN Gate](https://www.vpngate.net/en/), escolha um servidor L2TP/IPsec e lei
 
 ## IKEv2
 
+[Servidor IKEv2 próprio para dispositivos Apple](iphone-own-server.pt.md)
+
+**Celular e outros dispositivos → iPhone e Apple TV → VPN integrada**
+
+Para seu próprio servidor, recomendamos a VPN integrada. Depois da configuração, você não precisará mais deste computador. Use apenas um perfil do seu servidor. Confira o endereço e os certificados antes de instalar. Escolha um perfil IKEv2 em formato XML de até 256 KB.
+
+**Mostrar código QR** · Um único download na rede de casa em até 5 minutos. Não mostre o código a outras pessoas. Abra o link do código no Safari na mesma rede. Se aparecer um aviso, compare o endereço e a impressão digital do certificado. Permita o download. Em até 8 minutos, acesse Ajustes → Perfil Baixado → Instalar.
+
+**Cancelar download** · [sing-box](iphone-auto-switch.pt.md)
+
 - **O que ela faz:** conecta ao **seu próprio servidor IKEv2** (por exemplo, strongSwan) adicionado manualmente ou por um perfil `.mobileconfig`, com criptografia moderna (como AES-256-GCM e SHA2-256), nome de usuário e senha (EAP), certificado ou segredo compartilhado, MOBIKE e regras sob demanda. O iPhone também aceita um perfil `.mobileconfig` para DNS criptografado (`proxy-workbench unblock share --dns`), embora o DNS sozinho não seja uma VPN.
 - **O que ela não faz:** o cliente nativo da Apple não suporta `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` nem `WireGuard`.
 

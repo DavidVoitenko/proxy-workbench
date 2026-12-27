@@ -13,6 +13,12 @@ order: 14.05
 
 Server gratis bisa berhenti merespons kapan saja. Tambahkan profil kami yang berisi hingga 48 server teruji. Aplikasi akan memeriksa server tersebut dan beralih ke salah satu yang aktif. Profil juga diperbarui otomatis.
 
+## [QR · Ponsel dan perangkat lain](phone-iphone.id.md)
+
+**Ponsel dan perangkat lain → iPhone dan Apple TV → VPN dengan pergantian server otomatis**
+
+Instal aplikasi sing-box gratis di iPhone atau iPad. Di aplikasi, pilih New Profile → Scan QR Code. Simpan profil dan izinkan penggunaan VPN. Di Mac, tempel tautan ke profil baru berjenis Remote di sing-box.
+
 ## Yang harus dilakukan
 
 Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) di Safari.
@@ -56,8 +62,14 @@ Buka **Pengaturan**, pilih **VPN**, ketuk **i** di samping aplikasi, lalu aktifk
 - **Halaman tidak bisa memuat daftar.** Di bagian bawah halaman, buka “Tombol tidak berfungsi?” dan salin sendiri alamat profil ke aplikasi.
 - **Server lama masih ada.** Di sing-box buka profil dan nyalakan **Auto Update**.
 
+Alamat ini hanya untuk profil biasa yang mencakup semua negara. Untuk satu negara atau profil dengan kontrol, tentukan pilihan dahulu lalu salin tautan di halaman pengaturan.
+
 Alamat profil sing-box, Karing, dan Hiddify adalah `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, sedangkan Clash Mi memakai `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Lihat juga [VPN di iPhone tanpa komputer](iphone-without-computer.id.md) · [aplikasi gratis untuk iPhone](iphone-apps.id.md).
+
+Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
+
+[Tambahkan Proxy Workbench ke Layar Utama](iphone-home-screen.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md) · [Telegram](iphone-telegram.id.md)
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau hubungi tim proyek lewat [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

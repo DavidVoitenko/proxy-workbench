@@ -27,6 +27,16 @@ Tarixi yoxlayın. Siyahı özü yenilənmir. Safari-də profili endirin, açın 
 
 ## IKEv2
 
+[Apple cihazları üçün öz IKEv2 serveriniz](iphone-own-server.az.md)
+
+**Telefon və digər cihazlar → iPhone və Apple TV → Daxili VPN**
+
+Öz serveriniz üçün daxili VPN-i tövsiyə edirik. Quraşdırmadan sonra bu kompüter lazım deyil. Yalnız serverinizin profilindən istifadə edin. Quraşdırmazdan əvvəl ünvanı və sertifikatları yoxlayın. 256 KB-dan böyük olmayan XML IKEv2 profili seçin.
+
+**QR kodu göstər** · Ev şəbəkəsində 5 dəqiqə ərzində bir dəfə endirmək olar. Kodu başqalarına göstərməyin. Eyni şəbəkədə Safari ilə açın. Xəbərdarlıq görsəniz, ünvanı və sertifikatın barmaq izini tutuşdurun. Endirməyə icazə verin. 8 dəqiqə ərzində “Ayarlar” → “Profil endirildi” → “Quraşdır” bölməsini açın.
+
+**Endirməni ləğv et** · [sing-box](iphone-auto-switch.az.md)
+
 - **Nəyi bacarır:** əl ilə və ya `.mobileconfig` profili ilə əlavə edilmiş **öz IKEv2 serverinizə** (məsələn, strongSwan) müasir şifrələmə (AES-256-GCM və SHA2-256 kimi), istifadəçi adı və şifrə (EAP), sertifikat və ya ümumi açar, MOBIKE və On-Demand qaydaları ilə qoşulur. iPhone şifrələnmiş DNS üçün də `.mobileconfig` profilini (`proxy-workbench unblock share --dns`) qəbul edir, lakin tək DNS VPN deyil.
 - **Nəyi bacarmır:** Apple-ın daxili müştərisi `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria 2`, `TUIC` və `WireGuard` protokollarını dəstəkləmir.
 
