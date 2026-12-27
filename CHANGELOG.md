@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **`export-events --send --allow-remote` ([инструкция](docs/automation/export-events.md)).** Можно отправлять сводки экспорта на удалённый HTTPS-вебхук со строгой проверкой имени хоста и системной проверкой сертификата TLS. Без `--send` флаг запрещён; без `--allow-remote` по-прежнему разрешён только локальный `http://127.0.0.1:PORT/...`. Перенаправления не выполняются, настройки прокси не используются — удалённый сервер видит реальный IP-адрес отправителя.
+- **`export-events --send --allow-remote` ([guide](docs/automation/export-events.md)).** Export summaries can now be sent to a remote HTTPS webhook with strict hostname validation and system default TLS certificate verification. The flag is an error without `--send`; without `--allow-remote`, only loopback `http://127.0.0.1:PORT/...` remains allowed. Redirects are not followed and proxy settings are ignored, so the remote receiver sees the sender's IP address.
+
 ## [4.6.0] — 2026-12-27
 
 **VPN на iPhone без компьютера.**
