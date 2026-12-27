@@ -15,6 +15,10 @@ proxy_workbench/ui/app.js text eol=lf linguist-generated=true
 proxy_workbench/ui/personal.js text eol=lf linguist-generated=true
 proxy_workbench/ui/providers.js text eol=lf linguist-generated=true
 proxy_workbench/ui/vpn-preview.js text eol=lf linguist-generated=true
+packaging/telegram-bot/**/*.js text eol=lf
+packaging/telegram-bot/**/*.json text eol=lf
+packaging/telegram-bot/**/*.html text eol=lf
+packaging/telegram-bot/**/*.css text eol=lf
 extensions/browser/**/*.js text eol=lf
 extensions/browser/**/*.json text eol=lf
 extensions/browser/**/*.html text eol=lf
