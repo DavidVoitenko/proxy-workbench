@@ -1,18 +1,25 @@
 """Unit tests for post_export.run_hook_command and cross-platform process tree cleanup."""
 from __future__ import annotations
 
+from contextlib import closing, redirect_stderr, redirect_stdout
+import ctypes
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.proxies.export import post_export
+from proxy_workbench.proxies.export import events, post_export, service as exportsvc
+from tests.proxies.export.test_exportsvc_publish import NOW, rows, scope
 
 
 EVENT = {
@@ -330,6 +337,293 @@ class HookCommandRunnerTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(post_export.PostExportError) as ctx:
                 post_export.run_hook_command(self.home, 'ok', bad)
             self.assertEqual(ctx.exception.code, 'command_invalid_event')
+
+    def test_non_64bit_windows_python_is_rejected_in_validate_hook_command(self):
+        self._write_cfg({'ok': {'argv': [sys.executable, '-c', 'pass']}})
+        real_sizeof = ctypes.sizeof
+
+        def fake_sizeof(obj):
+            return 4 if obj is ctypes.c_void_p else real_sizeof(obj)
+
+        with mock.patch.object(post_export.os, 'name', 'nt'), \
+                mock.patch.object(post_export.ctypes, 'sizeof', side_effect=fake_sizeof):
+            with self.assertRaises(post_export.PostExportError) as ctx:
+                post_export.validate_hook_command(self.home, 'ok')
+        self.assertEqual(ctx.exception.code, 'command_unsupported_platform')
+
+
+class ExportEventsOnExportTests(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.root = self.home / 'exports'
+        self.log_path = self.home / 'invocations.jsonl'
+        self.waits = []
+        self.enterContext(mock.patch.object(events, 'time', SimpleNamespace(time=time.time, sleep=self.waits.append)))
+        self.enterContext(mock.patch.dict(os.environ, {
+            events.WEBHOOK_ENV: SECRET,
+            'CUSTOM_SECRET': SECRET,
+        }))
+
+    def _write_cfg(self, commands: dict, mode: int = 0o600) -> Path:
+        path = self.home / post_export.COMMANDS_CONFIG_FILE
+        path.write_text(json.dumps({'commands': commands}), encoding='utf-8')
+        if os.name == 'posix':
+            os.chmod(path, mode)
+        return path
+
+    def _recorder_script(self, name='record.py', exit_code=0):
+        script = self.home / name
+        script.write_text(
+            'import json, os, sys\n'
+            'data = json.loads(sys.stdin.read())\n'
+            f'with open({str(self.log_path)!r}, "a", encoding="utf-8") as f:\n'
+            '    f.write(json.dumps({"event": data, "has_webhook_env": '
+            f'{events.WEBHOOK_ENV!r} in os.environ, "has_custom_secret": "CUSTOM_SECRET" in os.environ}}) + "\\n")\n'
+            f'sys.exit({exit_code})\n',
+            encoding='utf-8',
+        )
+        return script
+
+    def _invocations(self):
+        if not self.log_path.exists():
+            return []
+        return [json.loads(line) for line in self.log_path.read_text(encoding='utf-8').splitlines()]
+
+    def _publish(self, *, count=3, empty=False):
+        artifact = exportsvc.write_snapshot(
+            self.root, [] if empty else rows(count), scope=scope(), kind='published', now=NOW,
+            options=exportsvc.ExportOptions(published_at=NOW, readonly=False),
+            extra=dict(targets=[dict(url=f'https://private.invalid/{SECRET}')], private=SECRET),
+        )
+        exportsvc.publish(artifact, self.root, confirm=True)
+        return artifact
+
+    def _cli(self, *options, status=0, once=True):
+        log = io.StringIO()
+        argv = ['--data', str(self.home)]
+        if once:
+            argv.append('--once')
+        argv.extend(options)
+        with redirect_stdout(log), redirect_stderr(log):
+            try:
+                actual = events.main(argv)
+            except SystemExit as exc:
+                actual = exc.code
+        raw = log.getvalue()
+        self.assertEqual(actual, status, raw)
+        for marker in (SECRET, 'private.invalid', '203.0.113.', str(self.home), '.generation-'):
+            self.assertNotIn(marker, raw)
+        journal = self.home / events.COMMANDS_JOURNAL
+        if journal.exists():
+            self.assertNotIn(SECRET.encode(), journal.read_bytes())
+        return [json.loads(line) for line in raw.splitlines() if line.startswith('{')]
+
+    def _snapshot_hashes(self):
+        return {
+            str(p.relative_to(self.root)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(self.root.rglob('*')) if p.is_file()
+        }
+
+    def test_on_export_first_start_runs_for_current_export(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        first = self._publish(count=3)
+        out = self._cli('--on-export', 'notify')
+        self.assertEqual(out, [dict(result='command', status='ok', returncode=0)])
+        runs = self._invocations()
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0]['event'],
+                         dict(published_at=NOW, scope_candidates=3, checked=3, passed=3, exported=3))
+        self.assertFalse(runs[0]['has_webhook_env'])
+        self.assertFalse(runs[0]['has_custom_secret'])
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            rows_db = db.execute('SELECT event_id, result, exit_code FROM commands').fetchall()
+        self.assertEqual(rows_db, [(events._event_id(first.generation), 'ok', 0)])
+
+    def test_on_export_restart_resumes_missed_exports_without_rerunning_recorded(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        first = self._publish(count=1)
+        # Simulate a crash after committing 'started' for first generation.
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            events._check_commands(db, create=True)
+            with db:
+                db.execute('INSERT INTO commands(event_id, result, exit_code, at) VALUES(?,?,?,?)',
+                           (events._event_id(first.generation), 'started', None, int(time.time())))
+        self._publish(count=2)
+        self._publish(count=0, empty=True)
+
+        def stop_on_first_sleep(_delay):
+            raise KeyboardInterrupt
+
+        events.time.sleep = stop_on_first_sleep
+        out = self._cli('--on-export', 'notify', status=130, once=False)
+        self.assertEqual([r['status'] for r in out if r['result'] == 'command'], ['ok', 'ok'])
+        self.assertEqual([run['event']['exported'] for run in self._invocations()], [2, 0])
+        with closing(sqlite3.connect(journal)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM commands').fetchone()[0], 3)
+            self.assertEqual(
+                db.execute('SELECT result FROM commands WHERE event_id=?',
+                           (events._event_id(first.generation),)).fetchone(),
+                ('started',),
+            )
+
+    def test_on_export_failed_command_never_retries_and_leaves_export_untouched(self):
+        fail_script = self._recorder_script('fail.py', exit_code=5)
+        self._write_cfg({'notify': {'argv': [sys.executable, str(fail_script)]}})
+        self._publish(count=2)
+        before = self._snapshot_hashes()
+
+        ticks = {'n': 0}
+
+        def tick(_delay):
+            ticks['n'] += 1
+            if ticks['n'] == 1:
+                self._publish(count=0, empty=True)
+            else:
+                raise KeyboardInterrupt
+
+        events.time.sleep = tick
+        out = self._cli('--on-export', 'notify', status=130, once=False)
+        self.assertEqual([r for r in out if r['result'] == 'command'], [
+            dict(result='command', status='nonzero', returncode=5),
+            dict(result='command', status='nonzero', returncode=5),
+        ])
+        self.assertEqual([r['event']['exported'] for r in self._invocations()], [2, 0])
+        # First generation's files remain untouched.
+        after = self._snapshot_hashes()
+        for rel, digest in before.items():
+            if rel.startswith('generations/'):
+                self.assertEqual(after.get(rel), digest)
+
+    def test_on_export_later_config_error_exits_2_without_recording_and_runs_once_fixed(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        first = self._publish(count=1)
+        self._cli('--on-export', 'notify', status=0)
+
+        second = self._publish(count=2)
+        cfg_path = self.home / post_export.COMMANDS_CONFIG_FILE
+        cfg_path.unlink()
+        out = self._cli('--on-export', 'notify', status=2)
+        self.assertEqual(out, [dict(result='command', status='command_not_allowed')])
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            self.assertIsNone(
+                db.execute('SELECT 1 FROM commands WHERE event_id=?',
+                           (events._event_id(second.generation),)).fetchone()
+            )
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM commands').fetchone()[0], 1)
+
+        # Fix config and re-run: the unrecorded second export now runs once.
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        out = self._cli('--on-export', 'notify', status=0)
+        self.assertEqual(out, [dict(result='command', status='ok', returncode=0)])
+        self.assertEqual([r['event']['exported'] for r in self._invocations()], [1, 2])
+        with closing(sqlite3.connect(journal)) as db:
+            keys = {row[0] for row in db.execute('SELECT event_id FROM commands').fetchall()}
+        self.assertEqual(keys, {events._event_id(first.generation), events._event_id(second.generation)})
+
+    def test_on_export_rejects_run_command_and_other_modes(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        self._publish()
+        for extra in (
+            ('--run-command', 'notify'),
+            ('--send',),
+            ('--collect',),
+            ('--status',),
+            ('--inbox',),
+            ('--diagnose',),
+        ):
+            with self.subTest(extra=extra):
+                self._cli('--on-export', 'notify', *extra, status=2)
+        self.assertFalse((self.home / events.COMMANDS_JOURNAL).exists())
+        self.assertEqual(self._invocations(), [])
+
+    def test_on_export_ctrl_c_exits_130_and_marks_interrupted_without_rerun(self):
+        self._write_cfg({'notify': {'argv': [sys.executable, '-c', 'import time; time.sleep(30)']}})
+        first = self._publish()
+        with mock.patch.object(post_export, 'run_hook_command', side_effect=KeyboardInterrupt):
+            self._cli('--on-export', 'notify', status=130)
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            row = db.execute('SELECT result, exit_code FROM commands WHERE event_id=?',
+                             (events._event_id(first.generation),)).fetchone()
+        self.assertEqual(row, ('interrupted', None))
+        # Rerunning skips the interrupted event ID.
+        out = self._cli('--on-export', 'notify', status=0)
+        self.assertEqual(out, [dict(result='already_ran')])
+
+    def test_on_export_journal_keeps_all_rows_and_stores_only_fixed_columns(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            events._check_commands(db, create=True)
+            with db:
+                db.executemany(
+                    'INSERT INTO commands(event_id, result, exit_code, at) VALUES(?,?,?,?)',
+                    [(hashlib.sha256(f'old-{i}'.encode()).hexdigest(), 'ok', 0, 1700000000 + i) for i in range(600)],
+                )
+        self._publish(count=1)
+        self._cli('--on-export', 'notify', status=0)
+        with closing(sqlite3.connect(journal)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM commands').fetchone()[0], 601)
+            cols = [row[1] for row in db.execute('PRAGMA table_info(commands)').fetchall()]
+        self.assertEqual(cols, ['seq', 'event_id', 'result', 'exit_code', 'at'])
+
+    def test_on_export_rejects_corrupt_or_symlinked_journal(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        self._publish()
+        journal = self.home / events.COMMANDS_JOURNAL
+        journal.write_bytes(b'not a sqlite database')
+        self.assertEqual(self._cli('--on-export', 'notify', status=2), [dict(result='journal_corrupt')])
+        journal.unlink()
+        other = self.home / 'other.sqlite3'
+        other.write_bytes(b'')
+        try:
+            journal.symlink_to(other)
+        except OSError:
+            return
+        self._cli('--on-export', 'notify', status=2)
+        self.assertEqual(self._invocations(), [])
+
+    def test_on_export_rejects_bat_and_non_64bit_windows_before_creating_journal(self):
+        batch = self.home / 'hook.bat'
+        batch.write_text('@echo off\r\nexit /b 0\r\n', encoding='ascii')
+        if os.name == 'posix':
+            os.chmod(batch, 0o700)
+        self._write_cfg({'bad': {'argv': [str(batch)]}})
+        self._publish()
+        self.assertEqual(self._cli('--on-export', 'bad', status=2), [dict(result='command', status='command_not_executable')])
+        self.assertFalse((self.home / events.COMMANDS_JOURNAL).exists())
+
+        self._write_cfg({'ok': {'argv': [sys.executable, '-c', 'pass']}})
+        with mock.patch.object(
+            post_export, 'validate_hook_command',
+            side_effect=post_export.PostExportError('command_unsupported_platform'),
+        ):
+            out = self._cli('--on-export', 'ok', status=2)
+        self.assertEqual(out, [dict(result='command', status='command_unsupported_platform')])
+        self.assertFalse((self.home / events.COMMANDS_JOURNAL).exists())
+
+    def test_no_web_or_import_path_writes_commands_config(self):
+        root = Path(__file__).resolve().parents[3] / 'proxy_workbench'
+        offenders = []
+        for path in root.rglob('*.py'):
+            text = path.read_text(encoding='utf-8')
+            if 'COMMANDS_CONFIG_FILE' in text or 'export-commands.json' in text:
+                if path.name not in ('post_export.py', 'events.py'):
+                    offenders.append(str(path.relative_to(root)))
+                # Even inside post_export.py and events.py, never open it for writing.
+                for line in text.splitlines():
+                    if ('COMMANDS_CONFIG_FILE' in line or 'export-commands.json' in line):
+                        self.assertNotRegex(line, r"write_text|write_bytes|O_WRONLY|O_CREAT|O_RDWR|'w'|\"w\"|'a'|\"a\"")
+        self.assertEqual(offenders, [])
 
 
 if __name__ == '__main__':

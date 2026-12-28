@@ -310,6 +310,8 @@ def _hook_payload(event: dict[str, Any]) -> bytes:
 
 def validate_hook_command(data: Path, command_id: str) -> tuple[list[str], int]:
     """Load and validate an --on-export hook command (10 s default timeout)."""
+    if os.name == 'nt' and ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise PostExportError('command_unsupported_platform')
     config = _load_local_json(Path(data) / COMMANDS_CONFIG_FILE)
     if config is None:
         raise PostExportError('command_not_allowed')
