@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ja"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-dark.webp"><img src="../assets/readme/ja/hero-light.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.ja.html) · [iPhone](https://proxyworkbench.com/iphone.ja.html) · [Telegramボットで設定](https://t.me/ProxyWorkbenchBot) · [Telegramチャンネルでお知らせ](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>無料 VPN と無料プロキシ</h1>
 
 <b>ボタンひとつでブロックされたサイトを開く</b><br>動作するサーバーとプロキシをアプリが見つけ、あなたの端末で確かめます。 アカウント不要、オープンソースです。<br>Windows、macOS、Linux、Android に対応。 iPhoneとiPadではVPNプロファイルを使います。
@@ -32,7 +34,7 @@
 
 <b>4.6の新機能</b><br>[ゲーム前にPingを測定](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [家族とサーバーを共有](https://proxyworkbench.com/start/family.ja.html) · [OpenWrtの設定](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegramにプロキシを追加](https://proxyworkbench.com/start/free-telegram-proxy.ja.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [自分のサーバー · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ja.html)
 
 App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+
+[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.ja.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.ja.html) · [iPhone](https://proxyworkbench.com/iphone.ja.html) · [Telegramボットで設定](https://t.me/ProxyWorkbenchBot) · [Telegramチャンネルでお知らせ](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

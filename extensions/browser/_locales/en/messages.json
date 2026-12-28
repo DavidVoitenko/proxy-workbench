@@ -82,5 +82,7 @@
   "visibility": { "message": "What sites can see" },
   "check_note": { "message": "ipify sees this page’s IP. The request may go directly. WebRTC checks local addresses only." },
   "check_ip": { "message": "Check IP and WebRTC" },
-  "unavailable": { "message": "Not visible or unavailable" }
+  "unavailable": { "message": "Not visible or unavailable" },
+  "link_bot": { "message": "Set up with the Telegram bot" },
+  "link_channel": { "message": "News in the Telegram channel" }
 }

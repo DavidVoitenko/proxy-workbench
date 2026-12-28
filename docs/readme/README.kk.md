@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=kk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/kk/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/kk/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/kk/hero-dark.webp"><img src="../assets/readme/kk/hero-light.webp" alt="Internet беті: қосылым бар, ел және үлкен дөңгелек түйме көрсетілген" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.kk.html) · [iPhone](https://proxyworkbench.com/iphone.kk.html) · [Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot) · [Telegram арнасындағы жаңалықтар](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>Тегін VPN және тегін проксилер</h1>
 
 **Бұғатталған сайттарды бір түймемен ашу**<br>Бір қолданба жұмыс істейтін серверлер мен проксилерді тауып, құрылғыңызда тексереді. Тіркелусіз, бастапқы коды ашық.<br>Windows, macOS, Linux және Android. iPhone мен iPad құрылғыларына VPN профилін орнатыңыз.
@@ -32,7 +34,7 @@
 
 **4.6 нұсқасындағы жаңалықтар**<br>[Ойын алдында пингті өлшеу](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Серверді жақындарыңызбен бөлісу](https://proxyworkbench.com/start/family.kk.html) · [OpenWrt баптау](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram-ға прокси қосу](https://proxyworkbench.com/start/free-telegram-proxy.kk.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.kk.html)** App Store дүкенінен тегін sing-box қолданбасын орнатыңыз. Safari браузерінде біздің бетті ашып, профилімізді қосыңыз. Содан кейін sing-box ішінде VPN қосыңыз.<br>**[Кірістірілген VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.kk.html)** Safari арқылы VPN Gate қызметінің қол қойылмаған профилін жүктеп алыңыз. Баптауларда тексеріп, орнатыңыз. Серверді өзіңіз таңдап, ауыстырыңыз.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store дүкенінде өз қолданбамыз жоқ. Басқалардың серверлеріне біз жауап бермейміз.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.kk.html)** App Store дүкенінен тегін sing-box қолданбасын орнатыңыз. Safari браузерінде біздің бетті ашып, профилімізді қосыңыз. Содан кейін sing-box ішінде VPN қосыңыз.<br>**[Кірістірілген VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.kk.html)** Safari арқылы VPN Gate қызметінің қол қойылмаған профилін жүктеп алыңыз. Баптауларда тексеріп, орнатыңыз. Серверді өзіңіз таңдап, ауыстырыңыз.<br>[Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot)<br>App Store дүкенінде өз қолданбамыз жоқ. Басқалардың серверлеріне біз жауап бермейміз.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [Өз серверіңіз · IKEv2](https://proxyworkbench.com/start/iphone-own-server.kk.html)
 
 App Store дүкенінде өз қолданбамыз жоқ. Басқалардың серверлеріне біз жауап бермейміз.
+
+[Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%BD%D2%B1%D1%81%D2%9B%D0%B0&amp;color=0f9d6b" alt="нұсқа" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D0%BF%20%D0%B0%D0%BB%D1%83&amp;color=0f9d6b" alt="жүктеп алу" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.kk.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.kk.html) · [iPhone](https://proxyworkbench.com/iphone.kk.html) · [Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot) · [Telegram арнасындағы жаңалықтар](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

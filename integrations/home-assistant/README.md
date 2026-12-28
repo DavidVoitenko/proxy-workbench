@@ -23,4 +23,8 @@ python3 integrations/home-assistant/package.py
 
 See [`docs/automation/home-assistant.md`](../../docs/automation/home-assistant.md) for Supervisor installation, LXC snapshot mode, and HTTPS setup.
 
+## Links
+
+[Website](https://proxyworkbench.com/) · [Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot) · [News in the Telegram channel](https://t.me/ProxyWorkbench)
+
 License: [MIT](proxy_workbench/LICENSE).

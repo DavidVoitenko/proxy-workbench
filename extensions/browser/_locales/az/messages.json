@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Gizli və ya əlçatmaz"
-  }
+  },
+  "link_bot": { "message": "Telegram botu ilə qurun" },
+  "link_channel": { "message": "Telegram kanalında xəbərlər" }
 }

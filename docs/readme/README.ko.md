@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ko"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ko/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ko/hero-dark.webp"><img src="../assets/readme/ko/hero-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.ko.html) · [iPhone](https://proxyworkbench.com/iphone.ko.html) · [텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot) · [텔레그램 채널의 소식](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>무료 VPN과 무료 프록시</h1>
 
 <b>버튼 하나로 차단된 사이트 열기</b><br>앱 하나가 작동하는 서버와 프록시를 찾아 내 기기에서 직접 확인해요. 가입 필요 없고 소스 코드가 공개돼 있어요.<br>Windows, macOS, Linux, Android를 지원해요. iPhone과 iPad에서는 VPN 프로파일을 설치하세요.
@@ -32,7 +34,7 @@
 
 <b>4.6의 새로운 기능</b><br>[게임 전에 핑 측정](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [가족과 서버 공유](https://proxyworkbench.com/start/family.ko.html) · [OpenWrt 설정](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram에 프록시 추가](https://proxyworkbench.com/start/free-telegram-proxy.ko.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>[텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot)<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [내 서버 · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ko.html)
 
 App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
+
+[텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%EB%B2%84%EC%A0%84&amp;color=0f9d6b" alt="버전" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=0f9d6b" alt="다운로드" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="라이선스" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.ko.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.ko.html) · [iPhone](https://proxyworkbench.com/iphone.ko.html) · [텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot) · [텔레그램 채널의 소식](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

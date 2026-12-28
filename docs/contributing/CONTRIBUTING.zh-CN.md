@@ -4,6 +4,8 @@
 
 感谢您的帮助。欢迎报告问题、提供新的公开代理来源、改进翻译和文档，也欢迎贡献代码。
 
+只想把应用设置好？[Telegram 机器人](https://t.me/ProxyWorkbenchBot)会一步步带您完成。新闻和新版本发布在 [Telegram 频道](https://t.me/ProxyWorkbench)。
+
 ## 快速参与
 
 - **报告问题：**提交一个 [issue](https://github.com/DavidVoitenko/proxy-workbench/issues)，写明您的操作系统、应用版本以及预期结果。**使用说明**中的诊断信息会很有帮助。

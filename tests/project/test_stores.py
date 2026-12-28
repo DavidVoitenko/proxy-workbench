@@ -105,6 +105,25 @@ class StoreExtensionBuildTests(unittest.TestCase):
         self.assertNotIn('data_collection_permissions', ff_default['browser_specific_settings']['gecko'])
         self.assertIn('https://*.test', ff_default['content_security_policy'])
 
+    def test_popup_links_are_only_ours_and_open_by_a_click(self):
+        chrome_zip = PACKAGES / 'proxy-workbench-extension-chrome-store.zip'
+        with zipfile.ZipFile(chrome_zip) as archive:
+            html = archive.read('shared/popup.html').decode('utf-8')
+        self.assertEqual(sorted(re.findall(r'href="(https://[^"]+)"', html)),
+                         ['https://proxyworkbench.com/', 'https://t.me/ProxyWorkbench', 'https://t.me/ProxyWorkbenchBot'])
+
+        def evil_link(items):
+            items['shared/popup.html'] += b'<a href="https://evil.example/" target="_blank" rel="noopener noreferrer">x</a>\n'
+
+        def plain_link(items):      # a link that would also be fetched or opened without the safe attributes
+            items['shared/popup.html'] += b'<a href="https://t.me/Other">x</a>\n'
+
+        for label, mutator in (('evil', evil_link), ('plain', plain_link)):
+            with self.subTest(label):
+                rep = lint_extension.lint_archive(_repack_zip(chrome_zip, mutator), target='chrome', store=True)
+                self.assertFalse(rep['ok'])
+                self.assertTrue(any('Unexpected URL literal' in e for e in rep['errors']), rep['errors'])
+
     def test_linter_rejects_remote_code_bad_permissions_and_bad_assets(self):
         chrome_zip = PACKAGES / 'proxy-workbench-extension-chrome-store.zip'
         firefox_zip = PACKAGES / 'proxy-workbench-extension-firefox-store.zip'

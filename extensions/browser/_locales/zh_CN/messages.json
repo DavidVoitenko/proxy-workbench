@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "不可见或不可用"
-  }
+  },
+  "link_bot": { "message": "通过 Telegram 机器人设置" },
+  "link_channel": { "message": "在 Telegram 频道看最新消息" }
 }

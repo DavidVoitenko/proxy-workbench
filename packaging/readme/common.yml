@@ -94,6 +94,10 @@ links:
     default: "https://www.tiktok.com/@proxyworkbench"
   instagram:
     default: "https://www.instagram.com/proxyworkbench/"
+  bot:
+    default: "https://t.me/ProxyWorkbenchBot"
+  channel:
+    default: "https://t.me/ProxyWorkbench"
   site:
     default: "https://proxyworkbench.com/"
     ru: "https://proxyworkbench.com/index.ru.html"

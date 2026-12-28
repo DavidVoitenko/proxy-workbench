@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=az"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/az/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-dark.webp"><img src="../assets/readme/az/hero-light.webp" alt="Internet səhifəsi: bağlantı qurulub, ölkə və böyük dairəvi düymə görünür" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.az.html) · [iPhone](https://proxyworkbench.com/iphone.az.html) · [Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot) · [Telegram kanalında xəbərlər](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>Pulsuz VPN və pulsuz proxy-lər</h1>
 
 **Bloklanmış saytları bir düymə ilə açın**<br>Tətbiq işlək server və proxy-ləri özü tapıb cihazınızda yoxlayır. Hesab tələb olunmur, mənbə kodu açıqdır.<br>Windows, macOS, Linux və Android. iPhone və iPad-də VPN profili quraşdırın.
@@ -32,7 +34,7 @@
 
 **4.6 versiyasında yeniliklər**<br>[Oyundan əvvəl pinqi ölçün](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Serveri ailənizlə paylaşın](https://proxyworkbench.com/start/family.az.html) · [OpenWrt-ni quraşdırın](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram-a proksi əlavə edin](https://proxyworkbench.com/start/free-telegram-proxy.az.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>[Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot)<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [Öz serveriniz · IKEv2](https://proxyworkbench.com/start/iphone-own-server.az.html)
 
 App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
+
+[Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ Proqramın kodu: [AGPL-3.0](../../LICENSE). Android tətbiqi bütövlükdə: [GP
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versiya&amp;color=0f9d6b" alt="versiya" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=y%C3%BCkl%C9%99m%C9%99&amp;color=0f9d6b" alt="yükləmə" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisenziya&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisenziya" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.az.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.az.html) · [iPhone](https://proxyworkbench.com/iphone.az.html) · [Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot) · [Telegram kanalında xəbərlər](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

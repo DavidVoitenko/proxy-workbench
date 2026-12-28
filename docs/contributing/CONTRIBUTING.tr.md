@@ -4,6 +4,8 @@
 
 Yardımınız için teşekkürler. Hata bildirimleri, yeni herkese açık proxy kaynakları, çeviriler, belgeler ve kod katkıları memnuniyetle karşılanır.
 
+Sadece kurulum için yardım mı lazım? [Telegram botu](https://t.me/ProxyWorkbenchBot) sizi adım adım yönlendirir. Haberler ve yeni sürümler [Telegram kanalında](https://t.me/ProxyWorkbench).
+
 ## Hızlı katkı yolları
 
 - **Hata bildirin:** İşletim sisteminizi, uygulama sürümünü ve ne olmasını beklediğinizi yazarak bir [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) açın. **Nasıl çalışır** bölümündeki tanılama bilgileri çok yardımcı olur.

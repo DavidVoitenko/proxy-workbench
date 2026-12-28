@@ -24,6 +24,8 @@ button.linux: "Linux အတွက် ဒေါင်းလုဒ်လုပ်�
 badge.version: "ဗားရှင်း"
 badge.downloads: "ဒေါင်းလုဒ်အကြိမ်ရေ"
 badge.license: "လိုင်စင်"
+links.bot: "Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ"
+links.channel: "Telegram ချန်နယ်ရှိ သတင်းများ"
 live.label: "ဒါမှမဟုတ် သုံးနာရီတစ်ကြိမ် စစ်ဆေးထားတဲ့ အသင့်စာရင်းကို သုံးပါ:"
 live.page: "မြေပုံပါသော လက်ရှိစာမျက်နှာ"
 live.branch: "နိုင်ငံအလိုက် ဖိုင်များ"

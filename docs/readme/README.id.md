@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=id"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/id/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/id/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/id/hero-dark.webp"><img src="../assets/readme/id/hero-light.webp" alt="Halaman Internet: terhubung, dengan Negara dan tombol bulat besar" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.id.html) · [iPhone](https://proxyworkbench.com/iphone.id.html) · [Atur lewat bot Telegram](https://t.me/ProxyWorkbenchBot) · [Kabar terbaru di kanal Telegram](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>VPN gratis dan proxy gratis</h1>
 
 **Buka situs yang diblokir dengan satu tombol**<br>Satu aplikasi menemukan server dan proxy yang berfungsi lalu memeriksanya di perangkat Anda. Tanpa akun, dengan kode sumber terbuka.<br>Windows, macOS, Linux, dan Android. Di iPhone dan iPad, pasang profil VPN.
@@ -32,7 +34,7 @@
 
 **Yang baru di versi 4.6**<br>[Ukur ping sebelum bermain](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Bagikan server dengan keluarga](https://proxyworkbench.com/start/family.id.html) · [Siapkan OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Tambahkan proksi ke Telegram](https://proxyworkbench.com/start/free-telegram-proxy.id.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.id.html)** Instal aplikasi sing-box gratis dari App Store. Buka halaman kami di Safari, tambahkan profil kami, lalu aktifkan VPN di sing-box.<br>**[VPN bawaan](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)** Unduh profil VPN Gate tanpa tanda tangan di Safari. Periksa dan instal profil di Pengaturan. Pilih dan ganti server secara manual.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Kami tidak memiliki aplikasi sendiri di App Store. Kami tidak bertanggung jawab atas server milik pihak lain.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.id.html)** Instal aplikasi sing-box gratis dari App Store. Buka halaman kami di Safari, tambahkan profil kami, lalu aktifkan VPN di sing-box.<br>**[VPN bawaan](https://proxyworkbench.com/start/iphone-built-in-vpn.id.html)** Unduh profil VPN Gate tanpa tanda tangan di Safari. Periksa dan instal profil di Pengaturan. Pilih dan ganti server secara manual.<br>[Atur lewat bot Telegram](https://t.me/ProxyWorkbenchBot)<br>Kami tidak memiliki aplikasi sendiri di App Store. Kami tidak bertanggung jawab atas server milik pihak lain.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [Server Anda · IKEv2](https://proxyworkbench.com/start/iphone-own-server.id.html)
 
 Kami tidak memiliki aplikasi sendiri di App Store. Kami tidak bertanggung jawab atas server milik pihak lain.
+
+[Atur lewat bot Telegram](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ Kode program: [AGPL-3.0](../../LICENSE). Aplikasi Android secara keseluruhan: [G
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versi&amp;color=0f9d6b" alt="versi" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=unduhan&amp;color=0f9d6b" alt="unduhan" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisensi&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisensi" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.id.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.id.html) · [iPhone](https://proxyworkbench.com/iphone.id.html) · [Atur lewat bot Telegram](https://t.me/ProxyWorkbenchBot) · [Kabar terbaru di kanal Telegram](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

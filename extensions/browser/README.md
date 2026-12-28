@@ -72,6 +72,10 @@ python3 -m unittest -v tests.project.test_build_extension tests.delivery.test_ex
 
 The live checks in `tests.gateway.test_browser_extension_proxy` use disposable profiles and loopback servers. Set `PWB_EXTENSION_FIREFOX` to the Firefox executable. For Chromium, set `PROXY_WORKBENCH_TEST_CHROME=1` and `PWB_EXTENSION_CHROMIUM` to the Chromium executable. The Firefox check seeds the local storage snapshot from version 4.5 with synthetic settings, then updates the add-on in place.
 
+## Links
+
+[Website](https://proxyworkbench.com/) · [Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot) · [News in the Telegram channel](https://t.me/ProxyWorkbench). The popup shows the same links at its bottom. They open only when you click them.
+
 ## License
 
 [AGPL-3.0-only](../../LICENSE), like the program for a computer.
