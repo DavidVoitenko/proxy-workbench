@@ -1459,7 +1459,7 @@ const guidePages = {
  "browser-groups.md": "browser-groups.html",
  "corporate-pac.md": "corporate-pac.html",
  "corporate-setup.md": "corporate-setup.html",
-  "corporate-setup.ru.md": "corporate-setup.ru.html",
+  "corporate-setup.ru.md": "!gateway/corporate-setup.ru.md",
  "country-routes.ru.md": "country-routes.ru.html",
  "dev-clients.md": "dev-clients.html",
  "eco.md": "eco.html",
