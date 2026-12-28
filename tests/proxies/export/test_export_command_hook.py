@@ -498,6 +498,39 @@ class ExportEventsOnExportTests(unittest.TestCase):
             if rel.startswith('generations/'):
                 self.assertEqual(after.get(rel), digest)
 
+    def test_on_export_once_exits_1_on_command_failure_or_timeout(self):
+        fail_script = self._recorder_script('fail_once.py', exit_code=3)
+        self._write_cfg({'fail': {'argv': [sys.executable, str(fail_script)]}})
+        self._publish(count=1)
+        out = self._cli('--on-export', 'fail', status=1)
+        self.assertEqual(out, [dict(result='command', status='nonzero', returncode=3)])
+
+        self._write_cfg({'slow': {'argv': [sys.executable, '-c', 'import time; time.sleep(30)'], 'timeout_s': 1}})
+        self._publish(count=2)
+        out = self._cli('--on-export', 'slow', status=1)
+        self.assertEqual(out, [dict(result='command', status='timeout', returncode=None)])
+
+    def test_on_export_deletes_started_row_if_run_hook_raises_post_export_error(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        first = self._publish(count=1)
+        with mock.patch.object(
+            post_export, 'run_hook_command',
+            side_effect=post_export.PostExportError('command_not_executable'),
+        ):
+            out = self._cli('--on-export', 'notify', status=2)
+        self.assertEqual(out, [dict(result='command', status='command_not_executable')])
+        journal = self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as db:
+            self.assertIsNone(
+                db.execute('SELECT 1 FROM commands WHERE event_id=?',
+                           (events._event_id(first.generation),)).fetchone()
+            )
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM commands').fetchone()[0], 0)
+        # Running again succeeds now that the event ID was removed.
+        out = self._cli('--on-export', 'notify', status=0)
+        self.assertEqual(out, [dict(result='command', status='ok', returncode=0)])
+
     def test_on_export_later_config_error_exits_2_without_recording_and_runs_once_fixed(self):
         script = self._recorder_script()
         self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})

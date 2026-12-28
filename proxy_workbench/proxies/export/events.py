@@ -500,6 +500,10 @@ def _run_hook(db, data, command_id, key, event):
             return True
     try:
         outcome = post_export.run_hook_command(data, command_id, event)
+    except post_export.PostExportError:
+        with db:
+            db.execute("DELETE FROM commands WHERE event_id=? AND result='started'", (key,))
+        raise
     except KeyboardInterrupt:
         with db:
             db.execute('UPDATE commands SET result=?, exit_code=?, at=? WHERE event_id=?',
@@ -594,7 +598,7 @@ def _watch(root, once, db=None, endpoint=None, *, inbox=None, commands=None, com
                             _superseded(None, name)
                         break
                     if not _run_hook(commands, data, command_id, key, event) and once:
-                        return 2
+                        return 1
                 elif db is None:
                     _log('preview', event=event)
                 else:
