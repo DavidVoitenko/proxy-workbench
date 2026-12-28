@@ -2100,7 +2100,7 @@ const roadmapItems = [
     "status": "verified",
     "title": "Работа с корпоративным сертификатом",
     "now": "Экспорт одного корня OpenSSL, шесть клиентов и сборка BuildKit проверены с временным PEM в Linux ARM64 без корпоративной сети.",
-    "guide": "corporate-setup.md"
+    "guide": "corporate-setup.ru.md"
   },
   {
     "id": "vpn-n29",
