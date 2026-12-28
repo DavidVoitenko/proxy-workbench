@@ -2373,7 +2373,7 @@
   "what_ru": "Дочерний процесс Python выполняет один HTTPS-запрос по выбранному профилю.",
   "what_en": "A Python child process makes one HTTPS request using the chosen profile.",
   "where": "Get-Content -LiteralPath PROXY_FILE | proxy-workbench app-routes run-windows --profile FILE --sha256 HASH --data DATA --target IP --confirm-owner",
-  "guide": "docs/app-routes-windows.md",
+  "guide": "docs/app-routes-windows.ru.md",
   "guide_ok": true
  },
  {
