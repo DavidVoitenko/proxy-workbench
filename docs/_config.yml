@@ -96,7 +96,6 @@ languages:
 
 # Russian guides without the usual .ru.md ending.
 russian_pages:
-  - "gateway/app-routes-windows.md"
   - "gateway/app-routes.md"
   - "gateway/corporate-ca.md"
   - "gateway/corporate-chain.md"
