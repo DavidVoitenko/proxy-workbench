@@ -8,8 +8,3 @@ configuration:
   api_port:
     name: API 連接埠
     description: "面板與 API 的連接埠。預設為 8099；被占用時應用程式會改用其他連接埠，並在記錄中寫明。"
-
-
-
-
-
