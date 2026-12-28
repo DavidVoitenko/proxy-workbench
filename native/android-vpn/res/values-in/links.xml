@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Halaman kami</string>
+    <string name="links_site">Situs web</string>
+    <string name="links_site_hint">Unduhan dan panduan</string>
+    <string name="links_bot">Atur lewat bot</string>
+    <string name="links_bot_hint">Bot Telegram: VPN langkah demi langkah, proxy untuk Telegram</string>
+    <string name="links_channel">Kabar di kanal</string>
+    <string name="links_channel_hint">Kanal Telegram: versi baru dan kabar</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Video</string>
+    <string name="links_short_hint">Video pendek</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Kode dan pertanyaan</string>
+    <string name="links_iphone">Untuk iPhone</string>
+    <string name="links_iphone_page">Halaman untuk iPhone</string>
+    <string name="links_iphone_page_hint">Pengaturan tanpa komputer</string>
+    <string name="links_closed">Tidak ada aplikasi di sini yang bisa membuka tautan ini. Salin alamatnya, lalu buka di tempat lain.</string>
+    <string name="links_closed_tv">Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.</string>
+    <string name="links_copy">Ketuk untuk menyalin alamat</string>
+</resources>

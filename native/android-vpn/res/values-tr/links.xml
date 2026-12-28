@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Sayfalarımız</string>
+    <string name="links_site">Web sitesi</string>
+    <string name="links_site_hint">İndirme ve kılavuzlar</string>
+    <string name="links_bot">Bot ile kur</string>
+    <string name="links_bot_hint">Telegram botu: adım adım VPN, Telegram için proxy</string>
+    <string name="links_channel">Kanalda haberler</string>
+    <string name="links_channel_hint">Telegram kanalı: yeni sürümler ve haberler</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Videolar</string>
+    <string name="links_short_hint">Kısa videolar</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Kod ve sorular</string>
+    <string name="links_iphone">iPhone için</string>
+    <string name="links_iphone_page">iPhone sayfası</string>
+    <string name="links_iphone_page_hint">Bilgisayarsız kurulum</string>
+    <string name="links_closed">Burada bu bağlantıyı açabilecek uygulama yok. Adresi kopyalayın, başka yerde açın.</string>
+    <string name="links_closed_tv">Burada bu bağlantıyı açabilecek uygulama yok. Kodu telefonla tarayın veya adresi yazın.</string>
+    <string name="links_copy">Adresi kopyalamak için dokunun</string>
+</resources>

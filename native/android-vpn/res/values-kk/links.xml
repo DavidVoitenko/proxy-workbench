@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Біздің беттер</string>
+    <string name="links_site">Сайт</string>
+    <string name="links_site_hint">Жүктеу және нұсқаулықтар</string>
+    <string name="links_bot">Бот арқылы баптау</string>
+    <string name="links_bot_hint">Telegram боты: VPN қадам-қадаммен, Telegram үшін прокси</string>
+    <string name="links_channel">Арнадағы жаңалықтар</string>
+    <string name="links_channel_hint">Telegram арнасы: жаңа нұсқалар және жаңалықтар</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Бейнелер</string>
+    <string name="links_short_hint">Қысқа бейнелер</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Код және сұрақтар</string>
+    <string name="links_iphone">iPhone үшін</string>
+    <string name="links_iphone_page">iPhone беті</string>
+    <string name="links_iphone_page_hint">Компьютерсіз баптау</string>
+    <string name="links_closed">Мұнда бұл сілтемені ашатын қолданба жоқ. Мекенжайды көшіріп, басқа жерде ашыңыз.</string>
+    <string name="links_closed_tv">Мұнда бұл сілтемені ашатын қолданба жоқ. Кодты телефонмен сканерлеңіз немесе мекенжайды теріңіз.</string>
+    <string name="links_copy">Мекенжайды көшіру үшін түртіңіз</string>
+</resources>

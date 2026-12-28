@@ -11,6 +11,7 @@ import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.ShareFiles;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.screens.Pages;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Pairs;
@@ -18,6 +19,7 @@ import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Links;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -66,6 +68,8 @@ public final class UpdateScreen extends Screen {
             if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) agreed(this::download); });
             else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         }
+        // News of the version stand in the channel, not in the app.
+        if (ready != null || known != null) Pages.row(p, app, p.group(page), Links.CHANNEL_ROW, Parts.AZURE);
         LinearLayout row = p.tall(p.bare(page, null));
         p.tile(row, "swap", Parts.GREEN, p.large() ? 36 : Parts.TILE);
         p.text(row, t("update_auto"), t("update_auto_hint"));

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">صفحه‌های ما</string>
+    <string name="links_site">وب‌سایت</string>
+    <string name="links_site_hint">دانلود و راهنما</string>
+    <string name="links_bot">راه‌اندازی با ربات</string>
+    <string name="links_bot_hint">ربات تلگرام: راه‌اندازی VPN گام‌به‌گام و پروکسی تلگرام</string>
+    <string name="links_channel">اخبار در کانال</string>
+    <string name="links_channel_hint">کانال تلگرام: نسخه‌های جدید و اخبار</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">ویدیوها</string>
+    <string name="links_short_hint">ویدیوهای کوتاه</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">کد و پرسش‌ها</string>
+    <string name="links_iphone">برای iPhone</string>
+    <string name="links_iphone_page">صفحهٔ iPhone</string>
+    <string name="links_iphone_page_hint">راه‌اندازی بدون رایانه</string>
+    <string name="links_closed">برنامه‌ای در اینجا نیست که این پیوند را باز کند. نشانی را کپی کنید و جای دیگری باز کنید.</string>
+    <string name="links_closed_tv">برنامه‌ای در اینجا نیست که این پیوند را باز کند. کد را با گوشی اسکن کنید یا نشانی را بنویسید.</string>
+    <string name="links_copy">برای کپی نشانی بزنید</string>
+</resources>

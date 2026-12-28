@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">公式ページ</string>
+    <string name="links_site">ウェブサイト</string>
+    <string name="links_site_hint">ダウンロードと使い方</string>
+    <string name="links_bot">ボットで設定</string>
+    <string name="links_bot_hint">Telegramボット：VPNを手順どおりに設定、Telegram用プロキシ</string>
+    <string name="links_channel">チャンネルのお知らせ</string>
+    <string name="links_channel_hint">Telegramチャンネル：新バージョンとお知らせ</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">動画</string>
+    <string name="links_short_hint">ショート動画</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">コードと質問</string>
+    <string name="links_iphone">iPhone向け</string>
+    <string name="links_iphone_page">iPhone用ページ</string>
+    <string name="links_iphone_page_hint">パソコンなしで設定</string>
+    <string name="links_closed">このリンクを開けるアプリがありません。アドレスをコピーして、ほかの場所で開いてください。</string>
+    <string name="links_closed_tv">このリンクを開けるアプリがありません。スマートフォンでコードを読み取るか、アドレスを入力してください。</string>
+    <string name="links_copy">タップしてアドレスをコピー</string>
+</resources>

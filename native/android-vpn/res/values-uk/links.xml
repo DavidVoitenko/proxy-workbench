@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Наші сторінки</string>
+    <string name="links_site">Сайт</string>
+    <string name="links_site_hint">Завантаження та інструкції</string>
+    <string name="links_bot">Налаштувати через бота</string>
+    <string name="links_bot_hint">Бот у Telegram: VPN по кроках і проксі для Telegram</string>
+    <string name="links_channel">Новини в каналі</string>
+    <string name="links_channel_hint">Канал у Telegram: нові версії та новини</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Відео</string>
+    <string name="links_short_hint">Короткі відео</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Код і запитання</string>
+    <string name="links_iphone">Для iPhone</string>
+    <string name="links_iphone_page">Сторінка для iPhone</string>
+    <string name="links_iphone_page_hint">Налаштування без комп’ютера</string>
+    <string name="links_closed">Тут немає застосунку, який відкриє це посилання. Скопіюйте адресу й відкрийте її деінде.</string>
+    <string name="links_closed_tv">Тут немає застосунку, який відкриє це посилання. Наведіть камеру телефона на код або введіть адресу.</string>
+    <string name="links_copy">Торкніться, щоб скопіювати адресу</string>
+</resources>
