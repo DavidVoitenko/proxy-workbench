@@ -29,9 +29,9 @@ Desktop создаёт отдельный профиль `workbench-apps.yaml` �
 Во всех случаях сохраните профиль без пароля.
 
 **В Windows** для одного HTTPS-запроса из дочернего Python используйте
-[команду run-windows](app-routes-windows.md#один-https-запрос-из-дочернего-python).
+[команду run-windows](app-routes-windows.ru.md#один-https-запрос-из-дочернего-python).
 Сохраните профиль без пароля и прямых исключений. Поддержку PROCESS-NAME
-самим ядром проверяет [отдельная локальная проба](app-routes-windows.md#проверка-правила-process-name).
+самим ядром проверяет [отдельная локальная проба](app-routes-windows.ru.md#проверка-правила-process-name).
 
 ## Как выбрать приложения
 
@@ -652,8 +652,8 @@ python -m unittest -v tests.vpn.clients.test_app_accept198.IdentifyClient.test_w
 
 Тест использует один дочерний Python и локальный сокет. Он проверяет
 совпадение пути и отказ при его подмене. Для передачи одного TCP-потока
-своей программы через выход используйте [route_export в Windows](app-routes-windows.md#из-собственного-приложения).
-Для [проверки экспорта через Mihomo в Windows](app-routes-windows.md#проверка-правила-process-name)
+своей программы через выход используйте [route_export в Windows](app-routes-windows.ru.md#из-собственного-приложения).
+Для [проверки экспорта через Mihomo в Windows](app-routes-windows.ru.md#проверка-правила-process-name)
 есть отдельная команда. Нативное распознавание процесса и выбор выхода
 на Windows остаются непроверенными.
 
