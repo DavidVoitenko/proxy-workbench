@@ -13,6 +13,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN в Docker](docs/automation/docker.ru.md) снова подключается на компьютерах с процессором Intel и AMD.** В 4.6.0 компонент VPN стал больше, и его копия перестала помещаться во временную папку контейнера. Теперь места хватает, а со старым файлом compose контейнер хранит копию в своём томе.
 - **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
 - Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
+- **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -23,6 +24,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[The VPN in Docker](docs/automation/docker.md) connects again on computers with an Intel or AMD processor.** In 4.6.0 the VPN component grew, and its copy no longer fitted into the temporary folder of the container. Now there is enough room, and with an older compose file the container keeps the copy in its volume.
 - **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
 - The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
+- **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
 
 ## [4.6.0] — 2026-12-27
 
