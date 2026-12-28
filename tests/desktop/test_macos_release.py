@@ -26,6 +26,9 @@ class MacReleaseTests(unittest.TestCase):
         self.bundle = self.home / 'Proxy Workbench.app'
         self.bundle.mkdir()
         self.run = self.enterContext(patch.object(subprocess, 'run', side_effect=AssertionError('unexpected command')))
+        # Python 3.11 on Windows starts a program to learn the processor, and
+        # remembers the answer only if an earlier test has already asked.
+        self.enterContext(patch.object(build.platform, 'machine', return_value='arm64'))
         self.enterContext(patch('builtins.print'))
 
     def test_partial_or_legacy_ci_configuration_stops_before_import(self):
