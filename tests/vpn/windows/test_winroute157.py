@@ -113,20 +113,32 @@ class WindowsLaunch(Setup):
     def fake_core(self, binary, payload):
         self.assertEqual(binary.read_bytes(), self.binary.read_bytes())
         config = json.loads(payload)
-        proxy, = config['proxies']
+        proxy, gate = config['proxies']
         self.assertEqual((proxy['server'], proxy['port']), (HOST, self.server.server_port))
+        self.assertEqual((gate['name'], gate['server'], gate['type']), (routes.READY, HOST, 'http'))
+        self.assertNotIn('username', gate)
         self.assertEqual(config['bind-address'], HOST)
         self.assertEqual(config['find-process-mode'], 'off')
         self.assertNotIn('DIRECT', str(config))
-        source = int(re.fullmatch(r'NOT,\(\(SRC-PORT,(\d+)\)\),REJECT', config['rules'][1])[1])
-        self.assertEqual(config['rules'], ['NETWORK,UDP,REJECT', config['rules'][1],
-                                           f'IN-USER,python.exe,{proxy["name"]}', 'MATCH,REJECT'])
+        source = int(re.fullmatch(r'NOT,\(\(SRC-PORT,(\d+)\)\),REJECT', config['rules'][2])[1])
+        self.assertEqual(config['rules'], ['NETWORK,UDP,REJECT', f'IN-USER,{routes.READY},{routes.READY}',
+                                           config['rules'][2], f'IN-USER,python.exe,{proxy["name"]}', 'MATCH,REJECT'])
         port = config['port']
         core = Mock(pid=os.getpid() + 50000, _handle=2**40)
         core.poll.return_value = None
         self.images[core._handle] = core.pid, binary
         self.api.rows.extend([_row(port, owner=core.pid), _row(port, source, core.pid), _row(source, port, os.getpid())])
-        with socket.socket() as listener, ThreadPoolExecutor(max_workers=1) as pool:
+        connect = socket.create_connection
+
+        def seen(address, *args, **options):
+            sock = connect(address, *args, **options)
+            if address == (HOST, port):
+                local = sock.getsockname()[1]
+                self.api.rows.extend([_row(port, local, core.pid), _row(local, port, os.getpid())])
+            return sock
+
+        with (socket.socket() as listener, ThreadPoolExecutor(max_workers=1) as pool,
+              patch.object(socket, 'create_connection', side_effect=seen)):
             listener.bind((HOST, port))
             listener.listen(1)
             listener.settimeout(3)
@@ -134,7 +146,23 @@ class WindowsLaunch(Setup):
             yield core
             task.result(timeout=5)
 
+    def start(self, listener, config):
+        """Like the real core: its port is open before it routes, and the first connection is accepted and closed."""
+        name, secret = config['authentication'][1].split(':')
+        for routing in (False, True):
+            with listener.accept()[0] as inbound:
+                inbound.settimeout(3)
+                request = inbound.recv(8192)
+                self.assertIn(b'Proxy-Authorization: ' + lab._auth(name, secret).encode() + b'\r\n', request)
+                self.assertEqual(name, routes.READY)
+                inbound.sendall(b'HTTP/1.1 200 Connection established\r\n\r\n')
+                if routing:
+                    with socket.create_connection((HOST, config['proxies'][1]['port']), timeout=3) as upstream:
+                        upstream.sendall(request.partition(b'\r\n')[0] + b'\r\n\r\n')
+                        self.assertTrue(upstream.recv(8192).startswith(b'HTTP/1.1 200 '))
+
     def bridge(self, listener, config, proxy, source):
+        self.start(listener, config)
         with listener.accept()[0] as inbound:
             self.assertEqual(inbound.getpeername(), (HOST, source))
             inbound.settimeout(3)
@@ -268,7 +296,8 @@ class WindowsLaunch(Setup):
 
         for source, change in ((client, changed_handle), (tunnel, changed_path)):
             source.recv.side_effect = change
-            with (patch.object(routes, '_wait_owner'), patch.object(routes.transport, '_tunnel',
+            with (patch.object(routes, '_wait_owner'), patch.object(routes, '_wait_ready'),
+                  patch.object(routes.transport, '_tunnel',
                   return_value=nullcontext(tunnel)), patch.object(routes.select, 'select', return_value=([source], [], [])),
                   self.assertRaisesRegex(VpnError, '^unverified_client$')):
                 routes.route_export(self.directory, self.owner, client, {child: PYTHON}, self.profile, HOST,
