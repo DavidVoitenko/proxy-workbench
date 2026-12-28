@@ -1069,8 +1069,8 @@ def main(argv=None):
         with exclusive_lock(lock), closing(sqlite3.connect(journal)) as db:
             _open_journal(db)
             return _watch(root, args.once, db, endpoint)
-    except KeyboardInterrupt:
-        return 130
+    except KeyboardInterrupt as stop:
+        return 128 + getattr(stop, 'signum', 2)
     except _JournalError as exc:
         _log(exc.args[0])
         return 2

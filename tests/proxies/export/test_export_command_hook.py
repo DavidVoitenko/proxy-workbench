@@ -13,12 +13,14 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.proxies.export import events, post_export, service as exportsvc
+from proxy_workbench.base.maintenance import exclusive_lock
+from proxy_workbench.proxies.export import events, hook_program, post_export, service as exportsvc
 from tests.proxies.export.test_exportsvc_publish import NOW, rows, scope
 
 
@@ -30,6 +32,15 @@ EVENT = {
     'exported': 3,
 }
 SECRET = 'SYNTHETIC-HOOK-SECRET-CANARY'
+ROOT = Path(__file__).resolve().parents[3]
+_others_can_replace = hook_program.others_can_replace
+
+
+def _trust_this_computer(path):
+    # A build machine can keep Python and its temporary files in folders that
+    # are open to everyone. Only these two are taken on trust.
+    return (path != Path(sys.executable) and path.name != post_export.COMMANDS_CONFIG_FILE
+            and _others_can_replace(path))
 
 
 def _pid_alive(pid: int) -> bool:
@@ -91,6 +102,7 @@ def _kill_leftover(pid: int) -> None:
 class HookCommandRunnerTests(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(hook_program, 'others_can_replace', _trust_this_computer))
 
     def _write_cfg(self, commands: dict, mode: int = 0o600) -> Path:
         path = self.home / post_export.COMMANDS_CONFIG_FILE
@@ -139,8 +151,9 @@ class HookCommandRunnerTests(unittest.TestCase):
         self.assertEqual(recorded['event'], EVENT)
         self.assertNotIn('PROXY_WORKBENCH_EXPORT_WEBHOOK', recorded['env'])
         self.assertNotIn('CUSTOM_SECRET', recorded['env'])
-        # On macOS, the Python/CoreFoundation runtime injects __CF_USER_TEXT_ENCODING itself.
-        extra_keys = set(recorded['env']) - set(post_export._SAFE_ENV_KEYS)
+        # Python adds LC_CTYPE itself when no language is set, and on macOS the
+        # system runtime adds __CF_USER_TEXT_ENCODING.
+        extra_keys = set(recorded['env']) - set(post_export._SAFE_ENV_KEYS) - {'LC_CTYPE'}
         if os.name == 'nt':
             extra_keys = {k for k in extra_keys if k.upper() not in post_export._SAFE_ENV_KEYS}
         elif sys.platform == 'darwin':
@@ -262,17 +275,23 @@ class HookCommandRunnerTests(unittest.TestCase):
                 with self.assertRaises(KeyboardInterrupt):
                     post_export.run_hook_command(self.home, 'tree', EVENT)
         else:
-            real_wait = subprocess.Popen.wait
+            def press_ctrl_c():
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    if pid_file.exists() and len(pid_file.read_text(encoding='ascii').split()) >= 2:
+                        break
+                    time.sleep(0.02)
+                os.kill(os.getpid(), signal.SIGINT)
 
-            def wait_then_interrupt(self_proc, timeout=None):
-                if timeout is not None and timeout > 5:
-                    self._wait_for_pids(pid_file, expected=2)
-                    raise KeyboardInterrupt
-                return real_wait(self_proc, timeout=timeout)
-
-            with mock.patch.object(subprocess.Popen, 'wait', wait_then_interrupt):
-                with self.assertRaises(KeyboardInterrupt):
-                    post_export.run_hook_command(self.home, 'tree', EVENT)
+            # A background job of a shell starts with Ctrl+C switched off.
+            before = signal.default_int_handler
+            self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, before))
+            helper = threading.Thread(target=press_ctrl_c)
+            helper.start()
+            self.addCleanup(helper.join)
+            with self.assertRaises(KeyboardInterrupt):
+                post_export.run_hook_command(self.home, 'tree', EVENT)
+            self.assertIs(signal.getsignal(signal.SIGINT), before)
 
         pids = self._wait_for_pids(pid_file, expected=2, timeout_s=1.0)
         for pid in pids:
@@ -351,6 +370,182 @@ class HookCommandRunnerTests(unittest.TestCase):
                 post_export.validate_hook_command(self.home, 'ok')
         self.assertEqual(ctx.exception.code, 'command_unsupported_platform')
 
+    @unittest.skipIf(os.name == 'nt', 'Windows programs take text arguments')
+    def test_argument_the_system_cannot_pass_is_a_config_error(self):
+        path = self.home / post_export.COMMANDS_CONFIG_FILE
+        path.write_text(json.dumps({'commands': {'bad': {'argv': [sys.executable, '\ud800']}}}), encoding='utf-8')
+        os.chmod(path, 0o600)
+        with self.assertRaises(post_export.PostExportError) as ctx:
+            post_export.run_hook_command(self.home, 'bad', EVENT)
+        self.assertEqual(ctx.exception.code, 'command_invalid_argv')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows access lists')
+    def test_command_list_others_can_edit_is_refused_on_windows(self):
+        self._write_cfg({'ok': {'argv': [sys.executable, '-c', 'pass']}})
+        with mock.patch.object(hook_program, 'others_can_replace',
+                               lambda path: path == self.home.absolute() / post_export.COMMANDS_CONFIG_FILE):
+            with self.assertRaises(post_export.PostExportError) as ctx:
+                post_export.run_hook_command(self.home, 'ok', EVENT)
+        self.assertEqual(ctx.exception.code, 'config_not_private')
+
+    @unittest.skipIf(os.name == 'nt', 'links need extra rights on Windows')
+    def test_link_loop_is_not_a_program(self):
+        loop = self.home / 'loop'
+        loop.symlink_to(loop)
+        self._write_cfg({'loop': {'argv': [str(loop)]}})
+        with self.assertRaises(post_export.PostExportError) as ctx:
+            post_export.run_hook_command(self.home, 'loop', EVENT)
+        self.assertEqual(ctx.exception.code, 'command_not_executable')
+
+
+@unittest.skipIf(os.name == 'nt', 'file modes')
+class ProgramOwnershipTests(unittest.TestCase):
+    """Nobody else on the computer may be able to swap the program."""
+
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.folder = self.home / 'hooks'
+        self.folder.mkdir(mode=0o700)
+        self.ran = self.home / 'ran'
+        self.program = self.folder / 'hook'
+        self.program.write_text(f'#!/bin/sh\n: > "{self.ran}"\n', encoding='utf-8')
+        self.program.chmod(0o700)
+
+    def _run(self, program):
+        path = self.home / post_export.COMMANDS_CONFIG_FILE
+        path.write_text(json.dumps({'commands': {'notify': {'argv': [str(program)]}}}), encoding='utf-8')
+        path.chmod(0o600)
+        return post_export.run_hook_command(self.home, 'notify', EVENT)
+
+    def _refused(self, program):
+        with self.assertRaises(post_export.PostExportError) as ctx:
+            self._run(program)
+        self.assertEqual(ctx.exception.code, 'command_not_private')
+        self.assertFalse(self.ran.exists())
+
+    def test_own_program_in_own_folder_runs(self):
+        self.assertEqual(self._run(self.program)['status'], 'ok')
+        self.assertTrue(self.ran.exists())
+
+    def test_program_others_can_write_is_refused(self):
+        for mode in (0o702, 0o720):
+            # The group of a new file on macOS comes from its folder.
+            os.chown(self.program, -1, os.getgid())
+            self.program.chmod(mode)
+            if mode == 0o720 and os.getgid() in (0, 80):
+                continue
+            with self.subTest(mode=oct(mode)):
+                self._refused(self.program)
+
+    def test_folder_others_can_write_is_refused(self):
+        self.folder.chmod(0o703)
+        self._refused(self.program)
+
+    def test_shared_folder_where_only_owners_can_move_files_is_accepted(self):
+        self.folder.chmod(0o1777)
+        self.assertEqual(self._run(self.program)['status'], 'ok')
+
+    def test_every_link_on_the_way_is_checked(self):
+        shared = self.home / 'shared'
+        shared.mkdir()
+        (shared / 'second').symlink_to(self.program)
+        first = self.folder / 'first'
+        first.symlink_to(shared / 'second')
+        shared.chmod(0o777)
+        self._refused(first)
+        shared.chmod(0o700)
+        self.assertEqual(self._run(first)['status'], 'ok')
+
+    def test_another_owner_is_refused(self):
+        real = os.geteuid()
+        if not real:
+            self.skipTest('root owns the test files')
+        self.assertFalse(hook_program.others_can_replace(self.program))
+        with mock.patch.object(hook_program.os, 'geteuid', return_value=real + 1):
+            self.assertTrue(hook_program.others_can_replace(self.program))
+
+
+class WindowsPermissionTests(unittest.TestCase):
+    USER = 'S-1-5-21-1-2-3-1001'
+    OWN = f'(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;{USER})'
+
+    def _shared(self, text, rights=hook_program._WRITE_FILE):
+        return hook_program.shared_by_descriptor(text, self.USER, rights)
+
+    def test_own_and_system_files_are_private(self):
+        for text in (
+            f'O:{self.USER}D:{self.OWN}',
+            f'O:BAD:AI{self.OWN}(A;ID;0x1200a9;;;BU)(A;ID;0x1200a9;;;AC)',
+            'O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+            'D:PAI(A;;FA;;;SY)(A;;FRFX;;;BU)(A;OICIIO;GA;;;CO)',
+            f'O:{self.USER}D:P(D;;FA;;;WD)(A;;FA;;;{self.USER})',
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self._shared(text))
+
+    def test_rights_of_other_accounts_are_found(self):
+        for extra in ('(A;ID;0x1301bf;;;AU)', '(A;;FA;;;WD)', '(A;;FW;;;BU)', '(A;;GA;;;WD)', '(A;;SD;;;BU)',
+                      '(A;;WD;;;BU)', '(A;;WO;;;BU)', '(A;;DC;;;S-1-5-21-1-2-3-1002)', '(A;;??;;;BU)'):
+            with self.subTest(extra=extra):
+                self.assertTrue(self._shared(f'O:{self.USER}D:AI{self.OWN}{extra}'))
+
+    def test_another_owner_or_an_unclear_list_is_not_private(self):
+        for text in (None, '', 'O:BA', f'O:S-1-5-21-1-2-3-1002D:{self.OWN}', f'O:{self.USER}D:NO_ACCESS_CONTROL',
+                     f'O:{self.USER}D:(XA;;FA;;;WD;(@User.a == 1))'):
+            with self.subTest(text=text):
+                self.assertTrue(self._shared(text))
+
+    def test_the_usual_root_of_a_drive_only_takes_new_folders(self):
+        root = ('O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+                'D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)')
+        self.assertFalse(self._shared(root, hook_program._REPLACE_CHILD))
+        self.assertTrue(self._shared(root, hook_program._USE_FOLDER))
+
+    def test_folders_on_the_way_are_checked_by_what_they_allow(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        program = home / 'hooks' / 'hook.exe'
+        program.parent.mkdir()
+        program.write_bytes(b'MZ')
+        private = f'O:{self.USER}D:{self.OWN}'
+        extra = {}
+        access = SimpleNamespace(user=self.USER, descriptor=lambda path: private + extra.get(path, ''))
+        self.enterContext(mock.patch.object(hook_program, '_WindowsAccess', lambda: access))
+        self.enterContext(mock.patch.object(hook_program, 'os', SimpleNamespace(name='nt', readlink=os.readlink)))
+        self.assertFalse(hook_program.others_can_replace(program))
+        for path, right, expected in (
+            (program, 'DC', True), (program.parent, 'DC', True), (program.parent, 'DT', True),
+            # A new file in a higher folder harms nobody, a deleted entry does.
+            (home, 'DC', False), (home, 'DT', True), (home, 'FX', False),
+        ):
+            with self.subTest(path=path.name, right=right):
+                extra.clear()
+                extra[path] = f'(A;;{right};;;BU)'
+                self.assertEqual(hook_program.others_can_replace(program), expected)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows access lists')
+    def test_real_access_lists(self):
+        self.assertFalse(hook_program.others_can_replace(Path(os.environ['SYSTEMROOT'], 'System32', 'cmd.exe')))
+
+        def icacls(target, *change):
+            subprocess.run(['icacls', str(target), *change], check=True, capture_output=True)
+
+        access = hook_program._WindowsAccess()
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'hooks'
+        folder.mkdir()
+        # Administrators, the system and the owner, whatever the drive gives by default.
+        icacls(folder, '/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F',
+               '*S-1-3-4:(OI)(CI)F')
+        program = folder / 'hook.exe'
+        program.write_bytes(b'MZ')
+        for target, rights, everyone in ((program, hook_program._WRITE_FILE, '(M)'),
+                                         (folder, hook_program._USE_FOLDER, '(W)')):
+            with self.subTest(target=target.name):
+                self.assertFalse(hook_program.shared_by_descriptor(access.descriptor(target), access.user, rights))
+                icacls(target, '/grant', '*S-1-1-0:' + everyone)
+                self.assertTrue(hook_program.shared_by_descriptor(access.descriptor(target), access.user, rights))
+                self.assertTrue(hook_program.others_can_replace(program))
+                icacls(target, '/remove:g', '*S-1-1-0')
+
 
 class ExportEventsOnExportTests(unittest.TestCase):
     def setUp(self):
@@ -358,6 +553,7 @@ class ExportEventsOnExportTests(unittest.TestCase):
         self.root = self.home / 'exports'
         self.log_path = self.home / 'invocations.jsonl'
         self.waits = []
+        self.enterContext(mock.patch.object(hook_program, 'others_can_replace', _trust_this_computer))
         self.enterContext(mock.patch.object(events, 'time', SimpleNamespace(time=time.time, sleep=self.waits.append)))
         self.enterContext(mock.patch.dict(os.environ, {
             events.WEBHOOK_ENV: SECRET,
@@ -643,6 +839,99 @@ class ExportEventsOnExportTests(unittest.TestCase):
             out = self._cli('--on-export', 'ok', status=2)
         self.assertEqual(out, [dict(result='command', status='command_unsupported_platform')])
         self.assertFalse((self.home / events.COMMANDS_JOURNAL).exists())
+
+    def test_a_saved_command_does_nothing_without_the_option(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        self._publish(count=1)
+        self.assertEqual([entry['result'] for entry in self._cli()], ['preview'])
+        self.assertEqual(self._invocations(), [])
+        self.assertFalse((self.home / events.COMMANDS_JOURNAL).exists())
+        self.assertFalse((self.home / events.COMMANDS_LOCK).exists())
+
+    def test_two_copies_never_run_one_export_twice(self):
+        script = self._recorder_script()
+        self._write_cfg({'notify': {'argv': [sys.executable, str(script)]}})
+        artifact = self._publish(count=1)
+        with exclusive_lock(self.home / events.COMMANDS_LOCK):
+            self.assertEqual(self._cli('--on-export', 'notify', status=2), [dict(result='local_state_error')])
+        self.assertEqual(self._invocations(), [])
+        # Even without the lock the event ID in the journal lets only one through.
+        key, journal = events._event_id(artifact.generation), self.home / events.COMMANDS_JOURNAL
+        with closing(sqlite3.connect(journal)) as first, closing(sqlite3.connect(journal)) as second:
+            events._check_commands(first, create=True)
+            with redirect_stdout(io.StringIO()):
+                for db in (first, second):
+                    self.assertTrue(events._run_hook(db, self.home, 'notify', key, EVENT))
+        self.assertEqual(len(self._invocations()), 1)
+
+    def _watcher(self):
+        # A separate process, because it has to be stopped from outside.
+        code = ('import signal, sys\n'
+                'signal.signal(signal.SIGINT, signal.default_int_handler)\n'
+                'for name in {"SIGTERM", "SIGHUP"} & set(dir(signal)):\n'
+                '    signal.signal(getattr(signal, name), signal.SIG_DFL)\n'
+                'from proxy_workbench.proxies.export import events, hook_program\n'
+                'hook_program.others_can_replace = lambda path: False\n'
+                'sys.exit(events.main(sys.argv[1:]))\n')
+        proc = subprocess.Popen([sys.executable, '-c', code, '--data', str(self.home), '--on-export', 'slow'],
+                                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.addCleanup(proc.stdout.close)
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.kill)
+        return proc
+
+    def _slow_command(self, marker):
+        script = self.home / 'slow.py'
+        script.write_text(
+            'import os, time\n'
+            f'with open({str(marker)!r}, "a", encoding="ascii") as f: f.write(f"{{os.getpid()}}\\n")\n'
+            'time.sleep(60)\n', encoding='utf-8')
+        self._write_cfg({'slow': {'argv': [sys.executable, str(script)], 'timeout_s': 60}})
+
+    def _started_pid(self, marker, count=1):
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            lines = marker.read_text(encoding='ascii').splitlines(True) if marker.exists() else []
+            if len(lines) == count and lines[-1].endswith('\n'):
+                self.addCleanup(_kill_leftover, int(lines[-1]))
+                return int(lines[-1])
+            time.sleep(0.02)
+        self.fail('the command did not start')
+
+    def _row(self, artifact):
+        with closing(sqlite3.connect(self.home / events.COMMANDS_JOURNAL)) as db:
+            return db.execute('SELECT result, exit_code FROM commands WHERE event_id=?',
+                              (events._event_id(artifact.generation),)).fetchone()
+
+    def test_killed_watcher_leaves_an_honest_journal_and_no_second_run(self):
+        marker = self.home / 'pids.txt'
+        self._slow_command(marker)
+        artifact = self._publish(count=1)
+        watcher = self._watcher()
+        pid = self._started_pid(marker)
+        watcher.kill()
+        watcher.wait(timeout=10)
+        self.assertEqual(self._row(artifact), ('started', None))
+        if os.name == 'nt':
+            self.assertTrue(_wait_gone(pid), 'the job must end the command with the watcher')
+        self.assertEqual(self._cli('--on-export', 'slow'), [dict(result='already_ran')])
+        self.assertEqual(self._row(artifact), ('started', None))
+        self.assertEqual(marker.read_text(encoding='ascii').split(), [str(pid)])
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX signals')
+    def test_stopped_watcher_ends_its_command_first(self):
+        marker = self.home / 'pids.txt'
+        self._slow_command(marker)
+        for count, signum in enumerate((signal.SIGTERM, signal.SIGHUP, signal.SIGINT), 1):
+            with self.subTest(signal=signum.name):
+                artifact = self._publish(count=count)
+                watcher = self._watcher()
+                pid = self._started_pid(marker, count)
+                watcher.send_signal(signum)
+                self.assertEqual(watcher.wait(timeout=10), 128 + signum)
+                self.assertTrue(_wait_gone(pid), 'the command outlived its watcher')
+                self.assertEqual(self._row(artifact), ('interrupted', None))
 
     def test_no_web_or_import_path_writes_commands_config(self):
         root = Path(__file__).resolve().parents[3] / 'proxy_workbench'

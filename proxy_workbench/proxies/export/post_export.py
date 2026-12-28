@@ -22,6 +22,7 @@ is ever placed into command arguments or environment variables.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import csv
 import ctypes
 import io
@@ -33,12 +34,14 @@ import secrets
 import signal
 import stat
 import subprocess
+import threading
 import time
+from types import SimpleNamespace
 from typing import Any
 
 from proxy_workbench.base import local_files, paths, route_policy
 from proxy_workbench.base.held import BRIEF, patiently
-from . import service as export_service
+from . import hook_program, service as export_service
 
 TABLE_CONFIG_FILE = 'export-table-targets.json'
 COMMANDS_CONFIG_FILE = 'export-commands.json'
@@ -50,6 +53,7 @@ DEFAULT_TIMEOUT_S = 30
 HOOK_DEFAULT_TIMEOUT_S = 10
 MAX_TIMEOUT_S = 300
 MAX_HOOK_INPUT_BYTES = 4096
+HOOK_STOP_CHECK_S = 0.1
 HOOK_EVENT_FIELDS = ('published_at', 'scope_candidates', 'checked', 'passed', 'exported')
 _DENIED_SCRIPT_SUFFIXES = ('.bat', '.cmd')
 _COMMAND_ID = re.compile(r'[A-Za-z0-9._-]{1,64}\Z')
@@ -63,6 +67,14 @@ class PostExportError(ValueError):
     def __init__(self, code: str):
         super().__init__(code)
         self.code = code
+
+
+class HookStopped(KeyboardInterrupt):
+    """The watcher was told to stop while its command was running."""
+
+    def __init__(self, signum: int):
+        super().__init__()
+        self.signum = signum
 
 
 def _load_local_json(path: Path) -> dict[str, Any] | None:
@@ -255,8 +267,15 @@ def _suffix_lower(path: Path) -> str:
     return Path(path.name.rstrip(' .')).suffix.lower()
 
 
+def _open_to_others(path: Path) -> bool:
+    try:
+        return hook_program.others_can_replace(path)
+    except (OSError, ValueError):
+        return True
+
+
 def _validate_hook_executable(raw: str) -> Path:
-    """Require an existing real executable; reject scripts such as .bat and .cmd."""
+    """Require a real executable that no other account can replace; reject .bat and .cmd."""
     exe = Path(raw)
     if _suffix_lower(exe) in _DENIED_SCRIPT_SUFFIXES:
         raise PostExportError('command_not_executable')
@@ -265,7 +284,7 @@ def _validate_hook_executable(raw: str) -> Path:
     try:
         resolved = exe.resolve(strict=True)
         info = resolved.stat()
-    except OSError:
+    except (OSError, RuntimeError):  # Python before 3.13 reports a link loop as RuntimeError.
         raise PostExportError('command_not_executable') from None
     if _suffix_lower(resolved) in _DENIED_SCRIPT_SUFFIXES or not stat.S_ISREG(info.st_mode):
         raise PostExportError('command_not_executable')
@@ -281,6 +300,8 @@ def _validate_hook_executable(raw: str) -> Path:
     else:
         if not (os.access(resolved, os.X_OK) and (info.st_mode & 0o111)):
             raise PostExportError('command_not_executable')
+    if _open_to_others(exe):
+        raise PostExportError('command_not_private')
     return exe
 
 
@@ -315,57 +336,101 @@ def validate_hook_command(data: Path, command_id: str) -> tuple[list[str], int]:
     config = _load_local_json(Path(data) / COMMANDS_CONFIG_FILE)
     if config is None:
         raise PostExportError('command_not_allowed')
+    # Whoever can edit the list chooses what runs. File modes answer this on
+    # macOS and Linux while the file is read, Windows needs its access lists.
+    if os.name == 'nt' and _open_to_others(Path(data).absolute() / COMMANDS_CONFIG_FILE):
+        raise PostExportError('config_not_private')
     argv, timeout_s = _validate_command_entry(command_id, config, default_timeout_s=HOOK_DEFAULT_TIMEOUT_S)
+    try:
+        for arg in argv:
+            os.fsencode(arg)
+    except UnicodeError:
+        raise PostExportError('command_invalid_argv') from None
     _validate_hook_executable(argv[0])
     return argv, timeout_s
 
 
-def _kill_posix_group(proc: subprocess.Popen[bytes], *, reap: bool = True) -> None:
+@contextmanager
+def _stop_signals():
+    """Note a request to stop instead of dying with the command still running.
+
+    The command has its own session, so Ctrl+C in the terminal, SIGTERM from a
+    service manager and SIGHUP from a closed terminal reach only the watcher.
+    Ignored signals (nohup) and handlers of other code stay as they are.
+    """
+    stop = SimpleNamespace(signum=None)
+    previous = {}
+
+    def note(signum, _frame):
+        stop.signum = signum
+
+    try:
+        if threading.current_thread() is threading.main_thread():
+            for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                handler = signal.getsignal(signum)
+                if handler in (signal.SIG_DFL, signal.default_int_handler):
+                    previous[signum] = handler
+                    signal.signal(signum, note)
+        yield stop
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+    if stop.signum is not None:
+        raise HookStopped(stop.signum)
+
+
+def _kill_posix_group(proc: subprocess.Popen[bytes]) -> None:
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
         pass
-    if reap:
-        try:
-            proc.wait(timeout=5)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+    try:
+        proc.wait(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def _run_hook_posix(argv: list[str], payload: bytes, env: dict[str, str],
                     timeout_s: int | float) -> tuple[str, int | None]:
-    """Run in a new session and kill the process group on exit, timeout or Ctrl+C.
+    """Run in a new session and kill its process group on exit, timeout or a request to stop.
 
     Note: a descendant that starts its own session (setsid) can escape killpg.
     """
-    proc = subprocess.Popen(
-        argv,
-        shell=False,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=env,
-        start_new_session=True,
-        close_fds=True,
-    )
-    try:
+    with _stop_signals() as stop:
+        deadline = time.monotonic() + timeout_s
         try:
-            assert proc.stdin is not None
-            proc.stdin.write(payload)
-            proc.stdin.close()
-        except BrokenPipeError:
-            pass
-        except OSError:
-            pass
-        returncode = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        _kill_posix_group(proc)
-        return 'timeout', None
-    except BaseException:
-        _kill_posix_group(proc)
-        raise
-    _kill_posix_group(proc, reap=False)
-    return ('ok' if returncode == 0 else 'nonzero'), returncode
+            proc = subprocess.Popen(
+                argv,
+                shell=False,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                env=env,
+                start_new_session=True,
+                close_fds=True,
+            )
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return 'failed', None
+        try:
+            # The summary is far smaller than a pipe buffer, so this cannot block.
+            try:
+                assert proc.stdin is not None
+                proc.stdin.write(payload)
+                proc.stdin.close()
+            except OSError:
+                pass  # The command may exit without reading its input.
+            while stop.signum is None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                try:
+                    returncode = proc.wait(timeout=min(HOOK_STOP_CHECK_S, remaining))
+                except subprocess.TimeoutExpired:
+                    continue
+                return ('ok' if returncode == 0 else 'nonzero'), returncode
+            return 'timeout', None  # A request to stop replaces this result on the way out.
+        finally:
+            _kill_posix_group(proc)
 
 
 def _run_hook_windows(argv: list[str], payload: bytes, env: dict[str, str],

@@ -654,11 +654,11 @@ Local HTTP, the preview and the confirmed summary also include `published_at` in
 
 ## Run a local command on each export
 
-Use `--on-export ID` to run one allowlisted executable from `export-commands.json` inside `--data` whenever a new verified publication appears. This mode uses its own journal (`export-commands.sqlite3`) and lock (`export-commands.lock`), separate from webhook delivery and the inbox. It cannot be combined with `--run-command`, `--send` or the other mode flags.
+With `--on-export ID` the watcher starts one program of yours after each new finished export (available in the source checkout after 4.6.0). Nothing runs until you use this option, and a failed program never changes the export.
 
-**The command runs with the current user’s rights.** On the **first start**, it runs for the current verified export. Put only programs you control in `export-commands.json`, and keep the file owned by you and not writable by group or others (`chmod 600` on POSIX).
+**The program runs with your rights and can do everything you can do.** Add only programs you trust. The web page, the API and imported settings cannot add or change a command.
 
-1. Create `./data/export-commands.json` with an absolute path to a real executable (no relative paths, `.bat`, `.cmd` or non-executable files; on Windows, 64-bit Python and a `.exe` binary are required). The default timeout is **10 seconds** for `--on-export`.
+1. Create `export-commands.json` in your data folder. `notify` is a name you choose. `argv` holds the program and its arguments. `timeout_s` is optional, from 1 to 300 seconds, normally 10.
 
 ```json
 {
@@ -671,16 +671,48 @@ Use `--on-export ID` to run one allowlisted executable from `export-commands.jso
 }
 ```
 
-2. Start the watcher (add `--once` to inspect and run only the active publication once):
+On macOS and Linux run `chmod 600 ./data/export-commands.json`. On Windows keep the data folder inside your user folder.
+
+2. Start the watcher. It keeps running and starts with the current export. Add `--once` to handle only the current export and exit.
 
 ```sh
 proxy-workbench export-events --data ./data --on-export notify
 ```
 
-- **Input and environment.** Only the five numeric summary fields (`published_at`, `scope_candidates`, `checked`, `passed`, `exported`) are sent as JSON on `stdin`. The command runs with `shell=False`, `stdout` and `stderr` redirected to `DEVNULL`, and a clean environment limited to `PATH`, `HOME`, `LANG`, `LC_ALL`, `SYSTEMROOT`, `TEMP` and `TMP`. No proxy addresses, URLs, credentials or webhook variables are passed.
-- **Journal and recovery.** Before launching the command, the watcher validates the config and executable, then commits the event ID to `export-commands.sqlite3`. A crash during execution leaves that row recorded as `started` so a restart will not run it a second time. All rows are kept (no pruning). On restart, the watcher skips recorded IDs and resumes missed verified exports inside the committed publication window. Only the result, exit code and Unix timestamp are stored.
-- **Failures and config errors.** A failed, nonzero or timed-out command is logged and never retried; the watcher keeps running for future publications (with `--once`, it exits with code 1). If `export-commands.json` becomes invalid or missing later, the watcher exits with code 2 **without** recording the event ID, so that export runs once you fix the config.
-- **Process cleanup.** On normal exit, timeout or Ctrl+C, the watcher kills the entire process tree. On Windows it assigns the command atomically at creation to a kill-on-close Job Object (with no active-process limit). On POSIX it starts a new session and sends `SIGKILL` to the process group; note that a descendant which starts its own session (`setsid`) can escape `killpg`. Stopping the watcher with `SIGTERM` or `SIGHUP` on POSIX can leave a running command behind.
+The program receives the same summary as the local webhook, as JSON on its standard input:
+
+```json
+{"published_at": 1767000000.0, "scope_candidates": 100, "checked": 100, "passed": 12, "exported": 10}
+```
+
+### Which programs are accepted
+
+- Write the full path. No shell is involved: every item of `argv` reaches the program exactly as written, so `$HOME`, `*` and `|` have no special meaning. Nothing from an export is added to the arguments.
+- `.bat` and `.cmd` files are refused. Windows needs an `.exe` file and 64-bit Python.
+- Nobody else on the computer may be able to replace the program. The file, its folders and any links to it must belong to you or to the system and must not be writable by other accounts. Otherwise the watcher stops with `command_not_private`. On macOS and Linux `chmod go-w` on your own file and folder usually helps. On Windows use a program in `Program Files` or in your user folder. If others can edit the list itself, the answer is `config_not_private`.
+- A script named in the arguments, such as `on_export.py` above, is not checked. Keep it in a folder that only you can change.
+
+### What the program can see
+
+It gets only the variables `PATH`, `HOME`, `LANG`, `LC_ALL`, `SYSTEMROOT`, `TEMP` and `TMP`. The webhook address, your other variables, proxy addresses, logins and file paths are not passed on. It starts in the folder where you started the watcher. Everything it prints is discarded.
+
+### When it runs
+
+- **At most once for each export.** The watcher records the export before it starts the program. If the watcher is killed or the computer loses power at that moment, the program is not started again for this export, even if it did not finish. An export can be missed, but it is never handled twice.
+- A program that fails or runs out of time is not repeated. The watcher goes on to the next export.
+- After a restart the watcher catches up with the missed exports that are still kept, normally the last three. An export that has waited for more than an hour behind other runs is skipped and shown as `superseded`.
+- One watcher with `--on-export` can work with a data folder. A second one exits with code 2.
+- The record counts exports, not commands. An export already handled with one ID is not handled again with another. A command that is also listed under `schedules` in the same file is started by the schedule separately.
+
+The record is `export-commands.sqlite3` in the data folder. For each export it keeps a checksum of its name, the time, the exit code and the result: `started`, `ok`, `nonzero`, `timeout`, `failed` (could not start) or `interrupted`. A row that stays at `started` means that the result is unknown. Rows are never deleted. If you delete the file, the current export is handled again.
+
+### How it ends
+
+The program is ended together with everything it started when its time runs out and when you stop the watcher with Ctrl+C. Anything it leaves behind after finishing is ended too. On macOS and Linux a service manager (`SIGTERM`) and a closed terminal (`SIGHUP`) end it in the same way.
+
+On macOS and Linux two cases are out of reach: a process that has moved to a session of its own, as background services do, and a watcher killed with `kill -9`, which leaves the running program behind. On Windows the program always ends with the watcher.
+
+Exit codes: 0 for success, 1 with `--once` when the program failed or ran out of time, 2 for wrong settings or a second watcher, 130 after Ctrl+C, 143 after `SIGTERM` and 129 after `SIGHUP`. If the settings become wrong while the watcher runs, it exits with code 2 without recording the export. That export is handled after you correct them, as long as it is still kept.
 
 ## Delivery rules
 
