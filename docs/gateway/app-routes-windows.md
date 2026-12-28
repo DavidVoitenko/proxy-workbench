@@ -1,33 +1,35 @@
-# Маршруты приложений в Windows
+# App routes on Windows
 
-Для одного запроса из дочернего Python используйте `app-routes run-windows`.
-Чтобы отдельно проверить распознавание процесса самим Mihomo, перейдите
-к [локальной пробе](#проверка-правила-process-name). Оба режима доступны
-из исходной папки проекта. Системные параметры сети не меняются.
+[Русский](app-routes-windows.ru.md)
 
-## Один HTTPS-запрос из дочернего Python
+For one request from a child Python process, use `app-routes run-windows`.
+To check separately whether Mihomo itself recognises the process, go to
+[the local test](#checking-the-process-name-rule). Both modes are available
+from the project source folder. System network settings do not change.
 
-1. Используйте обычную учётную запись Windows, установленный локально
-   `python.exe` версии 3.13 или новее и каталог с [закреплённым Mihomo](../development/vpn-distribution.md).
-   Запустите свой проверенный прокси на `127.0.0.1` с портом от 1024.
-2. Для этого выхода сохраните [профиль Desktop](app-routes.md#как-выбрать-приложения).
-   Разрешите `python.exe` через выход, оставьте список прямых исключений
-   пустым и не включайте пароли в файл. Храните профиль и необязательный
-   сертификат на локальном диске без ссылок.
-3. При одобрении профиля сохраните его SHA-256 отдельно. Подготовьте
-   приватный файл `exit.txt` с одной строкой URI того же выхода. Для
-   локального прокси без пароля примером служит `http://127.0.0.1:19881`.
-   Файл читает PowerShell. Команда получает URI через стандартный ввод.
+## One HTTPS request from a child Python
+
+1. Use a regular Windows account, a locally installed `python.exe` version
+   3.13 or newer and a folder with [pinned Mihomo](../development/vpn-distribution.md).
+   Start your verified proxy on `127.0.0.1` with a port from 1024.
+2. For this exit, save a [Desktop profile](app-routes.md#как-выбрать-приложения).
+   Allow `python.exe` through the exit, leave the direct-exceptions list
+   empty and do not put passwords in the file. Keep the profile and the
+   optional certificate on a local disk without links.
+3. When the profile is approved, save its SHA-256 separately. Prepare a
+   private `exit.txt` file with one line: the URI of the same exit. For a
+   local proxy without a password, an example is `http://127.0.0.1:19881`.
+   PowerShell reads the file. The command receives the URI through standard input.
 
 ```powershell
 $profilePath = "C:\Test\workbench-apps.yaml"
 $expected = (Get-FileHash -LiteralPath $profilePath -Algorithm SHA256).Hash
 ```
 
-Укажите свой IPv4-адрес HTTPS-сервиса, порт и путь. В примере локальный
-выход обслуживает запрос к тестовому сервису на `127.0.0.1:8443`. Его
-сертификат должен быть действителен для этого IP. Используйте сохранённое
-значение `$expected` и свои пути.
+Give your own IPv4 address of the HTTPS service, port and path. In the
+example, the local exit serves a request to a test service at
+`127.0.0.1:8443`. Its certificate must be valid for that IP. Use the saved
+`$expected` value and your own paths.
 
 ```powershell
 Get-Content -LiteralPath "C:\Test\exit.txt" | python -m proxy_workbench app-routes run-windows `
@@ -35,49 +37,49 @@ Get-Content -LiteralPath "C:\Test\exit.txt" | python -m proxy_workbench app-rout
   --target 127.0.0.1 --port 8443 --path /health --confirm-owner
 ```
 
-Флаг `--confirm-owner` подтверждает ваше разрешение на профиль, выход
-и адрес назначения. Если URI содержит логин с паролем, добавьте
-`--confirm-credentials` для передачи их ядру через закрытый канал ввода.
-Параметр `--ca-file` указывает доверенный PEM для этого запроса и заменяет
-стандартные корневые сертификаты Python. По умолчанию порт равен 443,
-путь — `/`. Разрешены до 2048 символов пути, латинские буквы, цифры и
-`/._~-`. Параметры запроса и перенаправления не поддерживаются.
+The `--confirm-owner` flag confirms your permission for the profile, the
+exit and the destination address. If the URI contains a login and password,
+add `--confirm-credentials` to pass them to the core through a closed input
+channel. The `--ca-file` parameter names a trusted PEM for this request and
+replaces Python's standard root certificates. By default the port is 443
+and the path is `/`. Paths of up to 2048 characters are allowed, with Latin
+letters, digits and `/._~-`. Query parameters and redirects are not supported.
 
-При успехе код завершения равен 0. В JSON возвращаются `ok: true`,
-`app: "python.exe"`, статус 2xx, размер тела в байтах и его SHA-256.
-Тело ограничено 1 МиБ и не выводится. Код завершения 2 означает отказ.
-Помимо [ошибок проверки](#проверка-правила-process-name) возможны следующие причины.
+On success the exit code is 0. The JSON returns `ok: true`,
+`app: "python.exe"`, a 2xx status, the body size in bytes and its SHA-256.
+The body is limited to 1 MiB and is not printed. Exit code 2 means refusal.
+Besides the [check errors](#checking-the-process-name-rule), the following reasons are possible.
 
-| Код | Что проверить |
+| Code | What to check |
 |---|---|
-| `windows_required` | Запустите команду в Windows на Python 3.13 или новее. |
-| `local_exit_required`, `invalid_profile` | Сверьте локальный выход с сохранённым профилем без пароля. |
-| `direct_unsupported` | Экспортируйте отдельный профиль без прямых правил. |
-| `confirmation_required` | Для выхода с паролем требуется отдельное подтверждение. |
-| `app_blocked`, `unverified_client` | Проверьте разрешение для python.exe и локальную установку Python без ссылок. |
-| `tunnel_failed`, `client_failed`, `client_timeout` | Проверьте локальный прокси, доступ к выбранному сервису, его TLS-сертификат и ответ. |
+| `windows_required` | Run the command on Windows with Python 3.13 or newer. |
+| `local_exit_required`, `invalid_profile` | Compare the local exit with the saved profile without a password. |
+| `direct_unsupported` | Export a separate profile without direct rules. |
+| `confirmation_required` | An exit with a password needs separate confirmation. |
+| `app_blocked`, `unverified_client` | Check the permission for python.exe and the local Python installation without links. |
+| `tunnel_failed`, `client_failed`, `client_timeout` | Check the local proxy, access to the chosen service, its TLS certificate and its response. |
 
-Workbench запускает один изолированный дочерний Python и указывает ему
-единственный вход на `127.0.0.1`. При первом соединении Workbench сверяет
-оба конца TCP, PID, дескриптор процесса и полный путь. Имена в профиле
-сравниваются без учёта регистра, путь — точно. Неподтверждённое или
-запрещённое приложение не получает маршрут. Перед CONNECT и передачей
-каждого блока в обоих направлениях Workbench повторяет проверку клиента.
+Workbench starts one isolated child Python and points it at a single entry
+on `127.0.0.1`. At the first connection Workbench compares both ends of the
+TCP connection, the PID, the process handle and the full path. Names in the
+profile are compared without regard to case, the path exactly. An
+unconfirmed or forbidden application gets no route. Before CONNECT and
+before passing each block in either direction, Workbench repeats the client check.
 
-Для отдельного соединения с проверенным ядром Workbench резервирует
-исходный порт, сверяет владельцев сокетов и передаёт одноразовый пароль.
-Правило `IN-USER` выбирает выход по подтверждённому имени. Для остальных
-соединений действует запрет. При ошибке прямой попытки нет. Это проверка
-одного потока, без контроля других программ или UDP. Доступ за пределы
-компьютера зависит от выбранного выхода и назначения.
+For the separate connection to the verified core, Workbench reserves a
+source port, compares the socket owners and passes a one-time password.
+The `IN-USER` rule chooses the exit by the confirmed name. For other
+connections, refusal applies. On error there is no direct attempt. This is
+a check of one stream, without control over other programs or UDP. Access
+beyond the computer depends on the chosen exit and destination.
 
-### Из собственного приложения
+### From your own application
 
-Для одного принятого соединения от своего дочернего клиента используйте
-`route_export`. Сохраните исходные объекты `Popen` и заранее известные
-[абсолютные пути программ](app-routes.md#проверка-владельца-tcp-соединения-на-mac-и-windows).
-В примере слушающий сокет привязан к `127.0.0.1`, а `approved_exit` — актуальный
-подтверждённый объект `Exit` для того же локального выхода.
+For one accepted connection from your own child client, use
+`route_export`. Keep the original `Popen` objects and the known
+[absolute program paths](app-routes.md#проверка-владельца-tcp-соединения-на-mac-и-windows).
+In the example, the listening socket is bound to `127.0.0.1`, and
+`approved_exit` is the current confirmed `Exit` object for the same local exit.
 
 ```python
 from pathlib import Path
@@ -89,98 +91,99 @@ with listener.accept()[0] as client:
                         target_ipv4, target_port, sha256=expected)
 ```
 
-Передайте `data` и `profile` как объекты `Path`. Для выхода с паролем
-укажите `confirm_credentials=True`. Функция передаёт TCP-поток к назначению,
-заданному вами. Шифрование данных обеспечивает сам клиент. После завершения
-функция возвращает имя приложения. При отказе возникает `VpnError`.
-Закрывайте сокет при любом результате. Не передавайте дескрипторы другим
-процессам, поскольку проверка владельца выполняется в отдельные моменты.
+Pass `data` and `profile` as `Path` objects. For an exit with a password,
+give `confirm_credentials=True`. The function passes the TCP stream to the
+destination you set. The client itself provides data encryption. When it
+finishes, the function returns the application name. On refusal, `VpnError`
+is raised. Close the socket whatever the result. Do not pass handles to
+other processes, because the owner check happens at separate moments.
 
-## Проверка правила PROCESS-NAME
+## Checking the PROCESS-NAME rule
 
-Из исходной папки проекта можно проверить, распознаёт ли Mihomo процесс
-вашего Python по правилу `PROCESS-NAME` в [экспорте Desktop](app-routes.md).
-Команда создаёт один запрос на этом компьютере. Подключение к провайдеру
-и изменение сетевых настроек не требуются.
+From the project source folder you can check whether Mihomo recognises your
+Python process under the `PROCESS-NAME` rule in the [Desktop export](app-routes.md).
+The command creates one request on this computer. No connection to a
+provider and no change to network settings are needed.
 
-1. Используйте Windows, Python 3.13 или новее и каталог данных с уже
-   установленной закреплённой версией Mihomo. Запустите PowerShell
-   под обычной учётной записью. Имя программы покажет команда
+1. Use Windows, Python 3.13 or newer and a data folder with the pinned
+   Mihomo version already installed. Start PowerShell under a regular
+   account. The program name is shown by
    `python -c "import sys, pathlib; print(pathlib.Path(sys.executable).name)"`.
-2. В отдельном тестовом профиле укажите это имя, обычно `python.exe`,
-   в списке **через выход**. Правило по имени распространяется на все
-   скрипты этого интерпретатора. Сохраните `workbench-apps.yaml` на
-   локальном диске. Для пробы достаточно экспорта без пароля.
-3. Сразу после экспорта сохраните SHA-256 доверенного файла отдельно.
-   Если файл получен от другого человека, сверьтесь с заранее полученной
-   от него суммой. Подсчёт суммы уже заменённого файла подмену не выявит.
+2. In a separate test profile, put that name, usually `python.exe`, in the
+   **through the exit** list. A rule by name applies to all scripts of that
+   interpreter. Save `workbench-apps.yaml` on a local disk. For the test, an
+   export without a password is enough.
+3. Immediately after the export, save the SHA-256 of the trusted file
+   separately. If the file came from another person, compare it with the
+   sum received from them beforehand. Computing the sum of an already
+   replaced file will not reveal the substitution.
 
 ```powershell
 $profilePath = "C:\Test\workbench-apps.yaml"
 $expected = (Get-FileHash -LiteralPath $profilePath -Algorithm SHA256).Hash
 ```
 
-Позже выполните проверку с сохранённой суммой и своим путём к каталогу
-данных. В нём должна быть папка `vpn-core`.
+Later, run the check with the saved sum and your path to the data folder.
+It must contain a `vpn-core` folder.
 
 ```powershell
 python -m proxy_workbench.vpn_app_routes_windows --data "C:\Test\data" --profile $profilePath --sha256 $expected
 ```
 
-При успехе код завершения равен 0, в JSON указаны `ok: true`,
+On success the exit code is 0, and the JSON shows `ok: true`,
 `rule: PROCESS-NAME`, `verified_owners: true`, `status: 200`,
-`direct_requests: 0` и версия ядра. При отказе код завершения равен 2.
+`direct_requests: 0` and the core version. On refusal the exit code is 2.
 
-| Код в JSON | Что проверить |
+| Code in JSON | What to check |
 |---|---|
-| `profile_mismatch` | Файл изменился. Возьмите исходный экспорт и его контрольную сумму. |
-| `invalid_profile`, `unsafe_path` | Нужен неизменённый экспорт правил приложений на локальном диске без ссылок. |
-| `app_blocked` | Имя запущенного Python отсутствует в списке через выход. |
-| `binary_mismatch`, `not_installed` | Сверьте каталог данных и состояние закреплённого ядра. |
-| `not_owned`, `unverified_client` | Windows не подтвердила владельцев сокетов или путь ядра. |
-| `route_unconfirmed`, `check_unavailable` | Проба не подтверждает маршрут. Сохраните запрет для неизвестных процессов. |
+| `profile_mismatch` | The file changed. Take the original export and its checksum. |
+| `invalid_profile`, `unsafe_path` | An unchanged app-rules export on a local disk without links is needed. |
+| `app_blocked` | The name of the running Python is absent from the through-the-exit list. |
+| `binary_mismatch`, `not_installed` | Compare the data folder and the state of the pinned core. |
+| `not_owned`, `unverified_client` | Windows did not confirm the socket owners or the core path. |
+| `route_unconfirmed`, `check_unavailable` | The test does not confirm the route. Keep the refusal for unknown processes. |
 
-### Что подтверждает проба
+### What the test confirms
 
-Пока идёт проверка, Workbench защищает файл профиля и проверенную
-временную копию ядра от записи и замены. В оперативной памяти он
-подставляет вместо выхода тестовый HTTP-обработчик на `127.0.0.1`,
-а прямые исключения заменяет запретами. Сервер и пароли профиля ядру
-не передаются. Правила по именам для выбранного выхода сохраняются.
-У локального входа одноразовый пароль. DNS и TUN ядра выключены.
+While the check runs, Workbench protects the profile file and the verified
+temporary copy of the core from writing and replacement. In memory it
+substitutes a test HTTP handler on `127.0.0.1` for the exit, and replaces
+direct exceptions with refusals. The profile server and passwords are not
+passed to the core. The name rules for the chosen exit are kept. The local
+entry has a one-time password. The core's DNS and TUN are off.
 
-Перед отправкой пароля Workbench сверяет владельцев обоих концов
-соединения с ядром через `GetExtendedTcpTable`. На стороне тестового
-выхода он повторно проверяет оба соединения, исходный дескриптор
-процесса и полный путь ядра через `QueryFullProcessImageNameW`.
-Обработчик сверяет случайный путь запроса и отвечает уникальной меткой.
-Отдельный локальный порт обнаруживает прямую попытку подключения.
-После проверки ядро завершается. Файл экспорта остаётся прежним.
+Before sending the password, Workbench compares the owners of both ends of
+the connection to the core through `GetExtendedTcpTable`. On the test-exit
+side it re-checks both connections, the original process handle and the
+full core path through `QueryFullProcessImageNameW`. The handler compares
+the random request path and answers with a unique label. A separate local
+port detects a direct connection attempt. After the check, the core ends.
+The export file stays as it was.
 
-Успех относится к одному запросу текущего Python через локальный порт.
-Работу исходного выхода, прозрачный перехват трафика других программ и
-правила UDP эта команда не проверяет.
+Success applies to one request from the current Python through a local
+port. This command does not check the original exit, transparent
+interception of other programs' traffic, or UDP rules.
 
-## Повторение на Windows
+## Repeating it on Windows
 
-Для нативного теста укажите отдельный тестовый каталог с закреплённым
-ядром. Первый тест проверяет правило PROCESS-NAME и изменение файла.
-Второй проверяет отказ запрещённому приложению и получение HTTPS-ответа
-разрешённым дочерним процессом через локальный тестовый выход.
+For the native test, give a separate test folder with the pinned core. The
+first test checks the PROCESS-NAME rule and a file change. The second
+checks refusal for a forbidden application and an HTTPS response received
+by an allowed child process through a local test exit.
 
 ```powershell
 $env:PROXY_WORKBENCH_TEST_WINDOWS_CORE_DATA = "C:\Test\data"
 python -m unittest -v tests.vpn.test_winapp210.NativeWindowsRoute tests.vpn.windows.test_winroute157.NativeWindowsLaunch
 ```
 
-В разработке обмен проверен на macOS с Mihomo v1.19.35 в песочнице.
-Только в этом тесте использовались `IN-USER` и `lsof`. Ответы Windows API
-проверены на модели. Нативное распознавание процесса в Windows остаётся
-неподтверждённым.
+In development, the exchange was checked on macOS with Mihomo v1.19.35 in
+a sandbox. Only in that test were `IN-USER` and `lsof` used. Windows API
+responses were checked on a model. Native process recognition on Windows
+remains unconfirmed.
 
-Для `run-windows` на macOS [проверены](../../tests/vpn/windows/test_winroute157.py) реальный
-дочерний Python, HTTPS через тестовый выход на loopback и отсутствие
-подключения к контрольному прямому порту. WinAPI и ядро в этом тесте
-имитировались. Запуск на самой Windows пока не подтверждён.
+For `run-windows` on macOS, a real child Python, HTTPS through a test exit
+on loopback and the absence of a connection to a control direct port were
+[checked](../../tests/vpn/windows/test_winroute157.py). WinAPI and the core
+were simulated in that test. A run on Windows itself is not yet confirmed.
 
-Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or on [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

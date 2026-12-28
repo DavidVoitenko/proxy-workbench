@@ -756,7 +756,7 @@ After installing a signed regional file, [compare approved subscriptions](../vpn
 
 You can [fetch signed regional presets](../proxies/region-presets.md#automatic-remote-updates) from a public HTTPS folder you control or `github:OWNER/REPO@COMMIT`. Set up to three sources with `--mirror`. Review before enabling downloads. Restart the watcher to approve a different commit.
 
-Before installing a [signed regional update](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](../gateway/app-routes-windows.md#один-https-запрос-из-дочернего-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
+Before installing a [signed regional update](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop), check which subscriptions would pause or need a fresh DNS measurement. On Windows, [`app-routes run-windows`](../gateway/app-routes-windows.md#one-https-request-from-a-child-python) can test one approved HTTPS request from a child Python process. Native Windows verification is pending.
 
 If the core requires v3 support on an older x86-64 CPU, [switch to the baseline archive](../development/vpn-distribution.md#older-intel-or-amd-computers) with `vpn --cpu compatible --archive FILE`. Use `--cpu standard` for an explicit switch back. Updates keep the current choice.
 
