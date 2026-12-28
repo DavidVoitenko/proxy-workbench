@@ -34,7 +34,7 @@ live.badge_countries: "کشورها"
 live.badge_checked: "بررسی هر ۳ ساعت"
 
 download.title: "دانلود {version}"
-download.component: "درون برنامه [Mihomo {core}](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۰ مگابایت دانلود می‌شود."
+download.component: "درون برنامه [Mihomo {core}](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۵ مگابایت دانلود می‌شود."
 download.pass: "کسی برنامه را از شما خواسته؟ پیوند این صفحه را بفرستید، نه فایل را. [اگر GitHub آنجا باز نمی‌شود](@start_offline)"
 table.system: "سیستم"
 table.download: "دانلود"

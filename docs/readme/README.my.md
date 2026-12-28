@@ -99,7 +99,7 @@
 - Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 21 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - လုံခြုံရေးပြဿနာ တွေ့ပါသလား။ အများမြင် issue မှာ မတင်ဘဲ [သီးသန့်အသိပေးပါ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)။
 
-အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၀ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။
+အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၅ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။
 
 </details>
 

@@ -34,7 +34,7 @@ live.badge_countries: "个国家/地区"
 live.badge_checked: "每 3 小时检查一次"
 
 download.title: "下载 {version}"
-download.component: "应用内置开源程序 [Mihomo {core}](https://github.com/MetaCubeX/mihomo)，负责建立 VPN。使用 pip 安装或通过 Docker 运行时，会在首次连接时下载该程序，大小约 20 MB。"
+download.component: "应用内置开源程序 [Mihomo {core}](https://github.com/MetaCubeX/mihomo)，负责建立 VPN。使用 pip 安装或通过 Docker 运行时，会在首次连接时下载该程序，大小约 25 MB。"
 download.pass: "有人向您要这个应用吗？请把本页面链接发给对方，不要发文件。[如果 GitHub 在那里打不开](@start_offline)"
 table.system: "系统"
 table.download: "下载"

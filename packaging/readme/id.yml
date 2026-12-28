@@ -34,7 +34,7 @@ live.badge_countries: "Negara"
 live.badge_checked: "diperiksa setiap 3 jam"
 
 download.title: "Unduh {version}"
-download.component: "Di dalamnya sudah ada [Mihomo {core}](https://github.com/MetaCubeX/mihomo), program sumber terbuka yang menjalankan VPN. Jika dipasang dengan pip atau Docker, program ini akan diunduh saat koneksi pertama, ukurannya sekitar 20 MB."
+download.component: "Di dalamnya sudah ada [Mihomo {core}](https://github.com/MetaCubeX/mihomo), program sumber terbuka yang menjalankan VPN. Jika dipasang dengan pip atau Docker, program ini akan diunduh saat koneksi pertama, ukurannya sekitar 25 MB."
 download.pass: "Ada yang meminta aplikasinya? Kirim tautan halaman ini, bukan filenya. [Jika GitHub tidak bisa dibuka di sana](@start_offline)"
 table.system: "Sistem"
 table.download: "Unduh"

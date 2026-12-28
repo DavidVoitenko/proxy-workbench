@@ -34,7 +34,7 @@ live.badge_countries: "mamlakat"
 live.badge_checked: "har 3 soatda tekshiriladi"
 
 download.title: "{version} versiyasini yuklab olish"
-download.component: "Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo {core}](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 20 MB hajmdagi faylni yuklab oladi."
+download.component: "Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo {core}](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 25 MB hajmdagi faylni yuklab oladi."
 download.pass: "Kimdir ilovani so‘rayaptimi? Faylni emas, shu sahifaning havolasini yuboring. [U yerda GitHub ochilmasa](@start_offline)"
 table.system: "Tizim"
 table.download: "Yuklab olish"

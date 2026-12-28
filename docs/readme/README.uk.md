@@ -99,7 +99,7 @@
 - Понад 21 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Знайшли проблему з безпекою? Повідомте нам [приватно](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в публічному обговоренні.
 
-Усередині — [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), програма з відкритим кодом, яка забезпечує роботу VPN. Якщо встановити через pip або Docker, вона завантажиться під час першого підключення. Розмір — близько 20 МБ.
+Усередині — [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), програма з відкритим кодом, яка забезпечує роботу VPN. Якщо встановити через pip або Docker, вона завантажиться під час першого підключення. Розмір — близько 25 МБ.
 
 </details>
 

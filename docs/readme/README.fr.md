@@ -99,7 +99,7 @@ Pas de compte, pas de statistiques d’utilisation, pas de rapports de plantage.
 - Plus de 21 000 tests automatisés sont exécutés sur Windows, macOS et Linux. [Voir les exécutions](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Vous avez trouvé un problème de sécurité ? Signalez-le-nous [en privé](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), pas dans un ticket public.
 
-L’application contient [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), le programme libre qui fait fonctionner le VPN. Avec pip ou Docker, il est téléchargé à la première connexion, environ 20 Mo.
+L’application contient [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), le programme libre qui fait fonctionner le VPN. Avec pip ou Docker, il est téléchargé à la première connexion, environ 25 Mo.
 
 </details>
 

@@ -1,8 +1,10 @@
 """Offline tests for the zero-Python OpenWrt LuCI one-button VPN package."""
 from __future__ import annotations
 
+import atexit
 import base64
 import datetime
+import functools
 import json
 import os
 from pathlib import Path
@@ -31,10 +33,15 @@ VIEW_JS = PKG / 'htdocs' / 'luci-static' / 'resources' / 'view' / 'proxy-workben
 MAKEFILE = PKG / 'Makefile'
 SAMPLE_SIGNED = ROOT / 'native' / 'android-vpn' / 'engine' / 'testdata' / 'signed_list.txt'
 SAMPLE_KEY_HEX = '03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8'
+#: What BusyBox of OpenWrt 24.10 has by default and the scripts use, and openssl from the dependencies of the package.
+#: Before adding a name here look for `default y` in package/utils/busybox/Config-defaults.in of OpenWrt.
+ROUTER_COMMANDS = ('awk', 'cat', 'chmod', 'cp', 'cut', 'date', 'dirname', 'mkdir', 'mktemp', 'mv', 'openssl', 'rm', 'rmdir',
+                   'sed', 'sh', 'sha256sum', 'sleep', 'sort', 'tail', 'tr', 'wc')
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'packaging'))
 import fresh_sign
+from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.unblock.nodes import signed_list
 from tests.support.offline_guard import offline_network
 
@@ -48,6 +55,18 @@ def _openssl_path():
             if (folder / 'openssl').is_file():
                 return str(folder) + os.pathsep + path
     return path
+
+
+@functools.cache
+def _router_path():
+    """Only the commands that a router has. The computer of the tests has more, and that once hid a missing one."""
+    folder = Path(tempfile.mkdtemp(prefix='pwb-router-'))
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    for name in ROUTER_COMMANDS:
+        found = shutil.which(name, path=_openssl_path())
+        if found:                       # macOS may have no sha256sum, the scripts then ask openssl.
+            (folder / name).symlink_to(found)
+    return str(folder)
 
 
 def _spki_pem_from_hex(pub_hex: str) -> str:
@@ -156,10 +175,23 @@ class TestOpenWrtStatic(unittest.TestCase):
         self.assertIn('/etc/config/proxy_workbench_vpn', text)
         self.assertIn('cleanup.sh prerm', text)
         self.assertIn('cleanup.sh postrm', text)
+        # Without this the page has no methods until the router starts anew.
+        postinst = re.search(r'define Package/luci-app-proxy-workbench/postinst\n(.*?)\nendef', text, re.S)[1]
+        self.assertIn('/etc/init.d/rpcd reload', postinst)
         for path in sorted([*(PKG / 'files').rglob('*'), *(PKG / 'htdocs').rglob('*')]):
             if path.is_file():
                 rel = path.relative_to(PKG).as_posix()
                 self.assertIn(rel, text, f'Makefile install missing {rel}')
+
+    def test_versions_follow_the_product_and_the_published_release(self):
+        version = re.search(r'(?m)^PKG_VERSION\?=(\S+)$', MAKEFILE.read_text(encoding='utf-8'))[1]
+        self.assertEqual(version, PRODUCT_VERSION)
+        # Like the download page, the guide names the release whose files are public.
+        release = re.search(r'(?m)^  version: "([0-9.]+)"$', (ROOT / 'docs/_config.yml').read_text(encoding='utf-8'))[1]
+        for name in ('openwrt-vpn.md', 'openwrt-vpn.ru.md'):
+            guide = (ROOT / 'docs/start' / name).read_text(encoding='utf-8')
+            self.assertEqual(set(re.findall(r'releases/download/v([0-9.]+)/', guide)), {release}, name)
+            self.assertEqual(set(re.findall(r'luci-app-proxy-workbench_([0-9.]+)-r', guide)), {release}, name)
 
     def test_pinned_keys_match_signed_list_py(self):
         pem_hexes = []
@@ -190,7 +222,7 @@ class TestOpenWrtVerifyList(unittest.TestCase):
         self.script = LIBEXEC / 'verify-list.sh'
 
     def run_verify(self, args, *, now='1798052400', max_age='259200', keys_dir=None, ok=True):
-        env = dict(os.environ, PATH=_openssl_path(), PWB_KEY_DIR=str(keys_dir or self.keys),
+        env = dict(os.environ, PATH=_router_path(), PWB_KEY_DIR=str(keys_dir or self.keys),
                    PWB_NOW=str(now), PWB_MAX_AGE=str(max_age))
         proc = subprocess.run(['sh', str(self.script), *args], env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True, timeout=30, check=False)
@@ -214,6 +246,18 @@ class TestOpenWrtVerifyList(unittest.TestCase):
         self.assertGreater(len(part), 0)
         self.assertTrue(expected_body.startswith(part))
         self.assertEqual(part.count(b'\n') % 50, 0)
+
+    def test_a_country_with_few_servers_is_one_block_and_stays_whole(self):
+        priv = Ed25519PrivateKey.generate()
+        (self.keys / 'few.pem').write_bytes(priv.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+        out = self.tmp / 'few.txt'
+        for body in (b'trojan://pw@example.net:443#NL\n', b'trojan://pw@example.net:443#NL\ntrojan://pw@example.org:443#NL'):
+            with self.subTest(body=body):
+                src = self.tmp / 'NL.txt'
+                src.write_bytes(_make_signed_list(priv, 'servers/NL.txt', body, '2026-12-23T18:00:00Z'))
+                self.run_verify(['verify-list', 'servers/NL.txt', str(src), str(out)], now=1798052400)
+                self.assertEqual(out.read_bytes(), body)
 
     def test_signed_list_rejects_tampering_and_stale(self):
         raw = SAMPLE_SIGNED.read_bytes()
@@ -302,6 +346,7 @@ class TestOpenWrtConfigGen(unittest.TestCase):
     def run_gen(self, engine, uri, out_name='cfg', ok=True):
         out = self.tmp / out_name
         proc = subprocess.run(['sh', str(self.script), engine, uri, '10809', 'pwb0', '0x100', str(out)],
+                              env=dict(os.environ, PATH=_router_path()),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=20, check=False)
         self.assertEqual(proc.returncode == 0, ok, f'rc={proc.returncode} err={proc.stderr}')
         return proc, out
@@ -468,6 +513,8 @@ elif args[:2] == ['route', 'replace']:
     tbl = args[args.index('table') + 1]
     routes[tbl] = ' '.join(args)
     rt.write_text(json.dumps(routes))
+elif args[:3] == ['link', 'show', 'dev']:
+    sys.exit(0 if (st / 'tunnel').exists() else 1)
 elif args[:2] == ['route', 'flush']:
     tbl = args[args.index('table') + 1]
     routes.pop(tbl, None)
@@ -531,7 +578,7 @@ exit 0
     def _env(self, **extra):
         env = dict(
             os.environ,
-            PATH=str(self.bin_dir) + os.pathsep + _openssl_path(),
+            PATH=str(self.bin_dir) + os.pathsep + _router_path(),
             FAKE_STATE=str(self.state_dir),
             PWB_LIBEXEC=str(LIBEXEC),
             PWB_KEY_DIR=str(self.keys_dir),
@@ -653,6 +700,28 @@ start_service || exit 1
                 self.assertEqual(self._rules(), [])
                 self.assertEqual(self._routes(), {})
                 self.assertEqual(self._uci()['proxy_workbench_vpn.main.enabled'], '0')
+
+    def test_procd_that_starts_nothing_is_not_called_connected(self):
+        """procd answers 0 also when start_service has refused, so the answer alone proves nothing."""
+        self._seed_signed_list()
+        apply = f'''[ "$1" != start ] || sh "{LIBEXEC / 'firewall.sh'}" apply pwb0 203.0.113.2 1 0x100 105\n'''
+        for name, guard, tunnel, connected in (('nothing started', '', False, False), ('a guard without a tunnel', apply, False, False),
+                                               ('started', apply, True, True)):
+            with self.subTest(name):
+                stub = self._write_exec('init-procd', f'#!/bin/sh\n{guard}exit 0\n')
+                self._write_exec('sleep', '#!/bin/sh\n[ "$1" = 1 ] || exec /bin/sleep "$1"\n')
+                (self.state_dir / 'tunnel').unlink(missing_ok=True)
+                if tunnel:
+                    (self.state_dir / 'tunnel').touch()
+                env = self._env(PWB_SKIP_PROCD='0', PWB_INIT_SCRIPT=str(stub))
+                proc = subprocess.run(['sh', str(CTRL), 'connect'], env=env, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True, timeout=30, check=False)
+                state = json.loads((self.run_dir / 'state.json').read_text())
+                self.assertEqual((proc.returncode == 0, state['state'], state['error']),
+                                 (True, 'connected', '') if connected else (False, 'error', 'core_start_failed'), proc.stderr)
+                self.assertEqual(self._uci()['proxy_workbench_vpn.main.enabled'], '1' if connected else '0')
+                self.assertEqual('proxy_workbench_vpn' in self._nft_tables(), connected)
+                self.assertEqual(bool(self._rules()), connected)
 
     def test_fail_closed_cases_leave_no_rules_or_configs(self):
         # 1. Tampered list.

@@ -34,7 +34,7 @@ live.badge_countries: "quốc gia"
 live.badge_checked: "kiểm tra mỗi 3 giờ"
 
 download.title: "Tải xuống {version}"
-download.component: "Có sẵn [Mihomo {core}](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 20 MB."
+download.component: "Có sẵn [Mihomo {core}](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 25 MB."
 download.pass: "Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, đừng gửi tệp. [Nếu GitHub không mở được ở đó](@start_offline)"
 table.system: "Hệ thống"
 table.download: "Tải xuống"

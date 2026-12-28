@@ -99,7 +99,7 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 - Windows, macOS ve Linux’ta 21 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Bir güvenlik sorunu mu buldunuz? Herkese açık bir sorun bildirimi açmak yerine bize [özel olarak bildirin](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
-İçinde VPN bağlantısını sağlayan açık kaynaklı [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) bulunur. pip veya Docker ile kurulumda ilk bağlantıda yaklaşık 20 MB indirilir.
+İçinde VPN bağlantısını sağlayan açık kaynaklı [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) bulunur. pip veya Docker ile kurulumda ilk bağlantıda yaklaşık 25 MB indirilir.
 
 </details>
 

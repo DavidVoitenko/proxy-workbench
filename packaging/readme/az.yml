@@ -34,7 +34,7 @@ live.badge_countries: "ölkə"
 live.badge_checked: "hər 3 saatdan bir yoxlanır"
 
 download.title: "{version} versiyasını yüklə"
-download.component: "İçində VPN-i işlədən açıq mənbəli proqram [Mihomo {core}](https://github.com/MetaCubeX/mihomo) var. pip və ya Docker ilə quraşdıranda ilk bağlantı zamanı təxminən 20 MB ölçüsündə yüklənir."
+download.component: "İçində VPN-i işlədən açıq mənbəli proqram [Mihomo {core}](https://github.com/MetaCubeX/mihomo) var. pip və ya Docker ilə quraşdıranda ilk bağlantı zamanı təxminən 25 MB ölçüsündə yüklənir."
 download.pass: "Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada GitHub açılmırsa](@start_offline)"
 table.system: "Sistem"
 table.download: "Yüklə"

@@ -37,7 +37,7 @@ live.badge_countries: "countries"
 live.badge_checked: "checked every 3 hours"
 
 download.title: "Download {version}"
-download.component: "Inside is [Mihomo {core}](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 20 MB."
+download.component: "Inside is [Mihomo {core}](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 25 MB."
 download.pass: "Does somebody ask you for the app? Send the link to this page, not the file. [If GitHub does not open there](@start_offline)"
 table.system: "System"
 table.download: "Download"

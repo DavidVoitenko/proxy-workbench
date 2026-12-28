@@ -32,7 +32,7 @@ live.badge_countries: "Länder"
 live.badge_checked: "alle 3 Stunden geprüft"
 
 download.title: "{version} herunterladen"
-download.component: "Enthalten ist [Mihomo {core}](https://github.com/MetaCubeX/mihomo), das quelloffene Programm, das die VPN-Verbindung herstellt. Bei einer Installation mit pip oder Docker wird es beim ersten Verbinden heruntergeladen, etwa 20 MB."
+download.component: "Enthalten ist [Mihomo {core}](https://github.com/MetaCubeX/mihomo), das quelloffene Programm, das die VPN-Verbindung herstellt. Bei einer Installation mit pip oder Docker wird es beim ersten Verbinden heruntergeladen, etwa 25 MB."
 download.pass: "Fragt Sie jemand nach der App? Schicken Sie den Link zu dieser Seite, nicht die Datei. [Falls GitHub dort nicht aufgeht](@start_offline)"
 table.system: "Sys&shy;tem"
 table.download: "Herunter&shy;laden"

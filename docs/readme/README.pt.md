@@ -99,7 +99,7 @@ Sem cadastro, estatísticas de uso nem relatórios automáticos de falhas. [O qu
 - Mais de 21 000 testes automáticos são executados no Windows, macOS e Linux. [Veja as execuções](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Encontrou um problema de segurança? Avise-nos [em particular](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), não em uma discussão pública.
 
-O [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), programa de código aberto que faz a VPN funcionar, já vem incluído. Instalações com pip ou Docker baixam o programa na primeira conexão, cerca de 20 MB.
+O [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), programa de código aberto que faz a VPN funcionar, já vem incluído. Instalações com pip ou Docker baixam o programa na primeira conexão, cerca de 25 MB.
 
 </details>
 

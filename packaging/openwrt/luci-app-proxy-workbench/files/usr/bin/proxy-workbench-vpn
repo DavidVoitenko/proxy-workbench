@@ -234,6 +234,21 @@ start_core_process() {
 	printf '%s\n' "$pid" > "$pid_file"
 }
 
+# procd reports success for a service that has started nothing. Without this look at the guard and at the tunnel
+# the page would say "connected" while every device goes out directly.
+service_up() {
+	"$LIBEXEC/firewall.sh" status >/dev/null 2>&1 || return 1
+	i=0
+	while [ "$i" -lt 10 ]; do
+		if ip link show dev "$1" >/dev/null 2>&1; then
+			return 0
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	return 1
+}
+
 list_rel_path() {
 	country="$1"
 	if [ "$country" = "auto" ]; then
@@ -430,9 +445,10 @@ cmd_connect() {
 	if [ "$SKIP_PROCD" != "1" ] && [ -x "$INIT_SCRIPT" ]; then
 		uci set proxy_workbench_vpn.main.enabled='1'
 		uci commit proxy_workbench_vpn
-		if ! "$INIT_SCRIPT" start >/dev/null 2>&1; then
+		if ! "$INIT_SCRIPT" start >/dev/null 2>&1 || ! service_up "$tun_name"; then
 			uci set proxy_workbench_vpn.main.enabled='0'
 			uci commit proxy_workbench_vpn
+			stop_core
 			rm -f "$active_cfg" "$RUN_DIR/active_core" "$RUN_DIR/server_host"
 			"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
 			write_state error core_start_failed "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1

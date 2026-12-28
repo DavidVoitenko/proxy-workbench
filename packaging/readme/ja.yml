@@ -34,7 +34,7 @@ live.badge_countries: "対象国"
 live.badge_checked: "3時間ごとに確認"
 
 download.title: "{version} をダウンロード"
-download.component: "[Mihomo {core}](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 20 MB をダウンロードします。"
+download.component: "[Mihomo {core}](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 25 MB をダウンロードします。"
 download.pass: "アプリを探している人には、ファイルではなくこのページのリンクを送ってください。[GitHub が開けない場合](@start_offline)"
 table.system: "システム"
 table.download: "ダウンロード"

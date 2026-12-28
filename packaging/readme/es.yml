@@ -32,7 +32,7 @@ live.badge_countries: "países"
 live.badge_checked: "comprobación cada 3 horas"
 
 download.title: "Descargar {version}"
-download.component: "Incluye [Mihomo {core}](https://github.com/MetaCubeX/mihomo), el programa de código abierto que gestiona la VPN. Si instala la aplicación con pip o Docker, se descarga al conectarse por primera vez; ocupa unos 20 MB."
+download.component: "Incluye [Mihomo {core}](https://github.com/MetaCubeX/mihomo), el programa de código abierto que gestiona la VPN. Si instala la aplicación con pip o Docker, se descarga al conectarse por primera vez; ocupa unos 25 MB."
 download.pass: "¿Alguien le pide la aplicación? Envíele el enlace a esta página, no el archivo. [Si allí no se abre GitHub](@start_offline)"
 table.system: "Sistema"
 table.download: "Descarga"

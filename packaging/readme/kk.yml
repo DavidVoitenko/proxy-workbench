@@ -34,7 +34,7 @@ live.badge_countries: "ел"
 live.badge_checked: "әр 3 сағат сайын тексеріледі"
 
 download.title: "{version} нұсқасын жүктеп алу"
-download.component: "Ішінде VPN-ді жүргізетін ашық бастапқы коды бар [Mihomo {core}](https://github.com/MetaCubeX/mihomo) тұр. pip арқылы орнатқанда немесе Docker қолданғанда ол алғашқы қосылым кезінде жүктеледі, шамамен 20 МБ."
+download.component: "Ішінде VPN-ді жүргізетін ашық бастапқы коды бар [Mihomo {core}](https://github.com/MetaCubeX/mihomo) тұр. pip арқылы орнатқанда немесе Docker қолданғанда ол алғашқы қосылым кезінде жүктеледі, шамамен 25 МБ."
 download.pass: "Қолданбаны сұрады ма? Файлды емес, осы беттің сілтемесін жіберіңіз. [Егер GitHub ашылмаса](@start_offline)"
 table.system: "Жүйе"
 table.download: "Жүктеп алу"

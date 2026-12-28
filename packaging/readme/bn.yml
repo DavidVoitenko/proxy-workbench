@@ -34,7 +34,7 @@ live.badge_countries: "দেশ"
 live.badge_checked: "প্রতি ৩ ঘণ্টায় যাচাই হয়"
 
 download.title: "{version} ডাউনলোড করুন"
-download.component: "এর মধ্যে আছে [Mihomo {core}](https://github.com/MetaCubeX/mihomo), VPN চালানোর মুক্ত উৎসের প্রোগ্রাম। pip দিয়ে বা Docker-এ ইনস্টল করলে প্রথম সংযোগের সময় এটি ডাউনলোড হয়, প্রায় ২০ MB।"
+download.component: "এর মধ্যে আছে [Mihomo {core}](https://github.com/MetaCubeX/mihomo), VPN চালানোর মুক্ত উৎসের প্রোগ্রাম। pip দিয়ে বা Docker-এ ইনস্টল করলে প্রথম সংযোগের সময় এটি ডাউনলোড হয়, প্রায় ২৫ MB।"
 download.pass: "কেউ কি অ্যাপটি চাইছে? ফাইলটি নয়, এই পাতার লিংক পাঠান। [সেখানে GitHub না খুললে](@start_offline)"
 table.system: "সিস্টেম"
 table.download: "ডাউনলোড"

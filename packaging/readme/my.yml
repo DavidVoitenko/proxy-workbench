@@ -34,7 +34,7 @@ live.badge_countries: "နိုင်ငံများ"
 live.badge_checked: "၃ နာရီတစ်ကြိမ် စစ်ဆေးသည်"
 
 download.title: "{version} ကို ဒေါင်းလုဒ်လုပ်ရန်"
-download.component: "အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo {core}](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၀ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။"
+download.component: "အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo {core}](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၅ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။"
 download.pass: "တစ်ယောက်ယောက်က အက်ပ်တောင်းလျှင် ဖိုင်မပို့ဘဲ ဤစာမျက်နှာလင့်ခ်ကို ပို့ပါ။ [ထိုနေရာတွင် GitHub မဖွင့်ပါက](@start_offline)"
 table.system: "စနစ်"
 table.download: "ဒေါင်းလုဒ်လုပ်ရန်"

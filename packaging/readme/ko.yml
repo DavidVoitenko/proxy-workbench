@@ -34,7 +34,7 @@ live.badge_countries: "국가"
 live.badge_checked: "3시간마다 확인"
 
 download.title: "{version} 다운로드"
-download.component: "VPN을 작동시키는 오픈 소스 프로그램 [Mihomo {core}](https://github.com/MetaCubeX/mihomo)가 포함돼 있어요. pip나 Docker로 설치하면 처음 연결할 때 다운로드해요. 용량은 약 20MB예요."
+download.component: "VPN을 작동시키는 오픈 소스 프로그램 [Mihomo {core}](https://github.com/MetaCubeX/mihomo)가 포함돼 있어요. pip나 Docker로 설치하면 처음 연결할 때 다운로드해요. 용량은 약 25MB예요."
 download.pass: "누군가 앱을 부탁하나요? 파일 대신 이 페이지 링크를 보내세요. [그곳에서 GitHub가 열리지 않는다면](@start_offline)"
 table.system: "시스템"
 table.download: "다운로드"

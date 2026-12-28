@@ -32,6 +32,17 @@ define Package/luci-app-proxy-workbench/conffiles
 /etc/config/proxy_workbench_vpn
 endef
 
+# rpcd reads the methods of the page only at its start.
+define Package/luci-app-proxy-workbench/postinst
+#!/bin/sh
+[ -z "$$IPKG_INSTROOT" ] || exit 0
+rm -f /tmp/luci-indexcache*
+if [ -x /etc/init.d/rpcd ]; then
+	/etc/init.d/rpcd reload >/dev/null 2>&1 || true
+fi
+exit 0
+endef
+
 define Package/luci-app-proxy-workbench/prerm
 #!/bin/sh
 [ -z "$$IPKG_INSTROOT" ] || exit 0
