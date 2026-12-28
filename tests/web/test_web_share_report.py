@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from tests.support.web_support import node_ok
+from tests.support.web_support import node_ok, words_js
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'proxy_workbench' / 'ui' / 'share-report.js'
@@ -84,7 +84,8 @@ async function preview(snapshot) {
 class ShareReportTests(unittest.TestCase):
     def run_js(self, checks):
         history_script = SCRIPT.with_name('quality-report.js').read_text(encoding='utf-8')
-        node_ok(DOM + history_script + '\n' + SCRIPT.read_text(encoding='utf-8') + CONTROLS +
+        words = words_js('shareReport.', 'qualityReport.', 'quality.', 'results.compare', 'common.close', 'reputation.unknown', 'cat.all', 'imp.reason')
+        node_ok(words + "const t = (key, values) => wordsIn(lang)(key, values);\n" + DOM + history_script + '\n' + SCRIPT.read_text(encoding='utf-8') + CONTROLS +
                 '\n(async () => {\n' + checks + '\n})().catch(err => {console.error(err); process.exitCode = 1;});')
 
     def test_history_preview_freezes_aggregates_and_keeps_snapshot_report_separate(self):

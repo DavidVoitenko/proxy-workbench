@@ -134,8 +134,7 @@ assert.equal(edge, null);
             "let stored = null;\n"
             "const localStorage = {getItem: () => stored, setItem: (_, v) => { stored = v; }};\n"
             "let navigator = {language: 'en-US', languages: ['en-US']};\n"
-            "const mode = {}, goal = {};\n"
-            "const $ = id => ({'workspace-mode': mode, 'start-guide': {querySelector: () => goal}})[id];\n"
+            "const $ = () => null;\n"
             "function renderLang() { applyLangDirection(lang); }\n"
             "function renderState() {} function renderLiveFeedItems() {}\n"
             "const resultState = {}; const resultData = null; const detailRow = null; const markEditor = null; const resultBusy = false; const state = {};\n"
@@ -148,11 +147,15 @@ assert.equal(edge, null);
             + packed_fa + '\n'
             + r"""
 for (const [format, input] of [['grouped', {nav: {scan:'Scan'}}], ['flat', {'nav.scan':'Scan'}],
-                               ['columns', [['nav scan'], ['Scan']]]]) {
+                               ['columns', [['nav scan'], ['Scan']]], ['joined', ['nav scan', 'Scan']]]) {
   assert.equal(flattenLangPack(input, format)['nav.scan'], 'Scan');
 }
 for (const bad of [[['a b'], []], [['a b'], ['x','y']], [['a b b'], ['x','y']], [['x'], ['v']], [['a b'], [5]]]) {
   assert.equal(flattenLangPack(bad, 'columns'), null);
+}
+assert.deepEqual({...flattenLangPack(['a b c\x7fd e', '1\x7f2\x7f3'], 'joined')}, {'a.b':'1', 'a.c':'2', 'd.e':'3'});
+for (const bad of [['a b', '1\x7f2'], ['a b c', '1'], ['a', '1'], ['a b'], ['a b', 5], 'a b']) {
+  assert.equal(flattenLangPack(bad, 'joined'), null);
 }
 assert.equal(resolveLangCode('fa-IR'), 'fa');
 assert.equal(resolveLangCode('ar_SA'), 'ar');
@@ -199,21 +202,11 @@ for (const ltrCode of ['en', 'ru', 'hi', 'ko', 'bn', 'my']) {
   assert.equal(t('nav.results'), messages.en['nav.results']);
   assert.equal(t('shell.blank'), messages.en['shell.blank'] ?? 'shell.blank');
   assert.equal(failureText('DNS_ERROR', 'title'), messages.en['workspace.failure.DNS_ERROR.title']);
-  const native = window.__PW_LANGS.fa;
-  native['shell.modeAdvanced'] = 'پیشرفته';
-  native['workspace.unblock.first.title'] = 'چه کاری می‌خواهید انجام دهید؟';
-  mode.textContent = 'Advanced mode';
-  goal.textContent = messages.en['workspace.unblock.first.title'];
+  // The widgets paint themselves at this event. Nothing looks for English words in the page afterwards.
+  let painted = 0;
+  document.dispatchEvent = event => { painted += event.type === 'pwb:language'; };
   repaintLanguage();
-  assert.equal(mode.title, native['shell.modeAdvanced']);
-  assert.equal(mode.textContent, mode.title);
-  assert.equal(goal.textContent, native['workspace.unblock.first.title']);
-  lang = 'ru';
-  mode.textContent = 'Расширенный режим';
-  goal.textContent = 'С чего начать?';
-  repaintLanguage();
-  assert.equal(mode.textContent, 'Расширенный режим');
-  assert.equal(goal.textContent, 'С чего начать?');
+  assert.equal(painted, 1);
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """
         )

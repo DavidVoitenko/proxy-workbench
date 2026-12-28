@@ -96,13 +96,27 @@
 
   /* Prevent premature clipping on Results and Sources inputs on desktop. */
   #page-results #saved-views { max-width: 320px !important; }
-  @media (min-width: 1000px) {
+  @media (min-width: 900px) {
     #page-results .results-tb-row-1 .results-tb-search {
-      min-width: 240px !important;
-      flex: 1.5 1 240px !important;
+      grid-column: span 2;
+      min-width: 0 !important;
     }
-    #page-sources #catalog-q { min-width: 250px; }
+    #page-sources #catalog-q {
+      grid-column: span 2;
+      min-width: 0 !important;
+    }
   }
+  #page-mobile .client-actions-row .button {
+    flex: 1 1 auto !important;         /* The row wraps, a long label gets a line of its own. */
+    white-space: normal !important;
+  }
+
+  /* From right to left the arrow of a list stands at the left, where its padding is. The rule of rtl.css is
+     outside of the layers, and an important rule of a layer wins over it. */
+  html[dir="rtl"] .page:not(#page-unblock) select:not(#_) { background-position: left 13px center !important; }
+  /* An address is read from left to right in every language: https://example.com/path. */
+  html[dir="rtl"] #page-scan :is(.target-proto-select, .target-url-input) { direction: ltr; }
+  html[dir="rtl"] #page-scan select.target-proto-select:not(#_) { background-position: right 13px center !important; }
 
   /* Highlight active Advanced mode button in the header. */
   #workspace-mode[aria-pressed="true"] {

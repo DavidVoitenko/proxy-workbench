@@ -177,7 +177,7 @@ function renderConnectPath(value) {
       const label = binding.state_detail_label;
       shown.push(label ? `${label} (${binding.state_detail})` : binding.state_detail);
     }
-    if (binding.available !== undefined) shown.push(lang === 'ru' ? `доступно ${binding.available}` : `${binding.available} available`);
+    if (binding.available !== undefined) shown.push(t('connect.available', {count: fmt(binding.available)}));
     generation.textContent = shown.length ? shown.join(' · ') : '—';
   }
   const lan = $('connect-lan');

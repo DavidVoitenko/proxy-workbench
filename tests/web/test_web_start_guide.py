@@ -42,7 +42,7 @@ function mount(options = {}) {
   const context = {
     lang: 'en', currentTab: 'scan', state: {}, localStorage, ...options,
     document: {getElementById: id => nodes[id], addEventListener(name, fn) { events[name] = fn; }},
-    $: id => nodes[id], t: key => key, esc: text => text.replaceAll('<', '&lt;'),
+    $: id => nodes[id], t: (key, values) => wordsIn(context.lang)(key, values), esc: text => text.replaceAll('<', '&lt;'),
     showTab(name) { tabs.push(name); context.currentTab = name; events['pwb:tab'](); },
     fetch() { assert.fail('guide made a request'); }, api() { assert.fail('guide called API'); },
   };
@@ -77,7 +77,7 @@ class GuideDestinationTests(unittest.TestCase):
 class StartGuideTests(unittest.TestCase):
     def run_guide(self, checks):
         source = json.dumps(GUIDE.read_text(encoding="utf-8"), ensure_ascii=False)
-        ws.node_ok("const source = " + source + ";\n" + HARNESS + checks)
+        ws.node_ok(ws.words_js('guide.') + "const source = " + source + ";\n" + HARNESS + checks)
 
     def test_runs_only_with_host_and_resumes_after_reload_and_language_change(self):
         self.run_guide(r"""

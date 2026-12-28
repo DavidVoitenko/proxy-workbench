@@ -8,12 +8,16 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
 - [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
 - [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
+- **24 языка целиком.** Первые шаги, быстрый старт, экономный режим, динамика качества, отчёты о проверке и правила CI говорят на языке программы. Раньше часть текстов оставалась на английском. На арабском, персидском и урду стрелка списка больше не закрывает первую букву.
+- Если программа перестала отвечать, на странице «Интернет» остаётся одна кнопка «Проверить ещё раз». Советы сменить сеть в этот момент не показываются.
 - В папках [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md) появились инструкции для Docker Compose.
 
 - **Documentation.** Three guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
 - The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
 - The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
+- **All 24 languages in full.** First steps, quick start, eco mode, check quality over time, check reports and CI rules now speak the language of the program. Some of these texts used to stay in English. In Arabic, Persian and Urdu the arrow of a list no longer covers the first letter.
+- When the program stops answering, the Internet page keeps one button, “Check again”. It no longer suggests changing the network at that moment.
 - The [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md) folders now include Docker Compose instructions.
 
 ## [4.6.0] — 2026-12-27

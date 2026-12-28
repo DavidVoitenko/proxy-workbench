@@ -4,7 +4,7 @@
   if (!root || document.getElementById('allowlist-from-usage')) return;
 
   const endpoint = '/api/allowlist-from-usage';
-  const text = (ru, en) => lang === 'ru' ? ru : en;
+  const word = (name, values) => t('ciRules.' + name, values);
   const panel = document.createElement('details');
   panel.className = 'card advanced-accordion';
   panel.id = 'allowlist-from-usage';
@@ -43,7 +43,7 @@
     invalidate();
     const counts = new Map(), selected = new Set();
     let groups = [], samples = 0, skipped = 0, excluded = 0, draft = null;
-    const caption = node('summary', '', text('Правила CI по активным соединениям', 'CI rules from active connections'));
+    const caption = node('summary', '', word('title'));
     const status = node('p', 'hint');
     status.setAttribute('role', 'status');
     const select = node('select');
@@ -57,31 +57,27 @@
     const preview = node('pre');
     const selectedCount = node('span', 'hint');
     const outline = node('div', 'code-snippet-box', preview);
-    const load = button(text('Показать работающие группы', 'List running groups'), list);
-    const start = button(text('Начать наблюдение', 'Start observing'), observe);
-    const stop = button(text('Завершить раньше', 'Finish early'), finish);
-    const clear = button(text('Остановить и очистить', 'Stop and clear'), render);
-    const review = button(text('Просмотреть правила', 'Preview rules'), showPreview);
-    const save = button(text('Скачать правила', 'Download rules'), download);
+    const load = button(word('list'), list);
+    const start = button(word('start'), observe);
+    const stop = button(word('finish'), finish);
+    const clear = button(word('clear'), render);
+    const review = button(word('review'), showPreview);
+    const save = button(word('download'), download);
     const field = (title, input) => node('label', '', node('span', '', title), input);
 
     details.hidden = true;
     select.disabled = start.disabled = stop.disabled = true;
     details.append(
-      field(text('Минимум снимков с именем', 'Minimum snapshots containing a name'), threshold),
-      node('p', 'hint', text('Отметьте нужные имена. Все остальные назначения будут заблокированы.',
-                             'Select the names to permit. All other destinations will be blocked.')),
+      field(word('minimum'), threshold),
+      node('p', 'hint', word('pick')),
       candidates, node('div', 'button-row', review, selectedCount), outline, save,
-      node('p', 'hint', text('Чтобы применить файл, остановите порт группы, откройте «Правила доступа», выберите файл, просмотрите решение и отдельно примените правила. Запустите порт вручную.',
-                             'To apply the file, stop the group port, open Access rules, choose the file, preview the decision and apply the rules explicitly. Start the port manually.')));
+      node('p', 'hint', word('apply', {rules: t('workspace.group.policy')})));
     panel.replaceChildren(caption,
-      node('p', 'hint', text('Выберите отдельный порт только для своего приложения. Наблюдение учитывает все программы на этом порту. Снимки раз в секунду могут пропустить короткие соединения. Частота показывает число снимков с именем.',
-                             'Use a dedicated port for your own application. All clients on that port count. One-second samples can miss short connections. Frequency counts snapshots containing each name.')),
-      node('div', 'button-row', load, field(text('Группа', 'Group'), select),
-        field(text('Длительность, с (3–300)', 'Duration, seconds (3–300)'), duration)),
+      node('p', 'hint', word('intro')),
+      node('div', 'button-row', load, field(word('group'), select),
+        field(word('duration'), duration)),
       node('label', 'check-label', consent,
-        text('Разрешаю временно собрать имена назначений этой группы в текущей вкладке.',
-             'I allow temporary collection of this group’s destination names in this tab.')),
+        word('consent')),
       node('div', 'button-row', start, stop, clear), status, details);
 
     function allowStart() {
@@ -93,7 +89,7 @@
       preview.textContent = '';
       outline.hidden = save.hidden = true;
       review.disabled = !selected.size || selected.size > 256;
-      selectedCount.textContent = text('Выбрано ', 'Selected ') + selected.size + ' / 256';
+      selectedCount.textContent = word('selected', {count: selected.size});
     }
     function discard() {
       counts.clear();
@@ -104,10 +100,7 @@
       resetDraft();
     }
     function updateSummary() {
-      status.textContent = text('Снимков ', 'Snapshots ') + samples +
-        text(' · имён ', ' · names ') + counts.size +
-        text(' · пропущено записей ', ' · omitted records ') + skipped +
-        text(' · исключено имён ', ' · names removed ') + excluded;
+      status.textContent = word('summary', {samples, names: counts.size, skipped, excluded});
     }
     async function list() {
       if (!visible() || load.disabled) return;
@@ -128,11 +121,11 @@
               !Number.isInteger(port) || port < 1 || port > 65535) throw new Error();
           return {id, binding, port};
         });
-        for (const group of groups) select.add(new Option(text('Порт ', 'Port ') + group.port));
+        for (const group of groups) select.add(new Option(word('port', {port: group.port})));
         select.disabled = !groups.length;
-        status.textContent = groups.length ? '' : text('Нет работающих групп.', 'No groups are running.');
+        status.textContent = groups.length ? '' : word('none');
       } catch {
-        if (seq === generation) status.textContent = text('Не удалось получить группы.', 'Could not load groups.');
+        if (seq === generation) status.textContent = word('loadFailed');
       } finally {
         if (seq === generation) load.disabled = false;
       }
@@ -147,7 +140,7 @@
       discard();
       load.disabled = start.disabled = duration.disabled = select.disabled = true;
       stop.disabled = false;
-      status.textContent = text('Наблюдение началось.', 'Observation started.');
+      status.textContent = word('started');
       deadline = setTimeout(finish, seconds * 1000);
       async function sample() {
         if (generation !== seq || !visible() || !consent.checked) return;
@@ -174,8 +167,7 @@
           select.replaceChildren();
           select.disabled = stop.disabled = start.disabled = true;
           consent.checked = load.disabled = duration.disabled = false;
-          status.textContent = text('Наблюдение прервано. Обновите список групп и начните заново.',
-                                    'Observation interrupted. Refresh the groups and start again.');
+          status.textContent = word('interrupted');
         }
       }
       sample();
@@ -190,7 +182,7 @@
         details.hidden = false;
         showNames();
       } else {
-        status.textContent += text(' · подходящих имён нет', ' · no eligible names');
+        status.textContent += ' · ' + word('noNames');
       }
     }
     function showNames() {
@@ -211,7 +203,7 @@
           resetDraft();
         };
         const line = node('div', 'button-row', node('label', 'check-label', check, host + ' · ' + count),
-          button(text('Исключить', 'Remove'), () => {
+          button(word('remove'), () => {
             counts.delete(host);
             selected.delete(host);
             ++excluded;
@@ -242,23 +234,22 @@
         outline.hidden = save.hidden = false;
         updateSummary();
       } catch {
-        if (seq === generation) status.textContent = text('Не удалось подготовить правила.', 'Could not prepare rules.');
+        if (seq === generation) status.textContent = word('prepareFailed');
       } finally {
         if (seq === generation) review.disabled = !selected.size || selected.size > 256;
       }
     }
     async function download() {
       if (!draft || !visible() || save.hidden) return;
-      if (!window.confirm(text('Скачать показанные правила? После импорта разрешены только выбранные имена на всех портах. Остальные назначения будут заблокированы.',
-                               'Download the reviewed rules? Once imported, only the selected names on all ports will be allowed. Other destinations will be blocked.'))) return;
+      if (!window.confirm(word('ask'))) return;
       const seq = generation;
       try {
         await saveAsFallback(new Blob([draft], {type:'application/json'}), 'workbench-ci-rules.json');
         if (seq === generation) {
-          status.textContent = text('Файл подготовлен. Действующие правила не изменены.', 'Download requested. Active rules are unchanged.');
+          status.textContent = word('saved');
         }
       } catch {
-        if (seq === generation) status.textContent = text('Не удалось скачать файл.', 'Could not download file.');
+        if (seq === generation) status.textContent = word('saveFailed');
       }
     }
     consent.addEventListener('change', () => {
