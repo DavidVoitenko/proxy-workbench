@@ -1832,7 +1832,7 @@
   "what_ru": "Телефон подключается по адресу выбранного сетевого адаптера с отдельным паролем.",
   "what_en": "A phone connects to the selected adapter with a separate password.",
   "where": "Rotating Gateway → Connection path → LAN",
-  "guide": "docs/gateway-lan.md",
+  "guide": "docs/gateway-lan.ru.md",
   "guide_ok": true
  },
  {
@@ -1856,7 +1856,7 @@
   "what_ru": "Ссылка или QR-код передаёт Telegram параметры прокси.",
   "what_en": "A link or QR code sends the proxy settings to Telegram.",
   "where": "Rotating Gateway → Telegram → Telegram Mobile QR",
-  "guide": "docs/gateway-lan.md",
+  "guide": "docs/gateway-lan.ru.md",
   "guide_ok": true
  },
  {

@@ -981,7 +981,7 @@
   "what_ru": "Записывает в закрытый файл ключ API на чтение выбранных открытых списков и пулов с лимитами и сроком.",
   "what_en": "Writes a private read-only API key for chosen public lists and pools with limits and expiry.",
   "where": "python -m proxy_workbench team-access issue --data <папка> --guest <имя> --confirm <код> --secret-out <файл>",
-  "guide": "docs/team-access.md",
+  "guide": "docs/team-access.ru.md",
   "guide_ok": true
  },
  {
@@ -993,7 +993,7 @@
   "what_ru": "Показывает выданные гостевые ключи и их состояние без секретов и отзывает выбранный ключ, не затрагивая ваши.",
   "what_en": "Shows issued guest keys and statuses without secrets and revokes a chosen key without touching owner keys.",
   "where": "python -m proxy_workbench team-access list и team-access revoke --key-id <id>",
-  "guide": "docs/team-access.md",
+  "guide": "docs/team-access.ru.md",
   "guide_ok": true
  },
  {
@@ -1005,7 +1005,7 @@
   "what_ru": "Показывает выбранные открытые списки и пулы, права чтения и код подтверждения, не меняя базу данных.",
   "what_en": "Shows the chosen public lists and pools, read rights, and confirmation code without changing the database.",
   "where": "python -m proxy_workbench team-access preview --data <папка> --guest <имя> --collection <id>",
-  "guide": "docs/team-access.md",
+  "guide": "docs/team-access.ru.md",
   "guide_ok": true
  },
  {

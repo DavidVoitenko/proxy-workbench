@@ -104,12 +104,10 @@ russian_pages:
   - "gateway/corporate-setup.md"
   - "phone/device-invite.md"
   - "proxies/gallery-bundle.md"
-  - "gateway/gateway-lan.md"
   - "proxies/profile-gallery.md"
   - "gateway/proxmox.md"
   - "proxies/quick-find.md"
   - "automation/run-stream-recovery.md"
-  - "gateway/team-access.md"
   - "vpn/wireguard-profile.md"
 
 optional_front_matter:
@@ -164,7 +162,6 @@ exclude:
   - "development/vpn-linux-tun.md"
   - "development/vpn-macos-service.md"
   - "development/vpn-macos-status.md"
-  - "development/vpn-platform-evidence.md"
   - "development/vpn-readiness.md"
   - "development/vpn-roadmap.ru.md"
   - "development/vpn-windows-service.md"

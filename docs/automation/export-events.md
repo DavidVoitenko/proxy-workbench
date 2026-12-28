@@ -1,6 +1,6 @@
-# Local export events and n8n
+# Export events and n8n
 
-Use this optional Python command to save completed export counts on disk or send them to a local HTTP receiver. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
+Use this optional Python command to save completed export counts on disk, send them to a local HTTP receiver, or (with `--allow-remote`) send them to a remote HTTPS webhook. It runs separately from the GUI, scheduler and exporter. Local Git history and private offline Git bundles require explicit confirmation. No n8n node is installed.
 
 ## Preview without sending
 
@@ -621,31 +621,44 @@ commits. A loopback URI points to the machine using it. Transferring
 the file does not transfer a listener or its settings. Check the local
 group again before use and discard the lists at expiry or when a port stops.
 
-## Enable local delivery explicitly
+## Enable webhook delivery explicitly
 
-1. Configure a local n8n Webhook to accept POST and reply promptly with a 2xx status. Use a receiver you control on the same machine and in the same network namespace as this command.
-2. Set `PROXY_WORKBENCH_EXPORT_WEBHOOK` in the sender’s environment using your secret manager. The required form is `http://127.0.0.1:PORT/path`. The port is mandatory. Path segments and optional `?name=value&name=value` fields accept letters, digits, dot, underscore, tilde and hyphen. Hostnames, embedded credentials, URL escapes and fragments are rejected. The sender ignores proxy settings and never follows redirects.
-3. Review the preview first. The following command **sends the current eligible publication immediately** if it has no successful receipt. Omit `--once` for ongoing delivery.
+Configure a receiver such as n8n Webhook to accept POST and reply promptly with a 2xx status. Use your secret manager to set `PROXY_WORKBENCH_EXPORT_WEBHOOK` in the sender’s environment. Keep the URL out of command arguments and shell history.
+
+Review the preview first. Both commands below **send the current eligible publication immediately** if it has no successful receipt. Omit `--once` for ongoing delivery. Changing the destination does not reset receipts.
+
+For local HTTP, use `http://127.0.0.1:PORT/path`. The port is mandatory. This is the only form accepted with `--send` alone.
 
 ```sh
 python -m proxy_workbench.export_events --data ./data --send --once
 ```
 
-The request body contains only these numbers. The timestamp is Unix seconds. Counts describe the publication when written. They do not measure availability now.
+For HTTPS, use `https://host[:port]/path` and add `--allow-remote` (available in the source checkout after 4.6.0). The default HTTPS port is 443. Using `--allow-remote` without `--send` or with `--run-command` fails with exit code 2.
 
-```json
-{"published_at":1700000000.0,"scope_candidates":100,"checked":100,"passed":12,"exported":10}
+```sh
+proxy-workbench export-events --data ./data --send --allow-remote --once
 ```
 
-Use the body’s `exported` count in an n8n condition, for example to flag a published list with fewer than five members. A filter or export cap can change that number. Keep the receiver's request logs private. The path or query can contain a secret. The sender stores neither the URL nor response content.
+The sender connects directly, ignores proxy environment variables and never follows redirects. The receiver sees your outgoing IP address. Your resolver sees the hostname. **Choose a trusted hostname** because it may resolve to an internal address, including a receiver on your own network. HTTPS checks the certificate chain against the default trust store and verifies the configured hostname or IP address.
+
+- Use an ASCII hostname of up to 253 characters. Each label takes 1–63 letters, digits or hyphens. Labels cannot start or end with a hyphen. Omit the trailing dot. HTTPS also accepts four decimal IPv4 octets without leading zeros. IPv6 literals and abbreviated, octal or hexadecimal IP addresses are rejected.
+- Use at most 2048 characters for the whole URL. Explicit ports must be 1–65535 without leading zeros. Use one or more nonempty path segments and an optional final slash. Segments and optional `?name=value&name=value` fields accept ASCII letters, digits, dot, underscore, tilde and hyphen. Credentials in the authority, dot segments (`.` or `..`), URL escapes, whitespace and fragments are rejected.
+
+HTTPS sends only four counts from the publication. They do not measure availability now.
+
+```json
+{"scope_candidates":100,"checked":100,"passed":12,"exported":10}
+```
+
+Local HTTP, the preview and the confirmed summary also include `published_at` in Unix seconds. Neither delivery mode sends proxy addresses, logins or file paths in the body. Use the body’s `exported` count in an n8n condition, for example to flag a published list with fewer than five members. A filter or export cap can change that number. Keep the receiver's request logs private. The path or query can contain a secret. The sender stores neither the URL nor response content.
 
 ## Delivery rules
 
 - The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.
 - A continuous `--send` watcher delivers retained publications in commit order, including ones that arrived between polls or while the receiver was unavailable. Equal publication timestamps are allowed. The first opt-in starts with the active publication. Preview and `--send --once` always inspect only the active publication.
 - One sender can hold `export-events.lock` per data directory. Before the first request of a delivery cycle, the sender commits the event ID (a hash of the generation name), publication time and attempt start in `export-events.sqlite3`. A null HTTP status means the first result is still unknown. Each completed attempt records its number, time and HTTP status (0 for a transport failure). Successful receipts include the delivery time and apply across restarts and changes of destination. A success receipt is never overwritten.
-- The journal also keeps the **last confirmed summary**: the body of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
-- One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A new publication does not reset the attempt limit for a retained predecessor.
+- The journal keeps the **last confirmed summary** with the publication time and counts of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
+- One delivery cycle makes up to three attempts with one- and two-second delays after a transport failure or 5xx. Local HTTP uses a five-second socket timeout. Each HTTPS attempt has five seconds in total for DNS, connection, TLS, sending and receiving the reply. The sender reads at most 64 KiB for the status and headers combined, including interim replies, and discards the body. TLS errors, timeouts and oversized headers count as transport failures (`status: 0`). A redirect, 429 or another non-retryable response ends the cycle immediately. A new publication does not reset the attempt limit for a retained predecessor.
 - After a failed cycle the journal stores a receiver backoff: 60 seconds, doubling to one hour. A 429 with `Retry-After` in seconds waits at least that long, at most one day. The watcher keeps running and resumes on its own when the delay ends. After a restart it honors the stored delay. A new publication during an outage waits for the same delay, so frequent publications cannot cause a burst of requests. A success clears the backoff.
 - `--send --once` is an explicit manual attempt. It ignores the stored delay but still records the result. For scheduled or supervised use run the watcher instead of repeated `--once`.
 - The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. For a database receiver, store that key under a unique constraint and apply the change in the same transaction. On a duplicate, return success without applying the change again. Different generations can have identical timestamps and counts. Exactly-once delivery depends on the receiver.

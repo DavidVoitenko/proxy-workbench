@@ -1362,6 +1362,8 @@ To [serve images to CI runners](../development/oci-cache.md#serve-private-ci-run
 
 Use `export-events --collect` to [keep local summaries](../automation/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](../automation/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
+In the source checkout after 4.6.0, use `export-events --send --allow-remote` to [send four export counts over HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Set the trusted receiver’s URL in `PROXY_WORKBENCH_EXPORT_WEBHOOK`. The sender ignores proxy settings. With `--send` alone, only local HTTP on `127.0.0.1` is allowed.
+
 To save summaries for one collection in a [dedicated local folder](../automation/export-events.md#archive-reports-for-one-collection), run `export-events --archive DIR --collection ID --once`.
 
 In VPN setup, choose HomeProxy and [save checks.json with the links](../gateway/router-profile.md#choose-the-best-measured-nodes) before ranking nodes in the CLI. Keep the two files together without editing them. To [refresh from disk](../gateway/router-profile.md#refresh-homeproxy-from-local-files), review the exact input and approve the new destination separately.

@@ -152,7 +152,12 @@ class ExtraFormatsTests(unittest.TestCase):
                     elif name == 'surge':
                         self.assertIn('FINAL,auto', converted)
                     elif name == 'threeproxy':
-                        self.assertIn('parent 1000', converted)
+                        parents = [line for line in converted.splitlines() if line.startswith('parent ')]
+                        self.assertEqual(parents, [
+                            'parent 334 socks5 203.0.113.2 1080',
+                            'parent 333 socks4 192.0.2.3 4145',
+                            'parent 333 http 2001:db8::1 3128',
+                        ])
                     elif name == 'nginx_stream':
                         self.assertEqual(converted.count('{'), converted.count('}'))
 

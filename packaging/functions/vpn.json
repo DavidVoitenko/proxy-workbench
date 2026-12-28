@@ -188,7 +188,7 @@
   "what_ru": "Отчёт по файлу измерений показывает пропущенные, устаревшие и неудачные проверки.",
   "what_en": "Review a measurement file for missing, stale or failed tests.",
   "where": "proxy-workbench vpn-platform-evidence --file evidence.json --json",
-  "guide": "docs/vpn-platform-evidence.md",
+  "guide": "docs/vpn-platform-evidence.ru.md",
   "guide_ok": true
  },
  {

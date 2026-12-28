@@ -971,7 +971,7 @@ Linux AppImage очищает унаследованные настройки Wo
 
 Владелец может [разрешить телефону выбрать страну](../phone/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](../phone/device-bundle.md#check-with-installed-clients).
 
-В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
+В [расширении браузера](../automation/browser-extension.md#optional-manual-ip-measurement) запросите проверку IP после выбора группы. При отключении результат очищается. Для [доступа из локальной сети](../gateway/gateway-lan.ru.md) используйте отдельный пароль. После сна или смены адреса проверьте сеть ещё раз.
 
 Для [одной доверенной команды CI](../proxies/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. По умолчанию правила не охватывают прямые подключения. В Linux для доверенного задания с HTTPS включите [изоляцию процессов](../proxies/allowlist-from-usage.md#require-private-networking-on-linux) и [проверку адресов](../proxies/allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) флагами `--strict-linux --public-dns`. В этом режиме обычный HTTP отклоняется.
 
@@ -1361,6 +1361,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 Для [выдачи образов раннерам](../development/oci-cache.md#serve-private-ci-runners-over-mutual-tls) настройте взаимный TLS и укажите IP и отпечаток сертификата каждого клиента.
 
 Чтобы после сбоя сохранить [сводки выдачи](../automation/export-events.md#collect-summaries-on-disk) без повторов, используйте `export-events --collect`. Сводки не содержат самих адресов. [Постраничное чтение](../automation/proxybroker.md#resume-a-saved-queue) продолжает работу с тем же файлом по курсору.
+
+В исходном коде после версии 4.6.0 команда `export-events --send --allow-remote` позволяет [отправить четыре счётчика выгрузки по HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Укажите адрес доверенного получателя в переменной `PROXY_WORKBENCH_EXPORT_WEBHOOK`. Программа не использует настройки прокси. С одним ключом `--send` разрешена только локальная отправка по HTTP на `127.0.0.1`.
 
 Чтобы сохранить сводки по одной коллекции в [отдельную локальную папку](../automation/export-events.md#archive-reports-for-one-collection), используйте `export-events --archive DIR --collection ID --once`.
 

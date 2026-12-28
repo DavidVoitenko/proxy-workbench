@@ -1,28 +1,30 @@
-# Проверка доказательств VPN по ОС
+# Checking VPN evidence by OS
 
-Команда сверяет исходные измерения из ваших собственных испытаний с базовыми условиями раздела «Как проверять утечки». Она показывает закрытые условия и конкретные пробелы отдельно для Windows, macOS и Linux. Команда работает офлайн: она читает один локальный JSON-файл, не открывает сетевых соединений, не запускает команды и ядро, не меняет настройки системы.
+[Русский](vpn-platform-evidence.ru.md)
+
+This command compares raw measurements from your own tests against the baseline conditions in “How to check for leaks”. It shows which conditions are met and where gaps remain for Windows, macOS and Linux separately. It works offline and reads a single local JSON file. It makes no network connections, runs no commands, does not start the VPN core and leaves system settings unchanged.
 
 ```sh
 python -m proxy_workbench.vpn_platform_evidence --file evidence.json [--json] \
     [--max-age-days N] [--expect-revision REV] [--expect-core VER]
 ```
 
-| Флаг | Значение |
+| Flag | Meaning |
 | --- | --- |
-| `--file PATH` | Обязательный. Локальный обычный файл `.json` не больше 1 МиБ. Символические ссылки, URL и сетевые пути (`//`, `\\`) отклоняются. |
-| `--json` | Вывести отчёт в JSON вместо текста. |
-| `--max-age-days N` | Запуски старше N дней считаются устаревшими (`stale`), допустимо 1–365, по умолчанию 30. |
-| `--expect-revision REV`, `--expect-core VER` | Ревизия приложения и версия ядра, к которым должны относиться доказательства. При расхождении ни одно условие не закрывается. |
+| `--file PATH` | Required. A local regular `.json` file no larger than 1 MiB. Symbolic links, URLs, and network paths (`//`, `\\`) are rejected. |
+| `--json` | Print the report as JSON instead of text. |
+| `--max-age-days N` | Runs older than N days are marked `stale`. Use a value from 1 to 365. The default is 30. |
+| `--expect-revision REV`, `--expect-core VER` | The expected app revision and VPN core version. A mismatch leaves all conditions open. |
 
-API: `evaluate(document, *, now=None, max_age_days=30, expect_revision=None, expect_core=None)`, `evaluate_json(raw, **options)`, `read_document(path)`, `render(report)`, фабрика `_parser()` и `main(argv=None)`.
+The Python API includes `evaluate(document, *, now=None, max_age_days=30, expect_revision=None, expect_core=None)`, `evaluate_json(raw, **options)`, `read_document(path)`, `render(report)`, the `_parser()` factory and `main(argv=None)`.
 
-## Ничего не разрешает
+## What the report can tell you
 
-Отчёт всегда содержит `can_enable_tunnel: false` и `protection_confirmed: false`. Даже `baseline_closed` значит только, что переданные числа и адреса согласуются с условиями теста. Включение VPN и подтверждение защиты остаются вне этой команды. Подлинность снимков команда проверить не может. Используйте исходные данные из доверенного источника.
+The report always contains `can_enable_tunnel: false` and `protection_confirmed: false`. Even `baseline_closed` means only that the supplied numbers and addresses meet the test conditions. The command cannot enable the VPN, confirm protection or verify the authenticity of the snapshots. Use raw data from a trusted source.
 
-## Формат v1
+## Format v1
 
-Все данные вкладываются в документ. Ссылок на другие файлы в формате нет. Лишние поля, повторяющиеся ключи и самооценки вроде `"passed": true` или `"status": "passed"` делают документ недействительным.
+Include all data in the document. The format does not support references to other files. Extra fields, duplicate keys and self-assessments such as `"passed": true` or `"status": "passed"` make the document invalid.
 
 ```json
 {
@@ -49,34 +51,34 @@ API: `evaluate(document, *, now=None, max_age_days=30, expect_revision=None, exp
 }
 ```
 
-В документе допускается до 96 запусков. Поле `id` состоит из 1–32 символов `[a-z0-9-]`. Поле `os` принимает `windows`, `macos` или `linux`. Ревизия задаётся 7–40 шестнадцатеричными цифрами, версия ядра — в виде `X.Y.Z` с необязательным префиксом `v` и суффиксом. Время указывается в UTC в формате `YYYY-MM-DDTHH:MM:SSZ`, время из будущего, включая допуск 5 минут, отклоняется. Поле `evidence` обязательно только при `status: "measured"`.
+A document can contain up to 96 runs. The `id` field must contain 1–32 characters from `[a-z0-9-]`. The `os` field accepts `windows`, `macos` or `linux`. Use 7–40 hexadecimal digits for the app revision and `X.Y.Z` for the core version, with an optional `v` prefix and an optional suffix. Give timestamps in UTC as `YYYY-MM-DDTHH:MM:SSZ`. The command rejects timestamps more than five minutes in the future. The `evidence` field is required only for `status: "measured"`.
 
-| `scenario` | `phase` | Закрывает условие | `evidence` |
+| `scenario` | `phase` | Condition covered | `evidence` |
 | --- | --- | --- | --- |
-| `leak_channels` | `connected` | `egress_ip` (IPv4, IPv6, WebRTC), `dns` | Документ v1 из [vpn-leaks.md](../vpn/vpn-leaks.md) |
+| `leak_channels` | `connected` | `egress_ip` (IPv4, IPv6, WebRTC), `dns` | A v1 document from [vpn-leaks.md](../vpn/vpn-leaks.md) |
 | `physical_capture` | `connected` | `physical_capture` | `interface: "physical"`, `duration_seconds`, `packets_total`, `packets_outside_exit` |
-| `datagrams` | `connected` | `datagrams` (IPv6, QUIC, прочий UDP) | `duration_seconds`, `packets_total`, `ipv6_outside`, `quic_outside`, `udp_other_outside`, `ipv6_probe`: `rejected`/`connected`/`unknown` |
+| `datagrams` | `connected` | `datagrams` (IPv6, QUIC, other UDP) | `duration_seconds`, `packets_total`, `ipv6_outside`, `quic_outside`, `udp_other_outside`, `ipv6_probe`: `rejected`/`connected`/`unknown` |
 | `kill_switch` | `core_failure` | `kill_switch` | `core_terminated`: `observed`/`unknown`, `duration_seconds`, `requests_attempted`, `requests_succeeded`, `packets_total`, `packets_outside_exit` |
-| `route_conflicts` | `preflight` | `route_conflicts` | Конверт v1 из [vpn-conflicts.md](../vpn/vpn-conflicts.md), его `os` совпадает с запуском |
-| `sleep_wake`, `network_change` | `transition` | одноимённое | `transitions`, `recovered`, `duration_seconds`, `packets_total`, `packets_outside_exit` |
+| `route_conflicts` | `preflight` | `route_conflicts` | A v1 envelope from [vpn-conflicts.md](../vpn/vpn-conflicts.md) whose `os` matches the run |
+| `sleep_wake`, `network_change` | `transition` | Same as `scenario` | `transitions`, `recovered`, `duration_seconds`, `packets_total`, `packets_outside_exit` |
 
-Базовые условия: `egress_ip`, `dns`, `physical_capture`, `datagrams`, `kill_switch`. Условия этапов `route_conflicts`, `sleep_wake` и `network_change` выводятся в той же таблице с группой `stage`. Их пробелы не мешают итогу `baseline_closed`, а признаки сбоя в них учитываются.
+The baseline conditions are `egress_ip`, `dns`, `physical_capture`, `datagrams` and `kill_switch`. The same table lists `route_conflicts`, `sleep_wake` and `network_change` in the `stage` group. Gaps in these additional checks do not prevent a `baseline_closed` verdict. Failure signals from these checks still count.
 
-## Как разбираются запуски
+## How runs are interpreted
 
-- **Ошибки, отсутствие и учебные данные.** `status: "error"` даёт `run_error`, `"not_run"` — `not_run`, запуск, которого нет в документе, — `missing`. `source: "synthetic"`, а также наблюдения утечек только из документационных диапазонов адресов дают `synthetic_only`. Нарушение формата приводит к итогу `invalid_input` с кодом причины и номером запуска.
-- **Привязка.** Запуск другой ревизии или версии ядра даёт `other_revision`, запуск старше `--max-age-days` — `stale`. Фаза обязана соответствовать сценарию.
-- **Замена.** В `supersedes` перечисляются более ранние запуски той же ОС и того же сценария, которые этот запуск заменяет. Заменённые запуски не учитываются. Ссылка на неизвестный, более новый или чужой запуск недействительна.
-- **Противоречия.** Если действующие запуски одного условия расходятся, условие получает `conflicting_runs`. Один и тот же снимок утечек или маршрутов в нескольких запусках или на разных ОС даёт `reused_evidence`. Закрытые условия ОС, в доказательствах которой смешаны разные `os_release`, получают `mixed_os_release`.
-- **Неполный охват.** Пустой захват, неизвестный исход IPv6-пробы, неподтверждённое завершение ядра, неполный канал утечек и незавершённый разбор маршрутов оставляют условие открытым (`gap`).
+- **Errors, missing runs and synthetic data.** A run with `status: "error"` gives `run_error`. A status of `"not_run"` gives `not_run`. An absent run gives `missing`. Runs with `source: "synthetic"` and leak observations containing only addresses reserved for documentation give `synthetic_only`. A format error produces `invalid_input` with a reason code and the run number.
+- **Version and age.** A run for another app revision or core version gives `other_revision`. A run older than `--max-age-days` gives `stale`. The phase must match the scenario.
+- **Replacement.** Use `supersedes` to list earlier runs for the same OS and scenario that this run replaces. Replaced runs no longer count. References to unknown runs, runs that are not older or runs for another OS or scenario are invalid.
+- **Conflicts.** If eligible runs disagree on a condition, it gets `conflicting_runs`. Reusing the same leak or route snapshot across runs or operating systems gives `reused_evidence`. If the evidence for one OS mixes different `os_release` values, its closed conditions get `mixed_os_release`.
+- **Incomplete coverage.** An empty capture, an unknown IPv6 probe outcome, unconfirmed core termination, incomplete data for a leak channel or unfinished route analysis leaves the condition open (`gap`).
 
-## Отчёт
+## Report
 
-| Код выхода | `verdict` | Значение |
+| Exit code | `verdict` | Meaning |
 | --- | --- | --- |
-| 0 | `baseline_closed` | Все базовые условия закрыты на трёх ОС. |
-| 1 | `failure_signal` | Хотя бы один учтённый запуск показал утечку или сбой, в том числе при противоречии. |
-| 2 | `gaps` | Остались незакрытые условия, их список в `gaps`. |
-| 3 | `invalid_input` | Ошибка формата, файла или аргументов, код в `reason`. |
+| 0 | `baseline_closed` | All baseline conditions are met on all three operating systems. |
+| 1 | `failure_signal` | At least one eligible run showed a leak or failure, even if other runs contradicted it. |
+| 2 | `gaps` | The `gaps` list shows which conditions remain open. |
+| 3 | `invalid_input` | The `reason` field gives the code for a format, file or argument error. |
 
-`platforms[os][condition]` содержит `state` (`closed`, `failed`, `conflicting`, `gap`, `missing`), `reason`, `group` и счётчики `eligible_runs`, `excluded_runs`, `failed_runs`. Раздел `baseline` показывает число закрытых базовых условий для каждой ОС. `gaps` перечисляет все незакрытые ячейки, сначала базовые. `runs` содержит счётчики запусков, а `expectation` принимает значения `not_supplied`, `matched` или `mismatched`. Отчёт содержит только фиксированные коды, счётчики и номера запусков. Адресов, идентификаторов, ревизий, имён интерфейсов, путей и содержимого в нём нет.
+`platforms[os][condition]` contains `state` (`closed`, `failed`, `conflicting`, `gap`, `missing`), `reason`, `group` and the counters `eligible_runs`, `excluded_runs` and `failed_runs`. The `baseline` section shows how many baseline conditions are closed for each OS. `gaps` lists all open cells, starting with the baseline conditions. `runs` contains the run counts. The value of `expectation` is `not_supplied`, `matched` or `mismatched`. The report contains only fixed codes, counts and run numbers. It omits addresses, identifiers, revisions, interface names, paths and document contents.
