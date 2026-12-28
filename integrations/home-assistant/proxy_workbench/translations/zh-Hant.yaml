@@ -1,0 +1,10 @@
+configuration:
+  update:
+    name: 更新
+    description: 「更新」會立即更新清單並重新檢查代理伺服器。
+  log_level:
+    name: 記錄層級
+    description: Home Assistant 的記錄詳細程度。
+  api_port:
+    name: API 連接埠
+    description: "面板與 API 的連接埠。預設為 8099；被占用時應用程式會改用其他連接埠，並在記錄中寫明。"
