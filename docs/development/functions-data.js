@@ -1394,7 +1394,7 @@ const guidePages = {
  "api-sources.ru.md": "api-sources.ru.html",
  "api.md": "api.html",
   "app-routes-windows.md": "app-routes-windows.html",
-  "app-routes-windows.ru.md": "app-routes-windows.ru.html",
+  "app-routes-windows.ru.md": "!gateway/app-routes-windows.ru.md",
  "browser-extension.md": "browser-extension.html",
  "browsers-and-scrapers.ru.md": "browsers-and-scrapers.ru.html",
  "change-monitor.md": "change-monitor.html",
