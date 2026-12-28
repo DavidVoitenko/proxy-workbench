@@ -652,6 +652,36 @@ HTTPS sends only four counts from the publication. They do not measure availabil
 
 Local HTTP, the preview and the confirmed summary also include `published_at` in Unix seconds. Neither delivery mode sends proxy addresses, logins or file paths in the body. Use the body’s `exported` count in an n8n condition, for example to flag a published list with fewer than five members. A filter or export cap can change that number. Keep the receiver's request logs private. The path or query can contain a secret. The sender stores neither the URL nor response content.
 
+## Run a local command on each export
+
+Use `--on-export ID` to run one allowlisted executable from `export-commands.json` inside `--data` whenever a new verified publication appears. This mode uses its own journal (`export-commands.sqlite3`) and lock (`export-commands.lock`), separate from webhook delivery and the inbox. It cannot be combined with `--run-command`, `--send` or the other mode flags.
+
+**The command runs with the current user’s rights.** On the **first start**, it runs for the current verified export. Put only programs you control in `export-commands.json`, and keep the file owned by you and not writable by group or others (`chmod 600` on POSIX).
+
+1. Create `./data/export-commands.json` with an absolute path to a real executable (no relative paths, `.bat`, `.cmd` or non-executable files; on Windows, 64-bit Python and a `.exe` binary are required). The default timeout is **10 seconds** for `--on-export`.
+
+```json
+{
+  "commands": {
+    "notify": {
+      "argv": ["/usr/bin/python3", "/home/user/hooks/on_export.py"],
+      "timeout_s": 10
+    }
+  }
+}
+```
+
+2. Start the watcher (add `--once` to inspect and run only the active publication once):
+
+```sh
+proxy-workbench export-events --data ./data --on-export notify
+```
+
+- **Input and environment.** Only the five numeric summary fields (`published_at`, `scope_candidates`, `checked`, `passed`, `exported`) are sent as JSON on `stdin`. The command runs with `shell=False`, `stdout` and `stderr` redirected to `DEVNULL`, and a clean environment limited to `PATH`, `HOME`, `LANG`, `LC_ALL`, `SYSTEMROOT`, `TEMP` and `TMP`. No proxy addresses, URLs, credentials or webhook variables are passed.
+- **Journal and recovery.** Before launching the command, the watcher validates the config and executable, then commits the event ID to `export-commands.sqlite3`. A crash during execution leaves that row recorded as `started` so a restart will not run it a second time. All rows are kept (no pruning). On restart, the watcher skips recorded IDs and resumes missed verified exports inside the committed publication window. Only the result, exit code and Unix timestamp are stored.
+- **Failures and config errors.** A failed, nonzero or timed-out command is logged and never retried; the watcher keeps running for future publications (with `--once`, it exits with code 1). If `export-commands.json` becomes invalid or missing later, the watcher exits with code 2 **without** recording the event ID, so that export runs once you fix the config.
+- **Process cleanup.** On normal exit, timeout or Ctrl+C, the watcher kills the entire process tree. On Windows it assigns the command atomically at creation to a kill-on-close Job Object (with no active-process limit). On POSIX it starts a new session and sends `SIGKILL` to the process group; note that a descendant which starts its own session (`setsid`) can escape `killpg`. Stopping the watcher with `SIGTERM` or `SIGHUP` on POSIX can leave a running command behind.
+
 ## Delivery rules
 
 - The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.

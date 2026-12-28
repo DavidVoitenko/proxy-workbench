@@ -23,12 +23,15 @@ is ever placed into command arguments or environment variables.
 from __future__ import annotations
 
 import csv
+import ctypes
 import io
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import signal
+import stat
 import subprocess
 import time
 from typing import Any
@@ -44,7 +47,11 @@ MAX_EXPORT_JSON_BYTES = 16 * 1024 * 1024
 MAX_ARGV_ITEMS = 32
 MAX_OUTPUT_BYTES = 16 * 1024
 DEFAULT_TIMEOUT_S = 30
+HOOK_DEFAULT_TIMEOUT_S = 10
 MAX_TIMEOUT_S = 300
+MAX_HOOK_INPUT_BYTES = 4096
+HOOK_EVENT_FIELDS = ('published_at', 'scope_candidates', 'checked', 'passed', 'exported')
+_DENIED_SCRIPT_SUFFIXES = ('.bat', '.cmd')
 _COMMAND_ID = re.compile(r'[A-Za-z0-9._-]{1,64}\Z')
 _DEFAULT_TABLE_FIELDS = ('proxy', 'country', 'latency_ms', 'min_target_reliability')
 _SAFE_ENV_KEYS = ('PATH', 'HOME', 'LANG', 'LC_ALL', 'SYSTEMROOT', 'TEMP', 'TMP')
@@ -222,7 +229,8 @@ def write_table_for_schedule(data: Path, *, schedule_id: str | None, export_dir:
     return target
 
 
-def _validate_command_entry(command_id: str, config: dict[str, Any]) -> tuple[list[str], int]:
+def _validate_command_entry(command_id: str, config: dict[str, Any],
+                            *, default_timeout_s: int = DEFAULT_TIMEOUT_S) -> tuple[list[str], int]:
     if type(command_id) is not str or not _COMMAND_ID.fullmatch(command_id):
         raise PostExportError('command_invalid_id')
     commands = config.get('commands')
@@ -237,10 +245,307 @@ def _validate_command_entry(command_id: str, config: dict[str, Any]) -> tuple[li
         raise PostExportError('command_invalid_argv')
     if not Path(argv[0]).is_absolute():
         raise PostExportError('command_relative_executable')
-    timeout_s = entry.get('timeout_s', DEFAULT_TIMEOUT_S)
+    timeout_s = entry.get('timeout_s', default_timeout_s)
     if type(timeout_s) is not int or not 1 <= timeout_s <= MAX_TIMEOUT_S:
         raise PostExportError('command_invalid_timeout')
     return list(argv), timeout_s
+
+
+def _suffix_lower(path: Path) -> str:
+    return Path(path.name.rstrip(' .')).suffix.lower()
+
+
+def _validate_hook_executable(raw: str) -> Path:
+    """Require an existing real executable; reject scripts such as .bat and .cmd."""
+    exe = Path(raw)
+    if _suffix_lower(exe) in _DENIED_SCRIPT_SUFFIXES:
+        raise PostExportError('command_not_executable')
+    if os.name == 'nt' and (not paths.windows_local_path(exe) or _suffix_lower(exe) != '.exe'):
+        raise PostExportError('command_not_executable')
+    try:
+        resolved = exe.resolve(strict=True)
+        info = resolved.stat()
+    except OSError:
+        raise PostExportError('command_not_executable') from None
+    if _suffix_lower(resolved) in _DENIED_SCRIPT_SUFFIXES or not stat.S_ISREG(info.st_mode):
+        raise PostExportError('command_not_executable')
+    if os.name == 'nt':
+        if _suffix_lower(resolved) != '.exe':
+            raise PostExportError('command_not_executable')
+        try:
+            with resolved.open('rb') as stream:
+                if stream.read(2) != b'MZ':
+                    raise PostExportError('command_not_executable')
+        except OSError:
+            raise PostExportError('command_not_executable') from None
+    else:
+        if not (os.access(resolved, os.X_OK) and (info.st_mode & 0o111)):
+            raise PostExportError('command_not_executable')
+    return exe
+
+
+def _hook_env() -> dict[str, str]:
+    """Minimal environment for --on-export hooks: never pass export metadata or secrets."""
+    return {key: os.environ[key] for key in _SAFE_ENV_KEYS if key in os.environ}
+
+
+def _hook_payload(event: dict[str, Any]) -> bytes:
+    """Serialize only the five fixed numeric summary fields for hook stdin."""
+    if not isinstance(event, dict):
+        raise PostExportError('command_invalid_event')
+    published_at = event.get('published_at')
+    if type(published_at) not in (int, float) or not 0 < published_at < 8.64e12:
+        raise PostExportError('command_invalid_event')
+    payload: dict[str, int | float] = {'published_at': published_at}
+    for name in HOOK_EVENT_FIELDS[1:]:
+        value = event.get(name)
+        if type(value) is not int or not 0 <= value < 2**53:
+            raise PostExportError('command_invalid_event')
+        payload[name] = value
+    raw = json.dumps(payload).encode('ascii')
+    if len(raw) > MAX_HOOK_INPUT_BYTES:
+        raise PostExportError('command_invalid_event')
+    return raw
+
+
+def validate_hook_command(data: Path, command_id: str) -> tuple[list[str], int]:
+    """Load and validate an --on-export hook command (10 s default timeout)."""
+    if os.name == 'nt' and ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise PostExportError('command_unsupported_platform')
+    config = _load_local_json(Path(data) / COMMANDS_CONFIG_FILE)
+    if config is None:
+        raise PostExportError('command_not_allowed')
+    argv, timeout_s = _validate_command_entry(command_id, config, default_timeout_s=HOOK_DEFAULT_TIMEOUT_S)
+    _validate_hook_executable(argv[0])
+    return argv, timeout_s
+
+
+def _kill_posix_group(proc: subprocess.Popen[bytes], *, reap: bool = True) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+    if reap:
+        try:
+            proc.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
+def _run_hook_posix(argv: list[str], payload: bytes, env: dict[str, str],
+                    timeout_s: int | float) -> tuple[str, int | None]:
+    """Run in a new session and kill the process group on exit, timeout or Ctrl+C.
+
+    Note: a descendant that starts its own session (setsid) can escape killpg.
+    """
+    proc = subprocess.Popen(
+        argv,
+        shell=False,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=env,
+        start_new_session=True,
+        close_fds=True,
+    )
+    try:
+        try:
+            assert proc.stdin is not None
+            proc.stdin.write(payload)
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass
+        except OSError:
+            pass
+        returncode = proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        _kill_posix_group(proc)
+        return 'timeout', None
+    except BaseException:
+        _kill_posix_group(proc)
+        raise
+    _kill_posix_group(proc, reap=False)
+    return ('ok' if returncode == 0 else 'nonzero'), returncode
+
+
+def _run_hook_windows(argv: list[str], payload: bytes, env: dict[str, str],
+                      timeout_s: int | float) -> tuple[str, int | None]:
+    """Assign the hook atomically at creation to a kill-on-close Job Object (no active limit)."""
+    from contextlib import ExitStack
+    from ctypes import wintypes as w
+    import msvcrt
+
+    if ctypes.sizeof(ctypes.c_void_p) != 8:
+        return 'failed', None
+
+    ptr = ctypes.c_void_p
+    dword = ctypes.c_uint32
+    size_t = ctypes.c_size_t
+    job_list_attr = 0x2000D
+    handle_list_attr = 0x20002
+    kill_on_job_close = 0x2000
+    extended_limit_info = 9
+    startf_usestdhandles = 0x100
+    # CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT
+    creation_flags = 0x08080400
+    wait_timeout = 258
+    wait_object_0 = 0
+
+    class _Limits(ctypes.Structure):
+        _fields_ = [
+            ('times', ctypes.c_int64 * 2), ('flags', dword), ('working_set', size_t * 2),
+            ('active', dword), ('affinity', size_t), ('priority', dword), ('scheduling', dword),
+            ('io', ctypes.c_uint64 * 6), ('memory', size_t * 4),
+        ]
+
+    class _Startup(ctypes.Structure):
+        _fields_ = [
+            ('size', dword), ('strings', ptr * 3), ('window', dword * 7),
+            ('flags', dword), ('show', ctypes.c_uint16), ('reserved', ctypes.c_uint16),
+            ('buffer', ptr), ('stdin', ptr), ('stdout', ptr), ('stderr', ptr),
+            ('attributes', ptr),
+        ]
+
+    class _Process(ctypes.Structure):
+        _fields_ = [('process', ptr), ('thread', ptr), ('pid', dword), ('tid', dword)]
+
+    kernel = ctypes.WinDLL('kernel32.dll', winmode=0x800)
+
+    def bind(name, result, *args):
+        fn = getattr(kernel, name)
+        fn.restype, fn.argtypes = result, args
+
+    bind('CreateJobObjectW', ptr, ptr, ptr)
+    bind('SetInformationJobObject', ctypes.c_int, ptr, ctypes.c_int, ptr, dword)
+    bind('InitializeProcThreadAttributeList', ctypes.c_int, ptr, dword, dword, ptr)
+    bind('UpdateProcThreadAttribute', ctypes.c_int, ptr, dword, size_t, ptr, size_t, ptr, ptr)
+    bind('DeleteProcThreadAttributeList', None, ptr)
+    bind('CreateProcessW', ctypes.c_int, ctypes.c_wchar_p, ctypes.c_wchar_p, ptr, ptr,
+         ctypes.c_int, dword, ptr, ctypes.c_wchar_p, ptr, ptr)
+    bind('IsProcessInJob', ctypes.c_int, ptr, ptr, ptr)
+    bind('WaitForSingleObject', dword, ptr, dword)
+    bind('GetExitCodeProcess', ctypes.c_int, ptr, ptr)
+    bind('CloseHandle', ctypes.c_int, ptr)
+
+    job = kernel.CreateJobObjectW(None, None)
+    if not job:
+        return 'failed', None
+    job_open = True
+    proc_handle = None
+    try:
+        # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE only (no active-process limit).
+        limits = _Limits(flags=kill_on_job_close)
+        if not kernel.SetInformationJobObject(job, extended_limit_info, ctypes.byref(limits), ctypes.sizeof(limits)):
+            return 'failed', None
+
+        env_text = '\0'.join(f'{key}={value}' for key, value in sorted(env.items())) + '\0'
+        if not env:
+            env_text = '\0'
+        env_block = ctypes.create_unicode_buffer(env_text)
+        cmdline = ctypes.create_unicode_buffer(subprocess.list2cmdline(argv))
+        info = _Process()
+
+        with ExitStack() as pipes:
+            reader, writer = os.pipe()
+            pipes.callback(os.close, writer)
+            with os.fdopen(reader, 'rb'), open(os.devnull, 'wb') as sink:
+                inp = msvcrt.get_osfhandle(reader)
+                out = msvcrt.get_osfhandle(sink.fileno())
+                os.set_handle_inheritable(inp, True)
+                os.set_handle_inheritable(out, True)
+                attr_size = size_t()
+                kernel.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(attr_size))
+                if not 0 < attr_size.value <= 65536:
+                    return 'failed', None
+                attrs = ctypes.create_string_buffer(attr_size.value)
+                if not kernel.InitializeProcThreadAttributeList(attrs, 2, 0, ctypes.byref(attr_size)):
+                    return 'failed', None
+                try:
+                    handles = (ptr * 2)(inp, out)
+                    jobs = (ptr * 1)(job)
+                    if not (kernel.UpdateProcThreadAttribute(
+                                attrs, 0, job_list_attr, jobs, ctypes.sizeof(jobs), None, None)
+                            and kernel.UpdateProcThreadAttribute(
+                                attrs, 0, handle_list_attr, handles, ctypes.sizeof(handles), None, None)):
+                        return 'failed', None
+                    startup = _Startup(
+                        size=ctypes.sizeof(_Startup),
+                        flags=startf_usestdhandles,
+                        stdin=inp,
+                        stdout=out,
+                        stderr=out,
+                        attributes=ctypes.addressof(attrs),
+                    )
+                    if not kernel.CreateProcessW(
+                        argv[0], cmdline, None, None, True, creation_flags,
+                        env_block, None, ctypes.byref(startup), ctypes.byref(info),
+                    ):
+                        return 'failed', None
+                finally:
+                    kernel.DeleteProcThreadAttributeList(attrs)
+            kernel.CloseHandle(info.thread)
+            proc_handle = info.process
+            member = ctypes.c_int()
+            if not kernel.IsProcessInJob(proc_handle, job, ctypes.byref(member)) or not member.value:
+                job_open = False
+                kernel.CloseHandle(job)
+                kernel.WaitForSingleObject(proc_handle, 5000)
+                return 'failed', None
+            offset = 0
+            while offset < len(payload):
+                try:
+                    written = os.write(writer, payload[offset:])
+                except OSError:
+                    break
+                if written <= 0:
+                    break
+                offset += written
+
+        deadline = time.monotonic() + timeout_s
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                job_open = False
+                kernel.CloseHandle(job)
+                kernel.WaitForSingleObject(proc_handle, 5000)
+                return 'timeout', None
+            slice_ms = max(1, min(100, int(remaining * 1000)))
+            status = kernel.WaitForSingleObject(proc_handle, slice_ms)
+            if status == wait_object_0:
+                code = w.DWORD()
+                if not kernel.GetExitCodeProcess(proc_handle, ctypes.byref(code)):
+                    return 'failed', None
+                return ('ok' if code.value == 0 else 'nonzero'), int(code.value)
+            if status != wait_timeout:
+                job_open = False
+                kernel.CloseHandle(job)
+                kernel.WaitForSingleObject(proc_handle, 5000)
+                return 'failed', None
+    except BaseException:
+        if job_open:
+            job_open = False
+            kernel.CloseHandle(job)
+        if proc_handle is not None:
+            kernel.WaitForSingleObject(proc_handle, 5000)
+        raise
+    finally:
+        if job_open:
+            kernel.CloseHandle(job)
+        if proc_handle is not None:
+            kernel.CloseHandle(proc_handle)
+
+
+def run_hook_command(data: Path, command_id: str, event: dict[str, Any]) -> dict[str, Any]:
+    """Run one allowlisted --on-export hook with JSON on stdin and tree cleanup."""
+    argv, timeout_s = validate_hook_command(data, command_id)
+    payload = _hook_payload(event)
+    env = _hook_env()
+    try:
+        runner = _run_hook_windows if os.name == 'nt' else _run_hook_posix
+        status, returncode = runner(argv, payload, env, timeout_s)
+    except OSError:
+        return {'command': command_id, 'status': 'failed', 'returncode': None}
+    return {'command': command_id, 'status': status, 'returncode': returncode}
 
 
 def _clean_env(export_dir: Path, generation: str | None, exported: int | None,
