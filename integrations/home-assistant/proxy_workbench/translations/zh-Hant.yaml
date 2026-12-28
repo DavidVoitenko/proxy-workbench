@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench 內部 IPv4
+    description: HTTPS 憑證所涵蓋的私人 IPv4 位址。請只輸入位址。
+  port:
+    name: HTTPS 連接埠
+    description: 現有 Workbench HTTPS 服務的連接埠。
+  minimum:
+    name: 最低可用數量
+    description: 可用的最新結果少於此數量時，會顯示數量不足。
