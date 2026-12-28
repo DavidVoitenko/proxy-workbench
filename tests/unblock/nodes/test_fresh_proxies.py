@@ -420,14 +420,28 @@ class IndependenceAndMerge(unittest.TestCase):
 
 
 class WorkflowAndCatalogIntegration(unittest.TestCase):
+    def test_the_job_outlasts_the_limits_of_its_own_steps(self):
+        # GitHub cuts a job that is too slow, and then nothing of it is published, not even the finished lists.
+        import inspect
+
+        collect = WORKFLOW.split('\n  collect:\n', 1)[1].split('\n  sign:\n', 1)[0]
+        budgets = [int(x) for x in re.findall(r'packaging/\w+\.py [^\n]*--budget (\d+)', collect)]
+        self.assertEqual(budgets, [90, 660, 240, 540, 240])
+        lists = fresh_servers._load_sibling('fresh_proxy_lists', 'fresh_proxy_lists.py')
+        # The downloads before a check have a limit of their own, on top of --budget.
+        downloads = sum(inspect.signature(what).parameters['timeout'].default for what in (
+            fresh_servers.collect_upstream, fresh_proxies.collect_upstream_proxies, lists.collect_repo_candidates))
+        machine = 180           # Python, Go, the engine, the last nightly result and the build of the branch
+        limit = int(re.search(r'(?m)^    timeout-minutes: (\d+)$', collect)[1])
+        self.assertGreaterEqual(limit * 60, sum(budgets) + downloads + machine)
+
     def test_workflow_budgets_sequence_and_independence(self):
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(re.findall(r'^  (\w+):$', WORKFLOW.split('jobs:', 1)[1], re.M),
                          ['due', 'collect', 'sign', 'publish', 'next'])
         self.assertEqual(len(timeouts), 4)
         self.assertTrue(all(t > 0 for t in timeouts))
-        self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
-        self.assertLessEqual(sum(timeouts), 36)
+        self.assertLessEqual(sum(timeouts), 46)
         self.assertIn('packaging/fresh_servers.py', WORKFLOW)
         self.assertIn('packaging/fresh_proxies.py', WORKFLOW)
         self.assertLess(WORKFLOW.index('packaging/fresh_servers.py'), WORKFLOW.index('packaging/fresh_proxies.py'))

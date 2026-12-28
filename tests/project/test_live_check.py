@@ -1,6 +1,7 @@
 """Offline unit tests for packaging/live_check.py and .github/workflows/live-check.yml."""
 from __future__ import annotations
 
+import http.client
 import importlib.util
 import io
 import json
@@ -164,6 +165,20 @@ class HelpersTests(unittest.TestCase):
             self.assertEqual(live.find_listener_pid(10808, exclude_pids={111}, proc_root=proc_root), 222)
             self.assertEqual(live.find_listener_pid(10809, proc_root=proc_root), 333)
             self.assertIsNone(live.find_listener_pid(9999, proc_root=proc_root))
+
+
+class DownloadTests(unittest.TestCase):
+    def test_a_cut_or_damaged_answer_leads_to_the_next_address(self):
+        for broken in (http.client.IncompleteRead(b'ip=1'), http.client.BadStatusLine('nonsense'), ConnectionResetError()):
+            for part, wanted in ((lambda: live.download_first(live.FRESH_URLS), 'ip=45.1.1.1\n'),
+                                 (live.fetch_runner_ip, '45.1.1.1')):
+                with self.subTest(broken=type(broken).__name__, part=wanted):
+                    good = mock.MagicMock()
+                    good.__enter__.return_value.read.return_value = b'ip=45.1.1.1\n'
+                    cut = mock.MagicMock()
+                    cut.__enter__.return_value.read.side_effect = broken
+                    with mock.patch.object(live.urllib.request, 'urlopen', side_effect=[cut, good]):
+                        self.assertEqual(part(), wanted)
 
 
 class RetryTests(unittest.TestCase):

@@ -417,6 +417,37 @@ def ad_files():
     return {'iphone.srs': srs, 'iphone.mrs': mrs, 'iphone.LICENSE': license_text.encode()}
 
 
+def _unpacked(name, data):
+    """The list inside a packed rule file. None: not readable here, or larger than any list of ours."""
+    body = b''
+    if name == 'iphone.srs' and data.startswith(b'SRS\x02'):
+        tool = zlib.decompressobj()
+        try:
+            body = tool.decompress(data[4:], MAX_RULE_BYTES + 1)
+        except zlib.error:
+            return None
+        if not tool.eof or tool.unused_data:
+            return None
+    elif name == 'iphone.mrs' and (executable := shutil.which('zstd')):
+        with tempfile.TemporaryFile() as packed:
+            packed.write(data)
+            packed.seek(0)
+            with subprocess.Popen([executable, '-q', '-d', '-c'], stdin=packed, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL) as tool:
+                body = tool.stdout.read(MAX_RULE_BYTES + 1)
+        if tool.returncode:
+            return None
+    return body if 0 < len(body) <= MAX_RULE_BYTES else None
+
+
+def _same_rules(published):
+    """The signer is another machine. Its zlib or zstd can pack the same list into other bytes."""
+    expected = ad_files()
+    return published.keys() == expected.keys() and all(
+        data == expected[name] or (body := _unpacked(name, data)) is not None and body == _unpacked(name, expected[name])
+        for name, data in published.items())
+
+
 # Legacy subscriptions keep their own allowance. Only files under servers/
 # are carried through the existing branch publication allowlist.
 LEGACY_BYTES = iphone_profiles.MAX_PROFILES_TOTAL_BYTES
@@ -692,6 +723,10 @@ def verify_publication(directory, sizes):
         if 'iphone_profiles' in summary:
             raise ValueError('Missing published profiles')
         return
+    rules = {name: (directory / 'servers' / name).read_bytes()
+             for name in ('iphone.srs', 'iphone.mrs', 'iphone.LICENSE') if f'servers/{name}' in files}
+    if rules and not _same_rules(rules):
+        raise ValueError('Inconsistent ad lists')
     # Only countries retained by the final size pass contributed to these profiles.
     sources = {'fresh.txt', 'reliable.txt'}
     sources.update(str(Path(name).with_suffix('.txt')) for name in files
@@ -701,7 +736,7 @@ def verify_publication(directory, sizes):
         for name in sources:
             if text := _profile_input(directory / name):
                 ip._atomic_write_bytes(work / name, text.encode())
-        info = _build(work, ip.ALL_TARGET, ip.COUNTRY_TARGET, ip.MAX_PROFILE_BYTES, sum(sizes[n] for n in files))
+        info = _build(work, ip.ALL_TARGET, ip.COUNTRY_TARGET, ip.MAX_PROFILE_BYTES, sum(sizes[n] for n in files), rules)
         info.pop('total_bytes')
         if 'fresh.json' in sizes and not same_json(summary.get('iphone_profiles'), info):
             raise ValueError('Inconsistent iPhone summary')
@@ -742,7 +777,7 @@ def build(directory, *, all_limit=iphone_profiles.ALL_TARGET, country_limit=ipho
     return info
 
 
-def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes):
+def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes, rules=None):
     ip = iphone_profiles
     limit = max(1, all_limit)
     info = ip.build_branch_profiles(directory, all_limit=limit, country_limit=country_limit,
@@ -764,7 +799,7 @@ def _build(directory, all_limit, country_limit, max_file_bytes, max_total_bytes)
             text = ip._read_bounded(target / f'{code}.txt')
             nodes.extend(n for n in ip.parse_public_links(text, max_lines=8) if ip._place(n) == code)
         try:
-            rules = ad_files()
+            rules = ad_files() if rules is None else rules
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             print(f'iPhone Groups omitted: {type(error).__name__} packing ads', file=sys.stderr)
             rules = {}
