@@ -1147,8 +1147,10 @@ def run_docker(
     sleep=time.sleep,
     prober=probe_via_proxy,
     direct_ip=fetch_runner_ip,
+    key: str | None = None,
 ) -> dict:
-    """Part 4: start `compose.vpn.yml` with `PW_VPN_STRANGERS=yes` and random password."""
+    """Part 4: start `compose.vpn.yml` with `PW_VPN_STRANGERS=yes` and random password. With a key of one's own instead of
+    the strangers it is the check of packaging/release_start.py."""
     def attempt() -> dict:
         runner_ip = direct_ip()
         password = secrets.token_urlsafe(18)
@@ -1158,7 +1160,8 @@ def run_docker(
         env.update({
             'PW_IMAGE': image,
             'PROXY_WORKBENCH_VPN_PASSWORD': password,
-            'PW_VPN_STRANGERS': 'yes',
+            'PW_VPN_KEY': key or '',
+            'PW_VPN_STRANGERS': '' if key else 'yes',
             'PW_BIND': '127.0.0.1',
             'PW_VPN_PORT': str(host_port),
         })
