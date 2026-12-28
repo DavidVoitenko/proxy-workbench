@@ -51,6 +51,18 @@ jobs:
         env:
           SOURCES: ${{ inputs.pinned && format('{0}/pinned-sources', runner.temp) || github.workspace }}
         run: python "$env:SOURCES/packaging/build_windows_arm64.py" --dist arm64
+      - name: Start the core of the finished ZIP and of the installed program
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-ChildItem arm64/proxy-workbench-*-windows-arm64-portable.zip).FullName -DestinationPath "$env:RUNNER_TEMP/zip"
+          python packaging/release_start.py core "$env:RUNNER_TEMP/zip/proxy-workbench-cli.exe"
+          if ($LASTEXITCODE) { throw 'The core of the finished ZIP does not start' }
+          $setup = (Get-ChildItem arm64/proxy-workbench-*-windows-arm64-setup.exe).FullName
+          $done = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS', "/DIR=$env:RUNNER_TEMP\setup"
+          if ($done.ExitCode) { throw "The finished setup ended with $($done.ExitCode)" }
+          python packaging/release_start.py core "$env:RUNNER_TEMP/setup/proxy-workbench-cli.exe"
+          if ($LASTEXITCODE) { throw 'The core of the installed program does not start' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         id: store
         with:

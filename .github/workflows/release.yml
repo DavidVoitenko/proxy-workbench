@@ -24,8 +24,35 @@ env:
   PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
 
 jobs:
+  # GitHub makes no release from a commit whose workflow files the default branch does not have. It answers 403 "Resource not
+  # accessible by integration", and that came after an hour of tests. So this question is the first one.
+  main-has-workflows:
+    name: Main has the workflows of this version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the workflow files with the default branch
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          fetch() { timeout 60 git fetch --quiet --no-tags --depth 1 origin "refs/heads/$BRANCH"; }
+          fetch || { sleep 10; fetch; }
+          # Files that only the default branch has are no hindrance.
+          missing=$(git diff --name-only --no-renames --diff-filter=d FETCH_HEAD HEAD -- .github/workflows)
+          if [ -n "$missing" ]; then
+            echo "::error title=Merge into $BRANCH first::$BRANCH does not have these workflow files as they are in this version, and GitHub would refuse the release after an hour. Merge the program into $BRANCH, then run all jobs again."
+            printf '%s\n' "$missing"
+            exit 1
+          fi
+
   release-tests:
     name: Release tests / Linux ${{ matrix.shard }}
+    needs: main-has-workflows
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,6 +82,7 @@ jobs:
   # A pull request runs only two of the three Python versions on macOS.
   full-tests:
     name: Full tests
+    needs: main-has-workflows
     uses: ./.github/workflows/nightly.yml
     with:
       macos-tested: ${{ vars.PWB_MACOS_TESTED }}
@@ -579,6 +607,22 @@ jobs:
           if ($LASTEXITCODE) { throw 'CLI smoke test failed' }
           python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName @verifyArgs
           if ($LASTEXITCODE) { throw 'Desktop verification failed' }
+      - name: Start the core of the finished ZIP and of the installed program
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          # The machine for signing belongs to the owner. Nothing is installed there.
+          HOSTED: ${{ runner.environment == 'github-hosted' }}
+        run: |
+          if ($env:HOSTED -cne 'true') { exit 0 }
+          Expand-Archive (Get-ChildItem dist/proxy-workbench-*-windows-x64-portable.zip).FullName -DestinationPath "$env:RUNNER_TEMP/zip"
+          python packaging/release_start.py core "$env:RUNNER_TEMP/zip/proxy-workbench-cli.exe"
+          if ($LASTEXITCODE) { throw 'The core of the finished ZIP does not start' }
+          $setup = (Get-ChildItem dist/proxy-workbench-*-windows-x64-setup.exe).FullName
+          $done = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS', "/DIR=$env:RUNNER_TEMP\setup"
+          if ($done.ExitCode) { throw "The finished setup ended with $($done.ExitCode)" }
+          python packaging/release_start.py core "$env:RUNNER_TEMP/setup/proxy-workbench-cli.exe"
+          if ($LASTEXITCODE) { throw 'The core of the installed program does not start' }
       - name: Checksum the artifacts
         shell: pwsh
         run: |
@@ -746,6 +790,15 @@ jobs:
           rm -f "$RUNNER_TEMP/workbench-notary.p8"
           keychain="$RUNNER_TEMP/workbench-build.keychain-db"
           if [ -e "$keychain" ]; then security delete-keychain "$keychain"; fi
+      - name: Start the core of the finished disk image
+        timeout-minutes: 6
+        run: |
+          room=$(mktemp -d)
+          # A machine of GitHub is sometimes too busy to open or close an image at the first try.
+          open_image() { hdiutil attach -nobrowse -readonly -mountpoint "$room" dist/proxy-workbench-*.dmg > /dev/null; }
+          open_image || { sleep 10; open_image; }
+          python packaging/release_start.py core "$room/Proxy Workbench.app/Contents/MacOS/Proxy Workbench"
+          hdiutil detach "$room" || { sleep 10; hdiutil detach -force "$room"; }
       - name: Checksum the artifacts
         run: |
           cd dist
@@ -960,7 +1013,7 @@ jobs:
           overwrite: true
           path: ${{ runner.temp }}/seed_servers.json
 
-  android-apk:
+  android-build:
     name: Android / signed packages
     needs: [source-archive, android-seeds]
     if: >-
@@ -968,12 +1021,10 @@ jobs:
       needs.source-archive.outputs.android == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
     timeout-minutes: 90  # two clean builds of all three cores
     outputs:
-      android: ${{ steps.review.outputs.android }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -1038,6 +1089,80 @@ jobs:
           python3 -I -B native/android-vpn/release/release.py sign "$TAG" "$build" --dest dist
           # The patterns below are content with one package.
           for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done
+      - id: store
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: signed-android
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            dist/*.apk
+            dist/*.apk.sha256
+
+  # The signed file itself, and not a test build of the same source. An emulator of GitHub has an x86_64 processor, so the two
+  # packages for ARM are not started here. The job has no secrets and nothing to write with. It runs beside the other builds.
+  android-start:
+    name: Android / start on an emulator
+    needs: [source-archive, android-build]
+    if: ${{ !cancelled() && needs.android-build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --requirement requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.android-build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - name: Start an emulator with Android 10, the oldest one that the app supports
+        timeout-minutes: 10
+        run: native/android-vpn/tests/device/emulator.sh 'system-images;android-29;default;x86_64' pixel swiftshader_indirect
+      - name: Install the signed package, give it a key and open a page through its VPN
+        timeout-minutes: 10
+        run: python packaging/release_start.py android "dist/workbench-vpn-${TAG#v}-android-x86_64.apk" emulator-5554 "${TAG#v}"
+
+  android-apk:
+    name: Android / publish the started packages
+    needs: [source-archive, android-build, android-start]
+    if: ${{ !cancelled() && needs.android-start.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    timeout-minutes: 15
+    outputs:
+      android: ${{ steps.review.outputs.android }}
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - *release-owner
+      - name: Check out the verification tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the very files that the emulator had
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.android-build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - name: Require every package with its checksum
+        run: |
+          cd dist
+          for kind in arm64 armv7 x86_64; do sha256sum --check --strict "workbench-vpn-${TAG#v}-android-$kind.apk.sha256"; done
+          test "$(ls | wc -l)" -eq 6
       - name: Review existing VirusTotal reports by digest
         id: review
         if: vars.PWB_VT_REVIEW == 'enabled'
@@ -1227,16 +1352,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: Log in to GitHub Container Registry
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_ACTOR: ${{ github.actor }}
-        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
-      - name: Load and test the native image before pushing this architecture
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Load and test the native image of this architecture
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:build-${GITHUB_RUN_ID}-$ARCH"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker buildx build --platform "linux/$ARCH" --load \
             --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.description=Proxy Workbench CLI and local API for checking HTTP and SOCKS proxies against your services, streaming results and maintaining pools" \
@@ -1248,7 +1374,19 @@ jobs:
           docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
             -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
             "$image" -m proxy_workbench.container_health preflight
-          docker push "$image"
+      # The program in 4.6.0 was right and its container still could not connect: /tmp of the compose file was too small.
+      - name: Connect with compose.vpn.yml and this image, and open a page through its port
+        timeout-minutes: 8
+        run: python packaging/release_start.py container "$IMAGE"
+      # Only after the check, so the image cannot come from the registry and the token is not there while the program runs.
+      - name: Log in to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
+      - name: Push the image that has connected
+        timeout-minutes: 10
+        run: docker push "$IMAGE" || { sleep 10; docker push "$IMAGE"; }
 
   container-index:
     needs: container-image

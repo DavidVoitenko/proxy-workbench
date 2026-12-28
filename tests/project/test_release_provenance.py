@@ -33,7 +33,7 @@ class ProvenanceTests(unittest.TestCase):
         self.assertNotIn('continue-on-error', tests)
         self.assertNotIn('secrets.', tests)
         # The complete macOS run is nightly.yml itself, so the two cannot differ.
-        self.assertRegex(jobs['full-tests'], r'^ +name: .+\n +uses: \./\.github/workflows/nightly\.yml\n'
+        self.assertRegex(jobs['full-tests'], r'^ +name: .+\n +needs: main-has-workflows\n +uses: \./\.github/workflows/nightly\.yml\n'
                                              r' +with:\n +macos-tested: \$\{\{ vars\.PWB_MACOS_TESTED \}\}\n'
                                              r' +skip-arm64: true\n'
                                              r' +permissions:\n +contents: read\n$')

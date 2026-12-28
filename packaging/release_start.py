@@ -108,7 +108,7 @@ def running(core, port, **config):
                         raise StartError(f'The core does not start (exit code {process.poll()}):\n'
                                          + log.read_text(encoding='utf-8', errors='replace')[-2000:]) from None
                     time.sleep(.2)
-            yield process
+            yield lambda: log.read_text(encoding='utf-8', errors='replace')
             require(process.poll() is None, 'The core has ended by itself')
         finally:
             process.terminate()
@@ -172,9 +172,9 @@ class Server:
         with page() as (site, self.text, self.seen):
             self.page, self.port = f'http://{NAME}:{site}/', free_port(self.address)
             with running(self.core, self.port, **{
-                    'listeners': [{'name': 'release', 'type': 'shadowsocks', 'listen': self.address, 'port': self.port,
+                    'log-level': 'info', 'listeners': [{'name': 'release', 'type': 'shadowsocks', 'listen': self.address, 'port': self.port,
                                    'cipher': CIPHER, 'password': self.password, 'udp': True}],
-                    'rules': [f'DOMAIN,{NAME},DIRECT', f'DOMAIN,{CHECKED},DIRECT', 'MATCH,REJECT']}):
+                    'rules': [f'DOMAIN,{NAME},DIRECT', f'DOMAIN,{CHECKED},DIRECT', 'MATCH,REJECT']}) as self.log:
                 yield self
 
 
@@ -255,22 +255,26 @@ def android(apk, serial, version):
                 break
             except (StartError, SystemExit, subprocess.SubprocessError) as error:       # remote.py ends with sys.exit
                 print(f'Attempt {attempt}: {error}', flush=True)
-                _tell(device)
+                _tell(device, own)
                 if attempt == 2:
                     raise StartError('The signed Android package does not connect in an emulator') from None
                 device.adb('uninstall', APP, check=False)
     print(f'The signed Android package {version} connects and carries a page', flush=True)
 
 
-def _tell(device):
-    """What the page of the app and Android said, for a machine that nobody can look at later."""
-    try:
-        print('On the screen:', [node.get('text') for node in device.nodes() if node.get('text')])
-        lines = [line[:300] for line in device.adb('logcat', '-d', check=False).splitlines()
-                 if re.search(r'proxyworkbench|libowned|AndroidRuntime|DEBUG', line) and 'AccessibilityNodeInfoDumper' not in line]
-        print('\n'.join(lines[-60:]), flush=True)
-    except (SystemExit, subprocess.SubprocessError) as error:
-        print(f'The emulator does not answer: {error}', flush=True)
+def _tell(device, own):
+    """What the server, Android and the page of the app said, for a machine that nobody can look at later. No key is in it."""
+    print('The server said:\n' + '\n'.join(own.log().splitlines()[-40:]), flush=True)
+    for look in (lambda: device.shell(f'curl --verbose --max-time 10 {own.page} 2>&1 | head -20', check=False),
+                 lambda: device.shell("dumpsys connectivity | grep -E 'VPN|tun' | cut -c 1-300 | head -12", check=False),
+                 lambda: '\n'.join([line[:300] for line in device.adb('logcat', '-d', check=False).splitlines()
+                                    if re.search(r'proxyworkbench|libowned|AndroidRuntime|DEBUG', line)
+                                    and 'AccessibilityNodeInfoDumper' not in line][-50:]),
+                 lambda: str([node.get('text') for node in device.nodes() if node.get('text')])):
+        try:
+            print('---', look(), sep='\n', flush=True)
+        except (SystemExit, subprocess.SubprocessError) as error:
+            print(f'The emulator does not answer: {error}', flush=True)
 
 
 def main(argv=None):
