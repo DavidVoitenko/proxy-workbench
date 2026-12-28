@@ -35,6 +35,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 from urllib.parse import urlencode, urlsplit
 
+from proxy_workbench.base.startup_help import disk_full
 from proxy_workbench.network import pace
 from proxy_workbench.vpn import core as vpn_core, distribution as vpn_distribution
 from proxy_workbench.vpn.exits import VpnError
@@ -569,8 +570,8 @@ def _codes(default='core_start_failed'):
         yield
     except VpnError as exc:
         raise UnblockError(exc.code) from None
-    except (OSError, ValueError, subprocess.SubprocessError):   # ValueError: a descriptor number above select().
-        raise UnblockError(default) from None
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:    # ValueError: a descriptor number above select().
+        raise UnblockError('disk_full' if disk_full(exc) else default) from None
 
 
 # -- core process ----------------------------------------------------------

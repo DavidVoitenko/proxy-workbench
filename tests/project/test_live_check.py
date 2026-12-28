@@ -516,6 +516,49 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(down_calls[0][1], pw)
         self.assertNotIn(pw, json.dumps(res))
 
+    def test_a_container_that_does_not_connect_says_why(self):
+        from proxy_workbench.base import i18n
+        from proxy_workbench.unblock.terminal import commands
+        with mock.patch.object(i18n, 'LANG', 'en'):         # The words of the program itself, so that a new wording shows here.
+            step = commands.step('public', 'failed', 'disk_full')
+        output = f'Connected: 203.0.113.7 296 ms\n  {step}\nConnected: server.example.net\n'
+        clock, commands_seen = FakeClock(), []
+
+        def fake_runner(cmd, env=None, **kwargs):
+            commands_seen.append(cmd)
+            if 'ps' in cmd:
+                return subprocess.CompletedProcess(cmd, 0, 'cid-123\n', '')
+            if cmd[1] == 'inspect':
+                return subprocess.CompletedProcess(cmd, 0, '4|1\n' if 'RestartCount' in cmd[3] else 'restarting|starting\n', '')
+            if cmd[1] == 'logs':
+                return subprocess.CompletedProcess(cmd, 0, output, 'No way worked. (nothing_worked)\n')
+            return subprocess.CompletedProcess(cmd, 0, '', '')
+
+        res = live.run_docker('proxy-workbench:live', port=17890, healthy_timeout=10, runner=fake_runner, clock=clock,
+                              sleep=clock.sleep, prober=mock.Mock(side_effect=AssertionError), direct_ip=lambda: None)
+        self.assertEqual((res['ok'], res['defect'], res['attempts']), (False, 'container_not_healthy', 2))
+        self.assertEqual((res['state'], res['restarts'], res['exit_code']), ('restarting', 4, 1))
+        self.assertEqual(res['reason'], 'public servers: There is not enough space on the disk.; No way worked. (nothing_worked)')
+        logs = [place for place, cmd in enumerate(commands_seen) if cmd[1] == 'logs']
+        down = [place for place, cmd in enumerate(commands_seen) if 'down' in cmd]
+        self.assertTrue(len(logs) == len(down) == 2 and all(one < other for one, other in zip(logs, down)))
+        summary = live.render_summary(live.summarize_parts({'docker': res}))
+        self.assertIn('state=restarting, restarts=4, exit_code=1, public servers: There is not enough space', summary)
+        self.assertFalse(live.contains_sensitive_data(summary))
+
+    def test_the_reason_never_repeats_a_server(self):
+        for errors in ('failed at 203.0.113.7', 'no answer from server.example.net', 'vless://key@host', 'сервер молчит', ''):
+            with self.subTest(errors):
+                self.assertIsNone(live.container_reason('Connected: 203.0.113.7\nserver.example.net: did not work (x)\n', errors))
+
+    def test_the_log_of_the_job_names_the_defect(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('sys.stdout', new=io.StringIO()) as shown, \
+                mock.patch.object(live, 'run_docker', return_value={'ok': False, 'defect': 'container_not_healthy'}):
+            self.assertEqual(live.main(['docker', '--image', 'x', '--out', str(Path(tmp) / 'docker.json')]), 1)
+            self.assertEqual(live.main(['summarize', '--parts-dir', tmp, '--out', str(Path(tmp) / 'live.json')]), 1)
+        self.assertEqual(json.loads(shown.getvalue().splitlines()[0])['defect'], 'container_not_healthy')
+        self.assertIn('Defects: connect:missing_part', shown.getvalue())
+
     def test_run_proxies_slices_to_60_and_retries(self):
         clock = FakeClock()
         calls = {'n': 0, 'sampled': 0}
