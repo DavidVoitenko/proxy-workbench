@@ -835,6 +835,8 @@ func (p *pilot) fly(names *ordered) {
 	}()
 	go p.request.examine(ctx, p.conn)
 	pause, beat := retry, time.Now()
+	// A look at a long list of silent servers takes minutes, and the app ends a core that is silent for longer than BEAT_MS.
+	alive := func([]tested) { p.beat(&beat) }
 	if p.group == nil {
 		if !p.say('+') || !p.send() {
 			return
@@ -895,7 +897,7 @@ func (p *pilot) fly(names *ordered) {
 			// Ordinary sites still work. Look for a node and start again with it.
 			if asked || time.Since(p.checked) > pause {
 				p.checked, pause = time.Now(), min(2*pause, idle)
-				if p.request.answers() {
+				if p.request.answers(alive) {
 					p.say('!')
 					return
 				}
@@ -931,7 +933,7 @@ func (p *pilot) fly(names *ordered) {
 		before := p.chosen
 		if !p.check() {
 			// Another node of a long list may work. Without one ordinary sites stay open.
-			again := p.request.answers()
+			again := p.request.answers(alive)
 			if !again {
 				p.lost(names)
 				if !p.send() {
@@ -979,8 +981,8 @@ func (p *pilot) lost(names *ordered) {
 	p.now.Doubt = p.doubted
 }
 
-// answers tells whether any node of the list works again.
-func (r openRequest) answers() bool {
+// answers tells whether any node of the list works again. alive is called again and again meanwhile.
+func (r openRequest) answers(alive func([]tested)) bool {
 	_, proxies, _ := r.prepare(r.Pick)
 	if r.isSealed() {
 		rows := oneByOne(context.Background(), nodeTimeout, proxies, r.Prefer-1, false)
@@ -989,7 +991,7 @@ func (r openRequest) answers() bool {
 		}
 		return slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 })
 	}
-	rows := surveyed(context.Background(), surveyPace(r.Slow, r.Light, nodeTimeout), proxies, func(int) string { return testURL }, 1, func([]tested) {})
+	rows := surveyed(context.Background(), surveyPace(r.Slow, r.Light, nodeTimeout), proxies, func(int) string { return testURL }, 1, alive)
 	for _, proxy := range proxies {
 		proxy.Close()
 	}

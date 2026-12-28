@@ -1593,8 +1593,9 @@ public final class TunnelService extends VpnService {
                     asleepRetries = 0;
                     delay = OPEN_RESTART_MS;
                 } else {
-                    delay = PowerBudget.openRetryDelayMs(screenOn, asleepRetries);
-                    if (!screenOn) asleepRetries = Math.min(asleepRetries + 1, 8);
+                    boolean awake = screenOn || sharing(); // somebody at the television waits, although this phone is dark
+                    delay = PowerBudget.openRetryDelayMs(awake, asleepRetries);
+                    if (!awake) asleepRetries = Math.min(asleepRetries + 1, 8);
                 }
             }
             worked = false;
