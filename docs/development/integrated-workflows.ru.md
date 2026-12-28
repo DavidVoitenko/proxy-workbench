@@ -181,7 +181,7 @@
 | Освободить место в активной базе | [orphans --max-active-bytes](orphans.md#limit-the-active-database-on-a-stopped-copy) измеряет копию и проверяет восстановление. | Нужны остановленная копия, место под архив и подтверждение плана. |
 | Оставить настройки APT и Docker CLI | [dev-clients setup](../gateway/dev-clients.md#activate-apt-and-docker-in-new-shells) с --shell-profile. | Откройте новый терминал. Восстановление требует неизменённого файла. |
 | Выбрать DNS для профиля | [dns-lab servers](../vpn/dns-lab.md#save-the-selected-dns-server-in-a-mihomo-profile) с --apply-to-clash. | Нужен однозначный результат сравнения своих локальных серверов. |
-| Проверить корпоративную сеть | [pac-review](../gateway/corporate-pac.md) с --check-status и [проверка сертификата](../gateway/corporate-setup.md). | Укажите свой HTTPS-сервис. Системные параметры сохраняются. |
+| Проверить корпоративную сеть | [pac-review](../gateway/corporate-pac.md) с --check-status и [проверка сертификата](../gateway/corporate-setup.ru.md). | Укажите свой HTTPS-сервис. Системные параметры сохраняются. |
 | Обновить профиль устройства | [Источники → Обновление подписок](../vpn/vpn-subscription.md#refresh-an-activated-device). Отдельно можно [подготовить правила приложений](../gateway/app-routes.md). | Время следующего запроса определяет клиент. Профиль импортируется отдельно. |
 | Передать список блокировки в DNS | [Экспорт AdGuard Home](../vpn/domain-blocklist.md#use-the-same-rules-in-adguard-home). | Проверьте исключения перед импортом. |
 | Закрепить тег контейнера | [oci-cache serve --tag](oci-cache.md#pin-local-tags-for-ci) связывает тег с разрешённым дайджестом. | Привязка действует, пока работает локальный сервер. |
