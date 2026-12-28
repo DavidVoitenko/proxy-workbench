@@ -11783,6 +11783,23 @@
     'workspace.unblock.apple.cancelFailed': "Não foi possível cancelar o download. Não mostre o código a outras pessoas e tente novamente.",
     'workspace.unblock.apple.stopped': "Compartilhamento desativado. Remova o perfil de Wi-Fi nos ajustes do dispositivo para restaurar o acesso anterior.",
     'workspace.unblock.apple.manual': "Outras opções com este computador",
+    'workspace.links.title': "Proxy Workbench na internet",
+    'workspace.links.lead': "Downloads, guias, novidades e vídeos. Os links abrem no navegador.",
+    'workspace.links.site': "Site",
+    'workspace.links.siteText': "Downloads e guias",
+    'workspace.links.iphone': "VPN no iPhone",
+    'workspace.links.iphoneText': "Configure sem computador",
+    'workspace.links.bot': "Configurar pelo bot",
+    'workspace.links.botText': "Passo a passo para iPhone, Android e computador. E também um proxy para o Telegram.",
+    'workspace.links.channel': "Novidades no canal",
+    'workspace.links.channelText': "Novas versões e novidades no Telegram",
+    'workspace.links.youtubeText': "Vídeos",
+    'workspace.links.shortText': "Vídeos curtos",
+    'workspace.links.githubText': "Código, perguntas e uma estrela",
+    'workspace.links.noComputer': "Sem este computador: configurar pelo bot",
+    'workspace.links.iphonePage': "Página “VPN no iPhone”",
+    'workspace.links.scan': "Aponte a câmera do iPhone para o código para abrir esta página.",
+    'workspace.links.qrAlt': "QR Code com o link para a página do iPhone",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();

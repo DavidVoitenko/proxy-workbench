@@ -5673,6 +5673,23 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
+    'workspace.links.title': "Proxy Workbench online",
+    'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
+    'workspace.links.site': "Website",
+    'workspace.links.siteText': "Downloads and guides",
+    'workspace.links.iphone': "VPN on iPhone",
+    'workspace.links.iphoneText': "Set it up without a computer",
+    'workspace.links.bot': "Set up via the bot",
+    'workspace.links.botText': "Step by step for iPhone, Android and a computer. Also a proxy for Telegram.",
+    'workspace.links.channel': "News in the channel",
+    'workspace.links.channelText': "New versions and news in Telegram",
+    'workspace.links.youtubeText': "Videos",
+    'workspace.links.shortText': "Short videos",
+    'workspace.links.githubText': "Code, questions and a star",
+    'workspace.links.noComputer': "Without this computer: set up via the bot",
+    'workspace.links.iphonePage': "The “VPN on iPhone” page",
+    'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
+    'workspace.links.qrAlt': "QR code with the link to the iPhone page",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -17462,6 +17479,23 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
+    'workspace.links.title': "Proxy Workbench в сети",
+    'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
+    'workspace.links.site': "Сайт",
+    'workspace.links.siteText': "Загрузки и инструкции",
+    'workspace.links.iphone': "VPN на iPhone",
+    'workspace.links.iphoneText': "Настройка без компьютера",
+    'workspace.links.bot': "Настроить через бота",
+    'workspace.links.botText': "По шагам для iPhone, Android и компьютера. А ещё прокси для Telegram.",
+    'workspace.links.channel': "Новости в канале",
+    'workspace.links.channelText': "Новые версии и новости в Telegram",
+    'workspace.links.youtubeText': "Видео",
+    'workspace.links.shortText': "Короткие видео",
+    'workspace.links.githubText': "Код, вопросы и звезда",
+    'workspace.links.noComputer': "Без этого компьютера: настроить через бота",
+    'workspace.links.iphonePage': "Страница «VPN на iPhone»",
+    'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
+    'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -27050,7 +27084,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, createStateCard, createToaster,
+  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();
@@ -42326,7 +42360,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],
@@ -43887,11 +43921,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
+      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
+      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
+      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, thanks, end);
+      line.replaceChildren(words, channel, thanks, end);
     };
     draw();
     line.hidden = false;
@@ -43906,6 +43943,61 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();
+// Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
+// take them from here. The browser opens an address only when a person presses it. The program itself never
+// asks any of these places for anything, and the QR code is drawn here, without the network.
+const PROJECT_LINKS = Object.freeze({
+  site: 'https://proxyworkbench.com/',
+  iphone: 'https://proxyworkbench.com/iphone.html',
+  bot: 'https://t.me/ProxyWorkbenchBot',
+  channel: 'https://t.me/ProxyWorkbench',
+  github: GITHUB_PROJECT,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench',
+  tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+});
+// The site has the iPhone page in every language of the program. Its Chinese page is called zh-CN.
+const IPHONE_PAGES = new Set('ru uk de es fr it ja ko pl pt tr zh ar fa ur hi bn id vi kk uz az my'.split(' '));
+
+function projectAddress(name, code = lang) {
+  const address = PROJECT_LINKS[name];
+  if (name !== 'iphone' || !IPHONE_PAGES.has(code)) return address;
+  return address.replace(/\.html$/, `.${code === 'zh' ? 'zh-CN' : code}.html`);
+}
+
+function projectQrSvg(text) {
+  // The small encoder of the kit holds 62 bytes. A longer address gets no code rather than a cut one.
+  if (new TextEncoder().encode(text).length > 62) return '';
+  const {size, grid} = PWKit.encodeQrMatrix(text);
+  const side = size + 4;
+  let dark = '';
+  grid.forEach((row, y) => row.forEach((cell, x) => { if (cell === 1) dark += `M${x + 2} ${y + 2}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
+    `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${dark}"/></svg>`;
+}
+
+function fillProjectLinks(root = document) {
+  for (const link of root.querySelectorAll('a[data-project-link]')) {
+    link.href = projectAddress(link.dataset.projectLink);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  for (const box of root.querySelectorAll('[data-project-qr]')) {
+    const address = projectAddress(box.dataset.projectQr), svg = projectQrSvg(address);
+    if (box.dataset.address === address) continue;
+    box.dataset.address = address;
+    if (!svg) { box.replaceChildren(); continue; }
+    const image = new Image();
+    image.alt = uiLabel('links.qrAlt');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    box.replaceChildren(image);
+  }
+}
+fillProjectLinks();
+document.addEventListener('pwb:language', () => {
+  for (const image of document.querySelectorAll('[data-project-qr] img')) image.alt = uiLabel('links.qrAlt');
+  fillProjectLinks();
+});
 
 (async () => {
   try {

@@ -11783,6 +11783,23 @@
     'workspace.unblock.apple.cancelFailed': "Не вдалося скасувати завантаження. Не показуйте код іншим і повторіть спробу.",
     'workspace.unblock.apple.stopped': "Роздачу вимкнено. Щоб відновити попередній доступ, видаліть профіль Wi-Fi у параметрах пристрою.",
     'workspace.unblock.apple.manual': "Інші способи через цей комп’ютер",
+    'workspace.links.title': "Proxy Workbench у мережі",
+    'workspace.links.lead': "Завантаження, інструкції, новини та відео. Посилання відкриваються в браузері.",
+    'workspace.links.site': "Сайт",
+    'workspace.links.siteText': "Завантаження та інструкції",
+    'workspace.links.iphone': "VPN на iPhone",
+    'workspace.links.iphoneText': "Налаштування без комп’ютера",
+    'workspace.links.bot': "Налаштувати через бота",
+    'workspace.links.botText': "Крок за кроком для iPhone, Android і комп’ютера. А ще проксі для Telegram.",
+    'workspace.links.channel': "Новини в каналі",
+    'workspace.links.channelText': "Нові версії та новини в Telegram",
+    'workspace.links.youtubeText': "Відео",
+    'workspace.links.shortText': "Короткі відео",
+    'workspace.links.githubText': "Код, запитання та зірка",
+    'workspace.links.noComputer': "Без цього комп’ютера: налаштувати через бота",
+    'workspace.links.iphonePage': "Сторінка «VPN на iPhone»",
+    'workspace.links.scan': "Наведіть камеру iPhone на код, і ця сторінка відкриється.",
+    'workspace.links.qrAlt': "QR-код із посиланням на сторінку для iPhone",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

@@ -11783,6 +11783,23 @@
     'workspace.unblock.apple.cancelFailed': "Impossible d’annuler le téléchargement. Gardez le code confidentiel et réessayez.",
     'workspace.unblock.apple.stopped': "Partage arrêté. Supprimez le profil Wi-Fi dans les réglages de l’appareil pour rétablir votre accès précédent.",
     'workspace.unblock.apple.manual': "Autres méthodes avec cet ordinateur",
+    'workspace.links.title': "Proxy Workbench en ligne",
+    'workspace.links.lead': "Téléchargements, guides, actualités et vidéos. Les liens s’ouvrent dans le navigateur.",
+    'workspace.links.site': "Site web",
+    'workspace.links.siteText': "Téléchargements et guides",
+    'workspace.links.iphone': "VPN sur iPhone",
+    'workspace.links.iphoneText': "Configuration sans ordinateur",
+    'workspace.links.bot': "Configurer avec le bot",
+    'workspace.links.botText': "Étape par étape pour iPhone, Android et ordinateur. Et un proxy pour Telegram.",
+    'workspace.links.channel': "Actualités sur la chaîne",
+    'workspace.links.channelText': "Nouvelles versions et actualités sur Telegram",
+    'workspace.links.youtubeText': "Vidéos",
+    'workspace.links.shortText': "Vidéos courtes",
+    'workspace.links.githubText': "Code, questions et une étoile",
+    'workspace.links.noComputer': "Sans cet ordinateur : configurer avec le bot",
+    'workspace.links.iphonePage': "Page « VPN sur iPhone »",
+    'workspace.links.scan': "Visez le code avec l’appareil photo de l’iPhone pour ouvrir cette page.",
+    'workspace.links.qrAlt': "QR code avec le lien vers la page iPhone",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();
