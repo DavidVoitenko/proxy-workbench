@@ -29,6 +29,8 @@ JOURNAL = 'export-events.sqlite3'
 LOCK = 'export-events.lock'
 INBOX = 'export-inbox.sqlite3'
 INBOX_LOCK = 'export-inbox.lock'
+COMMANDS_JOURNAL = 'export-commands.sqlite3'
+COMMANDS_LOCK = 'export-commands.lock'
 POLL_SECONDS = 3
 TIMEOUT = 5
 MAX_REPLY_BYTES = 64 * 1024
@@ -451,12 +453,80 @@ def _resume(db, names, now, *, legacy=False):
     return names[-1:]
 
 
-def _pending(db, pointer, previous, pending, first, inbox=None):
+_COMMANDS_SCHEMA = """CREATE TABLE commands(
+    seq INTEGER PRIMARY KEY,
+    event_id TEXT NOT NULL UNIQUE,
+    result TEXT NOT NULL,
+    exit_code INTEGER,
+    at INTEGER NOT NULL)"""
+
+
+def _check_commands(db, *, create=False):
+    try:
+        schema = db.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall()
+        if not schema and create:
+            db.execute(_COMMANDS_SCHEMA)
+        elif schema != [(_COMMANDS_SCHEMA,)] or db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+            raise _JournalError('journal_corrupt')
+    except sqlite3.OperationalError:
+        raise
+    except sqlite3.DatabaseError:
+        raise _JournalError('journal_corrupt') from None
+
+
+def _resume_commands(db, names):
+    # The receipt is the row itself, committed before launching. Catch up only
+    # from a known generation in the current publication window.
+    for index in range(len(names) - 1, -1, -1):
+        if db.execute('SELECT 1 FROM commands WHERE event_id=?', (_event_id(names[index]),)).fetchone():
+            return names[index + 1:] or names[-1:]
+    return names[-1:]
+
+
+def _run_hook(db, data, command_id, key, event):
+    """Validate first, commit event_id before launching, then record outcome. Keep all rows."""
+    from . import post_export
+
+    post_export.validate_hook_command(data, command_id)
+    now = int(time.time())
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        inserted = db.execute(
+            'INSERT OR IGNORE INTO commands(event_id, result, exit_code, at) VALUES(?,?,?,?)',
+            (key, 'started', None, now),
+        )
+        if not inserted.rowcount:
+            _log('already_ran')
+            return True
+    try:
+        outcome = post_export.run_hook_command(data, command_id, event)
+    except post_export.PostExportError:
+        with db:
+            db.execute("DELETE FROM commands WHERE event_id=? AND result='started'", (key,))
+        raise
+    except KeyboardInterrupt:
+        with db:
+            db.execute('UPDATE commands SET result=?, exit_code=?, at=? WHERE event_id=?',
+                       ('interrupted', None, int(time.time()), key))
+        raise
+    with db:
+        db.execute('UPDATE commands SET result=?, exit_code=?, at=? WHERE event_id=?',
+                   (outcome['status'], outcome['returncode'], int(time.time()), key))
+    _log('command', status=outcome['status'], returncode=outcome['returncode'])
+    return outcome['status'] == 'ok'
+
+
+def _pending(db, pointer, previous, pending, first, inbox=None, *, commands=None):
     """Keep the unsent suffix in publication order, bounded by the current pointer."""
     now = time.time()
     names = list(exportsvc._publication_window(pointer)) or [pointer['generation']]
     if first:
-        names = _resume(db, names, now) if inbox is None else _resume_inbox(inbox, names)
+        if commands is not None:
+            names = _resume_commands(commands, names)
+        elif inbox is not None:
+            names = _resume_inbox(inbox, names)
+        else:
+            names = _resume(db, names, now)
     elif previous in names:
         start = names.index(previous) + 1
         names = [name for name in names[:start] if name in pending] + names[start:]
@@ -466,8 +536,8 @@ def _pending(db, pointer, previous, pending, first, inbox=None):
     return {name: pending.get(name, now) for name in names}
 
 
-def _watch(root, once, db=None, endpoint=None, *, inbox=None):
-    """Replay only the bounded, still committed window when sending or collecting."""
+def _watch(root, once, db=None, endpoint=None, *, inbox=None, commands=None, command_id=None, data=None):
+    """Replay only the bounded, still committed window when sending, collecting or running a hook."""
     first, waiting = True, False
     seen, pending = None, {}
     while True:
@@ -480,10 +550,11 @@ def _watch(root, once, db=None, endpoint=None, *, inbox=None):
             pending.clear()
         elif pointer != seen:
             active = pointer['generation']
-            if once or (db is None and inbox is None):
+            if once or (db is None and inbox is None and commands is None):
                 pending = {active: time.time()}
             else:
-                pending = _pending(db, pointer, seen and seen['generation'], pending, first, inbox)
+                pending = _pending(db, pointer, seen and seen['generation'], pending, first, inbox,
+                                   commands=commands)
             waiting = False
         first, seen = False, pointer
         while pending:
@@ -497,6 +568,11 @@ def _watch(root, once, db=None, endpoint=None, *, inbox=None):
             if db is not None and db.execute(
                     'SELECT 1 FROM delivery WHERE event_id=? AND delivered_at IS NOT NULL', (key,)).fetchone():
                 _log('already_delivered')
+                del pending[name]
+                continue
+            if commands is not None and commands.execute(
+                    'SELECT 1 FROM commands WHERE event_id=?', (key,)).fetchone():
+                _log('already_ran')
                 del pending[name]
                 continue
             retry_at = _backoff(db)[1] if db is not None and not once else 0
@@ -516,6 +592,13 @@ def _watch(root, once, db=None, endpoint=None, *, inbox=None):
                         break
                     result, seq = _collect(inbox, key, event)
                     _log(result, seq=seq, event_id=key)
+                elif commands is not None:
+                    if _pointer(root) != pointer:
+                        if once:
+                            _superseded(None, name)
+                        break
+                    if not _run_hook(commands, data, command_id, key, event) and once:
+                        return 1
                 elif db is None:
                     _log('preview', event=event)
                 else:
@@ -851,6 +934,8 @@ def _parser(*, show_remote=True):
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
     mode.add_argument('--diagnose', action='store_true',
                       help='inspect the last confirmation and local delivery queue without sending')
+    mode.add_argument('--on-export', metavar='ID',
+                      help='run one allowlisted command from export-commands.json for each new verified publication')
     parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
                         metavar=f'0..{OUTCOME_LIMIT}', help='recent entries shown by --status or --inbox')
     parser.add_argument('--run-command', metavar='ID',
@@ -868,6 +953,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.allow_remote and (not args.send or args.run_command is not None):
         parser.error('--allow-remote requires --send')
+    if args.on_export is not None and args.run_command is not None:
+        parser.error('--on-export cannot be combined with --run-command')
     if args.publish_local is not None and (not args.publish_local.strip() or not args.confirm_commit):
         parser.error('local report publication requires a destination and confirmed commits')
     local_git = args.local_repo or args.local_bundle
@@ -929,6 +1016,24 @@ def main(argv=None):
                             return 0
                         time.sleep(args.interval or 3600)
                 return _watch(root, args.once, inbox=inbox)
+        if args.on_export is not None:
+            from . import post_export
+
+            try:
+                post_export.validate_hook_command(args.data, args.on_export)
+            except post_export.PostExportError as exc:
+                _log('command', status=exc.code)
+                return 2
+            path, lock = args.data / COMMANDS_JOURNAL, args.data / COMMANDS_LOCK
+            if path.is_symlink() or lock.is_symlink():
+                raise ValueError
+            with exclusive_lock(lock), closing(sqlite3.connect(path)) as cmd_db:
+                _check_commands(cmd_db, create=True)
+                try:
+                    return _watch(root, args.once, commands=cmd_db, command_id=args.on_export, data=args.data)
+                except post_export.PostExportError as exc:
+                    _log('command', status=exc.code)
+                    return 2
         if args.run_command is not None:
             from . import post_export
             pointer = _pointer(root)
@@ -964,8 +1069,8 @@ def main(argv=None):
         with exclusive_lock(lock), closing(sqlite3.connect(journal)) as db:
             _open_journal(db)
             return _watch(root, args.once, db, endpoint)
-    except KeyboardInterrupt:
-        return 130
+    except KeyboardInterrupt as stop:
+        return 128 + getattr(stop, 'signum', 2)
     except _JournalError as exc:
         _log(exc.args[0])
         return 2
