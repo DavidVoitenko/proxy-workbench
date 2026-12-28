@@ -18,6 +18,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import datetime
+import http.client
 import ipaddress
 import json
 import os
@@ -740,7 +741,7 @@ def fetch_runner_ip(*, timeout: float = 10.0) -> str | None:
             found = parse_trace_ip(text)
             if found:
                 return found
-        except (OSError, ssl.SSLError, ValueError):
+        except (OSError, http.client.HTTPException, ValueError):
             continue
     return None
 
@@ -757,7 +758,7 @@ def download_first(urls: tuple[str, ...], *, timeout: float = 30.0, max_bytes: i
             text = data.decode('utf-8', errors='replace')
             if text.strip():
                 return text
-        except (OSError, ssl.SSLError, ValueError) as exc:
+        except (OSError, http.client.HTTPException, ValueError) as exc:     # a cut or damaged answer is no OSError
             last_error = exc
     raise RuntimeError(f'Could not download list ({type(last_error).__name__ if last_error else "empty"})')
 

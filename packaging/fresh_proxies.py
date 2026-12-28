@@ -729,7 +729,9 @@ def verify_exports(directory, sizes):
 
         with tempfile.TemporaryDirectory() as temp:
             copy = Path(temp)
-            fresh_telegram.sync(directory / 'proxies', copy, datetime.datetime.now(datetime.UTC))
+            # The builder has taken only results of its own run. The signer can wait for a free machine for hours.
+            fresh_telegram.sync(directory / 'proxies', copy, datetime.datetime.now(datetime.UTC),
+                                max_age=datetime.timedelta(days=1))
             for name in names:
                 if (name not in sizes or not (copy / name).is_file()
                         or (copy / name).read_bytes() != (directory / name).read_bytes()):

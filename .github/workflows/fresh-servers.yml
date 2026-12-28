@@ -62,7 +62,8 @@ jobs:
     needs: due
     if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # On a slow day the steps below may take 36 minutes by their own limits. A cut job publishes nothing.
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read

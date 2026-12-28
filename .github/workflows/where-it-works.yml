@@ -83,4 +83,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Count the network reports and the people who have helped"
-          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push
+          for attempt in 1 2 3; do
+            if git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push; then exit 0; fi
+            # Somebody has merged in the meantime. The next count comes only in a week, so put this one on top.
+            git pull --rebase
+          done
+          exit 1

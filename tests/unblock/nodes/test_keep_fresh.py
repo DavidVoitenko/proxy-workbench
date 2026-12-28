@@ -493,7 +493,9 @@ class WorkflowShell(unittest.TestCase):
             timeout() { shift; "$@"; }
             gh() {
               [[ "$*" == *"fresh-servers.yml"* ]] || return 98
-              if [[ "$CASE" == busy || ( "$CASE" == queued && "$attempt" == 2 ) ]]; then
+              if [[ "$CASE" == silent || ( "$CASE" == blink && "$attempt" == 1 ) ]]; then
+                return 1
+              elif [[ "$CASE" == busy || ( "$CASE" == queued && "$attempt" == 2 ) ]]; then
                 echo true
               else
                 echo false
@@ -521,7 +523,7 @@ class WorkflowShell(unittest.TestCase):
               esac
             }
         ''', BASE='a' * 40, CASE=case, STARTED=str(2000 - age))
-        self.assertEqual(result.returncode, int(case == 'refused'), result.stderr)
+        self.assertEqual(result.returncode, int(case in ('refused', 'silent')), result.stderr)
         return self.output.read_text().splitlines()
 
     def test_push_retries_from_latest_tree_only_over_unrelated_changes(self):
@@ -551,6 +553,12 @@ class WorkflowShell(unittest.TestCase):
                 calls = self.publish(case)
                 self.assertEqual(sum(call.startswith('push ') for call in calls), pushes)
                 self.assertEqual(calls.count('fetch'), pushes)
+
+    def test_one_unanswered_question_does_not_drop_the_checked_lists(self):
+        # Without an answer nothing is pushed, but the next attempt asks again.
+        for case, pushes in [('blink', 1), ('silent', 0)]:
+            with self.subTest(case=case):
+                self.assertEqual(sum(call.startswith('push ') for call in self.publish(case)), pushes)
 
 
 if __name__ == '__main__':
