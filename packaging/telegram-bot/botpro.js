@@ -1,5 +1,5 @@
 import {api, cache, fetch, InputFile, kv} from 'sdk';
-import {APP_STORE, BOT, DIALOG, GITHUB, LIST_BASE, countryName, flag, handoff, matches,
+import {APP_STORE, BOT, DIALOG, GITHUB, LIST_BASE, countryName, flag, fuzzyMatches, handoff, matches,
         page, proxyList, proxyUrl, ranked, shareUrl} from './dialog.js';
 
 const link = (text, url) => ({text, url});
@@ -16,6 +16,14 @@ const ago = (u, age) => {
 };
 const commands = u => ({start: u.free, ...u.labels, check: u.check, share: u.share});
 
+function flagCode(text) {
+  const chars = [...text.trim()];
+  if (chars.length !== 2) return '';
+  const codes = chars.map(c => c.codePointAt(0));
+  if (codes.some(n => n < 0x1f1e6 || n > 0x1f1ff)) return '';
+  return String.fromCharCode(codes[0] - 0x1f1e6 + 65, codes[1] - 0x1f1e6 + 65);
+}
+
 function decode(update) {
   const routes = {...ACTIONS, start: 'home', home: 'home', check: 'check', share: 'share',
                   success: 'success', devices: 'devices', fix: 'fix'};
@@ -23,18 +31,40 @@ function decode(update) {
   if (!update.callback_query && typeof update.message?.text === 'string') {
     const raw = update.message.text;
     if (raw.length > 128) return;
-    const deep = /^\/start (home|iphone|android|desktop|country|proxy|help|share|check)$/.exec(raw);
-    const search = /^(?:\/country )?([\p{L}\p{M}][\p{L}\p{M} .'-]{0,47})$/u.exec(raw);
-    if (deep || search) {
-      query = search?.[1].trim() || '';
-      update = {message: {...update.message, text: deep ? '/' + deep[1] : '/country'}};
+    const trimmed = raw.trim();
+    const startLink = /^\/start(?:@[A-Za-z0-9_]{5,32})?(?:\s+([A-Za-z0-9_-]{1,64}))?$/.exec(trimmed);
+    const countryCmd = /^\/country(?:@[A-Za-z0-9_]{5,32})?(?:\s+(.*))?$/u.exec(trimmed);
+    const emojiCC = flagCode(trimmed);
+    const cleaned = trimmed.replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
+    const search = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{0,47}$/u.exec(cleaned);
+    if (startLink) {
+      const target = startLink[1];
+      const allowed = ['home', 'iphone', 'android', 'desktop', 'country', 'proxy', 'help', 'share', 'check', 'devices'];
+      update = {message: {...update.message, text: '/' + (allowed.includes(target) ? target : 'home')}};
+    } else if (countryCmd) {
+      const arg = (countryCmd[1] || '').trim().replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
+      const argEmoji = flagCode(arg);
+      query = argEmoji || (arg.length <= 48 ? arg : '');
+      update = {message: {...update.message, text: '/country'}};
+    } else if (emojiCC) {
+      query = emojiCC;
+      update = {message: {...update.message, text: '/country'}};
+    } else if (search && !trimmed.startsWith('/')) {
+      query = cleaned;
+      update = {message: {...update.message, text: '/country'}};
     }
   }
   let item = event(update, routes);
   if (!item && typeof update.callback_query?.data === 'string' &&
-      /^[a-z]{2,12}$/.test(update.callback_query.data)) {
+      update.callback_query.data.length > 0 && update.callback_query.data.length <= 64) {
     item = event({callback_query: {...update.callback_query, data: 'home'}}, routes);
     if (item) item.obsolete = true;
+  }
+  if (!item && !update.callback_query && update.message) {
+    const raw = update.message.text;
+    const blocked = typeof raw === 'string' &&
+      (raw.length > 128 || /^\/success(?:@[A-Za-z0-9_]{5,32})?$/.test(raw.trim()));
+    if (!blocked) item = event({message: {...update.message, text: '/home'}}, routes);
   }
   if (!item || (item.action === 'success' && !item.callback)) return;
   return {...item, query, hasPhoto: !!update.callback_query?.message?.photo?.length};
@@ -57,7 +87,11 @@ async function list(proxy = false) {
 }
 
 function countries(u, data, arg, query) {
-  const codes = [...data.countries.keys()].filter(cc => !query || matches(u.lang, cc, query));
+  if (!data.countries.size) return {title: u.countries, body: u.no_countries,
+    rows: [[button(u.refresh, 'country')], [button(u.all, 'iphone')]]};
+  const allCodes = [...data.countries.keys()];
+  let codes = query ? allCodes.filter(cc => matches(u.lang, cc, query)) : allCodes;
+  if (query && !codes.length) codes = allCodes.filter(cc => fuzzyMatches(u.lang, cc, query));
   if (!codes.length) return {title: u.countries, body: u.missing,
     rows: [[button(u.labels.country, 'country')], [button(u.all, 'iphone')]]};
   const pageNo = Math.min(Number(arg) || 0, Math.floor((codes.length - 1) / 10));
@@ -81,7 +115,7 @@ function countries(u, data, arg, query) {
 
 async function screen({ui: u, action, arg, query}, base) {
   const parents = ['home', 'iphone', 'android', 'desktop', 'proxy'];
-  const parent = Math.max(0, parents.indexOf(action));
+  const parent = action === 'country' ? 1 : Math.max(0, parents.indexOf(action));
   const help = button(u.trouble, 'help:' + parent), success = button(u.success, 'success');
   const more = button(u.share, 'share'), pick = button(u.labels.country, 'country');
   const guide = key => link(u.guide, u.guides[key].url);
@@ -100,7 +134,7 @@ async function screen({ui: u, action, arg, query}, base) {
   if (action === 'check') return {title: u.check, body: u.privacy, rows: [[primary(app(u.check, 'check'))]]};
   if (action === 'help' || action === 'fix') {
     const step = Number(arg) || 0;
-    const origin = action === 'help' ? step : Math.floor(step / 10);
+    const origin = Math.min(parents.length - 1, Math.max(0, action === 'help' ? step : Math.floor(step / 10)));
     const n = action === 'help' ? 0 : Math.min(step % 10, 2);
     const route = i => 'fix:' + (origin * 10 + i);
     return {title: u.trouble + ' · ' + (n + 1) + '/3', body: [u.switchNetwork, u.fix_country, u.pending][n],
@@ -129,7 +163,7 @@ async function screen({ui: u, action, arg, query}, base) {
   }
   const data = await list();
   const code = query.toUpperCase();
-  const cc = country(arg) ? arg : /^[a-z]{2}$/i.test(query) ? code : 'ALL';
+  const cc = country(arg) ? arg : (data && /^[a-z]{2}$/i.test(query) && data.countries.has(code)) ? code : 'ALL';
   if (!data && action === 'iphone') {
     return {title: u.labels.iphone, body: u.unavailable, caution: true,
       rows: [[link('1. ' + u.install, APP_STORE)], [primary(link('2. ' + u.add, u.page))],

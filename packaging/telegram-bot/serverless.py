@@ -54,7 +54,7 @@ def dialogs(made):
         proxy = text(DOCS / 'pages' / ('telegram-proxy' + ('' if lang == 'en' else '.' + code) + '.html'))
         old = re.search(r'id="tg-old"[^>]*>([^<]+)<', proxy)[1]
         keys = ('setup connect check checking privacy refresh changed unchanged pending advanced missing guide star home '
-                'fix_country no_network refresh_again').split()
+                'fix_country no_network refresh_again updating no_countries').split()
         result[lang] = {
             **{k: mine[code][k] for k in keys},
             **{k: base[k] for k in 'lang page labels guides all install share checked servers stale'.split()},
@@ -62,7 +62,7 @@ def dialogs(made):
             'add': base.get('add', mine[code]['add']), 'open': ios['handoff_lead'].replace('{app}', 'sing-box'),
             'enable': ios['step3_title'], 'countryLabel': ios['country_label'],
             'old': html.unescape(old), 'unavailable': ios['country_none'],
-            'trouble': base['labels']['help'], 'qr': base.get('qr', 'QR'),
+            'trouble': base['labels']['help'], 'qr': 'QR',
             **words,
         }
     if set(result) != set(extra) or len(result) != 24:

@@ -246,5 +246,40 @@ await message({...payload('en', 2), text: '/start', from: actor('en', 1)});
 await message({...payload('en', 2), text: '/success'});
 await message({...payload('en', 2), text: 'a'.repeat(129)});
 assert.equal(calls.length, 0);
+
+// Regression tests for search aliases, typos, flag emojis, deep links, non-text, legacy callbacks, and empty lists.
+assert.equal(buttons(await send('>UK', 'en'))[0].callback_data, 'country:GB');
+assert.equal(buttons(await send('>Германя', 'ru'))[0].callback_data, 'country:DE');
+assert.equal(buttons(await send('>Gremany', 'en'))[0].callback_data, 'country:DE');
+assert.equal(buttons(await send('>  Германия!  ', 'ru'))[0].callback_data, 'country:DE');
+assert(buttons(await send('>🇩🇪', 'ru'))[0].url.endsWith('country=DE'));
+assert.equal((await send('/start devices', 'ru')).caption.includes(DIALOG.ru.devices), true);
+assert.equal((await send('/start unknown', 'ru')).caption.includes(DIALOG.ru.intro), true);
+assert.equal((await send('/start@ProxyWorkbenchBot iphone', 'ru')).caption.includes('sing-box'), true);
+assert.equal(buttons(await send('/country@ProxyWorkbenchBot Германия', 'ru'))[0].callback_data, 'country:DE');
+for (const msgPatch of [
+  {sticker: {file_id: 's1'}},
+  {photo: [{file_id: 'p1'}]},
+  {text: ''},
+  {text: '/stop'},
+  {text: 'a'.repeat(60)},
+]) {
+  calls.length = 0;
+  const id = ++counter;
+  await message({...payload('ru', id), ...msgPatch});
+  assert.equal(calls.at(-1)?.caption?.includes(DIALOG.ru.intro), true, JSON.stringify(msgPatch));
+}
+for (const legacy of ['old_btn', 'old:1', 'thanks!', 'country:999']) {
+  const res = await send(legacy, 'en');
+  assert.equal(res.caption.includes(DIALOG.en.intro), true, legacy);
+  assert.equal(calls[0].text.includes('/start'), true, legacy);
+}
+assert(buttons(await send('country:DE', 'en')).some(b => b.callback_data === 'help:1'));
+assert((await send('qr:DE', 'ru')).caption.startsWith('QR · '));
+sdk.cache.clear();
+source = {...fresh, countries: {}, median_ms: {}, iphone_profiles: {sing_box: 20, countries: []}};
+assert((await send('/country', 'ru')).caption.includes(DIALOG.ru.no_countries));
+source = fresh;
+
 assert(slowest < 3000);
 console.log('24 locales, SDK handlers, QR, errors, profile, sharing OK. Slowest mocked call:', Math.ceil(slowest), 'ms');
