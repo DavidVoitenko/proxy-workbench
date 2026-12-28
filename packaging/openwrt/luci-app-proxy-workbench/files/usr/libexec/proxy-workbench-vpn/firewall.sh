@@ -1,12 +1,30 @@
 #!/bin/sh
-# Manage isolated fw4/nftables kill-switch table and policy routing for proxy-workbench-vpn.
-# Never modifies inet fw4 directly. Always restores cleanly on remove.
+# Drop protection, policy routing and the place of the tunnel in the firewall for proxy-workbench-vpn.
+#
+# - The own nftables table holds the drop protection. A reload of fw4 does not touch it.
+# - The routing rules send everything into the tunnel except the home network and the core itself. Without a tunnel the
+#   same rules end at an "unreachable" route, so nothing goes around the VPN even if the nftables table is gone.
+# - fw4 treats the tunnel like the internet zone: whoever may go to the internet may go into the tunnel, and a rule that
+#   blocks a device blocks it here as well. The two files for that lie in RUN_DIR, the include files of the package
+#   (/usr/share/nftables.d) read them. The settings in /etc/config/firewall are never changed.
 set -eu
 
 TABLE="proxy_workbench_vpn"
-RULE_PREF="10050"
+PREF_DNS="10048"
+PREF_LOCAL="10049"
+PREF_TUNNEL="10050"
 DEFAULT_FWMARK="0x100"
 DEFAULT_TABLE="105"
+NOTE="proxy-workbench-vpn"
+# The own addresses of the tunnel, the same as in config-gen.sh.
+TUN_NET4="198.19.0.0/30"
+TUN_NET6="fdfe:dcba:9876::/126"
+PRIVATE4="10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16"
+PRIVATE6="::1/128, fc00::/7, fe80::/10"
+
+RUN_DIR="${PWB_RUN_DIR:-/var/run/proxy-workbench-vpn}"
+RESOLV_FILE="${PWB_RESOLV_FILE:-/tmp/resolv.conf.d/resolv.conf.auto}"
+IPV6_FILE="${PWB_IPV6_FILE:-/proc/net/if_inet6}"
 
 die() {
 	printf '%s\n' "firewall: $1" >&2
@@ -52,10 +70,183 @@ ip_literal_kind() {
 	}'
 }
 
-cmd_apply() {
-	[ "$#" -ge 3 ] || die "usage: firewall.sh apply <tun_name> <server_host> <kill_switch> [fwmark] [route_table]"
+has_ipv6() {
+	[ -e "$IPV6_FILE" ]
+}
+
+tunnel_up() {
+	ip -o link show dev "$1" up 2>/dev/null | grep -q .
+}
+
+# The devices with a default route: the cable to the provider, a modem and so on.
+wan_devices() {
+	{
+		ip -4 route show default table main 2>/dev/null || true
+		ip -6 route show default table main 2>/dev/null || true
+	} | awk '{ for (i = 1; i < NF; i++) if ($i == "dev" && !seen[$(i + 1)]++) print $(i + 1) }'
+}
+
+# The name servers that the provider gave. The router asks them itself, and they often stand next to it, so without a
+# rule of their own the names would go around the tunnel. A name server inside the home stays in use.
+provider_resolvers() {
+	[ -f "$RESOLV_FILE" ] || return 0
+	wan=$(wan_devices)
+	[ -n "$wan" ] || return 0
+	awk '$1 == "nameserver" { sub(/%.*/, "", $2); if ($2 ~ /^[0-9A-Fa-f:.]+$/ && !seen[$2]++) print $2 }' "$RESOLV_FILE" |
+		while IFS= read -r resolver; do
+			family="-4"
+			case "$resolver" in
+				127.*|::1) continue ;;
+				[fF][eE]80:*) printf '%s\n' "$resolver"; continue ;;
+				*:*) family="-6" ;;
+			esac
+			dev=$(ip "$family" route get "$resolver" mark "$1" 2>/dev/null |
+				awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+			printf '%s\n' "$wan" | grep -qxF "${dev:-?}" && printf '%s\n' "$resolver"
+		done || true
+}
+
+delete_rules() {
+	for family in -4 -6; do
+		for pref in "$PREF_DNS" "$PREF_LOCAL" "$PREF_TUNNEL"; do
+			left=16
+			while [ "$left" -gt 0 ] && ip "$family" rule del pref "$pref" >/dev/null 2>&1; do
+				left=$((left - 1))
+			done
+		done
+	done
+}
+
+flush_routes() {
+	ip -4 route flush table "$1" >/dev/null 2>&1 || true
+	ip -6 route flush table "$1" >/dev/null 2>&1 || true
+}
+
+# $1 -4 or -6, $2 mark, $3 table. The home network keeps its own routes, only the default route of the main table is
+# passed over.
+add_rules() {
+	ip "$1" rule add lookup main suppress_prefixlength 0 pref "$PREF_LOCAL" &&
+		ip "$1" rule add not fwmark "$2" lookup "$3" pref "$PREF_TUNNEL"
+}
+
+add_guard() {
+	mark_rule="meta mark $fwmark accept"
+	case "$(ip_literal_kind "$server_clean")" in
+		v4) mark_rule="meta mark $fwmark ip daddr $server_clean accept" ;;
+		v6) mark_rule="meta mark $fwmark ip6 daddr $server_clean accept" ;;
+	esac
+	dns_rules=$(printf '%s\n' "$resolvers" | awk -v mark="$fwmark" -v tun="$tun_name" 'NF {
+		printf "\t\tmeta mark != %s oifname != \"%s\" %s daddr %s meta l4proto { tcp, udp } th dport 53 counter drop\n",
+			mark, tun, (index($1, ":") ? "ip6" : "ip"), $1
+	}')
+
+	# One transaction: the old table goes and the new one comes at the same moment.
+	# Protocols 4, 41 and 47 and the ports 1701 and 1723 carry the connection to the provider itself (DS-Lite, 6in4,
+	# L2TP, PPTP). What is inside was already looked at on its way into them.
+	nft -f - <<NFT || return 1
+table inet $TABLE
+delete table inet $TABLE
+table inet $TABLE {
+	chain forward_guard {
+		type filter hook forward priority -10; policy accept;
+		iifname "$tun_name" ct state established,related accept
+		oifname "$tun_name" accept
+		ip daddr { $PRIVATE4 } accept
+		ip6 daddr { $PRIVATE6 } accept
+		counter drop
+	}
+
+	chain output_guard {
+		type filter hook output priority -10; policy accept;
+		oifname "lo" accept
+		oifname "$tun_name" accept
+$dns_rules
+		$mark_rule
+		ip daddr { $PRIVATE4, 224.0.0.0/4, 255.255.255.255 } accept
+		ip6 daddr { $PRIVATE6, ff00::/8 } accept
+		udp dport { 67, 68, 546, 547 } accept
+		meta l4proto { igmp, icmpv6 } accept
+		meta l4proto { 4, 41, 47 } accept
+		udp dport 1701 accept
+		tcp dport 1723 accept
+		counter drop
+	}
+}
+NFT
+}
+
+fw4_loaded() {
+	nft list table inet fw4 >/dev/null 2>&1
+}
+
+fw4_has_tunnel() {
+	nft list chain inet fw4 input 2>/dev/null | grep -qF "$NOTE"
+}
+
+fw4_reload() {
+	"${PWB_FW4:-fw4}" -q reload >/dev/null 2>&1 || true
+}
+
+# Puts the tunnel beside the internet devices in every zone that holds one of them.
+fw4_add_tunnel() {
+	fw4_loaded || return 0          # The firewall is switched off, so nothing rejects the tunnel.
+	zones=$(for dev in $(wan_devices); do
+		"${PWB_FW4:-fw4}" -q device "$dev" 2>/dev/null || true
+	done | awk '/^[A-Za-z0-9_]+$/ && !seen[$0]++')
+	[ -n "$zones" ] || zones="wan"
+
+	mkdir -p "$RUN_DIR"
+	new_zone="$RUN_DIR/.zone.new"
+	new_input="$RUN_DIR/.input.new"
+	{
+		printf 'table inet fw4 {\n'
+		for zone in $zones; do
+			printf '\tchain accept_to_%s { oifname "%s" counter accept comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+			printf '\tchain reject_to_%s { oifname "%s" counter reject comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+			printf '\tchain drop_to_%s { oifname "%s" counter drop comment "%s"; }\n' "$zone" "$tun_name" "$NOTE"
+		done
+		printf '}\n'
+	} > "$new_zone"
+	# The core takes the connections of the home from the tunnel at its own address.
+	{
+		printf 'iifname "%s" ip saddr %s ip daddr %s meta l4proto tcp counter accept comment "%s"\n' \
+			"$tun_name" "$TUN_NET4" "$TUN_NET4" "$NOTE"
+		printf 'iifname "%s" ip6 saddr %s ip6 daddr %s meta l4proto tcp counter accept comment "%s"\n' \
+			"$tun_name" "$TUN_NET6" "$TUN_NET6" "$NOTE"
+	} > "$new_input"
+
+	if fw4_has_tunnel && [ "$(cat "$new_zone" "$new_input")" = \
+		"$(cat "$RUN_DIR/fw4-zone.nft" "$RUN_DIR/fw4-input.nft" 2>/dev/null || true)" ]; then
+		rm -f "$new_zone" "$new_input"
+		return 0
+	fi
+	mv -f "$new_zone" "$RUN_DIR/fw4-zone.nft"
+	mv -f "$new_input" "$RUN_DIR/fw4-input.nft"
+	fw4_reload
+	fw4_has_tunnel
+}
+
+fw4_remove_tunnel() {
+	chains=""
+	if [ -f "$RUN_DIR/fw4-zone.nft" ]; then
+		chains=$(awk '$1 == "chain" { print $2 }' "$RUN_DIR/fw4-zone.nft")
+	fi
+	rm -f "$RUN_DIR/fw4-zone.nft" "$RUN_DIR/fw4-input.nft"
+	fw4_has_tunnel || return 0
+	fw4_reload
+	# A reload empties the chains that only this script needed and leaves them there.
+	for chain in $chains; do
+		if ! nft list chain inet fw4 "$chain" 2>/dev/null | awk 'NR > 2 && NF && $1 != "}" { found=1 } END { exit !found }'; then
+			nft delete chain inet fw4 "$chain" >/dev/null 2>&1 || true
+		fi
+	done
+}
+
+read_arguments() {
+	[ "$#" -ge 3 ] || die "usage: firewall.sh <apply|check> <tun_name> <server_host> <kill_switch> [fwmark] [route_table]"
 	tun_name="$1"
-	server_host="$2"
+	server_clean="${2#\[}"
+	server_clean="${server_clean%\]}"
 	kill_switch="$3"
 	fwmark="${4:-$DEFAULT_FWMARK}"
 	route_table="${5:-$DEFAULT_TABLE}"
@@ -67,66 +258,75 @@ cmd_apply() {
 	esac
 	validate_fwmark "$fwmark"
 	validate_route_table "$route_table"
-
-	server_clean="${server_host#\[}"
-	server_clean="${server_clean%\]}"
-	addr_kind=$(ip_literal_kind "$server_clean")
-
-	# Remove any stale state first so apply is idempotent.
-	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
-	ip rule del pref "$RULE_PREF" >/dev/null 2>&1 || true
-	ip -6 rule del pref "$RULE_PREF" >/dev/null 2>&1 || true
-
-	mark_rule="meta mark $fwmark accept"
-	if [ "$addr_kind" = "v4" ]; then
-		mark_rule="meta mark $fwmark ip daddr $server_clean accept"
-	elif [ "$addr_kind" = "v6" ]; then
-		mark_rule="meta mark $fwmark ip6 daddr $server_clean accept"
-	fi
-
-	drop_rule=""
-	if [ "$kill_switch" = "1" ]; then
-		drop_rule="counter drop"
-	fi
-
-	nft -f - <<EOF || die "failed to apply nftables table"
-table inet $TABLE {
-	chain forward_guard {
-		type filter hook forward priority -10; policy accept;
-		ct state established,related iifname "$tun_name" accept
-		ip daddr { 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } accept
-		ip6 daddr { ::1/128, fc00::/7, fe80::/10 } accept
-		oifname "$tun_name" accept
-		$drop_rule
-	}
-
-	chain output_guard {
-		type filter hook output priority -10; policy accept;
-		oifname "lo" accept
-		ip daddr { 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } accept
-		ip6 daddr { ::1/128, fc00::/7, fe80::/10 } accept
-		udp dport { 67, 68 } accept
-		meta l4proto icmpv6 accept
-		oifname "$tun_name" accept
-		$mark_rule
-		$drop_rule
-	}
 }
-EOF
 
-	if ! ip rule add not fwmark "$fwmark" lookup "$route_table" pref "$RULE_PREF"; then
+# Brings everything into the state that fits the moment. With a tunnel: all traffic goes into it. Without one: nothing
+# leaves (protection on) or everything goes as without a VPN (protection off). An empty server name lets the core look
+# for a server.
+cmd_apply() {
+	read_arguments "$@"
+	resolvers=$(provider_resolvers "$fwmark")
+
+	if [ "$kill_switch" = "1" ]; then
+		add_guard || die "failed to apply nftables table"
+	else
 		nft delete table inet "$TABLE" >/dev/null 2>&1 || true
-		die "failed to add ip rule"
-	fi
-	if ! ip route replace default dev "$tun_name" table "$route_table"; then
-		ip rule del pref "$RULE_PREF" >/dev/null 2>&1 || true
-		nft delete table inet "$TABLE" >/dev/null 2>&1 || true
-		die "failed to add default route in table $route_table"
 	fi
 
-	# Best-effort IPv6 policy route without failing IPv4-only routers.
-	ip -6 rule add not fwmark "$fwmark" lookup "$route_table" pref "$RULE_PREF" >/dev/null 2>&1 || true
-	ip -6 route replace default dev "$tun_name" table "$route_table" >/dev/null 2>&1 || true
+	up=0
+	if tunnel_up "$tun_name"; then
+		up=1
+		fw4_add_tunnel || die "the firewall does not let the tunnel through"
+	fi
+
+	if [ "$up" = "0" ] && [ "$kill_switch" = "0" ]; then
+		delete_rules
+		flush_routes "$route_table"
+		return 0
+	fi
+
+	ip -4 route replace unreachable default metric 4000 table "$route_table" || die "failed to add a route"
+	if [ "$up" = "1" ]; then
+		ip -4 route replace default dev "$tun_name" table "$route_table" || die "failed to add the route of the tunnel"
+	fi
+	if has_ipv6; then
+		# Few servers have IPv6. An answer "unreachable" makes the devices take IPv4 at once.
+		ip -6 route replace unreachable default metric 4000 table "$route_table" || die "failed to add an IPv6 route"
+	fi
+
+	delete_rules
+	add_rules -4 "$fwmark" "$route_table" || die "failed to add ip rule"
+	if has_ipv6; then
+		add_rules -6 "$fwmark" "$route_table" || die "failed to add IPv6 rule"
+	fi
+
+	for resolver in $resolvers; do
+		family="-4"
+		case "$resolver" in
+			*:*)
+				family="-6"
+				if [ "$up" = "1" ]; then
+					ip -6 route replace "$resolver" dev "$tun_name" table "$route_table" >/dev/null 2>&1 || true
+				fi
+				;;
+		esac
+		for proto in udp tcp; do
+			# "0/mark" means "without the mark". The word "not" would turn the whole rule around.
+			ip "$family" rule add fwmark "0/$fwmark" iif lo to "$resolver" ipproto "$proto" dport 53 \
+				lookup "$route_table" pref "$PREF_DNS" >/dev/null 2>&1 || true
+		done
+	done
+}
+
+# Is everything that "apply" has made still there? Another program may have emptied the firewall.
+cmd_check() {
+	read_arguments "$@"
+	if [ "$kill_switch" = "1" ]; then
+		nft list table inet "$TABLE" >/dev/null 2>&1 || return 1
+	fi
+	ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null | grep -q . || return 1
+	ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name" || return 1
+	fw4_has_tunnel || ! fw4_loaded
 }
 
 cmd_remove() {
@@ -136,10 +336,9 @@ cmd_remove() {
 	validate_route_table "$route_table"
 
 	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
-	ip rule del pref "$RULE_PREF" >/dev/null 2>&1 || true
-	ip -6 rule del pref "$RULE_PREF" >/dev/null 2>&1 || true
-	ip route flush table "$route_table" >/dev/null 2>&1 || true
-	ip -6 route flush table "$route_table" >/dev/null 2>&1 || true
+	delete_rules
+	flush_routes "$route_table"
+	fw4_remove_tunnel
 	return 0
 }
 
@@ -152,12 +351,14 @@ cmd_status() {
 	return 1
 }
 
-[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|remove|status> ..."
+[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|check|remove|status> ..."
 sub="$1"
 shift
 case "$sub" in
 	apply) cmd_apply "$@" ;;
+	check) cmd_check "$@" ;;
 	remove) cmd_remove "$@" ;;
 	status) cmd_status ;;
+	resolvers) provider_resolvers "${1:-$DEFAULT_FWMARK}" ;;
 	*) die "unknown subcommand" ;;
 esac
