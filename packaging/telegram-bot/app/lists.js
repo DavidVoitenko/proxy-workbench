@@ -112,5 +112,10 @@ export const handoff = (ui, cc) => ui.page + '?step=open&app=sing-box&country=' 
 export const page = (ui, name) => ui.page.replace('/iphone', '/' + name);
 export const BOT = 'https://t.me/ProxyWorkbenchBot';
 export const GITHUB = 'https://github.com/DavidVoitenko/proxy-workbench';
+export const LINKS = {
+  channel: 'https://t.me/ProxyWorkbench', site: 'https://proxyworkbench.com/', github: GITHUB,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench', tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+};
 export const shareUrl = ui => 'https://t.me/share/url?url=' + encodeURIComponent(BOT + '?start=home') +
   '&text=' + encodeURIComponent(ui.intro);

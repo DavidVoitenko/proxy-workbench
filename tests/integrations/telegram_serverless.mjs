@@ -87,6 +87,9 @@ const share = (await load('endpoints/share.js')).default;
 const introduce = (await load('tasks/introduce.js')).default;
 const {DIALOG, ranked, proxyList} = await load('lib/dialog.js');
 const rootUrl = 'https://app123.tgcloud.ai/';
+const same = (actual, expected, note) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), note);
+const WEB = {github: 'https://github.com/DavidVoitenko/proxy-workbench', youtube: 'https://www.youtube.com/@ProxyWorkbench',
+  tiktok: 'https://www.tiktok.com/@proxyworkbench', instagram: 'https://www.instagram.com/proxyworkbench/'};
 assert.equal(Object.keys(DIALOG).length, 24);
 const invoke = async fn => {
   const start = performance.now();
@@ -114,6 +117,22 @@ for (const [method, key, max] of [['setMyName','name',64], ['setMyDescription','
   }
 }
 assert.equal(menus.get(undefined).web_app.url, rootUrl);
+// The site and the channel go into every description while the text still fits.
+const channel = 'https://t.me/ProxyWorkbench', site = 'https://proxyworkbench.com/';
+const profile = Object.fromEntries(['setMyDescription', 'setMyShortDescription', 'setMyCommands'].map(method =>
+  [method, new Map(calls.filter(c => c.method === method).map(c => [c.language_code, c]))]));
+let withChannel = 0;
+for (const lang of ['', ...Object.keys(DIALOG)]) {
+  const u = DIALOG[lang || 'en'];
+  const long = profile.setMyDescription.get(lang).description, short = profile.setMyShortDescription.get(lang).short_description;
+  assert(long.includes(site) && long.includes(channel), 'description ' + lang);
+  assert(short.includes('proxyworkbench.com'), 'short description ' + lang);
+  if (short.includes('t.me/ProxyWorkbench')) withChannel++;
+  assert(!/david1799/.test(long + short));
+  const command = profile.setMyCommands.get(lang).commands.find(c => c.command === 'links');
+  assert(command && command.description.replace(/[\u200e\u200f]/g, '') === u.links, 'command /links ' + lang);
+}
+assert(withChannel >= 12, 'the channel fits in the short description of ' + withChannel + ' languages');
 const actor = (lang, id) => ({is_bot: false, language_code: lang, id});
 const payload = (lang, id) => ({from: actor(lang, id), chat: {id, type: 'private'}, message_id: 37, photo: [{}]});
 const buttons = m => m.reply_markup.inline_keyboard.flat();
@@ -144,12 +163,15 @@ for (const [lang, u] of Object.entries(DIALOG)) {
   assert.equal(home.method, 'sendPhoto');
   assert.equal(home.photo, rootUrl + 'card.jpg');
   assert.equal(home.caption, home.caption.split('\n\n')[0] + '\n\n' + (['ar','fa','ur'].includes(lang) ? '\u200f' : '') + u.intro);
-  assert.equal(buttons(home).length, 4);
+  assert.equal(buttons(home).length, 6);
+  // One row under the choice of a device: the channel and the website, never the author or the bot itself.
+  same(home.reply_markup.inline_keyboard.at(-1).map(b => [b.text.replace(/[\u200e\u200f]/g, ''), b.url]),
+    [[u.news, channel], [u.site, site]]);
   assert.equal(buttons(home)[0].style, 'success');
   assert.equal(buttons(home)[0].web_app.url, rootUrl + '?view=connect');
   assert.equal(menus.get(counter).text, u.setup);
   for (const action of ['iphone','desktop','android','country','country:1','country:DE','proxy','proxy:1',
-                         'check','devices','share','help','fix:1','fix:2','qr','qr:DE']) {
+                         'check','devices','share','help','fix:1','fix:2','qr','qr:DE','links']) {
     const m = await send(action, lang);
     assert(m.caption && !hasStar(m), lang + ' ' + action);
     assert(buttons(m).at(-1).text.includes(u.back));
@@ -166,6 +188,14 @@ for (const [lang, u] of Object.entries(DIALOG)) {
       assert.equal(m.reply_markup.inline_keyboard[0].length, 2);
     }
     if (action === 'country:DE') assert(buttons(m)[0].url.endsWith('step=open&app=sing-box&country=DE'));
+    if (action === 'links') {
+      const urls = buttons(m).filter(b => b.url).map(b => b.url);
+      same(urls, [channel, site, ...Object.values(WEB)]);
+      for (const url of urls) assert(m.caption.includes(url), lang + ' ' + url);
+      same(m.caption_entities.filter(e => e.type === 'url').map(e => m.caption.substr(e.offset, e.length)), urls);
+      assert.equal(m.caption.split('\n')[0].replace(/[\u200e\u200f]/g, ''), u.links);
+      same(m.reply_markup.inline_keyboard.slice(0, 3).map(r => r.length), [2, 2, 2]);
+    }
     if (action === 'android' || action === 'desktop') assert(!m.caption.includes('sing-box'));
     if (action === 'proxy') assert.match(buttons(m)[0].url, /^https:\/\/t.me\/socks\?/);
     if (action === 'proxy:1') assert.match(buttons(m)[0].url, /^https:\/\/t.me\/proxy\?/);
@@ -192,10 +222,15 @@ assert.equal(calls[0].text.includes('/start'), true);
 assert((await send('/country zz')).caption.includes(DIALOG.en.missing));
 assert.equal((await send('/start android')).caption.includes('Android'), true);
 assert.equal((await send('/start', 'ru-RU')).caption.includes(DIALOG.ru.intro), true);
+for (const text of ['/links', '/links@ProxyWorkbenchBot', '/start links']) {
+  const m = await send(text, 'ru');
+  assert(m.caption.includes('https://t.me/ProxyWorkbench') && m.caption.includes(DIALOG.ru.links), text);
+}
 const who = ++counter;
 await send('/country', 'ru', who);
 assert.equal((await send('>Германия', 'ru', who)).method, 'sendPhoto');
 const done = await send('success');
+same(done.reply_markup.inline_keyboard[0].map(b => b.url.split('?')[0]), ['https://t.me/share/url', channel]);
 assert.equal(done.method + ' ' + done.media, 'editMessageMedia ' + rootUrl + 'done.jpg');
 assert.equal((await send('home', 'en', ++counter, done.caption)).media, rootUrl + 'card.jpg');
 assert.equal(buttons(await send('>Germany'))[0].callback_data, 'country:DE');

@@ -1,4 +1,4 @@
-import {DIALOG, APP_STORE, GITHUB, LIST_BASE, countryName, flag, fuzzyMatches, handoff, matches, page,
+import {DIALOG, APP_STORE, LINKS, LIST_BASE, countryName, flag, fuzzyMatches, handoff, matches, page,
         proxyList, proxyUrl, ranked, shareUrl} from './common.js';
 import {parseTrace, readText} from './trace.js';
 
@@ -21,6 +21,12 @@ const icons = {
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
   home: 'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
   download: 'M12 2v13M6 9l6 6 6-6M4 17v4h16v-4',
+  channel: 'M3 9v6h4l8 5V4L7 9zM18.5 8.5a5 5 0 0 1 0 7',
+  site: 'M3 5h18v14H3zM3 9h18M6 7h.1M9 7h.1',
+  github: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
+  youtube: 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9v6l5-3z',
+  tiktok: 'M14 3v12.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.3 3 2.2 4.8 5 5',
+  instagram: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17.5 6.5v.1',
 };
 function icon(key) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -53,6 +59,8 @@ function toggle(node, active) {
 }
 const note = text => el('p', 'note', icon('info'), el('span', '', text));
 const external = (label, url, key = 'external') => btn('row', () => open(url), icon(key), label, icon('external'));
+const account = (label, handle, url, key) => btn('row', () => open(url), icon(key),
+  el('span', '', el('strong', '', label), el('small', '', el('bdi', '', handle))), icon('external'));
 const status = text => {
   const node = el('p', 'status', text);
   node.setAttribute('role', 'status');
@@ -372,7 +380,13 @@ function help() {
   }
   if (supported('8.0') && tg.addToHomeScreen) links.append(btn('row', () => tg.addToHomeScreen(), icon('home'), u.home));
   links.append(btn('row', share, icon('share'), u.share));
-  main.append(el('h2', '', u.trouble), tips, links, external(u.openSource, GITHUB, 'connect'));
+  main.append(el('h2', '', u.trouble), tips, links, el('h2', '', u.online), el('div', 'plate links',
+    account(u.news, '@ProxyWorkbench', LINKS.channel, 'channel'),
+    account(u.site, 'proxyworkbench.com', LINKS.site, 'site'),
+    account('GitHub', u.openSource, LINKS.github, 'github'),
+    account('YouTube', '@ProxyWorkbench', LINKS.youtube, 'youtube'),
+    account('TikTok', '@proxyworkbench', LINKS.tiktok, 'tiktok'),
+    account('Instagram', '@proxyworkbench', LINKS.instagram, 'instagram')));
 }
 
 function render(moved = false) {

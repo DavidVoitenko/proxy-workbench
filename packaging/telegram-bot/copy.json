@@ -28,7 +28,11 @@
     "shrink": "Exit full screen",
     "reset": "Start over",
     "setupVpn": "Set up VPN",
-    "offline": "You’re offline. Connect to Wi-Fi or mobile data and try again."
+    "offline": "You’re offline. Connect to Wi-Fi or mobile data and try again.",
+    "online": "Find us online",
+    "news": "Channel news",
+    "site": "Website",
+    "links": "Channel, website and social media"
   },
   "ru": {
     "intro": "Настройте бесплатный VPN на телефоне или компьютере.",
@@ -59,7 +63,11 @@
     "shrink": "Обычный экран",
     "reset": "Начать заново",
     "setupVpn": "Настроить VPN",
-    "offline": "Нет сети. Подключите Wi-Fi или мобильный интернет и попробуйте снова."
+    "offline": "Нет сети. Подключите Wi-Fi или мобильный интернет и попробуйте снова.",
+    "online": "Мы в сети",
+    "news": "Новости в канале",
+    "site": "Сайт",
+    "links": "Канал, сайт и соцсети"
   },
   "de": {
     "intro": "Richten Sie ein kostenloses VPN auf Ihrem Handy oder Computer ein.",
@@ -90,7 +98,11 @@
     "shrink": "Vollbild verlassen",
     "reset": "Neu starten",
     "setupVpn": "VPN einrichten",
-    "offline": "Sie sind offline. Verbinden Sie sich mit dem WLAN oder mobilen Daten und versuchen Sie es erneut."
+    "offline": "Sie sind offline. Verbinden Sie sich mit dem WLAN oder mobilen Daten und versuchen Sie es erneut.",
+    "online": "Wir im Netz",
+    "news": "News im Kanal",
+    "site": "Website",
+    "links": "Kanal, Website und soziale Netzwerke"
   },
   "ar": {
     "intro": "أعدّ VPN مجانيًا على هاتفك أو حاسوبك.",
@@ -121,7 +133,11 @@
     "shrink": "مغادرة ملء الشاشة",
     "reset": "البدء من جديد",
     "setupVpn": "إعداد VPN",
-    "offline": "لا يوجد اتصال. اتصل بشبكة Wi-Fi أو بيانات الهاتف وحاول مجددًا."
+    "offline": "لا يوجد اتصال. اتصل بشبكة Wi-Fi أو بيانات الهاتف وحاول مجددًا.",
+    "online": "تجدوننا على الإنترنت",
+    "news": "أخبار القناة",
+    "site": "الموقع",
+    "links": "القناة والموقع ووسائل التواصل"
   },
   "az": {
     "intro": "Telefonda və ya kompüterdə pulsuz VPN qurun.",
@@ -152,7 +168,11 @@
     "shrink": "Tam ekrandan çıx",
     "reset": "Yenidən başla",
     "setupVpn": "VPN-i qur",
-    "offline": "İnternet yoxdur. Wi-Fi və ya mobil internetə qoşulub yenidən cəhd edin."
+    "offline": "İnternet yoxdur. Wi-Fi və ya mobil internetə qoşulub yenidən cəhd edin.",
+    "online": "Bizi şəbəkədə tapın",
+    "news": "Kanalda xəbərlər",
+    "site": "Sayt",
+    "links": "Kanal, sayt və sosial şəbəkələr"
   },
   "bn": {
     "intro": "ফোন বা কম্পিউটারে বিনামূল্যে VPN চালু করুন।",
@@ -183,7 +203,11 @@
     "shrink": "পূর্ণ স্ক্রিন ছাড়ুন",
     "reset": "নতুন করে শুরু করুন",
     "setupVpn": "VPN সেট আপ করুন",
-    "offline": "ইন্টারনেট নেই। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।"
+    "offline": "ইন্টারনেট নেই। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।",
+    "online": "আমরা অনলাইনে",
+    "news": "চ্যানেলের খবর",
+    "site": "ওয়েবসাইট",
+    "links": "চ্যানেল, ওয়েবসাইট ও সোশ্যাল মিডিয়া"
   },
   "es": {
     "intro": "Configura una VPN gratis en el móvil o el ordenador.",
@@ -214,7 +238,11 @@
     "shrink": "Salir de pantalla completa",
     "reset": "Volver a empezar",
     "setupVpn": "Configurar VPN",
-    "offline": "No tienes conexión. Conéctate a Wi-Fi o datos móviles e inténtalo de nuevo."
+    "offline": "No tienes conexión. Conéctate a Wi-Fi o datos móviles e inténtalo de nuevo.",
+    "online": "Estamos en la red",
+    "news": "Novedades en el canal",
+    "site": "Sitio web",
+    "links": "Canal, sitio web y redes sociales"
   },
   "fa": {
     "intro": "روی گوشی یا رایانه VPN رایگان راه‌اندازی کنید.",
@@ -245,7 +273,11 @@
     "shrink": "خروج از تمام‌صفحه",
     "reset": "شروع دوباره",
     "setupVpn": "راه‌اندازی VPN",
-    "offline": "اتصال قطع است. به وای‌فای یا اینترنت همراه وصل شوید و دوباره امتحان کنید."
+    "offline": "اتصال قطع است. به وای‌فای یا اینترنت همراه وصل شوید و دوباره امتحان کنید.",
+    "online": "ما در شبکه",
+    "news": "اخبار در کانال",
+    "site": "وب‌سایت",
+    "links": "کانال، وب‌سایت و شبکه‌های اجتماعی"
   },
   "fr": {
     "intro": "Configurez un VPN gratuit sur votre téléphone ou votre ordinateur.",
@@ -276,7 +308,11 @@
     "shrink": "Quitter le plein écran",
     "reset": "Recommencer",
     "setupVpn": "Configurer le VPN",
-    "offline": "Vous êtes hors ligne. Connectez-vous au Wi-Fi ou aux données mobiles et réessayez."
+    "offline": "Vous êtes hors ligne. Connectez-vous au Wi-Fi ou aux données mobiles et réessayez.",
+    "online": "Retrouvez-nous en ligne",
+    "news": "Actus du canal",
+    "site": "Site web",
+    "links": "Canal, site web et réseaux sociaux"
   },
   "hi": {
     "intro": "फ़ोन या कंप्यूटर पर मुफ़्त VPN सेट करें।",
@@ -307,7 +343,11 @@
     "shrink": "पूरी स्क्रीन से बाहर निकलें",
     "reset": "फिर शुरू करें",
     "setupVpn": "VPN सेट अप करें",
-    "offline": "आप ऑफ़लाइन हैं। वाई-फ़ाई या मोबाइल डेटा चालू करके फिर कोशिश करें।"
+    "offline": "आप ऑफ़लाइन हैं। वाई-फ़ाई या मोबाइल डेटा चालू करके फिर कोशिश करें।",
+    "online": "हम ऑनलाइन",
+    "news": "चैनल की ख़बरें",
+    "site": "वेबसाइट",
+    "links": "चैनल, वेबसाइट और सोशल मीडिया"
   },
   "id": {
     "intro": "Siapkan VPN gratis di ponsel atau komputer.",
@@ -338,7 +378,11 @@
     "shrink": "Keluar dari layar penuh",
     "reset": "Mulai lagi",
     "setupVpn": "Siapkan VPN",
-    "offline": "Anda sedang offline. Sambungkan ke Wi-Fi atau data seluler lalu coba lagi."
+    "offline": "Anda sedang offline. Sambungkan ke Wi-Fi atau data seluler lalu coba lagi.",
+    "online": "Kami di dunia maya",
+    "news": "Kabar di kanal",
+    "site": "Situs web",
+    "links": "Kanal, situs web, dan media sosial"
   },
   "it": {
     "intro": "Configura una VPN gratuita sul telefono o sul computer.",
@@ -369,7 +413,11 @@
     "shrink": "Esci da schermo intero",
     "reset": "Ricomincia",
     "setupVpn": "Configura VPN",
-    "offline": "Sei offline. Connettiti al Wi-Fi o ai dati mobili e riprova."
+    "offline": "Sei offline. Connettiti al Wi-Fi o ai dati mobili e riprova.",
+    "online": "Siamo online",
+    "news": "Novità nel canale",
+    "site": "Sito web",
+    "links": "Canale, sito web e social"
   },
   "ja": {
     "intro": "スマホやパソコンで無料のVPNを設定できます。",
@@ -400,7 +448,11 @@
     "shrink": "全画面表示を終了",
     "reset": "最初からやり直す",
     "setupVpn": "VPNを設定",
-    "offline": "オフラインです。Wi-Fiまたはモバイル通信に接続してもう一度お試しください。"
+    "offline": "オフラインです。Wi-Fiまたはモバイル通信に接続してもう一度お試しください。",
+    "online": "ネット上の公式ページ",
+    "news": "チャンネルのお知らせ",
+    "site": "ウェブサイト",
+    "links": "チャンネル、サイト、SNS"
   },
   "kk": {
     "intro": "Телефонға немесе компьютерге тегін VPN баптаңыз.",
@@ -431,7 +483,11 @@
     "shrink": "Толық экраннан шығу",
     "reset": "Қайта бастау",
     "setupVpn": "VPN баптау",
-    "offline": "Желі жоқ. Wi-Fi не мобильді интернетке қосылып, қайталап көріңіз."
+    "offline": "Желі жоқ. Wi-Fi не мобильді интернетке қосылып, қайталап көріңіз.",
+    "online": "Біз желіде",
+    "news": "Арнадағы жаңалықтар",
+    "site": "Сайт",
+    "links": "Арна, сайт және әлеуметтік желілер"
   },
   "ko": {
     "intro": "휴대폰이나 컴퓨터에서 무료 VPN을 설정하세요.",
@@ -462,7 +518,11 @@
     "shrink": "전체 화면 종료",
     "reset": "다시 시작",
     "setupVpn": "VPN 설정",
-    "offline": "오프라인 상태입니다. Wi-Fi나 모바일 데이터에 연결한 뒤 다시 시도하세요."
+    "offline": "오프라인 상태입니다. Wi-Fi나 모바일 데이터에 연결한 뒤 다시 시도하세요.",
+    "online": "온라인에서 만나요",
+    "news": "채널 소식",
+    "site": "웹사이트",
+    "links": "채널, 웹사이트, SNS"
   },
   "my": {
     "intro": "ဖုန်း သို့မဟုတ် ကွန်ပျူတာတွင် အခမဲ့ VPN စနစ်ထည့်ပါ။",
@@ -493,7 +553,11 @@
     "shrink": "မျက်နှာပြင်အပြည့်မှ ထွက်ရန်",
     "reset": "ပြန်စရန်",
     "setupVpn": "VPN စနစ်ထည့်ရန်",
-    "offline": "အင်တာနက် မရှိပါ။ Wi-Fi သို့မဟုတ် မိုဘိုင်းဒေတာ ချိတ်ပြီး ထပ်စမ်းပါ။"
+    "offline": "အင်တာနက် မရှိပါ။ Wi-Fi သို့မဟုတ် မိုဘိုင်းဒေတာ ချိတ်ပြီး ထပ်စမ်းပါ။",
+    "online": "ကျွန်ုပ်တို့ကို အွန်လိုင်းတွင် ရှာပါ",
+    "news": "ချန်နယ်သတင်း",
+    "site": "ဝဘ်ဆိုက်",
+    "links": "ချန်နယ်၊ ဝဘ်ဆိုက်နှင့် လူမှုမီဒီယာ"
   },
   "pl": {
     "intro": "Skonfiguruj darmowy VPN na telefonie lub komputerze.",
@@ -524,7 +588,11 @@
     "shrink": "Wyjdź z pełnego ekranu",
     "reset": "Zacznij od nowa",
     "setupVpn": "Skonfiguruj VPN",
-    "offline": "Brak połączenia. Połącz się z Wi-Fi lub siecią komórkową i spróbuj ponownie."
+    "offline": "Brak połączenia. Połącz się z Wi-Fi lub siecią komórkową i spróbuj ponownie.",
+    "online": "Jesteśmy w sieci",
+    "news": "Nowości na kanale",
+    "site": "Strona",
+    "links": "Kanał, strona i media społecznościowe"
   },
   "pt": {
     "intro": "Configure uma VPN grátis no celular ou computador.",
@@ -555,7 +623,11 @@
     "shrink": "Sair da tela cheia",
     "reset": "Recomeçar",
     "setupVpn": "Configurar VPN",
-    "offline": "Você está offline. Conecte-se ao Wi-Fi ou aos dados móveis e tente de novo."
+    "offline": "Você está offline. Conecte-se ao Wi-Fi ou aos dados móveis e tente de novo.",
+    "online": "Estamos online",
+    "news": "Novidades no canal",
+    "site": "Site",
+    "links": "Canal, site e redes sociais"
   },
   "tr": {
     "intro": "Telefonunuza veya bilgisayarınıza ücretsiz VPN kurun.",
@@ -586,7 +658,11 @@
     "shrink": "Tam ekrandan çık",
     "reset": "Baştan başla",
     "setupVpn": "VPN kur",
-    "offline": "İnternet bağlantısı yok. Wi-Fi veya mobil veriye bağlanıp tekrar deneyin."
+    "offline": "İnternet bağlantısı yok. Wi-Fi veya mobil veriye bağlanıp tekrar deneyin.",
+    "online": "Bizi takip edin",
+    "news": "Kanaldan haberler",
+    "site": "Web sitesi",
+    "links": "Kanal, web sitesi ve sosyal medya"
   },
   "uk": {
     "intro": "Налаштуйте безкоштовний VPN на телефоні чи комп’ютері.",
@@ -617,7 +693,11 @@
     "shrink": "Звичайний екран",
     "reset": "Почати знову",
     "setupVpn": "Налаштувати VPN",
-    "offline": "Немає інтернету. Підключіться до Wi-Fi або мобільної мережі й спробуйте ще раз."
+    "offline": "Немає інтернету. Підключіться до Wi-Fi або мобільної мережі й спробуйте ще раз.",
+    "online": "Ми в мережі",
+    "news": "Новини в каналі",
+    "site": "Сайт",
+    "links": "Канал, сайт і соцмережі"
   },
   "ur": {
     "intro": "فون یا کمپیوٹر پر مفت VPN سیٹ کریں۔",
@@ -648,7 +728,11 @@
     "shrink": "پوری اسکرین سے باہر نکلیں",
     "reset": "دوبارہ شروع کریں",
     "setupVpn": "VPN سیٹ کریں",
-    "offline": "آپ آف لائن ہیں۔ وائی فائی یا موبائل ڈیٹا سے منسلک ہو کر دوبارہ کوشش کریں۔"
+    "offline": "آپ آف لائن ہیں۔ وائی فائی یا موبائل ڈیٹا سے منسلک ہو کر دوبارہ کوشش کریں۔",
+    "online": "ہم آن لائن",
+    "news": "چینل کی خبریں",
+    "site": "ویب سائٹ",
+    "links": "چینل، ویب سائٹ اور سوشل میڈیا"
   },
   "uz": {
     "intro": "Telefon yoki kompyuterga bepul VPN sozlang.",
@@ -679,7 +763,11 @@
     "shrink": "To‘liq ekrandan chiqish",
     "reset": "Qaytadan boshlash",
     "setupVpn": "VPN sozlash",
-    "offline": "Internet yo‘q. Wi-Fi yoki mobil internetga ulanib, qayta urinib ko‘ring."
+    "offline": "Internet yo‘q. Wi-Fi yoki mobil internetga ulanib, qayta urinib ko‘ring.",
+    "online": "Biz tarmoqda",
+    "news": "Kanaldagi yangiliklar",
+    "site": "Sayt",
+    "links": "Kanal, sayt va ijtimoiy tarmoqlar"
   },
   "vi": {
     "intro": "Thiết lập VPN miễn phí trên điện thoại hoặc máy tính.",
@@ -710,7 +798,11 @@
     "shrink": "Thoát toàn màn hình",
     "reset": "Bắt đầu lại",
     "setupVpn": "Thiết lập VPN",
-    "offline": "Bạn đang ngoại tuyến. Hãy kết nối Wi-Fi hoặc dữ liệu di động rồi thử lại."
+    "offline": "Bạn đang ngoại tuyến. Hãy kết nối Wi-Fi hoặc dữ liệu di động rồi thử lại.",
+    "online": "Kết nối với chúng tôi",
+    "news": "Tin trên kênh",
+    "site": "Trang web",
+    "links": "Kênh, trang web và mạng xã hội"
   },
   "zh": {
     "intro": "在手机或电脑上设置免费 VPN。",
@@ -741,6 +833,10 @@
     "shrink": "退出全屏",
     "reset": "重新开始",
     "setupVpn": "设置 VPN",
-    "offline": "当前没有网络。请连接 Wi-Fi 或移动数据后重试。"
+    "offline": "当前没有网络。请连接 Wi-Fi 或移动数据后重试。",
+    "online": "关注我们",
+    "news": "频道动态",
+    "site": "网站",
+    "links": "频道、网站和社交媒体"
   }
 }
