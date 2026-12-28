@@ -50,7 +50,7 @@ def _decode_packed(block, code, filename):
     if fields.get('v') != 1 or fields.get('enc') != 'deflate-raw+base64' or not isinstance(fields.get('data'), str):
         raise ValueError(f'{filename}: unsupported packed dictionary format for {code}')
     fmt = fields.get('format', 'grouped')
-    if fmt not in ('grouped', 'flat', 'columns'):
+    if fmt not in ('grouped', 'flat', 'columns', 'joined'):
         raise ValueError(f'{filename}: unknown packed layout {fmt!r} for {code}')
     try:
         compressed = base64.b64decode(fields['data'], validate=True)
@@ -64,6 +64,10 @@ def _decode_packed(block, code, filename):
         data = json.loads(raw.decode('utf-8'))
     except (ValueError, zlib.error, UnicodeDecodeError) as error:
         raise ValueError(f'{filename}: invalid packed dictionary for {code}: {error}') from error
+    if fmt == 'joined':
+        if not isinstance(data, list) or len(data) != 2 or not all(isinstance(part, str) for part in data):
+            raise ValueError(f'{filename}: invalid joined columns for {code}')
+        data, fmt = [part.split('\x7f') for part in data], 'columns'
     if fmt == 'columns':
         if not isinstance(data, list) or len(data) != 2 or not all(isinstance(part, list) for part in data):
             raise ValueError(f'{filename}: invalid columns for {code}')

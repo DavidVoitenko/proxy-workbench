@@ -66,17 +66,6 @@ function repaintLanguage() {
   }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
-  // Quick start and the guide have shorter language lists. Keep their own
-  // translations where available and use the shared labels for English fallbacks.
-  if (lang === 'en') return;
-  const mode = $('workspace-mode');
-  if (mode?.textContent === 'Advanced mode') {
-    mode.textContent = mode.title = t('shell.modeAdvanced');
-  }
-  const goal = $('start-guide')?.querySelector(':scope > strong');
-  if (goal?.textContent === messages.en['workspace.unblock.first.title']) {
-    goal.textContent = t('workspace.unblock.first.title');
-  }
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has
@@ -354,6 +343,12 @@ const legacyServerKeys = {
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
+  'Start at login is off.': 'desk.autostartStateOff',
+  'Запуск при входе выключен.': 'desk.autostartStateOff',
+  'Start at login is on.': 'desk.autostartStateOn',
+  'Запуск при входе включён.': 'desk.autostartStateOn',
+  'source checkout: data/ next to the project': 'desk.modeSourceCheckout',
+  'исходники проекта: data/ рядом с проектом': 'desk.modeSourceCheckout',
 };
 
 const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));

@@ -318,15 +318,16 @@ class QualityDashboardTests(unittest.TestCase):
 class QualityScriptTests(unittest.TestCase):
     def test_lazy_load_language_change_and_stale_response(self):
         script = Path(quality.__file__).parents[2].joinpath('ui').joinpath('quality.js').read_text(encoding='utf-8')
-        ws.node_ok("""
+        ws.node_ok(ws.words_js('quality.') + """
 const assert = require('node:assert/strict');
 const elements = {};
 function element(key) {
   return elements[key] ??= {value: '', querySelector: element,
     addEventListener(event, callback) { this[event] = callback; }};
 }
-const $ = element, document = element('document'), fmt = String, esc = String, ms = String, t = String;
+const $ = element, document = element('document'), fmt = String, esc = String, ms = String;
 let lang = 'en';
+const t = (key, values) => wordsIn(lang)(key, values);
 const requests = [], previews = [];
 const previewQualityHistory = data => previews.push(data);
 const api = url => new Promise((resolve, reject) => requests.push({url, resolve, reject}));

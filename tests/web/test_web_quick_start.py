@@ -139,7 +139,7 @@ class QuickStartUI(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node is not installed')
     def test_modes_redirects_explicit_start_and_only_current_results_can_be_copied(self):
         source = json.dumps(gui.UI_ASSETS['/quick-start.js'][0].read_text())
-        ws.node_ok('const source = ' + source + ';\n' + HARNESS)
+        ws.node_ok(ws.words_js('quickStart.') + 'const source = ' + source + ';\n' + HARNESS)
 
 
 HARNESS = r"""
@@ -159,7 +159,7 @@ async function mount(existing={}, storage=new Map()) {
   const context = {
     $, state, currentTab:'scan', lang:'en', settings:{}, URL, presets:{quick:{attempts:1}},
     TARGET_PRESETS:[{name:'Telegram',url:'https://service.invalid/',statuses:[200]}],
-    t:key=>key, poll:()=>{}, toast:()=>{}, getSettings:()=>({source_timeout:60,watch:10}),
+    t:(key, values)=>wordsIn(context.lang)(key, values), poll:()=>{}, toast:()=>{}, getSettings:()=>({source_timeout:60,watch:10}),
     window:{confirm:()=>false}, navigator:{clipboard:{writeText:value=>copies.push(value)}},
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
     document:{querySelectorAll:()=>nav,addEventListener:(name,fn)=>events[name]=fn},
@@ -193,10 +193,10 @@ async function mount(existing={}, storage=new Map()) {
   assert.deepEqual(visible(),['scan','results','gateway','sources']);
   assert.ok($('quick-start').open);
   const names=new Set();
-  for (const language of ['en','ru','uk','fr','de','it','pt','es','pl','tr','ja','zh']) {
+  for (const {code: language} of LANGS) {
     context.lang=language; events['pwb:language'](); names.add($('quick-heading').textContent);
   }
-  assert.equal(names.size,12);
+  assert.equal(names.size,24);
   context.lang='en';events['pwb:language']();
   let refused=false;
   events['pwb:tool']({detail:{tab:'keys'},preventDefault(){refused=true}});

@@ -150,7 +150,7 @@ class EcoTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_ui_read_is_not_consent_and_does_not_change_the_active_job(self):
         script = gui.UI_ASSETS['/eco.js'][0].read_text(encoding='utf-8')
-        ws.node_ok(r"""
+        ws.node_ok(ws.words_js('eco.') + r"""
 const assert = require('node:assert/strict');
 const calls = [], events = {}, nodes = [];
 const state = {running:true,job:{eco:{workers:3,prefilter:2,rate:1}}};
@@ -159,7 +159,7 @@ const api = async (path, body) => {
   calls.push([path,body]);
   return {enabled:body.enabled===true,recommended_workers:8,on_battery:true};
 };
-const t = key => key;
+const t = (key, values) => wordsIn(lang)(key, values);
 const document = {
   getElementById:id=>id==='eco-mode'?{append(){}}:null,
   addEventListener(name,fn){events[name]=fn;},
@@ -174,7 +174,7 @@ const document = {
   const toggle = nodes.find(n=>n.tag==='input');
   const hint = nodes.find(n=>n.tag==='p');
   assert.equal(toggle.checked,false);
-  assert.match(hint.textContent,/8/);
+  assert.match(hint.textContent,/до 8 параллельных/);
   assert.match(hint.textContent,/desk.onBattery/);
   assert.deepEqual(calls,[['/api/eco',{}]]);
   toggle.checked=true;

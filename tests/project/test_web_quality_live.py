@@ -7,12 +7,13 @@ from tests.support import web_support as ws
 class QualityLiveTests(TestCase):
     def run_js(self, checks):
         source = (ws.APP_JS.parent / 'quality.js').read_text(encoding='utf-8')
-        ws.node_ok(r"""
+        ws.node_ok(ws.words_js('quality.') + r"""
 const assert = require('node:assert/strict');
 const nodes = {};
 const $ = key => nodes[key] ??= {value:'', open:false, querySelector:$,
   addEventListener(event, callback) { this[event] = callback; }};
-const document = $('document'), fmt = String, t = String, ms = String, esc = String;
+const document = $('document'), fmt = String, ms = String, esc = String;
+const t = (key, values) => wordsIn(lang)(key, values);
 let currentTab = 'results', lang = 'ru', now = 100000;
 let state = {export:{generation:'first', published:true}, running:true,
   job:{id:'local'}, progress:{phase:'scanning',checked:0}};

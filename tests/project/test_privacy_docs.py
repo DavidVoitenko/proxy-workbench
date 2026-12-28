@@ -251,7 +251,7 @@ socket.create_connection(('tcp.privacy-test.invalid', 443))
     @unittest.skipUnless(shutil.which('node'), 'node is not installed')
     def test_wizard_and_help_link_locally_without_loading_remote_content(self):
         script = gui.UI_ASSETS['/quick-start.js'][0].read_text(encoding='utf-8')
-        ws.node_ok(r"""
+        ws.node_ok(ws.words_js('quickStart.') + r"""
 const assert = require('node:assert/strict');
 const boxes = {'#quick-form .button-row': [], '#page-help .help-hero-actions': []};
 const events = {};
@@ -265,6 +265,7 @@ const state={}, settings=null;
 const api = () => assert.fail('unexpected API call');
 const fetch = () => assert.fail('unexpected request');
 let lang='en';
+const t = (key, values) => wordsIn(lang)(key, values);
 """ + script + r"""
 for (const [language, path] of [['en','/privacy.md'],['ru','/privacy.ru.md'],['fr','/privacy.md']]) {
   lang=language;
@@ -273,7 +274,7 @@ for (const [language, path] of [['en','/privacy.md'],['ru','/privacy.ru.md'],['f
     assert.equal(links.length,1);
     assert.equal(links[0].href,path);
     assert.match(links[0].rel,/noreferrer/);
-    assert.ok(links[0].textContent);
+    assert.equal(links[0].textContent, t('quickStart.privacy') + (language === 'fr' ? ' (EN)' : ''));
   }
 }
 """)

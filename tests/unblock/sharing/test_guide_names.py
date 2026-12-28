@@ -87,9 +87,7 @@ def plain(text):
 
 def shown(code):
     """{key: text} of the pages on the computer, of the page for an iPhone and of the application for Android."""
-    ui = (ROOT / 'proxy_workbench' / 'ui' / 'quick-start.js').read_text(encoding='utf-8')
     pairs = re.findall(rf"^\s*'([\w.-]+)':\s*({STRING})", (ROOT / 'frontend' / 'app' / f'{code}.mjs').read_text(encoding='utf-8'), re.M)
-    pairs += enumerate(re.findall(STRING, re.search(rf'^ +{code}: \[(.*)\],$', ui, re.M)[1]))
     found = {key: re.sub(r'\\(.)', r'\1', text[1:-1]) for key, text in pairs}
     found |= {f'iphone.{key}': text for key, text in WORDS[code].items()}
     folder = ROOT / 'native' / 'android-vpn' / 'res' / ('values' if code == 'en' else f'values-{code}')

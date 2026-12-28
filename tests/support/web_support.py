@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+from runpy import run_path
 import subprocess
 import tempfile
 import threading
@@ -198,6 +199,24 @@ def panel_script(path):
     uk = (APP_JS.parent / 'i18n' / 'uk.js').read_text(encoding='utf-8')
     return ('const uiLabel = (() => { const window = {};\n' + messages + uk + lookup +
             '\nreturn uiLabel; })();\n' + path.read_text(encoding='utf-8'))
+
+
+@functools.lru_cache(maxsize=1)
+def dictionaries():
+    """{language: {key: text}} of the interface, from the files that ship."""
+    tool = run_path(str(ROOT / 'packaging' / 'locale_coverage.py'))
+    return {code: texts for code, (texts, _) in tool['catalogs'](APP_JS.parent).items()}
+
+
+def words_js(*beginnings):
+    """For a widget that runs without app.js: `wordsIn(code)` is the real `t` in that language. It knows only
+    the keys with these beginnings, any other key stays a key. The lists of languages come with it."""
+    table = {code: {key: text for key, text in texts.items() if key.startswith(beginnings)}
+             for code, texts in dictionaries().items()}
+    return ('const wordsIn = (messages => lang => { const window = {};\n' + js_slice('function t(key, values={})', 'function uiLabel(')
+            + '\nreturn t; })(' + json.dumps(table, ensure_ascii=False) + ');\n'
+            + js_slice('const LANGS = [', 'function langDict(') + js_slice('const RTL_LANGS =', 'const LANG_ALIASES')
+            + js_slice('function isRtlLang(', 'function langDisplayName('))
 
 
 def run_node(script, *, timeout=90, cwd=None, executable='node'):

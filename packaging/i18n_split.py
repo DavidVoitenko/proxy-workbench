@@ -21,7 +21,7 @@ LOCALE_TOOL = run_path(str(Path(__file__).resolve().parent / 'locale_coverage.py
 FIELD = re.compile(r'\{([a-zA-Z0-9_]+)\}')
 LANG_RE = re.compile(r'^[a-z]{2,3}$')
 LANG_NAME_RE = re.compile(r"\{[^}]*code:\s*'([a-z]+)'[^}]*name:\s*'([^']+)'[^}]*\}")
-FORBIDDEN_BIDI = re.compile(r'[\x00\u202a-\u202e\u2066-\u2069]')
+FORBIDDEN_BIDI = re.compile(r'[\x00\x7f\u202a-\u202e\u2066-\u2069]')
 DANGEROUS_HTML = re.compile(r'<\s*/?\s*(?:script|style|iframe|object|embed|svg|img|link|meta)\b|\bon\w+\s*=|javascript\s*:', re.I)
 MAX_INPUT_BYTES = 10 * 1024 * 1024
 MAX_CHUNK_SIZE = 5000
@@ -152,10 +152,13 @@ def render_compressed(code, entries):
         prefix = '.'.join(parts[:-1]) if len(parts) > 1 else ''
         leaf = parts[-1]
         grouped.setdefault(prefix, {})[leaf] = entries[key]
-    # Keep keys and translations in separate columns so DEFLATE can reuse nearby words.
+    # Keep keys and translations in separate columns so DEFLATE can reuse nearby words. One separator that
+    # no text may hold takes less room than the quotes and commas of twelve thousand strings.
     groups = [' '.join((prefix, *group)) for prefix, group in grouped.items()]
     values = [value for group in grouped.values() for value in group.values()]
-    raw = json.dumps([groups, values], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    if any('\x7f' in part for part in (*groups, *values)):
+        raise ValueError(f'{code}: the separator of a language pack is inside a translation')
+    raw = json.dumps(['\x7f'.join(groups), '\x7f'.join(values)], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     deflated = zlib.compress(raw, 9)[2:-4]
     encoded = base64.b64encode(deflated).decode('ascii')
     return (
@@ -163,7 +166,7 @@ def render_compressed(code, entries):
         '  const packed = {\n'
         "    v: 1,\n"
         "    enc: 'deflate-raw+base64',\n"
-        "    format: 'columns',\n"
+        "    format: 'joined',\n"
         f"    data: '{encoded}',\n"
         '  };\n'
         f'  (window.__PW_LANGS_PACKED = window.__PW_LANGS_PACKED || {{}}).{code} = packed;\n'

@@ -2,6 +2,10 @@
 
 function flattenLangPack(raw, format) {
   const dict = Object.create(null);
+  if (format === 'joined') {        // The two columns, each as one string.
+    if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(part => typeof part === 'string')) return null;
+    return flattenLangPack(raw.map(part => part.split('\x7f')), 'columns');
+  }
   if (format === 'columns') {
     if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(Array.isArray)) return null;
     const [groups, texts] = raw;
