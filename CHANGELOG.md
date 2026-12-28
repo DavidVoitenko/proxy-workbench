@@ -4,23 +4,19 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Документация.** На английском доступны три руководства. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
-- **Документация.** Руководство [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md) теперь доступно на английском: [App routes on Windows](docs/gateway/app-routes-windows.md).
-- **Документация.** Руководство [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) теперь доступно на английском: [A corporate CA for one task](docs/gateway/corporate-setup.md).
+- **Документация.** На английском доступны пять руководств. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md), [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md), [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
 - **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
 - [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
 - [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
 - В папках [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md) появились инструкции для Docker Compose.
-- Настройки приложения Home Assistant теперь доступны на традиционном китайском.
+- Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
 
-- **Documentation.** Three guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
-- **Documentation.** The [app routes on Windows](docs/gateway/app-routes-windows.md) guide is now available in English; the Russian version is [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md).
-- **Documentation.** The [corporate CA for one task](docs/gateway/corporate-setup.md) guide is now available in English; the Russian version is [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md).
+- **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
 - The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
 - The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
 - The [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md) folders now include Docker Compose instructions.
-- The Home Assistant app options are now available in Traditional Chinese.
+- The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
 
 ## [4.6.0] — 2026-12-27
 

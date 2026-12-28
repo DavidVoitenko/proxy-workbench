@@ -177,12 +177,12 @@ python -m unittest -v tests.vpn.test_winapp210.NativeWindowsRoute tests.vpn.wind
 
 В разработке обмен проверен на macOS с Mihomo v1.19.35 в песочнице.
 Только в этом тесте использовались `IN-USER` и `lsof`. Ответы Windows API
-проверены на модели. Нативное распознавание процесса в Windows остаётся
-неподтверждённым.
+проверены на модели. Чтобы проверить распознавание процесса в самой
+Windows, выполните нативный тест выше.
 
 Для `run-windows` на macOS [проверены](../../tests/vpn/windows/test_winroute157.py) реальный
 дочерний Python, HTTPS через тестовый выход на loopback и отсутствие
 подключения к контрольному прямому порту. WinAPI и ядро в этом тесте
-имитировались. Запуск на самой Windows пока не подтверждён.
+имитировались. Запуск в самой Windows проверяет второй нативный тест выше.
 
 Не получилось? Спросите ИИ или напишите проекту в [Telegram](https://t.me/david1799) или на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

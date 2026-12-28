@@ -104,6 +104,22 @@ class Installation(unittest.TestCase):
         self.package('--output-dir', str(self.root), succeeds=False)
         self.assertFalse(list(self.root.iterdir()))
 
+    def test_translations_are_packaged_and_name_every_option(self):
+        source = self.source / SLUG
+        options = set(workspace_yaml.loads_yaml((source / 'config.yaml').read_text(encoding='utf-8'))['schema'])
+        files = sorted((source / 'translations').iterdir())
+        with ZipFile(self.package()) as release:
+            self.assertEqual({f'{SLUG}/translations/{path.name}' for path in files},
+                             {name for name in release.namelist() if '/translations/' in name})
+        for path in files:
+            with self.subTest(path.name):
+                translation = workspace_yaml.loads_yaml(path.read_text(encoding='utf-8'))
+                self.assertEqual(set(translation), {'configuration'})
+                self.assertEqual(set(translation['configuration']), options)
+                for text in translation['configuration'].values():
+                    self.assertEqual(set(text), {'name', 'description'})
+                    self.assertTrue(all(isinstance(value, str) and value.strip() for value in text.values()))
+
     def backend(self, port=0):
         service = api.make_api_server(self.root, host=LOCAL, port=port, token=fixtures.KEY)
         service.socket = self.tls.wrap_socket(service.socket, server_side=True)

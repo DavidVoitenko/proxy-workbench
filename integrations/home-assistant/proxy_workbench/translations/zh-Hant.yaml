@@ -1,10 +1,10 @@
 configuration:
-  update:
-    name: 更新
-    description: 「更新」會立即更新清單並重新檢查代理伺服器。
-  log_level:
-    name: 記錄層級
-    description: Home Assistant 的記錄詳細程度。
-  api_port:
-    name: API 連接埠
-    description: "面板與 API 的連接埠。預設為 8099；被占用時應用程式會改用其他連接埠，並在記錄中寫明。"
+  workbench_ipv4:
+    name: Workbench 內部 IPv4
+    description: HTTPS 憑證所涵蓋的私人 IPv4 位址。請只輸入位址。
+  port:
+    name: HTTPS 連接埠
+    description: 現有 Workbench HTTPS 服務的連接埠。
+  minimum:
+    name: 最低可用數量
+    description: 可用的最新結果少於此數量時，會顯示數量不足。
