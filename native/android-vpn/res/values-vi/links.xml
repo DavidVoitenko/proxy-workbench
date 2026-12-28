@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Trang của chúng tôi</string>
+    <string name="links_site">Trang web</string>
+    <string name="links_site_hint">Tải về và hướng dẫn</string>
+    <string name="links_bot">Cài đặt bằng bot</string>
+    <string name="links_bot_hint">Bot Telegram: VPN từng bước, proxy cho Telegram</string>
+    <string name="links_channel">Tin tức trên kênh</string>
+    <string name="links_channel_hint">Kênh Telegram: phiên bản mới và tin tức</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Video</string>
+    <string name="links_short_hint">Video ngắn</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Mã và câu hỏi</string>
+    <string name="links_iphone">Cho iPhone</string>
+    <string name="links_iphone_page">Trang dành cho iPhone</string>
+    <string name="links_iphone_page_hint">Cài đặt không cần máy tính</string>
+    <string name="links_closed">Không có ứng dụng nào ở đây mở được liên kết này. Hãy sao chép địa chỉ rồi mở ở nơi khác.</string>
+    <string name="links_closed_tv">Không có ứng dụng nào ở đây mở được liên kết này. Hãy quét mã bằng điện thoại hoặc nhập địa chỉ.</string>
+    <string name="links_copy">Chạm để sao chép địa chỉ</string>
+</resources>

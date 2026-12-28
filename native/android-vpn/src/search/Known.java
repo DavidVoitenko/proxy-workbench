@@ -66,6 +66,7 @@ public final class Known {
     private static final AtomicBoolean seenSavePending = new AtomicBoolean();
     private static final AtomicLong version = new AtomicLong(1);
     private static final Map<String, Long> taken = new ConcurrentHashMap<>(); // lists of this hour by their id
+    private static final String COUNTRY = "country:"; // the id of servers/XX.txt in it
     private static final Map<String, List<OpenNodes.Node>> countryCache = boundedLru(4); // from servers/XX.txt, up to 400 servers each
     private static final long HOUR_MS = 60 * 60_000L;
     private static final int WORKED = 40; // servers that have carried a connection
@@ -157,8 +158,7 @@ public final class Known {
         reserve = ReserveKeeper.load(context).list;
         OpenNodes mine = list; // cleared() may take the field away while this thread waits for OpenStore
         if (mine == null) list = mine = OpenStore.list(context);
-        if (seeds == null) try { seeds = Seeds.read(ReserveKeeper.asset(context, Seeds.FILE)); }
-        catch (IOException | RuntimeException none) { seeds = Seeds.NONE; }
+        seeds(context);
         if (finds == null) finds = OpenStore.found(context);
         if (atlas == null) atlas = OpenStore.atlas(context);
         for (OpenNodes.Node node : strangers()) place(context, node); // the main thread finds the names read
@@ -183,12 +183,18 @@ public final class Known {
         OpenNodes saved = load(context);
         List<OpenNodes.Node> proven = new ArrayList<>();
         for (Finds.Found row : finds().rows) proven.add(row.node);
-        return merge(merge(OpenNodes.strangers(proven), saved), seeds.open());
+        return merge(merge(OpenNodes.strangers(proven), saved), seeds(context).open());
     }
 
+    /** Never null, although trimMemory() may take the field away at any moment. Not on the main thread. */
     static Seeds seeds(Context context) {
-        load(context);
-        return seeds;
+        Seeds now = seeds;
+        if (now == null) {
+            try { now = Seeds.read(ReserveKeeper.asset(context, Seeds.FILE)); }
+            catch (IOException | RuntimeException none) { now = Seeds.NONE; }
+            seeds = now;
+        }
+        return now;
     }
 
     /** In the order to test them here and now. Stars stay strictly first in exact order. */
@@ -395,7 +401,10 @@ public final class Known {
     }
 
     /** When all lists were read, or 0. */
-    public static long read() { return atlas == null ? 0 : atlas.at; }
+    public static long read() {
+        Atlas now = atlas;
+        return now == null ? 0 : now.at;
+    }
 
     /** Whether the lists are too old to begin a search in one country with them. Mobile data is not spent every day. */
     static boolean old(Context context) {
@@ -481,7 +490,7 @@ public final class Known {
         if (!AutoRun.strangers(context) || PhoneOptions.defer(context)) return false;
         PublicLists.Source src = PublicLists.ofCountry(country);
         if (src == null) return false;
-        String mark = "country:" + country;
+        String mark = COUNTRY + country;
         long now = SystemClock.elapsedRealtime();
         Long last = taken.get(mark);
         if (last != null && now - last <= HOUR_MS) return false;
@@ -601,9 +610,12 @@ public final class Known {
     /** What load() has found, for the main thread. */
     static List<OpenNodes.Node> strangers() {
         List<OpenNodes.Node> all = new ArrayList<>();
-        if (list != null) all.addAll(list.nodes);
-        if (seeds != null) all.addAll(seeds.open().nodes);
-        if (reserve != null) all.addAll(reserve.nodes);
+        // Read once: trimMemory() on the main thread may take them away between two looks.
+        OpenNodes mine = list, kept = reserve;
+        Seeds packed = seeds;
+        if (mine != null) all.addAll(mine.nodes);
+        if (packed != null) all.addAll(packed.open().nodes);
+        if (kept != null) all.addAll(kept.nodes);
         return all;
     }
 
@@ -753,12 +765,16 @@ public final class Known {
         return closed.isEmpty() ? first : first.add(OpenNodes.own(closed).ofStrangers());
     }
 
-    /** Releases cached lists and display maps under memory pressure. Reloaded lazily on demand. */
+    /** Releases cached lists and display maps under memory pressure. Reloaded lazily on demand. On the main thread. */
     public static void trimMemory(boolean severe) {
-        countryCache.clear();
         named.clear();
-        speeds.clear();
+        // No file has the servers of one country. A search still needs them, and later the mark would keep them from being read again.
+        if (!AutoRun.view().running()) {
+            countryCache.clear();
+            taken.keySet().removeIf(id -> id.startsWith(COUNTRY));
+        }
         if (severe) {
+            speeds.clear(); // the next test may be half an hour away, so leaving the app does not cost them
             list = null;
             reserve = null;
             seeds = null;

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Nos pages</string>
+    <string name="links_site">Site web</string>
+    <string name="links_site_hint">Téléchargement et guides</string>
+    <string name="links_bot">Configurer avec le bot</string>
+    <string name="links_bot_hint">Bot Telegram : VPN pas à pas, proxy pour Telegram</string>
+    <string name="links_channel">Actualités sur la chaîne</string>
+    <string name="links_channel_hint">Chaîne Telegram : nouvelles versions et actualités</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Vidéos</string>
+    <string name="links_short_hint">Vidéos courtes</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Code et questions</string>
+    <string name="links_iphone">Pour iPhone</string>
+    <string name="links_iphone_page">Page pour iPhone</string>
+    <string name="links_iphone_page_hint">Configuration sans ordinateur</string>
+    <string name="links_closed">Aucune appli ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.</string>
+    <string name="links_closed_tv">Aucune appli ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.</string>
+    <string name="links_copy">Touchez pour copier l’adresse</string>
+</resources>

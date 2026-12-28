@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">Sahifalarimiz</string>
+    <string name="links_site">Veb-sayt</string>
+    <string name="links_site_hint">Yuklab olish va qo‘llanmalar</string>
+    <string name="links_bot">Bot orqali sozlash</string>
+    <string name="links_bot_hint">Telegram bot: VPN bosqichma-bosqich, Telegram uchun proksi</string>
+    <string name="links_channel">Kanaldagi yangiliklar</string>
+    <string name="links_channel_hint">Telegram kanali: yangi versiyalar va yangiliklar</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">Videolar</string>
+    <string name="links_short_hint">Qisqa videolar</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">Kod va savollar</string>
+    <string name="links_iphone">iPhone uchun</string>
+    <string name="links_iphone_page">iPhone sahifasi</string>
+    <string name="links_iphone_page_hint">Kompyutersiz sozlash</string>
+    <string name="links_closed">Bu yerda havolani ochadigan ilova yo‘q. Manzilni nusxalab, boshqa joyda oching.</string>
+    <string name="links_closed_tv">Bu yerda havolani ochadigan ilova yo‘q. Kodni telefon bilan skanerlang yoki manzilni yozing.</string>
+    <string name="links_copy">Manzilni nusxalash uchun bosing</string>
+</resources>
