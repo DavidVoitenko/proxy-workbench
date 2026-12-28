@@ -17,7 +17,7 @@ from proxy_workbench.gateway import container_health   # noqa: F401  (before the
 from proxy_workbench.vpn import container as container_vpn   # noqa: F401  (before the tests name another system)
 from proxy_workbench.proxies.own import history as personal_history   # noqa: F401  (before the tests name another system)
 from proxy_workbench.unblock.terminal import cli
-from proxy_workbench.unblock.connection import remote_access
+from proxy_workbench.unblock.connection import controller, remote_access
 from proxy_workbench.unblock.servers import unit as server_unit
 from proxy_workbench.unblock.service import auto as service_auto, connection as service_connection
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
@@ -306,14 +306,52 @@ class Container(unittest.TestCase):
         with mock.patch.dict(os.environ), mock.patch.object(os, 'ST_NOEXEC', 8, create=True):
             for flag, folder in ((0, tempfile.gettempdir()), (8, str(home / 'run'))):
                 with self.subTest(noexec=bool(flag)), \
-                        mock.patch.object(os, 'statvfs', return_value=mock.Mock(f_flag=flag), create=True):
+                        mock.patch.object(os, 'statvfs', return_value=self.place(1 << 30, flag), create=True):
                     container_vpn.working_folder(home)
                     self.assertEqual(tempfile.gettempdir(), folder)
                     self.assertFalse(left.exists())
             self.assertEqual(os.environ['TMPDIR'], str(home / 'run'))
-        for name in ('compose.vpn.yml', 'compose.gateway.yml'):
-            text = (Path(__file__).parents[3] / name).read_text(encoding='utf-8')
-            self.assertRegex(text, r'- /tmp:rw,exec,nosuid,nodev,size=\d+m\n')
+
+    @staticmethod
+    def place(free, flag=0):
+        return mock.Mock(f_flag=flag, f_bavail=free // 4096, f_frsize=4096)
+
+    def test_a_temporary_folder_that_is_too_small_for_the_core_is_left_for_the_volume(self):
+        """The compose file of a home server stays as it is, while the core in the image grows."""
+        usual, home = tempfile.gettempdir(), Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(setattr, tempfile, 'tempdir', tempfile.tempdir)
+        mib = 1 << 20
+        with mock.patch.dict(os.environ), mock.patch.object(container_vpn, 'core_room', return_value=195 * mib):
+            for name, temporary, volume, folder in (
+                    ('the limit of older compose files', 64 * mib, 4096 * mib, str(home / 'run')),
+                    ('enough', 256 * mib, 4096 * mib, usual), ('the volume has even less', 64 * mib, 32 * mib, usual)):
+                tempfile.tempdir = usual
+                with self.subTest(name), mock.patch.object(os, 'statvfs', create=True, side_effect=lambda path: self.place(
+                        volume if Path(path) == home else temporary)):
+                    container_vpn.working_folder(home)
+                    self.assertEqual(tempfile.gettempdir(), folder)
+
+    def test_every_compose_file_has_room_for_the_pinned_core(self):
+        found = 0
+        for path in (ROOT / 'compose.vpn.yml', ROOT / 'compose.gateway.yml', *(ROOT / 'examples').rglob('compose*.y*ml')):
+            text = path.read_text(encoding='utf-8')
+            if 'proxy_workbench.container_vpn' not in text:
+                continue
+            found += 1
+            size = int(re.search(r'- /tmp:rw,exec,nosuid,nodev,size=(\d+)m\n', text)[1]) << 20
+            for target in ('linux-amd64', 'linux-arm64'):
+                with self.subTest(path.name, target=target), \
+                        mock.patch.object(container_vpn.distribution, '_target', return_value=target):
+                    self.assertGreater(container_vpn.core_room(), 0)
+                    self.assertGreaterEqual(size, container_vpn.core_room())
+        self.assertEqual(found, 3)
+
+    def test_a_full_temporary_folder_has_its_own_name_in_the_log(self):
+        full = OSError(28, 'No space left on device')
+        with mock.patch.object(controller.vpn_distribution, 'resolve_pinned', side_effect=full), \
+                self.assertRaises(UnblockError) as caught, controller.Cores(Path('/synthetic')):
+            pass
+        self.assertEqual(caught.exception.code, 'disk_full')
 
     def test_what_the_environment_asks_for(self):
         base = {cli.PASSWORD: PASSWORD}

@@ -17,8 +17,8 @@ services:
     restart: unless-stopped
     stop_grace_period: 40s
     tmpfs:
-      # The core of the VPN starts from here, which Docker forbids without the word exec.
-      - /tmp:rw,exec,nosuid,nodev,size=64m
+      # The core of the VPN starts from here, which Docker forbids without the word exec. The size is a limit, not a use.
+      - /tmp:rw,exec,nosuid,nodev,size=256m
     volumes:
       - vpn-data:/app/data
     entrypoint: ["python", "-m", "proxy_workbench.container_vpn"]
