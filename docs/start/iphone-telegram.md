@@ -35,6 +35,8 @@ Use `/check` to compare addresses. Tap the first row before connecting, turn on 
 
 **Tell a friend** opens the chat picker. The card contains just a public link to the bot. You choose the recipient and confirm before sending. For other devices use `/android` and `/desktop`.
 
+**Where is the channel?** News and new versions are in the Telegram channel [@ProxyWorkbench](https://t.me/ProxyWorkbench). It is not the bot: the bot sets things up, the channel only posts news. Tap **Channel news** on the first screen of the bot (next to **Website**) or beside **Tell a friend** after **It works**. In the Mini App, open **Help** and find **Find us online**. The command `/links` shows the channel, the [website](https://proxyworkbench.com/), GitHub, YouTube, TikTok and Instagram. A link opens only when you tap it.
+
 ## Use a server from someone you know
 
 The owner of a private bot gives you a separate one-time invitation. In a private chat, type `/start`, a space and that code. Copy the server link from the reply. In Karing choose **Add Profile** and **Import From Clipboard**, or scan the QR code in the app from another screen. This link already contains the key. Keep it private and do not paste it on a website.

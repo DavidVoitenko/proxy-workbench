@@ -1,11 +1,19 @@
 """Integration contracts for the hosted bot, with no network or Telegram account."""
+import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BOT = ROOT / 'packaging/telegram-bot'
+LINKS = {
+    'channel': 'https://t.me/ProxyWorkbench', 'site': 'https://proxyworkbench.com/',
+    'github': 'https://github.com/DavidVoitenko/proxy-workbench',
+    'youtube': 'https://www.youtube.com/@ProxyWorkbench', 'tiktok': 'https://www.tiktok.com/@proxyworkbench',
+    'instagram': 'https://www.instagram.com/proxyworkbench/',
+}
 
 
 class TelegramServerless(unittest.TestCase):
@@ -23,3 +31,33 @@ class TelegramServerless(unittest.TestCase):
         script = Path(__file__).with_name('telegram_serverless.mjs')
         subprocess.run(['node', '--experimental-vm-modules', '--no-warnings', str(script)], cwd=ROOT,
                        timeout=40, check=True)
+
+    def test_links_are_the_right_addresses_with_buttons_in_all_languages(self):
+        sources = {name: (BOT / name).read_text(encoding='utf-8') for name in ('botpro.js', 'app/app.js', 'app/lists.js')}
+        block = re.search(r'export const LINKS = \{(.*?)\};', sources['app/lists.js'], re.S)[1]
+        found = dict(re.findall(r"(\w+): '(https://[^']+)'", block))
+        found['github'] = re.search(r"GITHUB = '([^']+)'", sources['app/lists.js'])[1]
+        self.assertEqual(found, LINKS)
+        # The author's personal address and the bot never stand in for the channel.
+        for name, source in sources.items():
+            self.assertNotIn('david1799', source, name)
+            for address in re.findall(r'https://t\.me/[A-Za-z0-9_]+', source):
+                self.assertIn(address, {'https://t.me/ProxyWorkbench', 'https://t.me/ProxyWorkbenchBot',
+                                        'https://t.me/share', 'https://t.me/socks', 'https://t.me/proxy'}, name)
+        copy = json.loads((BOT / 'copy.json').read_text(encoding='utf-8'))
+        self.assertEqual(len(copy), 24)
+        for lang, words in copy.items():
+            for key in ('online', 'news', 'site', 'links'):
+                self.assertTrue(words[key].strip(), f'{lang}.{key}')
+            # Two buttons share a row, and a command description is 3 to 256 characters.
+            self.assertLessEqual(len(words['news']), 24, lang)
+            self.assertLessEqual(len(words['site']), 16, lang)
+            self.assertTrue(3 <= len(words['links']) <= 256, lang)
+        static = BOT / 'serverless/static'
+        self.assertIn('export const LINKS', (static / 'common.js').read_text(encoding='utf-8'))
+        app = (static / 'app.js').read_text(encoding='utf-8')
+        for key in LINKS:
+            self.assertRegex(app, rf'LINKS\.{key}\b')
+        self.assertIn("url.startsWith('https://t.me/')", app)
+        self.assertIn('tg.openTelegramLink(url)', app)
+        self.assertIn('tg.openLink(url)', app)
