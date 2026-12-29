@@ -322,6 +322,36 @@ class Device:
         self.last = current
         return carrier, phase, code
 
+    async def collect(self):
+        # TEMPORARY: everything about a stalled probe, for the comparison of two versions.
+        import os
+        folder = Path(os.environ.get("DIAG", "/tmp/diag")) / str(int(time.time()))
+        folder.mkdir(parents=True, exist_ok=True)
+        name = "$(pidof {})"
+        jobs = {"ps.txt": "ps -AT -o PID,TID,PPID,S,WCHAN,NAME,CMD", "dmesg.txt": "dmesg | tail -n 400",
+                "net.txt": "dumpsys connectivity --diag; dumpsys deviceidle; dumpsys netpolicy | head -n 200",
+                "act.txt": "dumpsys activity processes org.proxyworkbench.vpn.leak; dumpsys activity processes org.proxyworkbench.vpn.test",
+                "ss.txt": "cat /proc/net/tcp; cat /proc/net/tcp6; cat /proc/net/udp"}
+        for label, process in (("leak", RUNNER), ("netd", "netd"), ("app", APP), ("core", "libowned.so"), ("system", "system_server")):
+            jobs[label + ".txt"] = f"debuggerd -b {name.format(process)}"
+        async def one(file, command):
+            proc = await asyncio.create_subprocess_exec("adb", "-s", self.serial, "shell", *self.privileged, "sh", "-c",
+                                                        "'" + command + "'",
+                                                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+            try:
+                data, _ = await asyncio.wait_for(proc.communicate(), 20)
+            except TimeoutError:
+                proc.kill()
+                data = b"timed out"
+            (folder / file).write_bytes(data)
+        # Threads first: the picture changes quickly.
+        await asyncio.gather(*(one(file, jobs.pop(file)) for file in ("leak.txt", "netd.txt")))
+        await asyncio.gather(*(one(file, command) for file, command in jobs.items()))
+        proc = await asyncio.create_subprocess_exec("adb", "-s", self.serial, "logcat", "-b", "all", "-d", "-v", "threadtime",
+                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        data, _ = await proc.communicate()
+        (folder / "logcat.txt").write_bytes(data)
+
     async def logs(self, step, peer, error):
         print(f"Failed step | {step} | {type(error).__name__} {error}", flush=True)
         print(peer.summary() if peer else "Server / site last 20s | not started", flush=True)
@@ -331,6 +361,7 @@ class Device:
             except (OSError, RuntimeError, ValueError, EOFError) as lost:
                 print("Controller |", type(lost).__name__, str(lost), flush=True)
         print("Last app state |", self.last, flush=True)
+        await self.collect()
         if not self.emulator:
             print("Android / Mihomo logcat, dumpsys connectivity and dumpsys vpn_management skipped | "
                   "emulator not verified", flush=True)
