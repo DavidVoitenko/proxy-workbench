@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Família e amigos</string>
+    <string name="family_share">Compartilhar servidores encontrados pelo Wi-Fi de casa</string>
+    <string name="family_local">Use apenas na sua própria rede Wi-Fi. Os dois dispositivos precisam permitir o uso de servidores públicos. A transferência é feita diretamente pelo Wi-Fi, fora da VPN. Nenhum servidor privado é enviado.</string>
+    <string name="family_how">Por 5 minutos, você compartilha até 8 servidores públicos que passaram no teste nas últimas 24 horas. Digite o código de uso único apenas no seu outro dispositivo.</string>
+    <string name="family_offer">Compartilhar uma vez</string>
+    <string name="family_receive">Receber uma vez e ver a lista</string>
+    <string name="family_code">Código do outro dispositivo</string>
+    <string name="family_left">Servidores compartilhados: %1$s. Tempo restante: %2$s s. Fechar este painel encerra a transferência.</string>
+    <string name="family_undo">Desfazer inclusão</string>
+    <string name="family_undone">Inclusão desfeita.</string>
+    <string name="family_none">Nenhum servidor público compatível passou no teste nas últimas 24 horas.</string>
+    <string name="family_bad_code">Verifique a rede e o código. Se o código expirou ou já foi usado, solicite outro.</string>
+    <string name="family_wifi">Use a mesma rede Wi-Fi doméstica em ambos os dispositivos.</string>
+    <string name="family_protected">A sua proteção atual impede esta transferência.</string>
+    <string name="family_known">Não há nada para adicionar. A lista não mudou.</string>
+    <string name="family_move">O dono do seu servidor assinou um novo endereço: %1$s. O acesso, os limites e a proteção continuam iguais.</string>
+    <string name="family_move_apply">Mudar o endereço</string>
+    <string name="family_move_saved">O endereço mudou. Você pode voltar ao anterior por 10 minutos.</string>
+    <string name="family_move_undo">Voltar ao endereço anterior</string>
+    <string name="family_move_undone">O endereço anterior voltou.</string>
+    <string name="family_move_old">Esta mensagem está desatualizada. Você já tem um endereço mais novo.</string>
+    <string name="family_move_foreign">Esta mensagem não é sobre os seus servidores ou o seu acesso terminou. Peça um novo convite ao dono.</string>
+</resources>

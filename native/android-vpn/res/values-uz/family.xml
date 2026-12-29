@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Oila va do‘stlar</string>
+    <string name="family_share">Topilgan serverlarni uydagi Wi-Fi orqali ulashish</string>
+    <string name="family_local">Faqat o‘z Wi-Fi tarmog‘ingizda foydalaning. Ikkala qurilmada ham ommaviy serverlarga ruxsat berish kerak. Ma’lumotlar VPN’ni chetlab, bevosita Wi-Fi orqali uzatiladi. Shaxsiy serverlar haqidagi ma’lumotlar yuborilmaydi.</string>
+    <string name="family_how">Oxirgi 24 soatda tekshiruvdan o‘tgan ko‘pi bilan 8 ta ommaviy server ro‘yxati 5 daqiqaga ochiladi. Bir martalik kodni faqat o‘zingizning ikkinchi qurilmangizga kiriting.</string>
+    <string name="family_offer">Bir marta ulashish</string>
+    <string name="family_receive">Bir marta qabul qilib, ko‘rib chiqish</string>
+    <string name="family_code">Ikkinchi qurilmadagi kod</string>
+    <string name="family_left">Ro‘yxatda %1$s ta server bor. %2$s soniya qoldi. Panelni yopsangiz, uzatish to‘xtaydi.</string>
+    <string name="family_undo">Qo‘shishni bekor qilish</string>
+    <string name="family_undone">Qo‘shish bekor qilindi.</string>
+    <string name="family_none">Oxirgi 24 soatda mos ommaviy serverlardan hech biri tekshiruvdan o‘tmadi.</string>
+    <string name="family_bad_code">Tarmoq va kodni tekshiring. Kodning muddati o‘tgan yoki u ishlatilgan bo‘lsa, yangi kod oling.</string>
+    <string name="family_wifi">Ikkala qurilmani ham uydagi bitta Wi-Fi tarmog‘iga ulang.</string>
+    <string name="family_protected">Hozirgi himoya sozlamalari bilan ma’lumot uzatib bo‘lmaydi.</string>
+    <string name="family_known">Qo‘shadigan server yo‘q. Ro‘yxat o‘zgarmadi.</string>
+    <string name="family_move">Serveringiz egasi yangi manzilni imzoladi: %1$s. Kirish, limitlar va himoya o‘zgarmaydi.</string>
+    <string name="family_move_apply">Manzilni o‘zgartirish</string>
+    <string name="family_move_saved">Manzil o‘zgardi. Avvalgisini 10 daqiqa ichida qaytarish mumkin.</string>
+    <string name="family_move_undo">Avvalgi manzilni qaytarish</string>
+    <string name="family_move_undone">Avvalgi manzil qaytarildi.</string>
+    <string name="family_move_old">Bu xabar eskirgan. Sizda bundan yangiroq manzil bor.</string>
+    <string name="family_move_foreign">Bu xabar sizning serverlaringiz haqida emas yoki kirish muddatingiz tugagan. Egasidan yangi taklifnoma so‘rang.</string>
+</resources>

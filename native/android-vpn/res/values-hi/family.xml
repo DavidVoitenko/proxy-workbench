@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">परिवार और दोस्त</string>
+    <string name="family_share">घर के वाई-फ़ाई पर मिले सर्वर साझा करें</string>
+    <string name="family_local">सिर्फ़ अपने वाई-फ़ाई पर इस्तेमाल करें। दोनों डिवाइसों पर सार्वजनिक सर्वर की अनुमति होनी चाहिए। डेटा सीधे वाई-फ़ाई पर VPN के बाहर जाता है। निजी सर्वर नहीं भेजे जाते।</string>
+    <string name="family_how">पिछले 24 घंटों में जाँच में सफल रहे ज़्यादा से ज़्यादा 8 सार्वजनिक सर्वर की सूची 5 मिनट के लिए साझा करें। एक बार इस्तेमाल होने वाला कोड सिर्फ़ अपने दूसरे डिवाइस पर डालें।</string>
+    <string name="family_offer">एक बार साझा करें</string>
+    <string name="family_receive">एक बार सूची लें और जाँचें</string>
+    <string name="family_code">दूसरे डिवाइस का कोड</string>
+    <string name="family_left">साझा किए जा रहे सर्वर: %1$s। बचा समय: %2$s सेकंड। पैनल बंद करते ही ट्रांसफ़र रुक जाएगा।</string>
+    <string name="family_undo">आखिरी बार जोड़े गए सर्वर हटाएँ</string>
+    <string name="family_undone">आखिरी बदलाव वापस ले लिया गया।</string>
+    <string name="family_none">पिछले 24 घंटों में कोई उपयुक्त सार्वजनिक सर्वर जाँच में सफल नहीं रहा।</string>
+    <string name="family_bad_code">नेटवर्क और कोड जाँचें। अगर कोड की समय सीमा खत्म हो गई है या वह इस्तेमाल हो चुका है, तो नया कोड लें।</string>
+    <string name="family_wifi">दोनों डिवाइसों को घर के एक ही वाई-फ़ाई से जोड़ें।</string>
+    <string name="family_protected">मौजूदा सुरक्षा सेटिंग्स के साथ यह ट्रांसफ़र नहीं हो सकता।</string>
+    <string name="family_known">जोड़ने के लिए कुछ नहीं है। सूची नहीं बदली।</string>
+    <string name="family_move">आपके सर्वर के मालिक ने नए पते पर हस्ताक्षर किए हैं: %1$s। एक्सेस, सीमाएँ और सुरक्षा वैसी ही रहेंगी।</string>
+    <string name="family_move_apply">पता बदलें</string>
+    <string name="family_move_saved">पता बदल गया। आप 10 मिनट के अंदर पुराना पता वापस ला सकते हैं।</string>
+    <string name="family_move_undo">पुराना पता वापस लाएँ</string>
+    <string name="family_move_undone">पुराना पता वापस आ गया।</string>
+    <string name="family_move_old">यह संदेश पुराना है। आपके पास पहले से नया पता है।</string>
+    <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपका एक्सेस ख़त्म हो गया है। मालिक से नया न्योता माँगें।</string>
+</resources>

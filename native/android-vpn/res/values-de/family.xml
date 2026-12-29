@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Familie und Freunde</string>
+    <string name="family_share">Gefundene Server im heimischen WLAN teilen</string>
+    <string name="family_local">Nur im eigenen WLAN verwenden. Auf beiden Geräten müssen öffentliche Server zugelassen sein. Die Übertragung läuft direkt über das WLAN am VPN vorbei. Private Server werden nicht übertragen.</string>
+    <string name="family_how">Sie geben für 5 Minuten bis zu 8 öffentliche Server frei, die in den letzten 24 Stunden eine Prüfung bestanden haben. Geben Sie den Einmalcode nur auf Ihrem zweiten Gerät ein.</string>
+    <string name="family_offer">Einmal teilen</string>
+    <string name="family_receive">Einmal abrufen und Liste anzeigen</string>
+    <string name="family_code">Code von Ihrem anderen Gerät</string>
+    <string name="family_left">Freigegebene Server: %1$s. Noch %2$s s. Wenn Sie diesen Bereich schließen, endet die Übertragung.</string>
+    <string name="family_undo">Hinzufügen rückgängig machen</string>
+    <string name="family_undone">Hinzufügen rückgängig gemacht.</string>
+    <string name="family_none">Kein geeigneter öffentlicher Server hat den Test in den letzten 24 Stunden bestanden.</string>
+    <string name="family_bad_code">Prüfen Sie Netzwerk und Code. Fordern Sie einen neuen Code an, falls dieser abgelaufen ist oder bereits verwendet wurde.</string>
+    <string name="family_wifi">Verbinden Sie beide Geräte mit demselben WLAN zu Hause.</string>
+    <string name="family_protected">Ihre aktuellen Schutzeinstellungen verhindern diese Übertragung.</string>
+    <string name="family_known">Nichts hinzuzufügen. Die Liste ist unverändert.</string>
+    <string name="family_move">Der Besitzer Ihres Servers hat eine neue Adresse signiert: %1$s. Zugang, Limits und Schutz bleiben gleich.</string>
+    <string name="family_move_apply">Adresse ändern</string>
+    <string name="family_move_saved">Die Adresse wurde geändert. Sie können die alte innerhalb von 10 Minuten zurückholen.</string>
+    <string name="family_move_undo">Alte Adresse zurückholen</string>
+    <string name="family_move_undone">Die alte Adresse gilt wieder.</string>
+    <string name="family_move_old">Diese Nachricht ist veraltet. Sie haben bereits eine neuere Adresse.</string>
+    <string name="family_move_foreign">Diese Nachricht betrifft nicht Ihre Server, oder Ihr Zugang ist beendet. Bitten Sie den Besitzer um eine neue Einladung.</string>
+</resources>

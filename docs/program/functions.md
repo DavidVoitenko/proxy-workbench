@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,388 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,388 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -63,10 +63,12 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Revoke one guest's invitation](../vpn/access-for-others.md). The selected guest loses access while everyone else can stay connected.
 - [Replace a revoked guest invitation](../vpn/access-for-others.md). Give a freed place to another person with a new invitation.
 - [Stop sharing internet with guests](../vpn/access-for-others.md). End access for all invited guests at once.
-- [Share a server with someone close to you](../start/family.md). Share the link or QR code privately. On the computer you can review changes before adding a server and undo the import within ten minutes. · `Internet → All ways and settings → Family and friends`
-- [Invite family members individually](../start/family.md). Share your connection first. Each guest has separate limits and an expiry date. If the address changes, the app prompts you to issue a new link. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement`
+- [Share a server with someone close to you](../start/family.md). Share the link or QR code privately. On the computer and on Android you can review what will be added and undo it within ten minutes. · `Internet → All ways and settings → Family and friends`
+- [Invite family members individually](../start/family.md). Share your connection first. Each guest has separate limits and an expiry date. The last change of limits can be taken back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement`
 - [Prepare a request for help](../start/family.md). Review a short report without addresses or keys and choose who to share it with. · `Internet → All ways and settings → Family and friends → Ask for help`
-- [Share results over home Wi-Fi](../start/family.md). Use a pairing code to share directly over a trusted local network. This bypasses the VPN only with your consent. · `Internet → All ways and settings → Family and friends → Share finds on home Wi-Fi`
+- [Share results over home Wi-Fi](../start/family.md). Two devices, for example a phone and a computer, pass each other servers that worked today. The exchange by code stays in the home network, outside the VPN, and needs your consent. · `Internet → All ways and settings → Family and friends → Share finds on home Wi-Fi`
+- [Move everyone to a new server address at once](../start/family.md). One signed message changes the address for all guests. It holds no keys, and only those with access can open it. No new invitations are needed, and the old address can be brought back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Make a message with the new address`
+- [See guests and limits on a phone or tablet](../start/family.md). A page opened with a code shows one device in the home network the traffic, term and limits of the guests. Limits can be changed and brought back. The page has no keys. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Show the guests on a phone or tablet`
 
 **Protection from strangers’ servers**
 
@@ -680,6 +682,8 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 **Giving and receiving**
 
 - [Accept an invitation from a relative](../phone/phone-networks.md). Shows the steps and accepts a link or QR code shared from Proxy Workbench on a computer.
+- [Undo an added server](../start/family.md). The servers added last, or the new address of a shared server, can be taken back within ten minutes. · `More → Help → Family and friends`
+- [Pass finds to a computer or another phone](../start/family.md). Up to eight public servers that worked today go to your other device with a one-use code over home Wi-Fi. · `More → Help → Family and friends → Share once`
 - [Open project pages for ideas and code](../phone/personal-vpn-android.md). Opens releases, source code, idea voting, translation fixes, and list submissions in your browser.
 - [Open a received servers and update file](../phone/personal-vpn-android.md). Unlocks a .pwopen file, verifies its update signature, and offers to add servers or update the app.
 - [Send the app installer file offline](../phone/personal-vpn-android.md). Sends the app installer file through Bluetooth, Quick Share, or a messenger.

@@ -9530,11 +9530,11 @@ const messages = {
     'workspace.unblock.family.changedLimits': "Limits changed. The guest keeps the same key.",
     'workspace.unblock.family.until': "Access until {date}.",
     'workspace.unblock.family.lan': "Share finds on home Wi-Fi",
-    'workspace.unblock.family.local': "Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
-    'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.",
+    'workspace.unblock.family.local': "Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
+    'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.",
     'workspace.unblock.family.offer': "Share once",
     'workspace.unblock.family.copyCode': "Copy pairing code",
-    'workspace.unblock.family.code': "Code from your other computer",
+    'workspace.unblock.family.code': "Code from your other device",
     'workspace.unblock.family.receive': "Receive once and review",
     'workspace.unblock.family.left': "Sharing {count} servers. {seconds} seconds left. Closing this panel ends the transfer.",
     'workspace.unblock.family.request': "I need help with the VPN in Proxy Workbench. If I need a different server, please send me a new link.",
@@ -9551,7 +9551,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Copy report",
     'workspace.unblock.family.cancel': "Cancel",
     'workspace.unblock.family.apply': "Add to my list",
-    'workspace.unblock.family.newPublic': "These public servers passed a check on the other computer. Protection stays the same. You decide when to connect.",
+    'workspace.unblock.family.newPublic': "These public servers passed a check on the other device. Protection stays the same. You decide when to connect.",
     'workspace.unblock.family.newOwn': "One personal server will be added. Your other servers and protection stay the same. The app will not connect automatically. Check the address with the sender.",
     'workspace.unblock.family.known': "Nothing to add. The list is unchanged.",
     'workspace.unblock.family.skipped': "Already saved or excluded earlier {count}.",
@@ -9560,14 +9560,28 @@ const messages = {
     'workspace.unblock.family.pick': "Choose from the list",
     'workspace.unblock.family.empty': "No suitable servers or guests yet",
     'workspace.unblock.family.badCode': "Check your network and code. Get a fresh code if this one expired or was used.",
-    'workspace.unblock.family.badWifi': "Use the same home Wi-Fi on both computers.",
+    'workspace.unblock.family.badWifi': "Use the same home Wi-Fi on both devices.",
     'workspace.unblock.family.noneFound': "No eligible public servers passed a check in the last day.",
-    'workspace.unblock.family.needPublic': "Allow public servers on both computers to share finds.",
+    'workspace.unblock.family.needPublic': "Allow public servers on both devices to share finds.",
     'workspace.unblock.family.protected': "This transfer is unavailable with your current protection.",
     'workspace.unblock.family.stopFirst': "Disconnect the VPN before undoing the addition.",
     'workspace.unblock.family.changed': "The list changed. Check My servers.",
     'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
     'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
+    'workspace.unblock.family.moveHint': "If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.",
+    'workspace.unblock.family.moveMake': "Make a message with the new address",
+    'workspace.unblock.family.moveCount': "Guests who can use this message: {guests}. Need a new invitation: {left}.",
+    'workspace.unblock.family.moveReview': "The owner of your server has signed a new address: {new}. Your access, limits and protection stay the same.",
+    'workspace.unblock.family.moveApply': "Change the address",
+    'workspace.unblock.family.moveSaved': "The address has changed. You can bring the old one back for 10 minutes.",
+    'workspace.unblock.family.moveUndo': "Bring back the old address",
+    'workspace.unblock.family.moveUndone': "The old address is back.",
+    'workspace.unblock.family.moveOld': "This message is out of date. You already have a newer address.",
+    'workspace.unblock.family.moveForeign': "This message is not about your servers, or your access has ended. Ask the owner for a new invitation.",
+    'workspace.unblock.family.limitsUndo': "Bring back the previous limits",
+    'workspace.unblock.family.limitsUndone': "The previous limits are back.",
+    'workspace.unblock.family.onPhone': "Show the guests on a phone or tablet",
+    'workspace.unblock.family.onPhoneHint': "Scan the code with the camera. For 15 minutes one device on this Wi-Fi can see the guests, their traffic and limits, and change them. The browser will warn about the certificate of this computer. That is expected.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
     'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
@@ -21526,11 +21540,11 @@ const messages = {
     'workspace.unblock.family.changedLimits': "Лимиты изменены. Прежний ключ остаётся у гостя.",
     'workspace.unblock.family.until': "Доступ до {date}.",
     'workspace.unblock.family.lan': "Поделиться находками по домашнему Wi-Fi",
-    'workspace.unblock.family.local': "Только в своей сети. На обоих компьютерах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
-    'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на свой второй компьютер.",
+    'workspace.unblock.family.local': "Только в своей сети. На обоих устройствах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
+    'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на своё второе устройство.",
     'workspace.unblock.family.offer': "Поделиться один раз",
     'workspace.unblock.family.copyCode': "Копировать код связи",
-    'workspace.unblock.family.code': "Код со второго компьютера",
+    'workspace.unblock.family.code': "Код со второго устройства",
     'workspace.unblock.family.receive': "Получить один раз и посмотреть",
     'workspace.unblock.family.left': "Серверов в списке {count}. Осталось {seconds} с. Если закрыть окно, передача прекратится.",
     'workspace.unblock.family.request': "Нужна помощь с VPN в Proxy Workbench. Если нужен другой сервер, пришлите мне новую ссылку.",
@@ -21547,7 +21561,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Копировать отчёт",
     'workspace.unblock.family.cancel': "Отказаться",
     'workspace.unblock.family.apply': "Добавить в список",
-    'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверил другой компьютер. Настройки защиты сохранятся. Подключение выбираете вы.",
+    'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверило другое устройство. Настройки защиты сохранятся. Подключение выбираете вы.",
     'workspace.unblock.family.newOwn': "Добавится один личный сервер. Прежние серверы и защита сохранятся. Программа не подключится сама. Сверьте адрес с близким.",
     'workspace.unblock.family.known': "Нечего добавлять. Список не изменился.",
     'workspace.unblock.family.skipped': "Уже есть в списке или исключены ранее {count}.",
@@ -21556,14 +21570,28 @@ const messages = {
     'workspace.unblock.family.pick': "Выберите из списка",
     'workspace.unblock.family.empty': "Пока нет подходящих серверов или гостей",
     'workspace.unblock.family.badCode': "Проверьте сеть и код. Если код уже использован или истёк, получите новый.",
-    'workspace.unblock.family.badWifi': "Нужна одна домашняя сеть Wi-Fi на обоих компьютерах.",
+    'workspace.unblock.family.badWifi': "Нужна одна домашняя сеть Wi-Fi на обоих устройствах.",
     'workspace.unblock.family.noneFound': "Нет подходящих общедоступных серверов с успешной проверкой за последние сутки.",
-    'workspace.unblock.family.needPublic': "Для обмена находками разрешите общедоступные серверы на обоих компьютерах.",
+    'workspace.unblock.family.needPublic': "Для обмена находками разрешите общедоступные серверы на обоих устройствах.",
     'workspace.unblock.family.protected': "При выбранной защите передача недоступна.",
     'workspace.unblock.family.stopFirst': "Сначала отключите VPN, затем отмените добавление.",
     'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
     'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
     'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
+    'workspace.unblock.family.moveHint': "Если адрес общего сервера сменился, хватит одного сообщения для всех. В нём нет ключей, и открыть его смогут только нынешние гости. Его можно отправить в общий чат.",
+    'workspace.unblock.family.moveMake': "Создать сообщение с новым адресом",
+    'workspace.unblock.family.moveCount': "Гостей, которым подойдёт это сообщение: {guests}. Новое приглашение нужно: {left}.",
+    'workspace.unblock.family.moveReview': "Владелец вашего сервера подписал новый адрес: {new}. Доступ, лимиты и защита останутся прежними.",
+    'workspace.unblock.family.moveApply': "Сменить адрес",
+    'workspace.unblock.family.moveSaved': "Адрес сменён. Прежний можно вернуть в течение 10 минут.",
+    'workspace.unblock.family.moveUndo': "Вернуть прежний адрес",
+    'workspace.unblock.family.moveUndone': "Прежний адрес возвращён.",
+    'workspace.unblock.family.moveOld': "Это сообщение устарело. У вас уже есть адрес новее.",
+    'workspace.unblock.family.moveForeign': "Это сообщение не о ваших серверах, или ваш доступ закончился. Попросите у владельца новое приглашение.",
+    'workspace.unblock.family.limitsUndo': "Вернуть прежние лимиты",
+    'workspace.unblock.family.limitsUndone': "Прежние лимиты возвращены.",
+    'workspace.unblock.family.onPhone': "Показать гостей на телефоне или планшете",
+    'workspace.unblock.family.onPhoneHint': "Наведите камеру на код. Одно устройство в этой сети Wi-Fi в течение 15 минут увидит гостей, их трафик и лимиты и сможет их изменить. Браузер предупредит о сертификате этого компьютера. Так и должно быть.",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
     'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
@@ -27988,7 +28016,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
     nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
     stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
-    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    plan_outdated: 'moveOld', server_not_found: 'moveForeign', link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
     not_encrypted: 'badLink', invalid_reply: 'badCode'
   };
   const run = fn => work('family', async () => {
@@ -27999,7 +28027,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
   });
-  let undo = '', pairing = '', choices = '', revision = 0, preview = 0;
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false;
   const forget = () => {
     revision++;
     clear(part('output'));
@@ -28015,6 +28043,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
     part('until').hidden = !info.expires;
     part('limits').hidden = false;
+    part('restore').hidden = !info.undo;
   }
   function loadGuest() {
     const selected = guest();
@@ -28048,16 +28077,17 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     if (!panel.open || current !== preview) return;
     const box = part('review'), rows = node('ul');
     rows.append(...answer.servers.map(row => node('li', '', destination(row))));
-    const actions = line(button('family.cancel', cancel));
-    if (answer.confirm) actions.prepend(button('family.apply', () => run(async () => {
+    const actions = line(button('family.cancel', cancel)), move = answer.move;
+    if (answer.confirm) actions.prepend(button(move ? 'family.moveApply' : 'family.apply', () => run(async () => {
       if (current !== preview || !panel.open) return;
       const result = await task('family.apply', {confirm: answer.confirm});
       cancel();
       undo = result.undo;
-      part('saved').hidden = false;
-      part('saved').scrollIntoView({block: 'nearest'});
+      part('saved').hidden = Boolean(move);
+      part('moved').hidden = !move;
+      part(move ? 'moved' : 'saved').scrollIntoView({block: 'nearest'});
     }), 'button primary'));
-    show(box, node('p', '', text(!answer.confirm ? 'known' : answer.public ? 'newPublic' : 'newOwn')),
+    show(box, node('p', '', text(!answer.confirm ? 'known' : move ? 'moveReview' : answer.public ? 'newPublic' : 'newOwn', move)),
       rows, node('p', 'hint', answer.skipped ? text('skipped', {count: answer.skipped}) : ''), actions);
     box.scrollIntoView({block: 'nearest'});
   }
@@ -28086,6 +28116,12 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     undo = '';
     part('saved').hidden = true;
     notice('family', {key: 'family.undone', tone: 'good'});
+  }));
+  click('move-undo', () => run(async () => {
+    await task('family.undo', {confirm: undo});
+    undo = '';
+    part('moved').hidden = true;
+    notice('family', {key: 'family.moveUndone', tone: 'good'});
   }));
 
   source.addEventListener('change', () => { forget(); render(); loadGuest(); });
@@ -28120,11 +28156,44 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
 
+  click('restore', () => {
+    const selected = guest(), current = revision;
+    if (!selected) return;
+    run(async () => {
+      await task('family.restore', {guest: selected.id});
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && part('send').open) showLimits(info);
+      notice('family', {key: 'family.limitsUndone', tone: 'good'});
+    });
+  });
+  const note = part('note'), hide = () => clear(note);
+  click('move', () => run(async () => {
+    const made = await task('family.address', {consent: true});
+    if (!panel.open || !part('send').open) return;
+    show(note, node('p', '', text('moveCount', made)), line(button('copy', () => copy('family', made.text)),
+      button('phone.file', () => saveFile({name: 'new-address.txt', content: made.text})), button('phone.hide', hide)));
+    if (made.qr_svg) note.append(picture(made.qr_svg, text('moveMake')));
+  }));
+  click('members', () => run(async () => {
+    const page = await task('family.members', {consent: true});
+    if (!panel.open || !part('send').open) return task('family.members_stop');
+    onPhone = true;
+    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')), node('p', 'hint', page.address + ' · ' + page.code));
+    render();
+  }));
+  function closeMembers() {
+    if (onPhone) run(() => task('family.members_stop'));
+    onPhone = false;
+    hide();
+  }
+  click('members-stop', closeMembers);
+
   click('offer', () => run(async () => {
     if (!panel.open || !part('lan').open) return;
     const result = await task('family.offer', {consent: true});
     if (!panel.open || !part('lan').open) return task('family.stop');
     pairing = result.pairing;
+    part('code-qr').replaceChildren(picture(result.qr_svg, text('copyCode')));
     render();
   }));
   click('copy-code', () => { if (pairing) copy('family', pairing); });
@@ -28146,10 +28215,15 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
   }
   part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
-  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
+  part('send').addEventListener('toggle', () => {
+    if (part('send').open) return loadGuest();
+    forget();
+    closeMembers();
+  });
   panel.addEventListener('toggle', () => {
     if (panel.open) return render();
     closeLan();
+    closeMembers();
     forget();
     cancel();
     clear(part('report'));
@@ -28175,8 +28249,19 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     part('make').disabled = !source.value;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
+    part('guests').hidden = !guests.length;
+    const page = tools().members;
+    if (!page?.running && onPhone) {
+      onPhone = false;
+      hide();
+    }
+    part('members').hidden = Boolean(page?.running);
+    part('members-stop').hidden = !page?.running;
     const active = tools().family;
-    if (!active?.running) pairing = '';
+    if (!active?.running) {
+      pairing = '';
+      part('code-qr').replaceChildren();
+    }
     part('wait').hidden = !pairing;
     part('offer').hidden = part('receive').hidden = Boolean(active?.running);
     part('stop').hidden = !active?.running;

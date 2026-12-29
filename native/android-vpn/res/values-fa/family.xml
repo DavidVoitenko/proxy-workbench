@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">خانواده و دوستان</string>
+    <string name="family_share">اشتراک‌گذاری سرورهای پیداشده از طریق Wi-Fi خانگی</string>
+    <string name="family_local">فقط در Wi-Fi خودتان استفاده کنید. استفاده از سرورهای عمومی باید در هر دو دستگاه مجاز باشد. انتقال مستقیم از طریق Wi-Fi و خارج از VPN انجام می‌شود. سرورهای شخصی فرستاده نمی‌شوند.</string>
+    <string name="family_how">دسترسی به حداکثر ۸ سرور عمومی تأییدشده در ۲۴ ساعت گذشته را برای ۵ دقیقه باز کنید. کد یک‌بارمصرف را فقط در دستگاه دیگر خود وارد کنید.</string>
+    <string name="family_offer">اشتراک‌گذاری برای یک بار</string>
+    <string name="family_receive">دریافت یک‌باره و بررسی فهرست</string>
+    <string name="family_code">کد دستگاه دیگرتان</string>
+    <string name="family_left">تعداد سرورهای اشتراکی: %1$s. زمان باقی‌مانده: %2$s ثانیه. با بستن این بخش انتقال پایان می‌یابد.</string>
+    <string name="family_undo">لغو آخرین تغییر فهرست</string>
+    <string name="family_undone">آخرین تغییر فهرست لغو شد.</string>
+    <string name="family_none">در ۲۴ ساعت گذشته هیچ سرور عمومی واجد شرایطی بررسی را با موفقیت پشت سر نگذاشته است.</string>
+    <string name="family_bad_code">شبکه و کد را بررسی کنید. اگر کد منقضی شده یا قبلاً استفاده شده است، کد تازه‌ای بگیرید.</string>
+    <string name="family_wifi">هر دو دستگاه را به یک شبکهٔ Wi-Fi خانگی وصل کنید.</string>
+    <string name="family_protected">با تنظیمات محافظت فعلی این انتقال ممکن نیست.</string>
+    <string name="family_known">چیزی برای افزودن نیست. فهرست تغییری نکرد.</string>
+    <string name="family_move">صاحب سرور شما نشانی جدیدی را امضا کرده است: %1$s. دسترسی، محدودیت‌ها و محافظت همان می‌ماند.</string>
+    <string name="family_move_apply">تغییر نشانی</string>
+    <string name="family_move_saved">نشانی عوض شد. تا ۱۰ دقیقه می‌توانید نشانی قبلی را برگردانید.</string>
+    <string name="family_move_undo">برگرداندن نشانی قبلی</string>
+    <string name="family_move_undone">نشانی قبلی برگشت.</string>
+    <string name="family_move_old">این پیام قدیمی است. شما از قبل نشانی تازه‌تری دارید.</string>
+    <string name="family_move_foreign">این پیام دربارهٔ سرورهای شما نیست یا دسترسی شما تمام شده است. از صاحب سرور دعوت جدید بخواهید.</string>
+</resources>

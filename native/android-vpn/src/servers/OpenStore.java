@@ -236,6 +236,7 @@ public final class OpenStore {
     public synchronized static void clear(Context context) throws Exception {
         cached = null;
         cachedMtime = cachedLength = 0;
+        LastChange.forget();
         keys().deleteEntry(ALIAS);
         bodies(context, -1);
         ReserveKeeper.cleared(context);
@@ -248,7 +249,7 @@ public final class OpenStore {
         Where.cleared(context);
         org.proxyworkbench.vpn.PhoneOptions.cleared(context);
         Checkup.cleared(context);
-        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1"}) {
+        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1", FamilyAddress.FILE}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
         }

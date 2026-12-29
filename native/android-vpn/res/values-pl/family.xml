@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Rodzina i znajomi</string>
+    <string name="family_share">Udostępnij znalezione serwery przez domową sieć Wi-Fi</string>
+    <string name="family_local">Tylko we własnej sieci Wi-Fi. Na obu urządzeniach trzeba zezwolić na korzystanie z serwerów publicznych. Dane są przesyłane bezpośrednio przez Wi-Fi, poza VPN. Prywatne serwery nie są udostępniane.</string>
+    <string name="family_how">Na 5 minut udostępnisz do 8 publicznych serwerów, które przeszły test w ciągu ostatnich 24 godzin. Kod jednorazowy wpisz tylko na swoim drugim urządzeniu.</string>
+    <string name="family_offer">Udostępnij raz</string>
+    <string name="family_receive">Pobierz raz i wyświetl listę</string>
+    <string name="family_code">Kod z drugiego urządzenia</string>
+    <string name="family_left">Udostępnione serwery: %1$s. Pozostało %2$s s. Zamknięcie panelu zakończy przesyłanie.</string>
+    <string name="family_undo">Cofnij dodanie</string>
+    <string name="family_undone">Cofnięto dodanie.</string>
+    <string name="family_none">Żaden odpowiedni serwer publiczny nie przeszedł testu w ciągu ostatnich 24 godzin.</string>
+    <string name="family_bad_code">Sprawdź sieć i kod. Jeśli kod wygasł lub został już użyty, poproś o nowy.</string>
+    <string name="family_wifi">Używaj tej samej domowej sieci Wi-Fi na obu urządzeniach.</string>
+    <string name="family_protected">Obecne ustawienia ochrony nie pozwalają na ten transfer.</string>
+    <string name="family_known">Nic do dodania. Lista nie zmieniła się.</string>
+    <string name="family_move">Właściciel Twojego serwera podpisał nowy adres: %1$s. Dostęp, limity i ochrona pozostaną bez zmian.</string>
+    <string name="family_move_apply">Zmień adres</string>
+    <string name="family_move_saved">Adres zmieniono. Poprzedni można przywrócić przez 10 minut.</string>
+    <string name="family_move_undo">Przywróć poprzedni adres</string>
+    <string name="family_move_undone">Przywrócono poprzedni adres.</string>
+    <string name="family_move_old">Ta wiadomość jest nieaktualna. Masz już nowszy adres.</string>
+    <string name="family_move_foreign">Ta wiadomość nie dotyczy Twoich serwerów albo Twój dostęp się skończył. Poproś właściciela o nowe zaproszenie.</string>
+</resources>

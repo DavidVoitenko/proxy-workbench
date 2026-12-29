@@ -55,6 +55,7 @@ _MAX_STREAMS = 256                  # Connections of one guest at a time.
 _MAX_FILES = 800                    # Descriptors of all guests: `select` elsewhere needs numbers below 1024.
 _RESERVE = 4                        # Accounts made in advance.
 _SLOT_IDLE = 30.0                   # A silent device frees its place, so a phone can change networks.
+_REGRET = 600                       # Seconds in which changed limits can be taken back.
 
 _SEES = [*(dict(who=who, sees=sees.split()) for who, sees in (
     ('guest', 'your_ip'), ('websites', 'your_ip guest_looks_like_you'),
@@ -488,6 +489,7 @@ class Sharing:
         self.clock, self._tick = clock, tick
         self._lock, self._ended, self._stopping = threading.RLock(), None, threading.Event()
         self._events, self._offer, self._outside, self._last = deque(maxlen=50), None, None, None
+        self._earlier = {}                  # Guest: the limits and the term before the last change, and until when.
         self._reset()
         self._read()
 
@@ -719,10 +721,28 @@ class Sharing:
             self._apply()
             return ident
 
-    def set_limits(self, ident, limits):
-        """New limits start now. The term counts again from today."""
+    def set_limits(self, ident, limits, *, undo=False):
+        """New limits start now. The term counts again from today. With `undo` they can be taken back for a while."""
         with self._lock:
-            self._guest(ident).update(limits=limits, expires=self._term(limits))
+            row = self._guest(ident)
+            self._earlier.pop(ident, None)
+            if undo:
+                self._earlier[ident] = row['limits'], row['expires'], self.clock() + _REGRET
+            row.update(limits=limits, expires=self._term(limits))
+            self._apply()
+
+    def _regret(self, ident):
+        limits, expires, until = self._earlier.get(ident, (None, None, 0))
+        return (limits, expires) if self.clock() < until else None
+
+    def restore_limits(self, ident):
+        """The limits and the term from before the last change. What the guest has used since then stays counted."""
+        with self._lock:
+            row, earlier = self._guest(ident), self._regret(ident)
+            if earlier is None:
+                raise UnblockError('nothing_to_restore')
+            del self._earlier[ident]
+            row.update(limits=earlier[0], expires=earlier[1])
             self._apply()
 
     def revoke(self, ident):
@@ -735,6 +755,7 @@ class Sharing:
         with self._lock:
             self._event('revoked', self._guest(ident)['name'])
             del self.guests[ident]
+            self._earlier.pop(ident, None)
             if self.plan is not None:
                 self.plan = server.remove_user(server.add_user(self.plan, _ident()), ident)
             self._apply()
@@ -751,6 +772,23 @@ class Sharing:
             self._save()
             texts = [links.to_link(node) for node in nodes]
             return dict(guest=ident, name=row['name'], link=texts[0], links=texts, expires=row['expires'])
+
+    def address_message(self):
+        """One text that brings the present address to every guest whose key is still good. See `family_address`."""
+        from . import family_address
+
+        with self._lock:
+            if self.plan is None or self._stack is None:
+                raise UnblockError('not_started_yet')
+            place = self._place()
+            # A message moves the address. Another cover or other keys need a new invitation.
+            rows = [row for row in self.guests.values() if row['invited'] and list(row['invited'][3:]) == place[3:]
+                    and (row['expires'] is None or self.clock() < row['expires'])]
+            text = family_address.write(self.plan, {row['id'] for row in rows}, now=self.clock())
+            for row in rows:
+                row['invited'] = place
+            self._save()
+            return dict(text=text, guests=len(rows), left=len(self.guests) - len(rows))
 
     def _place(self):
         """What a link depends on. When it changes, earlier links stop working."""
@@ -927,7 +965,8 @@ class Sharing:
                 used_total=account.total if account else row['total'], seen=account.seen if account else row['seen'],
                 status='expired' if expired else account and account.refusal or 'active',
                 devices=len(self._devices.get(ident, ())), connections=len(account.tasks) if account else 0,
-                invite_outdated=bool(row['invited'] and place and row['invited'] != place)))
+                invite_outdated=bool(row['invited'] and place and row['invited'] != place),
+                undo=self._regret(ident) is not None))
         return dict(
             running=running, phase=self._phase, address=self.plan.address if running and self.plan else None,
             ports=[rule.public() for rule in opened.mappings] if opened else [],

@@ -18,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
+- **[Близкие](docs/start/family.ru.md).** Новый адрес общего сервера доходит до всех гостей одним подписанным сообщением, без новых приглашений. Гостей и их лимиты можно открыть на телефоне или планшете, а последнее изменение лимитов вернуть. Телефон с Android и компьютер в домашней сети передают друг другу серверы, которые сегодня работали. На Android добавление сервера можно отменить.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
@@ -34,6 +35,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
+- **[Family and friends](docs/start/family.md).** A new address of the shared server reaches all guests with one signed message, without new invitations. Guests and their limits can be opened on a phone or tablet, and the last change of limits can be taken back. An Android phone and a computer on home Wi-Fi pass each other servers that worked today. On Android an added server can be undone.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
 
 ## [4.6.0] — 2026-12-27

@@ -1,0 +1,72 @@
+{
+ "at": 1798000000,
+ "message": "PWADDR1-aytNgJ_liSBOZM5Jn7cdzgTK6w4i551Cs_3nojlipTeN_gOhdqvSf3wrGjGfDGbieMiiDjCEWdBoeBixaKcnZEm7E14BBw5sJQjzMVFDgujcSvOQ2zRy5M-TqFJUdR0XmeFwj0XOYO0D3COVRYKNSChAj6KEop5Fuc7YbGJRwMPxhCsq8V20NF5wIyYqoyE3cSJxlfhwqobxvcLeH64CXg-xlKOWFPjnd4HgTODZ0Xz9U6djUjC3Y1w8L_MzVYnR8b6hxHm1vIrfppwTZa2wU9i0Ato_QoOFe00bUSiWodvBxTRBQYafu3Y9Tvn07XOuFMaHXN61XJEMsfrGZt2t1ZdqDQ",
+ "nodes": {
+  "a": [
+   {
+    "type": "vless",
+    "uuid": "7313c6a2-b1e7-4700-9bcd-7934c267f314",
+    "udp": true,
+    "tls": true,
+    "server": "old.example.org",
+    "port": 443,
+    "network": "tcp",
+    "servername": "cover.example.org",
+    "flow": "xtls-rprx-vision",
+    "packet-encoding": "xudp",
+    "client-fingerprint": "chrome",
+    "reality-opts": {
+     "public-key": "YhgF9e7EVsno1llvHEfHcm9vJJFkxnaV87jIUlNCc00",
+     "short-id": "67808150dac2904e"
+    }
+   },
+   {
+    "type": "hysteria2",
+    "server": "old.example.org",
+    "port": 443,
+    "udp": true,
+    "password": "OULMHvyfDZFXG6a841_6nmyJNESgfNt4",
+    "obfs": "salamander",
+    "obfs-password": "BZ5hm8PzfRYYiaqoyebV6MjPGlyeE6rV",
+    "sni": "cover.example.org",
+    "alpn": [
+     "h3"
+    ],
+    "fingerprint": "95123912c9f33c68aa92f830d4e6de0517c90c918eccb4773f874d42b416607c"
+   }
+  ],
+  "gone": [
+   {
+    "type": "vless",
+    "uuid": "05c6b75f-69b5-4edc-bb40-ed964323739f",
+    "udp": true,
+    "tls": true,
+    "server": "old.example.org",
+    "port": 443,
+    "network": "tcp",
+    "servername": "cover.example.org",
+    "flow": "xtls-rprx-vision",
+    "packet-encoding": "xudp",
+    "client-fingerprint": "chrome",
+    "reality-opts": {
+     "public-key": "YhgF9e7EVsno1llvHEfHcm9vJJFkxnaV87jIUlNCc00",
+     "short-id": "8785545f6586fedf"
+    }
+   },
+   {
+    "type": "hysteria2",
+    "server": "old.example.org",
+    "port": 443,
+    "udp": true,
+    "password": "Lr2L2Fhm20ZZMOb5WAjpOPtaEA80KDXG",
+    "obfs": "salamander",
+    "obfs-password": "BZ5hm8PzfRYYiaqoyebV6MjPGlyeE6rV",
+    "sni": "cover.example.org",
+    "alpn": [
+     "h3"
+    ],
+    "fingerprint": "95123912c9f33c68aa92f830d4e6de0517c90c918eccb4773f874d42b416607c"
+   }
+  ]
+ }
+}

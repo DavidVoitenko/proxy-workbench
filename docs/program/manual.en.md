@@ -331,7 +331,7 @@ For backup ways in, choose [three entrances on one server](../start/own-server.m
 
 A [third exit](../vpn/double-protection.md) after two servers affects only apps using its separate local TCP port. Remove the port from the app’s settings to undo. For one [subscription](../vpn/vpn-subscription.md#subscription-device), you can allow, replace or forget a random device ID.
 
-Under [Family and friends](../start/family.md), review a link before adding it, set guest expiry or ask for help without sharing keys. Local Wi-Fi exchanges go directly only with permission. A [Linux team](../start/small-team.md) supports up to ten people and three devices each. Revoke linked permissions together. Work-account sign-in is configured separately for the API.
+Under [Family and friends](../start/family.md), review a link before adding it, set guest expiry or ask for help without sharing keys. If the address of the shared server changes, one message is enough for everyone. Guest limits can be opened on a phone. Exchanges between a computer and a phone go directly over local Wi-Fi and only with permission. A [Linux team](../start/small-team.md) supports up to ten people and three devices each. Revoke linked permissions together. Work-account sign-in is configured separately for the API.
 
 ### At home and away
 

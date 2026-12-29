@@ -27,6 +27,10 @@
           <button type="button" class="button light" id="ob-family-undo" data-i18n="workspace.unblock.family.undo">Undo addition</button>
           <button type="button" class="button light" id="ob-family-keys" data-i18n="workspace.unblock.keys.title">My servers</button>
         </div>
+        <div class="ob-actions" id="ob-family-moved" hidden>
+          <span class="hint" data-i18n="workspace.unblock.family.moveSaved">The address has changed. You can bring the old one back for 10 minutes.</span>
+          <button type="button" class="button light" id="ob-family-move-undo" data-i18n="workspace.unblock.family.moveUndo">Bring back the old address</button>
+        </div>
 
         <details id="ob-family-send">
           <summary data-i18n="workspace.unblock.family.send">Give a server or send a replacement</summary>
@@ -44,24 +48,37 @@
             </div>
             <p class="hint" id="ob-family-until" hidden></p>
             <p class="hint" data-i18n="workspace.unblock.family.term">Only this guest changes. The term starts again today. Usage stays. Starting sharing again applies the common limits.</p>
-            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button></div>
+            <div class="ob-actions">
+              <button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button>
+              <button type="button" class="button light" id="ob-family-restore" hidden data-i18n="workspace.unblock.family.limitsUndo">Bring back the previous limits</button>
+            </div>
           </form>
+          <div id="ob-family-guests" hidden>
+            <p class="hint" data-i18n="workspace.unblock.family.moveHint">If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.</p>
+            <div class="ob-actions">
+              <button type="button" class="button light" id="ob-family-move" data-i18n="workspace.unblock.family.moveMake">Make a message with the new address</button>
+              <button type="button" class="button light" id="ob-family-members" data-i18n="workspace.unblock.family.onPhone">Show the guests on a phone or tablet</button>
+              <button type="button" class="button light" id="ob-family-members-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
+            </div>
+            <div class="ob-review" id="ob-family-note" hidden></div>
+          </div>
         </details>
 
         <details id="ob-family-lan">
           <summary data-i18n="workspace.unblock.family.lan">Share finds on home Wi-Fi</summary>
-          <p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
-          <p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.</p>
+          <p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
+          <p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.</p>
           <div class="ob-actions">
             <button type="button" class="button light" id="ob-family-offer" data-i18n="workspace.unblock.family.offer">Share once</button>
             <button type="button" class="button light" id="ob-family-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
           </div>
           <div id="ob-family-wait" class="ob-review" hidden>
             <p id="ob-family-left" role="status"></p>
+            <div id="ob-family-code-qr"></div>
             <div class="ob-actions"><button type="button" class="button light" id="ob-family-copy-code" data-i18n="workspace.unblock.family.copyCode">Copy pairing code</button></div>
           </div>
           <form id="ob-family-receive" autocomplete="off">
-            <label><span data-i18n="workspace.unblock.family.code">Code from your other computer</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
+            <label><span data-i18n="workspace.unblock.family.code">Code from your other device</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
             <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.receive">Receive once and review</button></div>
           </form>
         </details>
