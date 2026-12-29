@@ -37,11 +37,11 @@ links:
   bot: "Configura con il bot"
   channel: "Novità sul canale"
   bot_full: "Configura con il bot di Telegram"
-  bot_help: "Hai difficoltà? Il bot di Telegram ti guida passo passo per configurare una VPN su iPhone, Android o computer e ti fornisce proxy per Telegram."
+  bot_help: "Hai difficoltà? Il bot di Telegram ti guida passo dopo passo per configurare una VPN su iPhone, Android o computer e ti fornisce proxy per Telegram."
   releases: "Le nuove versioni vengono annunciate sul canale"
 
 common:
-  guide: "Passo per passo"
+  guide: "Passo dopo passo"
 
 notfound:
   title: "Questa pagina non esiste"
@@ -93,7 +93,7 @@ home:
 
 open:
   title: "VPN gratuita per computer e telefono · Proxy Workbench"
-  description: "Premi un pulsante e l’app cerca un modo che funziona. Senza account. Puoi usare anche un proxy tuo, sul telefono, con Telegram e i servizi di IA."
+  description: "Premi un pulsante e l’app cerca un modo che funzioni. Senza account. Anche con un proxy tuo, sul telefono, per Telegram e i servizi di IA."
   heading: "Una VPN gratuita con un solo pulsante"
   lead: "Premi **Connetti**: l’app cerca un modo per aprire i tuoi siti. Quando smette di funzionare, passa al successivo. Non ti servono un account né un server tuo."
   download: "Scarica l’app"
@@ -106,7 +106,7 @@ open:
   ways:
     heading: "Per quello che ti serve"
     tv_title: "TV, console o router"
-    tv_text: "Su Android TV, Google TV e Fire TV l’app si installa direttamente sul televisore e si usa con il telecomando. Su PlayStation e Switch puoi condividere la VPN dal telefono o dal computer; per Xbox serve l’hotspot di Windows o un cavo; per Apple TV, Samsung e LG un router, il mirroring dello schermo o un cavo HDMI."
+    tv_text: "Su Android TV, Google TV e Fire TV l’app si installa direttamente sul televisore e si usa con il telecomando. Su PlayStation e Switch puoi condividere la VPN dal telefono o dal computer; per Xbox serve l’hotspot di Windows o un cavo; per Apple TV, Samsung e LG un router, la duplicazione dello schermo o un cavo HDMI."
     tv_cta_android: "Guida Android TV"
     tv_cta_other: "TV, console e router"
     items:
@@ -116,11 +116,11 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Un servizio di IA non ti fa entrare"
-        text: "Seleziona ChatGPT, Claude, Gemini o un altro servizio. L’app chiede a ciascuno se accetta il tuo indirizzo e ne cerca uno che va bene."
+        text: "Seleziona ChatGPT, Claude, Gemini o un altro servizio. L’app chiede a ciascuno se accetta il tuo indirizzo e ne cerca uno che vada bene."
         path: start/ai-services
       - id: telegram
         title: "È bloccato solo Telegram"
-        text: "Mentre l’app è aperta, i messaggi di Telegram tornano su questo computer, senza server. Se la tua rete blocca anche il sito di Telegram, il metodo potrebbe non funzionare: premi **Connetti**."
+        text: "Mentre l’app è aperta, i messaggi di Telegram tornano a funzionare su questo computer, senza server. Se la tua rete blocca anche il sito di Telegram, potrebbe non bastare: premi **Connetti**."
         path: start/telegram
       - id: whole
         title: "Tutti i programmi, non solo il browser"
@@ -128,20 +128,20 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
-        text: "Android ha la sua app con lo stesso pulsante. iPhone: Installa l’app, aggiungi un profilo e attiva la VPN. Non serve un computer."
+        text: "Android ha la sua app con lo stesso pulsante. iPhone: installa l’app, aggiungi un profilo e attiva la VPN. Non serve un computer."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
         title: "Vuoi usare proxy gratuiti come VPN"
-        text: "L’app li trova, verifica che i tuoi siti si aprano tramite loro e poi si connette."
+        text: "L’app li trova, verifica che aprano i tuoi siti e solo allora si connette."
         path: start/free-proxies-vpn
       - id: allowlist
         title: "Si aprono solo pochi siti consentiti"
-        text: "Prima verifica che sia davvero così: c’è un pulsante apposta. Spesso aiuta un’altra rete. L’app tiene anche alcuni server di riserva per quel giorno, ma nessuno può garantire che funzionino."
+        text: "Prima verifica che sia davvero così: c’è un pulsante apposta. Spesso aiuta un’altra rete. L’app tiene anche alcuni server di riserva per questi casi, ma nessuno può garantire che funzionino."
         path: start/allowed-sites-only
       - id: offline
         title: "L’altra persona non può scaricare niente"
-        text: "Passagli l’app tramite Wi-Fi senza internet o con una chiavetta USB. Puoi includere server funzionanti protetti da password."
+        text: "Passale l’app tramite Wi-Fi senza internet o con una chiavetta USB. Puoi includere server funzionanti protetti da password."
         path: start/without-internet
   cta:
     own: "Collega il tuo proxy"
@@ -154,7 +154,7 @@ open:
     free_proxies: "Usa proxy gratuiti"
     allowlist: "Controlla la rete"
     offline: "Condividi offline"
-    links: "Incolla la chiave"
+    links: "Incolla il link"
     own_server: "Configura il tuo server"
   experts:
     items:
@@ -164,7 +164,7 @@ open:
         path: start/i-have-a-key
       - id: own-server
         title: "Puoi pagare un piccolo server"
-        text: "Noleggia un piccolo server con Debian o Ubuntu. L’app mostra ogni modifica e configura il server. Non lo condividi con sconosciuti. Dovrai usare il terminale una volta."
+        text: "Noleggia un piccolo server all’estero con Debian o Ubuntu. L’app mostra ogni modifica e lo configura. Non lo condividi con sconosciuti. Dovrai usare il terminale una volta."
         path: start/own-server
   why:
     heading: "Scopri perché un sito non si apre"
@@ -185,9 +185,9 @@ open:
     more: "Come fare questo controllo"
     path: start/site-does-not-open
   who:
-    road: "Ha un server suo? Nella doppia protezione lo metta per ultimo. Il server gratuito farà solo da strada e i siti vedranno il suo server."
+    road: "Hai un tuo server? Nella «Doppia protezione» mettilo per ultimo. Il server gratuito farà solo da tramite e i siti vedranno il tuo server."
     heading: "Chi può vedere cosa"
-    text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate dal browser e da alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
+    text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate nel browser e alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
     way: "Come ti colleghi"
     sees: "Chi vede quali siti apri"
     hides: "I siti vedono il tuo indirizzo IP?"
@@ -202,15 +202,15 @@ open:
         hides: "No, vedono l’indirizzo del server"
         price: "Il prezzo chiesto dal venditore"
       - way: "Senza server"
-        sees: "Il tuo provider, come prima"
+        sees: "Il tuo operatore, come prima"
         hides: "Sì"
         price: "Gratis"
       - way: "Il tuo server"
-        sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
+        sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il traffico."
         hides: "No, vedono l’indirizzo del server"
         price: "Noleggio mensile"
       - way: "Tor"
-        sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo provider può accorgersi che usi Tor."
+        sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo operatore può accorgersi che usi Tor."
         hides: "No, vedono l’indirizzo di un server Tor"
         price: "Gratis, lento"
       - way: "Cloudflare WARP"
@@ -230,7 +230,7 @@ proxies:
   title: "Proxy gratuiti: trova e verifica HTTP e SOCKS5 · Proxy Workbench"
   description: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. Verificali sul sito che ti serve, esporta l’elenco o usa un solo indirizzo locale."
   heading: "Proxy gratuiti che funzionano con il sito che ti serve"
-  lead: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. L’app li usa per mandare richieste vere al tuo sito e tiene quelli che riportano la pagina giusta."
+  lead: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. L’app li usa per mandare richieste vere al tuo sito e tiene quelli che restituiscono la pagina giusta."
   download: "Scarica l’app"
   demo: "Prova la demo"
   live: "Ti servono proxy funzionanti subito? Apri l’elenco aggiornato"
@@ -249,7 +249,7 @@ proxies:
       title: "Usa"
       text: "Copia l’elenco, salvalo in un file o attiva il gateway. Con il gateway al tuo programma basta un solo indirizzo: a cambiare i proxy ci pensa l’app."
       shot: open/gateway
-      alt: "La pagina «Gateway»: è attivo e mostra indirizzo, nome utente e password per i programmi"
+      alt: "La pagina «Gateway»: il gateway è attivo e mostra indirizzo, nome utente e password per i programmi"
   uses:
     heading: "Dove puoi usare i proxy"
     items:
@@ -273,7 +273,7 @@ proxies:
         path: docker
   code:
     heading: "Lo stesso dal terminale"
-    text: "Questo comando trova cinque proxy che aprono il tuo sito e poi si ferma. Metti l’indirizzo del tuo sito dopo `--url`. Il comando arriva con il pacchetto Python. Nel programma di installazione per Windows si chiama `proxy-workbench-cli`."
+    text: "Questo comando trova cinque proxy che aprono il tuo sito e poi si ferma. Metti l’indirizzo del tuo sito dopo `--url`. Il comando è incluso nel pacchetto Python. Nel programma di installazione per Windows si chiama `proxy-workbench-cli`."
     api: "Oppure chiedi un proxy verificato all’API locale dell’app (porta 8765):"
     copy_cli: "Copia comando proxy-workbench"
     copy_curl: "Copia comando curl"
@@ -286,12 +286,12 @@ proxies:
       - "Un proxy gratuito è di uno sconosciuto, che può leggere il traffico non protetto. Non usarlo per inviare password, e tienilo fuori dal browser che usi per la posta e la banca."
       - "Fai verifiche solo su siti tuoi o per cui hai il permesso."
       - "Un proxy non ti rende anonimo: chi lo gestisce e il tuo operatore vedono comunque il tuo indirizzo e la connessione."
-  guides: "Passo per passo"
+  guides: "Passo dopo passo"
   vpn: "Vuoi solo aprire i siti bloccati? Usa la VPN gratuita: basta un pulsante."
 
 features:
   title: "Tutte le funzioni: VPN, proxy e automazione · Proxy Workbench"
-  description: "Tutto quello che fa Proxy Workbench, voce per voce: VPN su computer e telefono, servizi di IA, proxy gratuiti e tuoi, un indirizzo locale, esportazione, API, MCP, n8n."
+  description: "Tutto quello che fa Proxy Workbench, voce per voce: VPN su computer e telefono, servizi di IA, proxy gratuiti e personali, un indirizzo locale, esportazione, API, MCP, n8n."
   lead: "Tutto ciò che sa fare Proxy Workbench, con i link alle guide."
   filter: "Mostra"
   all: "Tutto"
@@ -332,7 +332,7 @@ download:
     intel: "Intel"
   linux:
     heading: "Linux"
-    appimage_text: "Un solo file. Nelle sue proprietà permetti l’esecuzione, poi aprilo."
+    appimage_text: "Un solo file. Nelle sue proprietà consenti l’esecuzione, poi aprilo."
     appimage: "AppImage per x86_64"
     appimage_arm: "AppImage per ARM64"
     wheel: "Pacchetto Python"
@@ -386,8 +386,8 @@ download:
       sums: "Somme di controllo della {version}"
     open:
       title: "Aprilo"
-      windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. L’installer è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
-      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avviala da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. Con macOS 14 o una versione precedente premi invece **Annulla**, poi fai clic sull’app tenendo premuto Ctrl e scegli **Apri**. La password te la chiede il Mac: l’app non la vede."
+      windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. Il programma di installazione è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
+      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avvia l’app da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. Con macOS 14 o una versione precedente premi invece **Annulla**, poi fai clic sull’app tenendo premuto Ctrl e scegli **Apri**. La password te la chiede il Mac: l’app non la vede."
       android: "Apri il file .apk scaricato. Quando te lo chiede, consenti al browser di installare app, installa Workbench VPN e poi togli di nuovo quel permesso. Se il telefono segnala il file come virus, fermati."
       linux: "Nelle proprietà del file AppImage consenti l’esecuzione, poi aprilo. L’app si apre come una pagina nel browser."
       more: "Ogni passaggio in dettaglio, e cosa fare se il sistema ancora non te lo lascia aprire"
@@ -409,9 +409,9 @@ try:
 
 guides:
   title: "Guide: VPN gratuita, telefono e proxy · Proxy Workbench"
-  description: "Guide brevi passo per passo per ogni esigenza: aprire i siti con un pulsante, collegare il telefono, usare un proxy tuo, Telegram, servizi di IA e proxy gratuiti."
+  description: "Guide brevi passo dopo passo per ogni esigenza: aprire i siti con un pulsante, collegare il telefono, usare un proxy tuo, Telegram, servizi di IA e proxy gratuiti."
   heading: "Guide"
-  lead: "Guide brevi, passo per passo. Una sola attività per pagina."
+  lead: "Guide brevi, passo dopo passo. Una sola attività per pagina."
   both: "Quando qualcosa non va"
   reference: "Approfondimenti"
   reference_text: "Documenti più lunghi per chi usa già l’app."
@@ -455,7 +455,7 @@ doc:
 
 opens:
   heading: "Dove si aprono ChatGPT e le altre IA"
-  lead: "La VPN è attiva e un servizio continua a rifiutare? Premilo: l’elenco qui sotto tiene i paesi in cui si è aperto."
+  lead: "La VPN è attiva e un servizio continua a rifiutarti? Premilo: l’elenco qui sotto mostra solo i paesi in cui si è aperto."
   group_label: "Filtra i paesi per servizio di IA"
   opens_of_one: "Si apre in {open} su {total} paese"
   opens_of_two: "Si apre in {open} su {total} paesi"
@@ -467,11 +467,11 @@ opens:
   more_few: "e {n} altri"
   more_many: "e {n} altri"
   filter_active: "Solo i paesi in cui si apre {service}"
-  note: "Il robot ha controllato da un data center senza accedere. Da te un servizio può rispondere in modo diverso. Scegli **Per i servizi di IA** nell’app, e lo controllerà prima di connettersi."
+  note: "Il controllo automatico è stato fatto da un data center senza accedere. Da te un servizio può rispondere in modo diverso. Scegli **Per i servizi di IA** nell’app: lo controllerà prima di connettersi."
 
 who_sees:
   heading: "Chi vede cosa"
-  lead: "Scegli come connetterti. Ogni luce e parola mostra cosa può vedere quel punto sulla linea."
+  lead: "Scegli come connetterti. Ogni spia e scritta mostra cosa può vedere quel punto del percorso."
   tablist: "Modi per connettersi"
   legend_sees: "Vede"
   legend_blind: "Non vede"
@@ -480,7 +480,7 @@ who_sees:
   table_caption: "Chi vede cosa per ogni modo di connettersi"
   col_way: "Modo"
   col_summary: "In breve"
-  footnote: "Se accedi a un account, il sito ti riconosce comunque. Con un proxy gratuito senza cifratura, anche il tuo operatore vede i siti. Alcune chiamate del browser e app possono aggirare la connessione se non è attivo «Tutto il computer»."
+  footnote: "Se accedi a un account, il sito ti riconosce comunque. Con un proxy gratuito senza cifratura, anche il tuo operatore vede i siti. Alcune chiamate del browser e alcune app possono aggirare la connessione se non è attivo «Tutto il computer»."
   actors:
     you: "Tu"
     provider: "Il tuo operatore"
@@ -522,11 +522,11 @@ who_sees:
       note_provider_sites: "Vede ogni nome di sito"
       note_provider_https: "Protetto da https"
       note_provider_http: "Testo in chiaro senza https"
-      note_server: "Nessun server sta tra te e il sito."
+      note_server: "Non c’è nessun server tra te e il sito."
       note_site_ip: "Vede il tuo vero indirizzo"
       note_site_sites: "È questo sito"
-      note_site_https: "Sei connesso a esso"
-      note_site_http: "Sei connesso a esso"
+      note_site_https: "Ci sei connesso"
+      note_site_http: "Ci sei connesso"
     free:
       label: "Server gratuito di uno sconosciuto"
       short: "Server altrui"
@@ -543,14 +543,14 @@ who_sees:
       note_provider_sites: "Vede la VPN, non i siti"
       note_provider_https: "Protetto da VPN e https"
       note_provider_http: "Protetto dal tunnel VPN"
-      note_server_ip: "Sei connesso a esso"
+      note_server_ip: "Ci sei connesso"
       note_server_sites: "Li apre per te"
       note_server_https: "Protetto da https"
       note_server_http: "Leggibile se aperto; l’app blocca l’http normale"
       note_site_ip: "Vede l’indirizzo del server"
       note_site_sites: "È questo sito"
-      note_site_https: "Sei connesso a esso"
-      note_site_http: "Sei connesso a esso"
+      note_site_https: "Ci sei connesso"
+      note_site_http: "Ci sei connesso"
     own:
       label: "Il tuo server o chiave"
       short: "Tuo server"
@@ -573,8 +573,8 @@ who_sees:
       note_server_http: "Leggibile in transito; l’http normale passa"
       note_site_ip: "Vede l’indirizzo del tuo server"
       note_site_sites: "È questo sito"
-      note_site_https: "Sei connesso a esso"
-      note_site_http: "Sei connesso a esso"
+      note_site_https: "Ci sei connesso"
+      note_site_http: "Ci sei connesso"
     double:
       label: "Doppia protezione (due server)"
       short: "Due server"
@@ -591,7 +591,7 @@ who_sees:
       note_provider_sites: "Vede la VPN, non i siti"
       note_provider_https: "Protetto da VPN e https"
       note_provider_http: "Protetto dal tunnel VPN"
-      note_server1_ip: "Sei connesso a esso"
+      note_server1_ip: "Ci sei connesso"
       note_server1_sites: "Vede solo il 2° server"
       note_server1_https: "Nel tunnel interno"
       note_server1_http: "Nel tunnel interno"
@@ -601,12 +601,12 @@ who_sees:
       note_server2_http: "Leggibile se aperto; bloccato sui server altrui"
       note_site_ip: "Vede l’indirizzo del 2° server"
       note_site_sites: "È questo sito"
-      note_site_https: "Sei connesso a esso"
-      note_site_http: "Sei connesso a esso"
+      note_site_https: "Ci sei connesso"
+      note_site_http: "Ci sei connesso"
     noserver:
-      label: "Un modo senza server"
+      label: "Metodo senza server"
       short: "Senza server"
-      summary: "Un modo senza server apre i siti bloccati per nome direttamente dal tuo dispositivo. Non nasconde nulla al tuo operatore e i siti vedono il tuo vero indirizzo."
+      summary: "Il metodo senza server apre i siti bloccati per nome direttamente dal tuo dispositivo. Non nasconde nulla al tuo operatore e i siti vedono il tuo vero indirizzo."
       role_you: "Il tuo dispositivo"
       role_provider: "Diretto, senza VPN"
       role_server: "Nessun server in mezzo"
@@ -622,21 +622,21 @@ who_sees:
       note_server: "Non si usa alcun server: cambiano solo i primi byte inviati dal tuo dispositivo."
       note_site_ip: "Vede il tuo vero indirizzo"
       note_site_sites: "È questo sito"
-      note_site_https: "Sei connesso a esso"
-      note_site_http: "Sei connesso a esso"
+      note_site_https: "Ci sei connesso"
+      note_site_http: "Ci sei connesso"
 vpn_check:
   nav: "VPN attiva?"
   title: "VPN attiva? Cosa vedono i siti · Proxy Workbench"
   description: "Controlla quale paese e indirizzo vedono i siti, se il fuso orario coincide e se WebRTC mostra un altro indirizzo."
   heading: "La VPN è attiva?"
-  lead: "Premi un pulsante per vedere quale paese e indirizzo vedono i siti. Nulla viene chiesto prima del clic."
+  lead: "Premi un pulsante per vedere quale paese e indirizzo vedono i siti. Nessuna richiesta parte prima del clic."
   btn_check: "Controlla"
   btn_again: "Controlla di nuovo"
-  btn_checking: "Controllo..."
-  privacy_note: "Proxy Workbench non invia né salva nulla. Solo dopo **Controlla** il browser chiede a `www.cloudflare.com` (`1.1.1.1`) e `stun.cloudflare.com` per WebRTC."
+  btn_checking: "Controllo…"
+  privacy_note: "Proxy Workbench non invia né salva nulla. Solo dopo **Controlla** il browser contatta `www.cloudflare.com` (`1.1.1.1`) e `stun.cloudflare.com` per WebRTC."
   status_idle: "Nessuna richiesta inviata."
-  status_loading: "Contatto www.cloudflare.com e controllo WebRTC..."
-  status_done: "Controllo concluso. Confronta il paese sotto con dove ti trovi."
+  status_loading: "Contatto www.cloudflare.com e controllo WebRTC…"
+  status_done: "Controllo concluso. Confronta il paese qui sotto con la tua posizione."
   err_network: "Impossibile raggiungere www.cloudflare.com. Controlla internet o la VPN."
   err_timeout: "www.cloudflare.com non ha risposto in tempo. Riprova."
   err_refused: "www.cloudflare.com ha rifiutato la richiesta (HTTP {n}). Riprova più tardi."
@@ -645,16 +645,16 @@ vpn_check:
   label_country: "Paese"
   label_ip: "Indirizzo (IP)"
   btn_show_ip: "Mostra tutto"
-  btn_hide_ip: "Nascondi parte"
+  btn_hide_ip: "Oscura in parte"
   card_tz_title: "Fuso orario"
   tz_label: "Fuso del browser"
   tz_match: "Coincide con il paese visto dai siti"
   tz_diff: "Diverso dal paese visto dai siti"
   tz_unknown: "Impossibile confrontare il fuso con il paese"
-  tz_note: "Alcuni siti confrontano l'ora del dispositivo con il paese. Una differenza è comune con una VPN."
+  tz_note: "Alcuni siti confrontano l’ora del dispositivo con il paese. Una differenza è normale con una VPN."
   card_rtc_title: "WebRTC in questo browser"
   rtc_none: "Nessun altro indirizzo pubblico esposto via WebRTC."
-  rtc_same: "WebRTC ha mostrato solo lo stesso indirizzo dei siti."
+  rtc_same: "WebRTC ha mostrato solo l’indirizzo visto dai siti."
   rtc_leak: "Il browser ha esposto un altro indirizzo pubblico via WebRTC."
   rtc_unavailable: "WebRTC è disattivato o non disponibile."
   rtc_note: "Chiamate e alcuni siti usano WebRTC, che a volte aggira il proxy del browser."
@@ -662,7 +662,7 @@ vpn_check:
   ask_prompt: "Questa pagina non indovina dove ti trovi. Guarda il paese sopra e rispondi."
   ask_yes: "Sì, è il mio paese"
   ask_no: "No, un altro paese"
-  answer_yes: "I siti vedono il tuo paese. La VPN può essere spenta, in pausa o aggirata."
+  answer_yes: "I siti vedono il tuo paese. La VPN potrebbe essere spenta, in pausa o aggirata."
   answer_no: "I siti vedono un altro paese. Il proprietario del server vede i siti aperti; controlla anche WebRTC sopra."
   link_safety: "Quanto è sicuro?"
   link_whole: "Tutto il computer via VPN"
