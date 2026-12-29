@@ -139,7 +139,7 @@ class GuiPortConflictTests(unittest.TestCase):
         with patch.object(gui,'make_server',side_effect=OSError(errno.EADDRINUSE,'busy')):
             for instance in (None,'d'*32):
                 self.marker.write_text(json.dumps(dict(port=port,instance=instance)))
-                with self.assertRaisesRegex(SystemExit,'--port 0'):
+                with self.assertRaisesRegex(SystemExit, 'already running but does not answer'):
                     self.launch()
                 self.browser.assert_not_called()
             self.marker.write_text(json.dumps(dict(port=port,instance=fixture.server.gui_instance)))

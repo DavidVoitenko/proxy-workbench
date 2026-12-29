@@ -48,8 +48,11 @@ class MemoryRun:
     line = None
 
     def OpenKey(self, root, path, *args):
-        require(root == self.HKEY_CURRENT_USER and path == r'Software\Microsoft\Windows\CurrentVersion\Run',
-                'unexpected registry key')
+        folder = r'Software\Microsoft\Windows\CurrentVersion'
+        require(root == self.HKEY_CURRENT_USER and path in (
+            rf'{folder}\Run', rf'{folder}\Explorer\StartupApproved\Run'), 'unexpected registry key')
+        if 'StartupApproved' in path:           # Task Manager has never switched an entry of this person.
+            raise FileNotFoundError
         return self
 
     CreateKeyEx = OpenKey

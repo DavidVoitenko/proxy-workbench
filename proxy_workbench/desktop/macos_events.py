@@ -15,6 +15,7 @@ _SERVICES = '/System/Library/Frameworks/CoreServices.framework/CoreServices'
 _CORE = int.from_bytes(b'aevt', 'big')
 #: What a person asks for, and the name of its event.
 EVENTS = {'reopen': int.from_bytes(b'rapp', 'big'), 'quit': int.from_bytes(b'quit', 'big')}
+THREAD = 'desktop-apple-events'
 _SIZE = 1 << 16
 #: MACH_RCV_MSG, with the audit trailer that names the sender. The system reads it before it hands an event over.
 _RECEIVE = 0x2 | 0x3 << 24
@@ -65,6 +66,6 @@ def listen(actions):
             if not code:
                 services.AEProcessMessage(message)
 
-    thread = threading.Thread(target=receive, name='desktop-apple-events', daemon=True)
+    thread = threading.Thread(target=receive, name=THREAD, daemon=True)
     thread.start()
     return thread
