@@ -14,8 +14,8 @@ CACHE_DIR="${PWB_CACHE_DIR:-/tmp/proxy-workbench-vpn}"
 INIT_SCRIPT="${PWB_INIT_SCRIPT:-/etc/init.d/proxy-workbench-vpn}"
 SKIP_PROCD="${PWB_SKIP_PROCD:-0}"
 CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
-MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-5}"
-PROBE_SECONDS="${PWB_PROBE_SECONDS:-12}"
+MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-8}"
+PROBE_SECONDS="${PWB_PROBE_SECONDS:-6}"
 WATCH_PAUSE="${PWB_WATCH_PAUSE:-3}"
 CHECK_SECONDS=30
 TCP_FILE="${PWB_TCP_FILE:-/proc/net/tcp}"
@@ -442,7 +442,7 @@ load_options() {
 	fwmark=$(uci_get fwmark 0x100)
 	route_table=$(uci_get route_table 105)
 	case "$kill_sw" in 0|1) ;; *) kill_sw=1 ;; esac
-	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=5 ;; esac
+	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=8 ;; esac
 
 	validate_country "$country" || { FAILURE=invalid_country; return 1; }
 	validate_port "$probe_port" || { FAILURE=invalid_port; return 1; }
