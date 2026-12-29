@@ -172,7 +172,7 @@ Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə ed
 
 iPhone-da heç bir tətbiq lazım deyil. Kompüteriniz açıq qalır və VPN bağlantısını ev Wi-Fi şəbəkəsi ilə Safari və əksər tətbiqlərlə paylaşır. Hələ Proxy Workbench yoxdur? [Kompüteriniz üçün yükləyin](https://proxyworkbench.com/download.az.html).
 
-1. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşul) basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
+1. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşulun) basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone və Apple TV** və **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. QR kod görünəcək.
 3. iPhone kamerasını koda tutun və səhifəni açın. Həmin səhifədə **Copy the address** düyməsinə toxunun.
 4. iPhone-da **Settings → Wi-Fi** açın və şəbəkənizin yanındakı “i” işarəsinə toxunun.

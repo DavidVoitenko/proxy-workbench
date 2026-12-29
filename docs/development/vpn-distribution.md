@@ -12,7 +12,7 @@ Since 4.0.0 these downloads bring the core for their own system and processor al
 | macOS DMG and ZIP | `Contents/Resources/proxy_workbench/core` inside the app |
 | Linux AppImage | `usr/bin` inside the image |
 
-There are always three files: the unmodified release archive, such as `mihomo-windows-amd64-v1.19.36.zip`, `mihomo-LICENSE.txt` with the GNU GPL v3 and `mihomo-SOURCE.txt` with the address and commit of the exact source. The archive is never unpacked or repacked by the build. It is compared with the packaged manifest when it is packed and again by the app at the first connection, which then puts the program into your data folder as described below. That takes about 70 MB. A full disk gives `disk_full`.
+There are always three files: the unmodified release archive, such as `mihomo-windows-amd64-v1.19.35.zip`, `mihomo-LICENSE.txt` with the GNU GPL v3 and `mihomo-SOURCE.txt` with the address and commit of the exact source. The archive is never unpacked or repacked by the build. It is compared with the packaged manifest when it is packed and again by the app at the first connection, which then puts the program into your data folder as described below. That takes about 60 MB. A full disk gives `disk_full`.
 
 - A core that is already installed in your data folder stays in use. An update of the app brings the archive of its own version, and `--download` takes it from there.
 - If the archive is missing or damaged, for example because an antivirus removed it, the app downloads it as before. [What to do about the antivirus](../program/download-warnings.md#the-antivirus-removes-only-the-network-component).
@@ -232,7 +232,7 @@ The report includes `platform`, the current packaged `pinned_version`, and two e
 | Previous `no_previous` or `retired_version` | No rollback was recorded or this package no longer permits it. |
 | Previous `binary_missing` or `binary_mismatch` | Check private storage. `--repair` applies only to the selected release. |
 | `platform_mismatch`, `untrusted_version` or `invalid_manifest` | Check the computer, selection or Workbench package before proceeding. |
-| `disk_full` | Free about 100 MB on the disk of the data folder and repeat. |
+| `disk_full` | Free about 60 MB on the disk of the data folder and repeat. |
 | `unsafe_path`, `unsafe_permissions` or `storage_error` | Check the private folder and files. Links and unsafe permissions block recovery recommendations. |
 | `changed_file` | Retry after any installation or file changes finish. |
 

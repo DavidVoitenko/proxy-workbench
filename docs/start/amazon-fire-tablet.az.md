@@ -27,7 +27,7 @@ Fire OS versiyasını görmək üçün **Settings → Device Options → System 
 3. Silk Browser-ə (və ya `.apk` faylını açacağınız fayl menecerinə) tətbiq quraşdırmağa icazə verin.
 4. Yüklənmiş `.apk` faylını açın və **Quraşdır** düyməsinə toxunun.
 5. 2-ci addımdakı ayara qayıdıb bu icazəni yenidən söndürün.
-6. Workbench VPN-i açın, **Başla**, sonra **Qoşul** düyməsinə toxunun və VPN sorğusunu təsdiqləyin.
+6. Workbench VPN-i açın, **Başla**, sonra **Qoşulun** düyməsinə toxunun və VPN sorğusunu təsdiqləyin.
 
 Pulsuz serverlər tanımadığınız şəxslərə məxsusdur və onlar hansı saytları açdığınızı görə bilirlər. Onlarda bank tətbiqlərindən və parollardan istifadə etməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
 

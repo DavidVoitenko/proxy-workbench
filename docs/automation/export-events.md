@@ -633,7 +633,7 @@ For local HTTP, use `http://127.0.0.1:PORT/path`. The port is mandatory. This is
 python -m proxy_workbench.export_events --data ./data --send --once
 ```
 
-For HTTPS, use `https://host[:port]/path` and add `--allow-remote` (since 4.6.1). The default HTTPS port is 443. Using `--allow-remote` without `--send` or with `--run-command` fails with exit code 2.
+For HTTPS, use `https://host[:port]/path` and add `--allow-remote` (available in the source checkout after 4.6.0). The default HTTPS port is 443. Using `--allow-remote` without `--send` or with `--run-command` fails with exit code 2.
 
 ```sh
 proxy-workbench export-events --data ./data --send --allow-remote --once
@@ -654,7 +654,7 @@ Local HTTP, the preview and the confirmed summary also include `published_at` in
 
 ## Run a local command on each export
 
-With `--on-export ID` the watcher starts one program of yours after each new finished export (since 4.6.1). Nothing runs until you use this option, and a failed program never changes the export.
+With `--on-export ID` the watcher starts one program of yours after each new finished export (available in the source checkout after 4.6.0). Nothing runs until you use this option, and a failed program never changes the export.
 
 **The program runs with your rights and can do everything you can do.** Add only programs you trust. The web page, the API and imported settings cannot add or change a command.
 
@@ -689,8 +689,7 @@ The program receives the same summary as the local webhook, as JSON on its stand
 
 - Write the full path. No shell is involved: every item of `argv` reaches the program exactly as written, so `$HOME`, `*` and `|` have no special meaning. Nothing from an export is added to the arguments.
 - `.bat` and `.cmd` files are refused. Windows needs an `.exe` file and 64-bit Python.
-- Nobody else on the computer may be able to replace the program. The file, its folders and any links to it must belong to you or to the system and must not be writable by other accounts. Otherwise the watcher stops with `command_not_private`. On macOS and Linux `chmod go-w` on your own file and folder usually helps. macOS can also share a folder through an access list, which `ls -le` shows and `chmod -N` removes. On Windows use a program in `Program Files` or in your user folder. If others can edit the list itself, the answer is `config_not_private`.
-- If the program is a script, the program in its first line (`#!`) is checked in the same way and needs a full path. What `/usr/bin/env` finds through `PATH` is not checked.
+- Nobody else on the computer may be able to replace the program. The file, its folders and any links to it must belong to you or to the system and must not be writable by other accounts. Otherwise the watcher stops with `command_not_private`. On macOS and Linux `chmod go-w` on your own file and folder usually helps. On Windows use a program in `Program Files` or in your user folder. If others can edit the list itself, the answer is `config_not_private`.
 - A script named in the arguments, such as `on_export.py` above, is not checked. Keep it in a folder that only you can change.
 
 ### What the program can see

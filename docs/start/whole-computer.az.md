@@ -18,7 +18,7 @@ Başlanğıcda VPN brauzerə və əksər proqramlara xidmət edir. Bəzi proqram
 ## Bütün kompüter
 
 1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
+2. **Connect** (Qoşulun) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 3. **All ways and settings** (Bütün üsullar və ayarlar) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın. **On, without a server** (Aktivdir, serversiz) yazısını görürsünüz və belə keçid yoxdur? Hazırda tətbiq serversiz işləyir. **Connect through a server** (Server vasitəsilə qoşulun) düyməsinə basın, sonra **Entire computer** (Bütün kompüter) seçimini yandırın. Hər dəfə serverdən keçmək üçün **All ways and settings → Choose which sites go through the connection** (Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seçin) bölməsini seçin, **Always hide my address** (Ünvanımı həmişə gizlət) qutusunu işarələyin, **Save** (Saxla) düyməsinə basın və yenidən qoşulun.
 4. Sistem icazə istəyir. Mac və ya Linux-da parolunuzu daxil edin, Windows-da **Yes** basın. Pəncərə sistemə aiddir, tətbiq parolu görmür.
 5. Keçidin altında **All browsers and apps** (Bütün brauzerlər və tətbiqlər) sözlərini gözləyin.
@@ -50,7 +50,7 @@ Windows və Linux-da proqram siyahısının necə işləyəcəyini seçə bilər
 3. Proqramları **Choose a program** (Proqram seçin) ilə əlavə edin. Proqram başqa proqramı, məsələn oyun başladıcısını və ya köməkçini işə salırsa, həmin faylı da əlavə edin.
 4. **Only these programs through the VPN** (Yalnız bu proqramlar VPN-dən) üçün **Whole computer, every program (VPN)** (Bütün kompüter, bütün proqramlar (VPN)) seçimini də yandırın və **Save** (Saxla) düyməsinə basın. Sistem proxy-si proqramları bir-birindən ayıra bilmir.
 
-**Only these programs through the VPN** (Yalnız bu proqramlar VPN-dən) aktiv olanda və heç bir server cavab verməyəndə yalnız siyahıdakı proqramlar bağlantını itirir. **Stay offline if the connection drops** (Bağlantı kəsilsə oflayn qal) qutusunu işarəli saxlayın: onda VPN yenidən başlayanda da onlar birbaşa getmir. Tətbiqin yerli portuna əl ilə yönəldilən brauzer də bu rejimdə VPN-dən istifadə edir. Siyahı boş olanda proqram əlavə edənədək **Connect** (Qoşul) düyməsi sönülü qalır.
+**Only these programs through the VPN** (Yalnız bu proqramlar VPN-dən) aktiv olanda və heç bir server cavab verməyəndə yalnız siyahıdakı proqramlar bağlantını itirir. **Stay offline if the connection drops** (Bağlantı kəsilsə oflayn qal) qutusunu işarəli saxlayın: onda VPN yenidən başlayanda da onlar birbaşa getmir. Tətbiqin yerli portuna əl ilə yönəldilən brauzer də bu rejimdə VPN-dən istifadə edir. Siyahı boş olanda proqram əlavə edənədək **Connect** (Qoşulun) düyməsi sönülü qalır.
 
 macOS-da sistem hansı proqramın bağlantı açdığını etibarlı şəkildə bildirmir, ona görə bu seçim orada gizlədilib. Bunun əvəzinə yuxarıdakı sayt siyahılarından istifadə edin.
 

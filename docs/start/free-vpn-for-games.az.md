@@ -20,7 +20,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 ## Oyunu necə qoşmalı
 
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) kompüterinizə Proxy Workbench və ya Android-ə **Workbench VPN** yükləyib açın.
-2. **Connect** (Qoşul) düyməsinə basın və onun **On, without a server** (Serversiz aktivdir) deyil, serverlə işlədiyinə əmin olun (lazımdırsa ölkə seçin və ya **Always hide my address** (Ünvanımı həmişə gizlət) seçimini yandırın).
+2. **Connect** (Qoşulun) düyməsinə basın və onun **On, without a server** (Serversiz aktivdir) deyil, serverlə işlədiyinə əmin olun (lazımdırsa ölkə seçin və ya **Always hide my address** (Ünvanımı həmişə gizlət) seçimini yandırın).
 3. Kompüterdə oyun başladıcılarının və UDP trafikinin serverdən keçməsi üçün [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın. Windows və Linux-da **Only these programs through the VPN** (Yalnız bu proqramlar VPN-dən) seçimini də edə bilərsiniz ([ətraflı](one-program.az.md)).
 4. Android-də **Nə üçün: hər şey → Oyunlar** seçin, sonra daha az gecikməli UDP serveri tapmaq üçün **Daha çox → Oyunlar və zənglər → Oyunlar üçün server tapın** bölməsini açın ([Android təlimatı](phone-android.az.md)). İstəsəniz **VPN-dən yalnız oyun istifadə etsin** seçimini yandırın.
 5. **Country** (Ölkə) bölməsində yaxın bir ölkə seçin, oyunu açın və matç zamanı serveri dəyişməyin.

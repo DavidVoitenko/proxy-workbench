@@ -19,7 +19,7 @@ Xbox Series X|S və Xbox One şəbəkə menyusunda proxy ayarı yoxdur. Settings
 
 ## Windows kompüterində mobil giriş nöqtəsi
 
-1. Windows-da Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
+1. Windows-da Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşulun) düyməsinə basın.
 2. **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın. Windows icazə istəyəndə **Yes** basın və **All browsers and apps** (Bütün brauzerlər və tətbiqlər) yazısını gözləyin. Bax: [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md).
 3. Windows-da Settings → Network & internet → Mobile hotspot bölməsini açın. Paylaşılacaq internet bağlantısını seçin, Wi-Fi seçin, şəbəkə adını və parolu qeyd edin, sonra Mobile hotspot seçimini yandırın.
 4. Xbox-da Xbox düyməsinə basın, Profile & system → Settings → General → Network settings bölməsini açın və həmin Windows Wi-Fi şəbəkəsinə qoşulun.

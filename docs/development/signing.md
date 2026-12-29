@@ -284,8 +284,6 @@ Both tests must pass without skips. The test pins the downloaded file and bundle
 
 After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/delivery/release_provenance.py` in the same change.
 
-The router package `luci-app-proxy-workbench_VERSION-rN_all.ipk` comes from the workflow **OpenWrt LuCI package** and a person attaches it. Neither the common list nor an attestation covers it, only the `.sha256` file beside it. The checks of a release pass over it when a person has attached it, and never confirm it. Leave both files out of the folder for `--all`. Copies up to 4.6.0 do not know this package and refuse every check of a release that has it.
-
 ### Direct attestation check
 
 For a direct check of one attestation without the release inventory or uploader check, set `COMMIT` to the full commit hash you independently reviewed and `FILE` to the downloaded file path. On macOS or Linux run
@@ -412,7 +410,7 @@ OUT_DIR="$(mktemp -d)" PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 PWB_ANDR
   native/android-vpn/build.sh --release v3.3.3 # single-step ($OUT_DIR/build.*/dist)
 ```
 
-`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact payload (`AndroidManifest.xml`, `classes.dex`, `libowned.so` of exactly one processor, `resources.arsc`, `assets/LICENSE`, the three lists in `assets/` and the pictures of `res/`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`). `android-build` builds without credentials and signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`. `android-start` installs the signed x86_64 package on an emulator, connects it to a test server and opens a page through the VPN. Only then does `android-apk` take the same files, optionally run `PWB_VT_REVIEW`, attest and publish them.
+`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact payload (`AndroidManifest.xml`, `classes.dex`, `libowned.so` of exactly one processor, `resources.arsc`, `assets/LICENSE`, the three lists in `assets/` and the pictures of `res/`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests all outputs.
 
 ### Check the release key validity period
 

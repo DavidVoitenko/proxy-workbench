@@ -19,7 +19,7 @@ Qoşulmusunuz və serverin yaxşı olub-olmadığını bilmək istəyirsiniz? Bi
 
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsini basın.
+1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşulun) düyməsini basın.
 2. **Speed and cleanliness** (Sürət və təmizlik) düyməsini basın. Adətən yarım dəqiqə ərzində üç kart bir-bir dolur.
 3. Kartlardan biri pis nəticə göstərir? Həmin kartda **Another server** (Başqa server) düyməsini basın. Tətbiq növbəti serverə keçir və yenidən yoxlayır.
 

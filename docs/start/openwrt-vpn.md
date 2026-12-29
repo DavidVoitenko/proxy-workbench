@@ -15,8 +15,8 @@ order: 34.6
 
 ## What you need
 
-- OpenWrt 24.10 with `opkg`, `fw4` (`nftables`) and LuCI. The installation and connection test uses OpenWrt 24.10.1 on x86-64.
-- `sing-box` from the OpenWrt packages. If you already have `mihomo`, it works too.
+- OpenWrt 24.10 with `opkg`, `fw4` (`nftables`) and LuCI. The installation test uses OpenWrt 24.10.1 on x86-64.
+- Either `sing-box` or `mihomo` installed from OpenWrt packages.
 - A backup of your router settings before you change routing.
 
 After installation the VPN stays off (`enabled='0'`) until you press **Connect**.
@@ -29,12 +29,12 @@ Free public server lists are checked and signed by this project, but they can go
 
 ## Install and connect
 
-1. Download [`luci-app-proxy-workbench_4.6.1-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256) from release 4.6.1. Copy both files to `/tmp` on the router without renaming them.
+1. Download [`luci-app-proxy-workbench_4.6.0-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/luci-app-proxy-workbench_4.6.0-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/luci-app-proxy-workbench_4.6.0-r1_all.ipk.sha256) from release 4.6.0. Copy both files to `/tmp` on the router without renaming them.
 2. Connect to the router over SSH and check the download.
 
    ```sh
    cd /tmp
-   sha256sum -c luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256
+   sha256sum -c luci-app-proxy-workbench_4.6.0-r1_all.ipk.sha256
    ```
 
    Continue only if the result shows the exact `.ipk` name above and `OK`. Otherwise download both files again.
@@ -43,7 +43,7 @@ Free public server lists are checked and signed by this project, but they can go
    ```sh
    opkg update
    opkg install sing-box
-   opkg install /tmp/luci-app-proxy-workbench_4.6.1-r1_all.ipk
+   opkg install /tmp/luci-app-proxy-workbench_4.6.0-r1_all.ipk
    proxy-workbench-vpn status
    ```
 
@@ -51,21 +51,15 @@ Free public server lists are checked and signed by this project, but they can go
 5. Pick a country (or leave **Auto (fastest verified)**). Leave **Block traffic if the VPN drops** turned on.
 6. Click **Connect**.
 
-The router downloads the signed server list over HTTPS, verifies the Ed25519 signature with the pinned public keys, tries the servers one by one, and activates the first working one. The search takes up to two minutes. The page says **Connected** only after a test page was loaded through the tunnel.
-
-All devices at home use the VPN. The router page, printers, disks and other addresses of the home network open as before. The router also looks up site names through the tunnel. Free servers rarely have IPv6, so devices use IPv4 while the VPN is on.
-
-After a reboot the router finds a server and connects again by itself. If a server stops answering, it looks for another one, and the page says **Reconnecting** with the reason.
+The router downloads the signed server list over HTTPS, verifies the Ed25519 signature with the pinned public keys, tests candidates through a local loopback port, and activates the first working server.
 
 ## Drop protection
 
-When drop protection is enabled, the package adds its own isolated `inet proxy_workbench_vpn` nftables table. If the tunnel drops, the core restarts or the router reboots, forwarded and WAN-bound traffic stops instead of leaking directly. Local network addresses stay reachable.
-
-The package does not change `/etc/config/firewall`. While the VPN is on, the OpenWrt firewall (`fw4`) treats the tunnel like the internet: your blocks for single devices work in the VPN too. Nothing of this remains after you disconnect.
+When drop protection is enabled, the package adds its own isolated `inet proxy_workbench_vpn` nftables table. It does not edit `inet fw4`. If the tunnel drops, forwarded and WAN-bound traffic stops instead of leaking directly. Local network addresses stay reachable.
 
 ## Disconnect and remove
 
-- Click **Disconnect** to stop the core, remove the `proxy_workbench_vpn` table, the tunnel rules and policy routes, delete the active config, and restore normal routing.
+- Click **Disconnect** to stop the core, remove the `proxy_workbench_vpn` table and policy routes, delete the active config, and restore normal routing.
 - When you uninstall `luci-app-proxy-workbench`, its removal scripts stop the service, disable autostart, remove the firewall table and policy routes, and delete runtime files.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

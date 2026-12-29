@@ -18,14 +18,14 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 ## Nə etməli
 
 1. Cihazınızda varsa, əvvəlcə Signal-ın daxili bloklama keçmə ayarını sınayın (Signal Settings → Privacy → Advanced → Censorship circumvention).
-2. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **Connect** (Qoşul) düyməsinə basın və Signal Desktop ilə UDP zəng trafikinin VPN-dən keçməsi üçün **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+2. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **Connect** (Qoşulun) düyməsinə basın və Signal Desktop ilə UDP zəng trafikinin VPN-dən keçməsi üçün **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 3. Telefonda güvəndiyiniz bir şəxsin göndərdiyi Signal proksi keçidini (`https://signal.tube/#...`) açın və Signal-da təsdiqləyin ([Signal proksi dəstəyi](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 4. Serverdə öz TLS proksinizi qurmaq üçün rəsmi [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy) təlimatına əməl edin. Proxy Workbench Signal TLS proksisini avtomatik quraşdırmır.
 
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** düyməsinə toxunun və **Zənglər** seçin.
-2. **Qoşul** düyməsinə toxunun və səs keyfiyyəti qeyri-sabitdirsə, **Daha çox** → **Oyunlar və zənglər** bölməsini yoxlayın.
+2. **Qoşulun** düyməsinə toxunun və səs keyfiyyəti qeyri-sabitdirsə, **Daha çox** → **Oyunlar və zənglər** bölməsini yoxlayın.
 
 Signal mesajları və zəngləri başdan-başa şifrələyir, buna görə proksi və ya VPN serveri mesajların məzmununu oxuya bilmir, lakin proksi IP ünvanınızı görür. Signal zəngləri üçün TCP 443 lazımdır və UDP (qrup zəngləri üçün 3478 və 10000 portları daxil olmaqla) açıq olduqda ən yaxşı şəkildə işləyir ([Signal dəstəyi](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
 

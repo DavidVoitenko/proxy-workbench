@@ -15,7 +15,7 @@ Android TV, Google TV, TV qutuları və Fire TV-də (APK faylları quraşdırıl
 
 Televizorunuzda hansı sistemin olduğunu bilmirsiniz? [Televizoruma hansı yol uyğundur](tv-brands.az.md). Fire TV Stick üçün [Fire TV](fire-tv.az.md) səhifəsinə baxın (Fire OS 8 və ya daha yeni versiya lazımdır). Tizen və webOS üçün [Samsung və LG](tv-samsung-lg.az.md) səhifəsinə baxın.
 
-**Lazım olan düymə: Qoşul**
+**Lazım olan düymə: Qoşulun**
 
 ## Android TV, Google TV, TV qutusu və ya Fire TV-də
 
@@ -35,7 +35,7 @@ Menyu adları sistem versiyasından asılı olaraq bir qədər fərqlənə bilə
 - Fire TV-də Settings → My Fire TV (və ya Device & Software) → About bölməsini açın, cihazın adında Select düyməsini 7 dəfə basaraq Developer Options açın, Geri basın, Developer Options bölməsini açın və Downloader və ya brauzeriniz üçün Install Unknown Apps (və ya Apps from Unknown Sources) seçimini yandırın.
 
 1. APK-nı quraşdırın və televizorun tətbiq siyahısından **Workbench VPN**-i açın.
-2. Parlaq çərçivə seçilmiş elementi göstərir. İlk olaraq böyük **Qoşul** düyməsi seçilir: **OK** düyməsini basın.
+2. Parlaq çərçivə seçilmiş elementi göstərir. İlk olaraq böyük **Qoşulun** düyməsi seçilir: **OK** düyməsini basın.
 3. Ox düymələri ilə **Aydındır, qoşul** və ya **Başqalarının serverləri olmadan** seçin, sonra Android-in VPN icazə sorğusunu təsdiqləyin. Geri düyməsi əvvəlki ekrana qaytarır; son sətirdən aşağı basmaq alt tablara aparır.
 4. Quraşdırmadan sonra brauzer və ya Downloader üçün naməlum tətbiqləri quraşdırma icazəsini söndürün.
 5. Yenidən başladıqdan sonra televizorla birlikdə işə düşməsi üçün **Daha çox → Avtomatik yandır** bölməsini açın və Android ayarlarında Həmişə aktiv VPN-i yandırın.

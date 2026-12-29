@@ -34,7 +34,7 @@ Profili sonra silmək üçün **Settings → General → VPN & Device Management
 
 Bu, iPhone-a heç bir tətbiq quraşdırmadan Safari-ni və əksər iPhone tətbiqlərini kompüterinizdəki Proxy Workbench bağlantısından keçirir ([Apple](https://support.apple.com/guide/iphone/iphd1cf4268/ios)).
 
-1. Kompüterdə **Internet** (İnternet) bölməsini açın, **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
+1. Kompüterdə **Internet** (İnternet) bölməsini açın, **Connect** (Qoşulun) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 2. **All ways and settings** (Bütün üsullar və ayarlar) **→ Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun) **→ iPhone → Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. (Terminal: `proxy-workbench unblock share --wifi`.)
 3. iPhone-da QR kodu skan edin və **Copy the address** düyməsinə toxunun.
 4. **Settings → Wi-Fi** bölməsini açın, şəbəkənizin yanındakı “i” işarəsinə toxunun, aşağıda **Configure Proxy** bəndini açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.

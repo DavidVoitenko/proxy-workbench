@@ -11,7 +11,7 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-**Connect** (Qoşul) düyməsi daha yaxşı variant tapılmadıqda pulsuz proxy-ləri onsuz da sınayır. Bu səhifəni məhz onları istədikdə, məsələn bir sayt üçün istifadə edin.
+**Connect** (Qoşulun) düyməsi daha yaxşı variant tapılmadıqda pulsuz proxy-ləri onsuz da sınayır. Bu səhifəni məhz onları istədikdə, məsələn bir sayt üçün istifadə edin.
 
 **Lazım olan düymə: Find and connect (Tap və qoşul)**
 

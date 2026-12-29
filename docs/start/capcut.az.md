@@ -23,7 +23,7 @@ CapCut şəbəkə xətası göstərir, regionun əlçatan olmadığını yazır 
 
 ## Android telefonda
 
-1. [Workbench VPN](phone-android.az.md)-i açın, **Ölkələr** altında dəstəklənən ölkə seçin və **Qoşul** düyməsinə toxunun.
+1. [Workbench VPN](phone-android.az.md)-i açın, **Ölkələr** altında dəstəklənən ölkə seçin və **Qoşulun** düyməsinə toxunun.
 2. Serverin saytları düzgün açdığını yoxlamaq üçün **Daha çox** → **Açılan saytlar** bölməsini açın və ya sayt yoxlamasında `capcut.com` ünvanını yoxlayın.
 3. Android tətbiq ayarlarında CapCut keşini təmizləyin və CapCut-u yenidən açın.
 

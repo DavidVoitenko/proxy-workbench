@@ -27,11 +27,11 @@ Bir neçə saytdan başqa hər şey sizə bağlıdırsa, heç kim şəbəkədən
 2. Tətbiqi açın, **Daha çox**, sonra **Məhdud şəbəkələr** bölməsinə toxunun.
 3. **İndi yoxlayın** düyməsinə toxunun.
 4. Cavabı oxuyun. Cavab əsas səhifədə də görünür.
-   - **“Adi şəbəkə.”** **Əsas** və **Qoşul** düymələrinə toxunun. Düyməyə toxunmaq kifayətdir.
+   - **“Adi şəbəkə.”** **Əsas** və **Qoşulun** düymələrinə toxunun. Düyməyə toxunmaq kifayətdir.
    - **“Burada yalnız icazə verilən saytlar açılır.”** 5-ci addıma keçin.
    - **Aydın cavab yoxdur.** Əllə yoxlayın: bankınız açılır, amma `wikipedia.org` və `github.com` açılmırsa, 5-ci addıma keçin.
-5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Qoşul** düyməsinə toxunun.
-6. Başqa şəbəkə yoxdur? Elə buradaca **Qoşul** düyməsinə toxunun. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
+5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Qoşulun** düyməsinə toxunun.
+6. Başqa şəbəkə yoxdur? Elə buradaca **Qoşulun** düyməsinə toxunun. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
 
 **Əvvəlcədən hazırlaşın.** Həmin səhifədə ehtiyatda neçə server olduğu və ehtiyatın nə vaxt yeniləndiyi göstərilir. **Hazırlayın** düyməsi ehtiyatı dərhal toplayır. Bunu adi şəbəkədə edin. Tətbiq ehtiyatı özü də yeniləyir: **Aydındır, qoşul** düyməsi ilə pulsuz serverlərə bir dəfə icazə verin və Wi-Fi-də olanda tətbiqi arabir açın. Belə şəbəkə üçün siyahılar varsa, tətbiq gündə bir dəfə işlək 100 serverədək ehtiyatı yeniləyir.
 
@@ -46,8 +46,8 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
    - **“This network has no allowed list.”** (“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”) [Bir düymə](connect.az.md) kifayətdir.
    - **“Only sites from an allowed list open on this network now.”** (“Bu şəbəkədə indi yalnız icazə verilən siyahıdakı saytlar açılır.”) 5-ci addıma keçin.
    - **Aydın cavab yoxdur.** Hələlik tətbiq üç ölkənin icazə verilən saytlarını tanıyır. Başqa yerlərdə əllə yoxlayın: bankınız açılır, amma `wikipedia.org` və `github.com` açılmırsa, 5-ci addıma keçin.
-5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Connect** (Qoşul) düyməsinə basın. Ev internetində çox vaxt belə siyahı olmur.
-6. Başqa şəbəkə yoxdur? Elə buradaca **Connect** (Qoşul) düyməsinə basın. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
+5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Connect** (Qoşulun) düyməsinə basın. Ev internetində çox vaxt belə siyahı olmur.
+6. Başqa şəbəkə yoxdur? Elə buradaca **Connect** (Qoşulun) düyməsinə basın. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="İcazə verilən saytların siyahısının yoxlanma cavabı" width="440">
 
@@ -57,7 +57,7 @@ Yanınızda kompüter yoxdur, yalnız iPhone var? Telefonda bankınız açılır
 
 Belə şəbəkədə artıq heç nə yükləmək olmur. Buna görə kompüterdəki tətbiq serverləri əvvəlcədən saxlayır.
 
-1. Bir dəfə **Connect** (Qoşul) düyməsinə basın və **Got it, connect** (Aydındır, qoşul) düyməsi ilə pulsuz serverlərə icazə verin.
+1. Bir dəfə **Connect** (Qoşulun) düyməsinə basın və **Got it, connect** (Aydındır, qoşul) düyməsi ilə pulsuz serverlərə icazə verin.
 2. Tətbiqi arabir işlədin. O, gündə bir dəfə işlək 200 serverədək ehtiyatı yeniləyib kompüterinizdə saxlayır.
 3. Ehtiyatı yaxınlarınıza da verin: [tətbiqi internetsiz paylaşın](without-internet.az.md).
 

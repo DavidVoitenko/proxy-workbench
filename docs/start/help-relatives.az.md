@@ -37,7 +37,7 @@ Dəvəti heç vaxt qrup çatında paylaşmayın: onu əldə edən hər kəs inte
 
 1. Soldan **Internet** (İnternet) bölməsini seçir və **All ways and settings** (Bütün yollar və ayarlar), sonra **For experienced people** (Təcrübəlilər üçün) və **Internet from somebody close** (Yaxın birindən internet) düyməsinə basır.
 2. Dəvəti bütöv yapışdırır və **Add** (Əlavə et) düyməsinə basır.
-3. Birinci səhifəyə qayıdır və **Connect** (Qoşul) düyməsinə basır.
+3. Birinci səhifəyə qayıdır və **Connect** (Qoşulun) düyməsinə basır.
 
 Android telefonda **Daha çox**, sonra **Öz serveriniz və ya proxy** bölməsinə toxunun və ora yapışdırın. iPhone-da [üçüncü yolu](phone-iphone.az.md#3-öz-proksimlə) seçin. Tətbiq yoxdur və yükləyə bilmirlər? [İnternetsiz ötürün](without-internet.az.md).
 

@@ -19,7 +19,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 2. Proxy Workbench-i açın və **Internet → All ways and settings → Choose which sites go through the connection** (İnternet → Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçəcəyini seçin) bölməsinə keçin.
 3. **Browser and most programs** (Brauzer və əksər proqramlar) seçin və **Entire computer** (Bütün kompüter) seçimini sönülü saxlayın. Beləcə Proxy Workbench sistem proksisini istifadə edir və universitet tunelinə toxunmur.
 4. **Everything except** (Hər şey, bunlardan başqa) seçin, universitet domenlərinizi hər sətirdə biri olmaqla yazın (portal, poçt, kitabxana) və **Save** (Saxla) düyməsinə basın. Həmin saytlar birbaşa universitet VPN-i ilə işləyir.
-5. **Internet** (İnternet) bölməsinə qayıdın və **Connect** (Qoşul) düyməsinə basın. **Entire computer** (Bütün kompüter) seçimini sınayıb ziddiyyət gördünüzsə, **Connect the browser only** (Yalnız brauzeri qoş) düyməsinə basın. Başqa VPN barədə banner xəbərdarlıq etsə, siyahınızı yoxlamaq üçün **Name the work sites** (İş saytlarını göstərin) düyməsinə basın.
+5. **Internet** (İnternet) bölməsinə qayıdın və **Connect** (Qoşulun) düyməsinə basın. **Entire computer** (Bütün kompüter) seçimini sınayıb ziddiyyət gördünüzsə, **Connect the browser only** (Yalnız brauzeri qoş) düyməsinə basın. Başqa VPN barədə banner xəbərdarlıq etsə, siyahınızı yoxlamaq üçün **Name the work sites** (İş saytlarını göstərin) düyməsinə basın.
 
 Sayt istisnalarından istifadə edərkən **Always hide my address** (Ünvanımı həmişə gizlət) seçimini sönülü saxlayın: aktiv olanda istisnalar nəzərə alınmır.
 

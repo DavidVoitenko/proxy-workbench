@@ -16,14 +16,14 @@ Roblox açılmır, oyunları yükləmir və ya şəbəkənizdə bağlantı kəsi
 ## Kompüterdə
 
 1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
+2. **Connect** (Qoşulun) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 3. **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın (Roblox yalnız brauzer deyil, ayrı tətbiqdir; baxın: [VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 4. Roblox-a başqa ölkə lazımdırsa, **Country** (Ölkə) düyməsinə basıb birini seçin ([Ölkə seçin](choose-country.az.md)).
 5. Roblox-u başladın və oyuna qoşulmağa çalışın.
 
 ## Android telefonda
 
-1. [Workbench VPN](phone-android.az.md) tətbiqini açın və **Qoşul** düyməsinə toxunun. **Serversiz** deyil, bir server üzərindən qoşulduğuna əmin olun.
+1. [Workbench VPN](phone-android.az.md) tətbiqini açın və **Qoşulun** düyməsinə toxunun. **Serversiz** deyil, bir server üzərindən qoşulduğuna əmin olun.
 2. **Daha çox**, sonra **Oyunlar və zənglər** bölməsinə toxunun və **Oyunlar üçün server tapın** düyməsini basın (və ya əsas ekranda **Nə üçün: hər şey** → **Oyunlar** seçin).
 3. VPN-dən yalnız Roblox-u keçirmək üçün **VPN-dən yalnız oyun istifadə etsin** altında onu işarələyin. Digər tətbiqlər birbaşa gedir və əsl ünvanınızı görür.
 

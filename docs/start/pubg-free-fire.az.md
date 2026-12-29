@@ -16,7 +16,7 @@ PUBG Mobile və ya Free Fire matç serverlərinə qoşulmur, yaxud telefonunuzda
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md) tətbiqini açın, **Nə üçün: hər şey** düyməsinə toxunun və UDP ilə aşağı gecikməli server axtarmaq üçün **Oyunlar** seçin.
-2. **Qoşul** düyməsinə toxunun. Tətbiqin server tapdığını yoxlayın.
+2. **Qoşulun** düyməsinə toxunun. Tətbiqin server tapdığını yoxlayın.
 3. Serverin UDP cavab müddətini görmək üçün **Daha çox**, sonra **Oyunlar və zənglər** bölməsini açın.
 4. Serverləri müqayisə etmək və varsa daha sürətli birinə keçmək üçün **Oyunlar üçün server tapın** düyməsinə toxunun.
 5. VPN-dən yalnız oyunu keçirmək üçün **VPN-dən yalnız oyun istifadə etsin** altında PUBG Mobile və ya Free Fire işarələyin. Digər tətbiqlər birbaşa gedir və əsl ünvanınızı göstərir.

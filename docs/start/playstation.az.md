@@ -32,7 +32,7 @@ PlayStation-a VPN tətbiqi quraşdırmaq olmur, amma proxy təyin etmək olar ([
 
 ## Kompüterdən
 
-1. Kompüterdə Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
+1. Kompüterdə Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşulun) düyməsinə basın.
 2. **All ways and settings** (Bütün üsullar və ayarlar) → **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş), sonra **TV and console** (Televizor və konsol), **Console, or a TV with a proxy setting** (Konsol və ya proxy ayarı olan televizor) və **Show the address and the port** (Ünvanı və portu göstər) düymələrinə basın. **Address** (Ünvan) və **Port** (Port) həmin səhifədə görünür (adətən port `8888`, `8080` və ya `3128`). Parolsuz ictimai Wi-Fi şəbəkəsində tətbiq əvvəlcə soruşur, çünki bu şəbəkədən kənar şəxslər də istifadə edir.
 3. Həmin ünvanı və portu PS5 və ya PS4-də eyni Proxy Server menyusuna yazın və Use seçin.
 4. PlayStation-da Test Internet Connection işə salın. Kompüterdə **Yes, allow** (Bəli, icazə verin) düyməsinə basın, sonra konsolda Test Internet Connection yoxlamasını təkrarlayın.

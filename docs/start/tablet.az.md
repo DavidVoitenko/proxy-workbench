@@ -13,7 +13,7 @@ order: 3.5
 
 Bəli, planşetlərdə də işləyir. Android planşetində (Android 10 və ya daha yeni) pulsuz **Workbench VPN** tətbiqimiz birbaşa işləyir. iPad (iPadOS 15 və ya daha yeni) açıq server siyahımızla pulsuz App Store tətbiqi vasitəsilə, ya da kompüter və ya Android telefon üzərindən qoşulur.
 
-**Lazım olan düymə: Qoşul**
+**Lazım olan düymə: Qoşulun**
 
 ## Android planşetində
 
@@ -21,7 +21,7 @@ Android 10 və ya daha yeni versiya lazımdır, hesab lazım deyil.
 
 1. Planşetdə [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html#android) açın və Android faylına (`.apk`) toxunun. Əvvəlcə `ARM64` götürün; planşet qəbul etməsə, `ARMv7` (Chromebook və ya emulyatorda isə `x86-64`) götürün.
 2. Yüklənmiş faylı açın. Soruşulanda brauzerə tətbiq quraşdırmağa icazə verin, sonra **Quraşdır** düyməsinə toxunun.
-3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşul** düyməsinə toxunun.
+3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşulun** düyməsinə toxunun.
 4. Tanımadığınız şəxslərin pulsuz serverlərini daxil etmək üçün **Aydındır, qoşul**, onları ötürmək üçün isə **Başqalarının serverləri olmadan** seçin.
 5. Android-in VPN icazə sorğusunu təsdiqləyin ([Google](https://support.google.com/android/answer/9089766)).
 6. **Qoşulub** yazısını gözləyin, sonra Android ayarlarında brauzeriniz üçün naməlum tətbiqləri quraşdırma icazəsini söndürün.

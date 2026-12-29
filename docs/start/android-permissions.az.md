@@ -13,7 +13,7 @@ order: 2.1
 
 Telefonunuz tətbiqin trafikə nəzarət edə biləcəyini bildirir və icazə verib-verməyəcəyinizə qərar verməlisiniz.
 
-1. Sorğunun [Workbench VPN](phone-android.az.md)-də **Qoşul** düyməsinə toxunduqdan sonra çıxdığına əmin olun. Bağlantını özünüz başlatmamısınızsa, ləğv edin.
+1. Sorğunun [Workbench VPN](phone-android.az.md)-də **Qoşulun** düyməsinə toxunduqdan sonra çıxdığına əmin olun. Bağlantını özünüz başlatmamısınızsa, ləğv edin.
 2. Bağlantını kimə etibar edəcəyinizə qərar verin. VPN icazəsi tətbiqə trafiki yönləndirməyə imkan verir. Serveri işlədən şəxs hansı saytları açdığınızı görə bilər. [Kim nəyi görür](is-it-safe.az.md)
 3. Digər sorğuları aşağıdakı siyahı ilə yoxlayın. Telefon ayarlarında icazələrə baxmaq üçün [Android-in təlimatından](https://support.google.com/android/answer/9431959) istifadə edin.
 

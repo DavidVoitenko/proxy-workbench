@@ -35,7 +35,7 @@ ADB-ni yandırmazdan əvvəl yerli fayllarınızın ehtiyat nüsxəsini çıxar�
 2. Linux development environment altında Develop Android apps bölməsini açın və ADB debugging seçimini yandırın. Chromebook yenidən başlayır.
 3. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html#android) `.apk` faylını yükləyin: Intel/AMD Chromebook-lar üçün `x86-64`, ARM Chromebook-lar üçün `ARM64` götürün. Onu Linux files qovluğunda saxlayın.
 4. Linux terminalında lazımdırsa `adb` paketini quraşdırın. `adb connect arc` əmrini işə salın, sorğunu təsdiqləyin və `adb install filename.apk` əmrini icra edin.
-5. Başladıcıdan Workbench VPN-i açın, **Başla** və **Qoşul** düymələrinə toxunun.
+5. Başladıcıdan Workbench VPN-i açın, **Başla** və **Qoşulun** düymələrinə toxunun.
 
 Məktəb və ya iş Chromebook-ları çox vaxt həm proxy dəyişikliklərini, həm də ADB-ni bloklayır.
 

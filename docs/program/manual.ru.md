@@ -7,7 +7,7 @@ description: Установка, первая проверка личного с
 
 # Первые шаги в Proxy Workbench
 
-[Версия 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
+[Версия 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
 В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -23,26 +23,26 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
 
-- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
+- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.6.1-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.6.0-py3-none-any.whl
 proxy-workbench
 ```
 
 На компьютере с Python 3.11+, Git и pipx можно также установить версию из тега и запустить приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.0
 proxy-workbench
 ```
 
@@ -89,7 +89,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски): с неё открываются сайт, бот и канал в Telegram, YouTube, TikTok, Instagram и GitHub. Владельцев iPhone **Поделиться приложением** и **Раздать VPN** ведут к боту и на страницу для iPhone, а о новой версии есть ссылка на канал. Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -1362,7 +1362,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Чтобы после сбоя сохранить [сводки выдачи](../automation/export-events.md#collect-summaries-on-disk) без повторов, используйте `export-events --collect`. Сводки не содержат самих адресов. [Постраничное чтение](../automation/proxybroker.md#resume-a-saved-queue) продолжает работу с тем же файлом по курсору.
 
-Команда `export-events --send --allow-remote` позволяет [отправить четыре счётчика выгрузки по HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Укажите адрес доверенного получателя в переменной `PROXY_WORKBENCH_EXPORT_WEBHOOK`. Программа не использует настройки прокси. С одним ключом `--send` разрешена только локальная отправка по HTTP на `127.0.0.1`.
+В исходном коде после версии 4.6.0 команда `export-events --send --allow-remote` позволяет [отправить четыре счётчика выгрузки по HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Укажите адрес доверенного получателя в переменной `PROXY_WORKBENCH_EXPORT_WEBHOOK`. Программа не использует настройки прокси. С одним ключом `--send` разрешена только локальная отправка по HTTP на `127.0.0.1`.
 
 Чтобы сохранить сводки по одной коллекции в [отдельную локальную папку](../automation/export-events.md#archive-reports-for-one-collection), используйте `export-events --archive DIR --collection ID --once`.
 
@@ -1547,7 +1547,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Первая загрузка прервалась
 
-В установщике и ZIP для Windows, в приложении для Mac и в AppImage сетевой компонент уже внутри, поэтому первое подключение ничего не скачивает. Копия из pip, Docker или папки с исходниками сначала скачает его, около 25 МБ. То же сделает программа, у которой компонент пропал. Если вы отменили загрузку, пропал интернет или программа закрылась, нажмите кнопку ещё раз: загрузка продолжится с того же места. Когда всё скачано, программа сверяет контрольную сумму. Если она не совпала, загрузка сама начнётся ещё раз.
+В установщике и ZIP для Windows, в приложении для Mac и в AppImage сетевой компонент уже внутри, поэтому первое подключение ничего не скачивает. Копия из pip, Docker или папки с исходниками сначала скачает его, около 20 МБ. То же сделает программа, у которой компонент пропал. Если вы отменили загрузку, пропал интернет или программа закрылась, нажмите кнопку ещё раз: загрузка продолжится с того же места. Когда всё скачано, программа сверяет контрольную сумму. Если она не совпала, загрузка сама начнётся ещё раз.
 
 ### Антивирус удалил сетевой компонент
 
@@ -1555,7 +1555,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Для компонента не хватает места
 
-Ему нужно около 100 МБ в папке данных, даже если он пришёл вместе с приложением. Если диск заполнен, приложение так и скажет и ничего не изменит. Освободите место и нажмите кнопку ещё раз.
+Ему нужно около 60 МБ в папке данных, даже если он пришёл вместе с приложением. Если диск заполнен, приложение так и скажет и ничего не изменит. Освободите место и нажмите кнопку ещё раз.
 
 ### Купленный прокси не подключается
 

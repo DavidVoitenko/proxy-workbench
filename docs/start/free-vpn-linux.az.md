@@ -21,7 +21,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) Linux AppImage faylını endirin və `sha256sum 'FILE'` ilə yoxlayın. Yaxud bir əmrlə quraşdırın: `curl -fsSL https://proxyworkbench.com/install.sh | sh` ([ətraflı](connect.az.md#one-command)).
 2. AppImage-dən birbaşa istifadə edirsinizsə, `chmod u+x 'FILE'` əmrini icra edib faylı açın. Tətbiq brauzerinizdə açılır.
-3. Soldan **Internet** (İnternet) seçin və **Connect** (Qoşul) düyməsinə basın.
+3. Soldan **Internet** (İnternet) seçin və **Connect** (Qoşulun) düyməsinə basın.
 4. Pulsuz serverlər barədə ilk qeydi oxuyun və **Got it, connect** (Aydındır, qoşul) ya da onlarsız işləmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin.
 5. Sistem proksisini nəzərə almayan terminal alətləri və tətbiqlər üçün [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın və `polkit`/`pkexec` sorğusunu təsdiqləyin.
 

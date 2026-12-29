@@ -11,7 +11,7 @@ order: 61
 
 [English](free-vpn-windows.md)
 
-Proxy Workbench Windows 10 və 11 (64-bit) üçün hesabsız, reklamsız və sənədsiz, pulsuz, açıq mənbəli VPN-dir. **Connect** (Qoşul) düyməsinə basın və tətbiq brauzer ayarlarınızı asan bərpa olunan halda saxlayaraq işləyən server və ya proksi axtarır.
+Proxy Workbench Windows 10 və 11 (64-bit) üçün hesabsız, reklamsız və sənədsiz, pulsuz, açıq mənbəli VPN-dir. **Connect** (Qoşulun) düyməsinə basın və tətbiq brauzer ayarlarınızı asan bərpa olunan halda saxlayaraq işləyən server və ya proksi axtarır.
 
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
@@ -21,7 +21,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) Windows quraşdırıcısını (və ya portativ arxivi) endirin və açmazdan əvvəl SHA-256 yoxlama cəmini tutuşdurun. PowerShell-dən də istifadə edə bilərsiniz: `irm https://proxyworkbench.com/install.ps1 | iex` ([bir əmrlə quraşdırma](connect.az.md#one-command)).
 2. Faylı işə salın. Windows “Windows protected your PC” göstərsə, **More info** və **Run anyway** seçin ([niyə xəbərdarlıq edir](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-3. Proxy Workbench-i açın, soldan **Internet** (İnternet) seçin və **Connect** (Qoşul) düyməsinə basın.
+3. Proxy Workbench-i açın, soldan **Internet** (İnternet) seçin və **Connect** (Qoşulun) düyməsinə basın.
 4. Pulsuz serverlər barədə ilk qeydi oxuyun: onları tanımadığınız şəxslər işlədir və açdığınız saytları görürlər. **Got it, connect** (Aydındır, qoşul) basın ya da onlardan yan keçmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin.
 5. **You are connected** (Qoşulmusunuz) və ya **On, without a server** (Serversiz aktivdir) yazısını gözləyin. Brauzerdən kənar tətbiqlər üçün [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın. Bitirdikdə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
 

@@ -1320,10 +1320,6 @@ async function loadExportReports() {
 
 function flattenLangPack(raw, format) {
   const dict = Object.create(null);
-  if (format === 'joined') {        // The two columns, each as one string.
-    if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(part => typeof part === 'string')) return null;
-    return flattenLangPack(raw.map(part => part.split('\x7f')), 'columns');
-  }
   if (format === 'columns') {
     if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(Array.isArray)) return null;
     const [groups, texts] = raw;
@@ -1360,81 +1356,6 @@ function flattenLangPack(raw, format) {
   return null;
 }
 
-function inflateLangData(data, asJson) {
-  const binary = atob(data);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const reply = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
-  return asJson ? reply.json() : reply.text();
-}
-
-// These packs carry their own keys. All others are compressed and share one column of keys, ui/i18n/keys.js,
-// which loads once, with the first of them. A wrong name here costs one request, nothing else.
-const PLAIN_LANG_PACKS = ['uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh', 'ja'];
-const sharedLangKeys = Object.create(null);
-let sharedLangKeysScript = null;
-
-// With an id it asks past the cache for the keys of exactly that version.
-function loadSharedLangKeys(id) {
-  if (!id && sharedLangKeysScript) return sharedLangKeysScript;
-  const loading = new Promise(resolve => {
-    const el = document.createElement('script');
-    el.src = 'i18n/keys.js' + (id ? '?' + id : '');
-    el.dataset.langKeys = id || 'shared';
-    el.addEventListener('load', () => resolve(), {once: true});
-    el.addEventListener('error', () => { el.remove(); if (!id) sharedLangKeysScript = null; resolve(); }, {once: true});
-    document.head.appendChild(el);
-  });
-  if (!id) sharedLangKeysScript = loading;
-  return loading;
-}
-
-async function langKeyList(id) {
-  if (!/^[0-9a-f]{16}$/.test(id)) return null;
-  if (sharedLangKeys[id]) return sharedLangKeys[id];
-  const registered = () => window.__PW_LANG_KEYS && window.__PW_LANG_KEYS[id];
-  if (!registered() && typeof document !== 'undefined' && typeof document.createElement === 'function') {
-    await loadSharedLangKeys();
-    // The page stayed open during an update, or a cache kept the older file: ask once more, for these keys.
-    if (!registered()) await loadSharedLangKeys(id);
-  }
-  const packed = registered();
-  if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || packed.id !== id || typeof packed.data !== 'string') {
-    return null;
-  }
-  const keys = [];
-  const seen = new Set();
-  for (const group of (await inflateLangData(packed.data, false)).split('\x7f')) {
-    if (group.length > 65536 || !group.includes(' ')) return null;
-    const [prefix, ...leaves] = group.split(' ');
-    for (const leaf of leaves) {
-      const key = prefix ? prefix + '.' + leaf : leaf;
-      if (!leaf || prefix.length + leaf.length > 256 || seen.has(key)) return null;
-      seen.add(key);
-      keys.push(key);
-    }
-  }
-  if (keys.length > 65536) return null;
-  sharedLangKeys[id] = keys;
-  delete window.__PW_LANG_KEYS[id];
-  return keys;
-}
-
-// Translations in the order of the shared keys, '' for a missing one, then the pack's own keys and texts.
-function unshareLangPack(raw, keys) {
-  if (!Array.isArray(keys) || !Array.isArray(raw) || raw.length !== 3 || !raw.every(part => typeof part === 'string')) return null;
-  const texts = raw[0].split('\x7f');
-  if (texts.length !== keys.length) return null;
-  const dict = raw[1] ? flattenLangPack([raw[1], raw[2]], 'joined') : (raw[2] ? null : Object.create(null));
-  if (!dict) return null;
-  for (let i = 0; i < keys.length; i++) {
-    if (!texts[i]) continue;
-    if (keys[i] in dict) return null;
-    dict[keys[i]] = texts[i];
-  }
-  return dict;
-}
-
 async function decodeLangPack(code) {
   const packed = window.__PW_LANGS_PACKED && window.__PW_LANGS_PACKED[code];
   if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || typeof packed.data !== 'string') {
@@ -1444,9 +1365,12 @@ async function decodeLangPack(code) {
     return false;
   }
   try {
-    const shared = packed.format === 'shared';
-    const [raw, keys] = await Promise.all([inflateLangData(packed.data, true), shared ? langKeyList(packed.keys) : null]);
-    const dict = shared ? unshareLangPack(raw, keys) : flattenLangPack(raw, packed.format || 'grouped');
+    const binary = atob(packed.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const raw = await new Response(stream).json();
+    const dict = flattenLangPack(raw, packed.format || 'grouped');
     if (!dict) return false;
     (window.__PW_LANGS = window.__PW_LANGS || {})[code] = dict;
     delete window.__PW_LANGS_PACKED[code];
@@ -1465,8 +1389,6 @@ function ensureLangPack(code) {
     }
     let el = document.querySelector('script[data-lang="' + code + '"]');
     if (!el) {
-      // A compressed pack needs the shared keys too: ask for both at once instead of one after the other.
-      if (!PLAIN_LANG_PACKS.includes(code)) loadSharedLangKeys();
       el = document.createElement('script');
       el.src = 'i18n/' + encodeURIComponent(code) + '.js';
       el.dataset.lang = code;
@@ -3714,7 +3636,7 @@ async function openScopeDialog() {
 'use strict';
 
 const $ = id => document.getElementById(id);
-const PRODUCT_VERSION = '4.6.1';
+const PRODUCT_VERSION = '4.6.0';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
 let state = {};
@@ -6459,23 +6381,6 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
-    'workspace.links.title': "Proxy Workbench online",
-    'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
-    'workspace.links.site': "Website",
-    'workspace.links.siteText': "Downloads and guides",
-    'workspace.links.iphone': "VPN on iPhone",
-    'workspace.links.iphoneText': "Set it up without a computer",
-    'workspace.links.bot': "Set up via the bot",
-    'workspace.links.botText': "Step by step for iPhone, Android and a computer. Also a proxy for Telegram.",
-    'workspace.links.channel': "News in the channel",
-    'workspace.links.channelText': "New versions and news in Telegram",
-    'workspace.links.youtubeText': "Videos",
-    'workspace.links.shortText': "Short videos",
-    'workspace.links.githubText': "Code, questions and a star",
-    'workspace.links.noComputer': "Without this computer: set up via the bot",
-    'workspace.links.iphonePage': "The “VPN on iPhone” page",
-    'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
-    'workspace.links.qrAlt': "QR code with the link to the iPhone page",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -9584,53 +9489,6 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
     'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
-    'gateway.qrCaption': 'Scan in Telegram Mobile',
-    'connect.available': '{count} available',
-    'desk.autostartStateOff': 'Start at login is off.',
-    'desk.autostartStateOn': 'Start at login is on.',
-    'desk.modeSourceCheckout': 'Source checkout: data/ next to the project',
-    'guide.title': "Getting started",
-    'guide.goal': "What would you like to do?",
-    'guide.demo': "Interactive demo ↗",
-    'guide.newTab': "Opens in a new tab",
-    'guide.hide': "Hide",
-    'guide.resume': "Resume guide",
-    'guide.change': "Change task",
-    'guide.back': "Back",
-    'guide.next': "Next",
-    'guide.finish': "Finish",
-    'guide.show': "Show here",
-    'guide.open': "Go to {page}",
-    'guide.results': "Compare saved results",
-    'guide.errors': "Errors and export",
-    'guide.list': "Import a list",
-    'guide.settings': "Import settings",
-    'guide.quality': "Expand the quality summary and choose a period. If you have no saved results, try the demo with sample data.",
-    'guide.select': "Tick 2 to 5 rows in the table. If rows are missing, check the selected view and filters.",
-    'guide.compare': "Use the comparison button in the selection bar to compare the rows side by side.",
-    'guide.failed': "Select “{failed}” and open “{details}” on a row to see what went wrong.",
-    'guide.diagnose': "Check the last run by stage. Expand the list of losses to see the reasons.",
-    'guide.export': "Check the view and filters before clicking “{export}”. Changing filters alone leaves the files intact.",
-    'guide.choose': "Choose a TXT, CSV or JSON file. The preview opens automatically and leaves the list unchanged.",
-    'guide.mode': "Check the destination list. Merge keeps existing entries. Replace overwrites the list.",
-    'guide.preview': "Check duplicates and rejected rows in the preview. Only “{apply}” changes the list.",
-    'guide.backup': "To keep a copy of your current settings, save them to a JSON file first.",
-    'guide.review': "Choose a settings JSON file, review the changes and confirm or cancel. Import replaces unsaved edits.",
-    'quickStart.title': "Quick start",
-    'quickStart.advanced': "Advanced mode",
-    'quickStart.purpose': "What do you need?",
-    'quickStart.extract': "Web scraping",
-    'quickStart.site': "My website",
-    'quickStart.all': "All enabled sources",
-    'quickStart.found': "Found",
-    'quickStart.partial': "Try more countries or sources, or keep these results.",
-    'quickStart.configure': "Configure in Scan",
-    'quickStart.enable': "Enable advanced mode?",
-    'quickStart.anyCountry': "Any country",
-    'quickStart.permission': "Use only URLs you may test. Saved settings stay unchanged.",
-    'quickStart.unavailable': "Service unavailable. Check the URL and try again later.",
-    'quickStart.replace': "Replace unsaved form edits?",
-    'quickStart.privacy': "Privacy and responsible use",
   },
   ru: {
     // The page with all tools
@@ -10073,7 +9931,7 @@ const messages = {
     'results.copyProxy': 'Скопировать адрес прокси',
     'gateway.title': 'Шлюз с ротацией прокси',
     'gateway.online': 'В сети',
-    'gateway.offline': 'Отключён',
+    'gateway.offline': 'Отключен',
     'recovery.skippedInvalid': 'До фильтрации пропущено повреждённых замеров — {count}. Они не вошли в итоги таблицы. Записи в базе не изменены.',
     'recovery.unreadable': 'Не удалось прочитать ни одного замера в выбранной области.',
     'results.noneYet': 'Ещё нет результатов. Запустите проверку на первой вкладке.',
@@ -12359,23 +12217,6 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
-    'workspace.links.title': "Proxy Workbench в сети",
-    'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
-    'workspace.links.site': "Сайт",
-    'workspace.links.siteText': "Загрузки и инструкции",
-    'workspace.links.iphone': "VPN на iPhone",
-    'workspace.links.iphoneText': "Настройка без компьютера",
-    'workspace.links.bot': "Настроить через бота",
-    'workspace.links.botText': "По шагам для iPhone, Android и компьютера. А ещё прокси для Telegram.",
-    'workspace.links.channel': "Новости в канале",
-    'workspace.links.channelText': "Новые версии и новости в Telegram",
-    'workspace.links.youtubeText': "Видео",
-    'workspace.links.shortText': "Короткие видео",
-    'workspace.links.githubText': "Код, вопросы и звезда",
-    'workspace.links.noComputer': "Без этого компьютера: настроить через бота",
-    'workspace.links.iphonePage': "Страница «VPN на iPhone»",
-    'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
-    'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -15484,53 +15325,6 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
     'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
-    'gateway.qrCaption': 'Отсканируйте в Telegram на телефоне',
-    'connect.available': 'доступно {count}',
-    'desk.autostartStateOff': 'Запуск при входе выключен.',
-    'desk.autostartStateOn': 'Запуск при входе включён.',
-    'desk.modeSourceCheckout': 'Исходники проекта: data/ рядом с проектом',
-    'guide.title': "Первые шаги",
-    'guide.goal': "С чего начать?",
-    'guide.demo': "Интерактивное демо ↗",
-    'guide.newTab': "Откроется в новой вкладке",
-    'guide.hide': "Скрыть",
-    'guide.resume': "Продолжить подсказки",
-    'guide.change': "Сменить задачу",
-    'guide.back': "Назад",
-    'guide.next': "Дальше",
-    'guide.finish': "Завершить",
-    'guide.show': "Показать здесь",
-    'guide.open': "Перейти в {page}",
-    'guide.results': "Сравнить результаты",
-    'guide.errors': "Ошибки и экспорт",
-    'guide.list': "Импорт списка",
-    'guide.settings': "Импорт настроек",
-    'guide.quality': "Раскройте «Динамика качества проверок» и выберите период. Если сохранённых результатов ещё нет, в демо есть примеры.",
-    'guide.select': "Отметьте в таблице от 2 до 5 строк. Если строк мало, проверьте фильтры и выбранное представление.",
-    'guide.compare': "На панели выделенных строк нажмите кнопку сравнения, чтобы увидеть показатели рядом.",
-    'guide.failed': "Выберите «{failed}» и откройте «{details}» в строке, чтобы узнать причину сбоя.",
-    'guide.diagnose': "Посмотрите, на каком этапе последней проверки выбыли адреса. Раскройте список потерь с причинами.",
-    'guide.export': "Проверьте фильтры и представление перед нажатием «{export}». Смена фильтров сама по себе не обновляет файлы.",
-    'guide.choose': "Выберите файл TXT, CSV или JSON. Предпросмотр откроется автоматически, список останется без изменений.",
-    'guide.mode': "Проверьте, в какой список попадут данные. «Дополнить» сохраняет прежние записи, «Заменить» перезаписывает список.",
-    'guide.preview': "Проверьте дубликаты и отклонённые строки в предпросмотре. Список изменится только после нажатия «{apply}».",
-    'guide.backup': "Чтобы сохранить копию текущих настроек, сначала выгрузите их в файл JSON.",
-    'guide.review': "Выберите JSON с настройками, проверьте изменения и подтвердите или отмените импорт. При импорте несохранённые правки пропадут.",
-    'quickStart.title': "Быстрый старт",
-    'quickStart.advanced': "Расширенный режим",
-    'quickStart.purpose': "Для чего нужен прокси?",
-    'quickStart.extract': "Сбор данных с сайта",
-    'quickStart.site': "Мой сайт",
-    'quickStart.all': "Все включённые источники",
-    'quickStart.found': "Найдено",
-    'quickStart.partial': "Расширьте список стран или источников либо оставьте найденное.",
-    'quickStart.configure': "Настроить подробнее",
-    'quickStart.enable': "Включить расширенный режим?",
-    'quickStart.anyCountry': "Любая страна",
-    'quickStart.permission': "Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.",
-    'quickStart.unavailable': "Сервис недоступен. Проверьте адрес и повторите попытку позже.",
-    'quickStart.replace': "Заменить несохранённые изменения формы?",
-    'quickStart.privacy': "Приватность и ответственное использование",
   }
 };
 
@@ -15603,6 +15397,17 @@ function repaintLanguage() {
   }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
+  // Quick start and the guide have shorter language lists. Keep their own
+  // translations where available and use the shared labels for English fallbacks.
+  if (lang === 'en') return;
+  const mode = $('workspace-mode');
+  if (mode?.textContent === 'Advanced mode') {
+    mode.textContent = mode.title = t('shell.modeAdvanced');
+  }
+  const goal = $('start-guide')?.querySelector(':scope > strong');
+  if (goal?.textContent === messages.en['workspace.unblock.first.title']) {
+    goal.textContent = t('workspace.unblock.first.title');
+  }
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has
@@ -15880,12 +15685,6 @@ const legacyServerKeys = {
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
-  'Start at login is off.': 'desk.autostartStateOff',
-  'Запуск при входе выключен.': 'desk.autostartStateOff',
-  'Start at login is on.': 'desk.autostartStateOn',
-  'Запуск при входе включён.': 'desk.autostartStateOn',
-  'source checkout: data/ next to the project': 'desk.modeSourceCheckout',
-  'исходники проекта: data/ рядом с проектом': 'desk.modeSourceCheckout',
 };
 
 const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));
@@ -18980,7 +18779,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
+  createProxyList, createQRCode, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();
@@ -20279,9 +20078,7 @@ const appleHomeState = (() => {
     const turn = revision;
     poll = setTimeout(async () => {
       try {
-        const result = await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
-        if (turn !== revision) return;
-        if (result?.tools) apply(result.tools);
+        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
       } catch { /* The local service may come back before the link expires. */ }
       if (turn === revision) watch();
     }, 2000);
@@ -20374,15 +20171,13 @@ const appleHomeState = (() => {
       finish(result.ok ? 'stopped' : 'failed');
     } catch { if (turn === revision) say('failed'); }
   };
-  function apply(tools) {
+  return tools => {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
-      delivery = '';
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
     } else watch();
-  }
-  return apply;
+  };
 })();
 
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
@@ -30466,7 +30261,7 @@ function renderConnectPath(value) {
       const label = binding.state_detail_label;
       shown.push(label ? `${label} (${binding.state_detail})` : binding.state_detail);
     }
-    if (binding.available !== undefined) shown.push(t('connect.available', {count: fmt(binding.available)}));
+    if (binding.available !== undefined) shown.push(lang === 'ru' ? `доступно ${binding.available}` : `${binding.available} available`);
     generation.textContent = shown.length ? shown.join(' · ') : '—';
   }
   const lan = $('connect-lan');
@@ -34260,7 +34055,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],
@@ -35405,7 +35200,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
 
-const PROJECT_CONTACTS = Object.freeze({"mail": "contact@proxyworkbench.com", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
+const PROJECT_CONTACTS = Object.freeze({"mail": "", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
 
 // The project behind the program: one invitation after real help, a page "About the project", the report of a
 // failure and one line after an update. Everything opens GitHub in the browser. Nothing is sent from here, and
@@ -35821,14 +35616,11 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
-      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
-      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
-      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, channel, thanks, end);
+      line.replaceChildren(words, thanks, end);
     };
     draw();
     line.hidden = false;
@@ -35843,61 +35635,6 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();
-// Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
-// take them from here. The browser opens an address only when a person presses it. The program itself never
-// asks any of these places for anything, and the QR code is drawn here, without the network.
-const PROJECT_LINKS = Object.freeze({
-  site: 'https://proxyworkbench.com/',
-  iphone: 'https://proxyworkbench.com/iphone.html',
-  bot: 'https://t.me/ProxyWorkbenchBot',
-  channel: 'https://t.me/ProxyWorkbench',
-  github: GITHUB_PROJECT,
-  youtube: 'https://www.youtube.com/@ProxyWorkbench',
-  tiktok: 'https://www.tiktok.com/@proxyworkbench',
-  instagram: 'https://www.instagram.com/proxyworkbench/',
-});
-// The site has the iPhone page in every language of the program. Its Chinese page is called zh-CN.
-const IPHONE_PAGES = new Set('ru uk de es fr it ja ko pl pt tr zh ar fa ur hi bn id vi kk uz az my'.split(' '));
-
-function projectAddress(name, code = lang) {
-  const address = PROJECT_LINKS[name];
-  if (name !== 'iphone' || !IPHONE_PAGES.has(code)) return address;
-  return address.replace(/\.html$/, `.${code === 'zh' ? 'zh-CN' : code}.html`);
-}
-
-function projectQrSvg(text) {
-  // The small encoder of the kit holds 62 bytes. A longer address gets no code rather than a cut one.
-  if (new TextEncoder().encode(text).length > 62) return '';
-  const {size, grid} = PWKit.encodeQrMatrix(text);
-  const side = size + 4;
-  let dark = '';
-  grid.forEach((row, y) => row.forEach((cell, x) => { if (cell === 1) dark += `M${x + 2} ${y + 2}h1v1h-1z`; }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
-    `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${dark}"/></svg>`;
-}
-
-function fillProjectLinks(root = document) {
-  for (const link of root.querySelectorAll('a[data-project-link]')) {
-    link.href = projectAddress(link.dataset.projectLink);
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-  }
-  for (const box of root.querySelectorAll('[data-project-qr]')) {
-    const address = projectAddress(box.dataset.projectQr), svg = projectQrSvg(address);
-    if (box.dataset.address === address) continue;
-    box.dataset.address = address;
-    if (!svg) { box.replaceChildren(); continue; }
-    const image = new Image();
-    image.alt = uiLabel('links.qrAlt');
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    box.replaceChildren(image);
-  }
-}
-fillProjectLinks();
-document.addEventListener('pwb:language', () => {
-  for (const image of document.querySelectorAll('[data-project-qr] img')) image.alt = uiLabel('links.qrAlt');
-  fillProjectLinks();
-});
 
 (async () => {
   try {
@@ -36319,13 +36056,320 @@ document.addEventListener('pwb:language', () => {
       ['help', 'open-settings-import', 'review'],
     ],
   };
-  // The buttons that a step names have the words of the page.
-  const named = {
-    failed: {failed: 'view.failed', details: 'results.details'},
-    export: {export: 'results.export'},
-    preview: {apply: 'imp.apply'},
+  const labels = {
+    en: {
+      guide: 'Getting started', goal: 'What would you like to do?', demo: 'Interactive demo ↗',
+      newTab: 'Opens in a new tab', hide: 'Hide', resume: 'Resume guide', change: 'Change task',
+      back: 'Back', next: 'Next', finish: 'Finish', show: 'Show here', open: 'Go to',
+      results: 'Compare saved results', errors: 'Errors and export', list: 'Import a list', settings: 'Import settings',
+      quality: 'Expand the quality summary and choose a period. If you have no saved results, try the demo with sample data.',
+      select: 'Tick 2 to 5 rows in the table. If rows are missing, check the selected view and filters.',
+      compare: 'Use the comparison button in the selection bar to compare the rows side by side.',
+      failed: 'Select “{view.failed}” and open “{results.details}” on a row to see what went wrong.',
+      diagnose: 'Check the last run by stage. Expand the list of losses to see the reasons.',
+      export: 'Check the view and filters before clicking “{results.export}”. Changing filters alone leaves the files intact.',
+      choose: 'Choose a TXT, CSV or JSON file. The preview opens automatically and leaves the list unchanged.',
+      mode: 'Check the destination list. Merge keeps existing entries. Replace overwrites the list.',
+      preview: 'Check duplicates and rejected rows in the preview. Only “{imp.apply}” changes the list.',
+      backup: 'To keep a copy of your current settings, save them to a JSON file first.',
+      review: 'Choose a settings JSON file, review the changes and confirm or cancel. Import replaces unsaved edits.',
+    },
+    ru: {
+      guide: 'Первые шаги', goal: 'С чего начать?', demo: 'Интерактивное демо ↗',
+      newTab: 'Откроется в новой вкладке', hide: 'Скрыть', resume: 'Продолжить подсказки', change: 'Сменить задачу',
+      back: 'Назад', next: 'Дальше', finish: 'Завершить', show: 'Показать здесь', open: 'Перейти в',
+      results: 'Сравнить результаты', errors: 'Ошибки и экспорт', list: 'Импорт списка', settings: 'Импорт настроек',
+      quality: 'Раскройте «Динамика качества проверок» и выберите период. Если сохранённых результатов ещё нет, в демо есть примеры.',
+      select: 'Отметьте в таблице от 2 до 5 строк. Если строк мало, проверьте фильтры и выбранное представление.',
+      compare: 'На панели выделенных строк нажмите кнопку сравнения, чтобы увидеть показатели рядом.',
+      failed: 'Выберите «{view.failed}» и откройте «{results.details}» в строке, чтобы узнать причину сбоя.',
+      diagnose: 'Посмотрите, на каком этапе последней проверки выбыли адреса. Раскройте список потерь с причинами.',
+      export: 'Проверьте фильтры и представление перед нажатием «{results.export}». Смена фильтров сама по себе не обновляет файлы.',
+      choose: 'Выберите файл TXT, CSV или JSON. Предпросмотр откроется автоматически, список останется без изменений.',
+      mode: 'Проверьте, в какой список попадут данные. «Дополнить» сохраняет прежние записи, «Заменить» перезаписывает список.',
+      preview: 'Проверьте дубликаты и отклонённые строки в предпросмотре. Список изменится только после нажатия «{imp.apply}».',
+      backup: 'Чтобы сохранить копию текущих настроек, сначала выгрузите их в файл JSON.',
+      review: 'Выберите JSON с настройками, проверьте изменения и подтвердите или отмените импорт. При импорте несохранённые правки пропадут.',
+    },
+    uk: {
+      guide: 'Перші кроки', goal: 'З чого почати?', demo: 'Інтерактивне демо ↗',
+      newTab: 'Відкриється в новій вкладці', hide: 'Сховати', resume: 'Продовжити підказки', change: 'Змінити завдання',
+      back: 'Назад', next: 'Далі', finish: 'Завершити', show: 'Показати тут', open: 'Перейти до',
+      results: 'Порівняти результати', errors: 'Помилки й експорт', list: 'Імпорт списку', settings: 'Імпорт налаштувань',
+      quality: 'Розгорніть «Динаміка якості перевірок» і виберіть період. Якщо збережених результатів ще немає, у демо є приклади.',
+      select: 'Позначте в таблиці від 2 до 5 рядків. Якщо рядків мало, перевірте фільтри й вибране подання.',
+      compare: 'На панелі вибраних рядків натисніть кнопку порівняння, щоб побачити показники поруч.',
+      failed: 'Виберіть «{view.failed}» і відкрийте «{results.details}» у рядку, щоб дізнатися причину збою.',
+      diagnose: 'Перегляньте етапи останньої перевірки. Розгорніть перелік втрат із причинами.',
+      export: 'Перевірте фільтри й подання перед натисканням «{results.export}». Зміна фільтрів сама по собі не оновлює файли.',
+      choose: 'Виберіть файл TXT, CSV або JSON. Попередній перегляд відкриється автоматично, список не зміниться.',
+      mode: 'Перевірте цільовий список. Об’єднання зберігає наявні записи, заміна перезаписує список.',
+      preview: 'Перевірте дублікати й відхилені рядки у попередньому перегляді. Список зміниться лише після натискання «{imp.apply}».',
+      backup: 'Щоб зберегти копію поточних налаштувань, спершу вивантажте їх у файл JSON.',
+      review: 'Виберіть JSON із налаштуваннями, перевірте зміни та підтвердьте або скасуйте імпорт. Під час імпорту незбережені зміни буде втрачено.',
+    },
+    de: {
+      guide: 'Erste Schritte',
+      goal: 'Was möchten Sie tun?',
+      demo: 'Interaktive Demo ↗',
+      newTab: 'Öffnet sich in einem neuen Tab',
+      hide: 'Ausblenden',
+      resume: 'Hinweise fortsetzen',
+      change: 'Andere Aufgabe',
+      back: 'Zurück',
+      next: 'Weiter',
+      finish: 'Fertig',
+      show: 'Hier zeigen',
+      open: 'Gehe zu',
+      results: 'Ergebnisse vergleichen',
+      errors: 'Fehler und Export',
+      list: 'Liste importieren',
+      settings: 'Einstellungen importieren',
+      quality: 'Klappen Sie die Übersicht zur Qualität der Prüfungen auf und wählen Sie einen Zeitraum. Ohne gespeicherte Ergebnisse hilft die Demo mit Beispieldaten.',
+      select: 'Markieren Sie 2 bis 5 Zeilen in der Tabelle. Fehlen Zeilen, prüfen Sie die Ansicht und die Filter.',
+      compare: 'Klicken Sie in der Leiste der ausgewählten Zeilen auf die Vergleichsschaltfläche, um die Werte nebeneinander zu sehen.',
+      failed: 'Wählen Sie „{view.failed}“ und öffnen Sie in einer Zeile „{results.details}“, um den Grund des Fehlers zu sehen.',
+      diagnose: 'Sehen Sie, in welchem Schritt der letzten Prüfung Adressen ausgeschieden sind. Klappen Sie die Liste mit den Gründen auf.',
+      export: 'Prüfen Sie Ansicht und Filter, bevor Sie auf „{results.export}“ klicken. Andere Filter allein ändern die Dateien nicht.',
+      choose: 'Wählen Sie eine TXT-, CSV- oder JSON-Datei. Die Vorschau öffnet sich von selbst, die Liste bleibt unverändert.',
+      mode: 'Prüfen Sie, in welche Liste die Adressen kommen. „{imp.modeMerge}“ behält die vorhandenen Einträge, „{imp.modeReplace}“ überschreibt die Liste.',
+      preview: 'Prüfen Sie Duplikate und abgelehnte Zeilen in der Vorschau. Die Liste ändert sich erst nach „{imp.apply}“.',
+      backup: 'Speichern Sie Ihre jetzigen Einstellungen zuerst als JSON-Datei, damit Sie eine Kopie haben.',
+      review: 'Wählen Sie eine JSON-Datei mit Einstellungen, prüfen Sie die Änderungen und bestätigen Sie sie oder brechen Sie ab. Der Import ersetzt nicht gespeicherte Änderungen.',
+    },
+    es: {
+      guide: 'Primeros pasos',
+      goal: '¿Qué quieres hacer?',
+      demo: 'Demo interactiva ↗',
+      newTab: 'Se abre en una pestaña nueva',
+      hide: 'Ocultar',
+      resume: 'Seguir con la guía',
+      change: 'Cambiar de tarea',
+      back: 'Atrás',
+      next: 'Siguiente',
+      finish: 'Terminar',
+      show: 'Mostrar aquí',
+      open: 'Ir a',
+      results: 'Comparar resultados',
+      errors: 'Errores y exportación',
+      list: 'Importar una lista',
+      settings: 'Importar ajustes',
+      quality: 'Despliega el resumen de calidad de las comprobaciones y elige un periodo. Si aún no hay resultados guardados, la demo tiene datos de ejemplo.',
+      select: 'Marca de 2 a 5 filas en la tabla. Si faltan filas, revisa la vista elegida y los filtros.',
+      compare: 'En la barra de filas seleccionadas, pulsa el botón de comparación para ver los datos uno al lado del otro.',
+      failed: 'Elige «{view.failed}» y abre «{results.details}» en una fila para ver la causa del fallo.',
+      diagnose: 'Mira en qué etapa de la última comprobación se perdieron direcciones. Despliega la lista con los motivos.',
+      export: 'Revisa la vista y los filtros antes de pulsar «{results.export}». Cambiar los filtros no modifica los archivos.',
+      choose: 'Elige un archivo TXT, CSV o JSON. La vista previa se abre sola y la lista no cambia.',
+      mode: 'Comprueba a qué lista irán los datos. «{imp.modeMerge}» conserva las entradas anteriores y «{imp.modeReplace}» sobrescribe la lista.',
+      preview: 'Revisa los duplicados y las filas rechazadas en la vista previa. La lista solo cambia al pulsar «{imp.apply}».',
+      backup: 'Para conservar una copia de los ajustes actuales, guárdalos antes en un archivo JSON.',
+      review: 'Elige un archivo JSON de ajustes, revisa los cambios y confirma o cancela. La importación sustituye los cambios sin guardar.',
+    },
+    fr: {
+      guide: 'Premiers pas',
+      goal: 'Que voulez-vous faire ?',
+      demo: 'Démo interactive ↗',
+      newTab: 'S’ouvre dans un nouvel onglet',
+      hide: 'Masquer',
+      resume: 'Reprendre le guide',
+      change: 'Changer de tâche',
+      back: 'Retour',
+      next: 'Suivant',
+      finish: 'Terminer',
+      show: 'Montrer ici',
+      open: 'Aller à',
+      results: 'Comparer les résultats',
+      errors: 'Erreurs et export',
+      list: 'Importer une liste',
+      settings: 'Importer les réglages',
+      quality: 'Dépliez le résumé de la qualité des vérifications et choisissez une période. Sans résultats enregistrés, la démo contient des exemples.',
+      select: 'Cochez de 2 à 5 lignes du tableau. S’il manque des lignes, vérifiez la vue choisie et les filtres.',
+      compare: 'Dans la barre des lignes sélectionnées, cliquez sur le bouton de comparaison pour voir les valeurs côte à côte.',
+      failed: 'Choisissez « {view.failed} » et ouvrez « {results.details} » sur une ligne pour connaître la cause de l’échec.',
+      diagnose: 'Regardez à quelle étape de la dernière vérification les adresses ont été écartées. Dépliez la liste des raisons.',
+      export: 'Vérifiez la vue et les filtres avant de cliquer sur « {results.export} ». Changer les filtres ne modifie pas les fichiers.',
+      choose: 'Choisissez un fichier TXT, CSV ou JSON. L’aperçu s’ouvre tout seul et la liste reste inchangée.',
+      mode: 'Vérifiez la liste de destination. « {imp.modeMerge} » garde les entrées existantes, « {imp.modeReplace} » écrase la liste.',
+      preview: 'Vérifiez les doublons et les lignes refusées dans l’aperçu. La liste ne change qu’après « {imp.apply} ».',
+      backup: 'Pour garder une copie des réglages actuels, enregistrez-les d’abord dans un fichier JSON.',
+      review: 'Choisissez un fichier JSON de réglages, vérifiez les changements, puis confirmez ou annulez. L’import remplace les modifications non enregistrées.',
+    },
+    pt: {
+      guide: 'Primeiros passos',
+      goal: 'O que quer fazer?',
+      demo: 'Demonstração interativa ↗',
+      newTab: 'Abre num novo separador',
+      hide: 'Ocultar',
+      resume: 'Continuar o guia',
+      change: 'Mudar de tarefa',
+      back: 'Voltar',
+      next: 'Seguinte',
+      finish: 'Concluir',
+      show: 'Mostrar aqui',
+      open: 'Ir para',
+      results: 'Comparar resultados',
+      errors: 'Erros e exportação',
+      list: 'Importar uma lista',
+      settings: 'Importar definições',
+      quality: 'Abra o resumo da qualidade das verificações e escolha um período. Se ainda não há resultados guardados, a demonstração tem dados de exemplo.',
+      select: 'Marque 2 a 5 linhas na tabela. Se faltarem linhas, verifique a vista escolhida e os filtros.',
+      compare: 'Na barra das linhas selecionadas, clique no botão de comparação para ver os valores lado a lado.',
+      failed: 'Escolha «{view.failed}» e abra «{results.details}» numa linha para ver a causa da falha.',
+      diagnose: 'Veja em que etapa da última verificação se perderam endereços. Abra a lista com os motivos.',
+      export: 'Verifique a vista e os filtros antes de clicar em «{results.export}». Mudar os filtros não altera os ficheiros.',
+      choose: 'Escolha um ficheiro TXT, CSV ou JSON. A pré-visualização abre sozinha e a lista não muda.',
+      mode: 'Verifique a lista de destino. «{imp.modeMerge}» mantém as entradas existentes e «{imp.modeReplace}» substitui a lista.',
+      preview: 'Verifique os duplicados e as linhas rejeitadas na pré-visualização. A lista só muda depois de «{imp.apply}».',
+      backup: 'Para ter uma cópia das definições atuais, guarde-as primeiro num ficheiro JSON.',
+      review: 'Escolha um ficheiro JSON de definições, reveja as mudanças e confirme ou cancele. A importação substitui as alterações não guardadas.',
+    },
+    it: {
+      guide: 'Primi passi',
+      goal: 'Che cosa vuoi fare?',
+      demo: 'Demo interattiva ↗',
+      newTab: 'Si apre in una nuova scheda',
+      hide: 'Nascondi',
+      resume: 'Riprendi la guida',
+      change: 'Cambia attività',
+      back: 'Indietro',
+      next: 'Avanti',
+      finish: 'Fine',
+      show: 'Mostra qui',
+      open: 'Vai a',
+      results: 'Confronta i risultati',
+      errors: 'Errori ed esportazione',
+      list: 'Importa un elenco',
+      settings: 'Importa le impostazioni',
+      quality: 'Apri il riepilogo della qualità dei controlli e scegli un periodo. Se non ci sono ancora risultati salvati, la demo contiene dati di esempio.',
+      select: 'Seleziona da 2 a 5 righe nella tabella. Se mancano righe, controlla la vista scelta e i filtri.',
+      compare: 'Nella barra delle righe selezionate premi il pulsante di confronto per vedere i valori affiancati.',
+      failed: 'Scegli «{view.failed}» e apri «{results.details}» su una riga per vedere la causa dell’errore.',
+      diagnose: 'Guarda in quale fase dell’ultimo controllo sono stati scartati gli indirizzi. Apri l’elenco con i motivi.',
+      export: 'Controlla la vista e i filtri prima di premere «{results.export}». Cambiare i filtri non modifica i file.',
+      choose: 'Scegli un file TXT, CSV o JSON. L’anteprima si apre da sola e l’elenco non cambia.',
+      mode: 'Controlla l’elenco di destinazione. «{imp.modeMerge}» conserva le voci esistenti, «{imp.modeReplace}» sovrascrive l’elenco.',
+      preview: 'Controlla i duplicati e le righe rifiutate nell’anteprima. L’elenco cambia solo dopo «{imp.apply}».',
+      backup: 'Per tenere una copia delle impostazioni attuali, salvale prima in un file JSON.',
+      review: 'Scegli un file JSON di impostazioni, controlla le modifiche e conferma o annulla. L’importazione sostituisce le modifiche non salvate.',
+    },
+    pl: {
+      guide: 'Pierwsze kroki',
+      goal: 'Co chcesz zrobić?',
+      demo: 'Interaktywne demo ↗',
+      newTab: 'Otwiera się w nowej karcie',
+      hide: 'Ukryj',
+      resume: 'Wznów wskazówki',
+      change: 'Zmień zadanie',
+      back: 'Wstecz',
+      next: 'Dalej',
+      finish: 'Zakończ',
+      show: 'Pokaż tutaj',
+      open: 'Przejdź do',
+      results: 'Porównaj wyniki',
+      errors: 'Błędy i eksport',
+      list: 'Importuj listę',
+      settings: 'Importuj ustawienia',
+      quality: 'Rozwiń podsumowanie jakości sprawdzeń i wybierz okres. Jeśli nie ma jeszcze zapisanych wyników, demo zawiera przykładowe dane.',
+      select: 'Zaznacz w tabeli od 2 do 5 wierszy. Jeśli brakuje wierszy, sprawdź wybrany widok i filtry.',
+      compare: 'Na pasku zaznaczonych wierszy kliknij przycisk porównania, aby zobaczyć wartości obok siebie.',
+      failed: 'Wybierz „{view.failed}” i otwórz „{results.details}” w wierszu, aby poznać przyczynę błędu.',
+      diagnose: 'Zobacz, na którym etapie ostatniego sprawdzenia odpadły adresy. Rozwiń listę z przyczynami.',
+      export: 'Sprawdź widok i filtry, zanim klikniesz „{results.export}”. Sama zmiana filtrów nie zmienia plików.',
+      choose: 'Wybierz plik TXT, CSV lub JSON. Podgląd otworzy się sam, a lista się nie zmieni.',
+      mode: 'Sprawdź listę docelową. „{imp.modeMerge}” zachowuje dotychczasowe wpisy, „{imp.modeReplace}” nadpisuje listę.',
+      preview: 'Sprawdź w podglądzie duplikaty i odrzucone wiersze. Lista zmieni się dopiero po kliknięciu „{imp.apply}”.',
+      backup: 'Aby mieć kopię obecnych ustawień, najpierw zapisz je do pliku JSON.',
+      review: 'Wybierz plik JSON z ustawieniami, sprawdź zmiany i potwierdź je lub anuluj. Import zastąpi niezapisane zmiany.',
+    },
+    tr: {
+      guide: 'İlk adımlar',
+      goal: 'Ne yapmak istiyorsunuz?',
+      demo: 'Etkileşimli demo ↗',
+      newTab: 'Yeni sekmede açılır',
+      hide: 'Gizle',
+      resume: 'Rehbere devam et',
+      change: 'Görevi değiştir',
+      back: 'Geri',
+      next: 'İleri',
+      finish: 'Bitir',
+      show: 'Burada göster',
+      open: 'Şuraya git:',
+      results: 'Sonuçları karşılaştır',
+      errors: 'Hatalar ve dışa aktarma',
+      list: 'Liste içe aktar',
+      settings: 'Ayarları içe aktar',
+      quality: 'Denetim kalitesi özetini açın ve bir dönem seçin. Henüz kayıtlı sonuç yoksa demoda örnek veriler var.',
+      select: 'Tabloda 2 ile 5 arasında satır işaretleyin. Satır eksikse seçili görünümü ve filtreleri denetleyin.',
+      compare: 'Değerleri yan yana görmek için seçili satırlar çubuğundaki karşılaştırma düğmesine basın.',
+      failed: '“{view.failed}” görünümünü seçin ve hatanın nedenini görmek için satırda “{results.details}” açın.',
+      diagnose: 'Son denetimin hangi aşamasında adreslerin elendiğine bakın. Nedenlerin listesini açın.',
+      export: '“{results.export}” düğmesine basmadan önce görünümü ve filtreleri denetleyin. Yalnızca filtreleri değiştirmek dosyaları değiştirmez.',
+      choose: 'Bir TXT, CSV veya JSON dosyası seçin. Önizleme kendiliğinden açılır, liste değişmez.',
+      mode: 'Hedef listeyi denetleyin. “{imp.modeMerge}” var olan kayıtları korur, “{imp.modeReplace}” listenin üzerine yazar.',
+      preview: 'Önizlemede yinelenen ve reddedilen satırları denetleyin. Liste yalnızca “{imp.apply}” ile değişir.',
+      backup: 'Geçerli ayarların bir kopyası kalsın diye önce onları JSON dosyasına kaydedin.',
+      review: 'Ayar içeren bir JSON dosyası seçin, değişiklikleri inceleyin, onaylayın veya iptal edin. İçe aktarma, kaydedilmemiş değişikliklerin yerine geçer.',
+    },
+    zh: {
+      guide: '入门指南',
+      goal: '您想做什么？',
+      demo: '互动演示 ↗',
+      newTab: '在新标签页中打开',
+      hide: '隐藏',
+      resume: '继续指南',
+      change: '更换任务',
+      back: '上一步',
+      next: '下一步',
+      finish: '完成',
+      show: '在此显示',
+      open: '前往',
+      results: '比较结果',
+      errors: '错误与导出',
+      list: '导入列表',
+      settings: '导入设置',
+      quality: '展开检查质量摘要并选择时间段。如果还没有保存的结果，演示中有示例数据。',
+      select: '在表格中勾选 2 到 5 行。如果行数不够，请检查所选视图和筛选条件。',
+      compare: '在已选行的工具栏中点击比较按钮，并排查看数据。',
+      failed: '选择“{view.failed}”，并在某一行打开“{results.details}”，查看失败原因。',
+      diagnose: '查看上次检查中地址在哪个阶段被淘汰。展开列表查看原因。',
+      export: '点击“{results.export}”之前，请检查视图和筛选条件。只更改筛选条件不会改动文件。',
+      choose: '选择 TXT、CSV 或 JSON 文件。预览会自动打开，列表不会改变。',
+      mode: '检查目标列表。“{imp.modeMerge}”会保留现有条目，“{imp.modeReplace}”会覆盖列表。',
+      preview: '在预览中检查重复项和被拒绝的行。只有点击“{imp.apply}”后列表才会改变。',
+      backup: '如需保留当前设置的副本，请先将其保存为 JSON 文件。',
+      review: '选择包含设置的 JSON 文件，检查更改，然后确认或取消。导入会替换未保存的更改。',
+    },
+    ja: {
+      guide: 'はじめに',
+      goal: '何をしますか？',
+      demo: 'インタラクティブデモ ↗',
+      newTab: '新しいタブで開きます',
+      hide: '隠す',
+      resume: 'ガイドを再開',
+      change: '別の作業を選ぶ',
+      back: '戻る',
+      next: '次へ',
+      finish: '完了',
+      show: 'ここに表示',
+      open: '移動先:',
+      results: '結果を比較',
+      errors: 'エラーとエクスポート',
+      list: 'リストをインポート',
+      settings: '設定をインポート',
+      quality: '確認品質の概要を開き、期間を選んでください。保存した結果がまだない場合は、デモにサンプルデータがあります。',
+      select: '表で2～5行にチェックを入れてください。行が足りない場合は、表示とフィルターを確認してください。',
+      compare: '選択した行のバーにある比較ボタンを押すと、値を並べて見られます。',
+      failed: '「{view.failed}」を選び、行の「{results.details}」を開くと失敗の理由がわかります。',
+      diagnose: '前回の確認のどの段階でアドレスが除外されたかを確認してください。一覧を開くと理由が表示されます。',
+      export: '「{results.export}」を押す前に、表示とフィルターを確認してください。フィルターを変えただけではファイルは変わりません。',
+      choose: 'TXT、CSV、JSONのいずれかのファイルを選んでください。プレビューは自動で開き、リストは変わりません。',
+      mode: '追加先のリストを確認してください。「{imp.modeMerge}」は既存の項目を残し、「{imp.modeReplace}」はリストを上書きします。',
+      preview: 'プレビューで重複と拒否された行を確認してください。「{imp.apply}」を押すまでリストは変わりません。',
+      backup: '現在の設定のコピーを残すには、先にJSONファイルに保存してください。',
+      review: '設定のJSONファイルを選び、変更を確認して、確定またはキャンセルしてください。インポートすると未保存の変更は置き換えられます。',
+    },
   };
-  const word = (name, values) => t('guide.' + name, values);
 
   let route = '', step = 0, hidden = false;
   try {
@@ -36343,35 +36387,35 @@ document.addEventListener('pwb:language', () => {
   }
 
   function render() {
+    const copy = labels[lang] || labels.en;
     const demo = `<a class="button compact light" href="/demo.html?lang=${lang === 'ru' ? 'ru' : 'en'}"
-      target="_blank" rel="noopener noreferrer" title="${esc(word('newTab'))}">${esc(word('demo'))}</a>`;
+      target="_blank" rel="noopener noreferrer" title="${esc(copy.newTab)}">${esc(copy.demo)}</a>`;
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', word('title'));
+    root.setAttribute('aria-label', copy.guide);
     if (hidden) {
-      root.innerHTML = button('resume', word(route ? 'resume' : 'title'), 'text');
+      root.innerHTML = button('resume', route ? copy.resume : copy.guide, 'text');
       return;
     }
-    const hide = button('hide', word('hide'), 'text');
+    const hide = button('hide', copy.hide, 'text');
     if (!route) {
-      root.innerHTML = `<strong>${esc(word('goal'))}</strong>${demo}
-        ${Object.keys(routes).map(name => button(name, word(name))).join('')}${hide}`;
+      root.innerHTML = `<strong>${esc(copy.goal)}</strong>${demo}
+        ${Object.keys(routes).map(name => button(name, copy[name])).join('')}${hide}`;
       return;
     }
 
     const [page, , hint] = routes[route][step];
     const total = routes[route].length;
-    const jump = currentTab === page ? word('show') : word('open', {page: t('nav.' + page)});
-    const names = Object.entries(named[hint] || {}).map(([name, key]) => [name, t(key)]);
-    const instruction = word(hint, Object.fromEntries(names));
+    const jump = currentTab === page ? copy.show : `${copy.open} ${t('nav.' + page)}`;
+    const instruction = copy[hint].replace(/\{([\w.]+)\}/g, (_, name) => t(name));
     root.innerHTML = `<div class="guide-step" aria-live="polite">
-        <strong>${esc(word(route))} · ${step + 1}/${total}</strong>
+        <strong>${esc(copy[route])} · ${step + 1}/${total}</strong>
         <span>${esc(instruction)}</span>
         ${hint === 'export' ? '<span id="guide-busy"></span>' : ''}
       </div>
       ${button('jump', jump)}${hint === 'quality' ? demo : ''}
-      ${step ? button('back', word('back')) : ''}
-      ${button('next', word(step + 1 === total ? 'finish' : 'next'), 'primary')}
-      ${button('change', word('change'), 'text')}${hide}`;
+      ${step ? button('back', copy.back) : ''}
+      ${button('next', step + 1 === total ? copy.finish : copy.next, 'primary')}
+      ${button('change', copy.change, 'text')}${hide}`;
     updateBusy();
   }
 
@@ -36441,7 +36485,22 @@ document.addEventListener('pwb:language', () => {
   const panel = $('quick-start');
   if (!panel) return;
 
-  const word = name => t('quickStart.' + name);
+  // Short, local labels follow the same language event as the first-run guide.
+  // Shared labels (including service descriptions) use the existing packs.
+  const labels = {
+    en: ['Quick start', 'Advanced mode', 'What do you need?', 'Web scraping', 'My website', 'All enabled sources', 'Found', 'Try more countries or sources, or keep these results.', 'Configure in Scan', 'Enable advanced mode?', 'Any country', 'Use only URLs you may test. Saved settings stay unchanged.', 'Service unavailable. Check the URL and try again later.', 'Replace unsaved form edits?'],
+    ru: ['Быстрый старт', 'Расширенный режим', 'Для чего нужен прокси?', 'Сбор данных с сайта', 'Мой сайт', 'Все включённые источники', 'Найдено', 'Расширьте список стран или источников либо оставьте найденное.', 'Настроить подробнее', 'Включить расширенный режим?', 'Любая страна', 'Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.', 'Сервис недоступен. Проверьте адрес и повторите попытку позже.', 'Заменить несохранённые изменения формы?'],
+    uk: ['Швидкий старт', 'Розширений режим', 'Для чого потрібен проксі?', 'Збір даних із сайту', 'Мій сайт', 'Усі ввімкнені джерела', 'Знайдено', 'Додайте країни чи джерела або залиште знайдене.', 'Налаштувати докладніше', 'Увімкнути розширений режим?', 'Будь-яка країна', 'Перевіряйте лише дозволені URL. Збережені налаштування не зміняться.', 'Сервіс недоступний. Перевірте адресу й повторіть спробу пізніше.', 'Замінити незбережені зміни форми?'],
+    de: ['Schnellstart', 'Erweiterter Modus', 'Wofür brauchen Sie den Proxy?', 'Webdaten erfassen', 'Meine Website', 'Alle aktiven Quellen', 'Gefunden', 'Länder oder Quellen hinzufügen oder Ergebnisse behalten.', 'Details einstellen', 'Erweiterten Modus aktivieren?', 'Alle Länder', 'Nur erlaubte URLs prüfen. Gespeicherte Einstellungen bleiben erhalten.', 'Dienst nicht verfügbar. Prüfen Sie die URL und versuchen Sie es später erneut.', 'Ungespeicherte Änderungen ersetzen?'],
+    es: ['Inicio rápido', 'Modo avanzado', '¿Para qué necesitas el proxy?', 'Extracción de datos', 'Mi sitio web', 'Todas las fuentes activas', 'Encontrados', 'Añade países o fuentes, o conserva estos resultados.', 'Configurar detalles', '¿Activar el modo avanzado?', 'Cualquier país', 'Comprueba solo URL autorizadas. Se mantienen los ajustes guardados.', 'Servicio no disponible. Comprueba la URL y vuelve a intentarlo más tarde.', '¿Reemplazar los cambios sin guardar?'],
+    fr: ['Démarrage rapide', 'Mode avancé', 'Quel usage du proxy ?', 'Extraction de données', 'Mon site web', 'Toutes les sources actives', 'Trouvés', 'Ajoutez des pays ou des sources, ou gardez ces résultats.', 'Régler les options', 'Activer le mode avancé ?', 'Tous les pays', 'Testez uniquement les URL autorisées. Les réglages enregistrés restent inchangés.', 'Service indisponible. Vérifiez l’URL et réessayez plus tard.', 'Remplacer les modifications non enregistrées ?'],
+    pt: ['Início rápido', 'Modo avançado', 'Para que precisa do proxy?', 'Extração de dados', 'Meu site', 'Todas as fontes ativas', 'Encontrados', 'Adicione países ou fontes ou mantenha os resultados.', 'Configurar detalhes', 'Ativar modo avançado?', 'Qualquer país', 'Teste apenas URLs permitidos. Os ajustes salvos não mudam.', 'Serviço indisponível. Verifique a URL e tente novamente mais tarde.', 'Substituir alterações não salvas?'],
+    it: ['Avvio rapido', 'Modalità avanzata', 'A cosa serve il proxy?', 'Estrazione di dati', 'Il mio sito', 'Tutte le fonti attive', 'Trovati', 'Aggiungi paesi o fonti oppure conserva i risultati.', 'Configura i dettagli', 'Attivare la modalità avanzata?', 'Qualsiasi paese', 'Verifica solo URL autorizzati. Le impostazioni salvate restano invariate.', 'Servizio non disponibile. Controlla l’URL e riprova più tardi.', 'Sostituire le modifiche non salvate?'],
+    pl: ['Szybki start', 'Tryb zaawansowany', 'Do czego potrzebujesz proxy?', 'Pobieranie danych', 'Moja witryna', 'Wszystkie aktywne źródła', 'Znaleziono', 'Dodaj kraje lub źródła albo zachowaj wyniki.', 'Dostosuj ustawienia', 'Włączyć tryb zaawansowany?', 'Dowolny kraj', 'Sprawdzaj tylko dozwolone adresy URL. Zapisane ustawienia nie zmienią się.', 'Usługa niedostępna. Sprawdź adres i spróbuj ponownie później.', 'Zastąpić niezapisane zmiany?'],
+    tr: ['Hızlı başlangıç', 'Gelişmiş mod', 'Proxy ne için gerekli?', 'Web verisi toplama', 'Web sitem', 'Etkin tüm kaynaklar', 'Bulunan', 'Daha fazla ülke veya kaynak ekleyin ya da sonuçları koruyun.', 'Ayrıntıları ayarla', 'Gelişmiş mod açılsın mı?', 'Herhangi bir ülke', 'Yalnızca izinli adresleri test edin. Kayıtlı ayarlar değişmez.', 'Hizmet kullanılamıyor. Adresi kontrol edip daha sonra tekrar deneyin.', 'Kaydedilmemiş değişiklikler silinsin mi?'],
+    zh: ['快速开始', '高级模式', '代理用途', '采集网页数据', '我的网站', '所有已启用的来源', '已找到', '可添加国家或来源，也可保留已有结果。', '详细设置', '启用高级模式？', '不限国家', '仅测试获准访问的网址。已保存的设置不会更改。', '服务不可用。请检查网址，稍后再试。', '替换未保存的更改？'],
+    ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
+  };
   const modeKey = 'proxy-workbench-advanced-v1';
   const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock', 'tools']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
@@ -36481,6 +36540,13 @@ document.addEventListener('pwb:language', () => {
     if (typeof Event === 'function') document.dispatchEvent?.(new Event('pwb:mode'));
   }
 
+  function words() {
+    const [title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
+      permission, unavailable, replace] = labels[lang] || labels.en;
+    return {title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
+      permission, unavailable, replace};
+  }
+
   function target() {
     if (goal.value === 'telegram' || goal.value === 'youtube') {
       return TARGET_PRESETS.find(item => item.name.toLowerCase() === goal.value);
@@ -36499,7 +36565,7 @@ document.addEventListener('pwb:language', () => {
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
     if (custom) hint.push('HTTP 200');
     if (country.value.trim()) hint.push(t('geo.hint'));
-    hint.push(word('permission'));
+    hint.push(words().permission);
     $('quick-hint').textContent = hint.join(' · ');
   }
 
@@ -36516,20 +36582,21 @@ document.addEventListener('pwb:language', () => {
     });
 
   function translate() {
+    const text = words();
     for (const link of privacyLinks) {
       link.hreflang = lang === 'ru' ? 'ru' : 'en';
       link.href = lang === 'ru' ? '/privacy.ru.md' : '/privacy.md';
-      // The document has two languages, and the link says when it is not that of the page.
-      link.textContent = word('privacy') + (lang === link.hreflang ? '' : ' (EN)');
+      link.textContent = lang === 'ru' ? 'Приватность и ответственное использование'
+        : 'Privacy and responsible use' + (lang === 'en' ? '' : ' (EN)');
     }
-    mode.textContent = mode.title = word('advanced');  // A narrow window shows an icon only.
-    $('quick-heading').textContent = word('title');
-    $('quick-purpose').textContent = word('purpose');
-    $('quick-extract').textContent = word('extract');
-    $('quick-site').textContent = word('site');
-    $('quick-all-label').textContent = word('all');
-    $('quick-customize').textContent = word('configure');
-    country.placeholder = word('anyCountry') + ' · DE, NL';
+    mode.textContent = mode.title = text.advanced;  // A narrow window shows an icon only.
+    $('quick-heading').textContent = text.title;
+    $('quick-purpose').textContent = text.purpose;
+    $('quick-extract').textContent = text.extract;
+    $('quick-site').textContent = text.site;
+    $('quick-all-label').textContent = text.all;
+    $('quick-customize').textContent = text.configure;
+    country.placeholder = text.any + ' · DE, NL';
     describe();
     update();
   }
@@ -36568,7 +36635,7 @@ document.addEventListener('pwb:language', () => {
     if (borrow) {
       changeMode(true, false);
       borrowed = tab;
-    } else if (window.confirm(word('enable'))) changeMode(true);
+    } else if (window.confirm(words().enable)) changeMode(true);
     else event.preventDefault();
   });
   document.addEventListener('pwb:tab', () => {
@@ -36657,10 +36724,11 @@ document.addEventListener('pwb:language', () => {
     const progress = state.progress || {};
     const valid = currentPublication(job, state);
     const found = valid ? state.export.available : (progress.found ?? progress.passed ?? 0);
-    let message = word('found') + ' ' + found + ' / ' + job.want;
-    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + word('unavailable');
+    const text = words();
+    let message = text.found + ' ' + found + ' / ' + job.want;
+    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
-    else if (!state.running && found < job.want) message += ' · ' + word('partial');
+    else if (!state.running && found < job.want) message += ' · ' + text.partial;
     if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
     if (!valid || !found) { resetOutput(); return; }
@@ -36697,7 +36765,7 @@ document.addEventListener('pwb:language', () => {
     } finally { submitting = false; update(); }
   });
   $('quick-customize').addEventListener('click', () => {
-    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(word('replace')))) return;
+    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(words().replace))) return;
     try {
       fill(configure(), false);
       changeMode(true);
@@ -42907,7 +42975,7 @@ document.addEventListener('pwb:language', () => {
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'nearby', 'repair']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -43507,8 +43575,6 @@ document.addEventListener('pwb:language', () => {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
-    // Without an answer of the application itself nothing here can help. Its message has the button that asks it again.
-    const gone = failed && news?.state === true;
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
@@ -43558,7 +43624,7 @@ document.addEventListener('pwb:language', () => {
     else if (!searching && !reconnecting && !problem && appsMissing()) text = label('programs.emptyHome');
     else if (!searching && !reconnecting && !problem && appsNeedDevice()) text = label(view?.capabilities?.device === false ? 'programs.needDeviceUnavailable' : 'programs.needDevice');
     else text = label('home.helloHint');
-    if (gone || pictured && news?.key === 'err.chainMissing') text = '';  // Keep the button with its message.
+    if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
     else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
@@ -43566,8 +43632,8 @@ document.addEventListener('pwb:language', () => {
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || gone || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
-    el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
+    el('helps').hidden = !pictured || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
+    el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-more').hidden = limitedHere || !untried().length;
@@ -43643,7 +43709,7 @@ document.addEventListener('pwb:language', () => {
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('connect').disabled = !running() && !busy && appsMissing();
-    el('again').hidden = !pictured || gone || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
+    el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;

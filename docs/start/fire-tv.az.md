@@ -11,7 +11,7 @@ order: 20.6
 
 [English](fire-tv.md)
 
-**Lazım olan düymə: Qoşul**
+**Lazım olan düymə: Qoşulun**
 
 ## Mənim Fire TV-mə uyğun gəlirmi?
 
@@ -30,7 +30,7 @@ Uyğun gəlmirsə, kompüterdən HDMI kabel və ya [öz serveriniz olan yönlən
 3. Developer Options bölməsində həmin tətbiq üçün [naməlum mənbələrdən tətbiqlərə icazə verin](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html) (Apps from Unknown Sources və ya Install unknown apps).
 4. Orada [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html) açın və `android-armv7.apk` faylını götürün ([hansı fayl](../phone/personal-vpn-android.md#which-file-to-take)). Fire TV onu qəbul etməsə, `android-arm64.apk` götürün.
 5. Quraşdırın, **Workbench VPN**-i açın və 3-cü addımdakı icazəni yenidən söndürün.
-6. **Qoşul** düyməsini basın, **Aydındır, qoşul** (həmçinin başqalarının serverləri) və ya **Başqalarının serverləri olmadan** seçin və VPN sorğusuna razılıq verin.
+6. **Qoşulun** düyməsini basın, **Aydındır, qoşul** (həmçinin başqalarının serverləri) və ya **Başqalarının serverləri olmadan** seçin və VPN sorğusuna razılıq verin.
 
 Başqalarının serverləri üzərindən parol daxil etməyin və bank əməliyyatı aparmayın.
 

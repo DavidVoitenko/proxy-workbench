@@ -30,7 +30,7 @@ Yönləndiricidə [IPv6-nı da yoxlayın](home-gateway.az.md#ipv6-nı-yoxlayın)
 
 Televizor kompüterin öz Wi-Fi şəbəkəsinə qoşulur.
 
-1. Proxy Workbench-də **Internet** (İnternet) seçin, **Connect** (Qoşul) düyməsinə basın, **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın. Windows soruşanda **Yes** basın.
+1. Proxy Workbench-də **Internet** (İnternet) seçin, **Connect** (Qoşulun) düyməsinə basın, **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın. Windows soruşanda **Yes** basın.
 2. Windows-da Settings → Network & internet → Mobile hotspot bölməsini açın və onu yandırın.
 3. Televizorda həmin Wi-Fi şəbəkəsinə qoşulun.
 

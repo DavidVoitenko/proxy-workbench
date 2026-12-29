@@ -11,7 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench və **Workbench VPN** qeydiyyatsız, reklamsız işləyir və sənəd, e-poçt, telefon nömrəsi, bank kartı və ya yaş yoxlaması tələb etmir. Tətbiqi yükləyin, açın və **Connect** (Qoşul) düyməsinə basın.
+Proxy Workbench və **Workbench VPN** qeydiyyatsız, reklamsız işləyir və sənəd, e-poçt, telefon nömrəsi, bank kartı və ya yaş yoxlaması tələb etmir. Tətbiqi yükləyin, açın və **Connect** (Qoşulun) düyməsinə basın.
 
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
@@ -21,7 +21,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. Kompüteriniz üçün Proxy Workbench və ya Android üçün **Workbench VPN** tətbiqini [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) endirin. Windows və Mac-də əvvəlcə SHA-256 yoxlama cəmini tutuşdurun ([yükləmə xəbərdarlıqları](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Tətbiqi birbaşa açın: qeydiyyat ekranı, e-poçt forması və ya ödəniş addımı yoxdur.
-3. **Connect** (Qoşul) düyməsinə basın. Pulsuz serverlər barədə ilk qeydi oxuyun, sonra **Got it, connect** (Aydındır, qoşul) basın (və ya onlardan yan keçmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin).
+3. **Connect** (Qoşulun) düyməsinə basın. Pulsuz serverlər barədə ilk qeydi oxuyun, sonra **Got it, connect** (Aydındır, qoşul) basın (və ya onlardan yan keçmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin).
 4. **You are connected** (Qoşulmusunuz) yazısını (Android-də isə **Qoşulub**) gözləyin. İşiniz bitəndə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
 
 iPhone və ya iPad üçün baxın: [iPhone-da kompütersiz pulsuz VPN](iphone-without-computer.az.md). Masaüstü proqram quraşdırmadan yalnız brauzerdə istifadə üçün baxın: [Brauzer genişlənməsi](extension.az.md).

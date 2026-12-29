@@ -15,7 +15,7 @@ order: 1
 
 Kompüterdə solda **Internet** (İnternet) bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **Internet** (İnternet) yoxdur? [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
-Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür. Böyük sətir: **Not connected** (Qoşulmayıb), **Looking for a server** (Server axtarılır), **You are connected** (Qoşulmusunuz), **On, without a server** (Aktivdir, serversiz), **Weak connection** (Zəif bağlantı), **Not yet** (Hələ yox), **No internet** (İnternet yoxdur). Düymələr və digər sözlər: **Internet** (İnternet), **Try again** (Yenidən yoxla), **All ways and settings** (Bütün üsullar və ayarlar), **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin), **For experienced people** (Təcrübəli istifadəçilər üçün), **My servers** (Serverlərim), **Check all** (Hamısını yoxlayın), **Does not work** (İşləmir), **Connect** (Qoşul), **Disconnect** (Bağlantını kəsin), **Details** (Ətraflı), **Restore the settings** (Ayarları bərpa edin), **How it works** (Necə işləyir), **It did not work? Write to us** (Alınmadı? Bizə yazın), **Copy and open Telegram** (Kopyala və Telegram aç), **Copy and open GitHub** (Kopyala və GitHub aç), **Only copy** (Yalnız kopyala).
+Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür. Böyük sətir: **Not connected** (Qoşulmayıb), **Looking for a server** (Server axtarılır), **You are connected** (Qoşulmusunuz), **On, without a server** (Aktivdir, serversiz), **Weak connection** (Zəif bağlantı), **Not yet** (Hələ yox), **No internet** (İnternet yoxdur). Düymələr və digər sözlər: **Internet** (İnternet), **Try again** (Yenidən yoxla), **All ways and settings** (Bütün üsullar və ayarlar), **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin), **For experienced people** (Təcrübəli istifadəçilər üçün), **My servers** (Serverlərim), **Check all** (Hamısını yoxlayın), **Does not work** (İşləmir), **Connect** (Qoşulun), **Disconnect** (Bağlantını kəsin), **Details** (Ətraflı), **Restore the settings** (Ayarları bərpa edin), **How it works** (Necə işləyir), **It did not work? Write to us** (Alınmadı? Bizə yazın), **Copy and open Telegram** (Kopyala və Telegram aç), **Copy and open GitHub** (Kopyala və GitHub aç), **Only copy** (Yalnız kopyala).
 
 **Lazım olan düymə: Yenidən yoxla**
 
@@ -34,7 +34,7 @@ Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini gös
 
 1. **Bütün üsullar və ayarlar**, sonra **Təcrübəli istifadəçilər üçün** və **Serverlərim** düymələrinə basın.
 2. **Hamısını yoxlayın** düyməsinə basın. İşləyən proxy-nin və ya serverin yanında, məsələn, **84 ms** görünür.
-3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
+3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşulun** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
 

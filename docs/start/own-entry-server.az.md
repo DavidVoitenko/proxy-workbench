@@ -31,7 +31,7 @@ Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin.
    - **Ünvan açılır.** 6-cı addıma keçin.
    - **Açılmır.** Əvvəlcə yeni ünvan sifariş edin, köhnə serveri yalnız bundan sonra silin. Əks halda eyni ünvanı geri ala bilərsiniz. Yeni ünvanı yazın və **Take another address** (Başqa ünvan götür) düyməsinə basın.
 6. **Serveri quraşdırın.** Kompüteri adi internetə qoşun və **Start setting up** (Quraşdırmanı başlat) düyməsinə basın. Barmaq izini hostinq saytındakı ilə müqayisə edin. Eynidir? **They are the same** (Eynidir) düyməsinə basın, dəyişikliklər siyahısını oxuyun və **Set up the server** (Serveri quraşdır) düyməsinə basın.
-7. **Hər iki serveri birlikdə yoxlayın.** Giriş nöqtəsinə qayıdın və **Check from this computer** (Bu kompüterdən yoxla) düyməsinə basın. **Everything works** (Hər şey işləyir) yazısını görəndə **Connect** (Qoşul) düyməsinə basın.
+7. **Hər iki serveri birlikdə yoxlayın.** Giriş nöqtəsinə qayıdın və **Check from this computer** (Bu kompüterdən yoxla) düyməsinə basın. **Everything works** (Hər şey işləyir) yazısını görəndə **Connect** (Qoşulun) düyməsinə basın.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: Tətbiq şəbəkənin giriş serverinin ünvanını buraxıb-buraxmadığını göstərir -->
 

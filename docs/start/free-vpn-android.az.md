@@ -19,7 +19,7 @@ order: 63
 
 1. Telefonda [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html#android) açın və `.apk` faylını yükləyin. `ARM64` demək olar ki, bütün müasir telefonlara uyğundur; köhnə cihazlara və bəzi TV pristavkalarına `ARMv7` lazımdır.
 2. Faylı açın. Android soruşanda brauzerinizə tətbiq quraşdırmaq icazəsi verin, sonra **Quraşdır** düyməsinə toxunun.
-3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşul** düyməsinə toxunun. Pulsuz serverlər haqqında qeydi oxuyun və **Aydındır, qoşul** ya da **Başqalarının serverləri olmadan** seçimini edin.
+3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşulun** düyməsinə toxunun. Pulsuz serverlər haqqında qeydi oxuyun və **Aydındır, qoşul** ya da **Başqalarının serverləri olmadan** seçimini edin.
 4. Android-in VPN sorğusunu təsdiqləyin. **Qoşulub** yazısını görəndə lazım olan saytı və ya tətbiqi açın.
 5. Bundan sonra Android ayarlarını açın, “naməlum tətbiqlər” axtarın və brauzeriniz üçün quraşdırma icazəsini söndürün.
 
