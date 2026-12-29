@@ -461,6 +461,13 @@
   #page-help .faq-accordion { display: grid !important; gap: 0 !important; }
   #page-help .faq-item { padding: 16px 0 !important; border-top: 1px solid var(--shell-edge) !important; }
   #page-help .faq-q-text { font: 640 16.5px/1.4 var(--font) !important; }
+  #page-help #help-tree .faq-answer { display: grid; gap: 12px; padding: 0 0 4px; padding-inline-start: 12px; }
+  #page-help #help-tree .faq-answer > p { margin: 0; }
+  #page-help #help-tree input[type="search"] { width: 100%; margin: 2px 0; }
+  #page-help #help-tree .faq-answer > ul { display: grid; gap: 6px; margin: 0; padding-inline-start: 20px; }
+  #page-help #help-tree .faq-answer .faq-accordion { margin-top: 0 !important; }
+  #page-help #help-tree .faq-answer .button-row { margin: 0 !important; }
+  #page-help #help-tree .faq-answer .button-row > .button { text-align: start; }
 
   /* ---------- Header and side menu of the advanced mode ---------- */
   [data-shell-layout="advanced"] #start-guide, [data-shell-layout="advanced"] #start-guide * { font-size: 14px !important; }

@@ -22,35 +22,35 @@ Na komputerze wybierz po lewej **Internet** i spójrz na duży komunikat: wyjaś
 
 **Jakie urządzenie?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Komputer</summary>
 
-<a id="computer"></a>
-
 **Co widzisz?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Brak połączenia</summary>
-
-<a id="off"></a>
 
 Naciśnij duży okrągły przycisk.<br>[Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Szukamy serwera trwa ponad trzy minuty</summary>
-
-<a id="search"></a>
 
 Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie.<br>[Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Jeszcze się nie udało</summary>
-
-<a id="not-yet"></a>
 
 **Jaka sieć?**
 
@@ -61,10 +61,10 @@ Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie.<
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Brak internetu</summary>
-
-<a id="offline"></a>
 
 **Jaka sieć?**
 
@@ -74,64 +74,64 @@ Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie.<
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Słabe połączenie</summary>
-
-<a id="weak"></a>
 
 Nic nie trzeba robić: aplikacja wybiera inny serwer<br>[Sprawdź szybkość i adres](check-connection.pl.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Włączone, bez serwera</summary>
-
-<a id="bare"></a>
 
 Połącz przez serwer<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Strona się nie otwiera?</summary>
-
-<a id="site"></a>
 
 Połączenie już działa. Odśwież stronę.<br>[Nie otwiera się strona ani komunikator](site-does-not-open.pl.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Połączono, ale nic się nie otwiera</summary>
-
-<a id="nothing"></a>
 
 Serwer teraz nie działa. Sprawdź później lub weź inny.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Twój serwer nie odpowiada.</summary>
-
-<a id="proxy"></a>
 
 To proxy nie odpowiada. Sprawdź adres i port lub zapytaj sprzedawcę.<br>[Połącz się przez własne proxy](own-proxy.pl.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Napraw internet po VPN</summary>
-
-<a id="after-vpn"></a>
 
 Wyłączyłeś VPN i strony się nie otwierają? Sprawdzenie obejrzy ustawienia tego komputera bez ich zmieniania i bez otwierania stron. Nazwy aplikacji to tylko wskazówki, przyczyna może być inna.<br>[Napraw internet po VPN](fix-internet.pl.md)<br>[Internet całkiem zniknął](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>System nie pozwala otworzyć aplikacji.</summary>
-
-<a id="start"></a>
 
 Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Telefon z Androidem</summary>
-
-<a id="android"></a>
 
 **Co widzisz?**
 
 [Czy wszystko jest w porządku](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Internet działa, ale ta sieć blokuje wszystko, czego próbowaliśmy.</summary>
-
-<a id="android-blocked"></a>
 
 **Jaka sieć?**
 
@@ -164,46 +164,46 @@ Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Sieć jest, ale internet nie odpowiada.</summary>
-
-<a id="android-offline"></a>
 
 Nie ma internetu. Sprawdź Wi-Fi, dane komórkowe lub stan konta i spróbuj ponownie.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Żaden serwer w tym kraju teraz nie odpowiada.</summary>
-
-<a id="android-country"></a>
 
 Wybierz najszybszy kraj<br>[Wybierz kraj](choose-country.pl.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Inny VPN jest włączony i blokuje tę aplikację.</summary>
-
-<a id="android-vpn"></a>
 
 Otwórz ustawienia VPN<br>[Jak wyłączyć lub usunąć dowolny VPN](turn-off-vpn.pl.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android potrzebuje twojej zgody na połączenie.</summary>
-
-<a id="android-permission"></a>
 
 Android nie dostał zgody na VPN. Dotknij przycisku jeszcze raz i zgódź się w oknie Androida.<br>[Jakich uprawnień potrzebuje Workbench VPN na Androidzie?](android-permissions.pl.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Strona się nie otwiera?</summary>
-
-<a id="android-site"></a>
 
 Połączenie już działa. Odśwież stronę.<br>[Nie otwiera się strona ani komunikator](site-does-not-open.pl.md)
 
@@ -213,19 +213,19 @@ Połączenie już działa. Odśwież stronę.<br>[Nie otwiera się strona ani ko
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone i Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Sprawdź wybrany profil i przełącznik VPN w sing-box. Jeśli skrót nie działa, włącz VPN w aplikacji. Odśwież listę serwerów, wybierz inny kraj i sprawdź ponownie. [Jak działają dodatkowe opcje](iphone-auto-switch.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Telewizor i konsola</summary>
-
-<a id="tv"></a>
 
 - [Telewizor, konsola albo router](tv-console-router.pl.md)
 - [Android TV, Google TV, przystawki, Apple TV, Samsung i LG](android-tv.pl.md)

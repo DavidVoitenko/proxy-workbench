@@ -22,35 +22,35 @@ Di komputer, pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris i
 
 **Perangkat apa?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Komputer</summary>
 
-<a id="computer"></a>
-
 **Apa yang Anda lihat?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Tidak terhubung</summary>
-
-<a id="off"></a>
 
 Tekan tombol bulat besar.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Mencari server selama lebih dari tiga menit</summary>
-
-<a id="search"></a>
 
 Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Belum berhasil</summary>
-
-<a id="not-yet"></a>
 
 **Jaringan apa?**
 
@@ -61,10 +61,10 @@ Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir denga
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Tidak ada internet</summary>
-
-<a id="offline"></a>
 
 **Jaringan apa?**
 
@@ -74,64 +74,64 @@ Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir denga
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Koneksi lemah</summary>
-
-<a id="weak"></a>
 
 Tidak perlu melakukan apa pun: aplikasi sedang memilih server lain<br>[Periksa kecepatan dan alamat](check-connection.id.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Aktif, tanpa server</summary>
-
-<a id="bare"></a>
 
 Hubungkan melalui server<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Situs tidak bisa dibuka?</summary>
-
-<a id="site"></a>
 
 Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tidak terbuka](site-does-not-open.id.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Terhubung, tetapi tidak ada yang terbuka</summary>
-
-<a id="nothing"></a>
 
 Server tidak berfungsi saat ini. Periksa lagi nanti atau gunakan server lain.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Server Anda tidak merespons.</summary>
-
-<a id="proxy"></a>
 
 Tidak ada respons dari proxy ini. Periksa alamat dan port, atau tanyakan kepada penjual.<br>[Hubungkan melalui proxy saya sendiri](own-proxy.id.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Perbaiki internet setelah VPN</summary>
-
-<a id="after-vpn"></a>
 
 Mematikan VPN lalu kehilangan akses? Pemeriksaan meninjau setelan komputer ini tanpa mengubah apa pun atau membuka situs. Nama aplikasi hanya petunjuk, penyebabnya bisa berbeda.<br>[Perbaiki internet setelah VPN](fix-internet.id.md)<br>[Koneksi internet benar-benar terputus](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Sistem tidak mengizinkan Anda membuka aplikasi.</summary>
-
-<a id="start"></a>
 
 Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-syst
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Ponsel Android</summary>
-
-<a id="android"></a>
 
 **Apa yang Anda lihat?**
 
 [Apakah semuanya baik-baik saja](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba.</summary>
-
-<a id="android-blocked"></a>
 
 **Jaringan apa?**
 
@@ -164,46 +164,46 @@ Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-syst
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Jaringan aktif, tetapi internet tidak merespons.</summary>
-
-<a id="android-offline"></a>
 
 Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Tidak ada server di negara ini yang merespons saat ini.</summary>
-
-<a id="android-country"></a>
 
 Pilih negara tercepat<br>[Pilih negara](choose-country.id.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>VPN lain aktif dan menghalangi aplikasi ini.</summary>
-
-<a id="android-vpn"></a>
 
 Buka setelan VPN<br>[Cara mematikan atau menghapus VPN apa pun](turn-off-vpn.id.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android memerlukan izin Anda untuk terhubung.</summary>
-
-<a id="android-permission"></a>
 
 Android tidak menerima izin VPN dari Anda. Ketuk tombol lagi dan setujui di jendela Android.<br>[Izin apa saja yang diperlukan Workbench VPN di Android?](android-permissions.id.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Situs tidak bisa dibuka?</summary>
-
-<a id="android-site"></a>
 
 Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tidak terbuka](site-does-not-open.id.md)
 
@@ -213,19 +213,19 @@ Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tid
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone dan Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Periksa profil terpilih dan sakelar VPN di sing-box. Jika pintasan gagal, mulai VPN di sana. Segarkan daftar server, coba negara lain, lalu periksa lagi. [Cara kerja kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>TV dan konsol</summary>
-
-<a id="tv"></a>
 
 - [TV, konsol, atau router](tv-console-router.id.md)
 - [Android TV, Google TV, TV box, Apple TV, Samsung, dan LG](android-tv.id.md)

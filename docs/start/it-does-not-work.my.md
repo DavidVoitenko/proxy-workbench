@@ -22,35 +22,35 @@ order: 1
 
 **ဘယ်စက်ပစ္စည်းလဲ။**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>ကွန်ပျူတာ</summary>
 
-<a id="computer"></a>
-
 **ဘာကို မြင်ရသလဲ။**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>မချိတ်ဆက်ရသေးပါ</summary>
-
-<a id="off"></a>
 
 စက်ဝိုင်းပုံခလုတ်ကြီးကို နှိပ်ပါ။<br>[ခလုတ်တစ်ခုဖြင့် ပိတ်ဆို့ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ](connect.my.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>ဆာဗာ ရှာနေသည် ဟုပြပြီး သုံးမိနစ်ကျော်သွားသည်</summary>
-
-<a id="search"></a>
 
 ရပ်ရန်ခလုတ်ကို နှိပ်ပြီးနောက် ပြန်စရန် ထပ်နှိပ်ပါ။<br>[ခလုတ်တစ်ခုဖြင့် ပိတ်ဆို့ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ](connect.my.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>မရသေးပါ</summary>
-
-<a id="not-yet"></a>
 
 **ဘယ်ကွန်ရက်လဲ။**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>အင်တာနက် မရှိပါ</summary>
-
-<a id="offline"></a>
 
 **ဘယ်ကွန်ရက်လဲ။**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>ချိတ်ဆက်မှု အားနည်း</summary>
-
-<a id="weak"></a>
 
 ဘာမှလုပ်စရာ မလိုပါ။ အက်ပ်က အခြားဆာဗာတစ်ခုကို ရွေးနေသည်<br>[အမြန်နှုန်းနှင့် လိပ်စာကို စစ်ဆေးပါ](check-connection.my.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>ဆာဗာမပါဘဲ ဖွင့်ထားသည်</summary>
-
-<a id="bare"></a>
 
 ဆာဗာမှတစ်ဆင့် ချိတ်ဆက်ရန်<br>[ချိတ်ဆက်ပြီးသော်လည်း ဘာမှမဖွင့်ပါ](connected-but-nothing-opens.my.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>ဝဘ်ဆိုက် မဖွင့်ဘူးလား။</summary>
-
-<a id="site"></a>
 
 ချိတ်ဆက်မှု ဖွင့်ထားပြီးပါပြီ။ ဝဘ်ဆိုက်စာမျက်နှာကို ပြန်ဖွင့်ပါ။<br>[ဝဘ်ဆိုက် သို့မဟုတ် မက်ဆင်ဂျာ မဖွင့်ပါ](site-does-not-open.my.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>ချိတ်ဆက်ပြီးသော်လည်း ဘာမှမဖွင့်ပါ</summary>
-
-<a id="nothing"></a>
 
 ဆာဗာက ယခု အလုပ်မလုပ်ပါ။ နောက်မှ စစ်ဆေးပါ သို့မဟုတ် အခြားတစ်ခု ယူပါ။<br>[ချိတ်ဆက်ပြီးသော်လည်း ဘာမှမဖွင့်ပါ](connected-but-nothing-opens.my.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>သင့်ဆာဗာ မတုံ့ပြန်ပါ။</summary>
-
-<a id="proxy"></a>
 
 ဤပရောက်စီမှ တုံ့ပြန်မှုမရှိပါ။ လိပ်စာနှင့် ပို့တ်ကို စစ်ပါ သို့မဟုတ် ရောင်းသူကို မေးပါ။<br>[ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့် ချိတ်ဆက်ရန်](own-proxy.my.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN သုံးပြီးနောက် အင်တာနက် ပြန်ပြင်ရန်</summary>
-
-<a id="after-vpn"></a>
 
 VPN ပိတ်ပြီးနောက် အင်တာနက် ပြတ်သွားပါသလား။ ဘာမှမပြောင်းဘဲ ဝဘ်ဆိုက်မဖွင့်ဘဲ ဤကွန်ပျူတာ၏ ဆက်တင်များကို စစ်ဆေးပါ။ အက်ပ်အမည်များမှာ သဲလွန်စသာ ဖြစ်ပြီး အကြောင်းရင်း ကွဲပြားနိုင်သည်။<br>[VPN သုံးပြီးနောက် အင်တာနက် ပြန်ပြင်ရန်](fix-internet.my.md)<br>[အင်တာနက်လုံးဝပြတ်သွားသည်](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>စနစ်က အက်ပ်ကို ဖွင့်ခွင့်မပေးပါ။</summary>
-
-<a id="start"></a>
 
 [လုံခြုံစွာဖွင့်နည်း](../program/download-warnings.md#if-your-system-warns-about-a-download) ကိုကြည့်ပါ။
 
@@ -141,19 +141,19 @@ VPN ပိတ်ပြီးနောက် အင်တာနက် ပြတ�
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android ဖုန်း</summary>
-
-<a id="android"></a>
 
 **ဘာကို မြင်ရသလဲ။**
 
 [အားလုံး အဆင်ပြေပါသလား](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>အင်တာနက်ရပေမယ့် ဒီကွန်ရက်က ကျွန်ုပ်တို့စမ်းသမျှကို ပိတ်ထားသည်။</summary>
-
-<a id="android-blocked"></a>
 
 **ဘယ်ကွန်ရက်လဲ။**
 
@@ -164,46 +164,46 @@ VPN ပိတ်ပြီးနောက် အင်တာနက် ပြတ�
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>ကွန်ရက်ဖွင့်ထားပေမယ့် အင်တာနက်က တုံ့ပြန်မှုမရှိပါ။</summary>
-
-<a id="android-offline"></a>
 
 အင်တာနက် မရှိပါ။ Wi-Fi၊ မိုဘိုင်းဒေတာ သို့မဟုတ် လက်ကျန်ငွေကို စစ်ပြီး ထပ်စမ်းကြည့်ပါ။<br>[ချိတ်ဆက်ပြီးသော်လည်း ဘာမှမဖွင့်ပါ](connected-but-nothing-opens.my.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>ဒီနိုင်ငံက ဆာဗာတစ်ခုမှ အခု တုံ့ပြန်မှုမရှိပါ။</summary>
-
-<a id="android-country"></a>
 
 အမြန်ဆုံးနိုင်ငံကို သုံးရန်<br>[နိုင်ငံရွေးပါ](choose-country.my.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>အခြား VPN ဖွင့်ထားပြီး ဤအက်ပ်ကို ပိတ်ဆို့နေသည်။</summary>
-
-<a id="android-vpn"></a>
 
 VPN ဆက်တင်များ ဖွင့်ရန်<br>[မည်သည့် VPN ကိုမဆို ပိတ်နည်း သို့မဟုတ် ဖျက်နည်း](turn-off-vpn.my.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>ချိတ်ဆက်ရန် Android ရဲ့ ခွင့်ပြုချက်လိုသည်။</summary>
-
-<a id="android-permission"></a>
 
 VPN အတွက် သင့်ခွင့်ပြုချက်ကို Android က မရခဲ့ပါ။ ခလုတ်ကို ထပ်နှိပ်ပြီး Android ဝင်းဒိုးတွင် ခွင့်ပြုပါ။<br>[Android တွင် Workbench VPN လိုအပ်သော ခွင့်ပြုချက်များ](android-permissions.my.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>ဝဘ်ဆိုက် မဖွင့်ဘူးလား။</summary>
-
-<a id="android-site"></a>
 
 ချိတ်ဆက်မှု ဖွင့်ထားပြီးဖြစ်သည်။ ဝဘ်ဆိုက်စာမျက်နှာကို ပြန်ဖွင့်ပါ။<br>[ဝဘ်ဆိုက် သို့မဟုတ် မက်ဆင်ဂျာ မဖွင့်ပါ](site-does-not-open.my.md)
 
@@ -213,19 +213,19 @@ VPN အတွက် သင့်ခွင့်ပြုချက်ကို An
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone နှင့် Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box ထဲက ရွေးထားသည့် ပရိုဖိုင်နှင့် VPN ခလုတ်ကို စစ်ပါ။ ဖြတ်လမ်း အလုပ်မလုပ်လျှင် ထိုနေရာတွင် VPN ဖွင့်ပါ။ ဆာဗာစာရင်းကို အပ်ဒိတ်လုပ်ပြီး အခြားနိုင်ငံရွေးကာ ထပ်စစ်ပါ။ [ဆက်တင်များ ပြောင်းနည်း](iphone-auto-switch.my.md) · [အက်ပ်နှင့် App Store မလိုသော နည်းလမ်း](iphone-built-in-vpn.my.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>တီဗီနှင့် ဂိမ်းစက်</summary>
-
-<a id="tv"></a>
 
 - [တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](tv-console-router.my.md)
 - [Android TV၊ Google TV၊ တီဗီဘောက်စ်၊ Apple TV၊ Samsung နှင့် LG](android-tv.my.md)

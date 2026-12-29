@@ -22,35 +22,35 @@ order: 1
 
 **कौन-सा डिवाइस?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>कंप्यूटर</summary>
 
-<a id="computer"></a>
-
 **आपको क्या दिख रहा है?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>कनेक्ट नहीं है</summary>
-
-<a id="off"></a>
 
 बड़ा गोल बटन दबाएँ।<br>[एक बटन से ब्लॉक साइटें खोलें](connect.hi.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>सर्वर ढूँढ रहे हैं तीन मिनट से ज़्यादा समय से</summary>
-
-<a id="search"></a>
 
 रोकने के लिए बटन दबाएँ, फिर उसे दोबारा दबाएँ।<br>[एक बटन से ब्लॉक साइटें खोलें](connect.hi.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>अभी नहीं हुआ</summary>
-
-<a id="not-yet"></a>
 
 **कौन-सा नेटवर्क?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>इंटरनेट नहीं है</summary>
-
-<a id="offline"></a>
 
 **कौन-सा नेटवर्क?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>कमज़ोर कनेक्शन</summary>
-
-<a id="weak"></a>
 
 कुछ करने की ज़रूरत नहीं: ऐप दूसरा सर्वर चुन रहा है<br>[रफ़्तार और पता जाँचें](check-connection.hi.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>चालू है, बिना सर्वर</summary>
-
-<a id="bare"></a>
 
 सर्वर से कनेक्ट करें<br>[कनेक्ट है, लेकिन कुछ नहीं खुल रहा](connected-but-nothing-opens.hi.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>साइट नहीं खुल रही?</summary>
-
-<a id="site"></a>
 
 कनेक्शन पहले से चालू है। साइट का पेज रीलोड करें।<br>[कोई साइट या मैसेंजर नहीं खुलता](site-does-not-open.hi.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>कनेक्ट है, लेकिन कुछ नहीं खुल रहा</summary>
-
-<a id="nothing"></a>
 
 सर्वर अभी काम नहीं कर रहा। बाद में जाँचें या दूसरा लें।<br>[कनेक्ट है, लेकिन कुछ नहीं खुल रहा](connected-but-nothing-opens.hi.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>आपका सर्वर जवाब नहीं दे रहा।</summary>
-
-<a id="proxy"></a>
 
 इस प्रॉक्सी से कोई जवाब नहीं मिल रहा। पता और पोर्ट जाँचें या विक्रेता से पूछें।<br>[मेरे अपने प्रॉक्सी से कनेक्ट करें](own-proxy.hi.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN के बाद इंटरनेट ठीक करें</summary>
-
-<a id="after-vpn"></a>
 
 VPN बंद किया और साइटें नहीं खुल रहीं? कुछ बदले बिना या कोई साइट खोले बिना इस कंप्यूटर की सेटिंग्स जाँचें। ऐप के नाम सिर्फ़ संकेत हैं, कारण अलग भी हो सकता है।<br>[VPN के बाद इंटरनेट ठीक करें](fix-internet.hi.md)<br>[इंटरनेट पूरी तरह बंद हो गया](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>सिस्टम आपको ऐप खोलने नहीं देता।</summary>
-
-<a id="start"></a>
 
 [इसे सुरक्षित रूप से खोलने का तरीका](../program/download-warnings.md#if-your-system-warns-about-a-download) देखें।
 
@@ -141,19 +141,19 @@ VPN बंद किया और साइटें नहीं खुल र�
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android फ़ोन</summary>
-
-<a id="android"></a>
 
 **आपको क्या दिख रहा है?**
 
 [सब ठीक है](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>इंटरनेट चल रहा है, पर यह नेटवर्क उन सभी चीज़ों को ब्लॉक करता है जिन्हें हमने आज़माया।</summary>
-
-<a id="android-blocked"></a>
 
 **कौन-सा नेटवर्क?**
 
@@ -164,46 +164,46 @@ VPN बंद किया और साइटें नहीं खुल र�
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>नेटवर्क चालू है, पर इंटरनेट जवाब नहीं दे रहा।</summary>
-
-<a id="android-offline"></a>
 
 इंटरनेट नहीं चल रहा। Wi-Fi, मोबाइल डेटा या बैलेंस जाँचकर फिर कोशिश करें।<br>[कनेक्ट है, लेकिन कुछ नहीं खुल रहा](connected-but-nothing-opens.hi.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>इस देश का कोई सर्वर अभी जवाब नहीं दे रहा।</summary>
-
-<a id="android-country"></a>
 
 सबसे तेज़ देश चुनें<br>[देश चुनें](choose-country.hi.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>दूसरा VPN चालू है और इस ऐप को रोक रहा है।</summary>
-
-<a id="android-vpn"></a>
 
 VPN सेटिंग खोलें<br>[किसी भी VPN को कैसे बंद करें या हटाएँ](turn-off-vpn.hi.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>कनेक्ट करने के लिए Android की अनुमति चाहिए।</summary>
-
-<a id="android-permission"></a>
 
 Android को VPN की अनुमति नहीं मिली। बटन फिर दबाएँ और Android की विंडो में अनुमति दें।<br>[Android पर Workbench VPN को किन अनुमतियों की ज़रूरत होती है?](android-permissions.hi.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>साइट नहीं खुल रही?</summary>
-
-<a id="android-site"></a>
 
 कनेक्शन पहले से चालू है। साइट का पेज फिर लोड करें।<br>[कोई साइट या मैसेंजर नहीं खुलता](site-does-not-open.hi.md)
 
@@ -213,19 +213,19 @@ Android को VPN की अनुमति नहीं मिली। बट
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone और Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box में चुनी प्रोफ़ाइल और VPN स्विच जाँचें। शॉर्टकट न चले तो वहीं VPN चालू करें। सर्वर की सूची रीफ़्रेश करें, कोई दूसरा देश आज़माएँ और फिर जाँचें। [अतिरिक्त सेटिंग कैसे इस्तेमाल करें](iphone-auto-switch.hi.md) · [ऐप और App Store के बिना](iphone-built-in-vpn.hi.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>टीवी और कंसोल</summary>
-
-<a id="tv"></a>
 
 - [टीवी, कंसोल या राउटर](tv-console-router.hi.md)
 - [Android TV, Google TV, टीवी बॉक्स, Apple TV, Samsung और LG](android-tv.hi.md)

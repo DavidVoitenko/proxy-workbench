@@ -22,35 +22,35 @@ Kompüterdə solda **İnternet** bölməsini seçin və iri yazıya baxın: orad
 
 **Hansı cihaz?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Kompüter</summary>
 
-<a id="computer"></a>
-
 **Nə görürsünüz?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Qoşulmayıb</summary>
-
-<a id="off"></a>
 
 Böyük dairəvi düyməyə basın.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Üç dəqiqədən çoxdur Server axtarılır yazılıb</summary>
-
-<a id="search"></a>
 
 Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də basın.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Hələ yox</summary>
-
-<a id="not-yet"></a>
 
 **Hansı şəbəkə?**
 
@@ -61,10 +61,10 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>İnternet yoxdur</summary>
-
-<a id="offline"></a>
 
 **Hansı şəbəkə?**
 
@@ -74,64 +74,64 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Zəif bağlantı</summary>
-
-<a id="weak"></a>
 
 Heç nə etmək lazım deyil: tətbiq başqa server seçir<br>[Sürəti və ünvanı yoxlayın](check-connection.az.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Aktivdir, serversiz</summary>
-
-<a id="bare"></a>
 
 Server vasitəsilə qoşul<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Sayt açılmır?</summary>
-
-<a id="site"></a>
 
 Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya messencer açılmır](site-does-not-open.az.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Qoşulub, amma heç nə açılmır</summary>
-
-<a id="nothing"></a>
 
 Server hazırda işləmir. Sonra yoxlayın və ya başqasını götürün.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Serveriniz cavab vermir.</summary>
-
-<a id="proxy"></a>
 
 Bu proxy cavab vermir. Ünvanı və portu yoxlayın və ya satıcıdan soruşun.<br>[Öz proxy serverimlə qoşulmaq](own-proxy.az.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN-dən sonra interneti düzəldin</summary>
-
-<a id="after-vpn"></a>
 
 VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç nəyi dəyişmədən və sayt açmadan yoxlayın. Tətbiq adları ipucudur, səbəb başqa ola bilər.<br>[VPN-dən sonra interneti düzəldin](fix-internet.az.md)<br>[İnternet tamamilə kəsilib](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Sistem tətbiqi açmağa icazə vermir.</summary>
-
-<a id="start"></a>
 
 [Tətbiqi təhlükəsiz açmaq qaydasına](../program/download-warnings.md#if-your-system-warns-about-a-download) baxın.
 
@@ -141,19 +141,19 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android telefon</summary>
-
-<a id="android"></a>
 
 **Nə görürsünüz?**
 
 [Hər şey qaydasındadır?](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır.</summary>
-
-<a id="android-blocked"></a>
 
 **Hansı şəbəkə?**
 
@@ -164,46 +164,46 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Şəbəkə var, amma internet cavab vermir.</summary>
-
-<a id="android-offline"></a>
 
 İnternet yoxdur. Wi-Fi-ı, mobil məlumatı və ya balansınızı yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Bu ölkədəki heç bir server hazırda cavab vermir.</summary>
-
-<a id="android-country"></a>
 
 Ən sürətli ölkəni seçin<br>[Ölkə seçin](choose-country.az.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Başqa VPN aktivdir və bu tətbiqin işləməsinə mane olur.</summary>
-
-<a id="android-vpn"></a>
 
 VPN ayarlarını açın<br>[İstənilən VPN-i necə söndürmək və ya silmək olar](turn-off-vpn.az.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Qoşulmaq üçün Android-dən icazə verməyinizi gözləyir.</summary>
-
-<a id="android-permission"></a>
 
 Android VPN üçün icazənizi almadı. Düyməyə yenidən toxunun və Android pəncərəsində razılıq verin.<br>[Workbench VPN Android-də hansı icazələri istəyir?](android-permissions.az.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Sayt açılmır?</summary>
-
-<a id="android-site"></a>
 
 Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya messencer açılmır](site-does-not-open.az.md)
 
@@ -213,19 +213,19 @@ Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya mes
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone və Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box-da seçilmiş profili və VPN düyməsini yoxlayın. Qısayol işləmirsə, VPN-i oradan yandırın. Server siyahısını yeniləyin, başqa ölkə seçin və yenidən yoxlayın. [Parametrləri necə dəyişmək olar?](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Televizor və konsol</summary>
-
-<a id="tv"></a>
 
 - [Televizor, konsol və ya yönləndirici](tv-console-router.az.md)
 - [Android TV, Google TV, TV qutuları, Apple TV, Samsung və LG](android-tv.az.md)

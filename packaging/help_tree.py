@@ -33,6 +33,10 @@ COMPUTER_MESSAGES = re.compile(r'(?:workspace\.unblock\.(?:err|cable\.err|entry\
 ANDROID_MESSAGES = re.compile(r'(?:trouble|error|apk)_\w+|\w+_err_\w+|health_msg_\w+')
 
 
+def escape_md(text):
+    return re.sub(r'([\\`*_\[\]|~])', r'\\\1', html.escape(text, quote=False))
+
+
 def full(key):
     return 'workspace.unblock.' + key[1:] if key.startswith('~') else key
 
@@ -93,14 +97,14 @@ class Words:
         return re.sub(r'\{\w+\}|%(?:\d+\$)?[sd]', '…', text)
 
     def text(self, key):
-        return re.sub(r'([\\`*_\[\]|~])', r'\\\1', html.escape(self.say(key), quote=False))
+        return escape_md(self.say(key))
 
     def guide(self, stem):
         return f'[{self.text("#" + stem)}]({page(stem, self.language).name})'
 
 
 def fold(words, name, anchor, body):
-    return ['<details markdown="1">', f'<summary>{html.escape(name, quote=False)}</summary>', '', f'<a id="{anchor}"></a>', '',
+    return [f'<a id="{anchor}"></a>', '', '<details markdown="1">', f'<summary>{html.escape(name, quote=False)}</summary>', '',
             *body, '', '</details>', '']
 
 
@@ -168,7 +172,7 @@ def messages_page(language, words, data):
     lines += group('window', words.text('workspace.helpErrors.title'), words.guide('it-does-not-work'),
                    [pair(words.text(title), words.text(answer)) for title, answer in data['pairs']])
     lines += group('start', 'Proxy Workbench не запустился' if language == 'ru' else 'Proxy Workbench did not start',
-                   words.guide('it-does-not-work'), [pair(*map(html.escape, row)) for row in startup_messages(language)])
+                   words.guide('it-does-not-work'), [pair(*map(escape_md, row)) for row in startup_messages(language)])
     lines += ['<a id="android"></a>', '', f'## {words.text("~devices.android")}', '']
     for entry in data['messages']:
         if entry['id'] in android:
