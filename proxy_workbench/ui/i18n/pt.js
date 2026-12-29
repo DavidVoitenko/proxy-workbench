@@ -11990,6 +11990,23 @@
     'ciRules.ask': "Baixar as regras mostradas? Depois da importação, só os nomes selecionados serão permitidos em todas as portas. Os outros destinos serão bloqueados.",
     'ciRules.saved': "O arquivo está pronto. As regras ativas não mudaram.",
     'ciRules.saveFailed': "Não foi possível baixar o arquivo.",
+    'workspace.links.title': "Proxy Workbench na internet",
+    'workspace.links.lead': "Downloads, guias, novidades e vídeos. Os links abrem no navegador.",
+    'workspace.links.site': "Site",
+    'workspace.links.siteText': "Downloads e guias",
+    'workspace.links.iphone': "VPN no iPhone",
+    'workspace.links.iphoneText': "Configure sem computador",
+    'workspace.links.bot': "Configurar pelo bot",
+    'workspace.links.botText': "Passo a passo para iPhone, Android e computador. E também um proxy para o Telegram.",
+    'workspace.links.channel': "Novidades no canal",
+    'workspace.links.channelText': "Novas versões e novidades no Telegram",
+    'workspace.links.youtubeText': "Vídeos",
+    'workspace.links.shortText': "Vídeos curtos",
+    'workspace.links.githubText': "Código, perguntas e uma estrela",
+    'workspace.links.noComputer': "Sem este computador: configurar pelo bot",
+    'workspace.links.iphonePage': "Página “VPN no iPhone”",
+    'workspace.links.scan': "Aponte a câmera do iPhone para o código para abrir esta página.",
+    'workspace.links.qrAlt': "QR Code com o link para a página do iPhone",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();

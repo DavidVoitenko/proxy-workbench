@@ -11990,6 +11990,23 @@
     'ciRules.ask': "下载显示的规则？导入后，所有端口只允许选中的名称。其他目标将被阻止。",
     'ciRules.saved': "文件已准备好。当前生效的规则没有改变。",
     'ciRules.saveFailed': "无法下载文件。",
+    'workspace.links.title': "Proxy Workbench 官方链接",
+    'workspace.links.lead': "下载、指南、新闻和视频。链接会在浏览器中打开。",
+    'workspace.links.site': "网站",
+    'workspace.links.siteText': "下载和指南",
+    'workspace.links.iphone': "iPhone 上的 VPN",
+    'workspace.links.iphoneText': "无需电脑即可设置",
+    'workspace.links.bot': "通过机器人设置",
+    'workspace.links.botText': "一步步设置 iPhone、Android 和电脑，还提供 Telegram 代理。",
+    'workspace.links.channel': "频道新闻",
+    'workspace.links.channelText': "在 Telegram 上获取新版本和新闻",
+    'workspace.links.youtubeText': "视频",
+    'workspace.links.shortText': "短视频",
+    'workspace.links.githubText': "代码、提问和点星",
+    'workspace.links.noComputer': "无需这台电脑：通过机器人设置",
+    'workspace.links.iphonePage': "“iPhone 上的 VPN”页面",
+    'workspace.links.scan': "用 iPhone 相机对准二维码，即可打开此页面。",
+    'workspace.links.qrAlt': "包含 iPhone 页面链接的二维码",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

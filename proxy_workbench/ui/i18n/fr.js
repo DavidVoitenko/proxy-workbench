@@ -11990,6 +11990,23 @@
     'ciRules.ask': "Télécharger les règles affichées ? Après l’importation, seuls les noms sélectionnés seront autorisés sur tous les ports. Les autres destinations seront bloquées.",
     'ciRules.saved': "Le fichier est prêt. Les règles actives n’ont pas changé.",
     'ciRules.saveFailed': "Impossible de télécharger le fichier.",
+    'workspace.links.title': "Proxy Workbench en ligne",
+    'workspace.links.lead': "Téléchargements, guides, actualités et vidéos. Les liens s’ouvrent dans le navigateur.",
+    'workspace.links.site': "Site web",
+    'workspace.links.siteText': "Téléchargements et guides",
+    'workspace.links.iphone': "VPN sur iPhone",
+    'workspace.links.iphoneText': "Configuration sans ordinateur",
+    'workspace.links.bot': "Configurer avec le bot",
+    'workspace.links.botText': "Étape par étape pour iPhone, Android et ordinateur. Et un proxy pour Telegram.",
+    'workspace.links.channel': "Actualités sur la chaîne",
+    'workspace.links.channelText': "Nouvelles versions et actualités sur Telegram",
+    'workspace.links.youtubeText': "Vidéos",
+    'workspace.links.shortText': "Vidéos courtes",
+    'workspace.links.githubText': "Code, questions et une étoile",
+    'workspace.links.noComputer': "Sans cet ordinateur : configurer avec le bot",
+    'workspace.links.iphonePage': "Page « VPN sur iPhone »",
+    'workspace.links.scan': "Visez le code avec l’appareil photo de l’iPhone pour ouvrir cette page.",
+    'workspace.links.qrAlt': "QR code avec le lien vers la page iPhone",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();

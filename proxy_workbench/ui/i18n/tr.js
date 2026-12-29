@@ -11990,6 +11990,23 @@
     'ciRules.ask': "Gösterilen kurallar indirilsin mi? İçe aktarıldıktan sonra tüm portlarda yalnızca seçilen adlara izin verilir. Diğer hedefler engellenir.",
     'ciRules.saved': "Dosya hazır. Geçerli kurallar değişmedi.",
     'ciRules.saveFailed': "Dosya indirilemedi.",
+    'workspace.links.title': "Proxy Workbench internette",
+    'workspace.links.lead': "İndirmeler, rehberler, haberler ve videolar. Bağlantılar tarayıcıda açılır.",
+    'workspace.links.site': "Web sitesi",
+    'workspace.links.siteText': "İndirmeler ve rehberler",
+    'workspace.links.iphone': "iPhone’da VPN",
+    'workspace.links.iphoneText': "Bilgisayar olmadan kurulum",
+    'workspace.links.bot': "Bot ile kur",
+    'workspace.links.botText': "iPhone, Android ve bilgisayar için adım adım. Telegram için proxy de var.",
+    'workspace.links.channel': "Kanalda haberler",
+    'workspace.links.channelText': "Telegram’da yeni sürümler ve haberler",
+    'workspace.links.youtubeText': "Videolar",
+    'workspace.links.shortText': "Kısa videolar",
+    'workspace.links.githubText': "Kod, sorular ve yıldız",
+    'workspace.links.noComputer': "Bu bilgisayar olmadan: bot ile kur",
+    'workspace.links.iphonePage': "“iPhone’da VPN” sayfası",
+    'workspace.links.scan': "Bu sayfayı açmak için iPhone kamerasını koda tutun.",
+    'workspace.links.qrAlt': "iPhone sayfasının bağlantısını içeren QR kodu",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

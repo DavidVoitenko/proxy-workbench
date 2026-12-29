@@ -11990,6 +11990,23 @@
     'ciRules.ask': "表示したルールをダウンロードしますか？読み込むと、すべてのポートで選んだ名前だけが許可されます。ほかの接続先はブロックされます。",
     'ciRules.saved': "ファイルの準備ができました。現在のルールは変わっていません。",
     'ciRules.saveFailed': "ファイルをダウンロードできませんでした。",
+    'workspace.links.title': "Proxy Workbench 公式リンク",
+    'workspace.links.lead': "ダウンロード、使い方、お知らせ、動画。リンクはブラウザーで開きます。",
+    'workspace.links.site': "ウェブサイト",
+    'workspace.links.siteText': "ダウンロードと使い方",
+    'workspace.links.iphone': "iPhone で VPN",
+    'workspace.links.iphoneText': "パソコンなしで設定",
+    'workspace.links.bot': "ボットで設定",
+    'workspace.links.botText': "iPhone、Android、パソコンの設定を順番に案内します。Telegram 用のプロキシもあります。",
+    'workspace.links.channel': "チャンネルでお知らせ",
+    'workspace.links.channelText': "新しいバージョンとお知らせを Telegram で",
+    'workspace.links.youtubeText': "動画",
+    'workspace.links.shortText': "ショート動画",
+    'workspace.links.githubText': "コード、質問、スター",
+    'workspace.links.noComputer': "このパソコンなしで：ボットで設定",
+    'workspace.links.iphonePage': "「iPhone で VPN」ページ",
+    'workspace.links.scan': "iPhone のカメラをコードに向けると、このページが開きます。",
+    'workspace.links.qrAlt': "iPhone 用ページへのリンクを含む QR コード",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();
