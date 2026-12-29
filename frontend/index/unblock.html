@@ -228,6 +228,10 @@
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
               <span data-i18n="workspace.unblock.torrents.tile">For torrents: hide my address from the others</span>
             </button>
+            <button type="button" id="ob-ways-game" data-ob-open="game">
+              <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="4"/><path d="M8 10v4M6 12h4M15.5 11.5h.01M18 12.5h.01"/></svg></span>
+              <span data-i18n="workspace.gameUi.title">Games</span>
+            </button>
           </div>
           <div id="ob-ads-message" role="status"></div>
         </div>
@@ -528,6 +532,53 @@
             <button type="button" class="button light ob-net-btn" id="ob-game-mc-disable" hidden data-i18n="workspace.gameUi.mc.disable">Turn off rule</button>
           </div>
           <p class="ob-net-verdict" id="ob-game-mc-status" role="status" aria-live="polite" hidden></p>
+        </section>
+
+        <section class="ob-net-card ob-game-card" id="ob-game-invite-card" aria-labelledby="ob-game-invite-title">
+          <h3 id="ob-game-invite-title" data-i18n="workspace.gameUi.invite.title">Invite a friend to Minecraft</h3>
+          <p class="hint" data-i18n="workspace.gameUi.invite.hint">Creates a one-port invitation for Minecraft Java or Bedrock. Only the chosen game port is open; other ports, your home network and the internet stay closed.</p>
+          <div class="ob-fields">
+            <label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.preset">Game edition</span>
+              <select id="ob-game-invite-preset" autocomplete="off">
+                <option value="minecraft_java" data-i18n="workspace.gameUi.invite.java">Minecraft Java (TCP 25565)</option>
+                <option value="minecraft_bedrock" data-i18n="workspace.gameUi.invite.bedrock">Minecraft Bedrock (UDP 19132)</option>
+              </select>
+            </label>
+            <label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.port">Game port (optional)</span>
+              <input type="number" id="ob-game-invite-port" dir="ltr" min="1" max="65535" placeholder="25565" autocomplete="off">
+            </label>
+          </div>
+          <label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.endpoint">WireGuard address host:port (optional)</span>
+            <input type="text" id="ob-game-invite-endpoint" dir="ltr" maxlength="265" placeholder="host.example:51820" autocomplete="off">
+          </label>
+          <label class="check-label"><input type="checkbox" id="ob-game-invite-agree" autocomplete="off"><span data-i18n="workspace.gameUi.invite.agree">I understand the direct game connection runs outside the current VPN, my friend will see my computer’s address, and only this game port is open</span></label>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-game-invite-create" data-i18n="workspace.gameUi.invite.create">Create invitation</button>
+            <button type="button" class="button light ob-net-btn" id="ob-game-invite-close" hidden data-i18n="workspace.gameUi.invite.close">Close access</button>
+          </div>
+          <div class="ob-game-invite-blocked-wrap" id="ob-game-invite-blocked-wrap" hidden>
+            <p class="hint" id="ob-game-invite-blocked" hidden></p>
+            <button type="button" class="button light compact" id="ob-game-invite-open-guard" data-ob-open="guard" hidden data-i18n="workspace.gameUi.invite.openGuard">Open protection settings</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-game-invite-status" role="status" aria-live="polite" hidden></p>
+          <div class="ob-game-invite-box" id="ob-game-invite-box" hidden>
+            <dl class="ob-facts" id="ob-game-invite-facts"></dl>
+            <div class="ob-risk" id="ob-game-invite-secret" data-i18n="workspace.gameUi.invite.secret">This link, config and QR code contain a private key for your friend. Anyone who gets them can join this game port and see your computer’s address. Do not post them in public chats.</div>
+            <div class="ob-actions">
+              <button type="button" class="button primary ob-net-btn" id="ob-game-invite-copy-link" data-i18n="workspace.gameUi.invite.copyLink">Copy link</button>
+              <button type="button" class="button light ob-net-btn" id="ob-game-invite-copy-wg" data-i18n="workspace.gameUi.invite.copyWg">Copy WireGuard config</button>
+              <button type="button" class="button light ob-net-btn" id="ob-game-invite-hide" data-i18n="workspace.gameUi.invite.hide">Hide</button>
+            </div>
+            <div class="ob-qr-stage" id="ob-game-invite-qr-wrap"><img id="ob-game-invite-qr" alt="" hidden></div>
+            <details id="ob-game-invite-host-wrap">
+              <summary data-i18n="workspace.gameUi.invite.hostTitle">Host WireGuard config</summary>
+              <p class="hint" data-i18n="workspace.gameUi.invite.hostHint">Keep this profile only on this computer and apply it in WireGuard together with your firewall rule. Do not send it to your friend.</p>
+              <div class="ob-actions">
+                <button type="button" class="button light ob-net-btn" id="ob-game-invite-copy-host" data-i18n="workspace.gameUi.invite.copyHost">Copy host config</button>
+              </div>
+            </details>
+          </div>
+          <ul class="ob-game-peers" id="ob-game-invite-peers" hidden></ul>
         </section>
       </details>
 

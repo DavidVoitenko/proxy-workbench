@@ -496,5 +496,177 @@ class CliTests(PeerCase):
         self.assertEqual(caught.exception.code, 2)
 
 
+class LinkAndActivityTests(PeerCase):
+    def test_client_link_parses_and_stays_out_of_public_output(self):
+        from proxy_workbench.unblock.nodes import links as node_links
+
+        store = self.store()
+        _, _, ticket = self.issue(
+            store,
+            'minecraft_java',
+            label='My World',
+            port=51234,
+            endpoint='198.51.100.5:51820',
+        )
+        claimed = store.claim(ticket)
+        self.assertTrue(claimed.client_link.startswith('wireguard://'))
+        self.assertNotIn(claimed.client_link, json.dumps(claimed.public()))
+        self.assertNotIn('wireguard://', repr(claimed))
+
+        parsed = node_links.parse_link(claimed.client_link)
+        self.assertEqual(parsed.kind, 'wireguard')
+        self.assertEqual(parsed.server, '198.51.100.5')
+        self.assertEqual(parsed.port, 51820)
+        self.assertIn(f'address={claimed.peer_tunnel_ip}/32', claimed.client_link)
+        self.assertEqual(parsed.options['ip'], claimed.peer_tunnel_ip)
+        self.assertEqual(parsed.options['allowed-ips'], ['10.66.0.1/32'])
+        self.assertNotIn('0.0.0.0/0', parsed.options['allowed-ips'])
+        self.assertEqual(parsed.options['persistent-keepalive'], 25)
+        self.assertTrue(parsed.options['private-key'])
+        self.assertTrue(parsed.options['public-key'])
+        self.assertTrue(parsed.options['pre-shared-key'])
+
+        # Full-tunnel link explicitly sets 0.0.0.0/0 and invalid keepalive is rejected.
+        full_link = peers.render_client_link(
+            parsed.options['private-key'],
+            claimed.peer_tunnel_ip,
+            parsed.options['public-key'],
+            parsed.options['pre-shared-key'],
+            '198.51.100.5:51820',
+            full_tunnel=True,
+            keepalive=15,
+        )
+        full_parsed = node_links.parse_link(full_link)
+        self.assertEqual(full_parsed.options['allowed-ips'], ['0.0.0.0/0'])
+        self.assertEqual(full_parsed.options['persistent-keepalive'], 15)
+        with self.assertRaises(peers.VpnError) as bad_ka:
+            peers.render_client_link(
+                parsed.options['private-key'],
+                claimed.peer_tunnel_ip,
+                parsed.options['public-key'],
+                parsed.options['pre-shared-key'],
+                '198.51.100.5:51820',
+                keepalive=70000,
+            )
+        self.assertEqual(bad_ka.exception.code, 'invalid_wg_config')
+
+    def test_activity_tracks_tcp_and_udp_and_clears_on_revoke(self):
+        import time
+
+        # Start loopback TCP server (Java) and UDP echo server (Bedrock).
+        tcp_server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        tcp_server.bind(('127.0.0.1', 0))
+        tcp_server.listen(4)
+        self.addCleanup(tcp_server.close)
+        tcp_port = tcp_server.getsockname()[1]
+
+        tcp_accepted = []
+        stop_tcp = threading.Event()
+
+        def accept_tcp():
+            tcp_server.settimeout(0.2)
+            while not stop_tcp.is_set():
+                try:
+                    conn, _ = tcp_server.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                tcp_accepted.append(conn)
+                try:
+                    while not stop_tcp.is_set():
+                        chunk = conn.recv(1024)
+                        if not chunk:
+                            break
+                        conn.sendall(chunk)
+                except OSError:
+                    pass
+                finally:
+                    conn.close()
+
+        threading.Thread(target=accept_tcp, daemon=True).start()
+        self.addCleanup(stop_tcp.set)
+
+        udp_server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        udp_server.bind(('127.0.0.1', 0))
+        self.addCleanup(udp_server.close)
+        udp_port = udp_server.getsockname()[1]
+        stop_udp = threading.Event()
+
+        def echo_udp():
+            udp_server.settimeout(0.2)
+            while not stop_udp.is_set():
+                try:
+                    data, addr = udp_server.recvfrom(2048)
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                udp_server.sendto(b'pong:' + data, addr)
+
+        threading.Thread(target=echo_udp, daemon=True).start()
+        self.addCleanup(stop_udp.set)
+
+        store = self.store()
+        _, _, java_ticket = self.issue(store, 'minecraft_java', port=tcp_port, endpoint='198.51.100.5:51820')
+        java_claimed = store.claim(java_ticket)
+        _, _, bedrock_ticket = self.issue(store, 'minecraft_bedrock', port=udp_port, endpoint='198.51.100.5:51820')
+        bedrock_claimed = store.claim(bedrock_ticket)
+
+        session = peer_tunnel.PeerSession(store)
+        state = session.start()
+        self.addCleanup(session.stop)
+        gate_tcp, gate_udp = state['tcp_port'], state['udp_port']
+
+        # Non-game port is refused.
+        with peer_tunnel.PeerClientBridge('127.0.0.1', gate_tcp, java_claimed.peer_id,
+                                          java_claimed.gate_token, udp_port, protocol='tcp') as bad_bridge:
+            with socket.create_connection(('127.0.0.1', bad_bridge.local_port), timeout=2.0) as sock:
+                sock.sendall(b'nope')
+                self.assertEqual(sock.recv(16), b'')
+
+        # Live Java TCP connection shows connected=True and clears immediately on revoke.
+        with peer_tunnel.PeerClientBridge('127.0.0.1', gate_tcp, java_claimed.peer_id,
+                                          java_claimed.gate_token, tcp_port, protocol='tcp') as java_bridge:
+            with socket.create_connection(('127.0.0.1', java_bridge.local_port), timeout=2.0) as sock:
+                sock.sendall(b'hello-mc')
+                self.assertEqual(sock.recv(32), b'hello-mc')
+                act = session.state()['peers'][java_claimed.peer_id]
+                self.assertTrue(act['connected'])
+                self.assertGreaterEqual(act['active_streams'], 1)
+                self.assertGreaterEqual(act['connections'], 1)
+
+                self.assertTrue(session.revoke(java_claimed.peer_id))
+                deadline = time.monotonic() + 2.0
+                while time.monotonic() < deadline:
+                    act_after = session.state()['peers'][java_claimed.peer_id]
+                    if not act_after['connected']:
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(session.state()['peers'][java_claimed.peer_id]['connected'])
+                self.assertEqual(session.state()['peers'][java_claimed.peer_id]['active_streams'], 0)
+
+        # Live Bedrock UDP connection shows connected=True and clears immediately on revoke.
+        with peer_tunnel.PeerClientBridge('127.0.0.1', gate_udp, bedrock_claimed.peer_id,
+                                          bedrock_claimed.gate_token, udp_port, protocol='udp') as udp_bridge:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.settimeout(2.0)
+                sock.sendto(b'hi', ('127.0.0.1', udp_bridge.local_port))
+                self.assertEqual(sock.recvfrom(1024)[0], b'pong:hi')
+                act = session.state()['peers'][bedrock_claimed.peer_id]
+                self.assertTrue(act['connected'])
+                self.assertGreaterEqual(act['udp_sessions'], 1)
+                self.assertGreaterEqual(act['connections'], 1)
+
+                self.assertTrue(session.revoke(bedrock_claimed.peer_id))
+                deadline = time.monotonic() + 2.0
+                while time.monotonic() < deadline:
+                    if not session.state()['peers'][bedrock_claimed.peer_id]['connected']:
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(session.state()['peers'][bedrock_claimed.peer_id]['connected'])
+                self.assertEqual(session.state()['peers'][bedrock_claimed.peer_id]['udp_sessions'], 0)
+
+
 if __name__ == '__main__':
     unittest.main()

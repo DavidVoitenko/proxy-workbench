@@ -14,6 +14,7 @@ import os
 import socket
 import struct
 import sys
+import threading
 import time
 
 from ..nodes.model import UnblockError
@@ -36,6 +37,7 @@ PING_TTL = 24 * 3600.0
 PING_MAX_NETWORKS = 10
 
 MINECRAFT_MAX_SERVERS = 20
+MINECRAFT_INVITE_PRESETS = ('minecraft_java', 'minecraft_bedrock')
 MINECRAFT_APPS = {
     'win32': ('Minecraft.exe', 'MinecraftLauncher.exe', 'Minecraft.Windows.exe', 'javaw.exe', 'java.exe'),
     'linux': ('minecraft-launcher', 'java'),
@@ -470,6 +472,63 @@ def minecraft_rules(service, options):
     return result
 
 
+def _peer_protection(service):
+    """Build protection flags for peer invite checks (protection always wins)."""
+    options = service.options()
+    conn = getattr(service, 'connection', None)
+    active_settings = {}
+    if conn is not None and (getattr(conn, 'session', None) is not None or getattr(conn, 'starting', False)):
+        raw = getattr(conn, 'settings', None)
+        if type(raw) is dict:
+            active_settings = raw
+    saved_shield = options.get('shield', 'one')
+    active_shield = active_settings.get('shield', saved_shield)
+    closed = False
+    promise = getattr(service, 'promise', None)
+    if promise is not None:
+        with suppress(Exception):
+            closed = bool(promise.closed_wish())
+    guard = getattr(service, 'guard', None)
+    guard_holds = bool(getattr(guard, 'holds', False))
+    tor_tool = (getattr(service, 'tools', None) or {}).get('tor')
+    tor_running = tor_tool is not None
+    chain = list(options.get('chain') or ()) or list(active_settings.get('chain') or ())
+    return dict(
+        kill_switch=bool(options.get('kill_switch') is True or active_settings.get('kill_switch') is True),
+        always_hide=bool(
+            options.get('hide_address') is True
+            or active_settings.get('hide_address') is True
+            or closed
+            or guard_holds
+        ),
+        strict_network=bool(options.get('strict_network') is True or active_settings.get('strict_network') is True),
+        shield='two' if saved_shield in ('two', 'sealed') or active_shield in ('two', 'sealed') else 'one',
+        chain=chain,
+        use_tor=bool(
+            options.get('use_tor') is True
+            or active_settings.get('use_tor') is True
+            or saved_shield == 'tor'
+            or active_shield == 'tor'
+            or tor_running
+        ),
+    )
+
+
+def _empty_invite_view(conflicts=()):
+    return dict(
+        running=False,
+        stopped_by_protection=False,
+        blocked_by_protection=list(conflicts),
+        host_tunnel_ip='10.66.0.1',
+        listen_port=51820,
+        gate_tcp_port=None,
+        gate_udp_port=None,
+        counts=dict(pending=0, active=0, revoked=0, expired=0),
+        connected_count=0,
+        peers=[],
+    )
+
+
 # -- Game state controller ---------------------------------------------------
 
 class Game:
@@ -482,6 +541,154 @@ class Game:
         self._last_server = None
         self.silent = None
         self.holds = False
+        self._peer_lock = threading.RLock()
+        self._peer_store = None
+        self._peer_stamp = None
+        self._peer_session = None
+
+    def _peers_path(self):
+        return self._service.data / 'vpn-peers' / 'peers.json'
+
+    def _peers_stat(self):
+        path = self._peers_path()
+        try:
+            info = path.stat()
+            return (info.st_mtime_ns, info.st_size)
+        except OSError:
+            return None
+
+    def _get_peer_store(self, *, create=False):
+        from proxy_workbench.vpn import peers as vpn_peers
+        from proxy_workbench.vpn.exits import VpnError
+        with self._peer_lock:
+            stamp = self._peers_stat()
+            if not create and self._peer_store is None and stamp is None:
+                return None
+            running = self._peer_session is not None and self._peer_session.running
+            if self._peer_store is None or (not running and stamp != self._peer_stamp):
+                try:
+                    self._peer_store = vpn_peers.PeerStore(self._service.data)
+                    self._peer_stamp = self._peers_stat()
+                except VpnError as exc:
+                    raise UnblockError(exc.code) from None
+            return self._peer_store
+
+    def _ensure_peer_session(self, store, protection):
+        from proxy_workbench.vpn.exits import VpnError
+        from proxy_workbench.vpn.peer_tunnel import PeerSession
+        with self._peer_lock:
+            if self._peer_session is None or self._peer_session.store is not store:
+                if self._peer_session is not None:
+                    self._peer_session.stop()
+                self._peer_session = PeerSession(store)
+            try:
+                state = self._peer_session.start(protection=protection)
+            except VpnError as exc:
+                raise UnblockError(exc.code) from None
+            self._peer_stamp = self._peers_stat()
+            return state
+
+    def _stop_peer_session_if_idle(self, store, *, clear_stopped_flag=False):
+        with self._peer_lock:
+            rows = store.status()['peers']
+            mc_live = sum(
+                1 for row in rows
+                if row['preset'] in MINECRAFT_INVITE_PRESETS and row['state'] in ('pending', 'active')
+            )
+            if mc_live == 0 and self._peer_session is not None:
+                self._peer_session.stop()
+                if clear_stopped_flag:
+                    self._peer_session.stopped_by_protection = False
+            self._peer_stamp = self._peers_stat()
+
+    def enforce_invite_protection(self):
+        with self._peer_lock:
+            session = self._peer_session
+            if session is None or not session.running:
+                return False
+            stopped = session.enforce_protection(_peer_protection(self._service))
+        if stopped:
+            self._service.connection.look()
+        return stopped
+
+    def close(self):
+        with self._peer_lock:
+            session = self._peer_session
+            if session is not None:
+                session.stop()
+
+    def invite_view(self):
+        from proxy_workbench.vpn import peers as vpn_peers
+        from proxy_workbench.vpn.exits import VpnError
+        conflicts = vpn_peers.protection_conflicts(_peer_protection(self._service))
+        with self._peer_lock:
+            session = self._peer_session
+            session_state = session.state() if session is not None else dict(
+                running=False, stopped_by_protection=False, tcp_port=None, udp_port=None, peers={},
+            )
+            try:
+                store = self._get_peer_store(create=False)
+            except (UnblockError, VpnError):
+                return dict(
+                    _empty_invite_view(conflicts),
+                    running=bool(session_state['running']),
+                    stopped_by_protection=bool(session_state['stopped_by_protection']),
+                )
+            if store is None:
+                return dict(
+                    _empty_invite_view(conflicts),
+                    running=bool(session_state['running']),
+                    stopped_by_protection=bool(session_state['stopped_by_protection']),
+                )
+            try:
+                status = store.status()
+            except VpnError:
+                return _empty_invite_view(conflicts)
+            activity = session_state.get('peers') or {}
+            mc_all = [row for row in status['peers'] if row['preset'] in MINECRAFT_INVITE_PRESETS]
+            mc_counts = dict(
+                pending=sum(1 for row in mc_all if row['state'] == 'pending'),
+                active=sum(1 for row in mc_all if row['state'] == 'active'),
+                revoked=sum(1 for row in mc_all if row['state'] == 'revoked'),
+                expired=sum(1 for row in mc_all if row['state'] == 'expired'),
+            )
+            mc_peers = []
+            for row in mc_all:
+                if row['state'] not in ('pending', 'active'):
+                    continue
+                ports = row.get('ports') or []
+                act = activity.get(row['peer_id']) or {}
+                mc_peers.append(dict(
+                    peer_id=row['peer_id'],
+                    label=row['label'],
+                    preset=row['preset'],
+                    state=row['state'],
+                    ports=ports,
+                    game_address=f"{status['host_tunnel_ip']}:{ports[0]['port']}" if ports else None,
+                    peer_ip=row['peer_ip'],
+                    created_at=row['created_at'],
+                    expires_at=row['expires_at'],
+                    claimed_at=row['claimed_at'],
+                    nat=row.get('nat', {}),
+                    connected=bool(act.get('connected', False)),
+                    active_streams=int(act.get('active_streams', 0)),
+                    udp_sessions=int(act.get('udp_sessions', 0)),
+                    connections=int(act.get('connections', 0)),
+                    first_seen_at=act.get('first_seen_at'),
+                    last_seen_at=act.get('last_seen_at'),
+                ))
+            return dict(
+                running=bool(session_state['running']),
+                stopped_by_protection=bool(session_state['stopped_by_protection']),
+                blocked_by_protection=list(conflicts),
+                host_tunnel_ip=status['host_tunnel_ip'],
+                listen_port=status['listen_port'],
+                gate_tcp_port=session_state['tcp_port'],
+                gate_udp_port=session_state['udp_port'],
+                counts=mc_counts,
+                connected_count=sum(1 for row in mc_peers if row['connected']),
+                peers=mc_peers,
+            )
 
     def known_nat(self, key):
         entry = self._nat.get(key)
@@ -510,6 +717,14 @@ class Game:
 
     def tick(self):
         """Called once a second by Service._watch."""
+        self.enforce_invite_protection()
+        with self._peer_lock:
+            session = self._peer_session
+            store = self._peer_store
+            if session is not None and session.running and store is not None:
+                with suppress(Exception):
+                    store.sweep()
+                    self._stop_peer_session_if_idle(store)
         connection = self._service.connection
         session = connection.session
         if session is None or not connection.settings.get('game_mode'):
@@ -569,6 +784,7 @@ class Game:
                 waits=waits,
                 active=mc_enabled and waits is None,
             ),
+            invite=self.invite_view(),
             unsuitable=self._unsuitable_ids(),
         )
 
@@ -791,3 +1007,124 @@ def game_minecraft(service, enabled, agree, servers):
         from . import rules as service_rules
         service.loop.submit(service_rules.follow(service))
     return service.game.view()['minecraft']
+
+
+@action('game.invite.create', preset=(str, 'minecraft_java'), port=(int, None),
+        label=(str, 'Minecraft'), endpoint=(str, None), relay=(str, None), agree=(bool, False))
+def game_invite_create(service, preset, port, label, endpoint, relay, agree):
+    """Create a one-port Minecraft WireGuard invitation with share link and QR SVG."""
+    from proxy_workbench.vpn import peers as vpn_peers
+    from proxy_workbench.vpn.exits import VpnError
+    from ..sharing import share
+
+    if agree is not True:
+        raise UnblockError('consent_required')
+    if preset not in MINECRAFT_INVITE_PRESETS:
+        raise UnblockError('invalid_preset')
+
+    clean_label = (label or '').strip() or 'Minecraft'
+    clean_endpoint = (endpoint or '').strip() or None if type(endpoint) is str else endpoint
+    clean_relay = (relay or '').strip() or None if type(relay) is str else relay
+    with service.game._peer_lock:
+        protection = _peer_protection(service)
+        if vpn_peers.protection_conflicts(protection):
+            raise UnblockError('blocked_by_protection')
+        claimed = None
+        store = None
+        try:
+            store = service.game._get_peer_store(create=True)
+            preview = store.preview(
+                preset,
+                label=clean_label,
+                port=port,
+                endpoint=clean_endpoint,
+                relay_endpoint=clean_relay,
+                protection=protection,
+            )
+            issued = store.create_invite(preview['confirm'], protection=protection)
+            claimed = store.claim(issued.take())
+            try:
+                service.game._ensure_peer_session(store, protection)
+            except BaseException:
+                with suppress(Exception):
+                    store.revoke(claimed.peer_id)
+                with suppress(Exception):
+                    service.game._stop_peer_session_if_idle(store)
+                raise
+            host_wg = store.active_wg_config()
+        except VpnError as exc:
+            raise UnblockError(exc.code) from None
+        invite_view = service.game.invite_view()
+
+    qr = share.qr_svg(claimed.client_wg)
+    return dict(
+        peer_id=claimed.peer_id,
+        label=clean_label,
+        preset=claimed.preset,
+        ports=[rule.to_dict() for rule in claimed.ports],
+        game_address=claimed.minecraft_lan_hint,
+        endpoint=preview['endpoint'],
+        expires_at=claimed.expires_at,
+        nat=dict(claimed.nat),
+        closed_scope=list(preview['closed_scope']),
+        link=claimed.client_link,
+        qr_svg=qr,
+        client_wg=claimed.client_wg,
+        host_wg=host_wg,
+        invite=invite_view,
+    )
+
+
+@action('game.invite.revoke', peer_id=str)
+def game_invite_revoke(service, peer_id):
+    """Revoke one Minecraft peer invitation and stop the gate if idle."""
+    from proxy_workbench.vpn.exits import VpnError
+
+    with service.game._peer_lock:
+        store = service.game._get_peer_store(create=False)
+        if store is None:
+            raise UnblockError('peer_not_found')
+        try:
+            rows = store.status()['peers']
+            target = next((row for row in rows if row['peer_id'] == peer_id), None)
+            if target is None or target['preset'] not in MINECRAFT_INVITE_PRESETS:
+                raise UnblockError('peer_not_found')
+            revoked = store.revoke(peer_id)
+            service.game._stop_peer_session_if_idle(store, clear_stopped_flag=True)
+        except VpnError as exc:
+            raise UnblockError(exc.code) from None
+        invite_view = service.game.invite_view()
+    return dict(
+        peer_id=peer_id,
+        revoked=revoked,
+        invite=invite_view,
+    )
+
+
+@action('game.invite.close')
+def game_invite_close(service):
+    """Revoke every active/pending Minecraft peer and stop the gate when idle."""
+    from proxy_workbench.vpn.exits import VpnError
+
+    with service.game._peer_lock:
+        store = service.game._get_peer_store(create=False)
+        if store is None:
+            if service.game._peer_session is not None:
+                service.game._peer_session.stop()
+                service.game._peer_session.stopped_by_protection = False
+            return dict(revoked=0, invite=service.game.invite_view())
+        count = 0
+        try:
+            rows = store.status()['peers']
+            for row in rows:
+                if row['preset'] in MINECRAFT_INVITE_PRESETS and row['state'] in ('pending', 'active'):
+                    if store.revoke(row['peer_id']):
+                        count += 1
+            service.game._stop_peer_session_if_idle(store, clear_stopped_flag=True)
+        except VpnError as exc:
+            raise UnblockError(exc.code) from None
+        invite_view = service.game.invite_view()
+    return dict(
+        revoked=count,
+        invite=invite_view,
+    )

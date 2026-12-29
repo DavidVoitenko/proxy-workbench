@@ -148,6 +148,87 @@ class PortGate:
         # key = (peer_id, client_addr, target_port) -> [transport, last_seen, peer_id, client_addr]
         self._udp_assocs: dict[tuple, list] = {}
         self._udp_transport: asyncio.DatagramTransport | None = None
+        self._stats_lock = threading.Lock()
+        self._activity: dict[str, dict] = {}
+
+    def _entry_for(self, peer_id: str) -> dict:
+        entry = self._activity.get(peer_id)
+        if entry is None:
+            entry = {
+                'active_streams': 0,
+                'udp_sessions': 0,
+                'connections': 0,
+                'first_seen_at': None,
+                'last_seen_at': None,
+                'last_udp_mono': None,
+            }
+            self._activity[peer_id] = entry
+        return entry
+
+    def _note_tcp_open(self, peer_id: str) -> None:
+        now = int(time.time())
+        with self._stats_lock:
+            entry = self._entry_for(peer_id)
+            entry['active_streams'] += 1
+            entry['connections'] += 1
+            if entry['first_seen_at'] is None:
+                entry['first_seen_at'] = now
+            entry['last_seen_at'] = now
+
+    def _note_tcp_close(self, peer_id: str) -> None:
+        with self._stats_lock:
+            entry = self._activity.get(peer_id)
+            if entry is not None and entry['active_streams'] > 0:
+                entry['active_streams'] -= 1
+
+    def _note_udp_open(self, peer_id: str) -> None:
+        now = int(time.time())
+        mono = time.monotonic()
+        with self._stats_lock:
+            entry = self._entry_for(peer_id)
+            entry['udp_sessions'] += 1
+            entry['connections'] += 1
+            if entry['first_seen_at'] is None:
+                entry['first_seen_at'] = now
+            entry['last_seen_at'] = now
+            entry['last_udp_mono'] = mono
+
+    def _note_udp_seen(self, peer_id: str) -> None:
+        now = int(time.time())
+        mono = time.monotonic()
+        with self._stats_lock:
+            entry = self._entry_for(peer_id)
+            entry['last_seen_at'] = now
+            entry['last_udp_mono'] = mono
+
+    def _note_udp_close(self, peer_id: str) -> None:
+        with self._stats_lock:
+            entry = self._activity.get(peer_id)
+            if entry is not None and entry['udp_sessions'] > 0:
+                entry['udp_sessions'] -= 1
+                if entry['udp_sessions'] == 0:
+                    entry['last_udp_mono'] = None
+
+    def peer_activity(self) -> dict[str, dict]:
+        """Return JSON-safe live connection counters per peer without secrets."""
+        mono = time.monotonic()
+        with self._stats_lock:
+            snapshot = {}
+            for peer_id, entry in self._activity.items():
+                udp_recent = (
+                    entry['udp_sessions'] > 0
+                    and entry['last_udp_mono'] is not None
+                    and (mono - entry['last_udp_mono']) < _UDP_IDLE
+                )
+                snapshot[peer_id] = {
+                    'connected': entry['active_streams'] > 0 or udp_recent,
+                    'active_streams': entry['active_streams'],
+                    'udp_sessions': entry['udp_sessions'],
+                    'connections': entry['connections'],
+                    'first_seen_at': entry['first_seen_at'],
+                    'last_seen_at': entry['last_seen_at'],
+                }
+            return snapshot
 
     def start(self) -> PortGate:
         if self._thread is not None and self._thread.is_alive():
@@ -247,9 +328,19 @@ class PortGate:
             task.cancel()
         for key in [k for k, entry in self._udp_assocs.items() if entry[2] == peer_id]:
             entry = self._udp_assocs.pop(key, None)
-            if entry is not None and entry[0] is not None:
-                with suppress(Exception):
-                    entry[0].close()
+            if entry is not None:
+                if len(entry) > 4 and entry[4] is not None:
+                    with suppress(Exception):
+                        entry[4].cancel()
+                if entry[0] is not None:
+                    with suppress(Exception):
+                        entry[0].close()
+        with self._stats_lock:
+            stats = self._activity.get(peer_id)
+            if stats is not None:
+                stats['active_streams'] = 0
+                stats['udp_sessions'] = 0
+                stats['last_udp_mono'] = None
 
     def _cancel_all_tcp(self) -> None:
         for peer_id in list(self._tcp_streams):
@@ -258,9 +349,11 @@ class PortGate:
     def _close_all_udp(self) -> None:
         for key in list(self._udp_assocs):
             entry = self._udp_assocs.pop(key, None)
-            if entry is not None and entry[0] is not None:
-                with suppress(Exception):
-                    entry[0].close()
+            if entry is not None:
+                self._note_udp_close(entry[2])
+                if entry[0] is not None:
+                    with suppress(Exception):
+                        entry[0].close()
 
     async def _reap_udp(self) -> None:
         while True:
@@ -269,14 +362,17 @@ class PortGate:
             for key, entry in list(self._udp_assocs.items()):
                 if now - entry[1] >= _UDP_IDLE:
                     self._udp_assocs.pop(key, None)
-                    with suppress(Exception):
-                        entry[0].close()
+                    self._note_udp_close(entry[2])
+                    if entry[0] is not None:
+                        with suppress(Exception):
+                            entry[0].close()
 
     def _handle_udp_packet(self, peer_id: str, client_addr, port: int, payload: bytes) -> None:
         key = (peer_id, client_addr, port)
         entry = self._udp_assocs.get(key)
         if entry is not None:
             entry[1] = time.monotonic()
+            self._note_udp_seen(peer_id)
             transport = entry[0]
             if transport is not None and not transport.is_closing():
                 with suppress(OSError):
@@ -288,6 +384,7 @@ class PortGate:
         task = asyncio.create_task(self._open_udp_assoc(key, peer_id, client_addr, port, payload))
         # Hold placeholder slot to enforce cap under concurrent bursts.
         self._udp_assocs[key] = [None, time.monotonic(), peer_id, client_addr, task]
+        self._note_udp_open(peer_id)
 
     async def _open_udp_assoc(self, key: tuple, peer_id: str, client_addr, port: int, payload: bytes) -> None:
         try:
@@ -303,8 +400,12 @@ class PortGate:
             entry[1] = time.monotonic()
             with suppress(OSError):
                 transport.sendto(payload, (_LOOPBACK, port))
-        except Exception:
-            self._udp_assocs.pop(key, None)
+        except BaseException as exc:
+            removed = self._udp_assocs.pop(key, None)
+            if removed is not None:
+                self._note_udp_close(peer_id)
+            if isinstance(exc, asyncio.CancelledError):
+                raise
 
     def _handle_udp_reply(self, key: tuple, port: int, payload: bytes) -> None:
         entry = self._udp_assocs.get(key)
@@ -337,6 +438,7 @@ class PortGate:
         remote_writer: asyncio.StreamWriter | None = None
         record = None
         registered = False
+        counted_stream = False
         try:
             async with asyncio.timeout(_HANDSHAKE_TIMEOUT):
                 parsed = await self._read_handshake(reader)
@@ -386,6 +488,8 @@ class PortGate:
 
             writer.write(b'OK')
             await writer.drain()
+            self._note_tcp_open(peer_id)
+            counted_stream = True
 
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._pump(reader, remote_writer))
@@ -393,6 +497,8 @@ class PortGate:
         except* (asyncio.CancelledError, OSError, EOFError, ValueError, UnicodeDecodeError, TimeoutError, asyncio.IncompleteReadError):
             pass
         finally:
+            if counted_stream and peer_id is not None:
+                self._note_tcp_close(peer_id)
             if registered and peer_id is not None:
                 self._tcp_total = max(0, self._tcp_total - 1)
                 peer_set = self._tcp_streams.get(peer_id)
@@ -715,4 +821,5 @@ class PeerSession:
                 'tcp_port': self.gate.tcp_port if self.gate is not None else None,
                 'udp_port': self.gate.udp_port if self.gate is not None else None,
                 'router_ports': [m.public() for m in self._opened.mappings] if self._opened is not None else [],
+                'peers': self.gate.peer_activity() if self.gate is not None else {},
             }

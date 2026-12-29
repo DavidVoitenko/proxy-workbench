@@ -41,9 +41,18 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
+  let inviteBusy = false;
+  let inviteMsg = null; // {tone, key}
+  let createdInvite = null; // kept in memory only
+  let factsSig = '';
+  let peersSig = '';
+
   let pollTimer = null;
   let pollBusy = false;
 
+  function hasActivePeers() {
+    return list(gameView?.invite?.peers).length > 0;
+  }
   function clearPoll() {
     if (pollTimer !== null) {
       clearTimeout(pollTimer);
@@ -51,7 +60,9 @@ function setupGameUi(refresh) {
     }
   }
   function schedulePoll() {
-    if (!isTabVisible() || !(natJob || pingJob || serverJob)) return clearPoll();
+    const fast = Boolean(natJob || pingJob || serverJob);
+    const live = hasActivePeers();
+    if (!isTabVisible() || (!fast && !live)) return clearPoll();
     if (pollTimer !== null) return;
     pollTimer = setTimeout(async () => {
       pollTimer = null;
@@ -64,7 +75,7 @@ function setupGameUi(refresh) {
         pollBusy = false;
         schedulePoll();
       }
-    }, 400);
+    }, fast ? 400 : 2000);
   }
 
   function addFactsRows(target, rows) {
@@ -304,6 +315,176 @@ function setupGameUi(refresh) {
     return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
   }
 
+  function syncInvitePortPlaceholder() {
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const port = el('invite-port');
+    if (port) port.placeholder = preset === 'minecraft_bedrock' ? '19132' : '25565';
+  }
+
+  function clearCreatedInvite() {
+    createdInvite = null;
+    factsSig = '';
+    const box = el('invite-box'), qr = el('invite-qr');
+    const facts = el('invite-facts'), hostWrap = el('invite-host-wrap');
+    if (box) box.hidden = true;
+    if (qr) {
+      qr.hidden = true;
+      qr.removeAttribute('src');
+      qr.alt = '';
+    }
+    if (facts) facts.replaceChildren();
+    if (hostWrap) hostWrap.open = false;
+  }
+
+  function formatPortList(ports) {
+    return list(ports).map(rule => `${String(rule.protocol || '').toUpperCase()} ${rule.port}`).join(', ');
+  }
+
+  function inviteNatLabel(nat) {
+    if (!nat || typeof nat !== 'object') return label('invite.natNeeded');
+    if (nat.mode === 'direct') return label('invite.natDirect');
+    if (nat.mode === 'own_relay') return label('invite.natRelay');
+    return label('invite.natNeeded');
+  }
+
+  function renderInvite() {
+    const card = el('invite-card');
+    if (!card) return;
+    syncInvitePortPlaceholder();
+    const view = gameView?.invite || null;
+    const blockedList = list(view?.blocked_by_protection);
+    const blocked = blockedList.length > 0;
+    const peers = list(view?.peers);
+    const create = el('invite-create'), closeBtn = el('invite-close');
+    const agree = el('invite-agree'), blockedNote = el('invite-blocked');
+    const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
+    const status = el('invite-status'), peersBox = el('invite-peers');
+    const box = el('invite-box'), facts = el('invite-facts');
+    const qrImg = el('invite-qr');
+    const copyHost = el('invite-copy-host');
+
+    if (create) {
+      create.disabled = inviteBusy || blocked;
+      write(create, label(inviteBusy ? 'invite.creating' : 'invite.create'));
+    }
+    if (agree) agree.disabled = inviteBusy || blocked;
+    if (closeBtn) {
+      closeBtn.hidden = peers.length === 0 && !view?.running;
+      closeBtn.disabled = inviteBusy;
+    }
+    const showBlockedNote = blocked || Boolean(view?.stopped_by_protection);
+    if (blockedWrap) blockedWrap.hidden = !showBlockedNote;
+    if (openGuard) openGuard.hidden = !blocked;
+    if (blockedNote) {
+      if (blocked) {
+        write(blockedNote, label('invite.blocked'));
+        blockedNote.hidden = false;
+      } else if (view?.stopped_by_protection) {
+        write(blockedNote, label('invite.stoppedByProtection'));
+        blockedNote.hidden = false;
+      } else {
+        blockedNote.hidden = true;
+        write(blockedNote, '');
+      }
+    }
+    if (createdInvite && view && (blocked || !peers.some(item => item.peer_id === createdInvite.peer_id))) {
+      clearCreatedInvite();
+    }
+    if (status) {
+      if (inviteMsg) {
+        status.dataset.tone = inviteMsg.tone || '';
+        write(status, label(inviteMsg.key));
+        status.hidden = false;
+      } else {
+        status.dataset.tone = '';
+        write(status, '');
+        status.hidden = true;
+      }
+    }
+    if (box && facts && qrImg) {
+      if (createdInvite) {
+        const rows = [];
+        if (createdInvite.game_address) rows.push([label('invite.factAddress'), createdInvite.game_address]);
+        if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
+        rows.push([label('invite.factScope'), label('invite.scopeValue')]);
+        rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
+        const nextFactsSig = JSON.stringify([lang, rows]);
+        if (nextFactsSig !== factsSig) {
+          addFactsRows(facts, rows);
+          factsSig = nextFactsSig;
+        }
+        if (createdInvite.qr_svg) {
+          const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(createdInvite.qr_svg);
+          if (qrImg.src !== src) qrImg.src = src;
+          qrImg.alt = label('invite.qrAlt');
+          qrImg.hidden = false;
+        } else {
+          qrImg.hidden = true;
+          qrImg.removeAttribute('src');
+        }
+        if (copyHost) copyHost.disabled = !createdInvite.host_wg;
+        box.hidden = false;
+      } else {
+        factsSig = '';
+        box.hidden = true;
+      }
+    }
+    if (peersBox) {
+      if (!peers.length) {
+        if (peersSig !== '') {
+          peersBox.replaceChildren();
+          peersSig = '';
+        }
+        peersBox.hidden = true;
+      } else {
+        const running = Boolean(view?.running);
+        const nextPeersSig = JSON.stringify([
+          lang,
+          running,
+          inviteBusy,
+          peers.map(item => [item.peer_id, item.preset, item.state, item.game_address, item.ports, Boolean(item.connected), Number(item.connections) || 0]),
+        ]);
+        if (nextPeersSig !== peersSig) {
+          peersBox.replaceChildren(...peers.map(item => {
+            const li = make('li');
+            const info = make('div', 'ob-game-peer-info');
+            const edition = label(item.preset === 'minecraft_bedrock' ? 'invite.editionBedrock' : 'invite.editionJava');
+            const address = item.game_address || formatPortList(item.ports);
+            info.append(make('b', '', label('invite.peerTitle', {edition, address})));
+            const stateText = item.connected
+              ? label('invite.peerConnected')
+              : !running && item.state === 'active'
+                ? label('invite.peerStopped')
+                : item.connections > 0
+                  ? label('invite.peerSeen', {count: fmtInt(item.connections)})
+                  : item.state === 'active'
+                    ? label('invite.peerWaiting')
+                    : label('invite.peerPending');
+            const stateNode = make('span', 'ob-game-peer-state', stateText);
+            stateNode.dataset.tone = item.connected
+              ? 'good'
+              : (!running && item.state === 'active')
+                ? 'warn'
+                : item.connections > 0
+                  ? ''
+                  : 'warn';
+            info.append(stateNode);
+            const actions = make('div', 'ob-game-peer-actions');
+            const revokeBtn = make('button', 'button light compact', label('invite.revoke'));
+            revokeBtn.type = 'button';
+            revokeBtn.disabled = inviteBusy;
+            revokeBtn.addEventListener('click', () => revokeInvite(item.peer_id));
+            actions.append(revokeBtn);
+            li.append(info, actions);
+            return li;
+          }));
+          peersSig = nextPeersSig;
+        }
+        peersBox.hidden = false;
+      }
+    }
+  }
+
   function errorKey(code, fallback) {
     const map = {
       consent_required: 'err.consent',
@@ -313,6 +494,13 @@ function setupGameUi(refresh) {
       shield_on: 'err.shieldOn',
       invalid_domain: 'err.invalidDomain',
       too_many_domains: 'err.tooManyDomains',
+      blocked_by_protection: 'err.blockedByProtection',
+      invalid_port: 'err.invalidPort',
+      invalid_endpoint: 'err.invalidEndpoint',
+      invalid_relay: 'err.invalidRelay',
+      too_many_peers: 'err.tooManyPeers',
+      peer_not_found: 'err.peerNotFound',
+      invalid_label: 'err.invalidLabel',
       cancelled: 'cancelled',
       busy: 'err.busy',
       job_running: 'err.busy',
@@ -518,6 +706,120 @@ function setupGameUi(refresh) {
     }
   }
 
+  async function copyInviteText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      inviteMsg = {tone: 'good', key: 'invite.copied'};
+    } catch {
+      inviteMsg = {tone: 'warn', key: 'invite.copyFailed'};
+    }
+    renderInvite();
+  }
+
+  async function createInvite() {
+    if (inviteBusy) return;
+    const agree = Boolean(el('invite-agree')?.checked);
+    inviteMsg = null;
+    if (!agree) {
+      inviteMsg = {tone: 'warn', key: 'err.consent'};
+      renderInvite();
+      el('invite-agree')?.focus();
+      return;
+    }
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const portEl = el('invite-port');
+    const rawPort = (portEl?.value || '').trim();
+    if (portEl?.validity?.badInput || (rawPort && !/^\d+$/.test(rawPort))) {
+      inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+      renderInvite();
+      portEl?.focus();
+      return;
+    }
+    let port = null;
+    if (rawPort) {
+      const parsed = Number(rawPort);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+        inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+        renderInvite();
+        portEl?.focus();
+        return;
+      }
+      port = parsed;
+    }
+    const endpoint = (el('invite-endpoint')?.value || '').trim() || null;
+    inviteBusy = true;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {
+        action: 'game.invite.create',
+        preset,
+        port,
+        endpoint,
+        agree: true,
+      }, {timeoutMs: 20000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      createdInvite = reply;
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: 'good', key: 'invite.created'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function revokeInvite(peerId) {
+    if (inviteBusy || !peerId) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.revoke', peer_id: peerId}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      if (createdInvite?.peer_id === peerId) clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.revoked'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function closeInviteAccess() {
+    if (inviteBusy) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.close'}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.closed'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
@@ -528,6 +830,7 @@ function setupGameUi(refresh) {
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
     schedulePoll();
   }
 
@@ -550,16 +853,39 @@ function setupGameUi(refresh) {
   });
   el('mc-enable')?.addEventListener('click', () => setMinecraft(true));
   el('mc-disable')?.addEventListener('click', () => setMinecraft(false));
+  el('invite-preset')?.addEventListener('change', syncInvitePortPlaceholder);
+  el('invite-create')?.addEventListener('click', createInvite);
+  el('invite-close')?.addEventListener('click', closeInviteAccess);
+  el('invite-copy-link')?.addEventListener('click', () => copyInviteText(createdInvite?.link || ''));
+  el('invite-copy-wg')?.addEventListener('click', () => copyInviteText(createdInvite?.client_wg || ''));
+  el('invite-copy-host')?.addEventListener('click', () => copyInviteText(createdInvite?.host_wg || ''));
+  el('invite-hide')?.addEventListener('click', () => {
+    clearCreatedInvite();
+    inviteMsg = null;
+    renderInvite();
+  });
 
   document.addEventListener('pwb:language', () => {
     renderModeAndSilent();
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
+  });
+  section.addEventListener?.('toggle', () => {
+    if (!section.open && createdInvite) {
+      clearCreatedInvite();
+      renderInvite();
+    }
   });
   document.addEventListener('pwb:tab', () => {
-    if (!isTabVisible()) clearPoll();
-    else schedulePoll();
+    if (!isTabVisible()) {
+      clearPoll();
+      if (createdInvite) {
+        clearCreatedInvite();
+        renderInvite();
+      }
+    } else schedulePoll();
   });
   window.addEventListener('pagehide', clearPoll);
   return {applyState};

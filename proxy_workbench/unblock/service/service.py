@@ -399,6 +399,8 @@ class Service:
             await service_fast.close_trace_clients()
         await self.guard.close()
         with suppress(Exception):
+            self.game.close()
+        with suppress(Exception):
             await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
         self.uploads.drop()
@@ -1210,6 +1212,18 @@ class Service:
                     servers=[],
                     waits=None,
                     active=False,
+                ),
+                invite=dict(
+                    running=False,
+                    stopped_by_protection=False,
+                    blocked_by_protection=[],
+                    host_tunnel_ip='10.66.0.1',
+                    listen_port=51820,
+                    gate_tcp_port=None,
+                    gate_udp_port=None,
+                    counts=dict(pending=0, active=0, revoked=0, expired=0),
+                    connected_count=0,
+                    peers=[],
                 ),
                 unsuitable=[],
             )

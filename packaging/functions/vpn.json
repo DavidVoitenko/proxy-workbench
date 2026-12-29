@@ -5308,6 +5308,19 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-49-peer-minecraft-ui",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Пригласить друга в Minecraft из окна",
+  "en": "Invite a friend to Minecraft from the window",
+  "what_ru": "Выберите Java или Bedrock, выдайте ссылку и QR-код на один игровой порт, смотрите статус подключения друга и закрывайте доступ одной кнопкой.",
+  "what_en": "Choose Java or Bedrock, share a link and QR code for a single game port, see when your friend connects and close access with one button.",
+  "where": "Интернет → Игры → Пригласить друга в Minecraft",
+  "where_en": "Internet → Games → Invite a friend to Minecraft",
+  "guide": "docs/start/minecraft-with-friend.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-46-peer-home",
   "group": "Домашние устройства",
   "level": "expert",
