@@ -161,8 +161,10 @@ class SelfUpdate:
 
     def status(self):
         """For the page and the menu. Nothing is asked here."""
-        from proxy_workbench.delivery import handover as delivery_handover
+        from proxy_workbench.delivery import fallback_sources, handover as delivery_handover
         support = delivery_handover.support_status()
+        fb = fallback_sources.load_settings(self.data)
+        fb_snap = fallback_sources.diagnostic_snapshot(self.data).get('updates') or {}
         with self._wake:
             state, ready, failed = self._state, self._state['ready'], self._state['failed']
             version = ready['version'] if ready else state['version']
@@ -189,7 +191,11 @@ class SelfUpdate:
                 keep_connection=self.keep_connection,
                 handover_supported=support['supported'],
                 handover_code=support['code'],
-                handover_reason=support['reason'])
+                handover_reason=support['reason'],
+                fallback_enabled=fb['enabled'],
+                custom_mirror=fb['custom_mirror'],
+                source=fb_snap.get('source', ''),
+                source_verified=fb_snap.get('verified', ''))
 
     def available(self):
         """The version for the menu near the clock, and whether one click there is enough."""
@@ -240,15 +246,29 @@ class SelfUpdate:
     def _progress(self, share):
         self._share = share
 
+    def _sync_fallback(self):
+        from proxy_workbench.delivery import fallback_sources
+        if isinstance(self.source, release.Release):
+            self.source._fallback_origins = fallback_sources.update_fallback_origins(self.data)
+
+    def _record_source(self, version):
+        from proxy_workbench.delivery import fallback_sources
+        kind = getattr(self.source, 'last_source', ('', ''))[0]
+        verified = getattr(self.source, 'last_verified', '')
+        if kind:
+            fallback_sources.record_update_source(self.data, kind, verified=verified, version=version or self.current)
+
     def look(self, *, fetch=True):
         """Ask for the newest version, and fetch it when it is wanted. The outcome is in `status`."""
         self._step('looking')
         try:
             self._still()
+            self._sync_fallback()
             port = self.port()
             proxy = f'http://127.0.0.1:{port}' if port else None
             version, notes = self.source.latest(proxy)
             self._still()
+            self._record_source(version)
             ready = self._state['ready']
             if ready and ready['version'] != version:
                 ready = None            # It was replaced or taken back.
@@ -280,6 +300,7 @@ class SelfUpdate:
         self.source.signed(version, name, digest, proxy)
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
+        self._record_source(version)
         by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
         if self.place.kind == 'macos-app':
             install.quarantine(file)
@@ -319,6 +340,15 @@ class SelfUpdate:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
             self.install()
+        elif (name == 'self-fallback' and set(payload) <= {'action', 'enabled', 'mirror'}
+              and type(payload.get('enabled')) is bool
+              and ('mirror' not in payload or type(payload['mirror']) is str)):
+            from proxy_workbench.delivery import fallback_sources
+            fallback_sources.save_settings(self.data, enabled=payload['enabled'],
+                                           custom_mirror=payload.get('mirror', ''))
+            self._sync_fallback()
+            with self._wake:
+                self._wake.notify_all()
         else:
             raise ValueError('invalid update action')
 

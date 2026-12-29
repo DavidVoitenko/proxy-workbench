@@ -40,30 +40,46 @@ public final class Updates {
 
     /** A place with releases. `latest` redirects to the newest one, or is null for a plain folder with updates.json. */
     public static final class Mirror {
-        public final String name, latest, folder;
-        private Mirror(String name, String latest, String folder) {
+        public final String name, kind, latest, folder;
+        final String catalogUrl;
+        final boolean requireSums;
+        private Mirror(String name, String kind, String latest, String folder, String catalogUrl, boolean requireSums) {
             this.name = name;
+            this.kind = kind;
             this.latest = latest;
             this.folder = folder;
+            this.catalogUrl = catalogUrl;
+            this.requireSums = requireSums;
         }
 
         public String file(String version) { return folder.replace("{version}", version) + fileName(version); }
-        public String catalog() { return folder + "updates.json"; }
+        public String catalog() { return catalogUrl != null ? catalogUrl : folder + "updates.json"; }
         String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
 
-    public static final Mirror GITHUB = new Mirror("github.com", PROJECT + "/releases/latest", PROJECT + "/releases/download/v{version}/");
+    public static final Mirror GITHUB = new Mirror("github.com", "github", PROJECT + "/releases/latest",
+        PROJECT + "/releases/download/v{version}/", null, true);
+    public static final Mirror GITHUB_RAW = new Mirror("raw.githubusercontent.com", "github_raw", null,
+        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/updates/v{version}/",
+        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/updates/updates.json", true);
+    public static final Mirror JSDELIVR = new Mirror("cdn.jsdelivr.net", "jsdelivr", null,
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/updates/v{version}/",
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/updates/updates.json", true);
+    public static final Mirror PROXYWORKBENCH = new Mirror("proxyworkbench.com", "proxyworkbench", null,
+        "https://proxyworkbench.com/gh/proxy-workbench/desktop/v{version}/",
+        "https://proxyworkbench.com/gh/proxy-workbench/desktop/updates.json", true);
 
     /** The address of a GitLab project, as in mirrors() of proxy_workbench/unblock/sharing/handoff.py. */
     public static Mirror gitlab(String project) {
         String base = folder(project);
-        return new Mirror(java.net.URI.create(base).getHost(), base + "-/releases/permalink/latest", base + "-/releases/v{version}/downloads/");
+        return new Mirror(java.net.URI.create(base).getHost(), "custom", base + "-/releases/permalink/latest",
+            base + "-/releases/v{version}/downloads/", null, false);
     }
 
     /** Any https folder with updates.json and the APK of one version. */
     public static Mirror own(String address) {
         String base = folder(address);
-        return new Mirror(java.net.URI.create(base).getHost(), null, base);
+        return new Mirror(java.net.URI.create(base).getHost(), "custom", null, base, null, false);
     }
 
     private static String folder(String address) {
@@ -107,22 +123,26 @@ public final class Updates {
         public final String version;           // null: every mirror that answered has nothing newer
         public final List<Mirror> mirrors;     // that offer it, in their order
         public final int answered;             // mirrors that named a version. Zero: nothing is known
-        private Found(String version, List<Mirror> mirrors, int answered) {
+        public final String source;            // closed kind of the mirror that answered (empty when answered == 0)
+        private Found(String version, List<Mirror> mirrors, int answered, String source) {
             this.version = version;
             this.mirrors = Collections.unmodifiableList(mirrors);
             this.answered = answered;
+            this.source = source == null ? "" : source;
         }
     }
 
     /** Asks every mirror, so one that hides a new version is not believed alone. */
     public static Found check(long installed, List<Mirror> mirrors, Source source) {
         String best = null;
+        String firstAnswered = "";
         List<Mirror> places = new ArrayList<>();
         int answered = 0;
         for (Mirror mirror : mirrors) {
             String version = newest(mirror, source);
             if (version == null) continue;
             answered++;
+            if (firstAnswered.isEmpty() && mirror.kind != null) firstAnswered = mirror.kind;
             // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
             if (code(version) <= installed || places.contains(GITHUB) && code(version) > code(best)) continue;
             if (best == null || code(version) > code(best)) {
@@ -131,7 +151,8 @@ public final class Updates {
             }
             if (version.equals(best)) places.add(mirror);
         }
-        return new Found(best, places, answered);
+        String src = !places.isEmpty() ? places.get(0).kind : firstAnswered;
+        return new Found(best, places, answered, src);
     }
 
     private static String newest(Mirror mirror, Source source) {
@@ -211,8 +232,8 @@ public final class Updates {
     }
 
     /**
-     * Whether a file may come from this mirror, and with which checksum: null without a list. A release of the project always has
-     * one, so without it the release is not complete. Another address may have no list at all.
+     * Whether a file may come from this mirror, and with which checksum: null without a list. Official project mirrors always
+     * have one, so without it the release is not complete. A user mirror may have no list, but if one is present it must match.
      */
     private static String expected(Mirror mirror, String version, Source source) throws IOException {
         java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
@@ -223,7 +244,7 @@ public final class Updates {
         } catch (IOException | OpenNodes.Failure missing) {
             OpenNodes.Failure.passOn(missing);
         }
-        if (found == null && mirror == GITHUB) throw new IOException();
+        if (found == null && mirror.requireSums) throw new IOException();
         return found;
     }
 
@@ -262,12 +283,27 @@ public final class Updates {
         return text.toString();
     }
 
+    /** Verified APK together with the mirror that supplied it. */
+    public static final class Taken {
+        public final Apk apk;
+        public final Mirror mirror;
+        Taken(Apk apk, Mirror mirror) {
+            this.apk = apk;
+            this.mirror = mirror;
+        }
+    }
+
     /**
      * Takes the file from the first mirror that has a genuine one. `target` then holds exactly the
      * judged bytes. Any other file is deleted. Throws Failure: unverified when some mirror gave
      * a file of a stranger, else mirrors_failed.
      */
     public static Apk download(Found found, Apk own, File target, Source source, Inspector inspector) {
+        return downloadFrom(found, own, target, source, inspector).apk;
+    }
+
+    /** Same as download(), also returning the mirror that supplied the verified APK. */
+    public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector) {
         boolean strange = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
         for (Mirror mirror : found.mirrors) {
@@ -288,7 +324,7 @@ public final class Updates {
                         Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
                     kept = true;
-                    return apk;
+                    return new Taken(apk, mirror);
                 }
                 strange |= verdict == Verdict.OTHER_PUBLISHER || verdict == Verdict.OTHER_APP;
             } catch (IOException | OpenNodes.Failure unreachable) {

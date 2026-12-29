@@ -33,6 +33,7 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 import org.proxyworkbench.vpn.state.Lang;
 
 /**
@@ -371,11 +372,13 @@ public final class Known {
         public final boolean readable;
         public final int count;
         public final long updatedAtMs;
+        public final String source;
 
-        ListsStatus(boolean readable, int count, long updatedAtMs) {
+        ListsStatus(boolean readable, int count, long updatedAtMs, String source) {
             this.readable = readable;
             this.count = count;
             this.updatedAtMs = updatedAtMs;
+            this.source = source == null ? "" : source;
         }
     }
 
@@ -383,7 +386,8 @@ public final class Known {
     public static ListsStatus listsStatus(Context context) {
         boolean catalogReadable;
         try {
-            catalogReadable = !PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")).isEmpty();
+            catalogReadable = !PublicLists.all(ReserveKeeper.asset(context, "public_sources.json"),
+                AutoUpdate.fallbackOn(context), AutoUpdate.mirror(context)).isEmpty();
         } catch (IOException | RuntimeException broken) {
             catalogReadable = false;
         }
@@ -391,13 +395,14 @@ public final class Known {
         SharedPreferences prefs = memory(context);
         long listAt = prefs.getLong("at", 0);
         int listCount = prefs.getInt("count", 0);
+        String source = prefs.getString("source", "");
         long atlasAt = read();
         int atlasCount = 0;
         Atlas now = atlas;
         if (now != null && !now.isEmpty()) {
             for (Integer count : now.counts().values()) atlasCount += count.intValue();
         }
-        return new ListsStatus(catalogReadable, Math.max(listCount, atlasCount), Math.max(listAt, atlasAt));
+        return new ListsStatus(catalogReadable, Math.max(listCount, atlasCount), Math.max(listAt, atlasAt), source);
     }
 
     /** When all lists were read, or 0. */
@@ -488,7 +493,7 @@ public final class Known {
     /** Loads `servers/XX.txt` for one country using the same mirrors and stranger checks. Not on the main thread. */
     static boolean fetchCountry(Context context, String country, Look.Download task, java.util.function.BooleanSupplier wanted) {
         if (!AutoRun.strangers(context) || PhoneOptions.defer(context)) return false;
-        PublicLists.Source src = PublicLists.ofCountry(country);
+        PublicLists.Source src = PublicLists.ofCountry(country, AutoUpdate.fallbackOn(context), AutoUpdate.mirror(context));
         if (src == null) return false;
         String mark = COUNTRY + country;
         long now = SystemClock.elapsedRealtime();
@@ -518,7 +523,8 @@ public final class Known {
         int[] came = {0};
         int all = 0;
         try {
-            List<PublicLists.Source> lists = PublicLists.every(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), false);
+            List<PublicLists.Source> lists = PublicLists.every(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json"),
+                AutoUpdate.fallbackOn(context), AutoUpdate.mirror(context)), Look.region(context), false);
             if (metered && lists.size() > 1) {
                 PublicLists.Source small = lists.get(0);
                 for (PublicLists.Source source : lists) {
@@ -634,7 +640,8 @@ public final class Known {
     private static List<PublicLists.Source> left(Context context, boolean limited, boolean manual) throws IOException {
         List<PublicLists.Source> rest = new ArrayList<>();
         long now = SystemClock.elapsedRealtime();
-        for (PublicLists.Source source : PublicLists.suited(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), limited)) {
+        for (PublicLists.Source source : PublicLists.suited(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json"),
+                AutoUpdate.fallbackOn(context), AutoUpdate.mirror(context)), Look.region(context), limited)) {
             Long at = taken.get(source.id);
             if (manual || at == null || now - at > HOUR_MS) rest.add(source);
         }
@@ -682,6 +689,8 @@ public final class Known {
                 if (notModified) {
                     anyNotModified[0] = true;
                     taken.put(source.id, SystemClock.elapsedRealtime());
+                    String nmKind = PublicLists.sourceKind(source.addresses().get(from), AutoUpdate.mirror(context));
+                    if (!nmKind.isEmpty()) memory(context).edit().putString("source", nmKind).apply();
                     return;
                 }
                 // Keep validators only for the address that supplied the saved bytes.
@@ -690,6 +699,8 @@ public final class Known {
                     edit.remove("etag:" + address).remove("modified:" + address);
                 }
                 String address = source.addresses().get(from);
+                String srcKind = PublicLists.sourceKind(address, AutoUpdate.mirror(context));
+                if (!srcKind.isEmpty()) memory(context).edit().putString("source", srcKind).apply();
                 if (!etag.isEmpty()) edit.putString("etag:" + address, etag);
                 if (!modified.isEmpty()) edit.putString("modified:" + address, modified);
                 tags.put(source.id, edit);

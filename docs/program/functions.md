@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,386 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,386 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -712,6 +712,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Use Simple view on Android](../start/phone-android.md). Keeps one large button and the connection status. Tap All features to return. · `More → Phone → Phone settings → Simple view`
 - [Remember a server for each network](../start/phone-android.md). The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records. · `More → Phone → Phone settings → Remember a server for each network`
 - [Save mobile data](../start/phone-android.md). Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings. · `More → Phone → Phone settings → Save mobile data`
+- [Backup download places on Android](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own address when GitHub does not respond, checking signatures and checksums strictly. The source appears on Is everything all right. · `More → Updates → More → Backup download places`
 
 **Rules for sites and apps**
 
@@ -861,6 +862,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
+- [Backup download places on desktop](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address when GitHub does not respond, checking the signature and SHA-256 equally strictly. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
 
 **Finding a fault**
 

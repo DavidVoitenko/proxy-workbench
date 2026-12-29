@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Запасные места для скачивания](docs/start/without-internet.ru.md).** На компьютере и Android можно по желанию включить запасные адреса для списков серверов и обновлений (GitHub raw, jsDelivr, proxyworkbench.com и свой адрес HTTPS). Подпись и сумма SHA-256 проверяются одинаково строго для любого места, а источник показан в диагностике без раскрытия личного адреса.
+
 - **Документация.** На английском доступны пять руководств. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md), [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md), [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
 - **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
 - **[Своя программа после каждой выгрузки](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` запускает программу, которую вы сами записали в `export-commands.json`, не больше одного раза на выгрузку. Она получает время и четыре счётчика, а через 10 секунд завершается вместе со всем, что запустила. Без этого ключа ничего не меняется.
@@ -35,6 +37,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
+- **[Backup download places](docs/start/without-internet.md).** On desktop and Android you can opt in to backup addresses for server lists and updates (GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address). Signatures and SHA-256 checksums are checked equally strictly for every place, and Diagnostics shows the source without revealing a private address.
 
 ## [4.6.0] — 2026-12-27
 

@@ -107,6 +107,8 @@ public final class SelfCheck {
         public String updateReady;
         public String updateKnown;
         public boolean autoUpdateOn = true;
+        public String listsSource;
+        public String updateSource;
         public boolean hasCrash;
     }
 
@@ -289,9 +291,9 @@ public final class SelfCheck {
         }
         long ageMs = in.nowMs - in.listsUpdatedAtMs;
         if (ageMs > LISTS_STALE_MS) {
-            return make(Item.LISTS, Level.ATTENTION, Lang.t("health_msg_lists_stale", age(ageMs)), Action.OPEN_COUNTRIES, "stale");
+            return make(Item.LISTS, Level.ATTENTION, withSource(Lang.t("health_msg_lists_stale", age(ageMs)), in.listsSource), Action.OPEN_COUNTRIES, "stale");
         }
-        return make(Item.LISTS, Level.OK, Lang.t("health_msg_lists_fresh", age(ageMs)), Action.NONE, "fresh");
+        return make(Item.LISTS, Level.OK, withSource(Lang.t("health_msg_lists_fresh", age(ageMs)), in.listsSource), Action.NONE, "fresh");
     }
 
     private static Row reserve(Input in) {
@@ -389,15 +391,15 @@ public final class SelfCheck {
 
     private static Row update(Input in) {
         if (notEmpty(in.updateReady)) {
-            return make(Item.UPDATE, Level.ATTENTION, Lang.t("health_msg_update_ready", in.updateReady.trim()), Action.OPEN_UPDATE, "ready");
+            return make(Item.UPDATE, Level.ATTENTION, withSource(Lang.t("health_msg_update_ready", in.updateReady.trim()), in.updateSource), Action.OPEN_UPDATE, "ready");
         }
         if (notEmpty(in.updateKnown)) {
-            return make(Item.UPDATE, Level.ATTENTION, Lang.t("health_msg_update_available", in.updateKnown.trim()), Action.OPEN_UPDATE, "available");
+            return make(Item.UPDATE, Level.ATTENTION, withSource(Lang.t("health_msg_update_available", in.updateKnown.trim()), in.updateSource), Action.OPEN_UPDATE, "available");
         }
         if (!in.autoUpdateOn) {
             return make(Item.UPDATE, Level.ATTENTION, Lang.t("health_msg_update_auto_off"), Action.OPEN_UPDATE, "auto_off");
         }
-        return make(Item.UPDATE, Level.OK, Lang.t("health_msg_update_ok"), Action.NONE, "ok");
+        return make(Item.UPDATE, Level.OK, withSource(Lang.t("health_msg_update_ok"), in.updateSource), Action.NONE, "ok");
     }
 
     private static Row crash(Input in) {
@@ -526,6 +528,32 @@ public final class SelfCheck {
         return clean;
     }
 
+    private static String safeSource(String raw) {
+        if (raw == null) return "";
+        String code = raw.trim().toLowerCase(Locale.ROOT);
+        if ("github".equals(code) || "github_raw".equals(code) || "jsdelivr".equals(code)
+                || "proxyworkbench".equals(code) || "custom".equals(code) || "mirror".equals(code)) {
+            return code;
+        }
+        return "";
+    }
+
+    private static String sourceLabel(String raw) {
+        String code = safeSource(raw);
+        if ("github".equals(code)) return "GitHub";
+        if ("github_raw".equals(code)) return "GitHub raw";
+        if ("jsdelivr".equals(code)) return "jsDelivr";
+        if ("proxyworkbench".equals(code)) return "proxyworkbench.com";
+        if ("custom".equals(code)) return Lang.t("health_source_custom");
+        if ("mirror".equals(code)) return Lang.t("health_source_mirror");
+        return "";
+    }
+
+    private static String withSource(String message, String sourceCode) {
+        String label = sourceLabel(sourceCode);
+        return label.isEmpty() ? message : message + " " + Lang.t("health_source_from", label);
+    }
+
     private static String plainText(Input in, List<Row> rows, Level overall, Row first) {
         StringBuilder out = new StringBuilder(REPORT_HEADER);
         out.append("\nversion = ").append(sanitize(in.appVersion, "[0-9A-Za-z._-]+", 24));
@@ -536,6 +564,10 @@ public final class SelfCheck {
             out.append('\n').append(row.item.name().toLowerCase(Locale.ROOT)).append(" = ").append(level);
             if (!level.equals(row.code)) out.append(" (").append(row.code).append(')');
         }
+        String listsSource = safeSource(in.listsSource);
+        if (!listsSource.isEmpty()) out.append("\nlists_source = ").append(listsSource);
+        String updateSource = safeSource(in.updateSource);
+        if (!updateSource.isEmpty()) out.append("\nupdate_source = ").append(updateSource);
         out.append("\nsummary = ").append(overall.name().toLowerCase(Locale.ROOT));
         if (first != null) out.append(" (").append(first.item.name().toLowerCase(Locale.ROOT)).append(')');
         out.append('\n');

@@ -61,8 +61,118 @@ public final class PublicLists {
     }
 
     public static final int LINES = 400;
+    public static final String PROXYWORKBENCH_GH = "https://proxyworkbench.com/gh";
+    private static final String PROJECT_SERVERS_PATH = "/DavidVoitenko/proxy-workbench/servers/";
 
     private PublicLists() { }
+
+    /** Closed diagnostic label for a server list URL. Never returns a private custom URL. */
+    public static String sourceKind(String address, String customMirror) {
+        if (address == null || address.isEmpty()) return "";
+        String custom = normalizeMirror(customMirror);
+        if (!custom.isEmpty()) {
+            String normalized = normalizePrefix(address);
+            if (normalized.equals(custom) || normalized.startsWith(custom + "/")) return "custom";
+        }
+        String host = "";
+        try {
+            java.net.URI uri = java.net.URI.create(address);
+            if (uri.getHost() != null) host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+        } catch (IllegalArgumentException ignored) {
+            return "mirror";
+        }
+        if ("github.com".equals(host)) return "github";
+        if ("raw.githubusercontent.com".equals(host)) return "github_raw";
+        if ("cdn.jsdelivr.net".equals(host) || "fastly.jsdelivr.net".equals(host)
+                || "gcore.jsdelivr.net".equals(host) || "testingcf.jsdelivr.net".equals(host)) return "jsdelivr";
+        if ("proxyworkbench.com".equals(host)) return "proxyworkbench";
+        return "mirror";
+    }
+
+    private static String normalizePrefix(String raw) {
+        if (raw == null) return "";
+        String text = raw.trim().replaceFirst("/+$", "");
+        if (text.isEmpty()) return "";
+        try {
+            java.net.URI uri = java.net.URI.create(text);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) return text;
+            int port = uri.getPort();
+            String lowerScheme = scheme.toLowerCase(java.util.Locale.ROOT);
+            String lowerHost = host.toLowerCase(java.util.Locale.ROOT);
+            String portPart = (port != -1 && !(("https".equals(lowerScheme) && port == 443)
+                    || ("http".equals(lowerScheme) && port == 80))) ? ":" + port : "";
+            String path = uri.getRawPath() == null ? "" : uri.getRawPath().replaceFirst("/+$", "");
+            return lowerScheme + "://" + lowerHost + portPart + path;
+        } catch (IllegalArgumentException ignored) {
+            return text;
+        }
+    }
+
+    private static boolean isPublicMirrorHost(String host) {
+        if (host == null || host.isEmpty() || host.length() > 253 || !host.contains(".")) return false;
+        if (host.startsWith("[") || host.endsWith("]") || host.contains(":")) return false;
+        if (host.matches("[0-9.]+")) return false;
+        String[] blockedSuffixes = {".local", ".localhost", ".internal", ".lan", ".home", ".corp", ".alt", ".home.arpa", ".localdomain"};
+        for (String suffix : blockedSuffixes) {
+            if (host.endsWith(suffix)) return false;
+        }
+        String[] labels = host.split("\\.", -1);
+        String tld = labels[labels.length - 1];
+        if (tld.isEmpty() || !Character.isLetter(tld.charAt(0))) return false;
+        for (String label : labels) {
+            if (!label.matches("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")) return false;
+        }
+        return true;
+    }
+
+    private static String normalizeMirror(String raw) {
+        if (raw == null) return "";
+        String text = raw.trim();
+        if (text.isEmpty() || text.length() > 512) return "";
+        if (!text.matches("[\\x21-\\x7e]+")) return "";
+        java.net.URI uri;
+        try {
+            uri = java.net.URI.create(text);
+        } catch (IllegalArgumentException ignored) {
+            return "";
+        }
+        String scheme = uri.getScheme();
+        if (scheme == null || !"https".equalsIgnoreCase(scheme)) return "";
+        if (uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) return "";
+        int port = uri.getPort();
+        if (port != -1 && port != 443) return "";
+        String rawHost = uri.getHost();
+        if (rawHost == null) return "";
+        String host = rawHost.toLowerCase(java.util.Locale.ROOT);
+        if (!isPublicMirrorHost(host)) return "";
+        String path = uri.getRawPath();
+        if (path == null) path = "";
+        path = path.replaceFirst("/+$", "");
+        if (!path.isEmpty()) {
+            if (!path.matches("(?:/[A-Za-z0-9._~-]+)+")) return "";
+            String[] segments = path.substring(1).split("/", -1);
+            for (String seg : segments) {
+                if (seg.isEmpty() || ".".equals(seg) || "..".equals(seg)) return "";
+            }
+        }
+        return "https://" + host + path;
+    }
+
+    private static Source withFallbacks(Source base, String relPath, boolean fallback, String customMirror) {
+        if (!fallback) return base;
+        List<String> extra = new ArrayList<>();
+        extra.add(PROXYWORKBENCH_GH + PROJECT_SERVERS_PATH + relPath);
+        String custom = normalizeMirror(customMirror);
+        if (!custom.isEmpty()) extra.add(custom + PROJECT_SERVERS_PATH + relPath);
+        for (String url : extra) {
+            if (base.addresses.size() < 16 && !base.addresses.contains(url)) {
+                base.addresses.add(url);
+            }
+        }
+        return base;
+    }
 
     public static List<Source> read(String catalog) {
         List<Source> result = new ArrayList<>();
@@ -83,6 +193,11 @@ public final class PublicLists {
 
     /** The pre-checked file for one country (`servers/XX.txt`), using the same mirrors as `fresh.txt`. Returns null for invalid codes. */
     public static Source ofCountry(String code) {
+        return ofCountry(code, false, "");
+    }
+
+    /** The pre-checked file for one country, optionally appending project and custom fallback mirrors. */
+    public static Source ofCountry(String code, boolean fallback, String customMirror) {
         if (code == null || !code.matches("[A-Z]{2}")) return null;
         String json = "{\"sources\":[{\"id\":\"proxy-workbench-country-" + code.toLowerCase(java.util.Locale.ROOT)
             + "\",\"format\":\"links\",\"region\":\"" + code.toLowerCase(java.util.Locale.ROOT)
@@ -91,12 +206,18 @@ public final class PublicLists {
             + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/" + code + ".txt\",\"mirrors\":["
             + "\"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/servers/" + code + ".txt\","
             + "\"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/" + code + ".txt\"]}]}";
-        return read(json).get(0);
+        return withFallbacks(read(json).get(0), "servers/" + code + ".txt", fallback, customMirror);
     }
 
     /** The checked list, then those of the catalogue inside the app. */
     public static List<Source> all(String catalog) {
-        List<Source> result = new ArrayList<>(read(FRESH));
+        return all(catalog, false, "");
+    }
+
+    /** The checked list with optional fallback mirrors, then those of the catalogue inside the app. */
+    public static List<Source> all(String catalog, boolean fallback, String customMirror) {
+        List<Source> result = new ArrayList<>();
+        result.add(withFallbacks(read(FRESH).get(0), "fresh.txt", fallback, customMirror));
         result.addAll(read(catalog));
         return Collections.unmodifiableList(result);
     }

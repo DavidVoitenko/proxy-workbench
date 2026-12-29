@@ -2302,6 +2302,11 @@ const messages = {
     'diag.loading': 'Reading the last run…',
     'diag.lossesTitle': 'Where addresses are lost, with an action for each reason',
     'diag.healthTitle': 'Health of this installation',
+    'diag.sourcesLists': 'Server lists source',
+    'diag.sourcesUpdates': 'Updates source',
+    'diag.sourceNone': 'Not loaded yet',
+    'diag.sourceCustom': 'Your own address',
+    'diag.sourceMirror': 'Mirror',
     'diag.ok': 'ok',
     'diag.failing': 'problem',
     'diag.noRun': 'Nothing has been measured yet, so there is no funnel to show. Start a check first.',
@@ -5450,6 +5455,14 @@ const messages = {
     'workspace.selfUpdate.space': "There is not enough disk space for the update.",
     'workspace.selfUpdate.failed': "The update did not work. The old version keeps running as before.",
     'workspace.selfUpdate.more': "Signed catalog and file check",
+    'workspace.selfUpdate.fallbackTitle': "Backup download places",
+    'workspace.selfUpdate.fallbackToggle': "Try backup places if GitHub does not respond",
+    'workspace.selfUpdate.fallbackHint': "Tries GitHub raw, jsDelivr, proxyworkbench.com and your address. Those sites see your IP without VPN; every file is checked strictly by signature and SHA-256.",
+    'workspace.selfUpdate.customMirror': "Your own HTTPS address (optional)",
+    'workspace.selfUpdate.saveMirror': "Save",
+    'workspace.selfUpdate.mirrorSaved': "Backup settings saved.",
+    'workspace.selfUpdate.mirrorBad': "Enter a public https:// address without query parameters.",
+    'workspace.selfUpdate.source': "Source: {source}",
     'workspace.signedUpdate.mirrorPlan': "Review mirror download",
     'workspace.signedUpdate.mirrorFetch': "Download or resume from mirrors",
     'workspace.signedUpdate.mirrorFetchConfirm': "Download to the private cache? Providers see your IP and file paths. Check these values against your independent records. Installation and signature checks are separate.",
@@ -14298,6 +14311,11 @@ const messages = {
     'diag.loading': 'Читаем последний прогон…',
     'diag.lossesTitle': 'Где теряются адреса, с действием по каждой причине',
     'diag.healthTitle': 'Состояние этой установки',
+    'diag.sourcesLists': 'Откуда взят список серверов',
+    'diag.sourcesUpdates': 'Откуда взято обновление',
+    'diag.sourceNone': 'Ещё не загружалось',
+    'diag.sourceCustom': 'Свой адрес',
+    'diag.sourceMirror': 'Зеркало',
     'diag.ok': 'в порядке',
     'diag.failing': 'проблема',
     'diag.noRun': 'Ещё ничего не измерено, поэтому воронки нет. Сначала запустите проверку.',
@@ -17446,6 +17464,14 @@ const messages = {
     'workspace.selfUpdate.space': "Не хватает места на диске для обновления.",
     'workspace.selfUpdate.failed': "Обновиться не получилось. Старая версия работает как раньше.",
     'workspace.selfUpdate.more': "Подписанный каталог и проверка файлов",
+    'workspace.selfUpdate.fallbackTitle': "Запасные места для скачивания",
+    'workspace.selfUpdate.fallbackToggle': "Пробовать запасные места, если GitHub не отвечает",
+    'workspace.selfUpdate.fallbackHint': "Пробует GitHub raw, jsDelivr, proxyworkbench.com и ваш адрес. Эти сайты увидят ваш IP без VPN; подпись и сумма SHA-256 проверяются строго везде.",
+    'workspace.selfUpdate.customMirror': "Свой адрес HTTPS (необязательно)",
+    'workspace.selfUpdate.saveMirror': "Сохранить",
+    'workspace.selfUpdate.mirrorSaved': "Настройки запасных мест сохранены.",
+    'workspace.selfUpdate.mirrorBad': "Укажите открытый адрес https:// без параметров запроса.",
+    'workspace.selfUpdate.source': "Источник: {source}",
     'workspace.signedUpdate.mirrorPlan': "Проверить параметры загрузки",
     'workspace.signedUpdate.mirrorFetch': "Скачать или продолжить с зеркал",
     'workspace.signedUpdate.mirrorFetchConfirm': "Скачать в личный кэш? Провайдеры увидят ваш IP и пути запрошенных файлов. Сверьте данные с независимым источником. Установка и проверка подписи выполняются отдельно.",
@@ -42147,13 +42173,47 @@ function renderFunnel(view) {
         return check.detail;
       return t('diag.ok');
     };
-    health.innerHTML = checks.length ? checks.map(check => `
+    const sourceLabel = entry => {
+      if (!entry || !entry.source) return t('diag.sourceNone');
+      const names = {
+        github: 'GitHub',
+        github_raw: 'GitHub raw',
+        jsdelivr: entry.host || 'jsDelivr',
+        proxyworkbench: 'proxyworkbench.com',
+        custom: t('diag.sourceCustom'),
+        mirror: t('diag.sourceMirror'),
+      };
+      const base = names[entry.source] || t('diag.sourceMirror');
+      const extra = [];
+      if (entry.version) extra.push('v' + entry.version);
+      if (entry.verified) extra.push(entry.verified);
+      return extra.length ? base + ' · ' + extra.join(' · ') : base;
+    };
+    const sourceRows = [];
+    if (view.download_sources) {
+      const ds = view.download_sources;
+      sourceRows.push(
+        {label: t('diag.sourcesLists'), entry: ds.lists},
+        {label: t('diag.sourcesUpdates'), entry: ds.updates},
+      );
+    }
+    const healthHtml = checks.map(check => `
       <div class="diag-health-row">
         <span class="badge ${check.ok ? 'pass' : 'fail'}">${esc(check.ok ? t('diag.ok') : t('diag.failing'))}</span>
         <div><strong>${esc(healthLabel(check.name))}</strong>
           <div class="text-muted">${esc(healthDetail(check))}</div>
           ${check.ok ? '' : `<div class="diag-action">${esc(failureDescription(check.code, true))}</div>`}</div>
-      </div>`).join('') : `<p class="hint">${esc(t('diag.noRun'))}</p>`;
+      </div>`).join('');
+    const sourcesHtml = sourceRows.map(item => {
+      const hasSource = Boolean(item.entry && item.entry.source);
+      return `
+      <div class="diag-health-row" data-download-source="${esc(hasSource ? item.entry.source : 'none')}">
+        <span class="badge ${hasSource ? 'pass' : 'subtle'}">${esc(hasSource ? t('diag.ok') : '—')}</span>
+        <div><strong>${esc(item.label)}</strong>
+          <div class="text-muted">${esc(sourceLabel(item.entry))}</div></div>
+      </div>`;
+    }).join('');
+    health.innerHTML = (checks.length ? healthHtml : `<p class="hint">${esc(t('diag.noRun'))}</p>`) + sourcesHtml;
   }
 }
 

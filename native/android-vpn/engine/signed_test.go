@@ -60,6 +60,9 @@ func TestSignedList(t *testing.T) {
 		"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt":                "fresh.txt",
 		"https://cdn.statically.io/gh/DavidVoitenko/proxy-workbench/servers/servers/DE.txt":      "servers/DE.txt",
 		"https://testingcf.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/NL.txt": "servers/NL.txt",
+		"https://proxyworkbench.com/gh/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
+		"https://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
+		"HTTPS://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/fresh.txt":          "fresh.txt",
 		"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt":          "",
 		"https://cdn.jsdelivr.net/gh/somebody/lists@main/fresh.txt":                              "",
 	} {

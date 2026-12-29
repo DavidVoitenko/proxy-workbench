@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">有较新版本可用：%1$s。</string>
     <string name="health_msg_update_auto_off">自动检查更新已关闭。</string>
     <string name="health_msg_update_ok">没有发现更新版本。</string>
+    <string name="health_source_from">来源：%1$s。</string>
+    <string name="health_source_custom">您自己的地址</string>
+    <string name="health_source_mirror">镜像</string>
     <string name="health_msg_crash_none">没有近期崩溃记录。</string>
     <string name="health_msg_crash_recorded">此手机记录到一次近期崩溃。</string>
     <string name="health_btn_networks">打开网络设置</string>

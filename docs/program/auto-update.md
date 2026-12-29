@@ -14,7 +14,7 @@ An update can interrupt your VPN. On macOS and Linux the optional handover is of
 
 1. Shortly after a start, and then once a day, the app asks GitHub for the newest release.
 2. It downloads the file for your system in the background. While your connection is on, the download goes through it.
-3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. Mirrors take no part.
+3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. By default mirrors take no part. If you turn on **Backup download places** under **How it works → Updates**, when GitHub does not respond the app tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address, verifying the Ed25519 signature and SHA-256 checksum equally strictly for every place. The latest source is shown there and in **Diagnostics**.
 4. When you quit the app, it copies your data, exchanges the program and checks that the new version starts.
 
 You do not have to wait. Press **Update now** in **How it works → Updates**, **Update to VERSION** at the top of the page, or the same line in the menu near the clock. The app restarts, the page opens again by itself and a connection that was on comes back. A connection as a network adapter waits for you, because the system asks for a password.

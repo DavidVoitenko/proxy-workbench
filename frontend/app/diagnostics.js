@@ -109,13 +109,47 @@ function renderFunnel(view) {
         return check.detail;
       return t('diag.ok');
     };
-    health.innerHTML = checks.length ? checks.map(check => `
+    const sourceLabel = entry => {
+      if (!entry || !entry.source) return t('diag.sourceNone');
+      const names = {
+        github: 'GitHub',
+        github_raw: 'GitHub raw',
+        jsdelivr: entry.host || 'jsDelivr',
+        proxyworkbench: 'proxyworkbench.com',
+        custom: t('diag.sourceCustom'),
+        mirror: t('diag.sourceMirror'),
+      };
+      const base = names[entry.source] || t('diag.sourceMirror');
+      const extra = [];
+      if (entry.version) extra.push('v' + entry.version);
+      if (entry.verified) extra.push(entry.verified);
+      return extra.length ? base + ' · ' + extra.join(' · ') : base;
+    };
+    const sourceRows = [];
+    if (view.download_sources) {
+      const ds = view.download_sources;
+      sourceRows.push(
+        {label: t('diag.sourcesLists'), entry: ds.lists},
+        {label: t('diag.sourcesUpdates'), entry: ds.updates},
+      );
+    }
+    const healthHtml = checks.map(check => `
       <div class="diag-health-row">
         <span class="badge ${check.ok ? 'pass' : 'fail'}">${esc(check.ok ? t('diag.ok') : t('diag.failing'))}</span>
         <div><strong>${esc(healthLabel(check.name))}</strong>
           <div class="text-muted">${esc(healthDetail(check))}</div>
           ${check.ok ? '' : `<div class="diag-action">${esc(failureDescription(check.code, true))}</div>`}</div>
-      </div>`).join('') : `<p class="hint">${esc(t('diag.noRun'))}</p>`;
+      </div>`).join('');
+    const sourcesHtml = sourceRows.map(item => {
+      const hasSource = Boolean(item.entry && item.entry.source);
+      return `
+      <div class="diag-health-row" data-download-source="${esc(hasSource ? item.entry.source : 'none')}">
+        <span class="badge ${hasSource ? 'pass' : 'subtle'}">${esc(hasSource ? t('diag.ok') : '—')}</span>
+        <div><strong>${esc(item.label)}</strong>
+          <div class="text-muted">${esc(sourceLabel(item.entry))}</div></div>
+      </div>`;
+    }).join('');
+    health.innerHTML = (checks.length ? healthHtml : `<p class="hint">${esc(t('diag.noRun'))}</p>`) + sourcesHtml;
   }
 }
 

@@ -2207,5 +2207,18 @@
   "where_en": "GitHub → servers → reliable.txt",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-47-fallback-places",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Запасные места для скачивания на компьютере",
+  "en": "Backup download places on desktop",
+  "what_ru": "По желанию при отказе GitHub программа пробует GitHub raw, jsDelivr, proxyworkbench.com и свой адрес HTTPS с той же проверкой подписи и суммы SHA-256. Источник виден в диагностике.",
+  "what_en": "Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address when GitHub does not respond, checking the signature and SHA-256 equally strictly. The source appears in Diagnostics.",
+  "where": "Как это работает → Обновления → Запасные места для скачивания",
+  "where_en": "How it works → Updates → Backup download places",
+  "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
  }
 ]

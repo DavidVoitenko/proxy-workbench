@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Daha yeni versiya var: %1$s.</string>
     <string name="health_msg_update_auto_off">Avtomatik yeniləmə yoxlaması sönülüdür.</string>
     <string name="health_msg_update_ok">Daha yeni versiya məlum deyil.</string>
+    <string name="health_source_from">Mənbə: %1$s.</string>
+    <string name="health_source_custom">öz ünvanınız</string>
+    <string name="health_source_mirror">güzgü</string>
     <string name="health_msg_crash_none">Son vaxtlar heç bir dayanma qeydə alınmayıb.</string>
     <string name="health_msg_crash_recorded">Bu telefonda yaxın vaxtda dayanma qeydə alınıb.</string>
     <string name="health_btn_networks">Şəbəkə ayarları</string>
