@@ -1360,6 +1360,81 @@ function flattenLangPack(raw, format) {
   return null;
 }
 
+function inflateLangData(data, asJson) {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const reply = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  return asJson ? reply.json() : reply.text();
+}
+
+// These packs carry their own keys. All others are compressed and share one column of keys, ui/i18n/keys.js,
+// which loads once, with the first of them. A wrong name here costs one request, nothing else.
+const PLAIN_LANG_PACKS = ['uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh', 'ja'];
+const sharedLangKeys = Object.create(null);
+let sharedLangKeysScript = null;
+
+// With an id it asks past the cache for the keys of exactly that version.
+function loadSharedLangKeys(id) {
+  if (!id && sharedLangKeysScript) return sharedLangKeysScript;
+  const loading = new Promise(resolve => {
+    const el = document.createElement('script');
+    el.src = 'i18n/keys.js' + (id ? '?' + id : '');
+    el.dataset.langKeys = id || 'shared';
+    el.addEventListener('load', () => resolve(), {once: true});
+    el.addEventListener('error', () => { el.remove(); if (!id) sharedLangKeysScript = null; resolve(); }, {once: true});
+    document.head.appendChild(el);
+  });
+  if (!id) sharedLangKeysScript = loading;
+  return loading;
+}
+
+async function langKeyList(id) {
+  if (!/^[0-9a-f]{16}$/.test(id)) return null;
+  if (sharedLangKeys[id]) return sharedLangKeys[id];
+  const registered = () => window.__PW_LANG_KEYS && window.__PW_LANG_KEYS[id];
+  if (!registered() && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    await loadSharedLangKeys();
+    // The page stayed open during an update, or a cache kept the older file: ask once more, for these keys.
+    if (!registered()) await loadSharedLangKeys(id);
+  }
+  const packed = registered();
+  if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || packed.id !== id || typeof packed.data !== 'string') {
+    return null;
+  }
+  const keys = [];
+  const seen = new Set();
+  for (const group of (await inflateLangData(packed.data, false)).split('\x7f')) {
+    if (group.length > 65536 || !group.includes(' ')) return null;
+    const [prefix, ...leaves] = group.split(' ');
+    for (const leaf of leaves) {
+      const key = prefix ? prefix + '.' + leaf : leaf;
+      if (!leaf || prefix.length + leaf.length > 256 || seen.has(key)) return null;
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  if (keys.length > 65536) return null;
+  sharedLangKeys[id] = keys;
+  delete window.__PW_LANG_KEYS[id];
+  return keys;
+}
+
+// Translations in the order of the shared keys, '' for a missing one, then the pack's own keys and texts.
+function unshareLangPack(raw, keys) {
+  if (!Array.isArray(keys) || !Array.isArray(raw) || raw.length !== 3 || !raw.every(part => typeof part === 'string')) return null;
+  const texts = raw[0].split('\x7f');
+  if (texts.length !== keys.length) return null;
+  const dict = raw[1] ? flattenLangPack([raw[1], raw[2]], 'joined') : (raw[2] ? null : Object.create(null));
+  if (!dict) return null;
+  for (let i = 0; i < keys.length; i++) {
+    if (!texts[i]) continue;
+    if (keys[i] in dict) return null;
+    dict[keys[i]] = texts[i];
+  }
+  return dict;
+}
+
 async function decodeLangPack(code) {
   const packed = window.__PW_LANGS_PACKED && window.__PW_LANGS_PACKED[code];
   if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || typeof packed.data !== 'string') {
@@ -1369,12 +1444,9 @@ async function decodeLangPack(code) {
     return false;
   }
   try {
-    const binary = atob(packed.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    const raw = await new Response(stream).json();
-    const dict = flattenLangPack(raw, packed.format || 'grouped');
+    const shared = packed.format === 'shared';
+    const [raw, keys] = await Promise.all([inflateLangData(packed.data, true), shared ? langKeyList(packed.keys) : null]);
+    const dict = shared ? unshareLangPack(raw, keys) : flattenLangPack(raw, packed.format || 'grouped');
     if (!dict) return false;
     (window.__PW_LANGS = window.__PW_LANGS || {})[code] = dict;
     delete window.__PW_LANGS_PACKED[code];
@@ -1393,6 +1465,8 @@ function ensureLangPack(code) {
     }
     let el = document.querySelector('script[data-lang="' + code + '"]');
     if (!el) {
+      // A compressed pack needs the shared keys too: ask for both at once instead of one after the other.
+      if (!PLAIN_LANG_PACKS.includes(code)) loadSharedLangKeys();
       el = document.createElement('script');
       el.src = 'i18n/' + encodeURIComponent(code) + '.js';
       el.dataset.lang = code;
@@ -6385,6 +6459,23 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
+    'workspace.links.title': "Proxy Workbench online",
+    'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
+    'workspace.links.site': "Website",
+    'workspace.links.siteText': "Downloads and guides",
+    'workspace.links.iphone': "VPN on iPhone",
+    'workspace.links.iphoneText': "Set it up without a computer",
+    'workspace.links.bot': "Set up via the bot",
+    'workspace.links.botText': "Step by step for iPhone, Android and a computer. Also a proxy for Telegram.",
+    'workspace.links.channel': "News in the channel",
+    'workspace.links.channelText': "New versions and news in Telegram",
+    'workspace.links.youtubeText': "Videos",
+    'workspace.links.shortText': "Short videos",
+    'workspace.links.githubText': "Code, questions and a star",
+    'workspace.links.noComputer': "Without this computer: set up via the bot",
+    'workspace.links.iphonePage': "The “VPN on iPhone” page",
+    'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
+    'workspace.links.qrAlt': "QR code with the link to the iPhone page",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -12268,6 +12359,23 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
+    'workspace.links.title': "Proxy Workbench в сети",
+    'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
+    'workspace.links.site': "Сайт",
+    'workspace.links.siteText': "Загрузки и инструкции",
+    'workspace.links.iphone': "VPN на iPhone",
+    'workspace.links.iphoneText': "Настройка без компьютера",
+    'workspace.links.bot': "Настроить через бота",
+    'workspace.links.botText': "По шагам для iPhone, Android и компьютера. А ещё прокси для Telegram.",
+    'workspace.links.channel': "Новости в канале",
+    'workspace.links.channelText': "Новые версии и новости в Telegram",
+    'workspace.links.youtubeText': "Видео",
+    'workspace.links.shortText': "Короткие видео",
+    'workspace.links.githubText': "Код, вопросы и звезда",
+    'workspace.links.noComputer': "Без этого компьютера: настроить через бота",
+    'workspace.links.iphonePage': "Страница «VPN на iPhone»",
+    'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
+    'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -18872,7 +18980,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, createStateCard, createToaster,
+  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();
@@ -20171,7 +20279,9 @@ const appleHomeState = (() => {
     const turn = revision;
     poll = setTimeout(async () => {
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        const result = await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        if (turn !== revision) return;
+        if (result?.tools) apply(result.tools);
       } catch { /* The local service may come back before the link expires. */ }
       if (turn === revision) watch();
     }, 2000);
@@ -20264,13 +20374,15 @@ const appleHomeState = (() => {
       finish(result.ok ? 'stopped' : 'failed');
     } catch { if (turn === revision) say('failed'); }
   };
-  return tools => {
+  function apply(tools) {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
+      delivery = '';
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
     } else watch();
-  };
+  }
+  return apply;
 })();
 
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
@@ -34148,7 +34260,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],
@@ -35709,11 +35821,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
+      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
+      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
+      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, thanks, end);
+      line.replaceChildren(words, channel, thanks, end);
     };
     draw();
     line.hidden = false;
@@ -35728,6 +35843,61 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();
+// Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
+// take them from here. The browser opens an address only when a person presses it. The program itself never
+// asks any of these places for anything, and the QR code is drawn here, without the network.
+const PROJECT_LINKS = Object.freeze({
+  site: 'https://proxyworkbench.com/',
+  iphone: 'https://proxyworkbench.com/iphone.html',
+  bot: 'https://t.me/ProxyWorkbenchBot',
+  channel: 'https://t.me/ProxyWorkbench',
+  github: GITHUB_PROJECT,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench',
+  tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+});
+// The site has the iPhone page in every language of the program. Its Chinese page is called zh-CN.
+const IPHONE_PAGES = new Set('ru uk de es fr it ja ko pl pt tr zh ar fa ur hi bn id vi kk uz az my'.split(' '));
+
+function projectAddress(name, code = lang) {
+  const address = PROJECT_LINKS[name];
+  if (name !== 'iphone' || !IPHONE_PAGES.has(code)) return address;
+  return address.replace(/\.html$/, `.${code === 'zh' ? 'zh-CN' : code}.html`);
+}
+
+function projectQrSvg(text) {
+  // The small encoder of the kit holds 62 bytes. A longer address gets no code rather than a cut one.
+  if (new TextEncoder().encode(text).length > 62) return '';
+  const {size, grid} = PWKit.encodeQrMatrix(text);
+  const side = size + 4;
+  let dark = '';
+  grid.forEach((row, y) => row.forEach((cell, x) => { if (cell === 1) dark += `M${x + 2} ${y + 2}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
+    `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${dark}"/></svg>`;
+}
+
+function fillProjectLinks(root = document) {
+  for (const link of root.querySelectorAll('a[data-project-link]')) {
+    link.href = projectAddress(link.dataset.projectLink);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  for (const box of root.querySelectorAll('[data-project-qr]')) {
+    const address = projectAddress(box.dataset.projectQr), svg = projectQrSvg(address);
+    if (box.dataset.address === address) continue;
+    box.dataset.address = address;
+    if (!svg) { box.replaceChildren(); continue; }
+    const image = new Image();
+    image.alt = uiLabel('links.qrAlt');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    box.replaceChildren(image);
+  }
+}
+fillProjectLinks();
+document.addEventListener('pwb:language', () => {
+  for (const image of document.querySelectorAll('[data-project-qr] img')) image.alt = uiLabel('links.qrAlt');
+  fillProjectLinks();
+});
 
 (async () => {
   try {
@@ -42737,7 +42907,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';

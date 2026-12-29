@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-proxy-workbench
-PKG_VERSION?=4.6.0
-PKG_RELEASE:=2
+PKG_VERSION?=4.6.1
+PKG_RELEASE:=1
 PKG_LICENSE:=AGPL-3.0-only
 PKG_MAINTAINER:=Proxy Workbench
 

@@ -816,6 +816,7 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 ### New in 4.6.1
 
 - **[The VPN in Docker](../automation/docker.md)** connects again on computers with an Intel or AMD processor.
+- **[The package for a router with OpenWrt](../start/openwrt-vpn.md)** connects, and says “Connected” only when the VPN works.
 - **[Android](../start/phone-android.md)** keeps the connection while the screen is off and remembers the servers of the chosen country.
 - **[Application routes on Windows](../gateway/app-routes-windows.md)** no longer cut the first connection.
 - [The Telegram bot](https://t.me/ProxyWorkbenchBot) answers every message and understands typing mistakes. The whole app speaks 24 languages.

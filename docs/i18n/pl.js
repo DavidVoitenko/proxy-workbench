@@ -5877,6 +5877,23 @@
     'quickStart.unavailable': "Usługa niedostępna. Sprawdź adres i spróbuj ponownie później.",
     'quickStart.replace': "Zastąpić niezapisane zmiany?",
     'quickStart.privacy': "Prywatność i odpowiedzialne korzystanie",
+    'workspace.links.title': "Proxy Workbench w sieci",
+    'workspace.links.lead': "Pobieranie, poradniki, wiadomości i filmy. Linki otwierają się w przeglądarce.",
+    'workspace.links.site': "Strona",
+    'workspace.links.siteText': "Pobieranie i poradniki",
+    'workspace.links.iphone': "VPN na iPhonie",
+    'workspace.links.iphoneText': "Konfiguracja bez komputera",
+    'workspace.links.bot': "Skonfiguruj przez bota",
+    'workspace.links.botText': "Krok po kroku dla iPhone’a, Androida i komputera. Do tego proxy dla Telegrama.",
+    'workspace.links.channel': "Wiadomości na kanale",
+    'workspace.links.channelText': "Nowe wersje i wiadomości na Telegramie",
+    'workspace.links.youtubeText': "Filmy",
+    'workspace.links.shortText': "Krótkie filmy",
+    'workspace.links.githubText': "Kod, pytania i gwiazdka",
+    'workspace.links.noComputer': "Bez tego komputera: skonfiguruj przez bota",
+    'workspace.links.iphonePage': "Strona „VPN na iPhonie”",
+    'workspace.links.scan': "Skieruj aparat iPhone’a na kod, aby otworzyć tę stronę.",
+    'workspace.links.qrAlt': "Kod QR z linkiem do strony dla iPhone’a",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pl = dict;
 })();

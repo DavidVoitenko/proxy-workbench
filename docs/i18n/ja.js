@@ -5877,6 +5877,23 @@
     'quickStart.unavailable': "サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。",
     'quickStart.replace': "未保存の変更を置き換えますか？",
     'quickStart.privacy': "プライバシーと責任ある利用",
+    'workspace.links.title': "Proxy Workbench 公式リンク",
+    'workspace.links.lead': "ダウンロード、使い方、お知らせ、動画。リンクはブラウザーで開きます。",
+    'workspace.links.site': "ウェブサイト",
+    'workspace.links.siteText': "ダウンロードと使い方",
+    'workspace.links.iphone': "iPhone で VPN",
+    'workspace.links.iphoneText': "パソコンなしで設定",
+    'workspace.links.bot': "ボットで設定",
+    'workspace.links.botText': "iPhone、Android、パソコンの設定を順番に案内します。Telegram 用のプロキシもあります。",
+    'workspace.links.channel': "チャンネルでお知らせ",
+    'workspace.links.channelText': "新しいバージョンとお知らせを Telegram で",
+    'workspace.links.youtubeText': "動画",
+    'workspace.links.shortText': "ショート動画",
+    'workspace.links.githubText': "コード、質問、スター",
+    'workspace.links.noComputer': "このパソコンなしで：ボットで設定",
+    'workspace.links.iphonePage': "「iPhone で VPN」ページ",
+    'workspace.links.scan': "iPhone のカメラをコードに向けると、このページが開きます。",
+    'workspace.links.qrAlt': "iPhone 用ページへのリンクを含む QR コード",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

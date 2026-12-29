@@ -5877,6 +5877,23 @@
     'quickStart.unavailable': "服务不可用。请检查网址，稍后再试。",
     'quickStart.replace': "替换未保存的更改？",
     'quickStart.privacy': "隐私与负责任的使用",
+    'workspace.links.title': "Proxy Workbench 官方链接",
+    'workspace.links.lead': "下载、指南、新闻和视频。链接会在浏览器中打开。",
+    'workspace.links.site': "网站",
+    'workspace.links.siteText': "下载和指南",
+    'workspace.links.iphone': "iPhone 上的 VPN",
+    'workspace.links.iphoneText': "无需电脑即可设置",
+    'workspace.links.bot': "通过机器人设置",
+    'workspace.links.botText': "一步步设置 iPhone、Android 和电脑，还提供 Telegram 代理。",
+    'workspace.links.channel': "频道新闻",
+    'workspace.links.channelText': "在 Telegram 上获取新版本和新闻",
+    'workspace.links.youtubeText': "视频",
+    'workspace.links.shortText': "短视频",
+    'workspace.links.githubText': "代码、提问和点星",
+    'workspace.links.noComputer': "无需这台电脑：通过机器人设置",
+    'workspace.links.iphonePage': "“iPhone 上的 VPN”页面",
+    'workspace.links.scan': "用 iPhone 相机对准二维码，即可打开此页面。",
+    'workspace.links.qrAlt': "包含 iPhone 页面链接的二维码",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();
