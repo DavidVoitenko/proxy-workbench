@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Le nombre maximal d’appareils actifs et en attente est atteint.",
     'workspace.unblock.homepc.err.notFound': "Appareil introuvable.",
     'workspace.unblock.homepc.err.storage': "Impossible de lire ou d’enregistrer les données d’accès à distance.",
+    'shell.countryEmptyTitle': "Aucun proxy pour l’instant ({country})",
+    'shell.countryEmptyDesc': "Lancez une recherche pour trouver des proxies fonctionnels ({country}).",
+    'shell.countrySearchStart': "Lancer la recherche ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxies de ce pays",
+    'workspace.unblock.places.countryProxies': "Proxies : {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();

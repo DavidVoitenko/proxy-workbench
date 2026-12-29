@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "有効な端末と待機中の端末が上限に達しました。",
     'workspace.unblock.homepc.err.notFound': "この端末が見つかりません。",
     'workspace.unblock.homepc.err.storage': "リモートアクセスのデータを読み込めないか、保存できませんでした。",
+    'shell.countryEmptyTitle': "プロキシはまだありません ({country})",
+    'shell.countryEmptyDesc': "検索を開始して、利用可能なプロキシを見つけましょう ({country})。",
+    'shell.countrySearchStart': "検索を開始 ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "この国のプロキシ",
+    'workspace.unblock.places.countryProxies': "プロキシ: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

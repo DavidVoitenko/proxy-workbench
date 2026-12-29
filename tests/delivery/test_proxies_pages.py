@@ -57,6 +57,17 @@ class ProxiesPagesTests(unittest.TestCase):
                     self.assertNotIn('—', value, f'{name}:{lang}:{trail}')
                     self.assertNotIn('!', value, f'{name}:{lang}:{trail}')
 
+        en_country = loads_own_texts((DOCS / '_data' / 'proxies_country.yml').read_bytes())['en']
+        self.assertIn('country_proxies_copy', en_country)
+        tr_country = loads_own_texts((DOCS / '_data' / 'translations' / 'proxies_country.yml').read_bytes())
+        expected_22 = {'uk', 'de', 'pl', 'fr', 'es', 'pt', 'it', 'tr', 'ja', 'zh-CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk', 'az', 'my'}
+        self.assertEqual(set(tr_country), expected_22)
+        for lang, own in tr_country.items():
+            value = own.get('country_proxies_copy', '')
+            self.assertTrue(isinstance(value, str) and value.strip(), f'translations/proxies_country.yml:{lang}:country_proxies_copy')
+            self.assertNotIn('—', value, f'translations/proxies_country.yml:{lang}:country_proxies_copy')
+            self.assertNotIn('!', value, f'translations/proxies_country.yml:{lang}:country_proxies_copy')
+
     def test_pages_layouts_scripts_and_styles_follow_site_rules(self):
         for stem, layout_name, key, script_name, css_name in (
             ('proxies-lists', 'proxies-lists', 'proxies_lists', 'proxies-lists.js', 'proxies-lists.css'),
@@ -87,6 +98,9 @@ class ProxiesPagesTests(unittest.TestCase):
         proxies_layout = (DOCS / '_layouts/proxies.html').read_text(encoding='utf-8')
         self.assertIn('path="proxies-lists"', proxies_layout)
         self.assertIn('path="proxies-country"', proxies_layout)
+        country_js = (DOCS / 'proxies-country.js').read_text(encoding='utf-8')
+        for marker in ('data-copy-proxies', 'pxc-card-copy', 'formatProxyAddresses'):
+            self.assertIn(marker, country_js)
 
     def test_proxies_lists_js_helpers_validate_and_sort(self):
         js = (DOCS / 'proxies-lists.js').read_text(encoding='utf-8')
@@ -158,6 +172,17 @@ assert.equal(merged[0].servers, 12);
 assert.equal(merged[0].proxies.length, 2);
 assert.equal(merged[1].servers, 0);
 assert.equal(merged[1].proxies.length, 1);
+assert.equal(
+  formatProxyAddresses([
+    { kind: 'socks5', address: '45.10.1.2:1080' },
+    { kind: 'http', address: '45.10.1.1:8080' },
+    { kind: 'socks4', address: '45.10.1.3:1080' },
+    { kind: 'http', address: '127.0.0.1:8080' },
+    null,
+  ]),
+  'socks5://45.10.1.2:1080\\nhttp://45.10.1.1:8080',
+);
+assert.equal(formatProxyAddresses([]), '');
 """)
 
 

@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Etkin ve bekleyen cihazların en yüksek sayısına ulaşıldı.",
     'workspace.unblock.homepc.err.notFound': "Bu cihaz bulunamadı.",
     'workspace.unblock.homepc.err.storage': "Uzaktan erişim verileri okunamadı veya kaydedilemedi.",
+    'shell.countryEmptyTitle': "Henüz proxy yok ({country})",
+    'shell.countryEmptyDesc': "Çalışan proxy bulmak için arama başlatın ({country}).",
+    'shell.countrySearchStart': "Aramayı başlat ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Bu ülkenin proxyleri",
+    'workspace.unblock.places.countryProxies': "Proxyler: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

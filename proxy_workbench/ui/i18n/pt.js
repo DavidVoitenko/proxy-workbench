@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Foi atingido o número máximo de dispositivos ativos e em espera.",
     'workspace.unblock.homepc.err.notFound': "Este dispositivo não foi encontrado.",
     'workspace.unblock.homepc.err.storage': "Não foi possível ler nem guardar os dados de acesso remoto.",
+    'shell.countryEmptyTitle': "Ainda não há proxies ({country})",
+    'shell.countryEmptyDesc': "Inicie uma busca para encontrar proxies funcionais ({country}).",
+    'shell.countrySearchStart': "Iniciar busca ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxies deste país",
+    'workspace.unblock.places.countryProxies': "Proxies: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();

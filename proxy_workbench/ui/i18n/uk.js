@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Досягнуто максимальної кількості активних пристроїв і пристроїв, що очікують.",
     'workspace.unblock.homepc.err.notFound': "Цей пристрій не знайдено.",
     'workspace.unblock.homepc.err.storage': "Не вдалося прочитати або зберегти дані віддаленого доступу.",
+    'shell.countryEmptyTitle': "Проксі поки немає ({country})",
+    'shell.countryEmptyDesc': "Почніть пошук, щоб знайти робочі проксі ({country}).",
+    'shell.countrySearchStart': "Почати пошук ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Проксі цієї країни",
+    'workspace.unblock.places.countryProxies': "Проксі: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

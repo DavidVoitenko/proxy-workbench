@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Die maximale Anzahl aktiver und wartender Geräte wurde erreicht.",
     'workspace.unblock.homepc.err.notFound': "Dieses Gerät wurde nicht gefunden.",
     'workspace.unblock.homepc.err.storage': "Daten für den Fernzugriff konnten nicht gelesen oder gespeichert werden.",
+    'shell.countryEmptyTitle': "Noch keine Proxys ({country})",
+    'shell.countryEmptyDesc': "Starten Sie eine Suche, um funktionierende Proxys zu finden ({country}).",
+    'shell.countrySearchStart': "Suche starten ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxys dieses Landes",
+    'workspace.unblock.places.countryProxies': "Proxys: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).de = dict;
 })();

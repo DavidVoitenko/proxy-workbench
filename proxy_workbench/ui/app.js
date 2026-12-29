@@ -10724,6 +10724,9 @@ const messages = {
     'shell.groupSummary': "{on} of {total} on",
     'shell.emptyTitle': "No proxies yet",
     'shell.emptyDesc': "Run a check to find working addresses.",
+    'shell.countryEmptyTitle': "No proxies yet ({country})",
+    'shell.countryEmptyDesc': "Start a search to find working proxies ({country}).",
+    'shell.countrySearchStart': "Start search ({country})",
     'shell.errorTitle': "Could not load results",
     'shell.modeSimple': "Simple",
     'shell.modeAdvanced': "Advanced",
@@ -11536,6 +11539,8 @@ const messages = {
     'workspace.unblock.places.region.africa': "Africa",
     'workspace.unblock.places.found': "Servers found: {count}",
     'workspace.unblock.places.openCountry': "Servers of {country}",
+    'workspace.unblock.places.proxiesOfCountry': "Proxies of this country",
+    'workspace.unblock.places.countryProxies': "Proxies: {country}",
     'workspace.unblock.places.more': "Find more servers here",
     'workspace.unblock.places.moreDone': "Found more servers: {count}.",
     'workspace.unblock.places.moreNone': "No more working servers were found here now.",
@@ -22918,6 +22923,9 @@ const messages = {
     'shell.groupSummary': "Включено {on} из {total}",
     'shell.emptyTitle': "Пока нет прокси",
     'shell.emptyDesc': "Запустите проверку, чтобы найти рабочие адреса.",
+    'shell.countryEmptyTitle': "Прокси пока нет ({country})",
+    'shell.countryEmptyDesc': "Начните поиск, чтобы найти рабочие прокси ({country}).",
+    'shell.countrySearchStart': "Начать поиск ({country})",
     'shell.errorTitle': "Не удалось загрузить результаты",
     'shell.modeSimple': "Простой",
     'shell.modeAdvanced': "Расширенный",
@@ -23730,6 +23738,8 @@ const messages = {
     'workspace.unblock.places.region.africa': "Африка",
     'workspace.unblock.places.found': "Найдено серверов: {count}",
     'workspace.unblock.places.openCountry': "Серверы: {country}",
+    'workspace.unblock.places.proxiesOfCountry': "Прокси этой страны",
+    'workspace.unblock.places.countryProxies': "Прокси: {country}",
     'workspace.unblock.places.more': "Найти здесь ещё серверы",
     'workspace.unblock.places.moreDone': "Найдено ещё серверов: {count}.",
     'workspace.unblock.places.moreNone': "Новых рабочих серверов здесь сейчас не нашлось.",
@@ -35029,6 +35039,69 @@ function filterContext(data) {
   return JSON.stringify([data?.generation, data?.profile, data?.collection, resultQuery(), activeResultChip()]);
 }
 
+const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+
+function singleCountryCode(value) {
+  const clean = String(value || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+}
+
+function openProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  for (const [key, id] of Object.entries(resultFilterFields)) {
+    if (key === 'min_success' || !$(id)) continue;
+    if (key === 'country') $(id).value = country;
+    else if (key === 'hosting') $(id).value = 'keep';
+    else $(id).value = resultFilterDefaults[key] ?? '';
+  }
+  if ($('result-collection')) $('result-collection').value = '';
+  resultCountryComboboxInstance?.syncFromInput();
+  if (globalThis.pwbCheck?.narrowed?.()) globalThis.pwbCheck.reset();
+  document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
+    button.classList.toggle('active', button.dataset.filter === 'all');
+  });
+  setCountryRules('endpoint', 'exclude');
+  resultState.view = 'fresh';
+  document.querySelectorAll('#results-view-tabs .view-tab').forEach(button => {
+    const active = button.dataset.view === 'fresh';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  offset = 0;
+  previousResultFilters = null;
+  clearTimeout(searchTimer);
+  if (currentTab === 'results') loadResults();
+  else showTab('results');
+}
+
+function searchProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  const quickField = $('quick-countries');
+  if (quickField) {
+    quickField.value = country;
+    quickField.dispatchEvent(new Event('change'));
+  }
+  const scanField = $('countries');
+  if (scanField) {
+    scanField.value = country;
+    if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
+      countriesComboboxInstance.syncFromInput();
+    }
+  }
+  showTab('scan');
+  const layout = document.documentElement?.dataset?.shellLayout;
+  const useAdvanced = layout ? layout === 'advanced' : document.documentElement?.dataset?.shellMode === 'advanced';
+  const btn = $(useAdvanced ? 'start' : 'quick-run');
+  if (btn && !btn.disabled && !state.running) btn.click();
+  else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
+  else btn?.focus({preventScroll: true});
+}
+
+window.openProxiesForCountry = openProxiesForCountry;
+window.searchProxiesForCountry = searchProxiesForCountry;
+
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;
   const before = resultQuery();
@@ -35139,6 +35212,8 @@ function renderResultFilters(data) {
       heading.scrollIntoView({block:'center'});
     } else if (target?.dataset.resultFilter === 'reference-issues') {
       $('open-local-failures')?.dispatchEvent(new CustomEvent('pwb:reference-issues', {detail:query.quick}));
+    } else if (target?.dataset.resultFilter === 'search_country') {
+      searchProxiesForCountry(query.country);
     } else if (target) changeResultFilter(target.dataset.resultFilter);
   };
   summary.onclick = help.onclick = handle;
@@ -35183,6 +35258,14 @@ function renderResultFilters(data) {
         }
         if (data.view !== 'all') messages.push(button('all_rows', t('recovery.showAll', {count:fmt(counts.all)})));
       }
+    }
+    const countryCode = data.snapshot_state !== 'broken' ? singleCountryCode(query.country) : '';
+    if (countryCode && data.view !== 'rejected' && !counts.fresh) {
+      const countryLabel = getCountryName(countryCode) || countryCode;
+      messages.push(
+        esc(t('shell.countryEmptyDesc', {country: countryLabel})) + ' ' +
+        button('search_country', t('shell.countrySearchStart', {country: countryLabel}))
+      );
     }
   }
   if (usable && !byAttempt && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
@@ -44951,30 +45034,50 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       displayedOffset = 0;
       const retry = $('results-retry');
       const errText = $('result-rows').querySelector('.empty-table-title')?.textContent;
+      const broken = data?.snapshot_state === 'broken';
+      const countryCode = !retry && !broken && typeof singleCountryCode === 'function' ? singleCountryCode(query.country) : '';
+      const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
+        key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
+      );
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
+      const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {
         const cardHost = document.createElement('div');
         cardHost.className = 'shell-state-slot';
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
-          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          title: retry ? t('shell.errorTitle') : countryEmpty ? t('shell.countryEmptyTitle', {country: countryLabel}) : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
+          description: retry ? (errText || t('error.app')) : countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : fallbackDesc,
+          actionLabel: retry ? t('results.retry') : countryEmpty ? t('shell.countrySearchStart', {country: countryLabel}) : t(filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();
+            if (countryEmpty) return searchProxiesForCountry(countryCode);
             if (!filtered) return showTab('scan');
             changeResultFilter('reset');
             (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
           },
         });
+        if (countryEmpty) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'pw-btn shell-country-reset';
+          resetBtn.textContent = t('shell.resetFilters');
+          resetBtn.onclick = () => {
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          };
+          cardHost.append(resetBtn);
+        }
       } else {
         const empty = document.createElement('p');
-        empty.textContent = errText || t('results.empty');
+        empty.textContent = countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : (errText || t('results.empty'));
         const action = document.createElement('button');
         action.type = 'button';
         action.className = 'pw-btn pw-btn-primary';
-        action.textContent = t(retry ? 'results.retry' : 'shell.title');
-        action.onclick = () => retry ? loadResults() : showTab('scan');
+        action.textContent = t(retry ? 'results.retry' : countryEmpty ? 'shell.countrySearchStart' : 'shell.title', countryEmpty ? {country: countryLabel} : undefined);
+        action.onclick = () => retry ? loadResults() : countryEmpty ? searchProxiesForCountry(countryCode) : showTab('scan');
         list.replaceChildren(empty, action);
       }
       return;

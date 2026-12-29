@@ -16,6 +16,69 @@ function filterContext(data) {
   return JSON.stringify([data?.generation, data?.profile, data?.collection, resultQuery(), activeResultChip()]);
 }
 
+const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+
+function singleCountryCode(value) {
+  const clean = String(value || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+}
+
+function openProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  for (const [key, id] of Object.entries(resultFilterFields)) {
+    if (key === 'min_success' || !$(id)) continue;
+    if (key === 'country') $(id).value = country;
+    else if (key === 'hosting') $(id).value = 'keep';
+    else $(id).value = resultFilterDefaults[key] ?? '';
+  }
+  if ($('result-collection')) $('result-collection').value = '';
+  resultCountryComboboxInstance?.syncFromInput();
+  if (globalThis.pwbCheck?.narrowed?.()) globalThis.pwbCheck.reset();
+  document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
+    button.classList.toggle('active', button.dataset.filter === 'all');
+  });
+  setCountryRules('endpoint', 'exclude');
+  resultState.view = 'fresh';
+  document.querySelectorAll('#results-view-tabs .view-tab').forEach(button => {
+    const active = button.dataset.view === 'fresh';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  offset = 0;
+  previousResultFilters = null;
+  clearTimeout(searchTimer);
+  if (currentTab === 'results') loadResults();
+  else showTab('results');
+}
+
+function searchProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  const quickField = $('quick-countries');
+  if (quickField) {
+    quickField.value = country;
+    quickField.dispatchEvent(new Event('change'));
+  }
+  const scanField = $('countries');
+  if (scanField) {
+    scanField.value = country;
+    if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
+      countriesComboboxInstance.syncFromInput();
+    }
+  }
+  showTab('scan');
+  const layout = document.documentElement?.dataset?.shellLayout;
+  const useAdvanced = layout ? layout === 'advanced' : document.documentElement?.dataset?.shellMode === 'advanced';
+  const btn = $(useAdvanced ? 'start' : 'quick-run');
+  if (btn && !btn.disabled && !state.running) btn.click();
+  else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
+  else btn?.focus({preventScroll: true});
+}
+
+window.openProxiesForCountry = openProxiesForCountry;
+window.searchProxiesForCountry = searchProxiesForCountry;
+
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;
   const before = resultQuery();
@@ -126,6 +189,8 @@ function renderResultFilters(data) {
       heading.scrollIntoView({block:'center'});
     } else if (target?.dataset.resultFilter === 'reference-issues') {
       $('open-local-failures')?.dispatchEvent(new CustomEvent('pwb:reference-issues', {detail:query.quick}));
+    } else if (target?.dataset.resultFilter === 'search_country') {
+      searchProxiesForCountry(query.country);
     } else if (target) changeResultFilter(target.dataset.resultFilter);
   };
   summary.onclick = help.onclick = handle;
@@ -170,6 +235,14 @@ function renderResultFilters(data) {
         }
         if (data.view !== 'all') messages.push(button('all_rows', t('recovery.showAll', {count:fmt(counts.all)})));
       }
+    }
+    const countryCode = data.snapshot_state !== 'broken' ? singleCountryCode(query.country) : '';
+    if (countryCode && data.view !== 'rejected' && !counts.fresh) {
+      const countryLabel = getCountryName(countryCode) || countryCode;
+      messages.push(
+        esc(t('shell.countryEmptyDesc', {country: countryLabel})) + ' ' +
+        button('search_country', t('shell.countrySearchStart', {country: countryLabel}))
+      );
     }
   }
   if (usable && !byAttempt && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&

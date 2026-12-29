@@ -4706,6 +4706,19 @@
   "guide_ok": true
  },
  {
+  "id": "proxies-47-country-jump",
+  "group": "Бесплатные прокси",
+  "level": "simple",
+  "ru": "Прокси нужной страны в одно нажатие",
+  "en": "One-click proxies for a country",
+  "what_ru": "В таблице стран на вкладке «Интернет» нажмите значок прокси или кнопку «Прокси этой страны»: откроется раздел «Прокси» с выбранной страной и предложением начать поиск, если список пуст. На странице proxies-country кнопка на карточке копирует готовые адреса страны.",
+  "what_en": "In the country table on the Internet tab, press the proxies icon or “Proxies of this country”: Proxies opens with that country selected and offers to start a search if the list is empty. On the proxies-country page, the button on a card copies that country’s ready addresses.",
+  "where": "Интернет → Страны → Прокси этой страны; Сайт → /proxies-country.ru.html",
+  "where_en": "Internet → Countries → Proxies of this country; Website → /proxies-country.html",
+  "guide": "docs/start/find-free-proxies.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "proxies-46-lists",
   "group": "Диагностика проверок",
   "level": "expert",

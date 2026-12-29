@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "Osiągnięto maksymalną liczbę aktywnych i oczekujących urządzeń.",
     'workspace.unblock.homepc.err.notFound': "Nie znaleziono tego urządzenia.",
     'workspace.unblock.homepc.err.storage': "Nie udało się odczytać ani zapisać danych dostępu zdalnego.",
+    'shell.countryEmptyTitle': "Brak proxy na razie ({country})",
+    'shell.countryEmptyDesc': "Rozpocznij wyszukiwanie, aby znaleźć działające proxy ({country}).",
+    'shell.countrySearchStart': "Rozpocznij wyszukiwanie ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxy z tego kraju",
+    'workspace.unblock.places.countryProxies': "Proxy: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pl = dict;
 })();

@@ -114,6 +114,10 @@
       proxies: prxCountries[code] || [],
     }));
   };
+  const formatProxyAddresses = items => (Array.isArray(items) ? items : [])
+    .filter(p => p && (p.kind === 'http' || p.kind === 'socks5') && validProxyAddress(p.address))
+    .map(p => `${p.kind}://${validProxyAddress(p.address)}`)
+    .join('\n');
   // -- helpers end --
 
   const REPO = 'DavidVoitenko/proxy-workbench';
@@ -251,10 +255,13 @@
     }
   }
 
-  function makeCopyButton(label, getText, className = 'button quiet pxc-copy-btn') {
-    const btn = el('button', { type: 'button', class: className }, label);
+  function makeCopyButton(label, getText, className = 'button quiet pxc-copy-btn', ariaLabel = '') {
+    const attrs = { type: 'button', class: className };
+    if (ariaLabel) attrs['aria-label'] = ariaLabel;
+    const btn = el('button', attrs, label);
     btn.addEventListener('click', async () => {
-      const ok = await copyText(getText());
+      const text = getText();
+      const ok = text ? await copyText(text) : false;
       btn.textContent = ok ? (T.copied || 'Copied') : (T.copy_failed || 'Copy failed');
       if (els.announce) els.announce.textContent = btn.textContent;
       clearTimeout(btn._timer);
@@ -335,7 +342,7 @@
         makeCopyButton(T.proxies_copy_link || 'Copy proxy list link', () => state.activeBase + rel),
         makeCopyButton(
           T.proxies_copy_all || 'Copy all addresses',
-          () => shown.map(p => `${p.kind}://${p.address}`).join('\n'),
+          () => formatProxyAddresses(shown),
         ),
       );
       const links = el('p', { class: 'small pxc-file-links' });
@@ -406,24 +413,40 @@
     const list = raw ? state.rows.filter(r => r.haystack.includes(raw)) : state.rows;
     els.grid.textContent = '';
     for (const row of list) {
-      const card = el('button', {
-        type: 'button',
+      const card = el('div', {
         class: 'plate pxc-card',
         'data-code': row.code,
       });
-      card.append(
+      const openBtn = el('button', {
+        type: 'button',
+        class: 'pxc-card-open',
+        'data-code': row.code,
+      });
+      openBtn.append(
         el('span', { class: 'pxc-card-name' }, `${flagOf(row.code)} ${row.name} (${row.code})`),
         el('span', { class: 'small pxc-card-counts' }, [
           fmt(T.country_count_vpn || '{n} VPN', { n: num.format(row.servers) }),
           fmt(T.country_count_proxies || '{n} proxies', { n: num.format(row.proxies.length) }),
         ].join(' · ')),
       );
-      card.addEventListener('click', () => {
+      openBtn.addEventListener('click', () => {
         state.selected = row.code;
         state.kindFilter = 'all';
         setUrlCountry(row.code);
         render();
       });
+      card.append(openBtn);
+      if (row.proxies.length > 0) {
+        const copyLabel = T.country_proxies_copy || 'Proxies of this country';
+        const copyBtn = makeCopyButton(
+          copyLabel,
+          () => formatProxyAddresses(row.proxies),
+          'station pxc-card-copy',
+          `${copyLabel}: ${row.name} (${row.code})`,
+        );
+        copyBtn.setAttribute('data-copy-proxies', row.code);
+        card.append(copyBtn);
+      }
       els.grid.append(card);
     }
     if (els.empty) els.empty.hidden = list.length > 0;

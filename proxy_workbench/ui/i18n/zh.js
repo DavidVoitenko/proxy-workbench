@@ -12185,6 +12185,11 @@
     'workspace.unblock.homepc.err.full': "活跃和等待中的设备数量已达上限。",
     'workspace.unblock.homepc.err.notFound': "未找到此设备。",
     'workspace.unblock.homepc.err.storage': "无法读取或保存远程访问数据。",
+    'shell.countryEmptyTitle': "暂时没有代理 ({country})",
+    'shell.countryEmptyDesc': "开始搜索以查找可用代理 ({country})。",
+    'shell.countrySearchStart': "开始搜索 ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "该国家的代理",
+    'workspace.unblock.places.countryProxies': "代理：{country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();
