@@ -12,5 +12,5 @@ const nextVersions = [
   {"version": "4.15", "name": "Установка и языки", "person": "Подготовить публикацию в магазинах и проверить понятность переводов.", "ideas": ["idea-26", "idea-52", "mob-42", "idea-263", "idea-58", "idea-19", "idea-156", "idea-24", "idea-25", "idea-41", "idea-42", "core-7-4", "extra-12", "core-10-10"]},
   {"version": "4.16", "name": "Близкие и поездки", "person": "Упростить передачу настроек на телефон и подключение через дом в поездке.", "ideas": ["idea-164", "idea-21", "idea-32", "idea-22", "idea-10", "idea-92"]},
   {"version": "4.17", "name": "Прокси и списки", "person": "Улучшить работу со списками.", "ideas": ["vpn-i9"]},
-  {"version": "4.18", "name": "Linux и Safari", "person": "Уточнить настройку WireGuard и добавить снимки настроек Safari.", "ideas": ["idea-168", "idea-230"]}
+  {"version": "4.18", "name": "Linux и Safari", "person": "Добавить снимки настроек Safari.", "ideas": ["idea-230"]}
 ];

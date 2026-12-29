@@ -876,6 +876,19 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-wg-conf-button",
+  "group": "Ключи и подписки",
+  "level": "simple",
+  "ru": "Выбрать файл WireGuard .conf на вкладке «Интернет»",
+  "en": "Choose a WireGuard .conf file on the Internet tab",
+  "what_ru": "Выберите или перетащите файл .conf, проверьте страну и адрес сервера без ключей и подключитесь.",
+  "what_en": "Choose or drop a .conf file, review the country and server address without keys, and connect.",
+  "where": "Интернет → Есть файл .conf",
+  "where_en": "Internet → I have a .conf file",
+  "guide": "docs/start/wireguard-linux-window.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-subscription",
   "group": "Ключи и подписки",
   "level": "simple",
