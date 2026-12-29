@@ -1,6 +1,8 @@
 """Desktop on Mac with a private home folder. No launchctl or live settings."""
 import os
 import plistlib
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,6 +90,115 @@ class Login(unittest.TestCase):
             with self.assertRaises(desktop.DesktopError):
                 self.toggle(True)
             self.assertFalse(self.path.exists())
+
+
+    def test_login_item_of_a_moved_or_deleted_copy_can_be_turned_on_and_off_again(self):
+        old = self.home / 'Downloads/Proxy Workbench.app/Contents/MacOS/Proxy Workbench'
+        old.parent.mkdir(parents=True)
+        old.touch()
+        for again in (True, False):
+            old.touch()
+            self.args['executable'] = old
+            self.toggle(True)
+            self.args['executable'] = self.program
+            self.assertFalse(self.status().supported)           # The other copy is still there.
+            old.unlink()
+            status = self.status()
+            self.assertTrue(status.supported)
+            self.assertFalse(status.enabled)
+            self.assertEqual(self.toggle(again).enabled, again)
+            self.assertEqual(self.path.exists(), again)
+            if again:
+                self.assertEqual(plistlib.loads(self.path.read_bytes())['ProgramArguments'][0], str(self.program))
+                self.toggle(False)
+
+    def test_a_disk_that_is_not_connected_does_not_make_its_login_item_ours(self):
+        self.toggle(True)
+        data = plistlib.loads(self.path.read_bytes())
+        for program in ('/Volumes/Disk that is away/Proxy Workbench', 'relative/Proxy Workbench'):
+            self.path.write_bytes(plistlib.dumps(dict(data, ProgramArguments=[program, '--background'])))
+            self.assertFalse(self.status().supported)
+
+
+class Icon(unittest.TestCase):
+    """A second click on the running application, and Quit in the Dock."""
+
+    def setUp(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.host = desktop.DesktopHost(desktop.Layout(folder, folder, folder, 'per-user', folder, ''), platform='darwin')
+        self.host.server, self.host.url = object(), 'http://127.0.0.1:8790/'
+        self.opened = self.enterContext(patch('webbrowser.open'))
+        self.started = self.enterContext(patch.object(desktop.subprocess, 'Popen'))
+        self.enterContext(patch.object(desktop, '_shutdown'))
+
+    def test_a_second_click_opens_the_page_again(self):
+        self.host.reopened()
+        self.opened.assert_called_once_with(self.host.url)
+        self.started.assert_not_called()
+
+    def test_a_click_during_the_end_starts_the_application_anew_but_not_after_a_removal(self):
+        with patch.object(desktop, 'macos_bundle', return_value=Path('/Applications/Proxy Workbench.app')), \
+                patch.dict(os.environ, {desktop.DATA_ENV: '/somewhere'}):
+            self.host.quit('erase')
+            self.host.reopened()
+            self.started.assert_not_called()
+            self.host.quit_reason = 'menu'
+            self.host.reopened()
+        self.assertEqual(self.started.call_args.args[0], ['/usr/bin/open', '-n', '/Applications/Proxy Workbench.app'])
+        self.assertNotIn(desktop.DATA_ENV, self.started.call_args.kwargs['env'])
+        self.opened.assert_not_called()
+
+    def test_the_dock_and_a_logout_quit_in_the_usual_order(self):
+        self.host.quit_by_system()
+        self.assertTrue(self.host._quitting)
+        self.assertEqual(self.host.quit_reason, 'system')
+
+    @unittest.skipUnless(os.name == 'posix', 'signals')
+    def test_quit_during_the_start_waits_for_the_next_safe_moment(self):
+        self.host.server = None
+        with patch.object(desktop.os, 'kill') as kill:
+            self.host.quit_by_system()
+        kill.assert_called_once_with(os.getpid(), desktop.signal.SIGTERM)
+
+    def test_only_a_packaged_application_listens(self):
+        from unittest.mock import Mock
+
+        from proxy_workbench.desktop import macos_events
+        self.host.tray_requested = False
+        with patch.object(desktop, 'PlatformObserver', Mock()), patch.object(desktop.sys, 'platform', 'darwin'), \
+                patch.object(macos_events, 'listen') as listen:
+            for frozen, bundle in ((False, None), (True, None), (True, Path('/Applications/Proxy Workbench.app'))):
+                listen.assert_not_called()
+                with patch.object(desktop, 'frozen', return_value=frozen), \
+                        patch.object(desktop, 'macos_bundle', return_value=bundle):
+                    self.host.start_platform()
+        listen.assert_called_once_with({'reopen': self.host.reopened, 'quit': self.host.quit_by_system})
+
+
+@unittest.skipUnless(sys.platform == 'darwin', 'Apple events')
+class AppleEvents(unittest.TestCase):
+    def test_real_events_of_the_system_arrive(self):
+        # The process sends them to itself, so macOS asks nobody for permission and no other program takes part.
+        done = subprocess.run([sys.executable, '-c', SENDER], capture_output=True, text=True, timeout=60,
+                              cwd=Path(__file__).resolve().parents[2])
+        self.assertEqual(done.stdout.split(), ['reopen', 'reopen', 'quit'], done.stderr[-1500:])
+
+
+SENDER = '''
+import ctypes as c, os, queue
+from proxy_workbench.desktop import macos_events as events
+seen = queue.Queue()
+assert events.listen({name: (lambda name=name: seen.put(name)) for name in events.EVENTS})
+services = c.CDLL(events._SERVICES)
+number = lambda text: c.c_uint32(int.from_bytes(text, 'big'))
+for name in ('reopen', 'reopen', 'quit'):
+    pid, target, event, reply = c.c_int32(os.getpid()), *(c.create_string_buffer(32) for _ in range(3))
+    assert not services.AECreateDesc(number(b'kpid'), c.byref(pid), c.c_long(4), target)
+    assert not services.AECreateAppleEvent(number(b'aevt'), c.c_uint32(events.EVENTS[name]), target, c.c_int16(-1),
+                                           c.c_int32(0), event)
+    assert not services.AESendMessage(event, reply, c.c_int32(1), c.c_long(-1))
+    print(seen.get(timeout=20), flush=True)
+'''
 
 
 class Update(unittest.TestCase):
@@ -208,6 +319,9 @@ class DiskImage(unittest.TestCase):
                 help_text = (folder / 'Open - Как открыть.txt').read_text('utf-8')
                 for page in ('download-warnings.html', 'download-warnings.ru.html'):
                     self.assertIn(page, help_text)
+                # Apple took the menu way away in macOS 15, and the older systems have no Done button.
+                for words in ('macOS 15 or later: click Done', 'macOS 11 to 14: click Cancel', 'удерживая Control'):
+                    self.assertIn(words, help_text)
                 seen.append(True)
 
         with tempfile.TemporaryDirectory() as root, patch.object(build, 'run', run):

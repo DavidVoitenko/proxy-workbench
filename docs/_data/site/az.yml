@@ -386,7 +386,7 @@ download:
     open:
       title: "Açın"
       windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcı ingiliscədir: **Next**, **Install** və **Finish** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız. Smart App Control səbəbindən **Hər halda işə sal** düyməsi yoxdur? Aşağıdakı keçidə baxın."
-      mac: "Yüklənmiş faylı açıb Proxy Workbench-i **Applications** qovluğuna sürükləyin. Oradan açın. Xəbərdarlıqda **Move to Trash** yox, **Done** düyməsinə basın. Sonra **System Settings → Privacy & Security** bölməsini açın, aşağı sürüşdürüb **Open Anyway** seçin. Parolu Mac soruşur, tətbiq onu görmür."
+      mac: "Yüklənmiş faylı açıb Proxy Workbench-i **Applications** qovluğuna sürükləyin. Oradan açın. Xəbərdarlıqda **Move to Trash** yox, **Done** düyməsinə basın. Sonra **System Settings → Privacy & Security** bölməsini açın, aşağı sürüşdürüb **Open Anyway** seçin. macOS 14 və daha köhnə versiyalarda bunun əvəzinə **Cancel** basın, Control düyməsini basılı saxlayıb tətbiqə klikləyin və **Open** seçin. Parolu Mac soruşur, tətbiq onu görmür."
       android: "Yüklənmiş .apk faylını açın. Telefon soruşanda brauzerin tətbiq quraşdırmasına icazə verin, Workbench VPN-i quraşdırın, sonra həmin icazəni yenidən söndürün. Telefon fayla virus deyirsə, dayanın."
       linux: "AppImage faylının xüsusiyyətlərində işləməsinə icazə verin, sonra onu açın. Tətbiq brauzerinizdə səhifə kimi açılır."
       more: "Bütün addımlar və sistem yenə icazə verməsə nə etməli"

@@ -386,7 +386,7 @@ download:
     open:
       title: "Buka"
       windows: "Jalankan file. Di jendela biru, pilih **More info**, lalu **Run anyway**. Di pemasang, tekan **Next**, **Install**, dan **Finish**. Aplikasi akan terbuka sebagai halaman di browser Anda. Setelah itu, Anda bisa menemukannya di menu Start. Tidak ada tombol **Run anyway** karena Smart App Control? Lihat tautan di bawah."
-      mac: "Buka file yang diunduh, lalu seret Proxy Workbench ke **Applications**. Jalankan dari sana. Saat muncul peringatan, tekan **Done**, bukan **Move to Trash**. Lalu buka **System Settings → Privacy & Security**, gulir ke bawah, dan pilih **Open Anyway**. Mac Anda yang meminta kata sandi. Aplikasi tidak dapat melihatnya."
+      mac: "Buka file yang diunduh, lalu seret Proxy Workbench ke **Applications**. Jalankan dari sana. Saat muncul peringatan, tekan **Done**, bukan **Move to Trash**. Lalu buka **System Settings → Privacy & Security**, gulir ke bawah, dan pilih **Open Anyway**. Di macOS 14 atau yang lebih lama, tekan **Cancel**, lalu tahan Control, klik aplikasi, dan pilih **Open**. Mac Anda yang meminta kata sandi. Aplikasi tidak dapat melihatnya."
       android: "Buka file .apk yang diunduh. Saat diminta, izinkan browser memasang aplikasi, pasang Workbench VPN, lalu matikan lagi izin itu. Jika ponsel menyebut file ini virus, berhenti."
       linux: "Izinkan file AppImage dijalankan lewat propertinya, lalu buka. Aplikasi akan terbuka sebagai halaman di browser Anda."
       more: "Penjelasan setiap langkah dan tindakan jika sistem tetap tidak mengizinkan"

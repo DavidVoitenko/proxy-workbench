@@ -386,7 +386,7 @@ download:
     open:
       title: "Mở"
       windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Next**, **Install** rồi **Finish**. Ứng dụng sẽ mở thành một trang trong trình duyệt. Sau này, bạn tìm lại ứng dụng trong menu Start. Không thấy nút **Vẫn chạy** do Smart App Control? Xem liên kết bên dưới."
-      mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
+      mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Trên macOS 14 trở về trước, hãy nhấn **Hủy**, sau đó giữ phím Control, nhấn vào ứng dụng và chọn **Mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
       android: "Mở tệp .apk đã tải. Khi điện thoại hỏi, hãy cho phép trình duyệt cài ứng dụng, cài Workbench VPN, rồi tắt lại quyền đó. Nếu điện thoại báo tệp là vi-rút, hãy dừng lại."
       linux: "Cho phép chạy tệp AppImage trong phần thuộc tính tệp, rồi mở tệp. Ứng dụng sẽ mở thành một trang trong trình duyệt."
       more: "Xem chi tiết từng bước và cách xử lý nếu hệ thống vẫn không cho phép"

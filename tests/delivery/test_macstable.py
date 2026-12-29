@@ -1,4 +1,5 @@
 """The published shell command with a local release, fake application and fake alert."""
+import plistlib
 import sys
 import unittest
 
@@ -18,6 +19,9 @@ class MacInstall(unittest.TestCase):
         self.app = self.bin / 'Proxy Workbench.app'
         self.alert = self.root / 'message'
         self.shell.script = self.shell.script.replace('/usr/bin/osascript', 'fake-alert')
+        # Never look at the real Applications folder of this Mac.
+        self.system_copy = self.root / 'system/Proxy Workbench.app'
+        self.shell.script = self.shell.script.replace('/Applications/Proxy Workbench.app', str(self.system_copy))
         self.command('fake-alert', 'printf "%s\\n" "$@" > "$TMPDIR/message"')
         self.command('ditto', 'printf "%s\\n" "$@" >> "$TMPDIR/extract"\nexec /usr/bin/ditto "$@"')
 
@@ -54,6 +58,19 @@ class MacInstall(unittest.TestCase):
             self.assertIn(link, self.alert.read_text())
             self.assertEqual(path.read_bytes(), old)
             self.assertFalse(list(self.bin.glob('.pw-install.*')))
+
+    def test_a_second_copy_from_a_dmg_is_named_and_left_alone(self):
+        self.assertIn('installed nothing here', self.invoke('--uninstall'))
+        self.offer()
+        self.assertNotIn('second copy', self.invoke())
+        contents = self.system_copy / 'Contents'
+        contents.mkdir(parents=True)
+        (contents / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'org.proxyworkbench.app'}))
+        self.assertIn('There is a second copy in /Applications', self.invoke())
+        for lang, words in (('en', 'did not come from this command'), ('ru', 'поставлена не этой командой')):
+            self.assertIn(words, self.invoke('--uninstall', LANG=lang))         # First ours goes, then nothing of ours is there.
+            self.assertFalse(self.app.exists())
+            self.assertTrue(contents.is_dir())
 
     def test_a_link_to_another_applications_folder_is_not_an_install_location(self):
         self.offer()

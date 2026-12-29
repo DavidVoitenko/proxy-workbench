@@ -5,7 +5,7 @@ The Windows and Mac builds of Proxy Workbench have no publisher signature yet, w
 | What you see | What it means |
 | --- | --- |
 | **Windows:** “Windows protected your PC”, “Unknown publisher” | The usual warning about a file without a signature. Follow the three steps below. |
-| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac” | Apple could not confirm the app is safe. Follow the three steps below only if you trust the source. |
+| **Mac:** “Not Opened”, “Apple could not verify … is free of malware that may harm your Mac”. On macOS 14 or earlier “cannot be opened because the developer cannot be verified” | Apple could not confirm the app is safe. Follow the three steps below only if you trust the source. |
 | **Mac:** “App is damaged”, “Malware Blocked”, “contains malware”, “will damage your computer” | **Stop.** Do not open the file and do not turn your protection off. Go to [If something is wrong](#if-something-is-wrong). |
 | **Your antivirus** names a virus or removes the file | **Stop.** Do the same as above. |
 
@@ -72,12 +72,16 @@ There is no such button, and Windows mentions Smart App Control? This protection
 **Mac**
 
 1. Open the verified DMG, drag Proxy Workbench into Applications and eject the disk.
-2. Open the copy in Applications. If Apple cannot verify it, click **Done**. The following steps apply only to this warning.
-3. Open the Apple menu → **System Settings** → **Privacy & Security** and scroll down to “Security”.
-4. Next to the message about Proxy Workbench, click **Open Anyway** and confirm. This button stays there for about an hour after step 2.
-5. The Mac asks for the password of your computer. The system itself asks, to make sure that it is you. The app does not see the password. If a site or a person asks for it, do not give it.
+2. Open the copy in Applications. Apple cannot verify it? The following steps apply only to this warning. They depend on your macOS: its number is in the Apple menu → **About This Mac**.
 
-If the button is missing, try opening the verified copy again. An organization may restrict apps on a managed Mac. Leave security on. Once the app opens, you will see its page in your browser. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+   | macOS | What to do |
+   | --- | --- |
+   | 15 or later | Click **Done**, not **Move to Trash**. Open the Apple menu → **System Settings** → **Privacy & Security** and scroll down to “Security”. Next to the message about Proxy Workbench, click **Open Anyway** and confirm. This button stays there for about an hour after the warning. |
+   | 11 to 14 | Click **Cancel**, not **Move to Trash**. In the Finder open **Applications**, hold Control and click Proxy Workbench, choose **Open**, then click **Open** in the window. A double click has no such button, and neither has Launchpad. |
+
+3. The Mac may ask for the password of your computer. The system itself asks, to make sure that it is you. The app does not see the password. If a site or a person asks for it, do not give it.
+
+You do this once for each version that you download. If the **Open Anyway** button is missing, try opening the verified copy again. On macOS 13 and 14 it is in the same place, on macOS 11 and 12 under **System Preferences → Security & Privacy → General**. An organization may restrict apps on a managed Mac. Leave security on. Once the app opens, you will see its page in your browser. [Apple describes the same steps](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
 **Linux**
 
