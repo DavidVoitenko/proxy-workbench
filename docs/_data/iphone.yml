@@ -89,6 +89,7 @@ en:
   tg_blocked_link: "Working free proxy for Telegram"
   privacy_before: "GitHub sees your IP address when loading this page and the server list, like any website. Details: "
   privacy_link: "Privacy"
+  mirror_note: "Use the jsDelivr mirror for lists and profiles. It sees your IP address. Its copy may be out of date. This page does not verify the signature of the profile the app downloads."
 
 ru:
   builtin_summary: "Без приложений и App Store"
@@ -179,6 +180,7 @@ ru:
   tg_blocked_link: "Рабочий бесплатный прокси для Telegram"
   privacy_before: "При загрузке страницы и списка GitHub видит ваш IP-адрес, как любой сайт. Подробности: "
   privacy_link: "Конфиденциальность"
+  mirror_note: "Получать списки и профили через зеркало jsDelivr. Ему будет виден ваш IP-адрес. Копия может устареть. Страница не проверяет подпись профиля, который скачает приложение."
 
 uk:
   builtin_summary: "Без програм і App Store"
@@ -269,6 +271,7 @@ uk:
   tg_blocked_link: "Безкоштовний проксі для Telegram, який працює"
   privacy_before: "Коли ви завантажуєте цю сторінку й список серверів, GitHub бачить вашу IP-адресу, як і будь-який сайт. Докладніше: "
   privacy_link: "Конфіденційність"
+  mirror_note: "Отримувати списки та профілі через дзеркало jsDelivr. Воно бачитиме вашу IP-адресу. Копія може застаріти. Сторінка не перевіряє підпис профілю, який завантажить застосунок."
 
 pl:
   builtin_summary: "Bez aplikacji i App Store"
@@ -359,6 +362,7 @@ pl:
   tg_blocked_link: "Darmowe proxy do Telegrama, które działa"
   privacy_before: "Podczas wczytywania tej strony i listy serwerów GitHub widzi Twój adres IP, tak jak każda witryna. Więcej informacji: "
   privacy_link: "Prywatność"
+  mirror_note: "Pobieraj listy i profile przez serwer lustrzany jsDelivr. Zobaczy on Twój adres IP. Jego kopia może być nieaktualna. Ta strona nie sprawdza podpisu profilu pobieranego przez aplikację."
 
 de:
   builtin_summary: "Ohne Apps und App Store"
@@ -449,6 +453,7 @@ de:
   tg_blocked_link: "Kostenloser Proxy für Telegram, der funktioniert"
   privacy_before: "Beim Laden dieser Seite und der Serverliste sieht GitHub wie jede Website Ihre IP-Adresse. Mehr dazu: "
   privacy_link: "Datenschutz"
+  mirror_note: "Listen und Profile über den jsDelivr-Spiegel laden. Er sieht Ihre IP-Adresse. Seine Kopie kann veraltet sein. Diese Seite prüft die Signatur des Profils nicht, das die App herunterlädt."
 
 fr:
   builtin_summary: "Sans application ni App Store"
@@ -539,6 +544,7 @@ fr:
   tg_blocked_link: "Un proxy gratuit qui fonctionne pour Telegram"
   privacy_before: "Comme tout site, GitHub voit votre adresse IP au chargement de cette page et de la liste des serveurs. En savoir plus : "
   privacy_link: "Confidentialité"
+  mirror_note: "Utiliser le miroir jsDelivr pour les listes et les profils. Il voit votre adresse IP. Sa copie peut ne pas être à jour. Cette page ne vérifie pas la signature du profil téléchargé par l’application."
 
 es:
   builtin_summary: "Sin aplicaciones ni App Store"
@@ -629,6 +635,7 @@ es:
   tg_blocked_link: "Un proxy gratis para Telegram que funciona"
   privacy_before: "Al cargar esta página y la lista de servidores, GitHub ve su dirección IP como cualquier otro sitio web. Más información: "
   privacy_link: "Privacidad"
+  mirror_note: "Usar el espejo jsDelivr para listas y perfiles. Ve tu dirección IP. Su copia puede estar desactualizada. Esta página no verifica la firma del perfil que descarga la aplicación."
 
 pt:
   builtin_summary: "Sem aplicações nem App Store"
@@ -719,6 +726,7 @@ pt:
   tg_blocked_link: "Proxy grátis que funciona no Telegram"
   privacy_before: "Como qualquer site, o GitHub vê seu endereço IP quando você carrega esta página e a lista de servidores. Saiba mais: "
   privacy_link: "Privacidade"
+  mirror_note: "Usar o espelho jsDelivr para listas e perfis. Ele vê o seu endereço IP. A cópia dele pode estar desatualizada. Esta página não verifica a assinatura do perfil que a aplicação descarrega."
 
 it:
   builtin_summary: "Senza app né App Store"
@@ -809,6 +817,7 @@ it:
   tg_blocked_link: "Un proxy gratuito che funziona con Telegram"
   privacy_before: "Come ogni sito, GitHub vede il tuo indirizzo IP quando carichi questa pagina e l’elenco dei server. Per saperne di più: "
   privacy_link: "Privacy"
+  mirror_note: "Usa il mirror jsDelivr per elenchi e profili. Vede il tuo indirizzo IP. La sua copia potrebbe non essere aggiornata. Questa pagina non verifica la firma del profilo scaricato dall’app."
 
 tr:
   builtin_summary: "Uygulama ve App Store olmadan"
@@ -899,6 +908,7 @@ tr:
   tg_blocked_link: "Telegram için çalışan ücretsiz proxy"
   privacy_before: "Her site gibi GitHub da bu sayfayı ve sunucu listesini yüklediğinizde IP adresinizi görür. Ayrıntılar: "
   privacy_link: "Gizlilik"
+  mirror_note: "Listeler ve profiller için jsDelivr yansısını kullanın. IP adresinizi görür. Kopyası güncel olmayabilir. Bu sayfa, uygulamanın indirdiği profilin imzasını doğrulamaz."
 
 ja:
   builtin_summary: "アプリもApp Storeも使わない方法"
@@ -989,6 +999,7 @@ ja:
   tg_blocked_link: "Telegramで使える無料プロキシ"
   privacy_before: "ほかのサイトと同様に、このページやサーバー一覧を読み込むとGitHubにあなたのIPアドレスが伝わります。詳しくは："
   privacy_link: "プライバシー"
+  mirror_note: "リストとプロファイルを jsDelivr ミラーから取得します。IP アドレスが見られます。コピーが古い場合があります。このページはアプリがダウンロードするプロファイルの署名を検証しません。"
 
 zh-CN:
   builtin_summary: "无需安装应用或使用 App Store"
@@ -1079,6 +1090,7 @@ zh-CN:
   tg_blocked_link: "可用的免费 Telegram 代理"
   privacy_before: "与其他网站一样，加载本页和服务器列表时，GitHub 能看到您的 IP 地址。详情请查看"
   privacy_link: "隐私政策"
+  mirror_note: "通过 jsDelivr 镜像获取列表和配置。镜像会看到你的 IP 地址，副本可能已过期。此页面不会验证应用下载的配置签名。"
 
 fa:
   builtin_summary: "بدون برنامه و App Store"
@@ -1169,6 +1181,7 @@ fa:
   tg_blocked_link: "پروکسی رایگان و فعال برای تلگرام"
   privacy_before: "هنگام بارگیری این صفحه و فهرست سرورها، GitHub هم مثل هر سایت دیگری IP شما را می‌بیند. جزئیات: "
   privacy_link: "حریم خصوصی"
+  mirror_note: "فهرست‌ها و پروفایل‌ها را از آینهٔ jsDelivr بگیرید. آدرس IP شما برای آن دیده می‌شود و نسخهٔ آن ممکن است قدیمی باشد. این صفحه امضای پروفایلی را که برنامه دانلود می‌کند بررسی نمی‌کند."
 
 ar:
   builtin_summary: "من دون تطبيقات أو App Store"
@@ -1259,6 +1272,7 @@ ar:
   tg_blocked_link: "بروكسي مجاني يعمل مع Telegram"
   privacy_before: "يرى GitHub عنوان IP الخاص بك عند تحميل هذه الصفحة وقائمة الخوادم، مثل أي موقع آخر. التفاصيل: "
   privacy_link: "الخصوصية"
+  mirror_note: "استخدام مرآة jsDelivr للقوائم وملفات التعريف. ترى المرآة عنوان IP الخاص بك، وقد تكون نسختها قديمة. لا تتحقق هذه الصفحة من توقيع ملف التعريف الذي ينزّله التطبيق."
 
 hi:
   builtin_summary: "ऐप और App Store के बिना"
@@ -1349,6 +1363,7 @@ hi:
   tg_blocked_link: "Telegram के लिए काम करने वाली मुफ़्त प्रॉक्सी"
   privacy_before: "यह पेज और सर्वर सूची लोड करते समय GitHub आपका IP देखता है, जैसे कोई भी वेबसाइट। जानकारी: "
   privacy_link: "गोपनीयता"
+  mirror_note: "सूचियों और प्रोफ़ाइलों के लिए jsDelivr मिरर का उपयोग करें। यह आपका IP पता देखता है। इसकी प्रति पुरानी हो सकती है। यह पेज ऐप द्वारा डाउनलोड की गई प्रोफ़ाइल के हस्ताक्षर की जाँच नहीं करता।"
 
 id:
   builtin_summary: "Tanpa aplikasi atau App Store"
@@ -1439,6 +1454,7 @@ id:
   tg_blocked_link: "Proxy gratis yang berfungsi untuk Telegram"
   privacy_before: "GitHub melihat IP Anda saat memuat halaman ini dan daftar server, seperti situs apa pun. Detail: "
   privacy_link: "Privasi"
+  mirror_note: "Gunakan cermin jsDelivr untuk daftar dan profil. Cermin itu melihat alamat IP Anda. Salinannya mungkin sudah usang. Halaman ini tidak memverifikasi tanda tangan profil yang diunduh aplikasi."
 
 vi:
   builtin_summary: "Không cần ứng dụng hay App Store"
@@ -1529,6 +1545,7 @@ vi:
   tg_blocked_link: "Proxy miễn phí đang hoạt động cho Telegram"
   privacy_before: "Khi bạn tải trang này và danh sách máy chủ, GitHub thấy địa chỉ IP của bạn như mọi trang web khác. Chi tiết: "
   privacy_link: "Quyền riêng tư"
+  mirror_note: "Dùng máy chủ gương jsDelivr cho danh sách và hồ sơ. Máy chủ này thấy địa chỉ IP của bạn. Bản sao có thể đã cũ. Trang này không xác minh chữ ký của hồ sơ mà ứng dụng tải về."
 
 ko:
   builtin_summary: "앱과 App Store 없이 사용하기"
@@ -1619,6 +1636,7 @@ ko:
   tg_blocked_link: "Telegram에서 쓸 수 있는 무료 프록시"
   privacy_before: "이 페이지와 서버 목록을 불러올 때 GitHub는 다른 웹사이트처럼 내 IP 주소를 볼 수 있어요. 자세한 내용은 다음을 참고하세요. "
   privacy_link: "개인정보 처리방침"
+  mirror_note: "목록과 프로필을 jsDelivr 미러에서 가져옵니다. 미러에 IP 주소가 보입니다. 사본이 오래되었을 수 있습니다. 이 페이지는 앱이 내려받는 프로필의 서명을 확인하지 않습니다."
 
 ur:
   builtin_summary: "ایپ اور App Store کے بغیر"
@@ -1709,6 +1727,7 @@ ur:
   tg_blocked_link: "Telegram کے لیے کام کرنے والی مفت پراکسی"
   privacy_before: "یہ صفحہ اور سرورز کی فہرست لوڈ کرتے وقت دوسری ویب سائٹس کی طرح GitHub بھی آپ کا IP دیکھتا ہے۔ تفصیل: "
   privacy_link: "رازداری"
+  mirror_note: "فہرستوں اور پروفائلز کے لیے jsDelivr مرر استعمال کریں۔ یہ آپ کا IP پتہ دیکھتا ہے۔ اس کی کاپی پرانی ہو سکتی ہے۔ یہ صفحہ اس پروفائل کے دستخط کی جانچ نہیں کرتا جو ایپ ڈاؤن لوڈ کرتی ہے۔"
 
 bn:
   builtin_summary: "অ্যাপ বা App Store ছাড়া"
@@ -1799,6 +1818,7 @@ bn:
   tg_blocked_link: "Telegram-এর জন্য বিনামূল্যের সচল প্রক্সি"
   privacy_before: "এই পেজ ও সার্ভারের তালিকা লোড করার সময় যেকোনো সাইটের মতো GitHub আপনার IP দেখে। বিস্তারিত: "
   privacy_link: "গোপনীয়তা"
+  mirror_note: "তালিকা ও প্রোফাইলের জন্য jsDelivr মিরর ব্যবহার করুন। এটি আপনার IP ঠিকানা দেখে। এর কপি পুরোনো হতে পারে। অ্যাপ যে প্রোফাইল ডাউনলোড করে তার স্বাক্ষর এই পাতা যাচাই করে না।"
 
 uz:
   builtin_summary: "Ilovasiz va App Store’siz"
@@ -1889,6 +1909,7 @@ uz:
   tg_blocked_link: "Telegram uchun ishlaydigan bepul proksi"
   privacy_before: "Bu sahifa va serverlar ro‘yxati yuklanganda, boshqa saytlar kabi GitHub ham IP manzilingizni ko‘radi. Batafsil: "
   privacy_link: "Maxfiylik"
+  mirror_note: "Ro‘yxat va profillarni jsDelivr oynasi orqali olish. U IP manzilingizni ko‘radi. Nusxasi eskirgan bo‘lishi mumkin. Bu sahifa ilova yuklab oladigan profil imzosini tekshirmaydi."
 
 kk:
   builtin_summary: "Қолданбасыз және App Store дүкенінсіз"
@@ -1979,6 +2000,7 @@ kk:
   tg_blocked_link: "Telegram үшін жұмыс істейтін тегін прокси"
   privacy_before: "Осы бет пен серверлер тізімі жүктелгенде, басқа сайттар сияқты GitHub та IP мекенжайыңызды көреді. Толығырақ: "
   privacy_link: "Құпиялық"
+  mirror_note: "Тізімдер мен профильдерді jsDelivr айнасынан алу. Ол сіздің IP мекенжайыңызды көреді. Көшірмесі ескірген болуы мүмкін. Бұл бет қолданба жүктейтін профильдің қолтаңбасын тексермейді."
 
 az:
   builtin_summary: "Tətbiqsiz və App Store olmadan"
@@ -2069,6 +2091,7 @@ az:
   tg_blocked_link: "Telegram üçün işlək pulsuz proksi"
   privacy_before: "Bu səhifə və server siyahısı yüklənəndə digər saytlar kimi GitHub da IP ünvanınızı görür. Ətraflı: "
   privacy_link: "Məxfilik"
+  mirror_note: "Siyahıları və profilləri jsDelivr güzgüsü ilə alın. O, IP ünvanınızı görür. Nüsxəsi köhnəlmiş ola bilər. Bu səhifə tətbiqin yüklədiyi profilin imzasını yoxlamır."
 
 my:
   builtin_summary: "အက်ပ်နှင့် App Store မလိုသော နည်းလမ်း"
@@ -2159,3 +2182,4 @@ my:
   tg_blocked_link: "Telegram အတွက် သုံးလို့ရသည့် အခမဲ့ပရောက်စီ"
   privacy_before: "ဤစာမျက်နှာနှင့် ဆာဗာစာရင်းကို ရယူချိန်တွင် အခြားဆိုက်များကဲ့သို့ပင် GitHub က သင့် IP လိပ်စာကို မြင်ပါသည်။ အသေးစိတ်ကို ဤတွင် ဖတ်ပါ။ "
   privacy_link: "ကိုယ်ရေးအချက်အလက် လုံခြုံမှု"
+  mirror_note: "စာရင်းများနှင့် ပရိုဖိုင်များကို jsDelivr မှန်ဆာဗာမှ ရယူမည်။ ၎င်းသည် သင့် IP လိပ်စာကို မြင်နိုင်ပြီး မိတ္တူမှာ ဟောင်းနေနိုင်သည်။ အက်ပ်က ဒေါင်းလုဒ်လုပ်သည့် ပရိုဖိုင်လက်မှတ်ကို ဤစာမျက်နှာက မစစ်ဆေးပါ။"

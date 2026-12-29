@@ -32,6 +32,14 @@ footer:
   code: "GitHub 上的代码"
   star: "应用帮到您了吗？在 [GitHub](https://github.com/DavidVoitenko/proxy-workbench) 点个 Star，能让更多人找到它。"
 
+links:
+  online: "在线关注我们"
+  bot: "通过机器人设置"
+  channel: "频道动态"
+  bot_full: "通过 Telegram 机器人设置"
+  bot_help: "遇到问题？Telegram 机器人会逐步指导你在 iPhone、Android 或电脑上设置 VPN，并提供 Telegram 代理。"
+  releases: "新版本会在频道公布"
+
 common:
   guide: "分步说明"
 
@@ -295,7 +303,7 @@ features:
   none_here: "此分类下没有结果。全部功能中共找到："
   none_hint: "换个词试试，查看全部分类，或打开使用指南。"
   show_all: "显示全部"
-  map_heading: "完整清单，超过 1,200 项"
+  map_heading: "完整清单，超过 1,300 项"
   map_text: "应用的全部设置、参数和细节，每行一项，方便开发者查阅。"
   map: "打开完整清单"
 

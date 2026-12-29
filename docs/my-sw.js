@@ -7,7 +7,7 @@ const lang = match?.[1] || 'en';
 const stem = lang === 'en' ? 'my' : 'my.' + lang;
 const prefix = 'pw-my-' + lang + '-';
 // Bump when changing the offline page or its assets.
-const version = prefix + '9';
+const version = prefix + '10';
 const files = [
   stem + '.html', 'my.js', 'my.css', 'assets/' + stem + '.webmanifest',
   'assets/apple-touch-icon.png', 'assets/icon.png', 'assets/icon-512.png',

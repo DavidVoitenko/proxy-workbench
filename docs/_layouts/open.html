@@ -4,6 +4,7 @@ layout: base
 {%- include setup.html -%}
 {%- assign p = t.open -%}
 {%- include link.html path="download" -%}{%- assign dl_url = url -%}
+{%- include link.html path="iphone" -%}{%- assign iphone_url = url -%}
 {%- include link.html path=p.stuck.path -%}{%- assign stuck_url = url -%}{%- assign stuck_foreign = url_foreign -%}
 <main class="entry entry-open">
   <section class="entry-hero" data-cable-home>
@@ -12,7 +13,8 @@ layout: base
       <div class="entry-words">
         <h1>{{ p.heading }}</h1>
         <p class="lead">{% include text.html s=p.lead %}</p>
-        <p class="actions"><a class="button" href="{{ dl_url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ t.proxies.demo }}</a></p>
+        <p class="actions"><a class="button" href="{{ dl_url }}" data-iphone-href="{{ iphone_url }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ t.proxies.demo }}</a></p>
+        {% include tg-links.html %}
         {%- assign note_strangers = p.steps.notes[0] -%}
         <div class="caution entry-caution" role="note"><p>{% include text.html s=note_strangers %} <a href="#who">{{ p.who.heading }}</a></p></div>
         {%- unless stuck_url == "" %}<p class="small entry-alt"><a href="{{ stuck_url }}">{{ p.stuck.more }}{% if stuck_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>{% endunless %}
@@ -45,7 +47,7 @@ layout: base
       </figure>
     </div>
     <p class="small devices-caption">{{ f["top.sample"] }} {{ f["phone.film"] }}.</p>
-    <p class="actions entry-steps-cta"><a class="button" href="{{ dl_url }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ p.steps.more }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+    <p class="actions entry-steps-cta"><a class="button" href="{{ dl_url }}" data-iphone-href="{{ iphone_url }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ p.steps.more }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
   </section>
 
   <section class="site-wrap block" aria-labelledby="ways-title">
@@ -180,9 +182,20 @@ layout: base
         <p class="small stuck-note">{{ p.stuck.computer_prefix | default: "On a computer:" }} {% include text.html s=note_crash %}</p>
       </div>
       <p class="actions stuck-action">
-        <a class="button" href="{{ dl_url }}">{{ p.download }}</a>
+        <a class="button" href="{{ dl_url }}" data-iphone-href="{{ iphone_url }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ p.download }}</a>
         {%- unless stuck_url == "" %}<a class="button quiet" href="{{ stuck_url }}">{{ p.stuck.more }}{% if stuck_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}
       </p>
     </div>
   </section>
+  <script>
+    // An iPhone or iPad gets no file from the download page: the buttons lead to the iPhone page in this language, as on the front page.
+    (() => {
+      const agent = navigator.userAgent;
+      if (!(/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1))) return;
+      for (const button of document.querySelectorAll('a[data-iphone-href]')) {
+        button.href = button.dataset.iphoneHref;
+        button.textContent = button.dataset.iphone;
+      }
+    })();
+  </script>
 </main>

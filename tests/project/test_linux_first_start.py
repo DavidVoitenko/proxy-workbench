@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 # Windows may put the WSL launcher ahead of Git Bash.
@@ -13,6 +14,8 @@ BASH = Path(os.environ['ProgramFiles']) / 'Git/bin/bash.exe' if os.name == 'nt' 
 sys.path.insert(0, str(ROOT / 'packaging'))
 
 import linux_first_start as lfs
+import verify_linux_filter
+from proxy_workbench.unblock.connection import elevated_linux
 
 
 def valid_report(distro='ubuntu'):
@@ -166,6 +169,56 @@ class LinuxFirstStartWorkflowTests(unittest.TestCase):
             result = subprocess.run([BASH, '-n'], input=(ROOT / rel).read_bytes(),
                                     capture_output=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class LinuxFilterCheckTests(unittest.TestCase):
+    """The weekly check of the kernel runs against the real Wall class, here with a kernel of three lists."""
+
+    def run_check(self, *, foreign=(), leak=False):
+        tables, rules = [], {4: list(foreign), 6: []}
+
+        def ip(wall, family, verb, *args):
+            if verb == 'show':
+                return 0, '\n'.join(f'{pref}: {" ".join(words)}' for _, pref, *words in rules[family])
+            row = wall._row(family, args[1], args[2:])      # As `ip -N` prints it.
+            if verb == 'add':
+                rules[family].append(row)
+            elif not leak:
+                rules[family].remove(row)
+            return 0, ''
+
+        def read(*command):
+            if command[0] == 'ip':
+                return str(rules[int(command[1][1:])])
+            if command == ('nft', 'list', 'tables'):
+                return '\n'.join('table inet ' + name for name in tables)
+            if command[0] == 'nft':
+                if command[4] not in tables:
+                    raise subprocess.CalledProcessError(1, command)
+                return 'drop'
+            return ''
+
+        place = mock.Mock(**{'exists.return_value': True, 'glob.return_value': [ROOT]})
+        wall, filt = elevated_linux.Wall, elevated_linux.Filter
+        with (mock.patch.object(sys, 'platform', 'linux'), mock.patch.object(sys, 'path', list(sys.path)),
+              mock.patch.object(sys, 'argv', ['check']), mock.patch.dict(os.environ, PWB_FILTER_CHECK='1'),
+              mock.patch.object(verify_linux_filter, 'Path', return_value=place),
+              mock.patch.object(verify_linux_filter.socket, 'if_nameindex', return_value=[(1, 'lo')], create=True),
+              mock.patch.object(verify_linux_filter, 'read', read),
+              mock.patch.object(verify_linux_filter.subprocess, 'run', return_value=mock.Mock(returncode=47)),
+              mock.patch.object(wall, '_ip', ip), mock.patch.object(wall, '_families', return_value=(4, 6)),
+              mock.patch.object(filt, 'load', lambda self, rows: tables.append(self._name)),
+              mock.patch.object(filt, 'clear', lambda self: tables.clear()), mock.patch('builtins.print')):
+            verify_linux_filter.main()
+
+    def test_check_matches_the_firewall_of_the_program(self):
+        self.run_check()
+
+    def test_check_still_refuses_a_used_fixture_and_rules_left_behind(self):
+        with self.assertRaisesRegex(SystemExit, 'Unexpected policy routing rules'):
+            self.run_check(foreign=[(4, 8700, 'lookup', '99', 'proto', '4')])
+        with self.assertRaisesRegex(RuntimeError, 'differed after disabling'):
+            self.run_check(leak=True)
 
 
 if __name__ == '__main__':

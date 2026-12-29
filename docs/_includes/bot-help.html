@@ -1,0 +1,5 @@
+{%- comment -%}
+One plain sentence for the place where a person gets stuck: what the bot does, and its address from _config.yml.
+{%- endcomment -%}
+{%- assign tl = site.data.site[page.lang].links | default: site.data.site.en.links -%}
+<p class="bot-help">{{ tl.bot_help }} <a href="{{ site.telegram_bot_url }}">@ProxyWorkbenchBot</a></p>

@@ -32,6 +32,14 @@ footer:
   code: "GitHub のコード"
   star: "アプリは役に立ちましたか？[GitHub](https://github.com/DavidVoitenko/proxy-workbench)でスターを付けると、ほかの人が見つけやすくなります。"
 
+links:
+  online: "オンラインでつながる"
+  bot: "ボットで設定"
+  channel: "チャンネルの最新情報"
+  bot_full: "Telegramボットで設定"
+  bot_help: "お困りですか？Telegramボットが、iPhone、Android、パソコンでVPNを設定する手順を案内し、Telegram用のプロキシも提供します。"
+  releases: "新バージョンはチャンネルでお知らせします"
+
 common:
   guide: "くわしい手順"
 
@@ -295,7 +303,7 @@ features:
   none_here: "このタブには該当項目がありません。全機能で見つかった件数："
   none_hint: "別の言葉で試すか、全グループから探すか、ガイドを開いてください。"
   show_all: "すべて表示"
-  map_heading: "全リスト（1,200 項目以上）"
+  map_heading: "全リスト（1,300 項目以上）"
   map_text: "すべての設定、フラグ、細かな機能を 1 行ずつ並べています。開発者向けです。"
   map: "全リストを開く"
 

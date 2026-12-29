@@ -22,14 +22,14 @@ Nothing goes through a project server. Links hold the server data inside themsel
 3. Review the address and press **Add to my list**. The VPN does not connect or switch on its own.
 4. Changed your mind? Disconnect the VPN if it is running and press **Undo addition** within 10 minutes. The added server is removed from **My servers**.
 
-On an Android phone, follow [phone-android.md](phone-android.md). On an iPhone, follow [phone-iphone.md](phone-iphone.md). If there is no internet access to download the app, see [without-internet.md](without-internet.md).
+On an Android phone, follow [the Android guide](phone-android.md). On an iPhone, follow [the iPhone guide](phone-iphone.md). If there is no internet access to download the app, see [how to share the app without internet](without-internet.md).
 
 ## Give a server or invite everyone close
 
 Open **Give a server or send a replacement** inside **Family and friends**:
 
 - For a personal server you may share, pick it in the list and press **Make a link and QR code**. You can **Copy link** or **Save file**. Only encrypted servers on supported protocols with public addresses are accepted.
-- For one shared home server with separate keys and limits, first press **Share my internet** (see [help-relatives.md](help-relatives.md)). Return to **Family and friends**, pick a guest from the list, and view or update their limits with **Change this guest’s limits**. When your home address changes, the panel warns you that the old invitation stopped working so you can create and send a new link.
+- For one shared home server with separate keys and limits, first press **Share my internet** (see [how to share your internet](help-relatives.md)). Return to **Family and friends**, pick a guest from the list, and view or update their limits with **Change this guest’s limits**. When your home address changes, the panel warns you that the old invitation stopped working so you can create and send a new link.
 
 The link, QR code and file contain the key. Send them only privately.
 
@@ -48,7 +48,7 @@ Open **Share finds on home Wi-Fi** to pass recently checked public servers betwe
 3. On your other computer, paste the code and press **Receive once and review**. Each code works once.
 4. Check the preview and press **Add to my list** if you want to keep the servers. To stop early on the sending computer, press **Turn off**.
 
-Learn what different server owners can see in [is-it-safe.md](is-it-safe.md).
+Learn what different server owners can see in [how safe it is](is-it-safe.md).
 
 ## If it did not work
 

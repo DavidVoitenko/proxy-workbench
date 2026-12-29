@@ -31,6 +31,14 @@ footer:
   code: "GitHub의 코드"
   star: "앱이 도움이 됐나요? [GitHub](https://github.com/DavidVoitenko/proxy-workbench)에서 별표를 누르면 다른 사람도 찾기 쉬워요."
 
+links:
+  online: "온라인에서 만나보세요"
+  bot: "봇으로 설정"
+  channel: "채널 소식"
+  bot_full: "Telegram 봇으로 설정"
+  bot_help: "설정이 어려우신가요? Telegram 봇이 iPhone, Android 또는 컴퓨터에서 VPN을 설정하는 방법을 단계별로 안내하고 Telegram용 프록시도 제공합니다."
+  releases: "새 버전은 채널에서 안내합니다"
+
 common:
   guide: "차근차근"
 
@@ -86,13 +94,13 @@ open:
   title: "컴퓨터·휴대전화용 무료 VPN · Proxy Workbench"
   description: "버튼 하나를 누르면 앱이 작동하는 방법을 찾아요. 계정이 필요 없어요. 개인 프록시, 휴대전화, Telegram과 AI 서비스에도 사용할 수 있어요."
   heading: "버튼 하나로 쓰는 무료 VPN"
-  lead: "컴퓨터에서는 **Connect**를 누르고 휴대폰에서는 **연결**을 누르면 사이트를 열 방법을 찾아요. 현재 방법이 멈추면 다음 방법으로 넘어가요. 계정이나 개인 서버가 필요 없어요."
+  lead: "컴퓨터에서는 **연결**를 누르고 휴대폰에서는 **연결**을 누르면 사이트를 열 방법을 찾아요. 현재 방법이 멈추면 다음 방법으로 넘어가요. 계정이나 개인 서버가 필요 없어요."
   download: "앱 다운로드"
   steps:
     heading: "3단계로 연결하기"
     notes:
       - "무료 서버는 모르는 사람이 운영하며, 내가 여는 사이트를 볼 수 있어요. 일반 사이트와 영상은 괜찮지만 비밀번호 입력이나 은행 이용은 피하세요."
-      - "오류나 정전 후 아무것도 열리지 않나요? 앱을 다시 실행하고 **Details**, **Restore the settings**를 차례로 누르세요."
+      - "오류나 정전 후 아무것도 열리지 않나요? 앱을 다시 실행하고 **자세히**, **설정 복원**를 차례로 누르세요."
     more: "각 버튼의 기능과 작동하지 않을 때의 해결 방법"
   ways:
     heading: "상황에 맞는 방법"
@@ -103,7 +111,7 @@ open:
     items:
       - id: own
         title: "프록시를 구매했어요"
-        text: "**I have my own proxy**를 누르고 판매자에게 받은 줄을 붙여넣은 뒤 **Check and connect**를 누르세요. 앱이 프록시 종류를 알아내 사이트가 열리는지 확인해요. 여러 개를 한꺼번에 넣으면 가장 빠른 걸 골라요."
+        text: "**내 프록시가 있음**를 누르고 판매자에게 받은 줄을 붙여넣은 뒤 **확인하고 연결**를 누르세요. 앱이 프록시 종류를 알아내 사이트가 열리는지 확인해요. 여러 개를 한꺼번에 넣으면 가장 빠른 걸 골라요."
         path: start/own-proxy
       - id: ai
         title: "AI 서비스에 접속할 수 없어요"
@@ -111,11 +119,11 @@ open:
         path: start/ai-services
       - id: telegram
         title: "Telegram만 차단됐어요"
-        text: "앱이 실행되는 동안 서버 없이 이 컴퓨터에서 Telegram 메시지를 다시 받을 수 있어요. 네트워크에서 Telegram 사이트도 차단하면 작동하지 않을 수 있어요. 이때는 **Connect**를 누르세요."
+        text: "앱이 실행되는 동안 서버 없이 이 컴퓨터에서 Telegram 메시지를 다시 받을 수 있어요. 네트워크에서 Telegram 사이트도 차단하면 작동하지 않을 수 있어요. 이때는 **연결**를 누르세요."
         path: start/telegram
       - id: whole
         title: "브라우저뿐 아니라 모든 프로그램"
-        text: "스위치 하나면 **Entire computer** 전체가 적용돼요. 고른 사이트만 VPN으로 보내거나 은행은 제외할 수도 있어요."
+        text: "스위치 하나면 **전체 컴퓨터** 전체가 적용돼요. 고른 사이트만 VPN으로 보내거나 은행은 제외할 수도 있어요."
         path: start/whole-computer
       - id: phone
         title: "휴대전화에서 사용하고 싶어요"
@@ -228,7 +236,7 @@ proxies:
   steps:
     - id: collect
       title: "수집"
-      text: "기본으로 빠른 목록 14개가 선택돼 있고, **More settings**에서 한 번만 체크하면 {sources}개 전체를 확인해요. 내 목록이나 아이디·비밀번호가 있는 유료 프록시도 넣을 수 있어요. HTTP, HTTPS, SOCKS4, SOCKS5를 지원해요."
+      text: "기본으로 빠른 목록 14개가 선택돼 있고, **더 많은 설정**에서 한 번만 체크하면 {sources}개 전체를 확인해요. 내 목록이나 아이디·비밀번호가 있는 유료 프록시도 넣을 수 있어요. HTTP, HTTPS, SOCKS4, SOCKS5를 지원해요."
       shot: open/sources
       alt: "출처 페이지: 공개 목록이 그룹별로 표시되고 각각 스위치가 있어요"
     - id: check
@@ -294,7 +302,7 @@ features:
   none_here: "이 탭에는 결과가 없어요. 전체에서 찾은 기능:"
   none_hint: "다른 단어로 검색하거나 전체 탭에서 찾아보세요. 또는 안내서를 열어 보세요."
   show_all: "전체 보기"
-  map_heading: "전체 목록(1,200개 이상)"
+  map_heading: "전체 목록(1,300개 이상)"
   map_text: "앱의 모든 설정, 플래그, 세부 기능을 한 줄씩 정리했어요. 개발자에게 유용해요."
   map: "전체 목록 열기"
 
@@ -458,7 +466,7 @@ opens:
   more_few: "외 {n}곳"
   more_many: "외 {n}곳"
   filter_active: "{service} 열리는 국가만"
-  note: "로봇이 로그인하지 않고 데이터 센터에서 확인했어요. 사용 환경에서는 서비스가 다르게 응답할 수 있어요. 앱에서 **For AI services**를 고르면 연결 전에 서비스를 확인해요."
+  note: "로봇이 로그인하지 않고 데이터 센터에서 확인했어요. 사용 환경에서는 서비스가 다르게 응답할 수 있어요. 앱에서 **AI 서비스용**를 고르면 연결 전에 서비스를 확인해요."
 
 who_sees:
   heading: "누가 무엇을 보나요"

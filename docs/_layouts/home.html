@@ -26,6 +26,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         {% include link.html path="download" %}{% assign get = url %}
         {%- capture for_default -%}Download for {system}{%- endcapture %}
         <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}" data-for="{{ p.download_for | default: for_default | escape }}"><svg class="button-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}"><svg class="button-sign is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg><span>{{ p.try }}</span></a></p>
+        {% include tg-links.html %}
         <p class="hero-facts">{% include line.html key="intro.check" %}</p>
       </div>
       <div class="switch">
@@ -265,6 +266,8 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         </a></li>
         {%- endfor %}
       </ul>
+      {%- comment -%}A TV, a console, a router and a browser have no file of their own here: their guides stand right under the files.{%- endcomment %}
+      <p class="actions is-middle bay-more">{% include link.html path="start/tv-console-router" %}<a class="button quiet" href="{{ url }}">{{ t.open.ways.tv_title }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a> {% include link.html path="start/extension" %}<a class="button quiet" href="{{ url }}">{{ front.names[lang]["vpn.extension"][0] | default: "Browser extension" }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
       {%- capture check %}{{ get }}#check{% endcapture %}
       <p class="caution rise">{{ f["top.files"] | replace: "https://github.com/DavidVoitenko/proxy-workbench/blob/main/#check-the-file", check | replace: "#check-the-file", check | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
       <p class="actions is-middle rise"><a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
