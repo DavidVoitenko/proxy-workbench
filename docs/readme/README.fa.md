@@ -604,6 +604,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [تیم‌های کوچک](https://proxyworkbench.com/start/small-team.fa.html)
 - [کنترل از ترمینال](https://proxyworkbench.com/start/terminal-control.fa.html)
 - [کل لینوکس](https://proxyworkbench.com/start/linux-whole-system.fa.html)
+- [توزیع‌های لینوکس](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard روی لینوکس](https://proxyworkbench.com/start/wireguard-linux-window.fa.html)
 
 </details>

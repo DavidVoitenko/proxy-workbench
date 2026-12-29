@@ -594,6 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [소규모 팀](https://proxyworkbench.com/start/small-team.ko.html)
 - [터미널 제어](https://proxyworkbench.com/start/terminal-control.ko.html)
 - [전체 Linux](https://proxyworkbench.com/start/linux-whole-system.ko.html)
+- [Linux 배포판](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux의 WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.ko.html)
 
 </details>

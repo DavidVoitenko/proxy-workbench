@@ -594,6 +594,7 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [small teams](https://proxyworkbench.com/start/small-team.html)
 - [terminal control](https://proxyworkbench.com/start/terminal-control.html)
 - [all of Linux](https://proxyworkbench.com/start/linux-whole-system.html)
+- [Linux distributions](https://proxyworkbench.com/start/linux-distributions.html)
 - [WireGuard on Linux](https://proxyworkbench.com/start/wireguard-linux-window.html)
 
 </details>

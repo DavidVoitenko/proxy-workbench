@@ -594,6 +594,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [kiçik komanda](https://proxyworkbench.com/start/small-team.az.html)
 - [terminaldan idarə](https://proxyworkbench.com/start/terminal-control.az.html)
 - [bütün Linux](https://proxyworkbench.com/start/linux-whole-system.az.html)
+- [Linux paylanmaları](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux-da WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.az.html)
 
 </details>

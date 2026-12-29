@@ -604,6 +604,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [چھوٹی ٹیمیں](https://proxyworkbench.com/start/small-team.ur.html)
 - [ٹرمینل سے کنٹرول](https://proxyworkbench.com/start/terminal-control.ur.html)
 - [پورا Linux](https://proxyworkbench.com/start/linux-whole-system.ur.html)
+- [لینکس ڈسٹری بیوشنز](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux پر WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.ur.html)
 
 </details>

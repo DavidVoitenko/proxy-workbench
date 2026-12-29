@@ -594,6 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [小型团队](https://proxyworkbench.com/start/small-team.zh-CN.html)
 - [终端控制](https://proxyworkbench.com/start/terminal-control.zh-CN.html)
 - [整个Linux系统](https://proxyworkbench.com/start/linux-whole-system.zh-CN.html)
+- [Linux 发行版](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux上的WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.zh-CN.html)
 
 </details>

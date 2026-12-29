@@ -594,6 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [ছোট দল](https://proxyworkbench.com/start/small-team.bn.html)
 - [টার্মিনাল থেকে নিয়ন্ত্রণ](https://proxyworkbench.com/start/terminal-control.bn.html)
 - [পুরো Linux](https://proxyworkbench.com/start/linux-whole-system.bn.html)
+- [লিনাক্স ডিস্ট্রিবিউশন](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux-এ WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.bn.html)
 
 </details>

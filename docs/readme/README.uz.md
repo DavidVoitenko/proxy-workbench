@@ -594,6 +594,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [kichik jamoa](https://proxyworkbench.com/start/small-team.uz.html)
 - [terminaldan boshqarish](https://proxyworkbench.com/start/terminal-control.uz.html)
 - [butun Linux](https://proxyworkbench.com/start/linux-whole-system.uz.html)
+- [Linux distributivlari](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux’da WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.uz.html)
 
 </details>

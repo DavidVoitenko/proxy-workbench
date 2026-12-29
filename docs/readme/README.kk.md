@@ -594,6 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [шағын топ](https://proxyworkbench.com/start/small-team.kk.html)
 - [терминалдан басқару](https://proxyworkbench.com/start/terminal-control.kk.html)
 - [бүкіл Linux](https://proxyworkbench.com/start/linux-whole-system.kk.html)
+- [Linux дистрибутивтері](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux-тағы WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.kk.html)
 
 </details>
