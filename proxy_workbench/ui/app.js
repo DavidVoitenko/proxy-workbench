@@ -92,6 +92,9 @@ const messages = {
     'alltools.changeip.title': "Change my IP address",
     'alltools.changeip.line': "Another server, another address",
     'alltools.changeip.words': "ip new address hide",
+    'alltools.homeexit.title': "Exit through my home",
+    'alltools.homeexit.line': "Go online from a trip with your home address",
+    'alltools.homeexit.words': "travel trip hotel home address remote router",
     'alltools.share.title': "Share my internet",
     'alltools.share.line': "Somebody close goes online through you",
     'alltools.share.words': "friend family help invitation",
@@ -9585,6 +9588,46 @@ const messages = {
     'workspace.unblock.family.changed': "The list changed. Check My servers.",
     'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
     'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
+    'workspace.unblock.homeexit.title': "Exit through your home while travelling",
+    'workspace.unblock.homeexit.hint': "Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.",
+    'workspace.unblock.homeexit.check': "Check my home network",
+    'workspace.unblock.homeexit.checkHint': "The app asks your router and the server stun.cloudflare.com for the address of your home. The check opens nothing.",
+    'workspace.unblock.homeexit.s.ready': "This home can be reached from outside. The router opens the port by itself.",
+    'workspace.unblock.homeexit.s.by_hand': "The router does not open ports by itself. You can do it on its settings page.",
+    'workspace.unblock.homeexit.s.ipv6': "This home can be reached only from networks with IPv6. Mobile internet often has it, hotel Wi-Fi often does not.",
+    'workspace.unblock.homeexit.s.no': "This home network does not let anyone in from outside.",
+    'workspace.unblock.homeexit.s.vpn': "A VPN is on, so the answer would be about the VPN and not about your home. Turn it off and check again.",
+    'workspace.unblock.homeexit.s.offline': "Neither the router nor the internet has answered. Check the network and try again.",
+    'workspace.unblock.homeexit.why.shared': "Your provider keeps many homes behind one address (CGNAT). A connection from outside cannot find yours.",
+    'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
+    'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
+    'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
+    'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
+    'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
+    'workspace.unblock.homeexit.do.bridge': "Switch the outer device to bridge mode, or open the port on both devices.",
+    'workspace.unblock.homeexit.do.provider': "Ask your provider for a public IPv4 address of your own.",
+    'workspace.unblock.homeexit.do.other': "What works without that: Tailscale, which gets through such networks by itself, or a server of your own. The guide below shows both.",
+    'workspace.unblock.homeexit.myself': "I have opened the port on the router myself",
+    'workspace.unblock.homeexit.auto': "Turn on by itself when the app starts",
+    'workspace.unblock.homeexit.host': "Internet name of your home (DDNS), if you have one",
+    'workspace.unblock.homeexit.hostHint': "Your provider may change the address of your home, and then every device needs a new code. A name follows the address.",
+    'workspace.unblock.homeexit.devices': "These devices keep their codes: {names}.",
+    'workspace.unblock.homeexit.terms': "Everything your devices do online will look as if it was done from home. They do not get into the home network itself. Their traffic passes your provider twice, in and out.",
+    'workspace.unblock.homeexit.on': "On. Devices online: {count}.",
+    'workspace.unblock.homeexit.waiting': "Waiting for the network and the router. It will turn on by itself.",
+    'workspace.unblock.homeexit.restoring': "The way in from outside is being restored.",
+    'workspace.unblock.homeexit.notAway': "No device has come from outside yet. Before you leave, turn off Wi-Fi on the phone and connect over mobile internet: this line will change.",
+    'workspace.unblock.homeexit.away': "Checked from outside: a device has connected from another network.",
+    'workspace.unblock.homeexit.vpnOn': "A VPN for the whole computer is on. Sites see its address instead of your home, and devices may not get in. Turn it off.",
+    'workspace.unblock.homeexit.online': "online",
+    'workspace.unblock.homeexit.seen': "last online {time}",
+    'workspace.unblock.homeexit.never': "not connected yet",
+    'workspace.unblock.homeexit.add': "Add a device",
+    'workspace.unblock.homeexit.confirmRemove': "Remove “{name}”? Its code stops working at once.",
+    'workspace.unblock.homeexit.codeHow': "On the phone, scan the code in Workbench VPN or another VPN app that knows VLESS. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Whoever has the code can use your home internet, so show it to nobody.",
+    'workspace.unblock.homeexit.place': "Home",
+    'workspace.unblock.homeexit.guide': "How it works, step by step",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
     'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
@@ -10623,6 +10666,7 @@ const messages = {
     'workspace.unblock.move.stays': "Stays here",
     'workspace.unblock.move.left.results': "Results of checks",
     'workspace.unblock.move.left.access_keys': "Access keys to cloud providers",
+    'workspace.unblock.move.left.home_exit': "Codes of your own devices for the exit through your home: they lead to this computer",
     'workspace.unblock.move.left.guests': "Invitations for people close to you: they lead to this computer",
     'workspace.unblock.move.left.programs': "Tor and other additional programs",
     'workspace.unblock.move.left.ssh_key': "The SSH key file of your server: copy it yourself",
@@ -12128,6 +12172,9 @@ const messages = {
     'alltools.changeip.title': "Сменить IP-адрес",
     'alltools.changeip.line': "Другой сервер, другой адрес",
     'alltools.changeip.words': "айпи ip новый поменять адрес",
+    'alltools.homeexit.title': "Выход через свой дом",
+    'alltools.homeexit.line': "В поездке выходить в сеть с домашним адресом",
+    'alltools.homeexit.words': "поездка отпуск отель домашний адрес роутер командировка",
     'alltools.share.title': "Поделиться интернетом",
     'alltools.share.line': "Близкий человек выйдет в сеть через вас",
     'alltools.share.words': "друг родные семья помочь приглашение",
@@ -21621,6 +21668,46 @@ const messages = {
     'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
     'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
     'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
+    'workspace.unblock.homeexit.title': "Выход через свой дом в поездке",
+    'workspace.unblock.homeexit.hint': "В поездке телефон или ноутбук выходит в интернет через этот компьютер, и сайты видят ваш домашний адрес. Оставьте компьютер включённым и не давайте ему уснуть.",
+    'workspace.unblock.homeexit.check': "Проверить домашнюю сеть",
+    'workspace.unblock.homeexit.checkHint': "Программа спросит адрес вашего дома у роутера и у сервера stun.cloudflare.com. Проверка ничего не открывает.",
+    'workspace.unblock.homeexit.s.ready': "До этого дома можно достучаться снаружи. Роутер сам откроет порт.",
+    'workspace.unblock.homeexit.s.by_hand': "Роутер не открывает порты сам. Это можно сделать в его настройках.",
+    'workspace.unblock.homeexit.s.ipv6': "До этого дома можно достучаться только из сетей с IPv6. В мобильном интернете он часто есть, а в Wi-Fi отелей его часто нет.",
+    'workspace.unblock.homeexit.s.no': "Эта домашняя сеть никого не пускает снаружи.",
+    'workspace.unblock.homeexit.s.vpn': "Включён VPN, поэтому ответ был бы о нём, а не о вашем доме. Выключите его и проверьте ещё раз.",
+    'workspace.unblock.homeexit.s.offline': "Ни роутер, ни интернет не ответили. Проверьте сеть и попробуйте ещё раз.",
+    'workspace.unblock.homeexit.why.shared': "Провайдер держит много домов за одним адресом (CGNAT). Соединение снаружи не найдёт именно ваш.",
+    'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
+    'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
+    'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
+    'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
+    'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
+    'workspace.unblock.homeexit.do.bridge': "Переведите внешнее устройство в режим моста или откройте порт на обоих.",
+    'workspace.unblock.homeexit.do.provider': "Попросите у провайдера собственный публичный адрес IPv4.",
+    'workspace.unblock.homeexit.do.other': "Что работает и без этого: Tailscale, он сам проходит через такие сети, или свой сервер. Оба пути описаны в инструкции ниже.",
+    'workspace.unblock.homeexit.myself': "Порт на роутере открыт вручную",
+    'workspace.unblock.homeexit.auto': "Включать само при запуске программы",
+    'workspace.unblock.homeexit.host': "Имя дома в интернете (DDNS), если есть",
+    'workspace.unblock.homeexit.hostHint': "Провайдер может сменить адрес дома, и тогда каждому устройству понадобится новый код. Имя следует за адресом.",
+    'workspace.unblock.homeexit.devices': "Коды этих устройств сохранились: {names}.",
+    'workspace.unblock.homeexit.terms': "Всё, что ваши устройства делают в интернете, будет выглядеть так, будто это делают из дома. В саму домашнюю сеть они не попадут. Их трафик пройдёт через провайдера дважды, туда и обратно.",
+    'workspace.unblock.homeexit.on': "Включено. Устройств на связи: {count}.",
+    'workspace.unblock.homeexit.waiting': "Ждёт сеть и роутер. Включится само.",
+    'workspace.unblock.homeexit.restoring': "Вход снаружи восстанавливается.",
+    'workspace.unblock.homeexit.notAway': "Снаружи ещё никто не подключался. До отъезда выключите Wi-Fi на телефоне и подключитесь через мобильный интернет: эта строка изменится.",
+    'workspace.unblock.homeexit.away': "Проверено снаружи: устройство подключилось из другой сети.",
+    'workspace.unblock.homeexit.vpnOn': "Включён VPN для всего компьютера. Сайты видят его адрес вместо домашнего, а устройства могут не подключиться. Выключите его.",
+    'workspace.unblock.homeexit.online': "на связи",
+    'workspace.unblock.homeexit.seen': "последний раз {time}",
+    'workspace.unblock.homeexit.never': "ещё не подключалось",
+    'workspace.unblock.homeexit.add': "Добавить устройство",
+    'workspace.unblock.homeexit.confirmRemove': "Убрать «{name}»? Код этого устройства сразу перестанет работать.",
+    'workspace.unblock.homeexit.codeHow': "На телефоне отсканируйте код в Workbench VPN или другом VPN-приложении с поддержкой VLESS. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
+    'workspace.unblock.homeexit.place': "Дом",
+    'workspace.unblock.homeexit.guide': "Как это работает, по шагам",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
     'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
@@ -22659,6 +22746,7 @@ const messages = {
     'workspace.unblock.move.stays': "Останется здесь",
     'workspace.unblock.move.left.results': "Результаты проверок",
     'workspace.unblock.move.left.access_keys': "Ключи доступа к облачным хостерам",
+    'workspace.unblock.move.left.home_exit': "Коды своих устройств для выхода через дом: они ведут на этот компьютер",
     'workspace.unblock.move.left.guests': "Приглашения для близких: они ведут на этот компьютер",
     'workspace.unblock.move.left.programs': "Tor и другие дополнительные программы",
     'workspace.unblock.move.left.ssh_key': "Файл SSH-ключа вашего сервера: скопируйте его сами",
@@ -28264,6 +28352,177 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   }
   return {render};
 }
+// The way out through one's own home. The code of a device lives only in this window, never in the shared state.
+function createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work, notice, copy, openSection, moment, size}) {
+  const part = id => el('homeexit-' + id), panel = el('homeexit');
+  el('help').before(panel);
+  const text = (key, values) => label('homeexit.' + key, values);
+  const submit = (id, run) => part(id).addEventListener('submit', event => { event.preventDefault(); run(); });
+  const click = (id, run) => part(id).addEventListener('click', run);
+  // The switch itself found out what the check would have said, so the check explains it.
+  const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
+  let found = null, saved = null, confirm = '', code = null, drawn = '', listed = '', noted = '', wasOn = false;
+
+  function forgetReview() {
+    confirm = '';
+    part('review').hidden = true;
+  }
+  function hideCode() {
+    code = null;
+    part('code').replaceChildren();
+    part('code').hidden = true;
+  }
+  function showCode(made) {
+    code = made;
+    part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
+      node('p', 'hint', text('codeHow'))].filter(Boolean));
+    const actions = node('div', 'ob-actions');
+    actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
+    part('code').append(actions);
+    part('code').hidden = false;
+    part('code').scrollIntoView({block: 'nearest'});
+  }
+
+  /** What to do about the answer of the check, the most promising first. */
+  function advice({state, why, port, computer, address}) {
+    if (['ready', 'vpn', 'offline'].includes(state)) return [];
+    if (state === 'by_hand') return [text('do.upnp'), port && text('do.forward', {port, computer}), text('do.compare', {address}), text('do.other')].filter(Boolean);
+    return [text(why === 'private' ? 'do.bridge' : 'do.provider'), text('do.other')];
+  }
+  const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
+  function drawVerdict() {
+    const signature = lang + JSON.stringify([found, saved]);
+    if (signature === drawn) return;
+    drawn = signature;
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    box.hidden = !found;
+    if (found) {
+      const rows = node('ul');
+      rows.append(...[found.why && text('why.' + found.why), ...advice(found)].filter(Boolean).map(line => node('li', '', line)));
+      box.replaceChildren(node('strong', '', text('s.' + found.state)), rows);
+      if (['by_hand', 'ipv6', 'no'].includes(found.state)) {
+        const actions = node('div', 'ob-actions');
+        actions.append(button('ways.w.own', () => openSection('buy')));
+        box.append(actions);
+      }
+    }
+    part('form').hidden = !usable && !known.length;
+    part('name-box').hidden = known.length > 0;
+    part('name').required = !known.length;
+    part('known').hidden = !known.length;
+    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    part('myself-box').hidden = !byHand();
+    // Without this the switch would only fail: the router has just said that it does not open the port.
+    part('myself').required = found?.state === 'by_hand' && !found.ipv6;
+  }
+  const check = async () => {
+    found = await task('homeexit.check');
+    drawVerdict();
+  };
+
+  click('check', () => {
+    forgetReview();
+    return work('homeexit', check);
+  });
+  submit('form', () => {
+    forgetReview();
+    return work('homeexit', async () => {
+      const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
+        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
+      confirm = shown.confirm;
+      write(part('ports'), [shown.computer.length && label('help.computer', {ports: shown.computer.join(', ')}),
+        shown.router.length && label('help.router', {ports: shown.router.join(', ')})].filter(Boolean).join(' '));
+      part('review').hidden = false;
+      part('start').focus({preventScroll: true});
+    });
+  });
+  part('form').addEventListener('input', forgetReview);
+  click('start', () => work('homeexit', async () => {
+    const offer = confirm;
+    forgetReview();
+    try {
+      const reply = await task('homeexit.start', {confirm: offer});
+      if (reply.code) showCode(reply.code);
+    } catch (error) {
+      if (closed.has(error.code)) await check();
+      throw error;
+    }
+  }));
+  click('stop', () => work('homeexit', async () => {
+    hideCode();
+    await task('homeexit.stop');
+    await remember();
+  }));
+  submit('add', () => work('homeexit', async () => {
+    const name = part('more').value.trim();
+    if (!name) return;
+    const made = await task('homeexit.add', {name});
+    part('more').value = '';
+    showCode(made);
+  }));
+
+  async function remember() {
+    saved = await task('homeexit.saved');
+    part('auto').checked = saved.autostart;
+    part('myself').checked = saved.forwarded;
+    part('host').value = saved.host || '';
+    drawVerdict();
+  }
+  panel.addEventListener('toggle', () => {
+    if (panel.open) {
+      part('name').value ||= label('devices.aPhone');
+      render();
+      return look('homeexit', remember);
+    }
+    hideCode();
+    forgetReview();
+    found = null;
+    drawVerdict();
+    notice('homeexit');
+  });
+
+  function drawDevices(devices) {
+    const signature = lang + JSON.stringify(devices);
+    if (signature === listed) return;
+    listed = signature;
+    part('list').replaceChildren(...devices.map(device => {
+      const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
+      const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
+      const remove = button('devices.remove', () => {
+        if (!window.confirm(text('confirmRemove', {name: device.name}))) return;
+        return work('homeexit', async () => {
+          await task('homeexit.remove', {device: device.id});
+          if (code?.device === device.id) hideCode();
+        });
+      }, 'button light compact');
+      for (const item of [show, remove]) item.setAttribute('aria-label', item.textContent + ' · ' + device.name);
+      const last = device.online ? text('online') : device.seen ? text('seen', {time: moment(device.seen)}) : text('never');
+      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), show, remove);
+      if (device.outdated) line.append(node('p', 'hint', label('help.outdated')));
+      return line;
+    }));
+  }
+  function render() {
+    if (!panel.open) return;
+    const home = tools().homeexit || {}, on = home.running === true, devices = on ? home.devices || [] : [];
+    part('setup').hidden = on || home.waiting === true;
+    part('live').hidden = !part('setup').hidden;
+    part('add').hidden = !on;
+    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting ? text('waiting') : '');
+    const notes = !on ? [] : [home.vpn && text('vpnOn'), home.only_ipv6 && text('s.ipv6'), text(home.away ? 'away' : 'notAway')].filter(Boolean);
+    if (noted !== notes.join('\n')) {
+      noted = notes.join('\n');
+      part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
+    }
+    drawDevices(devices);
+    // A code that no longer opens anything must not be scanned. Right after the start the state may still be an old one.
+    if (code && (wasOn && !on || devices.some(device => device.id === code.device && device.outdated))) hideCode();
+    wasOn = on;
+    drawVerdict();
+    part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+  }
+  return {render};
+}
 
 // The first launch asks once what the person came for. The answer chooses the page
 // that opens at start and can be changed at the bottom of the window.
@@ -31545,6 +31804,7 @@ const TOOL_TILES = {
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
+    homeexit: ['compass', 'blue', '#ob-homeexit > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
   },
   find: {

@@ -46,7 +46,8 @@ from .truth import Truth
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
-              tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0))
+              tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0),
+              homeexit=dict(running=False, waiting=False))
 _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
@@ -152,6 +153,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
+        self._home_exit = None
         self._core_held = None                  # Since when the core cannot be read.
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._spread_seed = None
@@ -188,11 +190,14 @@ class Service:
         with suppress(UnblockError):        # Without free space the next start does it.
             if self.store.repair():
                 self.event('keys_recovered')
-        if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+        if self._left_marks() or self._left_connected():
             self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
+        if self._want_control and self.home_exit_wanted():
+            from ..sharing.home_exit_actions import come_back as open_home_exit
+            self.loop.submit(open_home_exit(self))
         self.uploads.sweep()
         self.opened.clean()
         self.hours.clean()
@@ -229,11 +234,18 @@ class Service:
 
     def left_behind(self):
         """Whether an earlier process ended without giving the settings of the computer back."""
-        return self.marks.path.exists() and bool(self.marks.get('system_proxy') or self.marks.get('sharing'))
+        return self.marks.path.exists() and self._left_marks()
+
+    def _left_marks(self):
+        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit'))
+
+    def home_exit_wanted(self):
+        from ..sharing.home_exit import wanted
+        return wanted(self.data)
 
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
-        return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
+        return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
                 or self._left_connected() or self.many.wanted() or self.strange.wanted())
 
     def _listen(self):
@@ -310,6 +322,11 @@ class Service:
             if self.marks.get('sharing'):
                 await blocking(self.friend().ports.recover)
                 self.marks.forget('sharing')
+        with suppress(UnblockError):
+            # One that comes back takes its old rule away by itself.
+            if self.marks.get('homeexit') and 'homeexit' not in self.tools and not self.home_exit().wanted:
+                await blocking(self.home_exit().recover)
+                self.marks.forget('homeexit')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -474,6 +491,13 @@ class Service:
                 from ..sharing.friend import Sharing
                 self._friend = Sharing(self.data)
             return self._friend
+
+    def home_exit(self):
+        with self._life:
+            if self._home_exit is None:
+                from ..sharing.home_exit import HomeExit
+                self._home_exit = HomeExit(self.data)
+            return self._home_exit
 
     def volunteer(self):
         with self._life:
@@ -1186,6 +1210,8 @@ class Service:
                 raise
             vault_error = exc.code
             tools['proxies'] = {}
+        # A computer that has just started waits for its network and its router.
+        tools['homeexit']['waiting'] = 'homeexit' not in self.tools and self._home_exit is not None and self._home_exit.wanted
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}
