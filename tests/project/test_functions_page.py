@@ -1,6 +1,7 @@
-"""The page of all functions comes from packaging/functions and names each one once, with a document that exists."""
+"""The pages of all functions come from packaging/functions and names each one once, with a document that exists."""
 import json
 from pathlib import Path
+import re
 from runpy import run_path
 import unittest
 
@@ -14,7 +15,7 @@ class FunctionsPage(unittest.TestCase):
         areas = BUILD['load'](ROOT / 'packaging/functions')
         self.assertEqual(BUILD['problems'](areas, GROUPS), [])
         whole = set(areas) == set(BUILD['AREAS'])
-        for name in ('functions.md', 'functions.ru.md'):
+        for name in ('functions.md', 'functions.ru.md', 'functions-expert.md', 'functions-expert.ru.md'):
             self.assertEqual((ROOT / 'docs/program' / name).is_file(), whole, name)
         self.assertEqual(BUILD['main'](['--check']), 0)
 
@@ -24,10 +25,25 @@ class FunctionsPage(unittest.TestCase):
 
         areas = {area: [] for area in BUILD['AREAS']} | {'vpn': [row('hard', 'expert', True)], 'phone': [row('easy', 'simple', False)]}
         text = BUILD['render']('en', areas, GROUPS, '1.2.3')
-        self.assertLess(text.index('- easy. Yes.'), text.index('- [hard](uninstall.md). Yes.'))
-        self.assertIn('- [hard](uninstall.ru.md). Да.', BUILD['render']('ru', areas, GROUPS, '1.2.3'))
+        self.assertLess(text.index('- easy. Yes.'), text.index('[1 functions in this part](functions-expert.md#expert-vpn)'))
+        self.assertNotIn('hard', text)
+        self.assertIn('- [hard](uninstall.md). Yes.', BUILD['render']('en', areas, GROUPS, '1.2.3', 'expert'))
+        self.assertIn('- [hard](uninstall.ru.md). Да.', BUILD['render']('ru', areas, GROUPS, '1.2.3', 'expert'))
         self.assertEqual(BUILD['problems']({'vpn': [row('a', 'simple', True), row('a', 'odd', True)]}, {}),
                          ['a: twice', 'groups.json has no English name for Телефоны', 'a: level odd'])
+
+    def test_the_two_pages_together_name_everything_and_fit_each_other(self):
+        """_layouts/doc.html puts each list of the second page under the heading of the first one that has the same mark."""
+        areas = BUILD['load'](ROOT / 'packaging/functions')
+        for ending in ('.md', '.ru.md'):
+            first, second = ((ROOT / 'docs/program' / (name + ending)).read_text(encoding='utf-8') for name in ('functions', 'functions-expert'))
+            lines = lambda text: [line for line in text.split('\n## ', 1)[1].splitlines() if line.startswith('- ')]
+            self.assertEqual(len(lines(first)) + len(lines(second)), sum(map(len, areas.values())))
+            marks = re.findall(r'<a id="(expert-\w+)"></a>\n\n## ', second)
+            self.assertEqual(len(marks), len(BUILD['AREAS']))
+            self.assertEqual(re.findall(r'<a id="(expert-\w+)"></a>\n\n### .+\n\n\[[^\]]+\]\(functions-expert[.\w]*#\1\)', first), marks)
+        layout = (ROOT / 'docs/_layouts/doc.html').read_text(encoding='utf-8')
+        self.assertIn('a[href*="functions-expert"][href*="#expert-"]', layout)
 
 
 if __name__ == '__main__':

@@ -41,7 +41,7 @@ layout: base
         </div>
         <span class="walk-node" aria-hidden="true">{{ forloop.index }}<i class="walk-pin" data-cable="down 55"></i></span>
         <div class="walk-media">
-          {% if item.id == "check" %}<figure class="panel walk-panel well"><div class="display">{% include shot.html name=item.shot alt=item.alt width="880" height="1544" %}</div></figure>{% else %}<figure class="walk-shot"><div class="display">{% include shot.html name=item.shot alt=item.alt %}</div></figure>{% endif %}
+          {% if item.id == "check" %}<figure class="panel walk-panel well"><div class="display is-far">{% include shot.html name=item.shot alt=item.alt width="880" height="1544" shown="220" %}</div></figure>{% else %}<figure class="walk-shot"><div class="display is-far">{% include shot.html name=item.shot alt=item.alt %}</div></figure>{% endif %}
         </div>
       </li>
       {%- endfor %}
