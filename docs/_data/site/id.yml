@@ -8,7 +8,7 @@ jobs:
 nav:
   skip: "Lewati ke konten"
   main: "Menu utama"
-  features: "Semua fungsi"
+  features: "Semua fitur"
   guides: "Panduan"
   download: "Unduh"
   language: "Bahasa"
@@ -48,7 +48,7 @@ notfound:
 
 home:
   title: "VPN gratis dan proxy gratis dalam satu aplikasi · Proxy Workbench"
-  description: "Aplikasi sumber terbuka gratis untuk Windows, Mac, Linux, Android. Buka situs terblokir tanpa akun dengan satu tombol. Cari dan uji proxy."
+  description: "Aplikasi sumber terbuka gratis untuk Windows, Mac, Linux, dan Android. Buka situs terblokir tanpa akun dengan satu tombol. Juga cari dan uji proxy gratis."
   try: "Coba demo"
   download_for: "Unduh untuk {system}"
   cancel: "Batal"
@@ -63,7 +63,7 @@ home:
     note: "Tekan untuk melihat cara kerjanya. VPN sungguhan berjalan di dalam aplikasi."
     lists: "Ribuan alamat gratis. Hanya sedikit yang merespons."
     asked: "Proxy yang diuji"
-    opened: "Halaman terbuka"
+    opened: "Membuka halaman"
     kept: "Proxy aktif tersimpan"
     vpn_pool: "Server VPN"
     vpn_countries: "Negara dengan VPN"
@@ -81,20 +81,20 @@ home:
         text: "Server lokal untuk agen AI. Server ini hanya membaca sampai Anda mengizinkan tindakan lain."
       - name: "n8n"
         path: n8n
-        text: "Node komunitas untuk pemeriksaan dan pemantauan kumpulan."
+        text: "Node komunitas untuk memeriksa dan memantau kumpulan proxy."
       - name: "Docker"
         path: docker
         text: "Pemeriksa, API, dan gateway di server atau NAS."
       - name: "Baris perintah"
         path: guide
-        text: "`proxy-workbench` dalam paket Python, `proxy-workbench-cli` dalam installer Windows. Mulai dengan `--help`."
+        text: "`proxy-workbench` dalam paket Python, `proxy-workbench-cli` dalam pemasang Windows. Mulai dengan `--help`."
     more: "Semua dokumentasi"
 
 open:
   title: "VPN gratis untuk komputer dan ponsel · Proxy Workbench"
-  description: "Tekan satu tombol untuk mencari cara yang berfungsi. Tanpa akun. Gunakan proxy sendiri, di ponsel, untuk Telegram dan layanan AI."
+  description: "Tekan satu tombol untuk mencari cara yang berfungsi. Tanpa akun. Juga dengan proxy sendiri, di ponsel, untuk Telegram dan layanan AI."
   heading: "VPN gratis dengan satu tombol"
-  lead: "Di komputer tekan **Hubungkan**, di ponsel tekan **Hubungkan**, lalu aplikasi mencari cara untuk membuka situs Anda. Jika cara ini berhenti berfungsi, aplikasi beralih ke cara berikutnya. Anda tidak perlu akun atau server sendiri."
+  lead: "Tekan **Hubungkan**, lalu aplikasi mencari cara untuk membuka situs Anda. Jika cara ini berhenti berfungsi, aplikasi beralih ke cara berikutnya. Anda tidak perlu akun atau server sendiri."
   download: "Unduh aplikasi"
   steps:
     heading: "Terhubung dalam tiga langkah"
@@ -111,15 +111,15 @@ open:
     items:
       - id: own
         title: "Anda membeli proxy"
-        text: "Tekan **Saya punya proxy sendiri**, tempel baris dari penjual, lalu tekan **Periksa dan hubungkan**. Aplikasi mengenali jenis proxy dan memeriksa apakah situs bisa dibuka melaluinya. Anda bisa menempel beberapa proxy sekaligus — aplikasi akan memilih yang tercepat."
+        text: "Tekan **Saya punya proxy sendiri**, tempel baris dari penjual, lalu tekan **Periksa dan hubungkan**. Aplikasi mengenali jenis proxy dan memeriksa apakah situs bisa dibuka melaluinya. Anda bisa menempelkan beberapa proxy sekaligus — aplikasi akan memilih yang tercepat."
         path: start/own-proxy
       - id: ai
         title: "Layanan AI menolak akses"
-        text: "Pilih ChatGPT, Claude, Gemini, atau layanan lain. Aplikasi menanyakan kepada setiap layanan apakah alamat Anda diterima, lalu mencari alamat yang diterima."
+        text: "Centang ChatGPT, Claude, Gemini, atau layanan lain. Aplikasi menanyakan kepada setiap layanan apakah alamat Anda diterima, lalu mencari alamat yang diterima."
         path: start/ai-services
       - id: telegram
-        title: "Telegram saja diblokir"
-        text: "Saat berjalan, aplikasi memulihkan pesan Telegram di komputer ini tanpa server. Jika jaringan Anda juga memblokir situs Telegram, cara ini mungkin tidak berfungsi. Tekan **Hubungkan**."
+        title: "Hanya Telegram diblokir"
+        text: "Saat berjalan, aplikasi memulihkan pesan Telegram di komputer ini tanpa server. Jika jaringan Anda juga memblokir situs Telegram, cara ini mungkin tidak berfungsi. Jika begitu, tekan **Hubungkan**."
         path: start/telegram
       - id: whole
         title: "Semua program, bukan hanya browser"
@@ -132,10 +132,10 @@ open:
         also: start/iphone
       - id: free-proxies
         title: "Proxy gratis sebagai VPN"
-        text: "Aplikasi mencari proxy, memeriksa apakah situs Anda dapat dibuka melaluinya, lalu menghubungkannya."
+        text: "Aplikasi mencarinya, memeriksa apakah situs Anda dapat dibuka melaluinya, baru kemudian terhubung."
         path: start/free-proxies-vpn
       - id: allowlist
-        title: "Hanya situs tertentu diizinkan"
+        title: "Hanya situs tertentu yang terbuka"
         text: "Periksa dulu apakah memang begitu dengan tombol yang tersedia. Jaringan lain sering membantu. Aplikasi juga menyimpan cadangan server untuk kondisi seperti ini, tetapi tidak ada jaminan server tersebut dapat tersambung."
         path: start/allowed-sites-only
       - id: offline
@@ -158,7 +158,7 @@ open:
   experts:
     items:
       - id: links
-        title: "Kelola server"
+        title: "Punya server"
         text: "Tempel tautannya: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG, atau langganan."
         path: start/i-have-a-key
       - id: own-server
@@ -184,9 +184,9 @@ open:
     more: "Cara menjalankan pemeriksaan ini"
     path: start/site-does-not-open
   who:
-    road: "Punya server sendiri? Dalam perlindungan ganda, letakkan di urutan terakhir. Server gratis hanya menjadi jalan, dan situs melihat server Anda."
+    road: "Punya server sendiri? Di “Perlindungan ganda”, letakkan di urutan terakhir. Server gratis hanya jadi jalan, dan situs melihat server Anda."
     heading: "Siapa yang dapat melihat apa"
-    text: "Pengelola server dapat melihat situs yang Anda buka. Tabel menunjukkan siapa saja mereka. Ini berlaku untuk browser dan program lain yang menggunakan koneksi tersebut. Panggilan di browser dan beberapa program dapat melewatinya sehingga situs melihat alamat Anda sendiri."
+    text: "Pengelola server dapat melihat situs yang Anda buka. Tabel menunjukkan siapa saja mereka. Ini berlaku untuk browser dan program lain yang memakai koneksi tersebut. Panggilan di browser dan beberapa program bisa berjalan di luar koneksi sehingga situs melihat alamat Anda sendiri."
     way: "Cara"
     sees: "Siapa yang melihat situs yang Anda buka"
     hides: "Apakah situs melihat alamat IP Anda?"
@@ -227,25 +227,25 @@ open:
 
 proxies:
   title: "Proxy gratis: cek HTTP dan SOCKS5 · Proxy Workbench"
-  description: "Kumpulkan proxy gratis dari {sources} daftar publik atau tempel milik Anda. Uji situs, ekspor daftar, atau gunakan satu alamat lokal."
+  description: "Kumpulkan proxy gratis dari {sources} daftar publik atau tempel sendiri. Uji untuk situs Anda, ekspor daftar, atau pakai satu alamat lokal."
   heading: "Proxy gratis yang berfungsi untuk situs yang Anda perlukan"
   lead: "Kumpulkan proxy gratis dari {sources} daftar publik atau tempel proxy sendiri. Aplikasi mengirim permintaan sungguhan ke situs melalui proxy tersebut dan menyimpan proxy yang menampilkan halaman yang benar."
   download: "Unduh aplikasi"
   demo: "Coba demo"
-  live: "Butuh proxy yang berfungsi sekarang? Buka daftar langsung"
+  live: "Butuh proxy aktif sekarang? Buka daftar yang baru diuji"
   steps:
     - id: collect
       title: "Ambil"
-      text: "14 daftar cepat sudah dipilih otomatis, dan satu centang di **Setelan lainnya** akan memeriksa semua {sources}. Anda bisa menambahkan daftar sendiri atau proxy berbayar dengan nama pengguna dan kata sandi. HTTP, HTTPS, SOCKS4, dan SOCKS5 didukung."
+      text: "14 daftar cepat sudah dipilih otomatis, dan satu centang di **Setelan lainnya** akan memeriksa semua {sources} daftar. Anda bisa menambahkan daftar sendiri atau proxy berbayar dengan nama pengguna dan kata sandi. HTTP, HTTPS, SOCKS4, dan SOCKS5 didukung."
       shot: open/sources
       alt: "Halaman Sumber: daftar publik dikelompokkan dan masing-masing memiliki tombol"
     - id: check
       title: "Uji"
-      text: "Masukkan situs dan tanda jawaban yang benar: kode status HTTP (misalnya 200) atau kata-kata di halaman. Anda akan melihat waktu respons, negara, dan alasan setiap kegagalan."
+      text: "Masukkan situs dan tanda respons yang benar: kode status HTTP (misalnya 200) atau kata-kata di halaman. Anda akan melihat waktu respons, negara, dan alasan setiap kegagalan."
       shot: open/proxy-details
       alt: "Satu proxy: negara dan kecepatannya, apakah alamat Anda tersembunyi, dan waktu pemeriksaan terakhir"
     - id: use
-      title: "Via"
+      title: "Pakai"
       text: "Salin daftar, simpan sebagai file, atau aktifkan gateway. Program Anda cukup memakai satu alamat, lalu aplikasi mengganti proxy di baliknya."
       shot: open/gateway
       alt: "Halaman Gateway: aktif, menampilkan alamat, nama pengguna, dan kata sandi untuk program"
@@ -256,7 +256,7 @@ proxies:
         text: "Satu alamat, `127.0.0.1:8899`, untuk HTTP dan SOCKS5."
         path: start/one-address
       - title: "File"
-        text: "TXT, CSV, JSON, PAC, Clash dan sing-box."
+        text: "TXT, CSV, JSON, PAC, Clash, dan sing-box."
         path: export-templates
       - title: "Skrip Anda"
         text: "API lokal menyediakan proxy, memulai pemeriksaan, dan mengirim hasil secara langsung."
@@ -265,41 +265,41 @@ proxies:
         text: "Server MCP di komputer Anda. Server hanya membaca sampai Anda mengizinkan tindakan lain."
         path: mcp-status
       - title: "n8n"
-        text: "Node komunitas untuk pemeriksaan dan pemantauan kumpulan."
+        text: "Node komunitas untuk memeriksa dan memantau kumpulan proxy."
         path: n8n
       - title: "Server atau NAS"
         text: "Docker menjalankan pemeriksa, API, dan gateway sesuai jadwal."
         path: docker
   code:
     heading: "Lakukan juga dari terminal"
-    text: "Cari lima proxy yang dapat membuka situs Anda, lalu berhenti. Tambahkan alamat situs setelah `--url`. Perintah ini disertakan dalam paket Python. Di installer Windows, namanya `proxy-workbench-cli`."
+    text: "Cari lima proxy yang dapat membuka situs Anda, lalu berhenti. Tambahkan alamat situs setelah `--url`. Perintah ini disertakan dalam paket Python. Di pemasang Windows, namanya `proxy-workbench-cli`."
     api: "Atau minta satu proxy yang sudah diperiksa ke API lokal aplikasi (port 8765):"
     copy_cli: "Salin perintah proxy-workbench"
     copy_curl: "Salin perintah curl"
     more: "Panduan baris perintah"
     path: guide
   limits:
-    heading: "Arti pemeriksaan yang lolos"
+    heading: "Arti lolos pemeriksaan"
     items:
       - "Hasil ini hanya berlaku untuk situs ini saat ini. Proxy gratis sering berhenti berfungsi dalam hitungan menit atau jam, jadi periksa tepat sebelum digunakan."
-      - "Proxy gratis dimiliki orang yang tidak Anda kenal dan dapat membaca lalu lintas yang tidak terlindungi. Jangan kirim kata sandi melaluinya dan jangan gunakan di browser untuk email atau layanan bank."
+      - "Proxy gratis milik orang yang tidak Anda kenal; pemiliknya dapat membaca lalu lintas yang tidak terlindungi. Jangan kirim kata sandi melaluinya dan jangan pakai di browser untuk email atau bank."
       - "Periksa hanya situs milik Anda atau situs yang boleh Anda uji."
       - "Proxy tidak membuat Anda anonim: pemiliknya dan penyedia internet Anda tetap melihat alamat dan koneksi Anda."
   guides: "Langkah demi langkah"
   vpn: "Hanya ingin membuka situs yang diblokir? Gunakan VPN gratis dengan satu tombol."
 
 features:
-  title: "Semua fungsi: VPN, proxy, dan otomatisasi · Proxy Workbench"
+  title: "Semua fitur: VPN, proxy, dan otomatisasi · Proxy Workbench"
   description: "Fitur Proxy Workbench: VPN di komputer dan ponsel, layanan AI, proxy gratis dan sendiri, alamat lokal, ekspor, API, MCP, n8n."
   lead: "Semua yang bisa dilakukan Proxy Workbench, lengkap dengan tautan ke panduannya."
   filter: "Tampilkan"
   all: "Semua"
-  search: "Cari fungsi"
+  search: "Cari fitur"
   clear: "Hapus pencarian"
-  showing: "Fungsi yang ditampilkan:"
-  found: "Fungsi yang ditemukan:"
+  showing: "Fitur yang ditampilkan:"
+  found: "Fitur yang ditemukan:"
   none: "Tidak ada yang cocok."
-  none_here: "Tidak ada di tab ini. Ditemukan di semua fungsi:"
+  none_here: "Tidak ada di tab ini. Ditemukan di semua fitur:"
   none_hint: "Coba kata lain, cari di semua kategori, atau buka panduan."
   show_all: "Tampilkan semua"
   map_heading: "Daftar lengkap, lebih dari 1.300 item"
@@ -315,7 +315,7 @@ download:
   origin: "File diunduh dari github.com."
   copy_cmd: "Salin perintah"
   recommended: "Untuk perangkat ini"
-  notice: "**Versi Windows dan Mac {version} tidak memiliki tanda tangan penerbit**, jadi sistem akan menampilkan peringatan. Ini wajar. Periksa file sebelum membukanya. Halaman ini membantu untuk keduanya."
+  notice: "**Versi Windows dan Mac {version} tidak memiliki tanda tangan penerbit**, jadi sistem akan menampilkan peringatan. Ini wajar. Periksa file sebelum membukanya. Halaman ini membantu Anda melakukan keduanya."
   notice_link: "Periksa file"
   windows:
     heading: "Windows"
@@ -346,7 +346,7 @@ download:
     apk: "Unduh untuk Android"
     most: "Hampir semua ponsel"
     trouble: "File tidak bisa dipasang?"
-    old: "Ponsel ini memakai Android {version}. Aplikasi memerlukan Android 10 atau versi lebih baru, jadi file tidak bisa dipasang. Sebagai gantinya, ponsel bisa lewat komputer."
+    old: "Ponsel ini memakai Android {version}. Aplikasi memerlukan Android 10 atau versi lebih baru, jadi file tidak bisa dipasang. Sebagai gantinya, ponsel bisa terhubung lewat komputer."
     old_link: "Caranya"
     tv_setup: "Panduan Android TV"
     other_summary: "Ponsel lama, TV box, Chromebook?"
@@ -355,7 +355,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone dan iPad"
-    text: "Kami tidak punya aplikasi sendiri di App Store. Instal aplikasi sing-box gratis dan tambahkan profil kami."
+    text: "Kami tidak punya aplikasi sendiri di App Store. Pasang aplikasi sing-box gratis dan tambahkan profil kami."
     setup: "Cara menghubungkan iPhone"
     setup_path: start/iphone
     no_pc: "Tanpa komputer"
@@ -373,7 +373,7 @@ download:
       choose: "Pilih file yang diunduh"
       busy: "Menghitung checksum…"
       match: "Checksum cocok ({file}). File diterima tanpa perubahan — lanjut ke langkah 2 di bawah."
-      differs: "Jangan buka file ini. Checksumnya tidak cocok dengan file versi {version}. Hapus file dan unduh lagi. Jika tetap berbeda, hubungi kami di GitHub."
+      differs: "Jangan buka file ini. Checksum-nya tidak cocok dengan file versi {version}. Hapus file dan unduh lagi. Jika tetap berbeda, hubungi kami di GitHub."
       failed: "Halaman tidak dapat membaca file ini. Periksa secara manual seperti dijelaskan di bawah."
       proof: "Checksum yang cocok menunjukkan bahwa file tidak diubah selama pengiriman. Ini tidak memverifikasi penerbitnya."
     hand:
@@ -386,7 +386,7 @@ download:
     open:
       title: "Buka"
       windows: "Jalankan file. Di jendela biru, pilih **More info**, lalu **Run anyway**. Di pemasang, tekan **Next**, **Install**, dan **Finish**. Aplikasi akan terbuka sebagai halaman di browser Anda. Setelah itu, Anda bisa menemukannya di menu Start. Tidak ada tombol **Run anyway** karena Smart App Control? Lihat tautan di bawah."
-      mac: "Buka image yang diunduh, lalu seret Proxy Workbench ke **Applications**. Jalankan dari sana. Saat muncul peringatan, tekan **Done**, bukan **Move to Trash**. Lalu buka **System Settings → Privacy & Security**, gulir ke bawah, dan pilih **Open Anyway**. Mac Anda yang meminta kata sandi. Aplikasi tidak dapat melihatnya."
+      mac: "Buka file yang diunduh, lalu seret Proxy Workbench ke **Applications**. Jalankan dari sana. Saat muncul peringatan, tekan **Done**, bukan **Move to Trash**. Lalu buka **System Settings → Privacy & Security**, gulir ke bawah, dan pilih **Open Anyway**. Mac Anda yang meminta kata sandi. Aplikasi tidak dapat melihatnya."
       android: "Buka file .apk yang diunduh. Saat diminta, izinkan browser memasang aplikasi, pasang Workbench VPN, lalu matikan lagi izin itu. Jika ponsel menyebut file ini virus, berhenti."
       linux: "Izinkan file AppImage dijalankan lewat propertinya, lalu buka. Aplikasi akan terbuka sebagai halaman di browser Anda."
       more: "Penjelasan setiap langkah dan tindakan jika sistem tetap tidak mengizinkan"
@@ -417,7 +417,7 @@ guides:
   items:
     - title: "Panduan"
       path: manual
-    - title: "CLI dan pengaturan lengkap"
+    - title: "CLI dan setelan lengkap"
       path: guide
     - title: "API lokal"
       path: api
@@ -453,7 +453,7 @@ doc:
   ask: "Ada yang kurang jelas? Ajukan pertanyaan"
 
 opens:
-  heading: "Di mana ChatGPT dan AI lain terbuka"
+  heading: "Di mana ChatGPT dan AI lain dapat dibuka"
   lead: "VPN sudah menyala, tetapi layanan tetap menolak? Tekan layanannya: daftar di bawah akan menyisakan negara tempat layanan itu terbuka."
   group_label: "Saring negara menurut layanan AI"
   opens_of_one: "Terbuka di {open} dari {total} negara"
@@ -479,7 +479,7 @@ who_sees:
   table_caption: "Siapa melihat apa pada setiap cara tersambung"
   col_way: "Cara"
   col_summary: "Singkatnya"
-  footnote: "Jika Anda masuk ke suatu akun, situs tetap mengenali Anda dengan cara apa pun. Dengan proxy gratis tanpa enkripsi, penyedia internet Anda juga melihat situsnya. Sebagian panggilan browser dan aplikasi dapat melewati koneksi kecuali “Seluruh komputer” aktif."
+  footnote: "Jika Anda masuk ke suatu akun, situs tetap mengenali Anda dengan cara apa pun. Dengan proxy gratis tanpa enkripsi, penyedia internet Anda juga melihat situsnya. Sebagian panggilan browser dan aplikasi bisa berjalan di luar koneksi kecuali “Seluruh komputer” aktif."
   actors:
     you: "Anda"
     provider: "Penyedia internet Anda"
@@ -569,7 +569,7 @@ who_sees:
       note_server_ip: "Hosting tahu siapa yang membayar"
       note_server_sites: "Hosting melihat tujuan lalu lintas"
       note_server_https: "Dilindungi https"
-      note_server_http: "Dapat dibaca di jalan; http biasa lewat"
+      note_server_http: "Dapat dibaca saat dikirim; http biasa lewat"
       note_site_ip: "Melihat alamat server Anda"
       note_site_sites: "Ini situs itu sendiri"
       note_site_https: "Anda tersambung ke sini"
@@ -632,9 +632,9 @@ vpn_check:
   btn_check: "Cek"
   btn_again: "Cek lagi"
   btn_checking: "Memeriksa..."
-  privacy_note: "Proxy Workbench tidak mengirim atau menyimpan apa pun. Hanya setelah menekan **Cek**, browser bertanya ke `www.cloudflare.com` (`1.1.1.1`) dan `stun.cloudflare.com` untuk WebRTC."
+  privacy_note: "Proxy Workbench tidak mengirim atau menyimpan apa pun. Hanya setelah menekan **Cek**, browser menghubungi `www.cloudflare.com` (`1.1.1.1`) dan `stun.cloudflare.com` untuk WebRTC."
   status_idle: "Belum ada permintaan."
-  status_loading: "Meminta www.cloudflare.com dan memeriksa WebRTC..."
+  status_loading: "Menghubungi www.cloudflare.com dan memeriksa WebRTC..."
   status_done: "Selesai. Bandingkan negara di bawah dengan lokasi Anda."
   err_network: "Tidak dapat menghubungi www.cloudflare.com. Periksa internet atau VPN."
   err_timeout: "www.cloudflare.com tidak menjawab tepat waktu. Coba lagi."
@@ -653,18 +653,18 @@ vpn_check:
   tz_note: "Beberapa situs membandingkan waktu perangkat dengan negara. Perbedaan wajar saat memakai VPN luar negeri."
   card_rtc_title: "WebRTC di browser ini"
   rtc_none: "Tidak ada alamat publik lain lewat WebRTC."
-  rtc_same: "WebRTC hanya menampilkan alamat yang sama dengan situs."
+  rtc_same: "WebRTC hanya menampilkan alamat yang sudah dilihat situs."
   rtc_leak: "Browser menampilkan alamat publik lain lewat WebRTC."
   rtc_unavailable: "WebRTC nonaktif atau tidak tersedia."
-  rtc_note: "Panggilan dan sebagian situs memakai WebRTC yang kadang melewati proxy browser."
+  rtc_note: "Panggilan dan sebagian situs memakai WebRTC yang kadang tidak lewat proxy browser."
   card_ask_title: "Apakah ini negara Anda?"
   ask_prompt: "Halaman ini tidak menebak lokasi Anda. Lihat negara di atas dan jawab sendiri."
   ask_yes: "Ya, ini negara saya"
   ask_no: "Tidak, negara lain"
-  answer_yes: "Situs melihat negara Anda. VPN mungkin mati, dijeda, atau dilewati browser."
+  answer_yes: "Situs melihat negara Anda. VPN mungkin mati, dijeda, atau browser tidak memakainya."
   answer_no: "Situs melihat negara lain. Pemilik server melihat situs yang dibuka; periksa juga kartu WebRTC di atas."
   link_safety: "Seberapa aman?"
   link_whole: "Seluruh komputer lewat VPN"
   noscript_heading: "JavaScript mati"
-  noscript_text: "Tanpa JavaScript tes tidak berjalan. Buka Cloudflare langsung lalu lihat `loc` (negara) dan `ip` (alamat). Proxy Workbench tidak menerima apa pun."
+  noscript_text: "Tanpa JavaScript, pemeriksaan tidak berjalan. Buka Cloudflare langsung lalu lihat `loc` (negara) dan `ip` (alamat). Proxy Workbench tidak menerima apa pun."
   noscript_link: "Buka cloudflare.com/cdn-cgi/trace"
