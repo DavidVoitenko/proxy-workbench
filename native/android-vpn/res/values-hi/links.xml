@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">हमारे पेज</string>
+    <string name="links_site">वेबसाइट</string>
+    <string name="links_site_hint">डाउनलोड और निर्देश</string>
+    <string name="links_bot">बॉट से सेट अप करें</string>
+    <string name="links_bot_hint">टेलीग्राम बॉट: VPN चरण-दर-चरण, टेलीग्राम के लिए प्रॉक्सी</string>
+    <string name="links_channel">चैनल में खबरें</string>
+    <string name="links_channel_hint">टेलीग्राम चैनल: नए वर्शन और खबरें</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">वीडियो</string>
+    <string name="links_short_hint">छोटे वीडियो</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">कोड और सवाल</string>
+    <string name="links_iphone">iPhone के लिए</string>
+    <string name="links_iphone_page">iPhone का पेज</string>
+    <string name="links_iphone_page_hint">कंप्यूटर के बिना सेट अप</string>
+    <string name="links_closed">यहाँ कोई ऐप यह लिंक नहीं खोल सकता। पता कॉपी करें और कहीं और खोलें।</string>
+    <string name="links_closed_tv">यहाँ कोई ऐप यह लिंक नहीं खोल सकता। कोड को फ़ोन से स्कैन करें या पता टाइप करें।</string>
+    <string name="links_copy">पता कॉपी करने के लिए टैप करें</string>
+</resources>

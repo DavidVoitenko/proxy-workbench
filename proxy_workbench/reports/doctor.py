@@ -102,7 +102,9 @@ def _resources(package, installation):
             files.update(re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))\b', html))
         except (OSError, UnicodeError):
             broken.append('ui/index.html')
-        files.update(f'i18n/{lang}.js' for lang in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'))
+        # The last one is no language: it holds the keys that the compressed packs share.
+        files.update(f'i18n/{name}.js' for name in ('ar', 'az', 'bn', 'de', 'es', 'fa', 'fr', 'hi', 'id', 'it', 'ja', 'kk', 'ko', 'my',
+                                                    'pl', 'pt', 'tr', 'uk', 'ur', 'uz', 'vi', 'zh', 'keys'))
         docs = package.parent / 'docs' if installation == 'source' else package / 'demo'
         for root, names in ((ui, sorted(files)), (docs, ('demo.html', 'demo.css', 'demo.js', 'privacy.md', 'privacy.ru.md'))):
             for name in names:

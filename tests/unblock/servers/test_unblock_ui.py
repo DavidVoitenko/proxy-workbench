@@ -1415,6 +1415,38 @@ class Desktop(unittest.TestCase):
         message.get_by_role('button', name='Reload the page').click()
         expect(state).to_have_text('Connected. You can open sites')
 
+    def test_when_the_application_is_gone_only_its_own_message_stays(self):
+        from playwright.sync_api import expect
+        self.context.add_init_script("localStorage.setItem('proxy-workbench-lang', 'de');")      # A state, not an English sentence.
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(80))]
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code='nothing_worked', network=None, installing=False, address_open=False)
+        self.open()
+        message, helps, own = (self.page.locator('#ob-' + name) for name in ('main-message', 'helps', 'home-own'))
+        again, ask = self.page.locator('#ob-again'), message.locator('.ob-actions button')
+        expect(again).to_be_visible()
+        expect(helps).to_be_visible()
+        # Neither another search nor another network helps now. One button asks the application itself.
+        self.stub.gone = 'closed'
+        self.page.evaluate("showTab('scan'); showTab('unblock')")
+        for _ in range(2):
+            expect(message).to_contain_text('Server ist nicht erreichbar')
+            expect(ask).to_have_count(1)
+            for other in (again, helps, own):
+                expect(other).to_be_hidden()
+            ask.click()
+        # It answers again, and its own trouble has the usual ways out.
+        self.stub.gone = None
+        ask.click()
+        expect(again).to_be_visible()
+        expect(helps).to_be_visible()
+        expect(own).to_be_hidden()
+        # A page that has never got an answer has no home screen, so it offers nothing of it.
+        self.stub.gone = 'closed'
+        self.page.reload()
+        expect(message).to_contain_text('Server ist nicht erreichbar')
+        for other in (again, helps, own, self.page.locator('#ob-tile-country')):
+            expect(other).to_be_hidden()
+
     def test_text_that_is_no_key_does_not_block_the_saved_keys(self):
         from playwright.sync_api import expect
         self.stub.state['nodes'] = [node(1, name='Mine', kind='ss', security='none', last=passed(20))]

@@ -346,7 +346,10 @@ class Actions(base.Case):
             with mock.patch.object(connection, 'settings', {**connection.settings, **wishes}):
                 self.assertEqual(self.check()['reason'], 'protected')
         with mock.patch.object(connection, 'holding', True):
-            self.assertEqual(self.check()['reason'], 'offline')
+            def offline():
+                connection.holding = True       # A tick of the running service clears it.
+                return self.check()['reason'] == 'offline'
+            base.until(offline)
         self.search.assert_not_called()
         self.link.assert_not_called()
 

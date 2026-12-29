@@ -28,6 +28,7 @@ DEPS = {
 }
 SCRIPTS = {'usr/bin/proxy-workbench', 'etc/init.d/proxy-workbench'}
 CONFIG = 'etc/config/proxy_workbench'
+MAX_ARCHIVE = 64 << 20  # one unpacked tar of an .ipk
 # The SDK's TCP fakeroot client needs loopback. Bring up only lo inside
 # the fresh network namespace, then drop the namespace capabilities.
 OFFLINE = [
@@ -63,8 +64,8 @@ def tar_files(blob):
     # OpenWrt's ipkg-build writes a gzip-compressed tar, including the outer
     # container. Read to gzip EOF for the CRC. Never unpack paths to disk.
     with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
-        raw = stream.read(64 * 1024 * 1024 + 1)
-    if len(raw) > 64 * 1024 * 1024 or not raw.endswith(bytes(1024)):
+        raw = stream.read(MAX_ARCHIVE + 1)
+    if len(raw) > MAX_ARCHIVE or not raw.endswith(bytes(1024)):
         raise ValueError('oversized or incomplete ipk archive')
     files = {}
     with tarfile.open(fileobj=io.BytesIO(raw), mode='r:') as archive:

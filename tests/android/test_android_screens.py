@@ -251,7 +251,7 @@ class Texts(unittest.TestCase):
 
     def languages(self):
         """Those of the computer, for the words that both must share."""
-        return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js'))
+        return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js') if path.stem != 'keys')
 
     def test_languages_of_the_desktop_and_twelve_more(self):
         phone = sorted(path.parent.name.partition('-')[2] or 'en' for path in (PHONE / 'res').glob('values*/strings.xml'))

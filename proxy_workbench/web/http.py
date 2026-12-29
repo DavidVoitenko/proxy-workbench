@@ -19,8 +19,8 @@ MAX_BODY = 32 * 1024 * 1024
 # satisfy both their own policy and the embedding page's policy.
 _GUI_CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' "
-    "'sha256-4n4EPS6PpPo+pQjjBkjDcKY2JFCMTXmxk049NKoaGMU=' "
-    "'sha256-Jm1Nu6sVV8la13RwIdnw1sHMKlV6KEq8le9o9qxv+q0='; "
+    "'sha256-nlQ+AjSmkHbGA/Y5MRWuqepRXOnaAMy9JlAD9qLX1aU=' "
+    "'sha256-tIXgp69uhol6kD/WDsLIpfrriyhYjhanjc6iq6Ipua0='; "
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )

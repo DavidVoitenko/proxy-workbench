@@ -4,7 +4,7 @@ Saat pertama kali terhubung, Android meminta izin untuk menyiapkan VPN melalui V
 
 - Terhubung lewat proxy Anda sendiri
 - Cari proxy gratis berdasarkan negara, lalu hubungkan lewat salah satunya
-- Android TV dan Google TV. Aplikasi yang sama, dengan kendali jarak jauh.
+- Android TV, Google TV, dan Fire TV. Aplikasi yang sama, dengan kendali jarak jauh. Komputer dapat menemukan TV di Wi-Fi Anda dan mengirimkan aplikasinya.
 
 Server dan proksi dari daftar publik dikelola pihak lain. Kami tidak bertanggung jawab atas server dan proksi tersebut. Pengelolanya mungkin bisa melihat situs yang Anda kunjungi dan membaca data yang tidak dienkripsi.
 

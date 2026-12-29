@@ -601,6 +601,11 @@ jobs:
           ls -l "$image"
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
+      # The same check as in release.yml, long before a release, with a VPN server of our own on this machine.
+      - name: Connect with compose.vpn.yml and this image, and open a page through its port
+        timeout-minutes: 8
+        run: python packaging/release_start.py container proxy-workbench:ci
+
   # The .app users install.  This job builds it on a real macOS runner,
   # starts it, and checks the page it serves, its per-user data folder, a second
   # start and the untouched bundle.  It is unsigned - no identity exists in

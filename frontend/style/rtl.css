@@ -91,8 +91,17 @@ html[dir="rtl"] .page:not(#page-unblock) select:not(#_) {
 }
 
 /* Mirror directional arrows and chevrons. */
-html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .ob-country-open svg, .shell-setting-chev, .rtl-flip, [data-rtl-flip="true"]) {
+html[dir="rtl"] :is(#tool-return-back svg, #first-run .first-run-arrow svg, #gh-about-back svg, #ob-back svg, .ob-country-open svg, .shell-setting-chev, .shell-go svg, .rtl-flip, [data-rtl-flip="true"]) {
   transform: scaleX(-1);
+}
+/* This one moves under the pointer. `scale` keeps it mirrored while `transform` is animated. */
+html[dir="rtl"] .link-arrow {
+  display: inline-block;
+  scale: -1 1;
+}
+html[dir="rtl"] :is(.page-heading, .results-compact-header, .help-hero-banner, .ambient-hero-glow)::before {
+  left: auto;
+  right: 0;
 }
 
 /* Keep the artwork opposite the text, including its faded inner edge. */

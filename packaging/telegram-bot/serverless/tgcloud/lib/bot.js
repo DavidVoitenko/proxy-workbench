@@ -9,13 +9,25 @@ const startApp = BOT + '?startapp';
 const welcome = 'https://proxyworkbench.com/assets/readme/ru/hero-light.webp';
 const appUrl = s => typeof s === 'string' && /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\/$/.test(s);
 const cardUrl = (base, done) => appUrl(base) ? base + (done ? 'done.jpg' : 'card.jpg') : welcome;
+// The app opens a screen in the language chosen in the chat. A t.me link carries both in one word.
+const appAddress = (base, view, code) => {
+  const own = appUrl(base), parts = own ? [view && 'view=' + view, code && 'lang=' + code] : [view, code];
+  const tail = parts.filter(Boolean).join(own ? '&' : '-');
+  return (own ? base : startApp) + (tail && (own ? '?' : '=') + tail);
+};
+const MAIL = 'contact@proxyworkbench.com';
+// Someone who cannot read the current language still finds the English word.
+const languageLabel = u => u.language + (u.lang === 'en' ? '' : ' · Language');
 const regionLabel = (u, cc) => flag(cc) + ' ' + countryName(u.lang, cc);
 const ago = (u, age) => {
   const minutes = Math.max(1, Math.floor(age / 60000)), hours = minutes >= 60;
   return u.checked + ' ' + new Intl.RelativeTimeFormat(u.lang)
     .format(-(hours ? Math.floor(minutes / 60) : minutes), hours ? 'hour' : 'minute');
 };
-const commands = u => ({start: u.free, ...u.labels, check: u.check, share: u.share, links: u.links});
+const commands = u => ({start: u.free, ...u.labels, fast: u.fast, tv: u.tv, check: u.check, share: u.share,
+                       links: u.links, language: languageLabel(u)});
+const commandList = u => Object.entries(commands(u)).map(([command, text]) =>
+  ({command, description: direction(u, text)}));
 // Every address that the bot and the app show. The labels are the same in the buttons and in /links.
 const accounts = u => [[u.news, LINKS.channel], [u.site, LINKS.site], ['GitHub', LINKS.github],
   ['YouTube', LINKS.youtube], ['TikTok', LINKS.tiktok], ['Instagram', LINKS.instagram]];
@@ -33,7 +45,8 @@ function flagCode(text) {
 
 function decode(update) {
   const routes = {...ACTIONS, start: 'home', home: 'home', check: 'check', share: 'share',
-                  success: 'success', devices: 'devices', fix: 'fix', links: 'links'};
+                  success: 'success', devices: 'devices', fix: 'fix', links: 'links', fast: 'fast', tv: 'tv',
+                  language: 'language'};
   let query = '';
   if (!update.callback_query && typeof update.message?.text === 'string') {
     const raw = update.message.text;
@@ -46,7 +59,8 @@ function decode(update) {
     const search = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]{0,47}$/u.exec(cleaned);
     if (startLink) {
       const target = startLink[1];
-      const allowed = ['home', 'iphone', 'android', 'desktop', 'country', 'proxy', 'help', 'share', 'check', 'devices', 'links'];
+      const allowed = ['home', 'iphone', 'android', 'desktop', 'country', 'proxy', 'help', 'share', 'check', 'devices', 'links',
+                       'fast', 'tv', 'language'];
       update = {message: {...update.message, text: '/' + (allowed.includes(target) ? target : 'home')}};
     } else if (countryCmd) {
       const arg = (countryCmd[1] || '').trim().replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
@@ -93,6 +107,9 @@ async function list(proxy = false) {
   } catch { return; }
 }
 
+const total = (u, data) => data.stale ? u.stale :
+  u.servers.replace('{n}', String(data.total)) + ' · ' + ago(u, data.age);
+
 function countries(u, data, arg, query) {
   if (!data.countries.size) return {title: u.countries, body: u.no_countries,
     rows: [[button(u.refresh, 'country')], [button(u.all, 'iphone')]]};
@@ -120,25 +137,76 @@ function countries(u, data, arg, query) {
   return {title: u.labels.country, body: u.countryHint + (data.stale ? '\n' + u.stale : ''), rows};
 }
 
-async function screen({ui: u, action, arg, query}, base) {
+// A short dialogue. Every question has a yes and a no, and every way ends with a working VPN or a person to ask.
+// The numbers stay in the buttons of old messages: do not give a number another meaning.
+const TALK = {
+  0: {text: 'askNet', yes: 1, no: 3},
+  1: {text: 'askOn', yes: 2, no: 4, back: 0},
+  2: {text: 'askSite', no: 5, back: 1},
+  3: {text: 'tryNet', yes: 1, no: 6, back: 0},
+  4: {text: 'tryOn', yes: 2, no: 5, back: 1},
+  5: {text: 'tryCountry', no: 6, back: 2},
+  6: {text: 'askHelp', back: 0},
+  7: {text: 'tryProxy', no: 6, back: 0},
+};
+
+function talk(u, origin, n, {pick, guide, check}) {
+  const proxy = origin === 4;
+  // A proxy works inside Telegram only: after the network comes the next proxy, not the switch of a VPN.
+  if (proxy && [1, 2, 4, 5].includes(n)) n = 7;
+  const step = TALK[n] || TALK[0], route = i => 'fix:' + (origin * 10 + i);
+  const answers = [button(u.yes, step.yes ? route(step.yes) : 'success'), button(u.no, route(step.no))];
+  const rows = {
+    1: [answers, [guide(['help', 'iphone', 'android', 'desktop', 'proxy'][origin])]],
+    2: [answers, [check]],
+    5: [[primary(origin > 1 ? guide('country') : pick)], answers],
+    6: [[primary(guide(proxy ? 'proxy' : 'help'))], [button(u.reset, route(0))]],
+    7: [[primary(button(u.labels.proxy, 'proxy:1'))], answers],
+  }[n] || [answers, [guide('help')]];
+  return {title: u.trouble, body: u[step.text] + (n === 6 ? '\n' + MAIL : ''), urls: n === 6 ? [MAIL] : [], rows,
+    back: step.back === undefined ? '' : route(step.back)};
+}
+
+async function screen({ui: u, action, arg, query, code: chosen}, base) {
   const parents = ['home', 'iphone', 'android', 'desktop', 'proxy'];
   const parent = action === 'country' ? 1 : Math.max(0, parents.indexOf(action));
   const help = button(u.trouble, 'help:' + parent), success = button(u.success, 'success');
   const more = button(u.share, 'share'), pick = button(u.labels.country, 'country');
   const guide = key => link(u.guide, u.guides[key].url);
-  const app = (text, screen) => appUrl(base) ? {text, web_app: {url: base + '?view=' + screen}} :
-    link(text, startApp + '=' + screen);
+  const app = (text, view) => appUrl(base) ? {text, web_app: {url: appAddress(base, view, chosen)}} :
+    link(text, appAddress(base, view, chosen));
   const devices = ['iphone', 'android', 'desktop'].map((key, i) => button(i ? u.labels[key] : 'iPhone', key));
   if (action === 'home') return {
     title: 'Proxy Workbench', body: u.intro,
-    rows: [[primary(app(u.setup, 'connect'))], devices, [link(u.news, LINKS.channel), link(u.site, LINKS.site)]],
+    rows: [[primary(app(u.setup, 'connect'))], devices, [button(u.tv, 'tv')],
+      [button(u.fast, 'fast'), button('🌐 ' + u.name, 'language')],
+      [link(u.news, LINKS.channel), link(u.site, LINKS.site)]],
   };
+  if (action === 'language') {
+    const names = Object.values(DIALOG).map(({lang, name}) =>
+      button((lang === u.lang ? '✓ ' : '') + name, 'language:' + lang.toUpperCase()));
+    return {title: languageLabel(u), body: u.languageHint,
+      rows: Array.from({length: 8}, (_, i) => names.slice(i * 3, i * 3 + 3))};
+  }
+  if (action === 'tv') {
+    const to = (text, name) => link(text, page(u, 'start/' + name));
+    return {title: u.tv, body: u.tvHint, rows: [
+      [to('Android TV', 'android-tv'), to('Fire TV', 'fire-tv')],
+      [to('Apple TV', 'apple-tv'), to('Samsung · LG', 'tv-samsung-lg')],
+      [to(u.otherTV, 'tv-brands')],
+      [to('PlayStation', 'playstation'), to('Xbox', 'xbox')],
+      [to('Nintendo Switch', 'nintendo-switch'), to('Steam Deck', 'steam-deck')],
+      // The guide for OpenWrt exists in English and Russian.
+      [to(u.router, 'home-router'), ...(['en', 'ru'].includes(u.lang) ? [to('OpenWrt', 'openwrt-vpn')] : [])],
+      [to(u.wholeHome, 'home-gateway')]]};
+  }
   if (action === 'links') {
     const items = accounts(u), buttons = items.map(([text, url]) => link(text, url));
     return {title: u.links, body: items.map(([text, url]) => text + ': ' + url).join('\n'), urls: items.map(i => i[1]),
       rows: [0, 2, 4].map(i => buttons.slice(i, i + 2))};
   }
-  if (action === 'devices') return {title: u.devices, rows: [devices, [button(u.labels.proxy, 'proxy')]]};
+  if (action === 'devices') return {title: u.devices,
+    rows: [devices, [button(u.tv, 'tv')], [button(u.labels.proxy, 'proxy')]]};
   if (action === 'android' || action === 'desktop') {
     return {title: u.free + ' · ' + u.labels[action], body: u[action + 'Step'], caution: true,
       rows: [[primary(link(u.download, page(u, 'download') + (action === 'android' ? '#android' : '')))],
@@ -146,14 +214,10 @@ async function screen({ui: u, action, arg, query}, base) {
   }
   if (action === 'check') return {title: u.check, body: u.privacy, rows: [[primary(app(u.check, 'check'))]]};
   if (action === 'help' || action === 'fix') {
-    const step = Number(arg) || 0;
+    const step = Number(arg) || 0, check = primary(app(u.check, 'check'));
     const origin = Math.min(parents.length - 1, Math.max(0, action === 'help' ? step : Math.floor(step / 10)));
-    const n = action === 'help' ? 0 : Math.min(step % 10, 2);
-    const route = i => 'fix:' + (origin * 10 + i);
-    return {title: u.trouble + ' · ' + (n + 1) + '/3', body: [u.switchNetwork, u.fix_country, u.pending][n],
-      rows: [[primary(n === 2 ? app(u.check, 'check') : button(u.next, route(n + 1)))],
-             [n === 1 ? (origin > 1 ? guide('country') : pick) : guide('help'), success]],
-      back: n ? route(n - 1) : parents[origin] || 'home'};
+    const view = talk(u, origin, action === 'help' ? 0 : step % 10, {pick, guide, check});
+    return {...view, back: view.back || parents[origin]};
   }
   if (action === 'share' || action === 'success') {
     // The web version of Telegram switches off a button that opens the inline mode.
@@ -176,6 +240,15 @@ async function screen({ui: u, action, arg, query}, base) {
          guide('proxy')], [help, success]]};
   }
   const data = await list();
+  if (action === 'fast') {
+    const quick = data ? [...data.countries.keys()].filter(cc => data.latency[cc] > 0).slice(0, 5) : [];
+    if (data && !quick.length) return countries(u, data, '', '');
+    const ms = new Intl.NumberFormat(u.lang, {style: 'unit', unit: 'millisecond', useGrouping: false});
+    return {title: u.fast, body: data ? u.fastHint + '\n\n' + total(u, data) : u.unavailable,
+      // One name in a row: the order is the answer.
+      rows: [...quick.map(cc => [button(regionLabel(u, cc) + ' · ' + ms.format(data.latency[cc]), 'country:' + cc)]),
+             [button(u.refresh_again, 'fast'), pick], [guide('country')]]};
+  }
   const code = query.toUpperCase();
   const cc = country(arg) ? arg : (data && /^[a-z]{2}$/i.test(query) && data.countries.has(code)) ? code : 'ALL';
   if (!data && action === 'iphone') {
@@ -189,8 +262,7 @@ async function screen({ui: u, action, arg, query}, base) {
   }
   if (action === 'country' && cc === 'ALL') return {...countries(u, data, arg, query), back: 'iphone'};
   const single = cc !== 'ALL', selected = single ? regionLabel(u, cc) : u.all;
-  const count = u.servers.replace('{n}', String(single ? data.countries.get(cc) : data.total));
-  const status = data.stale ? u.stale : count + ' · ' + ago(u, data.age);
+  const status = total(u, single ? {...data, total: data.countries.get(cc)} : data);
   const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
   if (action === 'qr') {
     const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
@@ -213,7 +285,9 @@ function markup(u, view, action, star) {
   const caption_entities = [{type: 'bold', offset: 0, length: title.length}];
   if (star) caption_entities.push({type: 'text_link', url: GITHUB, length: u.star.length,
                                   offset: caption.length - u.star.length});
-  for (const url of view.urls || []) caption_entities.push({type: 'url', offset: caption.indexOf(url), length: url.length});
+  for (const url of view.urls || []) {
+    caption_entities.push({type: url === MAIL ? 'email' : 'url', offset: caption.indexOf(url), length: url.length});
+  }
   return {caption, caption_entities, reply_markup: {inline_keyboard: rows.map(row =>
     row.map(b => ({...b, text: direction(u, b.text)})))}};
 }
@@ -244,30 +318,63 @@ async function deliver(item, view, base, star) {
 }
 
 // The menu opens the app by its own address. The web version of Telegram ignores a t.me link here.
-function menu(u, done, base) {
-  const url = appUrl(base) ? base + (done ? '?view=connect' : '') : startApp + (done ? '=connect' : '');
-  return {type: 'web_app', text: u.setup, web_app: {url}};
+function menu(u, done, base, code) {
+  return {type: 'web_app', text: u.setup, web_app: {url: appAddress(base, done && 'connect', code)}};
 }
 
-// A personalized menu remembers a confirmed setup without keeping a user database.
+// The address in the personal menu button also keeps the chosen language. There is no user database:
+// the cache only saves a call when someone taps several times within a minute.
+const marked = button => {
+  const code = /[=-]([a-z]{2})$/.exec(button?.web_app?.url || '')?.[1];
+  return code && Object.hasOwn(DIALOG, code) ? code : '';
+};
+async function remembered(id) {
+  const saved = await cache.get('lang:' + id).catch(() => null);
+  if (typeof saved === 'string') return {code: Object.hasOwn(DIALOG, saved) ? saved : ''};
+  const previous = await api.getChatMenuButton({chat_id: id}).catch(() => null);
+  if (!previous) return {code: ''};
+  const code = marked(previous);
+  await keep(id, code);
+  return {code, previous};
+}
+const keep = (id, code) => cache.set('lang:' + id, code || 'auto', {ttl: 60}).catch(() => {});
+
+// A personalized menu remembers a confirmed setup and the language without keeping a user database.
 async function personalize(item, base) {
   const chat_id = item.id, success = item.action === 'success';
-  const previous = await api.getChatMenuButton({chat_id});
-  const done = /=connect$/.test(previous?.web_app?.url || '');
+  const previous = item.previous || await api.getChatMenuButton({chat_id});
+  const done = /=connect\b/.test(previous?.web_app?.url || '');
   if (success && (done || !await cache.add('thanks:' + chat_id, 1, {ttl: 60}))) return false;
-  const next = menu(item.ui, success || done, base);
+  // The first reading may have failed. Only a new choice replaces the language of the button itself.
+  const code = item.picked ? item.code : marked(previous);
+  const next = menu(code ? dialog(code) : item.ui, success || done, base, code);
   if (previous?.text !== next.text || previous?.web_app?.url !== next.web_app.url) {
     await api.setChatMenuButton({chat_id, menu_button: next});
   }
+  if (item.picked) {
+    const scope = {type: 'chat', chat_id};
+    await Promise.all([keep(chat_id, item.code), (item.code ? api.setMyCommands({scope, commands: commandList(item.ui)}) :
+      api.deleteMyCommands({scope})).catch(() => {})]);
+  }
   return success && !done;
+}
+
+// The language of Telegram needs no mark. Choosing it again returns the chat to following Telegram.
+function pickLanguage(item, telegram) {
+  const code = item.arg.toLowerCase();
+  if (item.action !== 'language' || !Object.hasOwn(DIALOG, code)) return;
+  Object.assign(item, {code: code === telegram ? '' : code, ui: dialog(code), action: 'home', arg: '', picked: true});
 }
 
 export async function answer(update) {
   const item = decode(update);
   if (!item) return;
-  const {id, callback, ui, action} = item;
-  const n = await cache.incr('minute:' + id, 1, {ttl: 60}).catch(() => 1);
+  const {id, callback} = item, telegram = item.ui.lang;
+  const [n, known] = await Promise.all([cache.incr('minute:' + id, 1, {ttl: 60}).catch(() => 1), remembered(id)]);
   const limited = n > LIMIT;
+  Object.assign(item, known, known.code && {ui: dialog(known.code)});
+  if (!limited) pickLanguage(item, telegram);
+  const {ui, action} = item;
   const notice = limited ? ui.wait : item.obsolete ? ui.refresh + ' · /start' : '';
   if (callback) await api.answerCallbackQuery({callback_query_id: callback, ...(notice ? {text: notice} : {})})
     .catch(() => {});
@@ -279,10 +386,14 @@ export async function answer(update) {
     const caption = update.callback_query?.message?.caption;
     // A code and the card of success have a picture of their own.
     item.otherPhoto = typeof caption === 'string' &&
-      [LIST_BASE, ui.openSource].some(mark => caption.slice(0, 1024).includes(mark));
+      [LIST_BASE, ...Object.values(DIALOG).map(u => u.openSource)].some(mark => caption.slice(0, 1024).includes(mark));
     const base = await kv.get('app').catch(() => null);
     const [view, star] = await Promise.all([screen(item, base),
-      action === 'home' || action === 'success' ? personalize(item, base).catch(() => false) : false]);
+      action === 'home' || action === 'success' ? personalize(item, base).catch(e => {
+        // A lost choice must not look like a kept one.
+        if (item.picked) throw e;
+        return false;
+      }) : false]);
     await deliver(item, view, base, star);
   } catch (e) {
     if (e?.code === 403 || (e?.code === 400 && /chat not found/i.test(e.description))) return;
@@ -297,8 +408,10 @@ export async function answer(update) {
   }
 }
 
-export function language(code) {
-  return dialog(typeof code === 'string' ? code.slice(0, 32).toLowerCase().split(/[-_]/)[0] : '');
+// The language chosen in the chat goes before the language of Telegram.
+export async function language({id, language_code: code}) {
+  const chosen = Number.isSafeInteger(id) && (await remembered(id)).code;
+  return dialog(chosen || (typeof code === 'string' ? code.slice(0, 32).toLowerCase().split(/[-_]/)[0] : ''));
 }
 
 export async function card(u) {
@@ -319,8 +432,7 @@ export async function introduce(language_code, url) {
   }
   await Promise.all([
     api.setMyName({language_code, name: 'Proxy Workbench · ' + u.free}),
-    api.setMyCommands({language_code, commands: Object.entries(commands(u)).map(([command, text]) =>
-      ({command, description: direction(u, text)}))}),
+    api.setMyCommands({language_code, commands: commandList(u)}),
     api.setMyDescription({language_code, description: fit([u.intro, u.openSource, u.caution].join('\n\n'),
       ['\n\n' + u.site + ': ' + LINKS.site, '\n' + u.news + ': ' + LINKS.channel], 512)}),
     api.setMyShortDescription({language_code, short_description: fit(u.intro + ' ' + u.openSource,

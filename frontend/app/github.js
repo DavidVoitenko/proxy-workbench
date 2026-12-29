@@ -412,11 +412,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
+      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
+      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
+      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, thanks, end);
+      line.replaceChildren(words, channel, thanks, end);
     };
     draw();
     line.hidden = false;

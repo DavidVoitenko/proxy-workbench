@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from tests.support.web_support import node_ok
+from tests.support.web_support import node_ok, words_js
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'proxy_workbench' / 'ui' / 'quality-report.js'
@@ -32,14 +32,15 @@ const fixture = {
     {...summary(3,2,3),asn:64512,matched:1}, {...summary(1,1,1),asn:64513,matched:1}
   ]}
 };
-const render = (data = fixture, locale = 'en') => buildQualityReport(data, locale);
+const render = (data = fixture, locale = 'en') => { lang = locale; return buildQualityReport(data); };
 """
 
 
 @unittest.skipUnless(shutil.which('node'), 'node is required for the UI tests')
 class QualityReportTests(unittest.TestCase):
     def run_js(self, checks):
-        node_ok(SCRIPT.read_text(encoding='utf-8') + '\n' + FIXTURE + '\n' + checks)
+        words = words_js('qualityReport.', 'quality.', 'results.compare', 'cat.all', 'imp.reason')
+        node_ok(words + "let lang = 'en';\nconst t = (key, values) => wordsIn(lang)(key, values);\n" + SCRIPT.read_text(encoding='utf-8') + '\n' + FIXTURE + '\n' + checks)
 
     def test_denominators_paired_changes_and_concentration(self):
         self.run_js(r"""
@@ -141,7 +142,11 @@ class QualityReportTests(unittest.TestCase):
             assert.match(render(fixture,'ru'), /-12,5 п. п./);
             assert.match(render(fixture,'uk'), /Динаміка якості перевірок/);
             assert.match(render(fixture,'uk'), /<html lang="uk">/);
-            assert.equal(render(fixture,'es'), render());
+            assert.match(render(fixture,'es'), /<html lang="es">[^]*Período actual/);
+            assert.match(render(fixture,'ar'), /<html lang="ar" dir="rtl">[^]*الفترة الحالية/);
+            assert.match(render(fixture,'ar'), /<bdi>2026-12-07 12:30:00<.bdi>/);
+            assert.doesNotMatch(render(), /<bdi>/);
+            assert.equal(render(fixture,'xx'), render());
         """)
 
     def test_missing_paired_latencies_do_not_create_a_speed_change(self):

@@ -4,7 +4,7 @@ Przy pierwszym połączeniu Android poprosi o zgodę na utworzenie połączenia 
 
 - Połącz się przez własne proxy
 - Znajdź darmowe proxy według kraju i połącz się przez jedno z nich
-- Android TV i Google TV. Ta sama aplikacja obsługiwana pilotem.
+- Android TV, Google TV i Fire TV. Ta sama aplikacja obsługiwana pilotem. Komputer może znaleźć telewizor w domowej sieci i wysłać na niego aplikację.
 
 Serwerami i proxy z publicznych list zarządzają inne osoby. Nie odpowiadamy za nie. Operatorzy mogą widzieć adresy odwiedzanych stron i czytać niezaszyfrowane dane.
 

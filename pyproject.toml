@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "proxy-workbench"
 # Must equal proxy_workbench.base.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
-version = "4.6.0"
+version = "4.6.1"
 description = "Free VPN and free proxies in one open-source app: it finds servers and proxies in public lists, tests them from your own device and keeps the ones that work now. Desktop, command line, API, MCP"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -166,6 +166,6 @@ proxy_workbench = [
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
   "ui/i18n/ar.js", "ui/i18n/az.js", "ui/i18n/bn.js", "ui/i18n/fa.js", "ui/i18n/hi.js",
   "ui/i18n/id.js", "ui/i18n/kk.js", "ui/i18n/ko.js", "ui/i18n/my.js", "ui/i18n/ur.js",
-  "ui/i18n/uz.js", "ui/i18n/vi.js",
+  "ui/i18n/uz.js", "ui/i18n/vi.js", "ui/i18n/keys.js",
   "ui/project-sign.js",
 ]

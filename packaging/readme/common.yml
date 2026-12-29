@@ -550,6 +550,8 @@ links:
     default: docs/start/janitor-ai-proxy.md
   start_linux_whole_system:
     default: docs/start/linux-whole-system.md
+  start_linux_distributions:
+    default: docs/start/linux-distributions.md
   start_move_from_another_app:
     default: docs/start/move-from-another-app.md
   start_prices_across_countries:

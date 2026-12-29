@@ -2718,7 +2718,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, createStateCard, createToaster,
+  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();

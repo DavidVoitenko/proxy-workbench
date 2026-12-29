@@ -13,6 +13,7 @@ import org.proxyworkbench.vpn.screens.keys.GiveScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Links;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -85,6 +86,10 @@ public final class ShareVpnScreen extends Screen {
         LinearLayout more = p.details(honest, false);
         p.note(more, t("beside_honest_text"));
         p.note(more, t("beside_honest_off"));
+
+        // Another kind of device: an iPhone is set up from the bot or from a page of the website, not from this phone.
+        p.section(page, t("links_iphone"));
+        Pages.rows(p, app, p.group(page), Links.FOR_IPHONE);
 
         drawn = state(canShare, pool, busy, idle, alone, addresses, snap);
     }

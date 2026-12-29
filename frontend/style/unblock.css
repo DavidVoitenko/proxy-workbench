@@ -644,6 +644,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock #ob-again { width: 100%; max-width: 480px; }
 .ob-helps { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; }
 #page-unblock #ob-tile-country { max-width: 480px; }
+#page-unblock:not(.ob-ready) #ob-hero:is([data-phase="loading"], [data-phase="error"]) #ob-tile-country { display: none; }      /* Nothing is known yet, and no list would open. */
 #page-unblock .ob-helps .ob-place { padding: 11px 18px 11px 12px; border-radius: 20px; }
 .ob-helps .ob-place-text b { font-size: 18.5px; font-weight: 620; }
 .ob-helps .ob-chip { width: 50px; height: 50px; border-radius: 16px; }

@@ -67,6 +67,8 @@ BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
 PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE)
 # A future package may have any plain file name, never a path or an option.
 _NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
+# Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own.
+_BY_HAND = re.compile(r'luci-app-proxy-workbench_([0-9.]{5,29})-r[0-9]{1,9}_all\.ipk(?:\.sha256)?')
 
 
 def _numbers(tag):
@@ -101,6 +103,16 @@ def _newer_than_installed(tag):
         return _numbers(tag)[0] > _numbers('v' + PRODUCT_VERSION)[0]
     except VerificationError:  # a development build with an unusual version
         return False
+
+
+def _by_hand(tag, name, uploader):
+    """The router package of this version that no build of the release has uploaded.
+
+    The index does not name it, so it takes no part in the comparison. It is never selected, fetched or vouched for.
+    """
+    match = isinstance(name, str) and _BY_HAND.fullmatch(name)
+    return bool(match and 'v' + match[1] == tag
+                and not (isinstance(uploader, dict) and uploader.get('login') == 'github-actions[bot]'))
 
 
 def platforms_for_tag(tag):
@@ -252,12 +264,14 @@ def _release_digests(tag, release, *, preparing=False, for_update=True, data=Non
             raise VerificationError('incomplete')
         name = asset.get('name')
         digest = asset.get('digest')
+        uploader = asset.get('uploader')
+        if _by_hand(tag, name, uploader):
+            continue
         if (not isinstance(name, str) or name in digests
                 or name not in expected | {INDEX, CATALOG} and not (newer and _NEW_ASSET.fullmatch(name))
                 or asset.get('state') != 'uploaded' or not isinstance(digest, str)
                 or not re.fullmatch('sha256:[0-9a-f]{64}', digest)):
             raise VerificationError('incomplete')
-        uploader = asset.get('uploader')
         if not isinstance(uploader, dict) or uploader.get('login') != 'github-actions[bot]':
             raise VerificationError('uploader', name)
         digests[name] = digest[7:]
