@@ -1383,7 +1383,8 @@ const functionItems = [
   ["system-46-offline-pack", 4, "Установка, перенос и удаление", "Проверить один комплект для четырёх систем без интернета", "Проверьте размер и подписи файла .pwpack с установщиками для Windows, Mac, Linux и Android. Отдельная проверка серверов идёт мимо VPN только с вашего согласия. · python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub", "without-internet.ru.md"],
   ["system-46-backup-source", 4, "Установка, перенос и удаление", "Разрешить запасной источник загрузки", "Если настроены запасные адреса, команда попробует их после основного только с вашего разрешения. Загрузка идёт мимо VPN программы. · python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup", "without-internet.ru.md"],
   ["system-46-handover", 4, "Обновления", "Передать работающее ядро VPN новой версии", "На Mac и Linux для совместимого подключения можно включить передачу ядра при обновлении. По умолчанию она выключена. · Действие обновления self-keep-connection", "auto-update.ru.md"],
-  ["system-46-reliable", 4, "Прокси и бесплатные серверы", "Найти устойчивые общедоступные серверы", "Для короткого списка серверы проверяют повторно, убирают подмены и повторы и учитывают стабильность за последние сутки. · GitHub → servers → reliable.txt", "server-lists.ru.md"]
+  ["system-46-reliable", 4, "Прокси и бесплатные серверы", "Найти устойчивые общедоступные серверы", "Для короткого списка серверы проверяют повторно, убирают подмены и повторы и учитывают стабильность за последние сутки. · GitHub → servers → reliable.txt", "server-lists.ru.md"],
+  ["system-47-repeat-build", 4, "Обновления", "Собрать файл выпуска самому и сравнить", "Команда собирает архив исходников, пакет Python, расширение или AppImage из открытого кода и сравнивает с опубликованным файлом. Если есть отличия, она называет файлы внутри. То же может сделать GitHub в вашей копии проекта. · python packaging/repeat_build.py build wheel --into mine, затем compare; на GitHub: Actions → Repeat the build", "repeat-build.ru.md"]
 ];
 const guidePages = {
  "android-emulator.ru.md": "android-emulator.ru.html",
@@ -1432,6 +1433,7 @@ const guidePages = {
  "project-sign.ru.md": "project-sign.ru.html",
  "python-package.md": "python-package.html",
  "regional-qa.md": "regional-qa.html",
+ "repeat-build.ru.md": "repeat-build.ru.html",
  "research-report.md": "research-report.html",
  "retention-year.md": "!development/retention-year.md",
  "signing.md": "signing.html",

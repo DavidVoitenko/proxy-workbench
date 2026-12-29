@@ -2207,5 +2207,18 @@
   "where_en": "GitHub → servers → reliable.txt",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-47-repeat-build",
+  "group": "Обновления",
+  "level": "expert",
+  "ru": "Собрать файл выпуска самому и сравнить",
+  "en": "Build a release file yourself and compare it",
+  "what_ru": "Команда собирает архив исходников, пакет Python, расширение или AppImage из открытого кода и сравнивает с опубликованным файлом. Если есть отличия, она называет файлы внутри. То же может сделать GitHub в вашей копии проекта.",
+  "what_en": "The command builds the source archive, Python package, extension or AppImage from the public code and compares it with the published file. If something differs, it names the files inside. GitHub can do the same in your copy of the project.",
+  "where": "python packaging/repeat_build.py build wheel --into mine, затем compare; на GitHub: Actions → Repeat the build",
+  "where_en": "python packaging/repeat_build.py build wheel --into mine, then compare; on GitHub: Actions → Repeat the build",
+  "guide": "docs/development/repeat-build.ru.md",
+  "guide_ok": true
  }
 ]

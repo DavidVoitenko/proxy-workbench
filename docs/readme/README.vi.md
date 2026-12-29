@@ -435,7 +435,7 @@ Hoặc nhập một địa chỉ, `127.0.0.1:8899`, rồi ứng dụng tự thay
 
 </details>
 
-[Toàn bộ chức năng, mỗi dòng một mục · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Toàn bộ chức năng, mỗi dòng một mục · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

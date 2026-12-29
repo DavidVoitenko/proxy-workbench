@@ -435,7 +435,7 @@ Ou informe o endereço `127.0.0.1:8899`; o aplicativo troca os proxies por trás
 
 </details>
 
-[Todas as funções, uma por linha · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Todas as funções, uma por linha · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

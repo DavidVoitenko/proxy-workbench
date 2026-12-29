@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1878,6 +1878,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
 - [Verify a Desktop update key transition](../development/spare-key.md). The previous signer authorizes a change for one release. Verifying the catalog leaves the pinned key in place.
 - [Hand the running VPN engine to an update](auto-update.md). On Mac and Linux you can enable handover during an update for compatible connections. It is off by default. · `Update action self-keep-connection`
+- [Build a release file yourself and compare it](../development/repeat-build.md). The command builds the source archive, Python package, extension or AppImage from the public code and compares it with the published file. If something differs, it names the files inside. GitHub can do the same in your copy of the project. · `python packaging/repeat_build.py build wheel --into mine, then compare; on GitHub: Actions → Repeat the build`
 
 **Finding a fault**
 

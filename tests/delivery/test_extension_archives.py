@@ -1,5 +1,6 @@
 """The archives of the browser extension on the website are built from extensions/browser and nothing else."""
 import importlib.util
+import os
 from pathlib import Path
 import re
 import unittest
@@ -29,11 +30,14 @@ class ExtensionArchives(unittest.TestCase):
         build = builder()
         for target in build.TARGETS:
             with self.subTest(target), zipfile.ZipFile(ARCHIVES / f'proxy-workbench-extension-{target}.zip') as archive:
-                # The packed bytes depend on the zlib of the computer, the files inside do not. Git on Windows changes the ends of lines.
+                # Git on Windows changes the ends of lines, so only the other systems compare the bytes of the archives.
                 found = {name: lines(archive.read(name)) for name in archive.namelist()}
                 wanted = {name: lines(data) for name, data in build.collect_target_payloads(target)}
                 self.assertEqual(sorted(found), sorted(wanted), 'Build them again: ' + AGAIN)
                 self.assertEqual([name for name in wanted if found[name] != wanted[name]], [], 'Build them again: ' + AGAIN)
+                if os.name == 'posix':
+                    self.assertTrue(Path(archive.filename).read_bytes() == build.build_zip_bytes(build.collect_target_payloads(target)),
+                                    'Build them again: ' + AGAIN)
 
     def test_every_guide_leads_to_both_archives(self):
         guides = sorted((ROOT / 'docs' / 'start').glob('extension*.md'))

@@ -435,7 +435,7 @@ Możesz też wpisać jeden adres, `127.0.0.1:8899`, a aplikacja będzie zmienia�
 
 </details>
 
-[Każda funkcja, osobny wiersz · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Każda funkcja, osobny wiersz · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

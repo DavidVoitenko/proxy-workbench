@@ -222,8 +222,9 @@ def build_image(destination, runtime, digest, *, gnome=False, publishers=None):
             os.fsync(output.fileno())
         # Read back the assembled image, without mounting it or executing it.
         restored = stage / 'restored'
+        # A strict umask of the user would take rights away from the copy, and the check of the rights below would fail.
         subprocess.run([programs['unsquashfs'], '-no-progress', '-offset', str(len(binary)),
-                        '-dest', restored, image], check=True, stdout=subprocess.DEVNULL)
+                        '-dest', restored, image], check=True, stdout=subprocess.DEVNULL, umask=0o022)
         members = {p.relative_to(folder) for p in folder.rglob('*')}
         if {p.relative_to(restored) for p in restored.rglob('*')} != members:
             raise ValueError('AppImage member mismatch')
