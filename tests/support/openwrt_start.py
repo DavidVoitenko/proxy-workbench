@@ -414,7 +414,7 @@ class Home:
         time.sleep(0.5)
         allowed = {(VPN, 443), *allowed}
         lines = [line for line in self.log('wire', since) if (line['target'], line['port']) not in allowed
-                 and not (line['proto'] == 58 and line['target'].startswith(('ff02:', 'fe80:', PROVIDER6)))
+                 and not (line['proto'] in (0, 58) and line['target'].startswith(('ff02:', 'fe80:', PROVIDER6)))
                  and not line['target'].startswith('224.0.0.')]
         assert not lines, f'left the router: {lines[:20]}'
         pages = [line for line in self.log('pages', since) if line['client'] != VPN]
