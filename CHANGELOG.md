@@ -16,6 +16,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
 - Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **[Бот: язык, быстрые страны и помощь по шагам](docs/start/iphone-telegram.ru.md).** В боте можно выбрать один из 24 языков (`/language`), одним нажатием увидеть страны с самым быстрым ответом (`/fast`) и открыть инструкцию для телевизора, приставки или роутера (`/tv`). Если VPN не подключается, бот задаёт короткие вопросы, на которые можно ответить «Да» или «Нет».
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
@@ -32,6 +33,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
 - The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **[The bot: language, fastest countries and help step by step](docs/start/iphone-telegram.md).** In the bot you can choose one of 24 languages (`/language`), see the countries that answer the fastest with one tap (`/fast`) and open the guide for a TV, a console or a router (`/tv`). When the VPN does not connect, the bot asks short questions that you answer with Yes or No.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
