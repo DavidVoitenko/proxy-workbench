@@ -4,7 +4,7 @@ La primera vez que se conecte, Android le pedirá permiso para crear una VPN med
 
 - Conectarse mediante su propio proxy
 - Buscar proxies gratis por país y conectarse a través de uno
-- Android TV y Google TV. La misma aplicación, con el mando a distancia.
+- Android TV, Google TV y Fire TV. La misma aplicación, con el mando a distancia. El ordenador puede encontrar el televisor en su red Wi-Fi y enviarle la aplicación.
 
 Otras personas gestionan los servidores y proxies de las listas públicas. No nos hacemos responsables de ellos. Sus operadores pueden ver qué sitios visita y leer datos sin cifrar.
 

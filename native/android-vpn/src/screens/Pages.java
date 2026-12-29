@@ -8,7 +8,9 @@ import java.util.List;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Links;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
 
 /** The rows that lead to the pages of the project. A tap hands the address to Android as any other link. Where nothing can open it, AddressScreen shows it. */
 public final class Pages {
@@ -28,10 +30,26 @@ public final class Pages {
 
     /** Only by a tap. Without a browser or a Telegram on the device the address is shown, with a code on a television. */
     public static void open(MainActivity app, String title, String address) {
+        Intent page = new Intent(Intent.ACTION_VIEW, Uri.parse(address));
         try {
-            app.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
-        } catch (RuntimeException none) {
-            app.open(new AddressScreen(title, address));
-        }
+            if (Remote.opens(app, page)) {
+                app.startActivity(page);
+                return;
+            }
+        } catch (RuntimeException none) { /* the address itself, as below */ }
+        app.open(new AddressScreen(title, address));
+    }
+
+    /**
+     * The same for every other page of the web. Google puts a program on its televisions that takes each link and only says that
+     * there is no app for it, so nobody there would see where the button leads. A longer address, such as one with a whole report
+     * inside, makes no code for a camera.
+     */
+    public static boolean instead(MainActivity app, Intent intent) {
+        Uri page = intent.getData();
+        if (page == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || !"https".equals(page.getScheme())
+            || page.toString().length() > Television.ADDRESS || Remote.opens(app, intent)) return false;
+        app.open(new AddressScreen(page.getHost(), page.toString()));
+        return true;
     }
 }

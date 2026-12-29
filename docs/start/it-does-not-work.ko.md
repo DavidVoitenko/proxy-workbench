@@ -22,35 +22,35 @@ order: 1
 
 **어떤 기기인가요?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>컴퓨터</summary>
 
-<a id="computer"></a>
-
 **무엇이 보이나요?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>연결 안 됨</summary>
-
-<a id="off"></a>
 
 큰 원형 버튼을 누르세요.<br>[버튼 하나로 차단된 사이트 열기](connect.ko.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>서버 찾는 중 상태가 3분 넘게 계속됨</summary>
-
-<a id="search"></a>
 
 버튼을 눌러 중지한 다음 다시 누르세요.<br>[버튼 하나로 차단된 사이트 열기](connect.ko.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>아직 연결 안 됨</summary>
-
-<a id="not-yet"></a>
 
 **어떤 네트워크인가요?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>인터넷 없음</summary>
-
-<a id="offline"></a>
 
 **어떤 네트워크인가요?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>연결 약함</summary>
-
-<a id="weak"></a>
 
 할 일은 없어요. 앱이 다른 서버를 고르는 중이에요<br>[속도와 주소 확인](check-connection.ko.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>켜짐, 서버 없음</summary>
-
-<a id="bare"></a>
 
 서버를 통해 연결<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>사이트가 열리지 않나요?</summary>
-
-<a id="site"></a>
 
 이미 연결되어 있어요. 사이트 페이지를 새로고침하세요.<br>[사이트나 메신저가 열리지 않을 때](site-does-not-open.ko.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>연결됐는데 아무것도 열리지 않을 때</summary>
-
-<a id="nothing"></a>
 
 현재 서버가 작동하지 않아요. 나중에 다시 확인하거나 다른 서버를 쓰세요.<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>내 서버가 응답하지 않아요.</summary>
-
-<a id="proxy"></a>
 
 이 프록시가 응답하지 않아요. 주소와 포트를 확인하거나 판매자에게 문의하세요.<br>[내 프록시로 연결하기](own-proxy.ko.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN 사용 후 인터넷 복구</summary>
-
-<a id="after-vpn"></a>
 
 VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거나 사이트를 열지 않고 이 컴퓨터의 설정만 확인해요. 앱 이름은 단서일 뿐 원인은 다를 수 있어요.<br>[VPN 사용 후 인터넷 복구](fix-internet.ko.md)<br>[인터넷이 완전히 끊김](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>시스템에서 앱을 열 수 없음.</summary>
-
-<a id="start"></a>
 
 [안전하게 여는 방법](../program/download-warnings.md#if-your-system-warns-about-a-download)을 확인하세요.
 
@@ -141,19 +141,19 @@ VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android 휴대전화</summary>
-
-<a id="android"></a>
 
 **무엇이 보이나요?**
 
 [모두 괜찮나요](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>인터넷은 연결됐지만 이 네트워크에서 모든 시도가 차단됐어요.</summary>
-
-<a id="android-blocked"></a>
 
 **어떤 네트워크인가요?**
 
@@ -164,46 +164,46 @@ VPN을 껐는데 사이트가 안 열리나요? 점검은 아무것도 바꾸거
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>네트워크는 연결됐지만 인터넷이 응답하지 않아요.</summary>
-
-<a id="android-offline"></a>
 
 인터넷에 연결되지 않았어요. Wi-Fi, 모바일 데이터, 잔액을 확인하고 다시 시도하세요.<br>[연결됐는데 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>현재 이 국가의 서버가 응답하지 않아요.</summary>
-
-<a id="android-country"></a>
 
 가장 빠른 국가 선택<br>[국가 선택](choose-country.ko.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>다른 VPN이 켜져 있어 이 앱을 막고 있어요.</summary>
-
-<a id="android-vpn"></a>
 
 VPN 설정 열기<br>[모든 VPN 끄기 또는 삭제하기](turn-off-vpn.ko.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>연결하려면 Android 권한이 필요해요.</summary>
-
-<a id="android-permission"></a>
 
 Android에서 VPN 권한을 받지 못했어요. 버튼을 다시 누르고 Android 창에서 허용하세요.<br>[Android에서 Workbench VPN은 어떤 권한이 필요한가요?](android-permissions.ko.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>사이트가 열리지 않나요?</summary>
-
-<a id="android-site"></a>
 
 이미 연결되어 있어요. 사이트 페이지를 새로고침하세요.<br>[사이트나 메신저가 열리지 않을 때](site-does-not-open.ko.md)
 
@@ -213,19 +213,19 @@ Android에서 VPN 권한을 받지 못했어요. 버튼을 다시 누르고 Andr
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone 및 Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box에서 선택한 프로필과 VPN 스위치를 확인하세요. 단축어가 작동하지 않으면 여기서 VPN을 켜세요. 서버 목록을 업데이트하고 다른 국가를 선택해 다시 확인하세요. [설정을 바꾸는 방법](iphone-auto-switch.ko.md) · [앱과 App Store 없이 사용하기](iphone-built-in-vpn.ko.md)
 
 </details>
 
-<details markdown="1">
-<summary>TV 및 게임기</summary>
-
 <a id="tv"></a>
+
+<details markdown="1">
+<summary>TV 및 콘솔</summary>
 
 - [TV, 콘솔 또는 공유기](tv-console-router.ko.md)
 - [Android TV, Google TV, TV 박스, Apple TV, Samsung, LG](android-tv.ko.md)

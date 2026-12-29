@@ -25,37 +25,15 @@ import time
 
 from proxy_workbench.base.storage import db
 from proxy_workbench.delivery import handover as delivery_handover
-from proxy_workbench.delivery.handover import HandoverError
+from proxy_workbench.delivery.handover import (
+    HandoverError, enable_for_data as enable_for_data, is_enabled_for_data as is_enabled_for_data,
+)
 from proxy_workbench.vpn import core as vpn_core
 from proxy_workbench.vpn.exits import VpnError
 from proxy_workbench.vpn.wireguard import port_runtime
 from ..nodes import profile as node_profile
 from ..nodes.model import Node, UnblockError
 from . import controller
-
-
-# Per-data opt-in registry. Default is always False (existing behavior).
-_ENABLED_LOCK = threading.Lock()
-_ENABLED_DATA: set[Path] = set()
-
-
-def enable_for_data(data, enabled: bool) -> None:
-    if data is None:
-        return
-    key = Path(data).resolve()
-    with _ENABLED_LOCK:
-        if enabled:
-            _ENABLED_DATA.add(key)
-        else:
-            _ENABLED_DATA.discard(key)
-
-
-def is_enabled_for_data(data) -> bool:
-    if data is None:
-        return False
-    key = Path(data).resolve()
-    with _ENABLED_LOCK:
-        return key in _ENABLED_DATA
 
 
 # -- transferable staging and child guard ---------------------------------

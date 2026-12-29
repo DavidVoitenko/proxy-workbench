@@ -70,7 +70,7 @@ public final class AutoUpdate {
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("update", Context.MODE_PRIVATE); }
 
-    public static boolean on(Context context) { return memory(context).getBoolean("on", true); }
+    public static boolean on(Context context) { return !Delivery.STORE && memory(context).getBoolean("on", true); }
 
     public static void on(Context context, boolean on) {
         memory(context).edit().putBoolean("on", on).apply();
@@ -121,6 +121,7 @@ public final class AutoUpdate {
 
     /** The window has opened. The first seconds belong to the person, and one look in an hour is enough. */
     public static void opened(Context window) {
+        if (Delivery.STORE) return;
         Context context = window.getApplicationContext();
         plan(context);
         MAIN.removeCallbacksAndMessages(WAITS);
@@ -167,12 +168,14 @@ public final class AutoUpdate {
 
     /** A newer version that somebody has named, or null. */
     public static String known(Context context) {
+        if (Delivery.STORE) return null;
         String version = memory(context).getString("version", null);
         return newer(context, version) ? version : null;
     }
 
     /** A newer version whose checked file is on the phone, or null. */
     public static String ready(Context context) {
+        if (Delivery.STORE) return null;
         String version = memory(context).getString("ready", null);
         return newer(context, version) && file(context, version).isFile() ? version : null;
     }
@@ -197,10 +200,27 @@ public final class AutoUpdate {
 
     // ---- The network. Never on the main thread ----
 
-    /** Places that the person has typed on the page come after GitHub. */
+    /** Opt-in fallback mirrors (GitHub raw, jsDelivr, proxyworkbench.com). Off by default. */
+    public static boolean fallbackOn(Context context) { return memory(context).getBoolean("fallback", false); }
+
+    public static void fallbackOn(Context context, boolean on) { memory(context).edit().putBoolean("fallback", on).apply(); }
+
+    /** Closed source code of the latest check or downloaded update. */
+    public static String lastSource(Context context) { return memory(context).getString("source", ""); }
+
+    /** Places that the person has typed on the page come after GitHub (and built-in mirrors when enabled). */
     public static List<Updates.Mirror> mirrors(String other) {
+        return mirrors(other, false);
+    }
+
+    public static List<Updates.Mirror> mirrors(String other, boolean fallback) {
         List<Updates.Mirror> places = new ArrayList<>();
         places.add(Updates.GITHUB);
+        if (fallback) {
+            places.add(Updates.GITHUB_RAW);
+            places.add(Updates.JSDELIVR);
+            places.add(Updates.PROXYWORKBENCH);
+        }
         if (other.isEmpty()) return places;
         String host = String.valueOf(URI.create(other).getHost());
         places.add(host.startsWith("gitlab.") ? Updates.gitlab(other) : Updates.own(other));
@@ -230,8 +250,14 @@ public final class AutoUpdate {
     }
 
     public static Updates.Found check(Context context, Look.Download network) {
-        Updates.Found found = Updates.check(new ApkFiles(context).own().code, mirrors(mirror(context)), network);
-        if (found.answered > 0) memory(context).edit().putLong("at", System.currentTimeMillis()).putString("version", found.version).apply();
+        Updates.Found found = Updates.check(new ApkFiles(context).own().code,
+            mirrors(mirror(context), fallbackOn(context)), network);
+        if (found.answered > 0) {
+            SharedPreferences.Editor edit = memory(context).edit()
+                .putLong("at", System.currentTimeMillis()).putString("version", found.version);
+            if (!found.source.isEmpty()) edit.putString("source", found.source);
+            edit.apply();
+        }
         return found;
     }
 
@@ -243,8 +269,9 @@ public final class AutoUpdate {
         if (older != null) for (File file : older) file.delete();
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
         ApkFiles files = new ApkFiles(context);
+        Updates.Taken taken;
         try {
-            Updates.download(found, files.own(), target, network, files);
+            taken = Updates.downloadFrom(found, files.own(), target, network, files);
         } catch (OpenNodes.Failure failure) {
             // The next day would bring the same file of a stranger, 18 MB each time.
             if (failure.code.equals("unverified")) memory(context).edit().putString("refused", found.version).apply();
@@ -252,6 +279,7 @@ public final class AutoUpdate {
         }
         String sum = Updates.sha256(target);
         memory(context).edit().putString("ready", found.version).putString("ready_sha256", sum)
+            .putString("source", taken.mirror.kind)
             .putLong("since", System.currentTimeMillis()).remove("refused").apply();
     }
 

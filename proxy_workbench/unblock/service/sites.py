@@ -1069,11 +1069,11 @@ class Sites:
                 await connection.replace()
         return self.rows()
 
-    async def _silent(self, port):
+    async def _silent(self, port, login=None):
         url = urlsplit(self._service.extra.get('test_url') or controller.TEST_URL)
         if url.scheme != 'https':
             return False
-        visit = await self.network(port).visit(url.hostname, url.port or 443, url.hostname, timeout=8.0)
+        visit = await self.network(port, login).visit(url.hostname, url.port or 443, url.hostname, timeout=8.0)
         return visit.tls != 'ok'
 
     async def _more(self, connection, settings):

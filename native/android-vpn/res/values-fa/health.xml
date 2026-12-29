@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">نسخهٔ جدیدتری موجود است: %1$s.</string>
     <string name="health_msg_update_auto_off">بررسی خودکار به‌روزرسانی خاموش است.</string>
     <string name="health_msg_update_ok">نسخهٔ جدیدتری پیدا نشده است.</string>
+    <string name="health_source_from">منبع: %1$s.</string>
+    <string name="health_source_custom">نشانی خودتان</string>
+    <string name="health_source_mirror">آینه</string>
     <string name="health_msg_crash_none">اخیراً خرابی‌ای ثبت نشده است.</string>
     <string name="health_msg_crash_recorded">اخیراً خرابی‌ای در این گوشی ثبت شده است.</string>
     <string name="health_btn_networks">تنظیمات شبکه</string>

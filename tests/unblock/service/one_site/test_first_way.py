@@ -71,6 +71,9 @@ class Document(TestCase):
 
     def test_without_it_the_document_is_the_same_and_wrong_values_are_refused(self):
         self.assertFalse([rule for rule in model.make([model.reality()])['rules'] if 'first' in rule or 'IN-USER' in rule])
+        self.assertFalse(model.make([model.reality()])['sniffer']['enable'])
+        self.assertTrue(model.make([model.reality()], profile.Options(first_login=LOGIN))['sniffer']['enable'])
+        self.assertTrue(model.make([model.reality()], profile.Options(first_direct=('shop.example',)))['sniffer']['enable'])
         two = [f's{number}.example' for number in range(201)]
         for wrong in (dict(first_login='short'), dict(first_login='a,DIRECT-and-more'), dict(first_direct=('A.example',)),
                       dict(first_direct=('192.0.2.1',)), dict(first_vpn=('a.example),DIRECT',)), dict(first_direct=('local',)),
@@ -99,6 +102,19 @@ class Core(fake.SessionCase):
         self.assertEqual(session.loaded.first_direct, ('b.example',))
         self.assertEqual(session.open_pages(), {'b.example': True, 'www.shop.example': True})
 
+    def test_a_name_that_is_taken_back_from_first_vpn_closes_its_open_pages(self):
+        self.health(one=1)
+        session = self.session(profile=profile)
+        session.start([fake.node('one')], profile.Options(
+            test_url=fake.URL, mode='blocked', domains=('listed.example',), first_login=LOGIN,
+            first_vpn=('shop.example', 'b.example')))
+        rows = [page(1, 'shop.example', ['one', 'Open']), page(2, 'b.example', ['one', 'Open'])]
+        (self.folder / 'next.json').write_text(json.dumps({'one.test': 1, 'visits.test': rows}), encoding='utf-8')
+        self.wait(lambda: self.replaced(self.folder / 'next.json', self.folder / 'health.json'))
+        session.change(first_vpn=('b.example',))
+        self.assertEqual(session.loaded.first_vpn, ('b.example',))
+        self.assertEqual(session.open_pages(), {'b.example': True})
+
     def test_a_promise_to_hide_the_address_takes_all_of_it_out_of_the_core(self):
         self.health(one=1)
         session, rule = self.session(profile=profile), mock.Mock(**{
@@ -114,9 +130,11 @@ class Core(fake.SessionCase):
         rows = [page(1, 'Shop.Example.', ['one', 'Open']), page(2, 'inner.example', ['one'], type='Inner'),
                 page(3, 'ours.example', ['one', 'Open'], inboundUser=LOGIN + '-vpn'), page(4, 'call.example', ['one'], network='udp'),
                 page(5, 'plain.example', ['one', 'Open'], destinationPort='80'), page(6, 'bank.example', ['DIRECT'], 'RuleSet'),
-                page(7, '', ['one', 'Open']), page(8, 'mixed.example', ['one', 'Open']), page(9, 'mixed.example', ['DIRECT'], 'AND')]
+                page(7, '', ['one', 'Open']), page(8, 'mixed.example', ['one', 'Open']), page(9, 'mixed.example', ['DIRECT'], 'AND'),
+                page(10, '', ['one', 'Open'], sniffHost='Sniffed.Example.')]
         with mock.patch.object(Controller, '_object', return_value={'connections': rows}):
-            self.assertEqual(Controller(1, 's').pages(), {'shop.example': True, 'bank.example': False, 'mixed.example': False})
+            self.assertEqual(Controller(1, 's').pages(),
+                             {'shop.example': True, 'bank.example': False, 'mixed.example': False, 'sniffed.example': True})
 
 
 class Better(TestCase):
@@ -276,12 +294,74 @@ class Service(Case):
         ask = self.service.first_way.paused
         for settings, mode, why in (
                 (dict(country='DE'), 'all', 'country'), (dict(country='DE'), 'blocked', None), (dict(shield='two'), 'all', 'protected'),
+                (dict(kill_switch=True), 'all', 'protected'), (dict(proving='proof-0123456789'), 'all', 'protected'),
                 (dict(chain=['a', 'b']), 'all', 'protected'), (dict(pairs=['a:b']), 'all', 'protected'), (dict(only='tor'), 'all', 'protected'),
                 (dict(without_server=True), 'blocked', 'without_server'), (dict(use_desync=True), 'blocked', 'without_server'),
                 (dict(use_desync=True), 'all', None), (dict(listen=dict(port=1)), 'all', 'others'),
                 (dict(apps_mode='only'), 'all', 'programs'), (dict(weak_link=True), 'all', 'weak'), ({}, 'all', None)):
             with self.subTest(settings=settings, mode=mode):
                 self.assertEqual(ask(settings, mode), why)
+        # Proving must pause first_way so Options() does not reject the combination.
+        self.ok('save_options', first_way=True)
+        self.assertEqual(self.service.first_way.options(dict(proving='proof-0123456789'), 'all'), {})
+        self.assertEqual(self.service.connection.options({**self.service.options(), 'proving': 'proof-0123456789'}).first_login, '')
+        # Active Tor tool pauses first_way as protected.
+        session = self.switch_on()
+        tor_node = mock.Mock(key=session.state()['current']['id'] + '0' * 48)
+        with mock.patch.dict(self.service.tools, {'tor': mock.Mock(node=tor_node)}):
+            self.assertEqual(ask({}, 'all'), 'protected')
+        # Live save of weak_link pauses immediately.
+        self.ok('save_options', weak_link=True)
+        until(lambda: not session.options.first_login and self.ok('state')['first_way']['paused'] == 'weak')
+        self.ok('save_options', weak_link=False)
+        until(lambda: session.options.first_login)
+        # Live save of apps_mode='only' (with _only_apps options) pauses immediately.
+        self.ok('save_options', apps_mode='only')
+        until(lambda: not session.options.first_login and self.ok('state')['first_way']['paused'] == 'programs')
+        # Disconnecting cancels in-flight comparisons.
+        self.ok('save_options', apps_mode='direct')
+        until(lambda: session.options.first_login)
+        self.slow('hang.example', way='vpn', seconds=10.0)
+        self.pages = {'hang.example': True}
+        until(lambda: 'hang.example' in self.service.first_way._running)
+        running_task = self.service.first_way._running['hang.example']
+        self.ok('stop')
+        self.phase('stopped')
+        until(lambda: running_task.cancelled() or running_task.done())
+        self.assertTrue(running_task.cancelled() or not self.service.first_way._running)
+
+    def test_silent_uses_vpn_login_and_is_skipped_in_blocked_mode(self):
+        session = self.switch_on()
+        self.answers['shop.example', 'vpn'] = SILENT
+        with mock.patch.object(self.service.sites, '_silent', return_value=True) as silent:
+            self.pages = {'shop.example': True}
+            until(lambda: silent.await_count)
+            self.assertEqual(silent.call_args.kwargs.get('login'), (session.options.first_login + '-vpn',) * 2)
+        self.ok('stop')
+        self.phase('stopped')
+        self.pages, self.answers = {}, {}
+        self.switch_on(mode='blocked', domains=['listed.example'])
+        self.answers['shop.example', 'vpn'] = SILENT
+        with mock.patch.object(self.service.sites, '_silent', return_value=True) as silent:
+            self.pages = {'shop.example': True}
+            until(lambda: self.way('shop.example'))
+            self.assertEqual(silent.await_count, 0)
+
+    def test_keep_removes_site_and_subdomains_immediately_and_blocks_inflight_result(self):
+        session = self.switch_on()
+        self.slow('shop.example', 'www.shop.example', 'news.example')
+        self.pages = {'shop.example': True, 'www.shop.example': True, 'news.example': True}
+        until(lambda: session.options.first_direct == ('news.example', 'shop.example', 'www.shop.example'))
+        shown = self.ok('first_way.keep', site='https://shop.example/cart')
+        self.assertEqual(shown['kept'], ['shop.example'])
+        self.assertEqual([row['site'] for row in shown['items']], ['news.example'])
+        # An in-flight comparison must not re-add a site that was kept while it was running.
+        self.slow('race.example', way='vpn', seconds=0.4)
+        self.pages = {'race.example': True}
+        until(lambda: ('race.example', 'direct') in self.asked)
+        self.ok('first_way.keep', site='race.example')
+        until(lambda: not self.service.first_way._running)
+        self.assertIsNone(self.way('race.example'))
 
     def test_where_only_listed_sites_use_the_server_a_closed_site_moves_into_it(self):
         session = self.switch_on(mode='blocked', domains=['listed.example'])

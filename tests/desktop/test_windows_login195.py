@@ -162,7 +162,29 @@ class WindowsLogin(unittest.TestCase):
         self.reg.approved = bytes([3]) + bytes(11)
         self.assertFalse(desktop.disable_autostart(self.layout).enabled)
         self.assertIsNone(self.reg.value)
+        self.assertIsNone(self.reg.approved)
         self.assertFalse(desktop.autostart_status(self.layout).refused)
+
+    def test_task_manager_allow_failure_and_save_failure_roll_back_cleanly(self):
+        desktop.enable_autostart(self.layout)
+        disabled = bytes([3, 0, 0, 0]) + bytes(range(8))
+        self.reg.approved = disabled
+        desktop.update_preferences(self.layout, autostart=dict(enabled=False, platform='win32'))
+        original_prefs = self.path.read_bytes()
+        original_run = self.reg.value
+        with patch.object(self.reg, 'DeleteValue', side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                desktop.enable_autostart(self.layout)
+        self.assertEqual(self.reg.approved, disabled)
+        self.assertEqual(self.reg.value, original_run)
+        self.assertEqual(self.path.read_bytes(), original_prefs)
+
+        with patch.object(desktop, 'save_preferences', side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                desktop.enable_autostart(self.layout)
+        self.assertEqual(self.reg.approved, disabled)
+        self.assertEqual(self.reg.value, original_run)
+        self.assertEqual(self.path.read_bytes(), original_prefs)
 
     def test_foreign_command_type_profile_or_late_replacement_is_preserved(self):
         line = subprocess.list2cmdline(desktop.autostart_command(layout=self.layout))

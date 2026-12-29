@@ -92,7 +92,7 @@ final class CardScreen extends Screen {
         p.deed(more, "link", Parts.BLUE, t("card_copy_text"), () -> copy(ClipData.newPlainText(title(), card.text(country))));
         LinearLayout words = p.details(page, false);
         p.section(words, t("card_words"));
-        p.note(words, card.text(country)).setTextIsSelectable(true);
+        p.note(words, card.text(country)).setTextIsSelectable(!ui.tv);
         p.note(words, t("card_note"));
         if (picture == null) draw();
     }

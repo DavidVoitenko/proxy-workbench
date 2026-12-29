@@ -32,6 +32,8 @@ For a signed Windows release, [require the expected publisher](#sign-a-windows-r
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](../program/download-warnings.md) explains how to respond to a warning.
 
+To see that a file really comes from the public code, [build it yourself and compare](repeat-build.md).
+
 ## Check downloads offline in Desktop
 
 Use Desktop from an independently trusted copy of this checkout. The published 3.2.0 and 3.1.0 applications do not include this control. Keep the downloaded files unopened.

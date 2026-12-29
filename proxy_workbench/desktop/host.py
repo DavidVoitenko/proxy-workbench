@@ -151,6 +151,7 @@ from .commands import (
 )
 from proxy_workbench.base.branding import PROJECT_URL
 from proxy_workbench.base.i18n import tr
+from proxy_workbench.base.offers import built, offer, seen
 from proxy_workbench.base.paths import PACKAGE
 from .tray_texts import LANGUAGES, words
 
@@ -385,6 +386,8 @@ class DesktopHost:
                                    network=list(network_fingerprint()), network_changed_at=None,
                                    network_state='')
         self._quitting = False
+        self._quit_lock = threading.Lock()
+        self._open_on_ready = False
         self.quit_reason, self.updater = '', None
         self._handover_lease = None
         self._pending_adoption = None
@@ -547,6 +550,9 @@ class DesktopHost:
             defer = getattr(self, 'updater', None) is not None
             if defer:
                 options['defer_updates'] = True
+                if getattr(self.updater, 'on_trial', False):
+                    # A version that has just been installed proves itself with everything loaded, or the old one returns.
+                    options['defer_start'] = False
             server = original(data, port, **options)
             try:
                 server.app._speak = self.speak      # The page names its language with each request.
@@ -591,7 +597,11 @@ class DesktopHost:
             return True
 
     def adopt(self, server):
-        self.server = server
+        with self._quit_lock:
+            self.server = server
+            already_quitting = self._quitting
+        if already_quitting:
+            threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
         # start_platform precedes GUI startup. Apply the baseline and any
         # outstanding native sleep before accepting a subsequent wake.
         with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
@@ -614,29 +624,25 @@ class DesktopHost:
                 vpn_wake.interrupt(self.app, 'sleep')
                 host_vpn_panel.power(self.app, 'sleep')
         if self.app is not None and self.platform in ('darwin', 'linux') and self.platform == sys.platform:
-            from proxy_workbench.vpn.wireguard.port_panel import Panel
-            self.app._wireguard_port = Panel(self)
+            offer(self.app, '_wireguard_port', self, _wireguard_panel)
             if self.platform == 'darwin' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
                 from proxy_workbench.vpn.macos.status_panel import Panel as MacTunPanel
                 self.app._macos_tun_panel = MacTunPanel(self)
             if self.platform == 'darwin' and frozen() and macos_bundle() and not self.layout.portable:
                 self.app.version_notice.catalog.bind_installer(self)
         if self.app is not None and self.platform in ('darwin', 'linux', 'win32') and self.platform == sys.platform:
-            from proxy_workbench.vpn.clients.node_port_panel import Panel as NodePanel
-            self.app._node_port = NodePanel(self)
-            from proxy_workbench.vpn.ssh.port_panel import Panel as SshPanel
-            self.app._ssh_port = SshPanel(self)
+            offer(self.app, '_node_port', self, _node_panel)
+            offer(self.app, '_ssh_port', self, _ssh_panel)
             from proxy_workbench.delivery import handover as delivery_handover
-            from .updates import handover as update_handover
             pending = None
             if self.layout is not None and os.path.lexists(self.layout.data / delivery_handover.TICKET_NAME):
+                from .updates import handover as update_handover
                 pending = update_handover.prepare_receive(self.layout.data, version=_product_version())
             if pending is not None:
                 self._pending_adoption = pending
                 self.app._unblock = update_handover.attach_panel(self, pending)
             else:
-                from proxy_workbench.unblock.service.service import Panel as UnblockPanel
-                self.app._unblock = UnblockPanel(self)
+                offer(self.app, '_unblock', self, _unblock_panel)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
@@ -666,9 +672,15 @@ class DesktopHost:
                 started_at=self.started_at, tray_pid=(self.tray.process.pid if self.tray and self.tray.process else 0),
                 version=self.instance.version, platform=self.platform))
         journal(self.layout, 'instance.address', url=url)
-        tray = self.tray
-        if self.platform in ('linux', 'win32') and tray is not None:
-            tray.request_refresh()
+        if self._quitting:
+            if os.name == 'posix' and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN):
+                os.kill(os.getpid(), signal.SIGTERM)
+        elif self._open_on_ready:
+            self._open_on_ready = False
+            self.open_interface()
+        _refresh_tray(self)
+        if getattr(self.app, 'start_deferred', False) is True:
+            self.app.when_started = lambda: _refresh_tray(self)
 
     # -- status ------------------------------------------------------------
 
@@ -815,7 +827,7 @@ class DesktopHost:
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
-        opened = getattr(self.app, '_unblock', None)
+        opened = built(self.app, '_unblock')
         if opened is not None:
             with contextlib.suppress(Exception):
                 result['open_internet'] = opened.brief()
@@ -860,7 +872,7 @@ class DesktopHost:
         if action in ('status', 'hello'):
             return self.status()
         if action == 'activate':
-            if self._quitting or getattr(getattr(self.app, '_unblock', None), 'closed', False):
+            if self._quitting or getattr(seen(self.app, '_unblock'), 'closed', False):
                 return dict(ok=False, error='closing')      # The new launch takes over, see `forward`.
             if request.get('open_browser', True):
                 self.open_interface()
@@ -941,6 +953,8 @@ class DesktopHost:
         """Somebody opened the running application once more: in the Dock, the Finder, Launchpad or Spotlight."""
         journal(self.layout, 'instance.reopened', quitting=self._quitting)
         if not self._quitting:
+            if not self.url and (self.background or '--no-browser' in self.argv):
+                self._open_on_ready = True
             return self.open_interface()        # Without an address the page is about to open by itself.
         if self.quit_reason not in ('menu', 'command', 'system') or not (bundle := macos_bundle()):
             return None                         # After an update the page returns, after a removal nothing should.
@@ -955,10 +969,10 @@ class DesktopHost:
 
     def quit_by_system(self):
         """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
-        if self.server is None:                 # Still starting: `gui.main` ends at the next safe moment.
+        self.quit('system')
+        if (self.server is None and os.name == 'posix'
+                and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN)):
             os.kill(os.getpid(), signal.SIGTERM)
-        else:
-            self.quit('system')
 
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""
@@ -1042,12 +1056,13 @@ class DesktopHost:
         has to do is count the clients that are about to lose their connection
         and ask the server to stop serving.
         """
-        if self._quitting:
-            return False
-        self._quitting, self.quit_reason = True, reason
+        with self._quit_lock:
+            if self._quitting:
+                return False
+            self._quitting, self.quit_reason = True, reason
         if (reason == 'update' and self.updater is not None and self.updater.keep_connection
                 and self.updater.wanted()):
-            session = getattr(getattr(getattr(getattr(self.app, '_unblock', None), 'service', None),
+            session = getattr(getattr(getattr(built(self.app, '_unblock'), 'service', None),
                                       'connection', None), 'session', None)
             if session is not None:
                 elig = session.handover_eligibility()
@@ -1071,7 +1086,8 @@ class DesktopHost:
               flush=True)
         if self.tray is not None:
             self.tray.stop()
-        server = self.server
+        with self._quit_lock:
+            server = self.server
         if server is None:
             return True
         threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
@@ -1289,6 +1305,33 @@ class DesktopHost:
             print(tr('Файлы, которые уже отличались в новой папке, оставлены как есть.',
                      'Files that already differed in the new folder were left alone.'), flush=True)
         return report
+
+
+# The parts of the application that wait until its page is open, see `web.later`. A test replaces the class where it stands.
+
+def _wireguard_panel(host):
+    from proxy_workbench.vpn.wireguard.port_panel import Panel
+    return Panel(host)
+
+
+def _node_panel(host):
+    from proxy_workbench.vpn.clients.node_port_panel import Panel
+    return Panel(host)
+
+
+def _ssh_panel(host):
+    from proxy_workbench.vpn.ssh.port_panel import Panel
+    return Panel(host)
+
+
+def _unblock_panel(host):
+    from proxy_workbench.unblock.service.service import Panel
+    return Panel(host)
+
+
+def _refresh_tray(host):
+    if host.platform in ('linux', 'win32') and host.tray is not None:
+        host.tray.request_refresh()
 
 
 def _shutdown(server):

@@ -366,7 +366,8 @@ class Controller:
             if (type(about) is not dict or about.get('type') == 'Inner' or about.get('inboundUser')
                     or about.get('network') != 'tcp' or str(about.get('destinationPort')) != '443'):
                 continue
-            if type(name := about.get('host')) is str and name:
+            name = about.get('host') if type(about.get('host')) is str and about.get('host') else about.get('sniffHost')
+            if type(name) is str and name:
                 name = name.lower().rstrip('.')
                 found[name] = found.get(name, True) and row.get('rule') == 'Match'
         return found

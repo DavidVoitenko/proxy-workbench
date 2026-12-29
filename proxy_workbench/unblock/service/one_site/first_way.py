@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 from proxy_workbench.proxies.checks import ai_services
 from proxy_workbench.unblock.diagnosis import blocked_sites
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.nodes.profile import MAX_FIRST, _page_name, country_names, targets
+from proxy_workbench.unblock.nodes.profile import MAX_FIRST, _only_apps, _page_name, country_names, targets
 from proxy_workbench.unblock.nodes.public_nodes import public_host
 from ..jobs import action, blocking, report
 
@@ -122,20 +122,34 @@ class FirstWay:
         source = settings if settings.get('once') else self._service.options()
         return bool(source.get('first_way')), bool(source.get('first_way_blocked'))
 
-    def paused(self, settings, mode):
+    def _tor_active(self):
+        tools = getattr(self._service, 'tools', None)
+        tor = tools.get('tor') if isinstance(tools, dict) else None
+        if tor is None or getattr(tor, 'node', None) is None:
+            return False
+        session = self._service.connection.session
+        if session is None:
+            return False
+        current = session.state().get('current')
+        return bool(current and current.get('id') == tor.node.key[:16])
+
+    def paused(self, settings, mode, options=None):
         """Why nothing is compared although it is switched on, or None."""
         if settings.get('country') and usual_way(mode) == 'vpn':
             return 'country'
-        if (self._service.promise.closed_wish() or settings.get('hide_address') or settings.get('shield', 'one') != 'one'
-                or settings.get('chain') or settings.get('pairs') or settings.get('only') in ('double', 'sealed', 'tor')):
+        if (self._service.promise.closed_wish() or settings.get('hide_address') or settings.get('kill_switch')
+                or settings.get('shield', 'one') != 'one' or settings.get('chain') or settings.get('pairs')
+                or settings.get('proving') or settings.get('only') in ('double', 'sealed', 'tor') or self._tor_active()):
             return 'protected'
         if settings.get('without_server') or settings.get('use_desync') and mode == 'blocked':
             return 'without_server'
         if settings.get('listen') or self._service.extra.get('gateway') or self._service.extra.get('lan'):
             return 'others'
-        if settings.get('apps_mode') == 'only':
+        saved = None if settings.get('once') else self._service.options()
+        if (settings.get('apps_mode') == 'only' or (options is not None and _only_apps(options))
+                or (saved is not None and saved.get('apps_mode') == 'only')):
             return 'programs'
-        return 'weak' if settings.get('weak_link') else None
+        return 'weak' if settings.get('weak_link') or (saved is not None and saved.get('weak_link')) else None
 
     def kept(self):
         saved = self._service.private.get('first_way_keep', [])
@@ -169,9 +183,9 @@ class FirstWay:
 
     # What the core gets
 
-    def options(self, settings, mode):
+    def options(self, settings, mode, options=None):
         """The fields of `profile.Options` for a connection with these settings."""
-        if not self.chosen(settings)[0] or self.paused(settings, mode):
+        if not self.chosen(settings)[0] or self.paused(settings, mode, options):
             return {}
         usual, connection = usual_way(mode), self._service.connection
         result, now = dict(first_login=self._login), time.monotonic()
@@ -195,10 +209,12 @@ class FirstWay:
         session = connection.session
         options = getattr(session, 'loaded', None)
         if options is None:
+            for task in list(self._running.values()):
+                task.cancel()
             return self.clear()
         settings, now = connection.settings, time.monotonic()
         on, allowed = self.chosen(settings)
-        if not on or self.paused(settings, options.mode):
+        if not on or self.paused(settings, options.mode, options):
             for task in list(self._running.values()):
                 task.cancel()                   # Nobody asks directly after a stronger wish.
         if not on:
@@ -209,7 +225,7 @@ class FirstWay:
                 self.clear()
                 self._place = place
             self._trim(options, settings, allowed)
-            if (not self.paused(settings, options.mode) and connection.steady()
+            if (not self.paused(settings, options.mode, options) and connection.steady()
                     and options.first_login == self._login and hasattr(session, 'open_pages')):
                 if now >= self._look_at and (self._looking is None or self._looking.done()):
                     self._look_at = now + LOOK
@@ -226,7 +242,9 @@ class FirstWay:
     def _trim(self, options, settings, allowed):
         """Old results go, and so do those of a site that a rule of the person names by now."""
         now = time.monotonic()
-        for site, row in list(self._rows.items()):
+        with self._lock:
+            items = list(self._rows.items())
+        for site, row in items:
             if row.end <= now or self.keeps(site, options, settings, allowed):
                 with self._lock:
                     self._rows.pop(site, None)
@@ -289,7 +307,8 @@ class FirstWay:
             visit = await network.visit(name, 443, name, timeout=TIMEOUT)
             return judge(visit), round((time.monotonic() - start) * 1000)
         direct, vpn = await asyncio.gather(ask('direct'), ask('vpn'))
-        if direct[0] is None and vpn[0] == 'site_unreachable' and await service.sites._silent(port):
+        if (self._place[1] == 'vpn' and direct[0] is None and vpn[0] == 'site_unreachable'
+                and await service.sites._silent(port, login=(f'{self._login}-vpn',) * 2)):
             return                              # The server is silent altogether. That says nothing about this site.
         connection, usual = service.connection, self._place[1]
         if (count != self._count or connection.session is not session or not connection.steady()
@@ -301,6 +320,8 @@ class FirstWay:
         now = time.monotonic()
         lasts = DOUBT if direct[0] is not None and vpn[0] is not None else LASTS
         with self._lock:
+            if count != self._count or _covers(self.kept(), name):
+                return
             if usual == 'vpn' and not allowed and direct[0] in CLOSED:
                 self._shut[family(name)] = now + LASTS
             self._rows.pop(name, None)
@@ -335,7 +356,7 @@ class FirstWay:
 
     def _wanted(self, session):
         return {**dict(first_login='', first_direct=(), first_vpn=()),
-                **self.options(self._service.connection.settings, session.options.mode)}
+                **self.options(self._service.connection.settings, session.options.mode, session.options)}
 
     # What the interface shows
 
@@ -347,7 +368,7 @@ class FirstWay:
         options = getattr(session, 'loaded', None)
         mode = options.mode if options is not None else settings['mode']
         on, allowed = self.chosen(settings)
-        paused, usual = self.paused(settings, mode) if on else None, usual_way(mode)
+        paused, usual = self.paused(settings, mode, options) if on else None, usual_way(mode)
         with self._lock:
             rows, waiting = list(self._rows.values()), len(self._waiting) + len(self._running)
 
@@ -383,4 +404,10 @@ def keep_site(service, site, keep):
             raise UnblockError('too_many_sites')
         saved.append(name)
     service.private.set(first_way_keep=saved or None)
+    if keep:
+        with first._lock:
+            for site_name in [s for s in first._rows if _covers((name,), s)]:
+                first._rows.pop(site_name, None)
+            for site_name in [s for s in first._waiting if _covers((name,), s)]:
+                first._waiting.pop(site_name, None)
     return first.view()

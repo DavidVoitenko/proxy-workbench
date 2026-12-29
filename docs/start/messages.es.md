@@ -28,27 +28,27 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - No funcionó. Vuelva a intentarlo. Si se repite, abra los detalles y envíe el código a los desarrolladores.
 - La acción anterior sigue en curso. Espere o pulse «Cancelar».
-- Algo cambió desde la revisión. Míralo otra vez y confirma.
-- La aplicación perdió el rastro de esta acción. Iníciala de nuevo.
-- La aplicación se inició de nuevo y esta página es del inicio anterior. Recárgala.
+- Algo cambió desde la revisión. Revíselo otra vez y confirme.
+- La aplicación perdió el rastro de esta acción. Iníciela de nuevo.
+- La aplicación se inició de nuevo y esta página es del inicio anterior. Recárguela.
 - Cancelado.
-- Una parte de la app tardó demasiado en arrancar. Quizá el ordenador esté ocupado. Espere un poco e inténtalo de nuevo.
+- Una parte de la app tardó demasiado en arrancar. Quizá el ordenador esté ocupado. Espere un poco e inténtelo de nuevo.
 - Los ajustes del ordenador no cambiaron. Ponga la dirección a mano o vuelva a intentarlo.
-- No está disponible en este modo de la aplicación. Ábrela como siempre en este ordenador.
+- No está disponible en este modo de la aplicación. Ábrala como siempre en este ordenador.
 - No se pudo consultar el estado
 - La aplicación no responde, así que no se sabe si la conexión funciona
 - No se pudo copiar. Permita el acceso al portapapeles y vuelva a intentarlo.
 - No funcionó. Inténtelo de nuevo.
 - Vuelva a intentarlo o añada una clave
-- Recarga esta página para volver a conectar.
+- Recargue esta página para volver a conectar.
 - Error de la aplicación
 - La solicitud duró demasiado; la operación puede terminar aún en segundo plano.
 - El servidor no está accesible. ¿La aplicación sigue en ejecución?
-- No se pudo completar la operación. Actualiza la página y revisa la configuración.
-- La conexión falló. Revisa la red y la dirección del servicio.
-- Espera al menos … segundos antes de volver a intentarlo.
-- Acceso denegado. Revisa tus permisos y la dirección solicitada.
-- No se cargó el paquete de idioma; se muestra inglés.
+- No se pudo completar la operación. Actualice la página y revise la configuración.
+- La conexión falló. Revise la red y la dirección del servicio.
+- Espere al menos … segundos antes de volver a intentarlo.
+- Acceso denegado. Revise sus permisos y la dirección solicitada.
+- No se pudo cargar este paquete de idioma.
 - No se pudo conectar. Consulte el motivo en la aplicación.
 - El servicio de comprobación no respondió. Inténtelo de nuevo.
 - Hay otra comprobación en curso. Vuelva a intentarlo dentro de un momento.
@@ -129,18 +129,18 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Elija un país](choose-country.es.md)
 
-- Ningún servidor respondió. Elija el país más rápido o averigüe qué bloquea la red.
+- Ningún servidor respondió. Pruebe otro país o cambie de red.
 - El servidor no funciona ahora. Compruébelo más tarde o use otro.
 - El servidor no responde. Quizá esta red lo bloquee. Elija otro.
 - El servidor rechazó la conexión. Seguramente está apagado. Elija otro.
 - La conexión protegida se corta. A menudo es señal de bloqueo. Elija otro servidor.
-- Ningún servidor activo permite las llamadas y los juegos. Se mantiene el mismo servidor.
+- Ningún servidor activo admite juegos ni llamadas ahora. Pruebe otro país o añada su servidor.
 - El servidor suplantaba sitios, así que cerramos la conexión. Elija otro servidor o pulse «Desconectar».
-- Los sitios verían su dirección a través de este servidor, así que no se conecta nada por él.
+- Los sitios verían su dirección con este servidor y no se usó. Pruebe otro servidor o país.
 - No se pudo comprobar qué dirección ven los sitios, así que no se conectó. Inténtelo de nuevo o permita la conexión en «Qué sitios pasan por la conexión».
-- No quedan servidores fuera de los países que ha elegido evitar.
+- No quedan servidores: quite un país evitado o añada su propio servidor.
 - No se ha encontrado ningún proxy gratuito que funcione. Inténtelo más tarde o use otra opción: una invitación, Tor o una clave propia.
-- Solo quedan servidores públicos. Primero lee sobre el riesgo y acéptalo.
+- Solo quedan servidores públicos. Primero lea sobre el riesgo y acéptelo.
 - Ahora no funciona ningún servidor gratis en este país: ….
 - No se encontró ningún servidor activo fuera de los países que ha excluido.
 - No se encontraron servidores públicos. Pruebe más tarde o desde otra red.
@@ -158,14 +158,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 [Solo se abren los sitios permitidos](allowed-sites-only.es.md)
 
 - En esta red solo se abren sitios aprobados, así que hace falta una dirección dentro del país. Los pasos llevan a ella.
-- Aún no hay nada guardado para redes restringidas. Actualiza la reserva mientras funcione el internet normal.
+- Aún no hay nada guardado para redes restringidas. Actualice la reserva mientras funcione el internet normal.
 - Este tipo de consultas no pasa por esta red. Pruebe otra red u otra forma.
 - En esta red no responde ningún servicio de DNS cifrado. Use una clave o pruebe otra red.
 - En esta red ahora solo se abren sitios permitidos. Pruebe otra red, como el Wi-Fi de casa, o una clave pensada para estas restricciones.
 - En esta red ahora solo se abren sitios permitidos. Las claves normales quizá no funcionen. Pruebe las opciones de abajo u otra red.
 - No se pudo averiguar si aquí solo se abren sitios permitidos. Revise la conexión y vuelva a intentarlo.
 - Aún no hay nada guardado para redes restringidas.
-- Aquí casi nada pasa. Pida a quien le dio la clave una de tipo «túnel DNS». Es lenta, pero puede funcionar.
+- Por aquí casi no pasa tráfico. Pida a quien le dio la clave una de tipo «túnel DNS». Es lenta, pero puede funcionar.
 
 <a id="site"></a>
 
@@ -218,7 +218,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Esto no parece un enlace ni un proxy. Cópielo otra vez, de la primera letra a la última.
 - La aplicación no admite este tipo de servidor. Pida otro a quien se lo dio.
-- Demasiadas claves a la vez. Añádelas por partes o elimina las que sobren.
+- Demasiadas claves a la vez. Añádalas por partes o elimine las que sobren.
 - La suscripción no se cargó. Sus claves anteriores se conservan. Revise la dirección o pruebe desde otra red.
 - La dirección de la suscripción debe empezar por https://. Revísela y péguela de nuevo.
 - Añada primero un servidor o elija una opción que no lo requiera.
@@ -236,7 +236,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - No funciona
 - Su servidor dejó de responder
 - El archivo de claves estaba dañado. Todo lo que se pudo leer sigue aquí. Revise la lista de claves.
-- Este servidor no puede llevar todo el ordenador y se omitió
+- Este servidor no puede cubrir todo el ordenador y se omitió
 - Su servidor no responde y su dirección debe permanecer oculta. Cuando responda, los sitios volverán a abrirse.
 - Su servidor no responde
 - No se abre un sitio que necesita a través de su servidor
@@ -254,17 +254,17 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - El proxy pide un usuario y una contraseña. Pegue la línea junto con esos datos.
 - El proxy no aceptó el usuario o la contraseña. Vuelva a copiarlos del vendedor.
 - El proxy no permite el acceso desde este ordenador. Añada su dirección en la cuenta del vendedor.
-- Se acabó el plazo o el tráfico del proxy. Renuévalo con el vendedor.
+- Se acabó el plazo o el tráfico del proxy. Renuévelo con el vendedor.
 - Hay demasiadas conexiones a la vez. Espere o cierre otros programas que usen este proxy.
-- El proxy solo abre páginas sin HTTPS. No sirve para los sitios de hoy.
+- El proxy solo abre páginas sin HTTPS. No sirve para los sitios actuales.
 - El proxy prohíbe este sitio.
 - El proxy responde, pero no puede conectarse a internet. Use otro.
 - El proxy es de otro tipo del indicado. Elimínelo y pegue la línea sin http:// ni socks5://.
 - El certificado del propio proxy no es válido. Pida al vendedor una dirección sin cifrado.
 - Es SOCKS4 y aquí no funciona. Pida al vendedor SOCKS5 o HTTP.
-- Pon la dirección IPv6 entre corchetes: \[2001:db8::1\]:1080.
+- Ponga la dirección IPv6 entre corchetes: \[2001:db8::1\]:1080.
 - No está claro dónde aparece el usuario en esta línea. Escríbala así: usuario:contraseña@dirección:puerto.
-- No se puede leer la lista Mis proxies ahora. Desbloquee el almacén de contraseñas en esa página y vuelva a intentarlo.
+- No se puede leer «Mis proxies» ahora. Desbloquee el almacén de contraseñas en esa página y vuelva a intentarlo.
 - Su proxy no tiene cifrado propio, así que solo puede ser el primero. De lo contrario, el primer servidor vería los sitios.
 - El proxy no funciona, así que no se activó nada.
 
@@ -313,7 +313,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Añada al menos un programa o la VPN no arrancará.
 - Requiere «Todo el ordenador, todos los programas (VPN)»: un proxy del sistema no distingue programas.
 - Requiere «Todo el ordenador, todos los programas (VPN)», que no está disponible en este ordenador.
-- Este Mac no distingue los programas. Indique sitios en su lugar: elija «Todo excepto» arriba.
+- Este Mac no distingue los programas. Indique sitios en su lugar: elija «Todos excepto» arriba.
 - No se puede añadir este programa. Elija otro archivo.
 - Hay espacio para 50 programas. Quite uno primero.
 - Este archivo solo inicia el programa. Elija el programa, normalmente en /usr/lib o /opt.
@@ -321,7 +321,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Necesita su propio servidor o enlace VPN.
 - La VPN de todo el ordenador se detuvo
 - Tras reiniciar, solo está protegido el navegador
-- El acceso a este ordenador seguirá abierto; sus respuestas pasarán fuera de la VPN. Puerto
+- Este puerto sigue abierto para que pueda entrar. Sus respuestas pasan fuera de la VPN
 - Conectado, pero solo para los programas que configure usted
 - Conectado, pero solo para los sitios elegidos
 - Active «Todo el ordenador» para que nada pase fuera de la conexión.
@@ -419,11 +419,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Tor no arrancó. Instale Tor Browser y vuelva a intentarlo.
 - Estos puentes no funcionan. Consiga otros y péguelos completos.
-- Primero acepta las condiciones del servicio.
+- Primero acepte las condiciones del servicio.
 - Cloudflare se negó a dar una clave. Pruebe más tarde o conéctese primero con otra clave.
 - El archivo de ajustes no sirve. Use el que corresponde a su copia de Psiphon.
 - No se encontró el programa o no es el correcto. Revise la ruta completa del archivo.
-- El archivo del programa ha cambiado. Averigüe por qué, vuelva a empezar y compare otra vez la suma.
+- El archivo del programa ha cambiado. Averigüe por qué, vuelva a empezar y compare la suma de verificación.
 - El programa no se inició o no se conectó. Revise sus ajustes o pruebe desde otra red.
 - Revise el dominio y la clave pública: ambos vienen de su servidor.
 - El servidor de llamadas no lo aceptó. Revise su dirección, el usuario y la contraseña.
@@ -437,13 +437,13 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - No se pudo trabajar con el servidor. Revise la dirección, el usuario, el archivo de clave y la huella.
 - Este sitio no sirve como camuflaje. Elija otro sitio grande.
-- Este usuario no puede configurar el servidor sin contraseña. Entra como root o permítele usar sudo sin contraseña.
+- Este usuario no puede configurar el servidor sin contraseña. Entre como root o permítale usar sudo sin contraseña.
 - En el servidor falta Python 3. Instálelo allí con «apt install python3» y vuelva a intentarlo.
 - Este servidor no sirve. Use un servidor virtual normal con Debian o Ubuntu.
 - El programa no funciona con el procesador de este servidor. Use uno con un procesador normal Intel, AMD o ARM64.
 - El servidor no pudo descargar el programa. Compruebe que el propio servidor tiene internet y vuelva a intentarlo.
 - El programa del servidor no se inició. Reinicie el servidor en el panel del alojamiento y vuelva a intentarlo.
-- La huella es distinta. No sigas: puede ser el servidor de otra persona.
+- La huella es distinta. No siga: puede ser otro servidor.
 - Este paso ya ha cambiado. Vuelva a mirar la página y continúe desde ahí.
 - Revise lo que escribió: la dirección debe ser pública y el precio, un número.
 - El servidor no ha permitido el acceso a la aplicación. Compruebe el usuario: algunos vendedores usan ubuntu, debian o admin en vez de root. Compruebe también que la clave de la aplicación esté en el servidor.
@@ -494,7 +494,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Configure su propio servidor](own-server.es.md)
 
-- Primero pega el enlace del proveedor.
+- Primero pegue el enlace del proveedor.
 - Este enlace no está cifrado y otras personas de la red podrían usarlo. Solicite un enlace https o permita este enlace en «Más ajustes».
 - El dispositivo no responde. Revise el cable y la dirección. En un teléfono, compruebe que la depuración USB está activada y que adb está instalado.
 - El dispositivo no permitió el acceso a la aplicación. Revise el usuario y la contraseña. En un teléfono, desbloquee la pantalla y autorice este ordenador.
@@ -505,11 +505,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - El sistema no tiene un almacén de contraseñas utilizable, así que la clave no se guardó.
 - No se encontró un servidor encendido con ese nombre. Revise el nombre, la región y que esté encendido.
 - El servidor tiene varias direcciones. Escriba la bloqueada en el formulario.
-- Ahora no se pueden tomar más direcciones: se alcanzó el límite del día o de la cuenta. Pruebe mañana o mire el panel del proveedor.
+- Ahora no se pueden obtener más direcciones: se alcanzó el límite del día o de la cuenta. Pruebe mañana o mire el panel del proveedor.
 - El proveedor está ocupado o no ha terminado un cambio anterior. Espere unos minutos y vuelva a intentarlo.
 - El cambio no se completó. Mire en el panel del proveedor qué direcciones tiene el servidor para no pagar una de más.
-- La petición se cumplió, pero la dirección es la misma. Pruebe más tarde.
-- La petición se cumplió, pero no se pudo comprobar la dirección.
+- La solicitud se completó, pero la dirección es la misma. Pruebe más tarde.
+- La solicitud se completó, pero no se pudo comprobar la dirección.
 - El cambio fue rechazado. Revise el enlace y que el servicio esté pagado.
 - No hubo respuesta, así que la dirección probablemente no cambió. Revise internet y vuelva a intentarlo.
 
@@ -599,8 +599,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - No se pudo descargar la aplicación desde ningún sitio. Conéctese primero o pruebe más tarde.
 - El archivo está dañado o se cambió por el camino. Pida que se lo den otra vez.
 - Elija primero un archivo.
-- El archivo no se leyó hasta el final. Elígelo otra vez.
-- En el archivo no hay un componente para este ordenador. Pida el de su sistema o un archivo .pwopen con la aplicación.
+- El archivo no se leyó hasta el final. Elíjalo otra vez.
+- En el archivo no hay un componente para este ordenador. Pida el archivo comprimido del componente para su sistema.
 - La contraseña no es correcta. Revísela y vuelva a intentarlo.
 - Este archivo está protegido. Escriba la contraseña que le indicaron.
 - Elija qué dar: claves o una aplicación.
@@ -614,8 +614,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - Otra copia de la aplicación está usando los ajustes. Ciérrela e inténtelo de nuevo.
 - No funcionó. Inténtelo de nuevo.
 - El archivo aún no está listo.
-- Máximo 20 MB por archivo.
-- No se puede acceder a los datos locales. Revisa los permisos de la carpeta y el espacio disponible.
+- Máximo 32 MB por archivo.
+- No se puede acceder a los datos locales. Revise los permisos de la carpeta y el espacio disponible.
 - Se ocultó una entrada de registro no reconocida para proteger los datos privados.
 
 <a id="helpers"></a>
@@ -626,7 +626,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Esto no responde a la tarea actual. Pida que la repitan y pegue la respuesta completa.
 - No es una tarea. Pegue el enlace completo que le enviaron.
-- La tarea ha caducado. Crea una nueva.
+- La tarea ha caducado. Cree una nueva.
 - Aún no hay nada que contar. Compruebe primero sus claves.
 - Compruebe la red y el código. Si el código ha caducado o ya se ha usado, solicite uno nuevo.
 - Su protección actual impide esta transferencia.
@@ -645,16 +645,16 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Rellene las dos horas o deje las dos vacías.
 - Revise los números del formulario.
-- Revisa los datos introducidos y vuelve a intentarlo.
-- Se alcanzó un límite. Reduce la carga de trabajo o revisa los límites.
+- Revise los datos introducidos y vuelva a intentarlo.
+- Se alcanzó un límite. Reduzca la carga de trabajo o revise los límites.
 - Máximo 20 servicios.
 - Se necesita al menos un servicio.
-- Introduce códigos HTTP, por ejemplo 200, 204 o 200-299.
+- Introduzca códigos HTTP, por ejemplo 200, 204 o 200-299.
 - Los códigos HTTP deben estar entre 100 y 599.
 - Las cabeceras del servicio deben ser JSON válido.
-- Introduce una URL para cada servicio.
-- No se pudo leer el origen. Revisa la dirección y el formato de la lista.
-- Clash solo admite HTTP y SOCKS5, y ninguno de los proxys encontrados es de esos tipos. Elija el protocolo HTTP o SOCKS5 y vuelva a buscar.
+- Introduzca una URL para cada servicio.
+- No se pudo leer la fuente. Revise la dirección y el formato de la lista.
+- Clash solo admite HTTP y SOCKS5, y ninguno de los proxies encontrados es de esos tipos. Elija el protocolo HTTP o SOCKS5 y vuelva a buscar.
 
 <a id="checks"></a>
 
@@ -738,14 +738,14 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [No funciona: qué hacer](it-does-not-work.es.md)
 
-- **La sesión actual ya no es válida.**<br>Recarga esta página para volver a conectar.
+- **La sesión actual ya no es válida.**<br>Recargue esta página para volver a conectar.
 - **Otra operación sigue usando estos datos.**<br>Espera a que termine esa operación. Actualiza la lista antes de volver a intentarlo.
 - **La selección cambió o la confirmación caducó.**<br>Actualiza la lista, vuelve a seleccionar las entradas y revisa la nueva vista previa.
-- **La operación no pudo leer ni guardar los datos locales.**<br>No se puede acceder a los datos locales. Revisa los permisos de la carpeta y el espacio disponible.
+- **La operación no pudo leer ni guardar los datos locales.**<br>No se puede acceder a los datos locales. Revise los permisos de la carpeta y el espacio disponible.
 - **El almacén de contraseñas seleccionado no está disponible.**<br>Desbloquea el almacén de contraseñas seleccionado y confirma que la cuenta original sigue allí.
 - **La solicitud o la selección superan un límite.**<br>Reduce la selección o el tamaño del archivo y revisa los límites de la solicitud.
 - **La cuenta o la clave no permiten esta acción.**<br>Revisa los permisos de la colección seleccionada. Evita enviar la misma solicitud repetidamente.
-- **La aplicación no pudo aceptar la entrada.**<br>Revisa los datos introducidos y vuelve a intentarlo.
+- **La aplicación no pudo aceptar la entrada.**<br>Revise los datos introducidos y vuelva a intentarlo.
 - **El navegador perdió la conexión con la aplicación de escritorio.**<br>Abre la aplicación de escritorio en ejecución. Comprueba el estado del trabajo antes de repetir una acción.
 - **La aplicación local devolvió una respuesta ilegible.**<br>Abre la aplicación de escritorio en ejecución. Comprueba el estado del trabajo antes de repetir una acción.
 - **Un ajuste del perfil de comprobación no es válido.**<br>Corrige este ajuste antes de revisar el plan.

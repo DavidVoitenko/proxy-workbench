@@ -144,6 +144,24 @@ class Actions(fixture.Case):
         self.assertEqual(self.act('family.apply', confirm=shown['confirm'])['code'], 'review_changed')
         self.assertEqual({node.server for node in self.service.store.nodes()}, {'old.example.org'})
 
+    def test_two_old_copies_of_the_same_server_do_not_lose_one_on_move_or_undo(self):
+        copy = self.mine[0].replace(server='older.example.org')
+        self.service.save_nodes([copy])
+        before = self.service.store.nodes()
+        self.assertEqual(len(before), 3)
+        # Store.move itself must refuse duplicate target keys.
+        target = self.mine[0].replace(server='next.example.org')
+        with self.assertRaises(UnblockError) as caught:
+            self.service.store.move([(self.mine[0], target), (copy, target)])
+        self.assertEqual(caught.exception.code, 'review_changed')
+        shown = self.ok('family.preview', text=self.message())
+        self.assertEqual(len(shown['servers']), 2)
+        applied = self.ok('family.apply', confirm=shown['confirm'])
+        self.assertEqual(applied['moved'], 2)
+        self.assertEqual(len(self.service.store.nodes()), 3)
+        self.assertEqual(self.ok('family.undo', confirm=applied['undo'])['restored'], 2)
+        self.assertEqual(self.service.store.nodes(), before)
+
 
 class Owner(fixture.Case):
     def setUp(self):
@@ -213,6 +231,10 @@ class Owner(fixture.Case):
         self.ok('family.limits', guest=self.first, mb=100, days=2, devices=1, consent=True)
         late = self.sharing.clock() + 601
         self.sharing.clock = lambda: late
+        self.assertEqual(self.act('family.restore', guest=self.first)['code'], 'nothing_to_restore')
+        self.ok('family.limits', guest=self.first, mb=200, days=3, devices=1, consent=True)
+        self.sharing._reset()
+        self.sharing._stack = object()
         self.assertEqual(self.act('family.restore', guest=self.first)['code'], 'nothing_to_restore')
 
 

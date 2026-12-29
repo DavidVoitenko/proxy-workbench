@@ -435,7 +435,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 </details>
 
-[Har bir imkoniyat, bittadan qatorda · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Har bir imkoniyat, bittadan qatorda · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Muammolar</b></summary>
 
 - [ishlamayapti](https://proxyworkbench.com/start/it-does-not-work.uz.html)
+- [ilovaning barcha xabarlari](https://proxyworkbench.com/start/messages.uz.html)
 - [ulangan, lekin hech narsa ochilmaydi](https://proxyworkbench.com/start/connected-but-nothing-opens.uz.html)
 - [VPN’ni o‘chirish](https://proxyworkbench.com/start/turn-off-vpn.uz.html)
 - [VPN obunasini bekor qilish](https://proxyworkbench.com/start/cancel-vpn-subscription.uz.html)

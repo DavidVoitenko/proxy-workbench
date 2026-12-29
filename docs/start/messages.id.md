@@ -29,7 +29,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak berhasil. Coba lagi. Jika terulang, buka detail lalu kirim kodenya ke pengembang.
 - Tindakan sebelumnya masih berjalan. Tunggu atau tekan “Batal”.
 - Ada yang berubah sejak peninjauan. Tinjau ulang lalu konfirmasi.
-- Aplikasi kehilangan jejak tindakan ini. Mulai lagi.
+- Aplikasi tidak lagi melacak proses ini. Mulai lagi.
 - Aplikasi telah dijalankan ulang, dan halaman ini berasal dari sesi sebelumnya. Muat ulang halaman.
 - Dibatalkan.
 - Sebagian komponen aplikasi terlalu lama dimulai. Komputer mungkin sedang sibuk. Tunggu sebentar lalu coba lagi.
@@ -42,9 +42,9 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Coba lagi atau tambahkan kunci
 - Muat ulang halaman ini untuk menghubungkan ulang.
 - Kesalahan aplikasi
-- Permintaan terlalu lama; operasi mungkin masih selesai di latar belakang.
+- Permintaan terlalu lama; operasi mungkin tetap selesai di latar belakang.
 - Server tidak dapat dijangkau. Apakah aplikasi masih berjalan?
-- Operasi tidak dapat diselesaikan. Segarkan halaman dan periksa setelan.
+- Operasi tidak dapat diselesaikan. Segarkan halaman dan periksa pengaturan.
 - Koneksi gagal. Periksa jaringan dan alamat layanan.
 - Tunggu minimal … detik sebelum mencoba lagi.
 - Akses ditolak. Periksa izin dan alamat yang diminta.
@@ -78,7 +78,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Koneksi dimulai ulang
 - Aplikasi mencari cara lain
 - Selama pencarian, situs belum dapat dibuka
-- Jalur tertutup terputus, jadi lalu lintas ditutup. Aplikasi sedang mencari server pertama lain.
+- Jalur tersegel terputus, jadi lalu lintas ditutup. Aplikasi sedang mencari server pertama lain.
 - Belum ada server yang berfungsi dan alamat Anda harus tetap tersembunyi. Pencarian terus berjalan otomatis.
 - Koneksi terputus. Mencari server lain.
 - Koneksi terputus. Internet ditutup saat mencari server lain.
@@ -120,7 +120,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Situs berikut tidak terbuka lewat cara mana pun yang tersedia: …. Coba cara lain atau cari tahu apa yang memblokirnya.
 - Anda belum mengizinkan server gratis, dan tanpanya situs tidak terbuka di sini.
 - Internet dijeda
-- Tidak ada kunci yang merespons, dan Anda memilih untuk tidak membuka internet tanpa perlindungan. Tunggu atau tekan “Putuskan”
+- Tidak ada kunci yang merespons, dan Anda memilih tidak terhubung ke internet tanpa perlindungan. Tunggu atau tekan “Putuskan”
 - Program dengan alamat … tidak bisa membuka apa pun sekarang, lainnya berjalan langsung
 
 <a id="server"></a>
@@ -138,15 +138,15 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Server memalsukan situs, jadi koneksi ditutup. Pilih server lain atau tekan “Putuskan”.
 - Situs akan melihat alamat Anda melalui server ini, jadi tidak digunakan. Coba server atau negara lain.
 - Tidak dapat memeriksa alamat yang dilihat situs, jadi tidak terhubung. Coba lagi atau izinkan di “Pilih situs yang melewati koneksi”.
-- Tidak ada server tersisa di luar negara yang Anda hindari. Hapus negara dari daftar hindari atau tambahkan server sendiri.
+- Tidak ada server tersisa di luar negara yang Anda hindari. Hapus negara dari daftar yang dihindari atau tambahkan server sendiri.
 - Saat ini tidak ada proxy gratis yang berfungsi. Coba lagi nanti atau gunakan cara lain: undangan, Tor, atau kunci sendiri.
 - Hanya tersisa server publik. Baca risikonya dan setujui terlebih dahulu.
 - Tidak ada server gratis yang berfungsi saat ini di negara ini: ….
 - Tidak ditemukan server berfungsi di luar negara yang Anda hindari.
 - Tidak ditemukan server publik. Coba lagi nanti atau dari jaringan lain.
-- Sebuah situs berhenti terbuka
+- Ada situs tidak bisa dibuka lagi
 - Proxy yang sudah diperiksa tinggal sedikit
-- Server memalsukan situs. Kami meninggalkannya
+- Server memalsukan situs. Tidak lagi dipakai
 - Server tidak tersedia
 - Game dan panggilan: tidak bisa lewat
 - Game dan panggilan: tidak dapat dipastikan
@@ -165,7 +165,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Saat ini hanya situs dari daftar yang diizinkan yang bisa dibuka di jaringan ini. Kunci biasa mungkin tidak berfungsi. Coba cara di bawah atau jaringan lain.
 - Tidak dapat memastikan apakah hanya situs yang diizinkan yang bisa dibuka di sini. Periksa koneksi lalu coba lagi.
 - Belum ada cadangan untuk jaringan terbatas.
-- Hampir tidak ada yang lewat di sini. Minta orang yang memberi kunci varian “DNS tunnel”. Varian ini lambat, tetapi mungkin berhasil.
+- Hampir tidak ada yang lewat di sini. Minta kunci jenis “DNS tunnel” kepada pemberi kunci Anda. Jenis ini lambat, tetapi mungkin berhasil.
 
 <a id="site"></a>
 
@@ -196,7 +196,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Situs meminta Anda menunggu. Coba lagi nanti.
 - Situs tidak menyukai alamat asal Anda. Gunakan alamat lain.
 - Situs menolak alamat Anda. Server gratis akan memberi alamat lain.
-- Sebuah situs berhenti terbuka
+- Ada situs tidak bisa dibuka lagi
 
 <a id="forged"></a>
 
@@ -204,7 +204,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Error sertifikat: gangguan atau jaringan normal?](certificate-error.id.md)
 
-- Seseorang membuka koneksi terlindungi di perjalanan. Jangan masukkan kata sandi di sini.
+- Ada yang membuka koneksi terlindungi di jalur koneksi. Jangan masukkan kata sandi di sini.
 - Seseorang di jaringan ini membuka koneksi terlindungi menggantikan situs. Jangan masukkan kata sandi di sini. Gunakan server atau pindah ke jaringan lain.
 - Server Anda atau jaringannya memalsukan situs. Jangan masukkan kata sandi
 - Halaman dihentikan: …
@@ -286,7 +286,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - VPN lain sedang aktif. Jika itu VPN kerja, biarkan tetap aktif dan hubungkan browser saja. Jika tidak, matikan lalu coba lagi.
 - VPN sedang aktif sehingga hasil pemeriksaan tidak akurat. Matikan lalu coba lagi.
 - Bagian lain dari aplikasi ini sedang memakai setelan proxy komputer. Matikan di sana terlebih dahulu.
-- Windows memakai skrip pengaturan proxy. Matikan “Use setup script” di setelan proxy Windows lalu coba lagi.
+- Windows memakai skrip penyiapan proxy. Matikan “Gunakan skrip penyiapan” di setelan proxy Windows lalu coba lagi.
 - Tidak terhubung untuk torrent: VPN lain aktif. Matikan lalu coba lagi.
 - Pulihkan pengaturan proxy sistem di antarmuka.
 - Kesalahan proxy sistem. Buka antarmuka.
@@ -298,7 +298,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Pilih apa yang melewati VPN](whole-computer.id.md)
 
 - Memerlukan hak administrator. Jalankan aplikasi sebagai administrator atau pilih cara lain.
-- Anda mengendalikan komputer ini melalui SSH, dan VPN seluruh komputer akan memutus sesi Anda. Hubungkan lewat terminal: “proxy-workbench unblock up --device” menjelaskan cara menjaganya.
+- Anda mengendalikan komputer ini melalui SSH, dan VPN seluruh komputer akan memutus sesi Anda. Hubungkan lewat terminal: “proxy-workbench unblock up --device” menjelaskan cara agar tidak terputus.
 - Server ini adalah program di komputer Anda, sehingga tidak bisa menangani seluruh komputer. Cocok untuk browser.
 - VPN untuk seluruh komputer berhenti. Hubungkan lagi: sistem akan meminta izin sekali lagi.
 - Sistem terlalu lama menunggu izin. Hubungkan lagi dan jawab di jendela sistem.
@@ -351,7 +351,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Seberapa aman?](is-it-safe.id.md)
 
-- Kedua server ini tidak berfungsi bersama. Pilih pasangan lain.
+- Kedua server ini tidak bisa dipakai bersama. Pilih pasangan lain.
 - Tidak dapat terhubung. Salah satu server untuk perlindungan ganda tidak tersedia.
 - Dua server memerlukan dua negara yang berbeda.
 - Perlindungan lebih kuat sedang dipilih. Untuk satu server, pilih perlindungan biasa terlebih dahulu.
@@ -361,10 +361,10 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tor tidak berfungsi di sini sekarang, dan tidak ada opsi lain yang diaktifkan sebagai gantinya.
 - Tidak ada pasangan server yang berfungsi, jadi koneksi ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
 - Perlindungan ganda memerlukan dua server. Anda belum mengizinkan server gratis milik orang lain, dan Anda belum punya dua server sendiri.
-- Belum ada perlindungan tertutup: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi atau pilih satu server.
-- Belum ada perlindungan tertutup: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi.
-- Perlindungan tertutup memerlukan server dengan UDP sebelum Cloudflare. Izinkan server gratis atau tambahkan server sendiri.
-- Jalur tertutup terputus, jadi lalu lintas ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
+- Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi atau pilih satu server.
+- Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi.
+- Perlindungan tersegel memerlukan server dengan UDP sebelum Cloudflare. Izinkan server gratis atau tambahkan server sendiri.
+- Jalur tersegel terputus, jadi lalu lintas ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
 
 <a id="clock"></a>
 
@@ -385,21 +385,21 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Perlindungan, koneksi, atau pemulihan sedang aktif. Periksa kontrol VPN, proxy, dan DNS di aplikasi. Hanya dapat diperiksa.
 - Setelan sebelumnya tidak dapat dibaca dengan aman. Perubahan dinonaktifkan.
 - Tidak dapat memverifikasi pembatasan sistem. Hanya dapat diperiksa.
-- Beberapa setelan berubah atau tidak tersedia. Aplikasi membiarkan setelan dan cadangannya tidak tersentuh.
+- Beberapa setelan berubah atau tidak tersedia. Aplikasi tidak mengubah setelan maupun cadangannya.
 - Tidak ada program yang berjalan di port ini. Permintaan mungkin gagal.
 - Rute bawaan tidak ditemukan. Periksa koneksi jaringan.
 - Alamat DNS hilang atau tidak dapat dipakai, atau layanan DNS lokal mati. Situs mungkin gagal dibuka.
 - Mengarah ke komputer ini. Pastikan aplikasi yang dimaksud sedang berjalan.
-- Perintah ini tampaknya mengatur proxy. Periksa nama ini di Startup atau Task Scheduler dan matikan pengaturan proxy otomatis di dalam aplikasi tersebut.
+- Perintah ini tampaknya mengatur proxy. Periksa nama ini di Startup atau Task Scheduler dan matikan setelan proxy otomatis di dalam aplikasi tersebut.
 - Mungkin mengaktifkan proxy lagi. Periksa aplikasi di Startup atau Task Scheduler serta setelan proxy-nya.
 - Terdeteksi setelan Docker khusus. Tinjau langsung di Docker.
 - Server mengakhiri koneksi. Buka Setelan → Jaringan &amp; internet → VPN. Pilih koneksi, periksa alamat dan jenis VPN dengan penyedia Anda, lalu coba lagi.
-- Masuk ditolak. Di VPN, pilih koneksi → Opsi lanjutan → Hapus info masuk. Masukkan detail Anda lagi. Jika masih terjadi, periksa akses dengan administrator Anda.
+- Proses masuk ditolak. Di VPN, pilih koneksi → Opsi lanjutan → Hapus info masuk. Masukkan detail Anda lagi. Jika masih terjadi, periksa akses dengan administrator Anda.
 - Negosiasi protokol jaringan gagal. Tekan Win+R, ketik ncpa.cpl, lalu buka properti VPN → Jaringan. Pastikan protokol IPv4 atau IPv6 yang diminta penyedia aktif.
-- Negosiasi keamanan L2TP/IPsec gagal. Buka properti VPN → Keamanan → Setelan lanjutan. Pastikan metode autentikasi, sertifikat, atau kunci bersama sesuai dengan administrator Anda.
-- Server merespons tetapi terowongan gagal. Untuk PPTP, minta administrator memeriksa GRE (protokol 47). Di setelan VPN, pilih jenis lain jika penyedia mendukungnya.
+- Negosiasi keamanan L2TP/IPsec gagal. Buka properti VPN → Keamanan → Setelan lanjutan. Cocokkan metode autentikasi, sertifikat, atau kunci bersama dengan administrator Anda.
+- Server merespons, tetapi tunnel gagal dibuat. Untuk PPTP, minta administrator memeriksa GRE (protokol 47). Di setelan VPN, pilih jenis lain jika penyedia mendukungnya.
 - Server VPN tidak merespons tepat waktu. Buka VPN → Opsi lanjutan → Edit dan periksa alamatnya. Untuk IPsec, minta administrator memeriksa port UDP 500 dan 4500.
-- DNS tidak dapat menemukan nama server. Buka VPN → Opsi lanjutan → Edit dan periksa namanya. Jika benar, tekan Periksa di kartu perbaikan lalu periksa DNS.
+- DNS tidak dapat menemukan nama server. Buka VPN → Opsi lanjutan → Edit dan periksa namanya. Jika benar, tekan Periksa di bagian perbaikan lalu periksa DNS.
 
 <a id="dns"></a>
 
@@ -496,12 +496,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Tempel tautan dari penyedia terlebih dahulu.
 - Tautan ini tidak terenkripsi dan bisa digunakan orang lain di jaringan. Minta tautan https, atau izinkan tautan ini di “Setelan lainnya”.
-- Perangkat tidak merespons. Periksa kabel dan alamatnya. Untuk ponsel, periksa debugging USB dan pastikan adb terinstal.
+- Perangkat tidak merespons. Periksa kabel dan alamatnya. Untuk ponsel, periksa debugging USB dan pastikan adb terpasang.
 - Perangkat menolak akses aplikasi. Periksa nama pengguna dan kata sandi. Di ponsel, buka kunci layar dan izinkan komputer ini.
 - Perangkat ini tidak bisa disambungkan ulang dengan cara ini. Pilih jenis perangkat lain atau mulai ulang secara manual.
 - Perangkat belum kembali tersambung ke internet. Matikan lalu nyalakan lagi.
 - Ini mungkin satu-satunya koneksi komputer Anda. Tinjau perubahannya lagi lalu izinkan jeda singkat.
-- Penyedia menolak kunci akses. Buat kunci di panelnya yang boleh mengubah server, lalu tempel lagi.
+- Penyedia menolak kunci akses. Buat kunci yang berizin mengubah server di panelnya, lalu tempel lagi.
 - Sistem tidak memiliki penyimpanan kata sandi yang bisa dipakai aplikasi, sehingga kunci akses tidak disimpan.
 - Tidak ditemukan server aktif dengan nama tersebut. Periksa nama, wilayah, dan pastikan server menyala.
 - Server ini memiliki beberapa alamat. Tulis alamat yang diblokir ke dalam formulir.
@@ -510,7 +510,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Perubahan alamat belum selesai. Periksa alamat yang terpasang pada server di panel penyedia agar tidak membayar alamat tambahan.
 - Permintaan berhasil, tetapi alamatnya masih sama. Coba lagi nanti.
 - Permintaan berhasil, tetapi alamat tidak dapat diperiksa.
-- Pihak sana menolak mengganti alamat. Periksa tautan atau status pembayaran layanan.
+- Penyedia menolak mengganti alamat. Periksa tautan atau status pembayaran layanan.
 - Tidak ada respons, jadi alamat kemungkinan belum berubah. Periksa internet lalu coba lagi.
 
 <a id="share"></a>
@@ -560,7 +560,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Versi yang lebih baru sudah terinstal di ponsel.
 - Ponsel menolak instalasi lewat USB. Izinkan “Instal via USB” di Opsi pengembang (atau matikan Auto Blocker di Samsung).
 - Instalasi dibatalkan di ponsel.
-- Android gagal memverifikasi file aplikasi.
+- Android menolak verifikasi file aplikasi.
 - File yang diunduh rusak atau tidak cocok untuk ponsel ini.
 - Android menolak instalasi.
 - Hasil tidak dapat dipastikan. Periksa ponsel sebelum mencoba lagi.
@@ -571,7 +571,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Versi adb yang terinstal terlalu lama. Perbarui Android Platform Tools dari Google.
 - Versi adb lain sedang berjalan di komputer ini. Tutup atau perbarui Android Platform Tools.
 - Gagal menjalankan server adb lokal di komputer ini.
-- adb mengembalikan error. Sambungkan ulang kabel lalu periksa lagi.
+- Terjadi kesalahan pada adb. Sambungkan ulang kabel lalu periksa lagi.
 - File adb berubah saat pemeriksaan berlangsung. Periksa lagi.
 - Gagal membaca versi aplikasi yang terinstal di ponsel.
 - Android masih menyimpan data dari salinan lama yang telah dihapus di ponsel ini.
@@ -583,7 +583,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Ponsel atau adb terlalu lama merespons.
 - Pemeriksaan kedaluwarsa. Tekan “Periksa lagi”.
 - Instalasi dibatalkan.
-- Error tidak terduga. Sambungkan ulang kabel lalu periksa lagi.
+- Kesalahan tidak terduga. Sambungkan ulang kabel lalu periksa lagi.
 - Komputer ini memerlukan Android Platform Tools (adb) untuk menginstal lewat USB. Unduh ZIP dari Google, ekstrak ke Unduhan, lalu tekan “Periksa lagi”.
 - Ponsel ini memakai Android …, sedangkan aplikasi membutuhkan Android 10 atau lebih baru.
 
@@ -611,7 +611,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Jendela pilih file tidak dapat dibuka di sini. Ketik jalur lengkap ke kolom.
 - Chrome, Chromium, atau Edge tidak ditemukan di komputer ini. Salin alamat ke browser Anda sendiri.
 - Router belum mengonfirmasi. Coba lagi saat berada di jaringan rumah.
-- Salinan aplikasi lain sedang memegang setelan. Tutup lalu coba lagi.
+- Salinan aplikasi lain sedang memakai setelan. Tutup lalu coba lagi.
 - Tidak berhasil. Coba lagi.
 - File belum siap.
 - Ukuran file lebih dari 32 MB.
@@ -654,7 +654,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Header layanan harus berupa JSON yang valid.
 - Masukkan URL untuk setiap layanan.
 - Tidak dapat membaca sumber. Periksa alamat dan format daftar.
-- Clash hanya memahami HTTP dan SOCKS5, dan tidak ada proxy yang ditemukan dari jenis itu. Pilih protokol HTTP atau SOCKS5 lalu cari lagi.
+- Clash hanya mendukung HTTP dan SOCKS5, tetapi tidak ada proxy jenis itu yang ditemukan. Pilih protokol HTTP atau SOCKS5 lalu cari lagi.
 
 <a id="checks"></a>
 

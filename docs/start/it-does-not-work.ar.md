@@ -22,35 +22,35 @@ order: 1
 
 **أي جهاز؟**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>الكمبيوتر</summary>
 
-<a id="computer"></a>
-
 **ماذا ترى؟**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>غير متصل</summary>
-
-<a id="off"></a>
 
 اضغط الزر الدائري الكبير.<br>[افتح المواقع المحجوبة بزر واحد](connect.ar.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>جارٍ البحث عن خادم لأكثر من ثلاث دقائق</summary>
-
-<a id="search"></a>
 
 اضغط الزر لإيقاف البحث، ثم اضغطه مرة أخرى.<br>[افتح المواقع المحجوبة بزر واحد](connect.ar.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>ليس بعد</summary>
-
-<a id="not-yet"></a>
 
 **أي شبكة؟**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>لا يوجد إنترنت</summary>
-
-<a id="offline"></a>
 
 **أي شبكة؟**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>اتصال ضعيف</summary>
-
-<a id="weak"></a>
 
 لا يلزمك فعل شيء: يختار التطبيق خادمًا آخر<br>[تحقّق من السرعة والعنوان](check-connection.ar.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>يعمل، بلا خادم</summary>
-
-<a id="bare"></a>
 
 الاتصال عبر خادم<br>[متصل، لكن لا شيء يفتح](connected-but-nothing-opens.ar.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>هل تعذّر فتح موقع؟</summary>
-
-<a id="site"></a>
 
 الاتصال مفعّل بالفعل. أعد تحميل صفحة الموقع.<br>[موقع أو تطبيق مراسلة لا يفتح](site-does-not-open.ar.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>متصل، لكن لا شيء يفتح</summary>
-
-<a id="nothing"></a>
 
 الخادم لا يعمل الآن. افحصه لاحقًا أو استخدم غيره.<br>[متصل، لكن لا شيء يفتح](connected-but-nothing-opens.ar.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>خادمك لا يستجيب.</summary>
-
-<a id="proxy"></a>
 
 لا يوجد رد من هذا البروكسي. تحقّق من العنوان والمنفذ أو اسأل البائع.<br>[الاتصال عبر البروكسي الخاص بي](own-proxy.ar.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>إصلاح الإنترنت بعد VPN</summary>
 
-<a id="after-vpn"></a>
-
-أوقفت تطبيق VPN وتوقفت المواقع عن الفتح؟ يفحص الإجراء إعدادات هذا الكمبيوتر دون تغيير أي شيء أو فتح أي مواقع. أسماء التطبيقات مجرد دلائل، وقد يكون السبب مختلفًا.<br>[إصلاح الإنترنت بعد VPN](fix-internet.ar.md)<br>[انقطع الإنترنت تمامًا](#gone)
+أوقفت VPN وتعطّل فتح المواقع؟ افحص إعدادات هذا الكمبيوتر دون تغيير أي شيء أو فتح أي مواقع. أسماء التطبيقات مجرد دلائل، وقد يكون السبب مختلفًا.<br>[إصلاح الإنترنت بعد VPN](fix-internet.ar.md)<br>[انقطع الإنترنت تمامًا](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>لا يسمح النظام بفتح التطبيق.</summary>
-
-<a id="start"></a>
 
 راجع [طريقة فتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ order: 1
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>هاتف Android</summary>
-
-<a id="android"></a>
 
 **ماذا ترى؟**
 
 [هل كل شيء على ما يرام؟](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>الإنترنت يعمل، لكن هذه الشبكة تحجب كل ما جربناه.</summary>
-
-<a id="android-blocked"></a>
 
 **أي شبكة؟**
 
@@ -164,46 +164,46 @@ order: 1
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>الشبكة تعمل، لكن لا يوجد رد من الإنترنت.</summary>
-
-<a id="android-offline"></a>
 
 لا يوجد إنترنت. تحقق من Wi-Fi أو بيانات الهاتف أو رصيدك، ثم حاول مجددًا.<br>[متصل، لكن لا شيء يفتح](connected-but-nothing-opens.ar.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>لا يستجيب أي خادم في هذا البلد الآن.</summary>
-
-<a id="android-country"></a>
 
 اختر أسرع بلد<br>[اختر بلدًا](choose-country.ar.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>هناك VPN آخر قيد التشغيل ويمنع هذا التطبيق.</summary>
-
-<a id="android-vpn"></a>
 
 افتح إعدادات VPN<br>[كيفية إيقاف أو إزالة أي VPN](turn-off-vpn.ar.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>يحتاج Android إلى إذنك للاتصال.</summary>
-
-<a id="android-permission"></a>
 
 لم يحصل Android على إذنك لتشغيل VPN. اضغط الزر مجددًا ووافق في نافذة Android.<br>[ما الأذونات التي يحتاج إليها Workbench VPN على Android؟](android-permissions.ar.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>هل تعذّر فتح موقع؟</summary>
-
-<a id="android-site"></a>
 
 الاتصال مفعّل بالفعل. أعد تحميل صفحة الموقع.<br>[موقع أو تطبيق مراسلة لا يفتح](site-does-not-open.ar.md)
 
@@ -213,19 +213,19 @@ order: 1
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone وApple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. تحقّق من الملف المحدّد ومفتاح VPN في sing-box. إذا لم يعمل الاختصار فشغّل VPN من هناك. حدّث قائمة الخوادم وجرّب بلدًا آخر ثم أعد الفحص. [كيف تستخدم الخيارات الإضافية؟](iphone-auto-switch.ar.md) · [من دون تطبيقات أو App Store](iphone-built-in-vpn.ar.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>التلفاز وجهاز الألعاب</summary>
-
-<a id="tv"></a>
 
 - [تلفاز أو جهاز ألعاب أو موجّه](tv-console-router.ar.md)
 - [Android TV وGoogle TV وأجهزة التلفاز وApple TV وSamsung وLG](android-tv.ar.md)

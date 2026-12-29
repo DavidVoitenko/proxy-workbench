@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Жаңарақ нұсқа бар: %1$s.</string>
     <string name="health_msg_update_auto_off">Жаңартуларды автоматты тексеру өшірулі.</string>
     <string name="health_msg_update_ok">Жаңарақ нұсқа табылмады.</string>
+    <string name="health_source_from">Дереккөз: %1$s.</string>
+    <string name="health_source_custom">өз мекенжайыңыз</string>
+    <string name="health_source_mirror">айна</string>
     <string name="health_msg_crash_none">Жақында ақау тіркелмеді.</string>
     <string name="health_msg_crash_recorded">Бұл телефонда жақында ақау тіркелді.</string>
     <string name="health_btn_networks">Желі баптауларын ашу</string>

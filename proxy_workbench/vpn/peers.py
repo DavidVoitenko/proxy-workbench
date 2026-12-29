@@ -27,6 +27,7 @@ import secrets
 import sys
 import threading
 import time
+from urllib.parse import quote
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import serialization
@@ -453,6 +454,41 @@ def render_client_wg(
     return config
 
 
+def render_client_link(
+    peer_private_key: str,
+    peer_ip: str,
+    host_public_key: str,
+    preshared_key: str,
+    endpoint: str,
+    *,
+    label: str = 'Minecraft',
+    full_tunnel: bool = False,
+    host_ip: str = HOST_TUNNEL_IP,
+    keepalive: int = 25,
+) -> str:
+    """Render a shareable wireguard:// link matching the generated client profile."""
+    if not _KEY_RE.fullmatch(peer_private_key) or not _KEY_RE.fullmatch(host_public_key) or not _KEY_RE.fullmatch(preshared_key):
+        raise VpnError('invalid_wg_config')
+    host, port = _parse_endpoint(endpoint)
+    ep = format_endpoint(host, port)
+    peer_addr = str(ipaddress.IPv4Address(peer_ip))
+    tunnel_host = str(ipaddress.IPv4Address(host_ip))
+    if type(keepalive) is not int or not 0 <= keepalive <= 65535:
+        raise VpnError('invalid_wg_config')
+    allowed_ips = '0.0.0.0/0' if full_tunnel else f'{tunnel_host}/32'
+    clean = _safe_label(label) or 'Minecraft'
+    keepalive_part = f"&keepalive={keepalive}" if keepalive > 0 else ''
+    return (
+        f"wireguard://{quote(peer_private_key, safe='')}@{ep}"
+        f"?publickey={quote(host_public_key, safe='')}"
+        f"&presharedkey={quote(preshared_key, safe='')}"
+        f"&address={peer_addr}/32"
+        f"&allowedips={quote(allowed_ips, safe='/')}"
+        f"{keepalive_part}"
+        f"#{quote(clean, safe='')}"
+    )
+
+
 def render_host_wg(
     host_private_key: str,
     listen_port: int,
@@ -687,6 +723,7 @@ class ClaimedInvite:
     gate_token: str = field(repr=False)
     nat: dict = field(default_factory=dict)
     minecraft_lan_hint: str | None = None
+    client_link: str = field(default='', repr=False)
 
     def __reduce__(self):
         raise TypeError('ClaimedInvite cannot be serialized')
@@ -1367,6 +1404,16 @@ class PeerStore:
                 full_tunnel=bool(data['full_tunnel']),
                 host_ip=HOST_TUNNEL_IP,
             )
+            client_link = render_client_link(
+                data['peer_private_key'],
+                data['peer_ip'],
+                data['host_public_key'],
+                data['preshared_key'],
+                data['endpoint'],
+                label=record.label,
+                full_tunnel=bool(data['full_tunnel']),
+                host_ip=HOST_TUNNEL_IP,
+            )
 
             del self._pending[lookup_hex]
             self._consumed.add(lookup_hex)
@@ -1393,6 +1440,7 @@ class PeerStore:
                 gate_token=data['gate_token'],
                 nat=data.get('nat', {}),
                 minecraft_lan_hint=hint,
+                client_link=client_link,
             )
         self._notify_revoked(dropped)
         return claimed

@@ -147,7 +147,7 @@
     <string name="key_unverified">Máy chủ này chưa xác minh được chủ sở hữu. Dùng máy chủ khác sẽ an toàn hơn.</string>
     <string name="key_use">Chỉ dùng máy chủ này</string>
     <string name="key_use_hint">Ứng dụng sẽ không chuyển sang máy chủ khác, kể cả khi máy chủ này ngừng phản hồi.</string>
-    <string name="keys_auto">Tự chọn lại</string>
+    <string name="keys_auto">Chọn tự động</string>
     <string name="keys_automatic">Ứng dụng tự chọn máy chủ đang hoạt động.</string>
     <string name="keys_check">Kiểm tra tất cả</string>
     <string name="keys_delete_all">Xóa tất cả máy chủ</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">Mở khóa</string>
     <string name="pool_unlocked">Đã mở khóa tệp được bảo vệ.</string>
     <string name="pool_unreadable">Không đọc được nhóm máy chủ đã lưu. Chạm “Xóa nhóm máy chủ”, rồi mở lại tệp.</string>
-    <string name="public_risk">Người lạ vận hành các máy chủ này. Chủ máy chủ thấy bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc mở ngân hàng qua chúng.</string>
+    <string name="public_risk">Người lạ vận hành các máy chủ này. Chủ máy chủ thấy bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua chúng.</string>
     <string name="quic">Video có thể bắt đầu nhanh hơn, nhưng trang web ít mở được hơn nếu không có máy chủ</string>
     <string name="receive_add">Xem máy chủ rồi thêm</string>
     <string name="receive_check">Kiểm tra tệp</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Đã tải xuống: %1$s</string>
     <string name="update_loading_start">Đang tải ứng dụng…</string>
     <string name="update_mirror">Địa chỉ tải khác nếu trang dự án không truy cập được</string>
+    <string name="update_fallback">Địa điểm tải xuống dự phòng</string>
+    <string name="update_fallback_hint">Nếu GitHub không phản hồi, thử GitHub raw, jsDelivr, proxyworkbench.com và địa chỉ của bạn. Các trang web này thấy IP của bạn khi không dùng VPN; chữ ký và mã kiểm tra được xác minh ở mọi nơi.</string>
     <string name="update_new_ready">Đã có phiên bản mới</string>
     <string name="update_no_installer">Android không mở trình cài đặt. Hãy thử lại hoặc cài ứng dụng từ tệp.</string>
     <string name="update_none">Không có phiên bản nào mới hơn phiên bản bạn đang dùng.</string>

@@ -1,5 +1,5 @@
 ---
-title: "All 1,393 functions"
+title: "All 1,400 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,393 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,400 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -53,23 +53,50 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 - [Install the TV app from your computer](../start/android-tv.md). Find an Android TV, Google TV or Fire TV device and confirm APK installation. Local discovery and transfer bypass the VPN with your permission. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV → Install on the TV`
 - [Share your VPN with a console from Windows 11](../start/xbox.md). Use Windows 11 24H2 or later with a whole-computer VPN and the kill switch on. Set DNS manually on the console. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Share VPN over Wi-Fi`
 - [Go online through your home while travelling](../start/home-exit.md). The app checks whether your home can be reached from outside, explains the reason in plain words, opens a port, gives each of your devices a QR code and shows which of them are online. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network`
+- [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Choose Java or Bedrock, share a link and QR code for a single game port, see when your friend connects and close access with one button. · `Internet → Games → Invite a friend to Minecraft`
 
 **Access for others**
 
 - [Use a friend's internet connection](../vpn/access-for-others.md). Paste an invitation to connect through someone you trust.
-- [Share your internet with family or friends](../vpn/access-for-others.md). Guests can go online through your computer using your IP while it is on.
-- [Grant access for a limited time](uninstall.md). Access expires automatically after one, seven or thirty days.
-- [Limit guest count and traffic](../vpn/access-for-others.md). Set a guest count and a daily data allowance before sharing.
-- [Check data usage by guest](../vpn/access-for-others.md). The guest list shows how much data each person has used.
-- [Revoke one guest's invitation](../vpn/access-for-others.md). The selected guest loses access while everyone else can stay connected.
-- [Replace a revoked guest invitation](../vpn/access-for-others.md). Give a freed place to another person with a new invitation.
-- [Stop sharing internet with guests](../vpn/access-for-others.md). End access for all invited guests at once.
+- [Share your internet with family or friends](../vpn/access-for-others.md). Guests can go online through your computer using your IP while it is on. · `Internet → All ways and settings → With other people → Share internet with someone close → See what will change → Start sharing → Copy invitation`
+- [Grant access for a limited time](uninstall.md). Access expires automatically after one, seven or thirty days. · `Internet → All ways and settings → With other people → Share internet with someone close → For how many days`
+- [Limit guest count and traffic](../vpn/access-for-others.md). Set a guest count and a daily data allowance before sharing. · `Internet → All ways and settings → With other people → Share internet with someone close → Traffic per day, MB and Number of people`
+- [Check data usage by guest](../vpn/access-for-others.md). The guest list shows how much data each person has used. · `Internet → All ways and settings → With other people → Share internet with someone close`
+- [Revoke one guest's invitation](../vpn/access-for-others.md). The selected guest loses access while everyone else can stay connected. · `Internet → All ways and settings → With other people → Share internet with someone close → guest row → Turn off`
+- [Replace a revoked guest invitation](../vpn/access-for-others.md). Give a freed place to another person with a new invitation. · `Internet → All ways and settings → With other people → Share internet with someone close → Invite somebody new`
+- [Stop sharing internet with guests](../vpn/access-for-others.md). End access for all invited guests at once. · `Internet → All ways and settings → With other people → Share internet with someone close → Stop sharing`
 - [Share a server with someone close to you](../start/family.md). Share the link or QR code privately. On the computer and on Android you can review what will be added and undo it within ten minutes. · `Internet → All ways and settings → Family and friends`
 - [Invite family members individually](../start/family.md). Share your connection first. Each guest has separate limits and an expiry date. The last change of limits can be taken back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement`
 - [Prepare a request for help](../start/family.md). Review a short report without addresses or keys and choose who to share it with. · `Internet → All ways and settings → Family and friends → Ask for help`
 - [Share results over home Wi-Fi](../start/family.md). Two devices, for example a phone and a computer, pass each other servers that worked today. The exchange by code stays in the home network, outside the VPN, and needs your consent. · `Internet → All ways and settings → Family and friends → Share finds on home Wi-Fi`
 - [Move everyone to a new server address at once](../start/family.md). One signed message changes the address for all guests. It holds no keys, and only those with access can open it. No new invitations are needed, and the old address can be brought back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Make a message with the new address`
 - [See guests and limits on a phone or tablet](../start/family.md). A page opened with a code shows one device in the home network the traffic, term and limits of the guests. Limits can be changed and brought back. The page has no keys. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Show the guests on a phone or tablet`
+
+**Connection**
+
+- [Next-step buttons in empty states and dead ends](../start/connect.md). The first screen notes how to change the start page, and empty states and error messages show one clear next-step button. · `Internet → first screen, empty states and error messages`
+- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
+- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
+- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
+- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
+- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
+- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
+- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
+- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
+- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
+- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
+- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
+- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
+- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
+- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
+- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
+- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
+- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
+- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
+- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
+- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
+- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
 
 **Protection from strangers’ servers**
 
@@ -89,6 +116,7 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 
 - [Connect with a VPN key](../vpn/keys-and-subscriptions.md). Paste a VLESS, Trojan or Shadowsocks link to test the server and connect.
 - [Save multiple keys without connecting](../vpn/keys-and-subscriptions.md). The app parses pasted lines, skips duplicates and flags errors.
+- [Choose a WireGuard .conf file on the Internet tab](../start/wireguard-linux-window.md). Choose or drop a .conf file, review the country and server address without keys, and connect. · `Internet → I have a .conf file`
 - [Load servers from a subscription](../vpn/keys-and-subscriptions.md). One link adds a server list that the app refreshes later.
 - [Check subscription expiry and usage](../vpn/keys-and-subscriptions.md). When the provider supplies them, see data usage, allowance and expiry date.
 - [Refresh subscription servers manually](../vpn/keys-and-subscriptions.md). Fetch the latest list without waiting for the next update.
@@ -131,31 +159,6 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 - [Review what will be deleted from the computer](uninstall.md). Review the data size, affected files and what will remain before confirming.
 - [Erase servers, passwords and results](uninstall.md). After confirmation the app closes, removes its data and reports anything left behind.
 - [Find out how to uninstall the app](uninstall.md). Instructions match your installation type and identify any manual cleanup still needed.
-
-**Connection**
-
-- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
-- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
-- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
-- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
-- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
-- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
-- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
-- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
-- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
-- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
-- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
-- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
-- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
-- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
-- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
-- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
-- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
-- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
-- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
-- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
-- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
-- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
 
 **Rules of the connection**
 
@@ -719,6 +722,7 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 - [Use Simple view on Android](../start/phone-android.md). Keeps one large button and the connection status. Tap All features to return. · `More → Phone → Phone settings → Simple view`
 - [Remember a server for each network](../start/phone-android.md). The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records. · `More → Phone → Phone settings → Remember a server for each network`
 - [Save mobile data](../start/phone-android.md). Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings. · `More → Phone → Phone settings → Save mobile data`
+- [Backup download places on Android](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own address when GitHub does not respond, checking signatures and checksums strictly. The source appears on Is everything all right. · `More → Updates → More → Backup download places`
 
 **Rules for sites and apps**
 
@@ -822,6 +826,7 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 
 - [Start the app with your computer](start-and-background.md). Starts the app in the background at login without opening a browser window.
 - [Recover work after sleep and network changes](start-and-background.md). Pauses jobs during sleep, merges missed runs on wake, and restores the gateway after network changes.
+- [Open the app faster on a weak computer](start-and-background.md). The page with your settings appears first, while the connection, the gateway and the local API load behind it. · `Works by itself at every start`
 
 **Look**
 
@@ -868,6 +873,8 @@ Version 4.6.0 includes 1,393 functions. Everyday tasks come first, followed by a
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
+- [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
+- [Backup download places on desktop](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address when GitHub does not respond, checking the signature and SHA-256 equally strictly. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
 
 **Finding a fault**
 

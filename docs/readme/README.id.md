@@ -435,7 +435,7 @@ Atau masukkan satu alamat, `127.0.0.1:8899`, lalu aplikasi akan mengganti proxy 
 
 </details>
 
-[Semua fitur, satu per baris · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Semua fitur, satu per baris · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Masalah</b></summary>
 
 - [aplikasi tidak berfungsi](https://proxyworkbench.com/start/it-does-not-work.id.html)
+- [semua pesan aplikasi](https://proxyworkbench.com/start/messages.id.html)
 - [tersambung, tetapi tidak ada yang terbuka](https://proxyworkbench.com/start/connected-but-nothing-opens.id.html)
 - [mematikan VPN](https://proxyworkbench.com/start/turn-off-vpn.id.html)
 - [membatalkan langganan VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.id.html)

@@ -143,7 +143,7 @@ class PendingAdoption:
             chain=list(options.chain), pairs=list(options.pairs), device=options.tun,
         ))
         connection.extras = _extras(options)
-        connection.session = self.session
+        connection.session, connection.adopted = self.session, True
         self.session.rule = service.promise
         self.session._on_event = service._session_event
         connection.holding = False

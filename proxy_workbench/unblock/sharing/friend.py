@@ -499,6 +499,7 @@ class Sharing:
         self._stack = self._core = self._relay = self._opened = None
         self._phase, self._devices, self._away = 'stopped', {}, {}
         self._failures, self._retry, self._look, self._written, self._beat = 0, 0.0, 0.0, 0.0, None
+        self._earlier.clear()
 
     def _read(self):
         saved = portmap.load_private(self.path, {})
@@ -871,6 +872,7 @@ class Sharing:
         if portmap.address_kind(address) != 'public':
             return self._reopen()               # Perhaps IPv6 is left.
         self._opened = replace(self._opened, address=address, mappings=tuple(self.ports.mappings))
+        self._away.clear()
         self._adopt()
         self._event('address_changed')
         self._save()
@@ -879,6 +881,7 @@ class Sharing:
         """This computer moved to another network, or the router lost the rule."""
         address = self._opened.address
         self._close_ports()
+        self._away.clear()
         self._phase = 'reconnecting'
         self._open()
         self._load()

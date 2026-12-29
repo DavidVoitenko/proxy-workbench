@@ -50,4 +50,8 @@ Enabling the rule requires explicit consent because the game server will see you
 
 After reviewing the domains, confirm that the game server will see your IP and press **Turn on rule**. Press **Turn off rule** to return Minecraft to your usual rules. Turning off game mode alone leaves this separate choice in place.
 
+## Invite a friend to Minecraft
+
+In the same **Games** block you can create a one-port invitation for Minecraft Java (TCP 25565 or a custom LAN port) or Bedrock (UDP 19132). After consent, the app shows a `wireguard://` link, a QR code and live connection status for your friend. Only the chosen game port is open; other ports, your home network and the internet stay closed. Press **Close access** to revoke invitations right away. Active kill switch, Always hide my address, extra protection or Tor blocks invitations. See the [friend invitation guide](../start/minecraft-with-friend.md).
+
 Something does not work? Ask an AI or write to the project in [Telegram](https://t.me/david1799) or on [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

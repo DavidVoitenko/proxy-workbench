@@ -22,7 +22,9 @@ BASE = dict(rss_kib=10000, threads=7, files=20)
 class Resources(unittest.TestCase):
     def test_scheduled_hour_is_opt_in_and_manual_runs_remain_available(self):
         text = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
-        self.assertIn("if: github.event_name == 'workflow_dispatch' || vars.PWB_SOAK == 'enabled'", text)
+        self.assertIn("if: inputs.what == 'hour' || github.event.schedule == '41 2 * * *' && vars.PWB_SOAK == 'enabled'", text)
+        self.assertEqual(text.count("github.event.schedule == "), text.count("&& vars.PWB_SOAK == 'enabled'"))
+        self.assertIn('default: hour', text)
         self.assertIn('permissions:\n  contents: read', text)
         self.assertNotIn('secrets.', text)
 

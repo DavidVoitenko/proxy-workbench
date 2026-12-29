@@ -16,11 +16,12 @@
     <string name="family_wifi">دونوں ڈیوائسز کو گھر کے ایک ہی Wi-Fi سے جوڑیں۔</string>
     <string name="family_protected">موجودہ حفاظتی ترتیبات کے ساتھ یہ منتقلی ممکن نہیں۔</string>
     <string name="family_known">شامل کرنے کو کچھ نہیں ہے۔ فہرست نہیں بدلی۔</string>
-    <string name="family_move">آپ کے سرور کے مالک نے نئے پتے پر دستخط کیے ہیں: %1$s۔ رسائی، حدود اور حفاظت ویسی ہی رہیں گی۔</string>
+    <string name="family_move">آپ کے سرور کے مالک نے نئے پتے کی تصدیق کی ہے: %1$s۔ رسائی، حدود اور حفاظت ویسی ہی رہیں گی۔</string>
     <string name="family_move_apply">پتہ بدلیں</string>
     <string name="family_move_saved">پتہ بدل گیا۔ آپ 10 منٹ کے اندر پرانا پتہ واپس لا سکتے ہیں۔</string>
     <string name="family_move_undo">پرانا پتہ واپس لائیں</string>
     <string name="family_move_undone">پرانا پتہ واپس آ گیا۔</string>
     <string name="family_move_old">یہ پیغام پرانا ہے۔ آپ کے پاس پہلے سے نیا پتہ موجود ہے۔</string>
     <string name="family_move_foreign">یہ پیغام آپ کے سرورز کے بارے میں نہیں، یا آپ کی رسائی ختم ہو چکی ہے۔ مالک سے نئی دعوت مانگیں۔</string>
+    <string name="family_need_public">ملنے والے سرورز شیئر کرنے کے لیے دونوں ڈیوائسز پر عوامی سرورز کی اجازت دیں۔</string>
 </resources>

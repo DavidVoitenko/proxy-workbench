@@ -172,7 +172,7 @@
     <string name="own_line">Fügen Sie einen Link oder eine Zeile ein</string>
     <string name="own_paste">Link einfügen</string>
     <string name="own_yours">Ihre eigenen Server</string>
-    <string name="review_add">Hinzufügen &amp; verbinden</string>
+    <string name="review_add">Hinzufügen und verbinden</string>
     <string name="review_checking">Wird geprüft…</string>
     <string name="review_silent">Antwortet gerade nicht</string>
     <string name="review_works">Funktioniert</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">Entsperren</string>
     <string name="pool_unlocked">Die geschützte Datei ist entsperrt.</string>
     <string name="pool_unreadable">Der gespeicherte Pool ist nicht lesbar. Tippen Sie auf „Pool löschen“ und öffnen Sie die Datei erneut.</string>
-    <string name="public_risk">Diese Server betreiben Fremde. Der Betreiber sieht, welche Webseiten Sie öffnen, und kann ungeschützte Seiten mitlesen. Geben Sie darüber keine Passwörter ein und öffnen Sie nicht Ihre Bank.</string>
+    <string name="public_risk">Diese Server betreiben Fremde. Der Betreiber sieht, welche Websites Sie öffnen, und kann ungeschützte Seiten mitlesen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Online-Banking.</string>
     <string name="quic">Videos starten eventuell früher, aber ohne Server öffnen sich Seiten seltener</string>
     <string name="receive_add">Server ansehen und hinzufügen</string>
     <string name="receive_check">Datei prüfen</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Heruntergeladen: %1$s</string>
     <string name="update_loading_start">App wird geladen…</string>
     <string name="update_mirror">Andere Download-Adresse, falls die Projektseite gesperrt ist</string>
+    <string name="update_fallback">Alternative Downloadquellen</string>
+    <string name="update_fallback_hint">Probiert GitHub raw, jsDelivr, proxyworkbench.com und Ihre Adresse aus, falls GitHub nicht reagiert. Diese Websites sehen Ihre IP ohne VPN; Signaturen und Prüfsummen werden überall überprüft.</string>
     <string name="update_new_ready">Eine neue Version ist bereit</string>
     <string name="update_no_installer">Android hat das Installationsprogramm nicht geöffnet. Versuchen Sie es noch einmal oder installieren Sie die App aus der Datei.</string>
     <string name="update_none">Es gibt nichts Neueres als Ihre Version.</string>

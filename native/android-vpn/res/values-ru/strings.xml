@@ -557,6 +557,8 @@
     <string name="update_loading">Скачано: %1$s</string>
     <string name="update_loading_start">Скачиваем приложение…</string>
     <string name="update_mirror">Другой адрес загрузки, если сайт проекта закрыт</string>
+    <string name="update_fallback">Запасные места для скачивания</string>
+    <string name="update_fallback_hint">Если GitHub не отвечает, пробует GitHub raw, jsDelivr, proxyworkbench.com и ваш адрес. Эти сайты увидят ваш IP без VPN; подпись и сумма проверяются везде.</string>
     <string name="update_new_ready">Новая версия готова</string>
     <string name="update_no_installer">Android не открыл установщик. Попробуйте ещё раз или установите приложение из файла.</string>
     <string name="update_none">Новее вашей версии нет.</string>

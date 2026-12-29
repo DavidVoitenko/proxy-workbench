@@ -41,6 +41,8 @@ SUSPECT_S = 60
 HEALTH_PRIOR = 1.0
 CACHE_LIMIT = 256
 SESSIONS_LIMIT = 10_000
+#: Addresses outside of the published list whose counters are still remembered.
+DEPARTED_LIMIT = 4_096
 
 SCOPING_KEYS = ('protocol', 'countries', 'anonymity', 'max_latency')
 
@@ -327,6 +329,7 @@ class Pool:
                 self.key = self.exports.key
                 self.revision = self.exports.revision
                 self.generation = (status or {}).get('generation')
+                self._forget_departed(rows)
                 # The URL scheme is the transport, so https://, socks4a and
                 # socks5h are first-class rows now, not filtered away.
                 self.source_rows = [row for row in select(rows, self.filters)
@@ -336,6 +339,20 @@ class Pool:
             # What this listener would serve right now: the denylist and the
             # binding of the default pool.  A named binding narrows from here.
             return self.matching(binding=self.default_binding)
+
+    def _forget_departed(self, rows):
+        """Bound what is remembered about addresses that are no longer in the published list. Caller holds the lock.
+
+        Free lists bring new addresses every hour, and each of them left counters behind until the program ended. The
+        ones heard from last stay, because a list can lose an address and bring it back.
+        """
+        listed = {row['proxy'] for row in rows}
+        gone = [proxy for proxy in self.usage.keys() | self.health.keys() if proxy not in listed and proxy not in self.active]
+        if len(gone) > DEPARTED_LIMIT:
+            gone.sort(key=lambda proxy: self.health.get(proxy, {}).get('at', 0.0))
+            for proxy in gone[:len(gone) - DEPARTED_LIMIT // 2]:
+                for memory in (self.usage, self.health, self.reasons, self.failures, self.resting):
+                    memory.pop(proxy, None)
 
     async def arefresh(self):
         """Refresh off the event loop, so the listener never blocks on a file read."""

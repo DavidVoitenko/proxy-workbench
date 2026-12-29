@@ -26875,13 +26875,51 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
 #page-unblock .ob-game-field {
   display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--ink-secondary);
 }
+#page-unblock .ob-game-field textarea,
+#page-unblock .ob-game-field input,
+#page-unblock .ob-game-field select {
+  box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%;
+  padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background-color: var(--surface, transparent);
+  color: var(--ink); font-size: 13px;
+}
+#page-unblock .ob-game-field select {
+  padding-inline-end: 36px;
+}
 #page-unblock .ob-game-field textarea {
-  width: 100%; min-height: 54px; padding: 8px 10px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--surface, transparent);
-  color: var(--ink); font-family: var(--font-mono); font-size: 13px; resize: vertical;
+  min-height: 54px; font-family: var(--font-mono); resize: vertical;
+}
+#page-unblock .ob-game-field input[readonly] {
+  font-family: var(--font-mono);
+}
+#page-unblock .ob-game-invite-blocked-wrap {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+#page-unblock .ob-game-invite-blocked-wrap[hidden] { display: none !important; }
+#page-unblock .ob-game-invite-box {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+}
+#page-unblock .ob-game-peers {
+  list-style: none; padding: 0; margin: 10px 0 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+#page-unblock .ob-game-peers li {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+}
+#page-unblock .ob-game-peer-info {
+  display: flex; flex-direction: column; gap: 2px;
+  flex: 1 1 180px; min-width: 0; font-size: 13px; overflow-wrap: anywhere;
+}
+#page-unblock .ob-game-peer-state { font-size: 12.5px; color: var(--ink-secondary); }
+#page-unblock .ob-game-peer-state[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
+#page-unblock .ob-game-peer-state[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
+#page-unblock .ob-game-peer-actions {
+  display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto;
 }
 #page-unblock #ob-game .ob-facts {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px;
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 12px;
   margin: 4px 0 0; font-size: 13.5px;
 }
 #page-unblock #ob-game .ob-facts dd {
@@ -26890,6 +26928,20 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
 #page-unblock #ob-game .ob-facts dd[data-tone="good"] { color: var(--pw-accent, var(--teal)); }
 #page-unblock #ob-game .ob-facts dd[data-tone="warn"] { color: var(--pw-amber, #f59e0b); }
 #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { color: var(--pw-rose, #fb7185); }
+html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="good"],
+html[data-theme="light"] #page-unblock .ob-game-peer-state[data-tone="good"] { color: #047857; }
+html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="warn"],
+html[data-theme="light"] #page-unblock .ob-game-peer-state[data-tone="warn"] { color: #92400e; }
+html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { color: #be123c; }
+@media (max-width: 480px) {
+  #page-unblock #ob-game .ob-facts { grid-template-columns: minmax(0, 1fr); }
+  #page-unblock #ob-game .ob-facts dd { text-align: start; }
+}
+@layer tools {
+  html[dir="rtl"] #ob-panel #ob-game-invite-preset {
+    background-position: left 13px center !important;
+  }
+}
 
 #page-unblock .ob-net-choice { min-width: 0; gap: 10px; overflow-wrap: anywhere; }
 #page-unblock .ob-net-choice .hint { margin: 0; }
@@ -26902,6 +26954,44 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
   #page-unblock .ob-net-choice { padding: 12px; }
   #page-unblock .ob-net-choice .button { width: 100%; }
 }
+#page-unblock .ob-wg-drop {
+  align-items: center; text-align: center; border-style: dashed;
+  padding: 20px 16px; transition: border-color 140ms ease, background 140ms ease;
+}
+#page-unblock .ob-wg-drop.ob-wg-drop-over,
+#page-unblock .ob-wg-preview.ob-wg-drop-over {
+  border-color: var(--pw-accent); outline: 2px dashed var(--pw-accent); outline-offset: 4px;
+  background: color-mix(in srgb, var(--pw-accent) 10%, transparent);
+}
+#page-unblock .ob-wg-drop .hint { margin: 0; }
+#page-unblock .ob-wg-pick { cursor: pointer; }
+#page-unblock .ob-wg-preview { gap: 14px; min-width: 0; }
+#page-unblock #ob-wg-conf-servers { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#page-unblock .ob-wg-server {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-surface-elevated);
+  min-width: 0;
+}
+#page-unblock .ob-wg-server-head {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+#page-unblock .ob-wg-server-head strong { overflow-wrap: anywhere; }
+#page-unblock .ob-wg-country { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+#page-unblock .ob-wg-country .ob-flag {
+  width: 22px; height: 22px; flex: 0 0 22px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+}
+#page-unblock .ob-wg-server .ob-facts {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px; align-items: center; margin: 0; padding: 0; font-size: 14px;
+}
+#page-unblock .ob-wg-server .ob-facts dd {
+  margin: 0; font-family: inherit; font-size: 14px; text-align: start; overflow-wrap: anywhere;
+}
+#page-unblock .ob-wg-addr { font-family: var(--font-mono); font-size: 13px; unicode-bidi: isolate; }
+#page-unblock .ob-wg-server .hint { margin: 0; }
+#page-unblock .ob-wg-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+#page-unblock .ob-wg-actions > button { width: 100%; }
 #ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
 #ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
@@ -27030,6 +27120,15 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
 #ob-networks .hint { margin: 12px 0 10px; }
 #ob-networks .ob-actions { margin: 0 0 12px; }
 #ob-networks-more > label { margin-top: 14px; }
+
+/* The better way for each new site: keep LTR domain names anchored to the reading start edge. */
+#ob-first-way-list b { justify-self: start; max-width: 100%; }
+#ob-first-way-list small { justify-self: start; max-width: 100%; }
+#ob-first-way .ob-actions { margin-top: 8px; }
+@media (max-width: 520px) {
+  #ob-first-way-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #ob-first-way-list button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
+}
 
 /* How safe is it: the same page as a panel of the Internet page and as a dialog over any other page */
 .pw-safe { display: flex; flex-direction: column; gap: 34px; color: var(--ink); }
@@ -31530,6 +31629,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-help .faq-accordion { display: grid !important; gap: 0 !important; }
   #page-help .faq-item { padding: 16px 0 !important; border-top: 1px solid var(--shell-edge) !important; }
   #page-help .faq-q-text { font: 640 16.5px/1.4 var(--font) !important; }
+  #page-help #help-tree .faq-answer { display: grid; gap: 12px; padding: 0 0 4px; padding-inline-start: 12px; }
+  #page-help #help-tree .faq-answer > p { margin: 0; }
+  #page-help #help-tree input[type="search"] { width: 100%; margin: 2px 0; }
+  #page-help #help-tree .faq-answer > ul { display: grid; gap: 6px; margin: 0; padding-inline-start: 20px; }
+  #page-help #help-tree .faq-answer .faq-accordion { margin-top: 0 !important; }
+  #page-help #help-tree .faq-answer .button-row { margin: 0 !important; }
+  #page-help #help-tree .faq-answer .button-row > .button { text-align: start; }
 
   /* ---------- Header and side menu of the advanced mode ---------- */
   [data-shell-layout="advanced"] #start-guide, [data-shell-layout="advanced"] #start-guide * { font-size: 14px !important; }
@@ -32143,7 +32249,21 @@ dialog[open] :focus-visible {
     pointer-events: none !important;
   }
   #first-run:not([hidden]) > h1 { margin-top: auto !important; }
-  #first-run:not([hidden]) > .first-run-cards { margin-bottom: auto !important; width: 100% !important; }
+  #first-run:not([hidden]) > .first-run-cards { width: 100% !important; }
+  #first-run .first-run-note {
+    max-width: min(100%, 760px);
+    margin: 14px auto auto !important;
+    text-align: center;
+    text-wrap: balance;
+  }
+  #gh-share-close-box {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-start;
+  }
+  #gh-share-close-box[hidden] { display: none !important; }
+  #quick-next-action { margin-top: 8px; }
+  #quick-next-action[hidden] { display: none !important; }
 
   /* First-run cards have 4 children: art, title (b), hint (small), and arrow. */
   #first-run .first-run-card {

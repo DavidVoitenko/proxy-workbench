@@ -172,7 +172,7 @@
     <string name="own_line">Bir bağlantı veya satır yapıştırın</string>
     <string name="own_paste">Bağlantıyı yapıştır</string>
     <string name="own_yours">Kendi sunucularınız</string>
-    <string name="review_add">Ekleyin ve bağlanın</string>
+    <string name="review_add">Ekle ve bağlan</string>
     <string name="review_checking">Çalışıyor mu, kontrol ediliyor…</string>
     <string name="review_silent">Şu an yanıt vermiyor</string>
     <string name="review_works">Çalışıyor</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">İndirilen: %1$s</string>
     <string name="update_loading_start">Uygulama indiriliyor…</string>
     <string name="update_mirror">Proje sitesi kapalıysa başka bir indirme adresi</string>
+    <string name="update_fallback">Yedek indirme konumları</string>
+    <string name="update_fallback_hint">GitHub yanıt vermezse GitHub raw, jsDelivr, proxyworkbench.com ve adresinizi dener. VPN olmadan bu siteler IP adresinizi görür; imzalar ve sağlama toplamları her yerde doğrulanır.</string>
     <string name="update_new_ready">Yeni sürüm hazır</string>
     <string name="update_no_installer">Android kurucuyu açmadı. Yeniden deneyin veya uygulamayı dosyadan kurun.</string>
     <string name="update_none">Sürümünüzden yenisi yok.</string>

@@ -435,7 +435,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 
 </details>
 
-[Todas las funciones, una por línea · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Todas las funciones, una por línea · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problemas</b></summary>
 
 - [no funciona](https://proxyworkbench.com/start/it-does-not-work.es.html)
+- [todos los mensajes de la aplicación](https://proxyworkbench.com/start/messages.es.html)
 - [conectado, pero no se abre nada](https://proxyworkbench.com/start/connected-but-nothing-opens.es.html)
 - [desactivar una VPN](https://proxyworkbench.com/start/turn-off-vpn.es.html)
 - [cancelar una suscripción de VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.es.html)

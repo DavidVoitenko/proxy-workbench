@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Каждая функция одной строкой · 1393](https://proxyworkbench.com/functions.ru.html)
+[Каждая функция одной строкой · 1400](https://proxyworkbench.com/functions.ru.html)
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Не получается</b></summary>
 
 - [программа не работает](https://proxyworkbench.com/start/it-does-not-work.ru.html)
+- [все сообщения программы](https://proxyworkbench.com/start/messages.ru.html)
 - [подключено, а не открывается](https://proxyworkbench.com/start/connected-but-nothing-opens.ru.html)
 - [выключить VPN](https://proxyworkbench.com/start/turn-off-vpn.ru.html)
 - [отменить подписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.ru.html)

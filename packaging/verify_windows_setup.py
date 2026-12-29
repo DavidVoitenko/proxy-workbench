@@ -192,7 +192,7 @@ def check(dist):
         other = ci.environment(work / 'Второй пользователь')
         subprocess.run([folder / ci.kit.CLI_EXE, '--portable'], env=other, cwd=folder, check=True, timeout=90)
         # Windows stops at 260 characters, and the files of the program lie some folders deeper.
-        deep = work / (('Папка с длинным именем ' * 9)[:170 - len(str(work))].strip() + '!')
+        deep = work / (('Папка с длинным именем ' * 9)[:max(1, 170 - len(str(work)))].strip() + '!')
         folder.rename(deep)
         with ci.offline(deep):
             ci.launch(deep, other, portable=True)

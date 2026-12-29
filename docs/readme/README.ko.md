@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기 · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기 · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>문제 해결</b></summary>
 
 - [작동하지 않아요](https://proxyworkbench.com/start/it-does-not-work.ko.html)
+- [앱의 모든 메시지](https://proxyworkbench.com/start/messages.ko.html)
 - [연결됐는데 아무것도 안 열림](https://proxyworkbench.com/start/connected-but-nothing-opens.ko.html)
 - [VPN 끄기](https://proxyworkbench.com/start/turn-off-vpn.ko.html)
 - [VPN 구독 해지](https://proxyworkbench.com/start/cancel-vpn-subscription.ko.html)

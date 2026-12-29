@@ -118,6 +118,7 @@ public final class FamilyAddress {
         OpenNodes.Node next = OpenNodes.Node.build(options, node.name);
         if (!next.closed()) throw new OpenNodes.Failure("invalid_server"); // never this phone or the home network
         for (OpenNodes.Node known : nodes) if (known.key.equals(next.key)) return;
+        if (back.containsKey(next.key)) return;
         moved.put(node.key, next);
         back.put(next.key, node);
     }

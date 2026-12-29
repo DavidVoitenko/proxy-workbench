@@ -445,7 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[ہر سہولت، ایک ایک سطر میں ·‏ 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[ہر سہولت، ایک ایک سطر میں ·‏ 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -571,6 +571,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مسئلہ</b></summary>
 
 - [یہ کام نہیں کرتا](https://proxyworkbench.com/start/it-does-not-work.ur.html)
+- [ایپ کے تمام پیغامات](https://proxyworkbench.com/start/messages.ur.html)
 - [کنیکٹ ہے مگر کچھ نہیں کھلتا](https://proxyworkbench.com/start/connected-but-nothing-opens.ur.html)
 - [VPN بند کرنا](https://proxyworkbench.com/start/turn-off-vpn.ur.html)
 - [VPN سبسکرپشن منسوخ کرنا](https://proxyworkbench.com/start/cancel-vpn-subscription.ur.html)

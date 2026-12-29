@@ -435,7 +435,7 @@ Możesz też wpisać jeden adres, `127.0.0.1:8899`, a aplikacja będzie zmienia�
 
 </details>
 
-[Każda funkcja, osobny wiersz · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Każda funkcja, osobny wiersz · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właśc
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problemy</b></summary>
 
 - [nie działa](https://proxyworkbench.com/start/it-does-not-work.pl.html)
+- [wszystkie komunikaty aplikacji](https://proxyworkbench.com/start/messages.pl.html)
 - [połączono, a nic się nie otwiera](https://proxyworkbench.com/start/connected-but-nothing-opens.pl.html)
 - [wyłączyć VPN](https://proxyworkbench.com/start/turn-off-vpn.pl.html)
 - [anulować subskrypcję VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.pl.html)

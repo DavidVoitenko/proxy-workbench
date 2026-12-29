@@ -23,6 +23,7 @@ function singleCountryCode(value) {
   return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
 }
 
+// The table of countries in unblock.js calls it too.
 function openProxiesForCountry(code) {
   const country = singleCountryCode(code);
   if (!country) return;
@@ -75,9 +76,6 @@ function searchProxiesForCountry(code) {
   else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
   else btn?.focus({preventScroll: true});
 }
-
-window.openProxiesForCountry = openProxiesForCountry;
-window.searchProxiesForCountry = searchProxiesForCountry;
 
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;

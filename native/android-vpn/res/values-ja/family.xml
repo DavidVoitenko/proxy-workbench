@@ -23,4 +23,5 @@
     <string name="family_move_undone">前のアドレスに戻しました。</string>
     <string name="family_move_old">このメッセージは古くなっています。より新しいアドレスがすでにあります。</string>
     <string name="family_move_foreign">このメッセージはお使いのサーバーのものではないか、アクセスが終了しています。所有者に新しい招待を依頼してください。</string>
+    <string name="family_need_public">見つかったサーバーを共有するには、両方の端末で公開サーバーの利用を許可してください。</string>
 </resources>

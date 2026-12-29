@@ -557,6 +557,8 @@
     <string name="update_loading">Жүктелді: %1$s</string>
     <string name="update_loading_start">Қолданба жүктеліп жатыр…</string>
     <string name="update_mirror">Жоба сайты жабық болса, жүктеп алатын басқа мекенжай</string>
+    <string name="update_fallback">Қосалқы жүктеу орындары</string>
+    <string name="update_fallback_hint">GitHub жауап бермесе, GitHub raw, jsDelivr, proxyworkbench.com және мекенжайыңызды тексереді. VPN болмаса, бұл сайттар IP мекенжайыңызды көреді; қолтаңбалар мен бақылау сомалары барлық жерде тексеріледі.</string>
     <string name="update_new_ready">Жаңа нұсқа дайын</string>
     <string name="update_no_installer">Android орнатқышты ашпады. Қайталап көріңіз немесе қолданбаны файлдан орнатыңыз.</string>
     <string name="update_none">Сіздегі нұсқадан жаңасы жоқ.</string>

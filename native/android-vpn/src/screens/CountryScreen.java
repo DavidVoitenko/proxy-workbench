@@ -20,6 +20,7 @@ import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** One country: how far the search is, what was found there, and what to do when nothing answers. */
@@ -369,6 +370,7 @@ final class CountryScreen extends Screen {
         LinearLayout row = p.bare(list, used ? null : () -> Model.hunt(app, code, key, false));
         if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
         row.setSelected(used);
+        Remote.mark(row, "server " + key);
         row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN, used),
             new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
         LinearLayout words = p.text(row, name, brief(item));
@@ -388,7 +390,8 @@ final class CountryScreen extends Screen {
             refresh();
         });
         star.setSelected(item.star);
-        p.iconButton(row, "dots", Face.word("about", name), () -> app.open(new ServerScreen(code, key, name)));
+        Remote.mark(star, "star " + key);
+        Remote.mark(p.iconButton(row, "dots", Face.word("about", name), () -> app.open(new ServerScreen(code, key, name))), "about " + key);
         return row;
     }
 

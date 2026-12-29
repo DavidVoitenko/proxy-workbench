@@ -20,6 +20,7 @@ class UpdatePage(unittest.TestCase):
         except ImportError:
             self.skipTest('Playwright is not installed')
         self.instance, self.phases, self.loads, self.code = 'old', ['available'], 0, ''
+        self.keep, self.supported, self.asked = False, True, []
         try:
             chromium = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
         except Exception as exc:
@@ -39,12 +40,16 @@ class UpdatePage(unittest.TestCase):
             return route.fulfill(content_type='text/html', headers={'X-Workbench-Instance': self.instance}, body=PAGE)
         phase = self.phases.pop(0) if len(self.phases) > 1 else self.phases[0]
         new = self.instance == 'new'
+        self.asked.append(json.loads(route.request.post_data))
+        if self.asked[-1].get('action') == 'self-keep-connection':
+            self.keep = self.asked[-1]['enabled']
         if json.loads(route.request.post_data) == {'action': 'self-install'} and self.phases == ['gone']:
             self.instance = None                # It answers once more, and before the next question it has left.
         return route.fulfill(content_type='application/json', body=json.dumps(dict(own=dict(
             kind='appimage', can_install=True, auto=True, phase='current' if new else phase, version='' if new else '4.0.1',
             current='4.0.1' if new else '4.0.0', code=self.code, failed='4.0.1' if self.code else '', notes='',
-            url='https://page.test/', command='', updated='4.0.0' if new else ''))))
+            url='https://page.test/', command='', updated='4.0.0' if new else '',
+            keep_connection=self.keep, handover_supported=self.supported))))
 
     def test_a_program_that_leaves_before_the_second_question_is_waited_for(self):
         """The file came so fast that the page had only seen `looking`. It stayed there with the buttons of the old program."""
@@ -63,6 +68,22 @@ class UpdatePage(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator('#version-settings h3')).to_contain_text('4.0.1')
         self.assertEqual(self.page.evaluate('told'), [], 'once is enough')
+
+    def test_the_connection_is_kept_only_after_a_choice(self):
+        from playwright.sync_api import expect
+        self.phases = ['current']
+        self.page.goto('https://page.test/')
+        keep = self.page.get_by_role('checkbox', name='selfUpdate.keep')
+        expect(keep).not_to_be_checked()
+        keep.check()
+        expect(keep).to_be_checked()
+        self.assertIn(dict(action='self-keep-connection', enabled=True), self.asked)
+        self.page.reload()
+        expect(keep).to_be_checked()
+        self.supported = False                  # Windows: nothing is offered that cannot work.
+        self.page.reload()
+        expect(self.page.locator('#self-update-status')).to_be_visible()
+        expect(keep).to_have_count(0)
 
     def test_the_way_back_is_said_in_one_sentence(self):
         from playwright.sync_api import expect

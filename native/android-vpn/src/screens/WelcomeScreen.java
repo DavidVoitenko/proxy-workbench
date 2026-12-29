@@ -27,7 +27,6 @@ public final class WelcomeScreen extends Screen {
         boolean small = ui.compact() || ui.low() || app.getResources().getConfiguration().screenHeightDp < 730;
         int width = app.getResources().getConfiguration().screenWidthDp;
         boolean wide = width >= 600 && !ui.large();
-        int edge = ui.edge();
         LinearLayout.LayoutParams art = new LinearLayout.LayoutParams(-1,ui.dp(small ? 148 : 204));
         if (wide) {
             page.setOrientation(LinearLayout.HORIZONTAL);
@@ -42,6 +41,8 @@ public final class WelcomeScreen extends Screen {
         page.addView(picture,art);
         if (!wide) Parts.fit(page,picture,ui.dp(80)); // the button must be in sight, whatever the language and the font
         LinearLayout col = ui.column(page);
+        // Beside the picture the margin is counted from what is left, or a wide screen would squeeze the words into a narrow strip.
+        int edge = wide ? ui.edge(ui.room() - art.width) : ui.edge();
         col.setPadding(edge,wide ? ui.top() : 0,edge,ui.dp(24));
         col.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1,-2,1));
         if (wide) ui.brand(col);

@@ -445,7 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -571,6 +571,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مشکل</b></summary>
 
 - [کار نمی‌کند](https://proxyworkbench.com/start/it-does-not-work.fa.html)
+- [همهٔ پیام‌های برنامه](https://proxyworkbench.com/start/messages.fa.html)
 - [وصل است اما چیزی باز نمی‌شود](https://proxyworkbench.com/start/connected-but-nothing-opens.fa.html)
 - [خاموش کردن VPN](https://proxyworkbench.com/start/turn-off-vpn.fa.html)
 - [لغو اشتراک VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.fa.html)

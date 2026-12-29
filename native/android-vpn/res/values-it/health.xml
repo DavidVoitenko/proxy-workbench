@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">È disponibile una versione più recente: %1$s.</string>
     <string name="health_msg_update_auto_off">Il controllo automatico degli aggiornamenti è disattivato.</string>
     <string name="health_msg_update_ok">Non risultano versioni più recenti.</string>
+    <string name="health_source_from">Fonte: %1$s.</string>
+    <string name="health_source_custom">indirizzo personale</string>
+    <string name="health_source_mirror">server di replica</string>
     <string name="health_msg_crash_none">Non sono stati registrati arresti recenti.</string>
     <string name="health_msg_crash_recorded">Su questo telefono è stato registrato un arresto recente.</string>
     <string name="health_btn_networks">Impostazioni rete</string>

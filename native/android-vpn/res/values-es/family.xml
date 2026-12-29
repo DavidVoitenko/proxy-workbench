@@ -23,4 +23,5 @@
     <string name="family_move_undone">Se ha recuperado la dirección anterior.</string>
     <string name="family_move_old">Este mensaje está desactualizado. Usted ya tiene una dirección más reciente.</string>
     <string name="family_move_foreign">Este mensaje no se refiere a sus servidores o su acceso ha terminado. Pida al dueño una nueva invitación.</string>
+    <string name="family_need_public">Para compartir los resultados, permita el uso de servidores públicos en ambos dispositivos.</string>
 </resources>

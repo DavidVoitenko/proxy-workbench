@@ -145,7 +145,7 @@ class ReleaseReview(unittest.TestCase):
         self.assertIn("runner.environment == 'github-hosted'", source)
         self.assertIn('github.triggering_actor == github.repository_owner', source)
         self.assertIn('native/android-vpn/release/release.py manifest "$TAG" "$tmp"', source)
-        self.assertLess(source.index('release.py manifest'), source.index('git archive'))
+        self.assertLess(source.index('release.py manifest'), source.index('repeat_build.py build source'))
         self.assertLess(source.index('release.py manifest'), source.index('softprops/'))
         self.assertLess(source.index('release.py manifest'), source.index('actions/attest@'))
         android_job = jobs['android-build']         # holds the keystore. Publishing is another job.

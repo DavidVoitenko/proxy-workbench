@@ -801,10 +801,28 @@ class DesktopUpdates(version_notice.VersionNotice):
         super().close()
 
     def status(self):
-        status = dict(super().status(), catalog=self.catalog.status())
+        from proxy_workbench.delivery import fallback_sources
+        fb = fallback_sources.load_settings(self._path.parent)
+        fb_snap = fallback_sources.diagnostic_snapshot(self._path.parent).get('updates') or {}
+        status = dict(super().status(), catalog=self.catalog.status(),
+                      fallback=dict(enabled=fb['enabled'], custom_mirror=fb['custom_mirror'],
+                                    source=fb_snap.get('source', ''),
+                                    source_verified=fb_snap.get('verified', '')))
         return status if self.own is None else dict(status, own=self.own.status())
 
     def action(self, payload):
+        if isinstance(payload, dict) and payload.get('action') == 'self-fallback':
+            if (set(payload) > {'action', 'enabled', 'mirror'}
+                    or type(payload.get('enabled')) is not bool
+                    or ('mirror' in payload and type(payload['mirror']) is not str)):
+                raise ValueError('invalid update action')
+            if self.own is not None:
+                self.own.action(payload)
+            else:
+                from proxy_workbench.delivery import fallback_sources
+                fallback_sources.save_settings(self._path.parent, enabled=payload['enabled'],
+                                               custom_mirror=payload.get('mirror', ''))
+            return self.status()
         if self.own is not None and isinstance(payload, dict) and str(payload.get('action')).startswith('self-'):
             self.own.action(payload)
             return self.status()

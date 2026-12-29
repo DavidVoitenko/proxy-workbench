@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Доступна новіша версія: %1$s.</string>
     <string name="health_msg_update_auto_off">Автоматичну перевірку оновлень вимкнено.</string>
     <string name="health_msg_update_ok">Новішої версії не знайдено.</string>
+    <string name="health_source_from">Джерело: %1$s.</string>
+    <string name="health_source_custom">ваша власна адреса</string>
+    <string name="health_source_mirror">дзеркало</string>
     <string name="health_msg_crash_none">Недавніх збоїв не зафіксовано.</string>
     <string name="health_msg_crash_recorded">На цьому телефоні зафіксовано недавній збій.</string>
     <string name="health_btn_networks">Налаштування мережі</string>

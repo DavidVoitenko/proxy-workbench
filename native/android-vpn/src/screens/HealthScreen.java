@@ -116,6 +116,7 @@ public final class HealthScreen extends Screen {
                 input.catalogReadable = status.readable;
                 input.listsCount = status.count;
                 input.listsUpdatedAtMs = status.updatedAtMs;
+                input.listsSource = status.source;
                 checkEngine(input);
             }
             @Override public void failed(String code) {
@@ -249,6 +250,7 @@ public final class HealthScreen extends Screen {
         input.updateReady = AutoUpdate.ready(app);
         input.updateKnown = AutoUpdate.known(app);
         input.autoUpdateOn = AutoUpdate.on(app);
+        input.updateSource = AutoUpdate.lastSource(app);
         input.hasCrash = !Crash.text(app).isEmpty();
         return input;
     }

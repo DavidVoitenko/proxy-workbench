@@ -149,6 +149,10 @@ the window calls it when it opens, at most once an hour. The file lies in the pr
   wants an answer, one notification leads to the page. `Installed` receives the answer of Android.
 * **Never** while a connection is being made, while the window is open, or for the test build.
 
+A store that builds the app itself also updates it. `release/release.py store` writes the manifest without the two permissions to
+install and `Delivery.java` with `STORE = true`. That package never looks for a version, and its pages do not offer one. The
+[recipe for F-Droid](../../packaging/fdroid/README.md) uses it.
+
 **Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
 after a restart of the phone, without the window of the app. Without keys it starts only if the
 last session ran without a server and the address need not stay hidden, otherwise a notification

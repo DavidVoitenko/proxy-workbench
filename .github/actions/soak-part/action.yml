@@ -1,0 +1,57 @@
+name: One part of the long check
+description: Take over the folder of the part before, work for so many minutes and hand the folder over.
+
+inputs:
+  part:
+    description: The number of this part, from 1
+    required: true
+  minutes:
+    description: How long it works
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: '3.12'
+    - name: Install pinned dependencies
+      shell: bash
+      run: python -m pip install --disable-pip-version-check --requirement requirements.txt
+    - name: Take over the folder of the part before
+      if: inputs.part != '1'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: soak-folder
+        path: ${{ runner.temp }}/soak
+    - name: Work with the queue, the page, the proxy port and the desktop session
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+        MINUTES: ${{ inputs.minutes }}
+        PYTHONDONTWRITEBYTECODE: '1'
+        PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+      run: |
+        set -euo pipefail
+        folder="$RUNNER_TEMP/soak"
+        mkdir -p "$folder"
+        if [ "$PART" != 1 ]; then tar -C "$folder" -xzf "$folder/home.tar.gz"; fi
+        python -B packaging/soak_day.py part --home "$folder/home" --minutes "$MINUTES" --of 5 --out "$folder/part-$PART.jsonl"
+        # The archive keeps the rights of the files, an artifact alone does not.
+        tar -C "$folder" -czf "$folder/home.tar.gz" home
+    - name: Keep the measurements on failures too
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: soak-part-${{ inputs.part }}
+        path: ${{ runner.temp }}/soak/part-*.jsonl
+        retention-days: 30
+        if-no-files-found: error
+    - name: Hand the folder over
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: soak-folder
+        path: ${{ runner.temp }}/soak/home.tar.gz
+        retention-days: 2
+        overwrite: true
+        if-no-files-found: error

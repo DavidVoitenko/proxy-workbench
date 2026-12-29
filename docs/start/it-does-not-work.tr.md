@@ -22,35 +22,35 @@ Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne
 
 **Hangi cihaz?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Bilgisayar</summary>
 
-<a id="computer"></a>
-
 **Ne görüyorsunuz?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Bağlı değil</summary>
-
-<a id="off"></a>
 
 Büyük yuvarlak düğmeye basın.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Üç dakikadan uzun süredir Sunucu aranıyor</summary>
-
-<a id="search"></a>
 
 Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Henüz olmadı</summary>
-
-<a id="not-yet"></a>
 
 **Hangi ağ?**
 
@@ -61,10 +61,10 @@ Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>İnternet yok</summary>
-
-<a id="offline"></a>
 
 **Hangi ağ?**
 
@@ -74,64 +74,64 @@ Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Zayıf bağlantı</summary>
-
-<a id="weak"></a>
 
 Bir şey yapmanız gerekmez: uygulama başka bir sunucu seçiyor<br>[Hızı ve adresi kontrol edin](check-connection.tr.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Açık, sunucusuz</summary>
-
-<a id="bare"></a>
 
 Bir sunucu üzerinden bağlanın<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Bir site açılmıyor mu?</summary>
-
-<a id="site"></a>
 
 Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Bağlandı ama hiçbir şey açılmıyor</summary>
 
-<a id="nothing"></a>
-
-Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını alın.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
+Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Sunucunuz yanıt vermiyor.</summary>
-
-<a id="proxy"></a>
 
 Bu proxy yanıt vermiyor. Adresi ve bağlantı noktasını denetleyin veya satıcıya sorun.<br>[Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN sonrası interneti düzelt</summary>
-
-<a id="after-vpn"></a>
 
 Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarları hiçbir şeyi değiştirmeden ve site açmadan inceleyin. Uygulama adları ipucudur, neden farklı olabilir.<br>[VPN sonrası interneti düzelt](fix-internet.tr.md)<br>[İnternet tamamen kesildi](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Sistem uygulamayı açmanıza izin vermiyor.</summary>
-
-<a id="start"></a>
 
 [Uygulamayı güvenle nasıl açacağınıza](../program/download-warnings.md#if-your-system-warns-about-a-download) bakın.
 
@@ -141,19 +141,19 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android telefon</summary>
-
-<a id="android"></a>
 
 **Ne görüyorsunuz?**
 
 [Her şey yolunda mı](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor.</summary>
-
-<a id="android-blocked"></a>
 
 **Hangi ağ?**
 
@@ -164,46 +164,46 @@ Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarlar�
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Ağ var ama internet yanıt vermiyor.</summary>
-
-<a id="android-offline"></a>
 
 İnternet yok. Wi-Fi’yi, mobil veriyi veya bakiyenizi denetleyip yeniden deneyin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</summary>
-
-<a id="android-country"></a>
 
 En hızlı ülkeyi kullan<br>[Ülke seçin](choose-country.tr.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Başka bir VPN açık ve bu uygulamayı engelliyor.</summary>
-
-<a id="android-vpn"></a>
 
 VPN ayarlarını aç<br>[Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android, bağlanmak için izninizi bekliyor.</summary>
-
-<a id="android-permission"></a>
 
 Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.<br>[Workbench VPN Android’de hangi izinleri ister?](android-permissions.tr.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Bir site açılmıyor mu?</summary>
-
-<a id="android-site"></a>
 
 Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md)
 
@@ -213,19 +213,19 @@ Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajl
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone ve Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box’ta seçili profili ve VPN anahtarını kontrol edin. Kestirme çalışmazsa VPN’i oradan açın. Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Ek ayarlar nasıl kullanılır?](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>TV ve oyun konsolu</summary>
-
-<a id="tv"></a>
 
 - [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md)
 - [Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG](android-tv.tr.md)

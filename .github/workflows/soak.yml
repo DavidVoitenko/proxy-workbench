@@ -1,20 +1,38 @@
-name: One hour of local checks
+name: Long local checks
 
+# hour:   one hour of the local API every night.
+# day:    24 hours in five parts, because a job may last six hours. Each part goes on with the folder of the one before.
+# update: how long the connection is interrupted while the program replaces itself.
+# Only local fake servers. The schedules wait for the repository variable PWB_SOAK=enabled.
 on:
   schedule:
     - cron: '41 2 * * *'
+    - cron: '11 4 * * 6'
   workflow_dispatch:
+    inputs:
+      what:
+        description: What to check
+        type: choice
+        options: [hour, day, update]
+        default: hour
+      minutes:
+        description: Minutes of each of the five parts of a day, up to 300
+        type: string
+        default: '288'
 
 permissions:
   contents: read
 
 concurrency:
-  group: local-api-soak
+  group: local-api-soak-${{ inputs.what || github.event.schedule }}
   cancel-in-progress: false
+
+env:
+  MINUTES: ${{ inputs.minutes || '288' }}
 
 jobs:
   resources:
-    if: github.event_name == 'workflow_dispatch' || vars.PWB_SOAK == 'enabled'
+    if: inputs.what == 'hour' || github.event.schedule == '41 2 * * *' && vars.PWB_SOAK == 'enabled'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -37,4 +55,147 @@ jobs:
           name: local-api-soak
           path: ${{ runner.temp }}/soak.jsonl
           retention-days: 7
+          if-no-files-found: error
+
+  part1:
+    name: Day, part 1 of 5
+    if: inputs.what == 'day' || github.event.schedule == '11 4 * * 6' && vars.PWB_SOAK == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 1
+          minutes: ${{ env.MINUTES }}
+
+  part2:
+    name: Day, part 2 of 5
+    needs: part1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 2
+          minutes: ${{ env.MINUTES }}
+
+  part3:
+    name: Day, part 3 of 5
+    needs: part2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 3
+          minutes: ${{ env.MINUTES }}
+
+  part4:
+    name: Day, part 4 of 5
+    needs: part3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 4
+          minutes: ${{ env.MINUTES }}
+
+  part5:
+    name: Day, part 5 of 5
+    needs: part4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/soak-part
+        with:
+          part: 5
+          minutes: ${{ env.MINUTES }}
+
+  report:
+    name: Graph and limits of the day
+    needs: [part1, part2, part3, part4, part5]
+    if: always() && needs.part1.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: soak-part-*
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: Join the parts and check the limits
+        run: |
+          set -euo pipefail
+          code=0
+          python -B packaging/soak_day.py report "$RUNNER_TEMP"/parts/part-*.jsonl --out "$RUNNER_TEMP/report" || code=$?
+          if [ -f "$RUNNER_TEMP/report/day.md" ]; then cat "$RUNNER_TEMP/report/day.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$code"
+      - name: Keep the graph on failures too
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: soak-day
+          path: ${{ runner.temp }}/report
+          retention-days: 90
+          if-no-files-found: error
+
+  update:
+    name: Break during an update (${{ matrix.os }})
+    if: inputs.what == 'update' || github.event.schedule == '11 4 * * 6' && vars.PWB_SOAK == 'enabled'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+      - name: Replace the program ten times in each of three ways
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+        run: |
+          set -euo pipefail
+          code=0
+          python -B packaging/measure_update_break.py --repeat 10 --out "$RUNNER_TEMP/break/update.json" || code=$?
+          if [ -f "$RUNNER_TEMP/break/update.md" ]; then cat "$RUNNER_TEMP/break/update.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$code"
+      - name: Keep the measurements on failures too
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: update-break-${{ matrix.os }}
+          path: ${{ runner.temp }}/break
+          retention-days: 90
           if-no-files-found: error

@@ -53,6 +53,36 @@ class Settings(unittest.TestCase):
         with self.assertRaises(sp.ProxyError):              # The supervisor of the connection cannot take it again.
             self.manager.action(dict(action='prepare', allow_public=False))
 
+    def test_leave_closes_idle_and_starting_managers_too(self):
+        idle_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'idle' / 'system-proxy'
+        idle = runtime.Manager(None, idle_folder, sp.Windows, model.FakeOperations(sp.Windows))
+        self.addCleanup(idle.close)
+        starting_folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'starting' / 'system-proxy'
+        starting = runtime.Manager(None, starting_folder, sp.Windows, model.FakeOperations(sp.Windows))
+        self.addCleanup(starting.close)
+        entered, release = threading.Event(), threading.Event()
+        original_work = starting._work
+
+        def delayed_work(choice, reviewed):
+            entered.set()
+            release.wait(2)
+            original_work(choice, reviewed)
+
+        with patch.object(starting, '_work', side_effect=delayed_work):
+            offer = starting.action(dict(action='prepare', allow_public=False))
+            starting.action(dict(action='start', confirm=True, allow_public=False, review=offer['review']))
+            self.assertTrue(entered.wait(2))
+            self.connect()
+            self.assertEqual(self.end.heard(END, True), 0)
+            release.set()
+            until = time.monotonic() + 5
+            while starting.status()['state'] in ('starting', 'stopping') and time.monotonic() < until:
+                time.sleep(.01)
+        self.assertEqual(self.system.state, self.before)
+        for mgr in (self.manager, idle, starting):
+            with self.assertRaises(sp.ProxyError):
+                mgr.action(dict(action='prepare', allow_public=False))
+
     def test_the_ordinary_exit_gets_the_rest_of_the_time_even_after_a_failure(self):
         left = []
         self.enterContext(patch.object(runtime, 'leave', side_effect=OSError))
@@ -101,6 +131,21 @@ class Window(unittest.TestCase):
         user.ShutdownBlockReasonCreate.assert_called_once()
         user.ShutdownBlockReasonDestroy.assert_called_once_with(7)
 
+    def test_existing_window_class_is_reused(self):
+        user, kernel = Mock(), Mock()
+        user.RegisterClassW.return_value = 0
+        user.CreateWindowExW.return_value = 9
+        user.GetMessageW.return_value = 0
+        kernel.GetModuleHandleW.return_value = 3
+        for name, value in (('WinDLL', lambda name, **_: user if name.startswith('user32') else kernel),
+                            ('WINFUNCTYPE', getattr(ctypes, 'WINFUNCTYPE', ctypes.CFUNCTYPE)),
+                            ('get_last_error', lambda: 1410)):
+            self.enterContext(patch.object(session.c, name, value, create=True))
+        end = session.SessionEnd()
+        end._listen()
+        user.CreateWindowExW.assert_called_once()
+        kernel.SetProcessShutdownParameters.assert_called_once_with(0x3FF, 0)
+
 
 class Host(unittest.TestCase):
     def test_the_host_leaves_the_ordinary_way_and_waits_for_its_own_end(self):
@@ -121,6 +166,27 @@ class Host(unittest.TestCase):
         desktop.DesktopHost.start_platform(fake)
         observer.return_value.start.assert_called_once_with()
         watch.assert_called_once_with(fake.session_over)
+
+    def test_session_over_before_adopt_still_shuts_down_server(self):
+        fake = SimpleNamespace(
+            _quitting=False, _quit_lock=threading.Lock(), quit_reason='',
+            updater=None, tray=None, server=None, app=None, url='', instance=None,
+            observer=None, platform='win32', layout=SimpleNamespace(portable=True),
+            platform_state=dict(network=[], network_state=''),
+            connected_clients=lambda: dict(clients=0),
+        )
+        server = Mock(app=None, server_port=8787)
+        with (patch.object(desktop, 'journal'),
+              patch.object(desktop, '_shutdown') as shutdown,
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertTrue(desktop.DesktopHost.quit(fake, 'session'))
+            self.assertTrue(fake._quitting)
+            shutdown.assert_not_called()
+            desktop.DesktopHost.adopt(fake, server)
+            deadline = time.monotonic() + 2
+            while not shutdown.called and time.monotonic() < deadline:
+                time.sleep(.01)
+            shutdown.assert_called_once_with(server)
 
 
 class DoubleClick(unittest.TestCase):
@@ -179,6 +245,30 @@ class DoubleClick(unittest.TestCase):
         (inside / 'proxy-workbench-cli.exe').touch()              # The whole ZIP lies there.
         self.assertIsNone(start(inside))
         ask.assert_not_called()
+
+    def test_broken_stderr_still_shows_native_alert(self):
+        closed = io.StringIO()
+        closed.close()
+        with (patch.object(sys, 'stderr', closed),
+              patch.object(startup_help, 'has_console', return_value=False)):
+            startup_help.tell('problem')
+        self.show.assert_called_once_with(startup_help.title(), 'problem')
+
+    def test_a_program_opened_inside_the_zip_asks_only_once_after_confirm(self):
+        temporary = self.root / 'Temp'
+        inside = temporary / 'Temp1_proxy-workbench.zip'
+        inside.mkdir(parents=True)
+        self.enterContext(patch.object(portable_profile, '_archive_confirmed', False))
+        self.enterContext(patch.object(portable_profile.tempfile, 'gettempdir', return_value=str(temporary)))
+        self.enterContext(patch.object(sys, 'stderr', None))
+        self.enterContext(patch.dict(os.environ))
+        os.environ.pop('PWB_STARTED_BY_UPDATE', None)
+        ask = self.enterContext(patch.object(portable_profile, '_open_there', return_value=True))
+        with (patch.object(sys, 'executable', str(inside / 'proxy-workbench-gui.exe')),
+              patch.object(portable_profile.desktop, 'portable_root', return_value=inside)):
+            self.assertIsNone(portable_profile.prepare_windows([]))
+            self.assertIsNone(portable_profile.prepare_windows([]))
+        ask.assert_called_once_with()
 
 
 if __name__ == '__main__':

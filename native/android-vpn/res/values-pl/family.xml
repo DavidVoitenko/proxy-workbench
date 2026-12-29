@@ -23,4 +23,5 @@
     <string name="family_move_undone">Przywrócono poprzedni adres.</string>
     <string name="family_move_old">Ta wiadomość jest nieaktualna. Masz już nowszy adres.</string>
     <string name="family_move_foreign">Ta wiadomość nie dotyczy Twoich serwerów albo Twój dostęp się skończył. Poproś właściciela o nowe zaproszenie.</string>
+    <string name="family_need_public">Aby udostępnić znalezione serwery, zezwól na korzystanie z serwerów publicznych na obu urządzeniach.</string>
 </resources>

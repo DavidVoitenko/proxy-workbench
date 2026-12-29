@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Versi lebih baru tersedia: %1$s.</string>
     <string name="health_msg_update_auto_off">Pemeriksaan pembaruan otomatis mati.</string>
     <string name="health_msg_update_ok">Tidak ada versi lebih baru yang diketahui.</string>
+    <string name="health_source_from">Sumber: %1$s.</string>
+    <string name="health_source_custom">alamat Anda sendiri</string>
+    <string name="health_source_mirror">cermin</string>
     <string name="health_msg_crash_none">Belum ada aplikasi berhenti mendadak yang tercatat baru-baru ini.</string>
     <string name="health_msg_crash_recorded">Aplikasi sempat berhenti mendadak di ponsel ini.</string>
     <string name="health_btn_networks">Buka setelan jaringan</string>

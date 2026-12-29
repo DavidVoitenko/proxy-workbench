@@ -271,7 +271,10 @@ def tell(text, *, quiet=False):
     """
     utf8_output()
     if sys.stderr is not None:
-        print(text, file=sys.stderr, flush=True)
+        try:
+            print(text, file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
     if not quiet and not has_console(sys.stderr):
         show_native(title(), text)
 

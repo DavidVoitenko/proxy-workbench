@@ -16,11 +16,12 @@
     <string name="family_wifi">Kết nối cả hai thiết bị với cùng một mạng Wi-Fi tại nhà.</string>
     <string name="family_protected">Cài đặt bảo vệ hiện tại không cho phép truyền dữ liệu theo cách này.</string>
     <string name="family_known">Không có gì để thêm. Danh sách không thay đổi.</string>
-    <string name="family_move">Chủ máy chủ của bạn đã ký địa chỉ mới: %1$s. Quyền truy cập, giới hạn và mức bảo vệ giữ nguyên.</string>
+    <string name="family_move">Chủ máy chủ của bạn đã xác nhận địa chỉ mới: %1$s. Quyền truy cập, giới hạn và mức bảo vệ giữ nguyên.</string>
     <string name="family_move_apply">Đổi địa chỉ</string>
     <string name="family_move_saved">Đã đổi địa chỉ. Bạn có thể khôi phục địa chỉ cũ trong vòng 10 phút.</string>
     <string name="family_move_undo">Khôi phục địa chỉ cũ</string>
     <string name="family_move_undone">Đã khôi phục địa chỉ cũ.</string>
     <string name="family_move_old">Tin nhắn này đã cũ. Bạn đã có địa chỉ mới hơn.</string>
     <string name="family_move_foreign">Tin nhắn này không liên quan đến máy chủ của bạn, hoặc quyền truy cập của bạn đã kết thúc. Hãy xin chủ máy chủ lời mời mới.</string>
+    <string name="family_need_public">Để chia sẻ máy chủ tìm được, hãy cho phép dùng máy chủ công cộng trên cả hai thiết bị.</string>
 </resources>

@@ -34,7 +34,7 @@ from proxy_workbench.unblock.servers.portmap import save_private
 from proxy_workbench.unblock.sharing import handoff
 from proxy_workbench.vpn import distribution as dist
 from proxy_workbench.vpn.exits import VpnError
-from . import offline_delivery, offline_kit as kit, release_provenance as origin
+from . import fallback_sources, offline_delivery, offline_kit as kit, release_provenance as origin
 from . import update_preflight as check, update_preflight_mirrors as updates
 from .pipx_update import _DIGEST, _json, _require, _sha
 
@@ -189,7 +189,7 @@ def _history(data):
                      and all(type(state[k]) is int and 0 <= state[k] < 10**12 for k in ('stamp', 'switched'))
                      and type(state['digest']) is str and (_DIGEST.fullmatch(state['digest']) if state['stamp']
                                                          else not state['digest'])
-                     and type(state['source']) is str and len(state['source']) <= 300
+                     and type(state['source']) is str and len(state['source']) <= fallback_sources.MAX_MIRROR_LEN
                      and (state['source'] == _PRIMARY or state['switched'] > 0), 'invalid_history')
         yield (path, dist._destination(path)), state
 
@@ -296,17 +296,24 @@ def receive(path, *, public_key_file=None, data=None, output=None, check_servers
     return dict(report, ok=True, unpacked=output is not None)
 
 
-def _sources(state, backup):
+def _sources(state, backup, *, data=None, extra_mirrors=()):
     """Use a successful alternative for one hour, then try GitHub first again."""
-    if not backup:
+    extras = tuple(dict.fromkeys(
+        fallback_sources.validate_custom_mirror(item) for item in (extra_mirrors or ()) if item))
+    if not backup and not extras:
         return (_PRIMARY,)
-    roots = public_nodes.backup_roots()
-    if not roots:
+    roots = list(public_nodes.backup_roots())
+    if backup and data is not None:
+        roots.extend(fallback_sources.list_backup_roots(data))
+    roots.extend(extras)
+    deduped = tuple(dict.fromkeys(r for r in roots if r))
+    if not deduped:
         return (_PRIMARY,)
+    _require(len(deduped) <= 5, 'invalid_mirrors')
     if state['switched'] and 0 <= _now() - state['switched'] < HOUR:
-        _require(state['source'] in (_PRIMARY, *roots), 'backup_changed')
+        _require(state['source'] in (_PRIMARY, *deduped), 'backup_changed')
         return (state['source'],)
-    return (_PRIMARY, *roots)
+    return (_PRIMARY, *deduped)
 
 
 def _remember(history, state, source=None, backup=False):
@@ -395,12 +402,13 @@ async def _update(client, source, output, history, state, backup, data, version,
 
 
 async def fetch(output, *, data=None, consent=False, backup=False, version=None, pin=None,
-                target=None, public_key_file=None):
+                target=None, public_key_file=None, mirrors=()):
     """Fetch fresh.txt, or a pinned Desktop catalog and its signed installer. Never install."""
     _require(consent is True, 'network_consent_required')
     output = local_files.local_path(output)
     _require(not os.path.lexists(output), 'destination_exists')
     data = dist._local(data or paths.default_data())
+    extra_mirrors = tuple(mirrors or ())
     if version is not None:
         _version(version)
         _require(type(pin) is str and _DIGEST.fullmatch(pin) and (target is None or target in check.FETCH_TARGETS),
@@ -411,7 +419,7 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
     with _history(data) as (history, state), _network(data, consent):
         if version is not None:
             _advance(state, data=data, version=version, sums={origin.CATALOG: pin})
-        sources = _sources(state, backup)
+        sources = _sources(state, backup or bool(extra_mirrors), data=data, extra_mirrors=extra_mirrors)
         for source in sources:
             try:
                 # A new client per origin keeps cookies and connections apart. Use the configured proxy.
@@ -420,10 +428,12 @@ async def fetch(output, *, data=None, consent=False, backup=False, version=None,
                                              headers={'Accept-Encoding': 'identity',
                                                       'User-Agent': public_nodes.USER_AGENT}) as client:
                     if version is None:
-                        report = await _list(client, source, output, history, state, backup)
+                        report = await _list(client, source, output, history, state, backup or bool(extra_mirrors))
+                        fallback_sources.record_list_source(data, source, verified='ed25519', list_id=_FRESH)
                     else:
-                        report = await _update(client, source, output, history, state, backup, data,
+                        report = await _update(client, source, output, history, state, backup or bool(extra_mirrors), data,
                                                version, pin, name, public)
+                        fallback_sources.record_update_source(data, source, verified='ed25519+sha256', version=version)
                 return dict(report, ok=True, source=source)
             except _Unavailable:
                 continue
@@ -457,6 +467,8 @@ def main(argv=None):
             sub.add_argument('pack', type=Path)
         else:
             sub.add_argument('--allow-backup', action='store_true', help='also try approved backup hosts')
+            sub.add_argument('--mirror', action='append', default=[],
+                             help='optional backup HTTPS base address (repeatable, implies --allow-backup)')
         if name in ('unpack', 'fetch-list', 'fetch-update'):
             sub.add_argument('--output', type=Path, required=True, help='new file for fetch-list, otherwise a new folder')
         if name in ('check-servers', 'fetch-list', 'fetch-update'):
@@ -471,7 +483,8 @@ def main(argv=None):
         return result(lambda: asyncio.run(fetch(
             args.output, data=args.data, consent=args.allow_network, backup=args.allow_backup,
             version=getattr(args, 'version', None), pin=getattr(args, 'catalog_sha256', None),
-            target=getattr(args, 'target', None), public_key_file=getattr(args, 'public_key_file', None))))
+            target=getattr(args, 'target', None), public_key_file=getattr(args, 'public_key_file', None),
+            mirrors=getattr(args, 'mirror', ()))))
     return result(lambda: receive(
         args.pack, data=args.data, public_key_file=args.public_key_file, output=getattr(args, 'output', None),
         check_servers=args.command == 'check-servers', consent=getattr(args, 'allow_network', False)))

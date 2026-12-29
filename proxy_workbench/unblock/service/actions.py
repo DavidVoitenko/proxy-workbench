@@ -24,12 +24,12 @@ from . import (
     guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair,
+    undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
 from ..servers import ikev2_actions as service_ikev2, strong_actions as service_strong
-from ..sharing import family_actions, family_lan, home_exit_actions  # noqa: F401  (register their panels)
+from ..sharing import family_actions, family_lan, family_page, home_exit_actions  # noqa: F401  (register their panels)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
@@ -332,6 +332,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if search:
         if remember:
             service.save_options(changes)
+        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+            service.game.enforce_invite_protection()
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
                            begun=lambda: service.promise.press(changes, once=not remember))
         return
@@ -339,6 +342,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
         service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
                                   'once': not remember}, pressed=changes)
+        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+            service.game.enforce_invite_protection()
         return service.private.set(without_server=dict(domains=domains))
     settings = {**everywhere(service.options(changes)), **reached}
     if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
@@ -346,6 +352,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
                               'loyal': loyal, 'apps_once': asked['apps_once']},
                              changes if remember else None, pressed=changes)
+    if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+            or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+        service.game.enforce_invite_protection()
 
 
 @action('save_options', **_SETTINGS)
@@ -372,6 +381,8 @@ def tell(service, before):
         service.jobs.cancel_all('site_country')
     if any(now[name] != before[name] for name in ('kill_switch', 'hide_address', 'shield')) and service.promise.closed_wish():
         service.jobs.cancel_all('game_ping')
+    if any(now[name] != before[name] for name in ('kill_switch', 'hide_address', 'strict_network', 'shield', 'chain', 'use_tor')):
+        service.game.enforce_invite_protection()
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only', 'game_mode')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
     if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
@@ -623,13 +634,16 @@ def public_risks(service):
 @job('public.collect', consent=(bool, False), restore=(bool, False))
 async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
+    from proxy_workbench.delivery import fallback_sources
     from ..nodes import opens as opens_mod, public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service_countries._banned_keys, service)
     if restore:
         service.private.forget('banned')
-    with opens_mod.with_opens(service.opens):
+    with (opens_mod.with_opens(service.opens),
+          public_nodes.with_fallback(fallback_sources.list_backup_roots(service.data))):
         found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
+    fallback_sources.record_collected_lists(service.data, found.reports)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

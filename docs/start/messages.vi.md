@@ -26,10 +26,10 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
-- Không được. Hãy thử lại. Nếu lặp lại, hãy mở chi tiết và gửi mã cho nhà phát triển.
+- Không thành công. Hãy thử lại. Nếu lặp lại, hãy mở chi tiết và gửi mã cho nhà phát triển.
 - Hành động trước vẫn đang chạy. Hãy chờ hoặc nhấn “Hủy”.
 - Có thay đổi kể từ lần xem trước. Hãy xem lại rồi xác nhận.
-- Ứng dụng bị mất dấu hành động này. Hãy bắt đầu lại.
+- Ứng dụng mất trạng thái thao tác này. Hãy bắt đầu lại.
 - Ứng dụng đã khởi động lại nên trang này thuộc phiên chạy trước. Hãy tải lại trang.
 - Đã hủy.
 - Một phần của ứng dụng khởi động quá chậm. Có thể máy tính đang bận. Chờ một chút rồi thử lại.
@@ -78,7 +78,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Kết nối đã khởi động lại
 - Ứng dụng đã tìm cách khác
 - Trong khi đang tìm, các trang web chưa mở được
-- Đường kín đã dừng nên lưu lượng bị ngắt. Ứng dụng đang tìm máy chủ thứ nhất khác.
+- Kết nối kín đã dừng nên lưu lượng bị ngắt. Ứng dụng đang tìm máy chủ thứ nhất khác.
 - Chưa có máy chủ nào hoạt động và địa chỉ của bạn phải được giữ kín. Ứng dụng vẫn đang tự tìm.
 - Mất kết nối. Đang tìm máy chủ khác.
 - Mất kết nối. Internet đã tạm khóa trong khi tìm máy chủ khác.
@@ -117,7 +117,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Chưa được
 - Có Internet, nhưng mạng này đã chặn mọi máy chủ tìm được.
-- Không cách nào ứng dụng có mở được các trang này: …. Hãy thử cách khác hoặc tìm hiểu nguyên nhân bị chặn.
+- Không cách nào hiện có mở được các trang này: …. Hãy thử cách khác hoặc tìm hiểu nguyên nhân bị chặn.
 - Bạn chưa cho phép máy chủ miễn phí, và nếu không có chúng thì các trang web không mở được ở đây.
 - Internet đã tạm dừng
 - Không có khóa nào phản hồi và bạn đã chọn không truy cập internet khi chưa được bảo vệ. Hãy chờ hoặc nhấn “Ngắt kết nối”
@@ -138,13 +138,13 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ đã giả mạo trang web nên kết nối đã đóng. Hãy chọn máy chủ khác hoặc nhấn “Ngắt kết nối”.
 - Qua máy chủ này, trang web sẽ thấy địa chỉ của bạn nên ứng dụng không dùng nó. Hãy thử máy chủ hoặc quốc gia khác.
 - Không thể kiểm tra địa chỉ mà trang web nhìn thấy nên chưa kết nối. Hãy thử lại hoặc cho phép trong mục “Chọn trang web đi qua kết nối”.
-- Không còn máy chủ nào ngoài các quốc gia bạn tránh. Hãy gỡ bớt quốc gia khỏi danh sách tránh hoặc thêm máy chủ riêng.
+- Không còn máy chủ nào ngoài các quốc gia đã loại trừ. Hãy gỡ bớt quốc gia khỏi danh sách này hoặc thêm máy chủ riêng.
 - Hiện không tìm thấy proxy miễn phí nào hoạt động. Hãy thử lại sau hoặc dùng cách khác: lời mời, Tor hoặc khóa riêng của bạn.
 - Chỉ còn máy chủ công cộng. Trước tiên hãy đọc về rủi ro và đồng ý.
 - Hiện không có máy chủ miễn phí nào hoạt động ở quốc gia này: ….
 - Không tìm thấy máy chủ hoạt động ngoài các quốc gia bạn đã loại trừ.
 - Không tìm thấy máy chủ công cộng nào. Hãy thử lại sau hoặc từ mạng khác.
-- Một trang web ngừng mở được
+- Một trang không mở được nữa
 - Chỉ còn ít proxy đã kiểm tra
 - Máy chủ đã giả mạo trang web. Đã rời khỏi máy chủ đó
 - Máy chủ không khả dụng
@@ -157,7 +157,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chỉ mở được các trang web được duyệt](allowed-sites-only.vi.md)
 
-- Mạng này chỉ mở các trang được phép nên cần địa chỉ bên trong nước. Các bước sẽ hướng dẫn bạn.
+- Mạng này chỉ mở các trang được phép nên cần địa chỉ trong nước. Hãy làm theo các bước hướng dẫn.
 - Chưa lưu gì cho mạng hạn chế. Hãy làm mới danh sách dự phòng khi mạng thường còn hoạt động.
 - Truy vấn tên miền loại này không đi qua được mạng hiện tại. Hãy thử mạng khác hoặc cách khác.
 - Không có dịch vụ DNS được mã hóa nào phản hồi trong mạng này. Hãy dùng khóa hoặc thử mạng khác.
@@ -196,7 +196,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Trang web yêu cầu chờ. Hãy thử lại sau.
 - Trang web không chấp nhận địa chỉ của bạn. Hãy đổi địa chỉ khác.
 - Trang web từ chối địa chỉ của bạn. Máy chủ miễn phí sẽ cấp địa chỉ khác.
-- Một trang web ngừng mở được
+- Một trang không mở được nữa
 
 <a id="forged"></a>
 
@@ -225,7 +225,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ không chấp nhận thông tin đăng nhập. Có thể đã hết hạn. Hãy xin liên kết mới.
 - Không tìm thấy máy chủ của khóa này theo tên miền. Khóa có thể đã cũ. Hãy xin khóa mới.
 - Ứng dụng không dùng được khóa này: khóa bị hỏng hoặc không rõ loại. Hãy xin khóa mới hoặc chọn khóa khác.
-- Khóa này không bảo vệ lưu lượng nên nhà cung cấp có thể đọc được. Hãy dùng khóa khác.
+- Khóa này không bảo vệ lưu lượng nên nhà mạng có thể đọc được. Hãy dùng khóa khác.
 - Khóa này đi qua thêm một máy chủ nữa và không phù hợp ở đây. Hãy lấy khóa khác đến máy chủ ở nước ngoài.
 - Ứng dụng này không nhận loại khóa này. Hãy chọn ứng dụng khác trong danh sách bên trên.
 - Cách này cần khóa hỗ trợ UDP, như Hysteria 2 hoặc TUIC. Hãy chọn khóa khác.
@@ -266,7 +266,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không rõ phần đăng nhập nằm ở đâu trong dòng này. Hãy viết theo dạng: đăng\_nhập:mật\_khẩu@địa\_chỉ:cổng.
 - Hiện không đọc được “Proxy của tôi”. Hãy mở khóa kho mật khẩu ở trang đó rồi thử lại.
 - Proxy của bạn không có mã hóa riêng nên chỉ có thể làm máy chủ thứ nhất. Nếu không, máy chủ thứ nhất sẽ thấy các trang web.
-- Proxy không hoạt động nên không có gì được bật.
+- Proxy không hoạt động nên chưa bật kết nối nào.
 
 <a id="telegram"></a>
 
@@ -300,10 +300,10 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cần quyền quản trị viên. Hãy chạy ứng dụng với quyền quản trị viên hoặc chọn cách khác.
 - Bạn đang điều khiển máy tính này qua SSH nên bật VPN cho toàn bộ máy tính sẽ làm ngắt phiên đăng nhập. Hãy kết nối trong terminal: lệnh “proxy-workbench unblock up --device” sẽ hướng dẫn cách giữ phiên.
 - Máy chủ này là một chương trình trên máy tính của bạn nên không thể dẫn lưu lượng toàn bộ máy tính. Vẫn dùng được cho trình duyệt.
-- VPN cho toàn bộ máy tính đã dừng. Hãy kết nối lại: hệ thống sẽ hỏi lại quyền.
+- VPN cho toàn bộ máy tính đã dừng. Hãy kết nối lại: hệ thống sẽ yêu cầu cấp quyền lại.
 - Hệ thống chờ cấp quyền quá lâu. Hãy kết nối lại và trả lời trong cửa sổ hệ thống.
 - Một bản sao khác của ứng dụng đang chạy VPN cho toàn bộ máy tính. Hãy ngắt kết nối ở đó.
-- Để hỏi quyền, hệ thống cần chương trình pkexec. Hãy cài gói pkexec hoặc polkit rồi kết nối lại.
+- Để xin cấp quyền, hệ thống cần chương trình pkexec. Hãy cài gói pkexec hoặc polkit rồi kết nối lại.
 - Không thể bật VPN cho toàn bộ máy tính ở đây. Trình duyệt vẫn chạy được mà không cần nó.
 - Trước tiên hãy kết nối máy tính này.
 - Chưa được cấp quyền nên không có gì thay đổi. Đã chọn lại “Trình duyệt và hầu hết chương trình”: mục này không cần mật khẩu.
@@ -321,8 +321,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Bạn cần máy chủ hoặc liên kết VPN riêng.
 - VPN cho toàn bộ máy tính đã dừng
 - Sau khi khởi động lại chỉ trình duyệt được bảo vệ
-- Cổng này vẫn mở để bạn có thể truy cập. Phản hồi của nó đi ngoài VPN
-- Đã kết nối, nhưng chỉ cho các chương trình bạn tự cài đặt
+- Cổng này vẫn mở để bạn có thể truy cập. Phản hồi của nó không qua VPN
+- Đã kết nối, nhưng chỉ cho các chương trình bạn tự thiết lập
 - Đã kết nối, nhưng chỉ cho các trang đã chọn
 - Bật “Toàn bộ máy tính”: khi đó không gì đi vòng qua kết nối.
 - Trình duyệt hiện không dùng kết nối nên các trang web thấy địa chỉ của bạn. “Toàn bộ máy tính” sẽ bảo vệ mọi chương trình.
@@ -339,7 +339,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Trang web mở được, nhưng vẫn thấy địa chỉ của bạn
 - Ngắt kết nối: trang web sẽ thấy địa chỉ của bạn
 - Các trang web hiện thấy địa chỉ thật của bạn
-- Đã dừng cách bỏ qua máy chủ: bạn chọn ẩn địa chỉ của mình
+- Đã dừng cách không dùng máy chủ: bạn chọn ẩn địa chỉ của mình
 - Không xác định được trang web có thấy địa chỉ của bạn không
 - Kết nối này đi trực tiếp không qua máy chủ. Nhà mạng và trang web sẽ thấy địa chỉ của bạn. Tiếp tục?
 - Mất kết nối. Các trang web có thể thấy địa chỉ của bạn.
@@ -364,7 +364,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Chưa có bảo vệ kín: không tìm thấy máy chủ UDP và đường qua Cloudflare hoạt động. Hãy thử lại hoặc chọn một máy chủ.
 - Chưa có bảo vệ kín: không tìm thấy máy chủ UDP và đường qua Cloudflare hoạt động. Hãy thử lại.
 - Bảo vệ kín cần một máy chủ có UDP trước Cloudflare. Hãy cho phép máy chủ miễn phí hoặc thêm máy chủ của bạn.
-- Đường kín đã dừng nên lưu lượng bị ngắt. Để tìm lại, nhấn “Ngắt kết nối” rồi nhấn “Kết nối”. Trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
+- Kết nối kín đã dừng nên lưu lượng bị ngắt. Để tìm lại, nhấn “Ngắt kết nối” rồi nhấn “Kết nối”. Trong lúc đó, trang web sẽ thấy địa chỉ của bạn.
 
 <a id="clock"></a>
 
@@ -381,34 +381,34 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Sửa Internet sau khi dùng VPN](fix-internet.vi.md)
 
 - Không thể hoàn tất kiểm tra hoặc thay đổi. Hãy kiểm tra lại để hoàn tác các bước đã xong.
-- Có cài đặt tổ chức hoặc quy tắc DNS. Hãy hỏi quản trị viên. Chỉ cho phép kiểm tra.
-- Đang có bảo vệ, kết nối hoặc quá trình khôi phục hoạt động. Hãy kiểm tra mục VPN, proxy và DNS trong ứng dụng. Chỉ cho phép kiểm tra.
-- Không đọc an toàn được cài đặt cũ. Đã tắt thay đổi.
+- Có cài đặt của tổ chức hoặc quy tắc DNS. Hãy hỏi quản trị viên. Chỉ cho phép kiểm tra.
+- Tính năng bảo vệ, kết nối hoặc khôi phục đang hoạt động. Hãy kiểm tra mục VPN, proxy và DNS trong ứng dụng. Chỉ cho phép kiểm tra.
+- Không thể đọc an toàn cài đặt cũ. Đã khóa chỉnh sửa.
 - Không thể xác minh giới hạn hệ thống. Chỉ cho phép kiểm tra.
 - Một số cài đặt đã đổi hoặc không khả dụng. Ứng dụng giữ nguyên chúng và bản sao lưu.
-- Không có chương trình nào lắng nghe trên cổng này. Yêu cầu có thể lỗi.
-- Không tìm thấy đường mặc định. Hãy kiểm tra kết nối mạng.
+- Không có chương trình nào mở cổng này. Yêu cầu có thể bị lỗi.
+- Không tìm thấy tuyến mặc định. Hãy kiểm tra kết nối mạng.
 - Thiếu hoặc không dùng được địa chỉ DNS, hoặc dịch vụ DNS cục bộ đang tắt. Trang web có thể không mở được.
 - Trỏ về máy tính này. Hãy kiểm tra xem ứng dụng cần thiết có đang chạy không.
-- Lệnh có vẻ đang đặt proxy. Hãy kiểm tra tên này trong mục Khởi động hoặc Trình lập lịch tác vụ và tắt tự đặt proxy trong ứng dụng.
+- Lệnh có vẻ đang đặt proxy. Hãy kiểm tra tên này trong mục Khởi động hoặc Trình lập lịch tác vụ và tắt tự động đặt proxy trong ứng dụng.
 - Có thể tự bật lại proxy. Hãy kiểm tra ứng dụng trong mục Khởi động hoặc Trình lập lịch tác vụ và xem cài đặt proxy của nó.
 - Phát hiện cài đặt Docker tùy chỉnh. Hãy kiểm tra trong Docker.
 - Máy chủ đã ngắt kết nối. Mở Cài đặt → Mạng &amp; Internet → VPN. Chọn kết nối, kiểm tra địa chỉ và loại VPN với nhà cung cấp rồi thử lại.
 - Đăng nhập bị từ chối. Trong mục VPN, chọn kết nối → Tùy chọn nâng cao → Xóa thông tin đăng nhập. Nhập lại thông tin. Nếu vẫn lỗi, hãy kiểm tra quyền truy cập với quản trị viên.
-- Thương lượng giao thức mạng thất bại. Nhấn Win+R, nhập ncpa.cpl và mở thuộc tính VPN → Mạng. Kiểm tra xem giao thức IPv4 hoặc IPv6 mà nhà cung cấp yêu cầu đã bật chưa.
-- Thương lượng bảo mật L2TP/IPsec thất bại. Mở thuộc tính VPN → Bảo mật → Cài đặt nâng cao. Xác minh phương thức xác thực, chứng chỉ hoặc khóa dùng chung với quản trị viên.
+- Không thỏa thuận được giao thức mạng. Nhấn Win+R, nhập ncpa.cpl và mở thuộc tính VPN → Mạng. Kiểm tra xem giao thức IPv4 hoặc IPv6 mà nhà cung cấp yêu cầu đã bật chưa.
+- Không thỏa thuận được bảo mật L2TP/IPsec. Mở thuộc tính VPN → Bảo mật → Cài đặt nâng cao. Xác minh phương thức xác thực, chứng chỉ hoặc khóa dùng chung với quản trị viên.
 - Máy chủ có phản hồi nhưng không tạo được đường hầm. Với PPTP, hãy nhờ quản trị viên kiểm tra GRE (giao thức 47). Trong cài đặt VPN, hãy chọn loại khác nếu nhà cung cấp hỗ trợ.
 - Máy chủ VPN không phản hồi kịp. Mở VPN → Tùy chọn nâng cao → Chỉnh sửa và kiểm tra địa chỉ. Với IPsec, hãy nhờ quản trị viên kiểm tra cổng UDP 500 và 4500.
 - DNS không phân giải được tên máy chủ. Mở VPN → Tùy chọn nâng cao → Chỉnh sửa và kiểm tra tên. Nếu đúng, nhấn Kiểm tra trong thẻ sửa lỗi và kiểm tra DNS.
 
 <a id="dns"></a>
 
-### DNS bảo vệ
+### DNS an toàn
 
 [Chọn gì: proxy, VPN, Tor hay DNS](vpn-proxy-tor-dns.vi.md)
 
 - Cài đặt DNS của máy tính chưa thay đổi. Hãy thử lại.
-- DNS mã hóa đã bật hoặc lần đổi trước chưa kết thúc.
+- DNS được mã hóa đã bật hoặc lần đổi trước chưa kết thúc.
 - Không tải được danh sách. Hãy kết nối rồi thử lại.
 
 <a id="tor"></a>
@@ -423,7 +423,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cloudflare từ chối cấp khóa. Hãy thử lại sau hoặc kết nối bằng khóa khác trước.
 - Tệp cài đặt không phù hợp. Hãy dùng tệp đi kèm bản Psiphon của bạn.
 - Không tìm thấy chương trình hoặc chọn nhầm tệp. Hãy kiểm tra đường dẫn đầy đủ đến tệp.
-- Tệp chương trình đã thay đổi. Hãy kiểm tra nguyên nhân, rồi chạy lại và đối chiếu tổng kiểm tra lần nữa.
+- Tệp chương trình đã thay đổi. Hãy kiểm tra nguyên nhân, rồi chạy lại và đối chiếu mã kiểm tra lần nữa.
 - Chương trình không khởi chạy hoặc không kết nối được. Hãy kiểm tra cài đặt hoặc thử trên mạng khác.
 - Hãy kiểm tra tên miền và khóa công khai: cả hai đều lấy từ máy chủ của bạn.
 - Máy chủ cuộc gọi từ chối thông tin này. Hãy kiểm tra địa chỉ, tên đăng nhập và mật khẩu.
@@ -435,9 +435,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Thiết lập máy chủ riêng của bạn](own-server.vi.md)
 
-- Không thể làm việc với máy chủ. Hãy kiểm tra địa chỉ, người dùng, tệp khóa và dấu vân tay.
+- Không thể thao tác với máy chủ. Hãy kiểm tra địa chỉ, người dùng, tệp khóa và dấu vân tay.
 - Trang web ngụy trang này không phù hợp. Hãy chọn một trang lớn khác.
-- Người dùng này không được phép thiết lập máy chủ không cần mật khẩu. Hãy đăng nhập bằng root hoặc cho phép sudo không mật khẩu cho người dùng này.
+- Người dùng này không thể thiết lập máy chủ mà không nhập mật khẩu. Hãy đăng nhập bằng root hoặc cho phép dùng sudo không cần mật khẩu.
 - Máy chủ chưa có Python 3. Hãy cài bằng “apt install python3” rồi thử lại.
 - Máy chủ này không phù hợp. Hãy chọn một máy chủ ảo thông thường chạy Debian hoặc Ubuntu.
 - Chương trình không chạy được trên bộ xử lý của máy chủ này. Hãy chọn máy chủ dùng bộ xử lý Intel, AMD hoặc ARM64 thông thường.
@@ -448,7 +448,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Hãy kiểm tra nội dung đã nhập: địa chỉ phải là địa chỉ công khai và giá phải là số.
 - Máy chủ từ chối kết nối từ ứng dụng. Kiểm tra tên người dùng: một số nhà cung cấp dùng ubuntu, debian hoặc admin thay vì root. Và kiểm tra xem khóa từ ứng dụng đã có trên máy chủ chưa.
 - Một chương trình khác trên máy chủ đang chiếm cổng mà VPN cần, thường là máy chủ web. Cài lại Ubuntu hoặc Debian nguyên bản trong bảng quản trị hosting (dữ liệu sẽ bị xóa hết), rồi thiết lập lại.
-- Đã thiết lập máy chủ nhưng không phản hồi từ đây. Hãy mở các cổng này trong tường lửa của bảng quản trị hosting, rồi nhấn “Kết nối”: ….
+- Máy chủ đã thiết lập nhưng không phản hồi từ đây. Hãy mở các cổng này trong tường lửa của bảng quản trị hosting, rồi nhấn “Kết nối”: ….
 - Hãy tạo khóa ở bước 1 trước và thêm lên máy chủ. Không có khóa, ứng dụng không thể truy cập.
 - Đang bị khóa. Hãy mở khóa … rồi thử lại. Các máy chủ của bạn chưa bị xóa.
 - Không tìm thấy khóa trong …. Hãy khôi phục bản sao lưu hoặc chuyển các tệp đã khóa sang chỗ khác.
@@ -515,7 +515,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 <a id="share"></a>
 
-### Chia sẻ internet của tôi
+### Chia sẻ Internet của tôi
 
 [Chia sẻ mạng Internet với người thân](help-relatives.vi.md)
 
@@ -545,8 +545,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Liên kết đã đóng. Nếu tải về không thành công, hãy tạo mã mới.
 - Không thể hủy tải về. Hãy giữ kín mã và thử lại.
 - Bạn cần quyền quản trị viên để chia sẻ. Hãy đóng Proxy Workbench rồi chạy lại với quyền quản trị viên.
-- Windows không thể chia sẻ kết nối VPN này qua Wi-Fi. Hãy kiểm tra xem Wi-Fi đã bật chưa và bộ điều hợp có hỗ trợ điểm phát sóng di động không.
-- Tính năng chia sẻ hoặc Wi-Fi Direct đang được sử dụng. Hãy thử lại sau khi tính năng đó được tắt.
+- Windows không thể chia sẻ kết nối VPN này qua Wi-Fi. Hãy kiểm tra xem Wi-Fi đã bật chưa và card Wi-Fi có hỗ trợ điểm phát sóng di động không.
+- Tính năng chia sẻ hoặc Wi-Fi Direct đang được dùng. Hãy thử lại khi đã tắt.
 - Windows chưa xác nhận được kết nối Wi-Fi đã được bảo vệ. Tính năng chia sẻ chưa bật.
 
 <a id="cable"></a>
@@ -555,7 +555,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Mở trang web bị chặn trên điện thoại Android](phone-android.vi.md)
 
-- Một bản Workbench VPN khác có chữ ký khác đang cài trên điện thoại. Chúng tôi không tự động gỡ bỏ nó.
+- Một bản Workbench VPN có chữ ký khác đã cài trên điện thoại. Chúng tôi không tự động gỡ bỏ.
 - Điện thoại không đủ dung lượng trống. Hãy giải phóng ít nhất 200 MB rồi thử lại.
 - Đã có phiên bản mới hơn được cài trên điện thoại.
 - Điện thoại từ chối cài qua USB. Hãy bật Cài đặt qua USB trong Tùy chọn nhà phát triển (hoặc tắt Auto Blocker trên Samsung).
@@ -575,7 +575,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Tệp adb đã thay đổi trong lúc kiểm tra. Hãy kiểm tra lại.
 - Không đọc được phiên bản ứng dụng đã cài trên điện thoại.
 - Android vẫn giữ dữ liệu của một bản cũ đã gỡ trên điện thoại này.
-- Tệp tải về không có chứng chỉ chữ ký của dự án.
+- Tệp tải về không có chứng chỉ ký số của dự án.
 - Kiểm tra chữ ký ứng dụng thất bại.
 - Tệp tải về không khớp mã kiểm tra của bản phát hành.
 - Không tìm thấy mã kiểm tra phát hành đáng tin cậy cho tệp này.
@@ -583,7 +583,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Điện thoại hoặc adb phản hồi quá lâu.
 - Lần kiểm tra đã hết hạn. Hãy nhấn Kiểm tra lại.
 - Đã hủy cài đặt.
-- Lỗi không mong muốn. Hãy cắm lại cáp và kiểm tra lại.
+- Lỗi bất ngờ. Hãy cắm lại cáp và kiểm tra lại.
 - Máy tính này cần Android Platform Tools (adb) để cài qua USB. Hãy tải tệp ZIP từ Google, giải nén vào thư mục Tải xuống rồi nhấn Kiểm tra lại.
 - Điện thoại đang chạy Android …, nhưng ứng dụng cần Android 10 trở lên.
 
@@ -610,7 +610,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không mở được thư mục. Hãy sao chép đường dẫn và tự tìm tệp.
 - Không mở được cửa sổ chọn tệp tại đây. Hãy nhập đường dẫn đầy đủ vào ô.
 - Không tìm thấy Chrome, Chromium hoặc Edge trên máy tính này. Hãy sao chép địa chỉ vào trình duyệt của bạn.
-- Bộ định tuyến chưa xác nhận. Hãy thử lại khi về mạng gia đình.
+- Bộ định tuyến chưa xác nhận. Hãy thử lại trong mạng nhà bạn.
 - Một bản sao khác của ứng dụng đang giữ cài đặt. Hãy đóng nó rồi thử lại.
 - Không thành công. Hãy thử lại.
 - Tệp chưa sẵn sàng.
@@ -624,9 +624,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Giúp người khác truy cập Internet](help-others-connect.vi.md)
 
-- Đây không phải phản hồi cho nhiệm vụ hiện tại. Hãy nhờ chạy lại và dán toàn bộ phản hồi.
+- Đây không phải phản hồi cho yêu cầu hiện tại. Hãy nhờ chạy lại và dán toàn bộ phản hồi.
 - Đây không phải yêu cầu. Hãy dán toàn bộ liên kết bạn nhận được.
-- Nhiệm vụ đã hết hạn. Hãy tạo nhiệm vụ mới.
+- Yêu cầu đã hết hạn. Hãy tạo yêu cầu mới.
 - Chưa có gì để chia sẻ. Hãy kiểm tra các khóa của bạn trước.
 - Kiểm tra mạng và mã. Nếu mã đã hết hạn hoặc đã dùng, hãy lấy mã mới.
 - Cài đặt bảo vệ hiện tại không cho phép truyền dữ liệu theo cách này.
@@ -651,7 +651,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cần ít nhất một dịch vụ.
 - Nhập mã HTTP, ví dụ: 200, 204 hoặc 200-299.
 - Mã HTTP phải từ 100 đến 599.
-- Tiêu đề dịch vụ phải là JSON hợp lệ.
+- Tiêu đề HTTP dịch vụ phải là JSON hợp lệ.
 - Nhập URL cho từng dịch vụ.
 - Không thể đọc nguồn. Kiểm tra địa chỉ danh sách và định dạng.
 - Clash chỉ hỗ trợ HTTP và SOCKS5, nhưng không tìm thấy proxy nào thuộc loại này. Hãy chọn giao thức HTTP hoặc SOCKS5 rồi tìm lại.

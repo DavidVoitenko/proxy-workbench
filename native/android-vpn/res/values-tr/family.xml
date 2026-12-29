@@ -23,4 +23,5 @@
     <string name="family_move_undone">Eski adres geri geldi.</string>
     <string name="family_move_old">Bu mesaj güncel değil. Sizde zaten daha yeni bir adres var.</string>
     <string name="family_move_foreign">Bu mesaj sizin sunucularınızla ilgili değil veya erişiminiz sona erdi. Sahibinden yeni bir davet isteyin.</string>
+    <string name="family_need_public">Sonuçları paylaşmak için her iki cihazda da herkese açık sunuculara izin verin.</string>
 </resources>

@@ -53,6 +53,7 @@ const aboutProject = (() => {
     // Where the tab of the connection is off, its two sections are not there either.
     const unblock = document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])');
     $('gh-works').hidden = $('gh-closed').hidden = !unblock;
+    if ($('gh-share-close-box')) $('gh-share-close-box').hidden = !unblock;
     if (!facts) return;
     $('gh-qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(facts.qr_svg);
     $('gh-qr').alt = projectWords('qrAlt');
@@ -109,6 +110,7 @@ const aboutProject = (() => {
   $('gh-lists').onclick = () => open('lists');
   $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
   $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
+  if ($('gh-share-internet')) $('gh-share-internet').onclick = () => openSection('unblock', $('ob-help').querySelector('summary'));
   $('gh-proxies').onclick = () => {
     if ($('catalog-add-form').hidden) $('catalog-add-toggle').click();
     openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));

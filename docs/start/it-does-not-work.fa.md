@@ -22,35 +22,35 @@ order: 1
 
 **کدام دستگاه؟**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>رایانه</summary>
 
-<a id="computer"></a>
-
 **چه می‌بینید؟**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>متصل نیست</summary>
-
-<a id="off"></a>
 
 دکمهٔ گرد بزرگ را بزنید.<br>[باز کردن سایت‌های مسدودشده با یک دکمه](connect.fa.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>در حال پیدا کردن سرور بیش از سه دقیقه</summary>
-
-<a id="search"></a>
 
 دکمه را بزنید تا جست‌وجو متوقف شود، سپس دوباره آن را بزنید.<br>[باز کردن سایت‌های مسدودشده با یک دکمه](connect.fa.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>هنوز نه</summary>
-
-<a id="not-yet"></a>
 
 **کدام شبکه؟**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>بدون اینترنت</summary>
-
-<a id="offline"></a>
 
 **کدام شبکه؟**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>اتصال ضعیف</summary>
-
-<a id="weak"></a>
 
 نیازی به کاری نیست: برنامه در حال انتخاب سرور دیگری است<br>[بررسی سرعت و نشانی](check-connection.fa.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>روشن، بدون سرور</summary>
-
-<a id="bare"></a>
 
 اتصال از راه سرور<br>[وصل است، اما هیچ‌چیز باز نمی‌شود](connected-but-nothing-opens.fa.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>سایتی باز نمی‌شود؟</summary>
-
-<a id="site"></a>
 
 اتصال از قبل روشن است. صفحهٔ سایت را دوباره بارگیری کنید.<br>[یک سایت یا پیام‌رسان باز نمی‌شود](site-does-not-open.fa.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>وصل است، اما هیچ‌چیز باز نمی‌شود</summary>
 
-<a id="nothing"></a>
-
-سرور اکنون کار نمی‌کند. بعداً بررسی کنید یا یکی دیگر بردارید.<br>[وصل است، اما هیچ‌چیز باز نمی‌شود](connected-but-nothing-opens.fa.md)
+سرور اکنون کار نمی‌کند. بعداً بررسی کنید یا دیگری را انتخاب کنید.<br>[وصل است، اما هیچ‌چیز باز نمی‌شود](connected-but-nothing-opens.fa.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>سرور شما پاسخ نمی‌دهد.</summary>
-
-<a id="proxy"></a>
 
 این پروکسی پاسخی نمی‌دهد. نشانی و درگاه را بررسی کنید یا از فروشنده بپرسید.<br>[اتصال از راه پروکسی خودم](own-proxy.fa.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>درست کردن اینترنت پس از VPN</summary>
-
-<a id="after-vpn"></a>
 
 یک VPN را خاموش کرده‌اید و دسترسی ندارید؟ تنظیمات این رایانه بدون هیچ تغییری و بدون باز کردن سایت بررسی می‌شود. نام برنامه‌ها فقط سرنخ است؛ ممکن است دلیل اصلی چیز دیگری باشد.<br>[درست کردن اینترنت پس از VPN](fix-internet.fa.md)<br>[اینترنت کاملاً قطع شده است](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>سیستم اجازه نمی‌دهد برنامه را باز کنید.</summary>
-
-<a id="start"></a>
 
 [روش امن باز کردن آن](../program/download-warnings.md#if-your-system-warns-about-a-download) را ببینید.
 
@@ -141,19 +141,19 @@ order: 1
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>گوشی Android</summary>
-
-<a id="android"></a>
 
 **چه می‌بینید؟**
 
 [همه‌چیز روبه‌راه است؟](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>اینترنت وصل است، اما این شبکه همه راه‌هایی را که امتحان کردیم مسدود می‌کند.</summary>
-
-<a id="android-blocked"></a>
 
 **کدام شبکه؟**
 
@@ -164,46 +164,46 @@ order: 1
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>شبکه وصل است، اما اینترنت پاسخ نمی‌دهد.</summary>
-
-<a id="android-offline"></a>
 
 اینترنت وصل نیست. Wi-Fi، اینترنت همراه یا اعتبارتان را بررسی کنید و دوباره تلاش کنید.<br>[وصل است، اما هیچ‌چیز باز نمی‌شود](connected-but-nothing-opens.fa.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>فعلاً هیچ سروری در این کشور پاسخ نمی‌دهد.</summary>
-
-<a id="android-country"></a>
 
 سریع‌ترین کشور را انتخاب کنید<br>[انتخاب کشور](choose-country.fa.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>VPN دیگری روشن است و جلوی این برنامه را می‌گیرد.</summary>
-
-<a id="android-vpn"></a>
 
 باز کردن تنظیمات VPN<br>[چگونه هر VPN را خاموش یا حذف کنیم](turn-off-vpn.fa.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android برای اتصال به اجازه شما نیاز دارد.</summary>
-
-<a id="android-permission"></a>
 
 Android اجازهٔ VPN را نگرفت. دکمه را دوباره بزنید و در پنجرهٔ Android موافقت کنید.<br>[Workbench VPN در Android به چه اجازه‌هایی نیاز دارد؟](android-permissions.fa.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>سایتی باز نمی‌شود؟</summary>
-
-<a id="android-site"></a>
 
 اتصال از قبل روشن است. صفحهٔ سایت را دوباره بارگیری کنید.<br>[یک سایت یا پیام‌رسان باز نمی‌شود](site-does-not-open.fa.md)
 
@@ -213,19 +213,19 @@ Android اجازهٔ VPN را نگرفت. دکمه را دوباره بزنید 
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone و Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. پروفایل انتخابی و کلید VPN را در sing-box بررسی کنید. اگر میان‌بر کار نکرد، VPN را همان‌جا روشن کنید. فهرست سرورها را به‌روز کنید، کشور دیگری را امتحان کنید و دوباره بررسی کنید. [تنظیمات بیشتر چه کاربردی دارند؟](iphone-auto-switch.fa.md) · [بدون برنامه و App Store](iphone-built-in-vpn.fa.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>تلویزیون و کنسول</summary>
-
-<a id="tv"></a>
 
 - [تلویزیون، کنسول یا روتر](tv-console-router.fa.md)
 - [Android TV، Google TV، تی‌وی باکس، Apple TV، Samsung و LG](android-tv.fa.md)

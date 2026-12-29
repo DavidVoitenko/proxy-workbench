@@ -18,6 +18,7 @@ import org.proxyworkbench.vpn.state.Phone;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 import org.proxyworkbench.vpn.update.AutoUpdate;
+import org.proxyworkbench.vpn.update.Delivery;
 
 /** These choices belong to one phone, even when the server list is moved. */
 public final class PhoneScreen extends Screen {
@@ -76,7 +77,7 @@ public final class PhoneScreen extends Screen {
         });
         progress = p.note(page, "");
         progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        p.row(page, "update", Parts.AMBER, t("menu_update"), () -> app.open(new UpdateScreen()));
+        if (!Delivery.STORE) p.row(page, "update", Parts.AMBER, t("menu_update"), () -> app.open(new UpdateScreen()));
 
         p.section(page, "Tasker");
         TaskerControl.restore(app);

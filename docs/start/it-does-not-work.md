@@ -22,35 +22,35 @@ On a computer, choose **Internet** on the left and look at the big line: it says
 
 **Which device?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Computer</summary>
 
-<a id="computer"></a>
-
 **What do you see?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Not connected</summary>
-
-<a id="off"></a>
 
 Press the large round button.<br>[Open blocked sites with one button](connect.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Looking for a server for more than three minutes</summary>
-
-<a id="search"></a>
 
 Press the button to stop, then press it again.<br>[Open blocked sites with one button](connect.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Not yet</summary>
-
-<a id="not-yet"></a>
 
 **Which network?**
 
@@ -61,10 +61,10 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>No internet</summary>
-
-<a id="offline"></a>
 
 **Which network?**
 
@@ -74,64 +74,64 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Weak connection</summary>
-
-<a id="weak"></a>
 
 Nothing has to be done: the app is choosing another server<br>[Check the speed and the address](check-connection.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>On, without a server</summary>
-
-<a id="bare"></a>
 
 Connect through a server<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>A site does not open?</summary>
-
-<a id="site"></a>
 
 The connection is already on. Reload the page of the site.<br>[A site or messenger does not open](site-does-not-open.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Connected, but nothing opens</summary>
-
-<a id="nothing"></a>
 
 The server does not work now. Check it later or take another one.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Your server does not answer.</summary>
-
-<a id="proxy"></a>
 
 There is no answer from this proxy. Check the address and the port, or ask the seller.<br>[Connect through my own proxy](own-proxy.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Fix internet after a VPN</summary>
-
-<a id="after-vpn"></a>
 
 Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.<br>[Fix internet after a VPN](fix-internet.md)<br>[The internet is gone completely](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>The system does not let you open the app.</summary>
-
-<a id="start"></a>
 
 See [how to open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ See [how to open it safely](../program/download-warnings.md#if-your-system-warns
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android phone</summary>
-
-<a id="android"></a>
 
 **What do you see?**
 
 [Is everything all right](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>The internet works, but this network blocks everything we tried.</summary>
-
-<a id="android-blocked"></a>
 
 **Which network?**
 
@@ -164,46 +164,46 @@ See [how to open it safely](../program/download-warnings.md#if-your-system-warns
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>The network is on, but the internet does not answer.</summary>
-
-<a id="android-offline"></a>
 
 There is no internet. Check Wi-Fi, mobile data or your balance and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>No server in this country answers now.</summary>
-
-<a id="android-country"></a>
 
 Take the fastest country<br>[Choose a country](choose-country.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Another VPN is on and blocks this app.</summary>
-
-<a id="android-vpn"></a>
 
 Open VPN settings<br>[How to turn off or remove any VPN](turn-off-vpn.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android needs your permission to connect.</summary>
-
-<a id="android-permission"></a>
 
 Android did not get your permission for the VPN. Tap the button again and agree in the window of Android.<br>[What permissions does Workbench VPN need on Android?](android-permissions.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>A site does not open?</summary>
-
-<a id="android-site"></a>
 
 The connection is already on. Reload the page of the site.<br>[A site or messenger does not open](site-does-not-open.md)
 
@@ -213,19 +213,19 @@ The connection is already on. Reload the page of the site.<br>[A site or messeng
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone and Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad.** Check the selected profile and the VPN switch in sing-box. If the shortcut fails, start VPN there. Refresh the server list, try another country and check again. [How the controls work](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>TV and console</summary>
-
-<a id="tv"></a>
 
 - [A TV, a console or a router](tv-console-router.md)
 - [Android TV, Google TV, TV boxes, Apple TV, Samsung and LG](android-tv.md)

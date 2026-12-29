@@ -521,6 +521,8 @@
     <string name="update_loading">डाउनलोड हुआ: %1$s</string>
     <string name="update_loading_start">ऐप डाउनलोड हो रहा है…</string>
     <string name="update_mirror">अगर प्रोजेक्ट की साइट बंद हो, तो डाउनलोड का दूसरा पता</string>
+    <string name="update_fallback">वैकल्पिक डाउनलोड स्थान</string>
+    <string name="update_fallback_hint">GitHub जवाब न दे तो GitHub raw, jsDelivr, proxyworkbench.com और आपका पता आज़माता है। VPN के बिना ये साइटें आपका IP देख सकती हैं; हर जगह हस्ताक्षर और चेकसम की जाँच होती है।</string>
     <string name="update_new_ready">नया वर्ज़न तैयार है</string>
     <string name="update_no_installer">Android ने इंस्टॉलर नहीं खोला। फिर कोशिश करें या फ़ाइल से ऐप इंस्टॉल करें।</string>
     <string name="update_none">आपके वर्ज़न से नया कुछ नहीं है।</string>

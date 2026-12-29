@@ -115,7 +115,7 @@
     <string name="give_place">Код %1$s з %2$s</string>
     <string name="give_sealing">Захищаємо сервери паролем…</string>
     <string name="give_served">Завантажено файлів: %1$s. Сторінка закриється через %2$s хв.</string>
-    <string name="give_stop">Припинити роздавати</string>
+    <string name="give_stop">Припинити роздачу</string>
     <string name="health_all_closed">Поки що сайти не відкриваються.</string>
     <string name="health_allowed_only">Тут відкриваються лише деякі сайти</string>
     <string name="health_allowed_only_more">Зараз у цій мережі відкриваються лише дозволені сайти. Спробуйте іншу мережу, наприклад домашній Wi-Fi, або сервер, розрахований на такі обмеження.</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Завантажено: %1$s</string>
     <string name="update_loading_start">Завантажуємо застосунок…</string>
     <string name="update_mirror">Інша адреса завантаження, якщо сайт проєкту закритий</string>
+    <string name="update_fallback">Резервні джерела завантаження</string>
+    <string name="update_fallback_hint">Якщо GitHub не відповідає, перевіряє GitHub raw, jsDelivr, proxyworkbench.com і вашу адресу. Без VPN ці сайти бачать вашу IP-адресу; підписи та контрольні суми перевіряються всюди.</string>
     <string name="update_new_ready">Нова версія готова</string>
     <string name="update_no_installer">Android не відкрив установник. Спробуйте ще раз або встановіть застосунок із файлу.</string>
     <string name="update_none">Новішої за вашу версії немає.</string>

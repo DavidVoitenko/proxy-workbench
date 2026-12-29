@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Dostępna jest nowsza wersja: %1$s.</string>
     <string name="health_msg_update_auto_off">Automatyczne sprawdzanie aktualizacji jest wyłączone.</string>
     <string name="health_msg_update_ok">Nie ma nowszej znanej wersji.</string>
+    <string name="health_source_from">Źródło: %1$s.</string>
+    <string name="health_source_custom">własny adres</string>
+    <string name="health_source_mirror">lustro</string>
     <string name="health_msg_crash_none">Nie zapisano ostatnio żadnych awarii.</string>
     <string name="health_msg_crash_recorded">Na tym telefonie zapisano niedawną awarię.</string>
     <string name="health_btn_networks">Ustawienia sieci</string>

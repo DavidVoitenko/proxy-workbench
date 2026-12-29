@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[हर सुविधा, एक-एक पंक्ति में · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[हर सुविधा, एक-एक पंक्ति में · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>दिक्कत</b></summary>
 
 - [ऐप नहीं चलता](https://proxyworkbench.com/start/it-does-not-work.hi.html)
+- [ऐप के सभी संदेश](https://proxyworkbench.com/start/messages.hi.html)
 - [कनेक्ट है, पर कुछ नहीं खुलता](https://proxyworkbench.com/start/connected-but-nothing-opens.hi.html)
 - [VPN बंद करें](https://proxyworkbench.com/start/turn-off-vpn.hi.html)
 - [VPN सदस्यता रद्द करें](https://proxyworkbench.com/start/cancel-vpn-subscription.hi.html)

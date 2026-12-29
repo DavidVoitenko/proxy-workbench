@@ -192,7 +192,7 @@ class Service:
         with suppress(UnblockError):        # Without free space the next start does it.
             if self.store.repair():
                 self.event('keys_recovered')
-        if self._left_marks() or self._left_connected():
+        if self._left_marks() or self._left_connected() or self.connection.adopted:
             self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
@@ -269,6 +269,7 @@ class Service:
         finally:
             self.restoring, self.coming = False, self._left_connected()
         try:
+            await self.connection.take_over()
             await self.close_ports()
             if self._left_connected():
                 await self._come_back()
@@ -327,8 +328,10 @@ class Service:
         with suppress(UnblockError):
             # One that comes back takes its old rule away by itself.
             if self.marks.get('homeexit') and 'homeexit' not in self.tools and not self.home_exit().wanted:
-                await blocking(self.home_exit().recover)
-                self.marks.forget('homeexit')
+                home = self.home_exit()
+                await blocking(home.recover)
+                if not home.left_open:
+                    self.marks.forget('homeexit')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -417,6 +420,8 @@ class Service:
         with suppress(Exception):
             await service_fast.close_trace_clients()
         await self.guard.close()
+        with suppress(Exception):
+            self.game.close()
         with suppress(Exception):
             await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
@@ -1249,6 +1254,18 @@ class Service:
                     servers=[],
                     waits=None,
                     active=False,
+                ),
+                invite=dict(
+                    running=False,
+                    stopped_by_protection=False,
+                    blocked_by_protection=[],
+                    host_tunnel_ip='10.66.0.1',
+                    listen_port=51820,
+                    gate_tcp_port=None,
+                    gate_udp_port=None,
+                    counts=dict(pending=0, active=0, revoked=0, expired=0),
+                    connected_count=0,
+                    peers=[],
                 ),
                 unsuitable=[],
             )

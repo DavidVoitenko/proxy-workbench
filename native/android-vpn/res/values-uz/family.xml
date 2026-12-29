@@ -8,7 +8,7 @@
     <string name="family_offer">Bir marta ulashish</string>
     <string name="family_receive">Bir marta qabul qilib, ko‘rib chiqish</string>
     <string name="family_code">Ikkinchi qurilmadagi kod</string>
-    <string name="family_left">Ro‘yxatda %1$s ta server bor. %2$s soniya qoldi. Panelni yopsangiz, uzatish to‘xtaydi.</string>
+    <string name="family_left">%1$s ta server ulashilmoqda. %2$s soniya qoldi. Panelni yopsangiz, uzatish to‘xtaydi.</string>
     <string name="family_undo">Qo‘shishni bekor qilish</string>
     <string name="family_undone">Qo‘shish bekor qilindi.</string>
     <string name="family_none">Oxirgi 24 soatda mos ommaviy serverlardan hech biri tekshiruvdan o‘tmadi.</string>
@@ -23,4 +23,5 @@
     <string name="family_move_undone">Avvalgi manzil qaytarildi.</string>
     <string name="family_move_old">Bu xabar eskirgan. Sizda bundan yangiroq manzil bor.</string>
     <string name="family_move_foreign">Bu xabar sizning serverlaringiz haqida emas yoki kirish muddatingiz tugagan. Egasidan yangi taklifnoma so‘rang.</string>
+    <string name="family_need_public">Topilgan serverlarni ulashish uchun ikkala qurilmada ham ommaviy serverlarga ruxsat bering.</string>
 </resources>

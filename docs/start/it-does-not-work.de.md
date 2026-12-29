@@ -22,35 +22,35 @@ Wählen Sie am Computer links **Internet** aus und sehen Sie sich die große Zei
 
 **Welches Gerät?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Computer</summary>
 
-<a id="computer"></a>
-
 **Was sehen Sie?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Nicht verbunden</summary>
-
-<a id="off"></a>
 
 Drücken Sie die große runde Taste.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Server wird gesucht seit mehr als drei Minuten</summary>
-
-<a id="search"></a>
 
 Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Noch nicht geklappt</summary>
-
-<a id="not-yet"></a>
 
 **Welches Netz?**
 
@@ -61,10 +61,10 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Kein Internet</summary>
-
-<a id="offline"></a>
 
 **Welches Netz?**
 
@@ -74,64 +74,64 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Schwache Verbindung</summary>
-
-<a id="weak"></a>
 
 Sie müssen nichts tun: Die App wählt einen anderen Server<br>[Geschwindigkeit und Adresse prüfen](check-connection.de.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Eingeschaltet, ohne Server</summary>
-
-<a id="bare"></a>
 
 Über einen Server verbinden<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Eine Seite öffnet sich nicht?</summary>
-
-<a id="site"></a>
 
 Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Verbunden, aber nichts öffnet sich</summary>
-
-<a id="nothing"></a>
 
 Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie einen anderen.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Ihr Server antwortet nicht.</summary>
 
-<a id="proxy"></a>
-
-Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Verkäufer.<br>[Über meinen eigenen Proxy verbinden](own-proxy.de.md)
+Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Anbieter.<br>[Über meinen eigenen Proxy verbinden](own-proxy.de.md)
 
 </details>
+
+<a id="after-vpn"></a>
 
 <details markdown="1">
 <summary>Internet nach einem VPN reparieren</summary>
 
-<a id="after-vpn"></a>
-
-VPN ausgeschaltet und kein Zugriff mehr? Die Untersuchung prüft die Einstellungen dieses Computers, ohne etwas zu ändern oder Websites zu öffnen. Programmnamen sind Hinweise, die Ursache kann eine andere sein.<br>[Internet nach einem VPN reparieren](fix-internet.de.md)<br>[Das Internet ist ganz weg](#gone)
+VPN ausgeschaltet und kein Zugriff mehr? Dabei werden die Einstellungen dieses Computers geprüft, ohne etwas zu ändern oder Websites zu öffnen. Programmnamen sind Hinweise, die Ursache kann eine andere sein.<br>[Internet nach einem VPN reparieren](fix-internet.de.md)<br>[Das Internet ist ganz weg](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Das System lässt Sie die App nicht öffnen.</summary>
-
-<a id="start"></a>
 
 Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 
 </details>
 
-<details markdown="1">
-<summary>Android-Telefon</summary>
-
 <a id="android"></a>
+
+<details markdown="1">
+<summary>Android-Handy</summary>
 
 **Was sehen Sie?**
 
 [Ist alles in Ordnung?](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben.</summary>
-
-<a id="android-blocked"></a>
 
 **Welches Netz?**
 
@@ -164,46 +164,46 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Das Netz ist da, aber das Internet antwortet nicht.</summary>
-
-<a id="android-offline"></a>
 
 Kein Internet. Prüfen Sie WLAN, mobile Daten oder Guthaben und versuchen Sie es erneut.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Kein Server in diesem Land antwortet gerade.</summary>
-
-<a id="android-country"></a>
 
 Schnellstes Land nehmen<br>[Ein Land auswählen](choose-country.de.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Ein anderes VPN ist eingeschaltet und blockiert diese App.</summary>
-
-<a id="android-vpn"></a>
 
 VPN-Einstellungen öffnen<br>[Beliebiges VPN ausschalten oder entfernen](turn-off-vpn.de.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android braucht Ihre Erlaubnis für die Verbindung.</summary>
-
-<a id="android-permission"></a>
 
 Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Taste und stimmen Sie im Fenster von Android zu.<br>[Welche Berechtigungen braucht Workbench VPN auf Android?](android-permissions.de.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Eine Seite öffnet sich nicht?</summary>
-
-<a id="android-site"></a>
 
 Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md)
 
@@ -213,19 +213,19 @@ Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone und Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Prüfen Sie das ausgewählte Profil und den VPN-Schalter in sing-box. Falls der Kurzbefehl nicht funktioniert, schalten Sie das VPN dort ein. Aktualisieren Sie die Serverliste, wählen Sie ein anderes Land und prüfen Sie erneut. [So nutzen Sie die zusätzlichen Optionen](iphone-auto-switch.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Fernseher und Konsole</summary>
-
-<a id="tv"></a>
 
 - [Fernseher, Konsole oder Router](tv-console-router.de.md)
 - [Android TV, Google TV, TV-Boxen, Apple TV, Samsung und LG](android-tv.de.md)

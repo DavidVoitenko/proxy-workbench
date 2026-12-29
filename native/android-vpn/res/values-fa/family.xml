@@ -23,4 +23,5 @@
     <string name="family_move_undone">نشانی قبلی برگشت.</string>
     <string name="family_move_old">این پیام قدیمی است. شما از قبل نشانی تازه‌تری دارید.</string>
     <string name="family_move_foreign">این پیام دربارهٔ سرورهای شما نیست یا دسترسی شما تمام شده است. از صاحب سرور دعوت جدید بخواهید.</string>
+    <string name="family_need_public">برای اشتراک‌گذاری سرورهای پیداشده، استفاده از سرورهای عمومی را در هر دو دستگاه مجاز کنید.</string>
 </resources>

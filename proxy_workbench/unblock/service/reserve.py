@@ -162,12 +162,15 @@ class Reserve:
 
         `strict` never goes past a connection. That is for the renewal that nobody has asked for.
         """
+        from proxy_workbench.delivery import fallback_sources
         from ..connection import controller
         from ..nodes import public_nodes
         service = self._service
         if service.limits():
             raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
-        found = await public_nodes.collect(service.fetch(partial=True, strict=strict), consent=True, sources=RESERVE_SOURCES)
+        with public_nodes.with_fallback(fallback_sources.list_backup_roots(service.data)):
+            found = await public_nodes.collect(service.fetch(partial=True, strict=strict), consent=True, sources=RESERVE_SOURCES)
+        fallback_sources.record_collected_lists(service.data, found.reports)
         if not found.nodes:
             raise UnblockError('public_sources_unavailable')
         nodes = service.shield.unseen(await _pinned(found.nodes))

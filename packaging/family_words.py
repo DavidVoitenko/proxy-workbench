@@ -26,7 +26,7 @@ PAGE_TEXTS = dict(
     closed='workspace.findDesk.state_succeeded', mb=_U + 'help.limit', days=_U + 'help.days', devices=_F + 'devices',
     until=_F + 'until', paused=_F + 'expired', change=_F + 'change', confirm=_F + 'confirmLimits',
     changed=_F + 'changedLimits', undo=_F + 'limitsUndo', undone=_F + 'limitsUndone', failed=_F + 'badCode',
-    guest=_U + 'name.guest')
+    guest=_U + 'name.guest', empty=_F + 'empty')
 #: Name in Android: key of the interface and the order of its values.
 ANDROID_TEXTS = dict(
     family_title=(_F + 'title',), family_share=(_F + 'lan',), family_local=(_F + 'local',), family_how=(_F + 'how',),
@@ -35,7 +35,8 @@ ANDROID_TEXTS = dict(
     family_none=(_F + 'noneFound',), family_bad_code=(_F + 'badCode',), family_wifi=(_F + 'badWifi',),
     family_protected=(_F + 'protected',), family_known=(_F + 'known',), family_move=(_F + 'moveReview', 'new'),
     family_move_apply=(_F + 'moveApply',), family_move_saved=(_F + 'moveSaved',), family_move_undo=(_F + 'moveUndo',),
-    family_move_undone=(_F + 'moveUndone',), family_move_old=(_F + 'moveOld',), family_move_foreign=(_F + 'moveForeign',))
+    family_move_undone=(_F + 'moveUndone',), family_move_old=(_F + 'moveOld',), family_move_foreign=(_F + 'moveForeign',),
+    family_need_public=(_F + 'needPublic',))
 
 
 def catalogs():

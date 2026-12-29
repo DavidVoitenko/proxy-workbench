@@ -36,13 +36,13 @@ var listKeys = []string{
 }
 
 var (
-	ourList    = regexp.MustCompile(`^https://[^/]+/(?:gh/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)$`)
+	ourList    = regexp.MustCompile(`^(?i:https)://[^/]+/(?:[^?#]+/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)$`)
 	signedHead = regexp.MustCompile(`^(# signed 1 (\S+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)$`)
 )
 
 // signedPath tells which list of ours this address of a mirror means. Empty: nothing has to be proved.
 func signedPath(address string) string {
-	if strings.HasPrefix(address, "https://raw.githubusercontent.com/") {
+	if strings.HasPrefix(strings.ToLower(address), "https://raw.githubusercontent.com/") {
 		return ""
 	}
 	if found := ourList.FindStringSubmatch(address); found != nil {

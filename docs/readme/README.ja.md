@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[全機能を 1 行ずつ見る · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[全機能を 1 行ずつ見る · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>困ったとき</b></summary>
 
 - [動かない](https://proxyworkbench.com/start/it-does-not-work.ja.html)
+- [アプリの全メッセージ](https://proxyworkbench.com/start/messages.ja.html)
 - [接続中なのに何も開かない](https://proxyworkbench.com/start/connected-but-nothing-opens.ja.html)
 - [VPNをオフにする](https://proxyworkbench.com/start/turn-off-vpn.ja.html)
 - [VPNの定期購入を解約する](https://proxyworkbench.com/start/cancel-vpn-subscription.ja.html)

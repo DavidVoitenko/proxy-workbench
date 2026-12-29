@@ -256,6 +256,7 @@ class DiagnosticsMixin:
                 continue
             known.append({'code': code, 'stage': diag.code_stage(code),
                           'title': diag.code_title(code, lang), 'action': diag.code_action(code, lang)})
+        from proxy_workbench.delivery import fallback_sources
         return dict(
             stages=[{'stage': stage, **counters.to_dict()}
                     for stage, counters in funnel.stages.items()
@@ -273,6 +274,7 @@ class DiagnosticsMixin:
                 scope=dataclass_as_dict(self.snapshot_scope(status)),
                 profile=status.get('profile'), max_age_seconds=status.get('max_age_seconds'),
             ).to_dict(),
+            download_sources=fallback_sources.diagnostic_snapshot(self.data),
             environment=diag.local_environment(),
         )
 
@@ -345,10 +347,12 @@ class DiagnosticsMixin:
             total = max(total, sampled) if type(total) is int else sampled
             notes = []
         else:
+            from proxy_workbench.delivery import fallback_sources
             status, coverage, rows, funnel, zero, _ = self._diagnostic_report(sample=diag.DEFAULT_BUNDLE_SAMPLE)
             try:
                 bundle = diag.build_bundle(status=status, rows=rows, row_total=coverage['rows_total'],
-                                           funnel=funnel, zero=zero)
+                                           funnel=funnel, zero=zero,
+                                           download_sources=fallback_sources.diagnostic_snapshot(self.data))
             except (diag.ActionableError, ValueError, TypeError) as exc:
                 raise ValueError('Не удалось собрать диагностический пакет: %s' % exc) from None
             document = bundle.payload

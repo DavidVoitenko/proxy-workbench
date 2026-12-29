@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Усі функції, кожна в окремому рядку · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Усі функції, кожна в окремому рядку · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Проблеми</b></summary>
 
 - [не працює](https://proxyworkbench.com/start/it-does-not-work.uk.html)
+- [усі повідомлення програми](https://proxyworkbench.com/start/messages.uk.html)
 - [підключено, а нічого не відкривається](https://proxyworkbench.com/start/connected-but-nothing-opens.uk.html)
 - [вимкнути VPN](https://proxyworkbench.com/start/turn-off-vpn.uk.html)
 - [скасувати підписку на VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.uk.html)

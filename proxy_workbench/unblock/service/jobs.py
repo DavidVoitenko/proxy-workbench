@@ -49,10 +49,10 @@ ALIASES = {
 # Every code the interface can receive. A code outside this list becomes `unavailable`, and its
 # name goes to the log. tests/unblock/service/test_unblock_service.py compares the list with the modules.
 CODES = frozenset('''
-access_not_active already_bound api_unavailable
+access_not_active already_bound api_unavailable blocked_by_protection
 finish_rotation_first firewall_required go_build_failed no_rotation output_exists source_checkout_required
 device_exists device_not_found domain_required
-invalid_access invalid_cert_mode invalid_device invalid_platform too_many_accesses
+invalid_access invalid_cert_mode invalid_device invalid_endpoint invalid_label invalid_peer_id invalid_platform invalid_preset invalid_relay peer_not_found too_many_accesses too_many_peers
 account_failed account_required activation_callback_failed adb_command_failed adb_server_required
 adb_server_version_mismatch address_ambiguous address_attached address_changed
 address_lost_after_switch address_not_allowed address_not_found address_open address_required address_slot_taken
@@ -177,7 +177,8 @@ unsupported_app_format unsupported_settings unsupported_system unsupported_tls u
 until untrusted_version unverified up upload_damaged upload_incomplete upload_missing upload_out_of_order user_exists
 user_not_found vault_key_lost vault_locked vault_unavailable vpn_is_on warp_account_gone warp_amnezia_incompatible
 warp_invalid_account warp_invalid_response warp_no_endpoint warp_not_allowed warp_rate_limited warp_rejected
-warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret whitelist_off whitelist_only
+warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret wg_invalid_preshared_key
+wg_missing_endpoint wg_missing_interface wg_missing_peer wg_not_conf whitelist_off whitelist_only
 whitelist_unclear windows_check_unavailable withdrawn wizard_changed wizard_file_damaged wizard_file_newer
 write_failed wrong_answer wrong_checksum wrong_code wrong_password wrong_step wrong_version
 '''.split())
@@ -474,8 +475,12 @@ class Confirmations:
             raise UnblockError('confirm_expired')
         return saved[2]
 
-    def discard(self, action):
+    def discard(self, action, token=None):
         with self._lock:
+            if type(token) is str and token:
+                saved = self._plans.get(action)
+                if saved is None or not token.isascii() or not secrets.compare_digest(saved[0], token):
+                    return
             self._plans.pop(action, None)
 
     def clear(self):

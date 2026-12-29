@@ -435,7 +435,7 @@ Oder geben Sie eine Adresse ein, `127.0.0.1:8899`, und die App wechselt die Prox
 
 </details>
 
-[Alle Funktionen, jede in einer Zeile · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Alle Funktionen, jede in einer Zeile · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -561,6 +561,7 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Probleme</b></summary>
 
 - [es funktioniert nicht](https://proxyworkbench.com/start/it-does-not-work.de.html)
+- [alle Meldungen der App](https://proxyworkbench.com/start/messages.de.html)
 - [verbunden, aber nichts öffnet sich](https://proxyworkbench.com/start/connected-but-nothing-opens.de.html)
 - [ein VPN ausschalten](https://proxyworkbench.com/start/turn-off-vpn.de.html)
 - [ein VPN-Abo kündigen](https://proxyworkbench.com/start/cancel-vpn-subscription.de.html)

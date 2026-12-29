@@ -22,35 +22,35 @@ order: 1
 
 **কোন ডিভাইস?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>কম্পিউটার</summary>
 
-<a id="computer"></a>
-
 **আপনি কী দেখছেন?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>সংযুক্ত নয়</summary>
-
-<a id="off"></a>
 
 বড় গোল বোতামটি চাপুন।<br>[একটি বোতামে আটকে থাকা সাইট খুলুন](connect.bn.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>তিন মিনিটের বেশি ধরে সার্ভার খোঁজা হচ্ছে</summary>
-
-<a id="search"></a>
 
 থামানোর বোতামটি চাপুন, তারপর আবার চাপুন।<br>[একটি বোতামে আটকে থাকা সাইট খুলুন](connect.bn.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>এখনো হয়নি</summary>
-
-<a id="not-yet"></a>
 
 **কোন নেটওয়ার্ক?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>ইন্টারনেট নেই</summary>
-
-<a id="offline"></a>
 
 **কোন নেটওয়ার্ক?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>দুর্বল সংযোগ</summary>
-
-<a id="weak"></a>
 
 কিছু করার দরকার নেই: অ্যাপ অন্য সার্ভার বেছে নিচ্ছে<br>[গতি ও ঠিকানা পরীক্ষা করুন](check-connection.bn.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>চালু, সার্ভার ছাড়া</summary>
-
-<a id="bare"></a>
 
 একটি সার্ভারের মাধ্যমে সংযোগ করুন<br>[সংযুক্ত, কিন্তু কিছুই খোলে না](connected-but-nothing-opens.bn.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>কোনো সাইট খুলছে না?</summary>
-
-<a id="site"></a>
 
 সংযোগ আগেই চালু আছে। সাইটের পাতাটি রিলোড করুন।<br>[কোনো সাইট বা মেসেঞ্জার খুলছে না](site-does-not-open.bn.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>সংযুক্ত, কিন্তু কিছুই খোলে না</summary>
-
-<a id="nothing"></a>
 
 সার্ভারটি এখন কাজ করছে না। পরে পরীক্ষা করুন বা অন্য একটি নিন।<br>[সংযুক্ত, কিন্তু কিছুই খোলে না](connected-but-nothing-opens.bn.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>আপনার সার্ভার সাড়া দিচ্ছে না।</summary>
-
-<a id="proxy"></a>
 
 এই প্রক্সি থেকে কোনো সাড়া নেই। ঠিকানা ও পোর্ট দেখুন অথবা বিক্রেতাকে জিজ্ঞেস করুন।<br>[নিজের প্রক্সি দিয়ে সংযোগ করুন](own-proxy.bn.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN-এর পর ইন্টারনেট ঠিক করুন</summary>
 
-<a id="after-vpn"></a>
-
-VPN বন্ধ করেও সাইট খুলছে না? কিছু বদলানো বা সাইট খোলা ছাড়াই এই কম্পিউটারের সেটিংস পরীক্ষা করুন। অ্যাপের নামগুলো শুধু সূত্র, আসল কারণ আলাদা হতে পারে।<br>[VPN-এর পর ইন্টারনেট ঠিক করুন](fix-internet.bn.md)<br>[ইন্টারনেট পুরোপুরি বন্ধ](#gone)
+VPN বন্ধ করেও সাইট খুলছে না? কিছু বদলানো বা সাইট খোলা ছাড়াই এই কম্পিউটারের সেটিংস পরীক্ষা করুন। অ্যাপের নামগুলো শুধু ইঙ্গিত, আসল কারণ আলাদা হতে পারে।<br>[VPN-এর পর ইন্টারনেট ঠিক করুন](fix-internet.bn.md)<br>[ইন্টারনেট পুরোপুরি বন্ধ](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>সিস্টেম অ্যাপ খুলতে দিচ্ছে না।</summary>
-
-<a id="start"></a>
 
 [নিরাপদে অ্যাপ খোলার উপায়](../program/download-warnings.md#if-your-system-warns-about-a-download) দেখুন।
 
@@ -141,19 +141,19 @@ VPN বন্ধ করেও সাইট খুলছে না? কিছু 
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android ফোন</summary>
-
-<a id="android"></a>
 
 **আপনি কী দেখছেন?**
 
 [সব ঠিক আছে তো](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>ইন্টারনেট চলছে, কিন্তু এই নেটওয়ার্কে আমাদের চেষ্টা করা সবকিছু আটকে যায়।</summary>
-
-<a id="android-blocked"></a>
 
 **কোন নেটওয়ার্ক?**
 
@@ -164,46 +164,46 @@ VPN বন্ধ করেও সাইট খুলছে না? কিছু 
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>নেটওয়ার্ক চালু, কিন্তু ইন্টারনেট সাড়া দিচ্ছে না।</summary>
-
-<a id="android-offline"></a>
 
 ইন্টারনেট নেই। Wi-Fi, মোবাইল ডেটা বা ব্যালেন্স দেখুন, তারপর আবার চেষ্টা করুন।<br>[সংযুক্ত, কিন্তু কিছুই খোলে না](connected-but-nothing-opens.bn.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>এই দেশে এখন কোনো সার্ভার সাড়া দিচ্ছে না।</summary>
-
-<a id="android-country"></a>
 
 সবচেয়ে দ্রুত দেশ বেছে নিন<br>[দেশ বেছে নিন](choose-country.bn.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>অন্য VPN চালু আছে এবং এই অ্যাপকে বাধা দিচ্ছে।</summary>
-
-<a id="android-vpn"></a>
 
 VPN সেটিংস খুলুন<br>[যেকোনো VPN বন্ধ করবেন বা মুছে ফেলবেন কীভাবে](turn-off-vpn.bn.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>সংযোগ করতে Android-এর আপনার অনুমতি দরকার।</summary>
-
-<a id="android-permission"></a>
 
 Android VPN চালু করার অনুমতি পায়নি। বোতামে আবার চাপুন এবং Android-এর বার্তায় অনুমতি দিন।<br>[Android-এ Workbench VPN-এর কী কী অনুমতি দরকার?](android-permissions.bn.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>কোনো সাইট খুলছে না?</summary>
-
-<a id="android-site"></a>
 
 সংযোগ চালু আছে। সাইটের পৃষ্ঠাটি আবার খুলুন।<br>[কোনো সাইট বা মেসেঞ্জার খুলছে না](site-does-not-open.bn.md)
 
@@ -213,19 +213,19 @@ Android VPN চালু করার অনুমতি পায়নি। �
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone ও Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box-এ বাছা প্রোফাইল ও VPN সুইচ দেখুন। শর্টকাট না চললে সেখানেই VPN চালু করুন। সার্ভারের তালিকা রিফ্রেশ করুন, অন্য দেশ বেছে আবার পরীক্ষা করুন। [বাড়তি সেটিংস কীভাবে ব্যবহার করবেন](iphone-auto-switch.bn.md) · [অ্যাপ বা App Store ছাড়া](iphone-built-in-vpn.bn.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>টিভি ও কনসোল</summary>
-
-<a id="tv"></a>
 
 - [টিভি, গেম কনসোল বা রাউটার](tv-console-router.bn.md)
 - [Android TV, Google TV, টিভি বক্স, Apple TV, Samsung ও LG](android-tv.bn.md)

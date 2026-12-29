@@ -389,7 +389,7 @@ def _grammar(names):
         'pool': proxytool.POOL_SUBCOMMANDS, 'completion': _SHELLS,
         'profile': ('list', 'show'), 'geo': ('status',), 'preset': ('list', 'search'),
         'schedule': ('list', 'add', 'preview', 'remove', 'delete', 'enable', 'disable', 'next'),
-        'backup': ('create', 'now', 'list', 'verify', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
+        'backup': ('create', 'now', 'list', 'verify', 'verify-restore', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
         'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle', 'vpn-error', 'antivirus', 'vpn-check'),
         'import': ('preview', 'commit', 'list'),
         'settings-transfer': ('encrypt', 'decrypt', 'merge-views'),

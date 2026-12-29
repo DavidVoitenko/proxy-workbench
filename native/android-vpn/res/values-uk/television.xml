@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Ввести з телефона</string>
+    <string name="tv_phone_hint">Не доведеться набирати літери пультом</string>
+    <string name="tv_phone_wifi">Підключіть телефон до того самого Wi-Fi, що й цей телевізор</string>
+    <string name="tv_phone_paste">Вставте свій сервер на сторінці й надішліть</string>
+    <string name="tv_phone_safe">Текст іде через Wi-Fi без шифрування. Робіть так лише в домашній мережі.</string>
+    <string name="tv_phone_send">Надіслати на телевізор</string>
+    <string name="tv_phone_sent">Надіслано. Подивіться на телевізор.</string>
+</resources>

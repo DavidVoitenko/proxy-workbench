@@ -591,6 +591,29 @@ public final class PhoneTest {
         refuse("unverified", () -> Updates.download(found, installed, existing, web, web));
         same(new String(Files.readAllBytes(existing.toPath()), StandardCharsets.UTF_8), "previous");
         expect(!new File(existing.getParentFile(), existing.getName() + ".part").exists());
+        // Built-in fallback mirrors require SHA256SUMS and return the winning mirror.
+        Web fbWeb = new Web();
+        fbWeb.pages.put(Updates.JSDELIVR.catalog(), "{\"version\":\"3.4.0\"}");
+        fbWeb.pages.put(Updates.JSDELIVR.file("3.4.0"), name + " 3.4.0 ours");
+        Updates.Found fbFound = Updates.check(installed.code, Arrays.asList(Updates.GITHUB, Updates.JSDELIVR, Updates.PROXYWORKBENCH), fbWeb);
+        same(fbFound.version, "3.4.0");
+        same(fbFound.source, "jsdelivr");
+        // When already up to date, Found.source still records who answered.
+        Web sameVerWeb = new Web();
+        sameVerWeb.pages.put(Updates.PROXYWORKBENCH.catalog(), "{\"version\":\"3.0.0\"}");
+        Updates.Found upToDate = Updates.check(installed.code, Arrays.asList(Updates.GITHUB, Updates.PROXYWORKBENCH), sameVerWeb);
+        same(upToDate.version, null);
+        same(upToDate.source, "proxyworkbench");
+        File fbTarget = work.resolve("fb.apk").toFile();
+        refuse("mirrors_failed", () -> Updates.downloadFrom(fbFound, installed, fbTarget, fbWeb, fbWeb));
+        byte[] fbBytes = (name + " 3.4.0 ours").getBytes(StandardCharsets.UTF_8);
+        StringBuilder fbSum = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(fbBytes)) fbSum.append(String.format("%02x", b));
+        fbWeb.pages.put(Updates.JSDELIVR.sums("3.4.0"), fbSum + "  " + Updates.fileName("3.4.0") + "\n");
+        Updates.Taken taken = Updates.downloadFrom(fbFound, installed, fbTarget, fbWeb, fbWeb);
+        same(taken.mirror.kind, "jsdelivr");
+        same(taken.apk.version, "3.4.0");
+        fbTarget.delete();
         System.out.println("Updates OK");
     }
 

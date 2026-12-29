@@ -2308,6 +2308,11 @@ const messages = {
     'diag.loading': 'Reading the last run…',
     'diag.lossesTitle': 'Where addresses are lost, with an action for each reason',
     'diag.healthTitle': 'Health of this installation',
+    'diag.sourcesLists': 'Server lists source',
+    'diag.sourcesUpdates': 'Updates source',
+    'diag.sourceNone': 'Not loaded yet',
+    'diag.sourceCustom': 'Your own address',
+    'diag.sourceMirror': 'Mirror',
     'diag.ok': 'ok',
     'diag.failing': 'problem',
     'diag.noRun': 'Nothing has been measured yet, so there is no funnel to show. Start a check first.',
@@ -5433,6 +5438,8 @@ const messages = {
     'workspace.selfUpdate.short': "Auto-update",
     'workspace.selfUpdate.on': "On",
     'workspace.selfUpdate.off': "Off",
+    'workspace.selfUpdate.keep': "Keep the connection during an update",
+    'workspace.selfUpdate.keepHint': "Downloads and open pages go on while the new version starts. Applies from the next connection. New pages can open without the VPN for a few seconds, as before. The network adapter and Tor reconnect.",
     'workspace.selfUpdate.news': "Tell me about new versions",
     'workspace.selfUpdate.hint': "Once a day the app asks GitHub for a new version, downloads it and installs it when you quit the app.",
     'workspace.selfUpdate.newsHint': "Once a day the app asks GitHub for a new version.",
@@ -5456,6 +5463,14 @@ const messages = {
     'workspace.selfUpdate.space': "There is not enough disk space for the update.",
     'workspace.selfUpdate.failed': "The update did not work. The old version keeps running as before.",
     'workspace.selfUpdate.more': "Signed catalog and file check",
+    'workspace.selfUpdate.fallbackTitle': "Backup download places",
+    'workspace.selfUpdate.fallbackToggle': "Try backup places if GitHub does not respond",
+    'workspace.selfUpdate.fallbackHint': "Tries GitHub raw, jsDelivr, proxyworkbench.com and your address. Those sites see your IP without VPN; every file is checked strictly by signature and SHA-256.",
+    'workspace.selfUpdate.customMirror': "Your own HTTPS address (optional)",
+    'workspace.selfUpdate.saveMirror': "Save",
+    'workspace.selfUpdate.mirrorSaved': "Backup settings saved.",
+    'workspace.selfUpdate.mirrorBad': "Enter a public https:// address without query parameters.",
+    'workspace.selfUpdate.source': "Source: {source}",
     'workspace.signedUpdate.mirrorPlan': "Review mirror download",
     'workspace.signedUpdate.mirrorFetch': "Download or resume from mirrors",
     'workspace.signedUpdate.mirrorFetchConfirm': "Download to the private cache? Providers see your IP and file paths. Check these values against your independent records. Installation and signature checks are separate.",
@@ -10365,6 +10380,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Full path to its settings file",
     'workspace.unblock.volunteer.title': "Help people you do not know",
     'workspace.unblock.volunteer.hint': "Your computer becomes a small bridge to Tor for people whose internet is blocked. It is off until you turn it on and needs the program snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "No snowflake-proxy yet? Download it from the Tor Project or help in your browser without installing it.",
+    'workspace.unblock.volunteer.openSite': "Open the Snowflake site",
     'workspace.unblock.volunteer.program': "The file snowflake-proxy of the Tor Project. Next time leave the field empty.",
     'workspace.unblock.volunteer.capacity': "People at the same time",
     'workspace.unblock.volunteer.dailyHint': "Empty: no limit.",
@@ -11681,10 +11698,40 @@ const messages = {
     'workspace.unblock.own.check': "Check and connect",
     'workspace.unblock.own.else': "What else fits",
     'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
+    'workspace.unblock.wgConf.link': "I have a .conf file",
+    'workspace.unblock.wgConf.title': "WireGuard file (.conf)",
+    'workspace.unblock.wgConf.hint': "Choose a WireGuard or AmneziaWG .conf file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
+    'workspace.unblock.wgConf.drop': "Drop a .conf file here or choose one on this computer",
+    'workspace.unblock.wgConf.choose': "Choose .conf file",
+    'workspace.unblock.wgConf.otherFile': "Choose another file",
+    'workspace.unblock.wgConf.countryUnknown': "Not detected offline",
+    'workspace.unblock.wgConf.alreadyAdded': "This server is already in your list.",
+    'workspace.unblock.wgConf.serverCount': "Servers in file: {count}",
+    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf.",
+    'workspace.unblock.wgConf.err.empty': "The selected file is empty.",
+    'workspace.unblock.wgConf.err.large': "The file is too large for a WireGuard configuration (limit 256 KB).",
+    'workspace.unblock.wgConf.err.manyFiles': "Choose or drop only one .conf file at a time.",
+    'workspace.unblock.wgConf.err.notConf': "This does not look like a WireGuard .conf file. Make sure it contains the [Interface] and [Peer] sections.",
+    'workspace.unblock.wgConf.err.noInterface': "The file is missing the [Interface] section.",
+    'workspace.unblock.wgConf.err.noPeer': "The file is missing the [Peer] section.",
+    'workspace.unblock.wgConf.err.privateKey': "The PrivateKey field in [Interface] is missing or invalid.",
+    'workspace.unblock.wgConf.err.publicKey': "The PublicKey field in [Peer] is missing or invalid.",
+    'workspace.unblock.wgConf.err.presharedKey': "The PresharedKey field in [Peer] is invalid.",
+    'workspace.unblock.wgConf.err.address': "The Address or AllowedIPs field contains an invalid address.",
+    'workspace.unblock.wgConf.err.endpoint': "The Endpoint field in [Peer] is missing or has an invalid server address or port.",
+    'workspace.unblock.wgConf.err.settings': "Some WireGuard settings in this file could not be read. Check DNS, MTU and extra parameters.",
     'workspace.unblock.ways.w.own': "Set up my own server",
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
+    'workspace.unblock.ways.w.shareClose': "Share internet with someone close",
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
+    'workspace.unblock.firstrun.goConnect': "Connect without your own server",
+    'workspace.unblock.firstrun.openConnect': "Go to Connect",
+    'workspace.unblock.firstrun.clearSearch': "Show all countries",
+    'workspace.unblock.firstrun.allowFree': "Connect for free",
+    'workspace.unblock.firstrun.familyEmpty': "No server to share yet. Share your own internet or add a server first.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Connect on the main page first, then you can take another address.",
+    'workspace.unblock.firstrun.openGateway': "Open Gateway",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
     'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
@@ -11979,6 +12026,58 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Check the server domain format.",
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
+    'workspace.gameUi.invite.title': "Invite a friend to Minecraft",
+    'workspace.gameUi.invite.hint': "Creates a one-port invitation for Minecraft Java or Bedrock. Only the chosen game port is open; other ports, your home network and the internet stay closed.",
+    'workspace.gameUi.invite.preset': "Game edition",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Game port (optional)",
+    'workspace.gameUi.invite.endpoint': "WireGuard address host:port (optional)",
+    'workspace.gameUi.invite.agree': "I understand the direct game connection runs outside the current VPN, my friend will see my computer’s address, and only this game port is open",
+    'workspace.gameUi.invite.create': "Create invitation",
+    'workspace.gameUi.invite.creating': "Creating…",
+    'workspace.gameUi.invite.close': "Close access",
+    'workspace.gameUi.invite.revoke': "Revoke",
+    'workspace.gameUi.invite.copyLink': "Copy link",
+    'workspace.gameUi.invite.copyWg': "Copy WireGuard config",
+    'workspace.gameUi.invite.copyHost': "Copy host config",
+    'workspace.gameUi.invite.copied': "Copied.",
+    'workspace.gameUi.invite.copyFailed': "Could not copy. Allow access to the clipboard and try again.",
+    'workspace.gameUi.invite.secret': "This link, config and QR code contain a private key for your friend. Anyone who gets them can join this game port and see your computer’s address. Do not post them in public chats.",
+    'workspace.gameUi.invite.openGuard': "Open protection settings",
+    'workspace.gameUi.invite.hide': "Hide",
+    'workspace.gameUi.invite.qrAlt': "WireGuard QR code for the friend invitation",
+    'workspace.gameUi.invite.hostTitle': "Host WireGuard config",
+    'workspace.gameUi.invite.hostHint': "Keep this profile only on this computer and apply it in WireGuard together with your firewall rule. Do not send it to your friend.",
+    'workspace.gameUi.invite.factAddress': "Address in game",
+    'workspace.gameUi.invite.factPort': "Open port",
+    'workspace.gameUi.invite.factScope': "Closed",
+    'workspace.gameUi.invite.scopeValue': "Other ports, home network and internet",
+    'workspace.gameUi.invite.factNat': "Reachability",
+    'workspace.gameUi.invite.natDirect': "Direct public port",
+    'workspace.gameUi.invite.natRelay': "Using configured relay",
+    'workspace.gameUi.invite.natNeeded': "Needs a reachable WireGuard address or relay",
+    'workspace.gameUi.invite.created': "Invitation created. Send the link or QR code to your friend privately.",
+    'workspace.gameUi.invite.closed': "Access closed. All Minecraft invitations were revoked.",
+    'workspace.gameUi.invite.revoked': "Invitation revoked.",
+    'workspace.gameUi.invite.blocked': "Invitations are blocked while kill switch, Always hide my address, extra protection or Tor is turned on.",
+    'workspace.gameUi.invite.stoppedByProtection': "Access stopped because protection was turned on.",
+    'workspace.gameUi.invite.failed': "Could not update the invitation.",
+    'workspace.gameUi.invite.peerConnected': "Friend connected",
+    'workspace.gameUi.invite.peerSeen': "Connected earlier ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Waiting for friend to connect",
+    'workspace.gameUi.invite.peerPending': "Waiting for invite activation",
+    'workspace.gameUi.invite.peerStopped': "Access paused. Close access or create a new invitation to reopen.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Blocked by active protection mode.",
+    'workspace.gameUi.err.invalidPort': "Enter a port number from 1 to 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Enter a valid WireGuard address as host:port.",
+    'workspace.gameUi.err.invalidRelay': "Enter a valid relay address as host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Too many active invitations. Close access to free a slot.",
+    'workspace.gameUi.err.peerNotFound': "Invitation not found.",
+    'workspace.gameUi.err.invalidLabel': "Use a short name without secrets.",
     'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
     'gateway.qrCaption': 'Scan in Telegram Mobile',
     'connect.available': '{count} available',
@@ -12027,6 +12126,8 @@ const messages = {
     'quickStart.unavailable': "Service unavailable. Check the URL and try again later.",
     'quickStart.replace': "Replace unsaved form edits?",
     'quickStart.privacy': "Privacy and responsible use",
+    'quickStart.tryAnyCountry': "Try any country",
+    'quickStart.openSources': "Check sources",
     'eco.title': "Eco mode",
     'eco.advice': "Suggested limit on this device: {n} parallel checks. Applies to new checks until you quit.",
     'quality.live': "Auto-refresh",
@@ -14507,6 +14608,11 @@ const messages = {
     'diag.loading': 'Читаем последний прогон…',
     'diag.lossesTitle': 'Где теряются адреса, с действием по каждой причине',
     'diag.healthTitle': 'Состояние этой установки',
+    'diag.sourcesLists': 'Откуда взят список серверов',
+    'diag.sourcesUpdates': 'Откуда взято обновление',
+    'diag.sourceNone': 'Ещё не загружалось',
+    'diag.sourceCustom': 'Свой адрес',
+    'diag.sourceMirror': 'Зеркало',
     'diag.ok': 'в порядке',
     'diag.failing': 'проблема',
     'diag.noRun': 'Ещё ничего не измерено, поэтому воронки нет. Сначала запустите проверку.',
@@ -17632,6 +17738,8 @@ const messages = {
     'workspace.selfUpdate.short': "Автообновление",
     'workspace.selfUpdate.on': "Включено",
     'workspace.selfUpdate.off': "Выключено",
+    'workspace.selfUpdate.keep': "Не прерывать связь при обновлении",
+    'workspace.selfUpdate.keepHint': "Загрузки и открытые страницы продолжают работать, пока запускается новая версия. Действует со следующего подключения. Новые страницы несколько секунд могут открываться без VPN, как и раньше. Сетевой адаптер и Tor подключаются заново.",
     'workspace.selfUpdate.news': "Сообщать о новых версиях",
     'workspace.selfUpdate.hint': "Раз в сутки программа спрашивает GitHub о новой версии, сама скачивает её и ставит, когда вы выходите из программы.",
     'workspace.selfUpdate.newsHint': "Раз в сутки программа спрашивает GitHub о новой версии.",
@@ -17655,6 +17763,14 @@ const messages = {
     'workspace.selfUpdate.space': "Не хватает места на диске для обновления.",
     'workspace.selfUpdate.failed': "Обновиться не получилось. Старая версия работает как раньше.",
     'workspace.selfUpdate.more': "Подписанный каталог и проверка файлов",
+    'workspace.selfUpdate.fallbackTitle': "Запасные места для скачивания",
+    'workspace.selfUpdate.fallbackToggle': "Пробовать запасные места, если GitHub не отвечает",
+    'workspace.selfUpdate.fallbackHint': "Пробует GitHub raw, jsDelivr, proxyworkbench.com и ваш адрес. Эти сайты увидят ваш IP без VPN; подпись и сумма SHA-256 проверяются строго везде.",
+    'workspace.selfUpdate.customMirror': "Свой адрес HTTPS (необязательно)",
+    'workspace.selfUpdate.saveMirror': "Сохранить",
+    'workspace.selfUpdate.mirrorSaved': "Настройки запасных мест сохранены.",
+    'workspace.selfUpdate.mirrorBad': "Укажите открытый адрес https:// без параметров запроса.",
+    'workspace.selfUpdate.source': "Источник: {source}",
     'workspace.signedUpdate.mirrorPlan': "Проверить параметры загрузки",
     'workspace.signedUpdate.mirrorFetch': "Скачать или продолжить с зеркал",
     'workspace.signedUpdate.mirrorFetchConfirm': "Скачать в личный кэш? Провайдеры увидят ваш IP и пути запрошенных файлов. Сверьте данные с независимым источником. Установка и проверка подписи выполняются отдельно.",
@@ -22564,6 +22680,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Полный путь к файлу настроек",
     'workspace.unblock.volunteer.title': "Помочь незнакомым людям",
     'workspace.unblock.volunteer.hint': "Ваш компьютер станет небольшим мостом в Tor для тех, у кого интернет заблокирован. Выключено, пока вы сами не включите. Нужна программа snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "Нет программы snowflake-proxy? Скачайте её у Tor Project или помогайте прямо в браузере без установки.",
+    'workspace.unblock.volunteer.openSite': "Открыть сайт Snowflake",
     'workspace.unblock.volunteer.program': "Файл snowflake-proxy от Tor Project. В следующий раз оставьте поле пустым.",
     'workspace.unblock.volunteer.capacity': "Сколько человек одновременно",
     'workspace.unblock.volunteer.dailyHint': "Пусто: без ограничения.",
@@ -23880,10 +23998,40 @@ const messages = {
     'workspace.unblock.own.check': "Проверить и подключить",
     'workspace.unblock.own.else': "Что ещё подойдёт",
     'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
+    'workspace.unblock.wgConf.link': "Есть файл .conf",
+    'workspace.unblock.wgConf.title': "Файл WireGuard (.conf)",
+    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard или AmneziaWG (.conf) или перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
+    'workspace.unblock.wgConf.drop': "Перетащите файл .conf сюда или выберите его на компьютере",
+    'workspace.unblock.wgConf.choose': "Выбрать файл .conf",
+    'workspace.unblock.wgConf.otherFile': "Выбрать другой файл",
+    'workspace.unblock.wgConf.countryUnknown': "Не определена без сети",
+    'workspace.unblock.wgConf.alreadyAdded': "Этот сервер уже есть в списке.",
+    'workspace.unblock.wgConf.serverCount': "Серверов в файле: {count}",
+    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf.",
+    'workspace.unblock.wgConf.err.empty': "Выбранный файл пуст.",
+    'workspace.unblock.wgConf.err.large': "Файл слишком большой для настроек WireGuard (не больше 256 КБ).",
+    'workspace.unblock.wgConf.err.manyFiles': "Выберите или перетащите только один файл .conf.",
+    'workspace.unblock.wgConf.err.notConf': "Файл не похож на настройки WireGuard .conf. Проверьте, что в нём есть секции [Interface] и [Peer].",
+    'workspace.unblock.wgConf.err.noInterface': "В файле нет секции [Interface].",
+    'workspace.unblock.wgConf.err.noPeer': "В файле нет секции [Peer].",
+    'workspace.unblock.wgConf.err.privateKey': "В секции [Interface] отсутствует или повреждено поле PrivateKey.",
+    'workspace.unblock.wgConf.err.publicKey': "В секции [Peer] отсутствует или повреждено поле PublicKey.",
+    'workspace.unblock.wgConf.err.presharedKey': "В секции [Peer] повреждено поле PresharedKey.",
+    'workspace.unblock.wgConf.err.address': "В поле Address или AllowedIPs указан неверный адрес.",
+    'workspace.unblock.wgConf.err.endpoint': "В секции [Peer] нет поля Endpoint или в нём указан неверный адрес сервера или порт.",
+    'workspace.unblock.wgConf.err.settings': "Не удалось прочитать часть параметров WireGuard. Проверьте DNS, MTU и дополнительные поля.",
     'workspace.unblock.ways.w.own': "Поднять свой сервер",
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
+    'workspace.unblock.ways.w.shareClose': "Поделиться интернетом с близким",
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
+    'workspace.unblock.firstrun.goConnect': "Подключиться без своего сервера",
+    'workspace.unblock.firstrun.openConnect': "Перейти к подключению",
+    'workspace.unblock.firstrun.clearSearch': "Показать все страны",
+    'workspace.unblock.firstrun.allowFree': "Подключить бесплатно",
+    'workspace.unblock.firstrun.familyEmpty': "Пока нет сервера для передачи. Сначала поделитесь своим интернетом или добавьте сервер.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Сначала подключитесь на главной странице, потом можно взять другой адрес.",
+    'workspace.unblock.firstrun.openGateway': "Открыть шлюз",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
     'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
@@ -24178,6 +24326,58 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Проверьте домен сервера.",
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
+    'workspace.gameUi.invite.title': "Пригласить друга в Minecraft",
+    'workspace.gameUi.invite.hint': "Создаёт приглашение на один порт для Minecraft Java или Bedrock. Открыт только выбранный порт игры; остальные порты, домашняя сеть и интернет остаются закрыты.",
+    'workspace.gameUi.invite.preset': "Издание игры",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Порт игры (по желанию)",
+    'workspace.gameUi.invite.endpoint': "Адрес WireGuard host:port (по желанию)",
+    'workspace.gameUi.invite.agree': "Понимаю, что прямое подключение к игре идёт мимо текущего VPN, друг увидит адрес этого компьютера и открыт только этот порт игры",
+    'workspace.gameUi.invite.create': "Создать приглашение",
+    'workspace.gameUi.invite.creating': "Создаётся…",
+    'workspace.gameUi.invite.close': "Закрыть доступ",
+    'workspace.gameUi.invite.revoke': "Отозвать",
+    'workspace.gameUi.invite.copyLink': "Копировать ссылку",
+    'workspace.gameUi.invite.copyWg': "Копировать профиль WireGuard",
+    'workspace.gameUi.invite.copyHost': "Копировать профиль для этого компьютера",
+    'workspace.gameUi.invite.copied': "Скопировано.",
+    'workspace.gameUi.invite.copyFailed': "Не удалось скопировать. Разрешите доступ к буферу обмена и попробуйте снова.",
+    'workspace.gameUi.invite.secret': "В этой ссылке, профиле и QR-коде есть личный ключ для друга. Любой, кто их получит, сможет подключиться к этому порту игры и увидеть адрес компьютера. Не публикуйте их в общих чатах.",
+    'workspace.gameUi.invite.openGuard': "Открыть настройки защиты",
+    'workspace.gameUi.invite.hide': "Скрыть",
+    'workspace.gameUi.invite.qrAlt': "QR-код WireGuard с приглашением для друга",
+    'workspace.gameUi.invite.hostTitle': "Профиль WireGuard для этого компьютера",
+    'workspace.gameUi.invite.hostHint': "Оставьте этот профиль только на этом компьютере и примените в WireGuard вместе с ограничением портов. Другу его не отправляйте.",
+    'workspace.gameUi.invite.factAddress': "Адрес в игре",
+    'workspace.gameUi.invite.factPort': "Открыт порт",
+    'workspace.gameUi.invite.factScope': "Закрыто",
+    'workspace.gameUi.invite.scopeValue': "Остальные порты, домашняя сеть и интернет",
+    'workspace.gameUi.invite.factNat': "Доступность",
+    'workspace.gameUi.invite.natDirect': "Прямой внешний порт",
+    'workspace.gameUi.invite.natRelay': "Через указанный посредник",
+    'workspace.gameUi.invite.natNeeded': "Нужен доступный адрес WireGuard или посредник",
+    'workspace.gameUi.invite.created': "Приглашение готово. Передайте ссылку или QR-код другу по закрытому каналу.",
+    'workspace.gameUi.invite.closed': "Доступ закрыт. Все приглашения Minecraft отозваны.",
+    'workspace.gameUi.invite.revoked': "Приглашение отозвано.",
+    'workspace.gameUi.invite.blocked': "Приглашения заблокированы, пока включены аварийное отключение, «Всегда скрывать мой адрес», усиленная защита или Tor.",
+    'workspace.gameUi.invite.stoppedByProtection': "Доступ остановлен, потому что включилась защита.",
+    'workspace.gameUi.invite.failed': "Не удалось обновить приглашение.",
+    'workspace.gameUi.invite.peerConnected': "Друг подключился",
+    'workspace.gameUi.invite.peerSeen': "Подключался ранее ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Ждём подключения друга",
+    'workspace.gameUi.invite.peerPending': "Ждём активации приглашения",
+    'workspace.gameUi.invite.peerStopped': "Доступ остановлен. Закройте доступ или создайте новое приглашение.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Заблокировано действующим режимом защиты.",
+    'workspace.gameUi.err.invalidPort': "Укажите номер порта от 1 до 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Укажите адрес WireGuard в виде host:port.",
+    'workspace.gameUi.err.invalidRelay': "Укажите адрес посредника в виде host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Слишком много активных приглашений. Закройте доступ, чтобы освободить место.",
+    'workspace.gameUi.err.peerNotFound': "Приглашение не найдено.",
+    'workspace.gameUi.err.invalidLabel': "Укажите короткое имя без секретных данных.",
     'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
     'gateway.qrCaption': 'Отсканируйте в Telegram на телефоне',
     'connect.available': 'доступно {count}',
@@ -24226,6 +24426,8 @@ const messages = {
     'quickStart.unavailable': "Сервис недоступен. Проверьте адрес и повторите попытку позже.",
     'quickStart.replace': "Заменить несохранённые изменения формы?",
     'quickStart.privacy': "Приватность и ответственное использование",
+    'quickStart.tryAnyCountry': "Попробовать любую страну",
+    'quickStart.openSources': "Проверить источники",
     'eco.title': "Экономный режим",
     'eco.advice': "На этом устройстве рекомендуем до {n} параллельных проверок. Режим действует для новых проверок до выхода из программы.",
     'quality.live': "Автообновление",
@@ -28405,7 +28607,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
   });
-  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false;
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false, noteKind = '';
   const forget = () => {
     revision++;
     clear(part('output'));
@@ -28439,6 +28641,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -28490,13 +28693,29 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
   click('undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('saved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('saved').hidden = true;
     notice('family', {key: 'family.undone', tone: 'good'});
   }));
   click('move-undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('moved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('moved').hidden = true;
     notice('family', {key: 'family.moveUndone', tone: 'good'});
@@ -28538,16 +28757,35 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     const selected = guest(), current = revision;
     if (!selected) return;
     run(async () => {
-      await task('family.restore', {guest: selected.id});
+      try {
+        await task('family.restore', {guest: selected.id});
+      } catch (error) {
+        if (error.code === 'nothing_to_restore') {
+          part('restore').hidden = true;
+          throw Object.assign(error, {code: 'confirm_expired'});
+        }
+        throw error;
+      }
       const info = await task('family.guest', {guest: selected.id});
       if (current === revision && panel.open && part('send').open) showLimits(info);
       notice('family', {key: 'family.limitsUndone', tone: 'good'});
     });
   });
-  const note = part('note'), hide = () => clear(note);
+  const note = part('note'), hide = () => { noteKind = ''; clear(note); };
   click('move', () => run(async () => {
-    const made = await task('family.address', {consent: true});
+    let made;
+    try {
+      made = await task('family.address', {consent: true});
+    } catch (error) {
+      if (error.code === 'nothing_to_share') {
+        notice('family', {key: 'family.moveCount', values: {guests: 0, left: (tools().sharing?.list || []).length}, tone: 'bad'});
+        return;
+      }
+      if (error.code === 'not_started_yet') throw Object.assign(error, {code: 'not_running'});
+      throw error;
+    }
     if (!panel.open || !part('send').open) return;
+    noteKind = 'move';
     show(note, node('p', '', text('moveCount', made)), line(button('copy', () => copy('family', made.text)),
       button('phone.file', () => saveFile({name: 'new-address.txt', content: made.text})), button('phone.hide', hide)));
     if (made.qr_svg) note.append(picture(made.qr_svg, text('moveMake')));
@@ -28556,15 +28794,21 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     const page = await task('family.members', {consent: true});
     if (!panel.open || !part('send').open) return task('family.members_stop');
     onPhone = true;
-    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')), node('p', 'hint', page.address + ' · ' + page.code));
+    noteKind = 'members';
+    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')),
+      Object.assign(node('p', 'hint', page.address + ' · ' + page.code), {dir: 'ltr'}));
     render();
   }));
   function closeMembers() {
     if (onPhone) run(() => task('family.members_stop'));
     onPhone = false;
-    hide();
+    if (noteKind === 'members') hide();
   }
-  click('members-stop', closeMembers);
+  click('members-stop', () => {
+    onPhone = false;
+    if (noteKind === 'members') hide();
+    run(() => task('family.members_stop'));
+  });
 
   click('offer', () => run(async () => {
     if (!panel.open || !part('lan').open) return;
@@ -28625,13 +28869,14 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;
     const page = tools().members;
     if (!page?.running && onPhone) {
       onPhone = false;
-      hide();
+      if (noteKind === 'members') hide();
     }
     part('members').hidden = Boolean(page?.running);
     part('members-stop').hidden = !page?.running;
@@ -28656,7 +28901,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   const click = (id, run) => part(id).addEventListener('click', run);
   // The switch itself found out what the check would have said, so the check explains it.
   const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
-  let found = null, saved = null, confirm = '', code = null, drawn = '', listed = '', noted = '', wasOn = false;
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
 
   function forgetReview() {
     confirm = '';
@@ -28664,25 +28909,30 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   }
   function hideCode() {
     code = null;
+    codeLang = '';
+    codeFresh = false;
     part('code').replaceChildren();
     part('code').hidden = true;
   }
-  function showCode(made) {
+  function showCode(made, {scroll = true, fresh = true} = {}) {
     code = made;
+    codeLang = lang;
+    codeFresh = fresh;
     part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
       node('p', 'hint', text('codeHow'))].filter(Boolean));
     const actions = node('div', 'ob-actions');
     actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
     part('code').append(actions);
     part('code').hidden = false;
-    part('code').scrollIntoView({block: 'nearest'});
+    if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && text('do.forward', {port, computer}), text('do.compare', {address}), text('do.other')].filter(Boolean);
-    return [text(why === 'private' ? 'do.bridge' : 'do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.provider'), text('do.other')];
   }
   const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
   function drawVerdict() {
@@ -28701,14 +28951,14 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         box.append(actions);
       }
     }
-    part('form').hidden = !usable && !known.length;
+    part('form').hidden = found ? !usable : !known.length;
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
     write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = found?.state === 'by_hand' && !found.ipv6;
+    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -28725,8 +28975,8 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
         forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
       confirm = shown.confirm;
-      write(part('ports'), [shown.computer.length && label('help.computer', {ports: shown.computer.join(', ')}),
-        shown.router.length && label('help.router', {ports: shown.router.join(', ')})].filter(Boolean).join(' '));
+      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+        shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
     });
@@ -28792,7 +29042,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       }, 'button light compact');
       for (const item of [show, remove]) item.setAttribute('aria-label', item.textContent + ' · ' + device.name);
       const last = device.online ? text('online') : device.seen ? text('seen', {time: moment(device.seen)}) : text('never');
-      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), show, remove);
+      const actions = node('span', 'ob-actions');
+      actions.append(show, remove);
+      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), actions);
       if (device.outdated) line.append(node('p', 'hint', label('help.outdated')));
       return line;
     }));
@@ -28810,8 +29062,11 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
     }
     drawDevices(devices);
-    // A code that no longer opens anything must not be scanned. Right after the start the state may still be an old one.
-    if (code && (wasOn && !on || devices.some(device => device.id === code.device && device.outdated))) hideCode();
+    if (code && codeLang !== lang) showCode(code, {scroll: false, fresh: codeFresh});
+    const shown = code && devices.find(device => device.id === code.device);
+    if (codeFresh && shown && !shown.outdated) codeFresh = false;
+    // A code that no longer opens anything must not be scanned. Right after the start or showing a fresh code the state may still be an old one.
+    if (code && (wasOn && !on || shown && shown.outdated && !codeFresh)) hideCode();
     wasOn = on;
     drawVerdict();
     part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
@@ -29934,13 +30189,18 @@ function setupFirstWay(refresh) {
     for (const tick of Object.values(ticks)) tick.disabled = busy;
     el('more').hidden = !on;
     el('blocked-box').hidden = shown.usual === 'direct';        // There they open directly anyway.
-    write(el('message'), failed ? label('failed') : '');
+    const failedText = failed ? label('failed') : '';
+    write(el('message'), failedText);
+    el('message').hidden = !failedText;
     if (!on) return;
     const items = Array.isArray(shown.items) ? shown.items.filter(item => typeof item?.site === 'string') : [];
     const kept = names(shown.kept), wait = waits[shown.paused], count = Number(shown.waiting) || 0;
-    write(el('state'), wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty'));
+    const stateText = wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty');
+    write(el('state'), stateText);
+    el('state').hidden = !stateText;
     el('forget').hidden = !items.length;
     el('forget').disabled = busy;
+    el('forget').parentElement.hidden = !items.length;
     const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
@@ -31075,9 +31335,18 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
+  let inviteBusy = false;
+  let inviteMsg = null; // {tone, key}
+  let createdInvite = null; // kept in memory only
+  let factsSig = '';
+  let peersSig = '';
+
   let pollTimer = null;
   let pollBusy = false;
 
+  function hasActivePeers() {
+    return list(gameView?.invite?.peers).length > 0;
+  }
   function clearPoll() {
     if (pollTimer !== null) {
       clearTimeout(pollTimer);
@@ -31085,7 +31354,9 @@ function setupGameUi(refresh) {
     }
   }
   function schedulePoll() {
-    if (!isTabVisible() || !(natJob || pingJob || serverJob)) return clearPoll();
+    const fast = Boolean(natJob || pingJob || serverJob);
+    const live = hasActivePeers();
+    if (!isTabVisible() || (!fast && !live)) return clearPoll();
     if (pollTimer !== null) return;
     pollTimer = setTimeout(async () => {
       pollTimer = null;
@@ -31098,7 +31369,7 @@ function setupGameUi(refresh) {
         pollBusy = false;
         schedulePoll();
       }
-    }, 400);
+    }, fast ? 400 : 2000);
   }
 
   function addFactsRows(target, rows) {
@@ -31338,6 +31609,176 @@ function setupGameUi(refresh) {
     return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
   }
 
+  function syncInvitePortPlaceholder() {
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const port = el('invite-port');
+    if (port) port.placeholder = preset === 'minecraft_bedrock' ? '19132' : '25565';
+  }
+
+  function clearCreatedInvite() {
+    createdInvite = null;
+    factsSig = '';
+    const box = el('invite-box'), qr = el('invite-qr');
+    const facts = el('invite-facts'), hostWrap = el('invite-host-wrap');
+    if (box) box.hidden = true;
+    if (qr) {
+      qr.hidden = true;
+      qr.removeAttribute('src');
+      qr.alt = '';
+    }
+    if (facts) facts.replaceChildren();
+    if (hostWrap) hostWrap.open = false;
+  }
+
+  function formatPortList(ports) {
+    return list(ports).map(rule => `${String(rule.protocol || '').toUpperCase()} ${rule.port}`).join(', ');
+  }
+
+  function inviteNatLabel(nat) {
+    if (!nat || typeof nat !== 'object') return label('invite.natNeeded');
+    if (nat.mode === 'direct') return label('invite.natDirect');
+    if (nat.mode === 'own_relay') return label('invite.natRelay');
+    return label('invite.natNeeded');
+  }
+
+  function renderInvite() {
+    const card = el('invite-card');
+    if (!card) return;
+    syncInvitePortPlaceholder();
+    const view = gameView?.invite || null;
+    const blockedList = list(view?.blocked_by_protection);
+    const blocked = blockedList.length > 0;
+    const peers = list(view?.peers);
+    const create = el('invite-create'), closeBtn = el('invite-close');
+    const agree = el('invite-agree'), blockedNote = el('invite-blocked');
+    const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
+    const status = el('invite-status'), peersBox = el('invite-peers');
+    const box = el('invite-box'), facts = el('invite-facts');
+    const qrImg = el('invite-qr');
+    const copyHost = el('invite-copy-host');
+
+    if (create) {
+      create.disabled = inviteBusy || blocked;
+      write(create, label(inviteBusy ? 'invite.creating' : 'invite.create'));
+    }
+    if (agree) agree.disabled = inviteBusy || blocked;
+    if (closeBtn) {
+      closeBtn.hidden = peers.length === 0 && !view?.running;
+      closeBtn.disabled = inviteBusy;
+    }
+    const showBlockedNote = blocked || Boolean(view?.stopped_by_protection);
+    if (blockedWrap) blockedWrap.hidden = !showBlockedNote;
+    if (openGuard) openGuard.hidden = !blocked;
+    if (blockedNote) {
+      if (blocked) {
+        write(blockedNote, label('invite.blocked'));
+        blockedNote.hidden = false;
+      } else if (view?.stopped_by_protection) {
+        write(blockedNote, label('invite.stoppedByProtection'));
+        blockedNote.hidden = false;
+      } else {
+        blockedNote.hidden = true;
+        write(blockedNote, '');
+      }
+    }
+    if (createdInvite && view && (blocked || !peers.some(item => item.peer_id === createdInvite.peer_id))) {
+      clearCreatedInvite();
+    }
+    if (status) {
+      if (inviteMsg) {
+        status.dataset.tone = inviteMsg.tone || '';
+        write(status, label(inviteMsg.key));
+        status.hidden = false;
+      } else {
+        status.dataset.tone = '';
+        write(status, '');
+        status.hidden = true;
+      }
+    }
+    if (box && facts && qrImg) {
+      if (createdInvite) {
+        const rows = [];
+        if (createdInvite.game_address) rows.push([label('invite.factAddress'), createdInvite.game_address]);
+        if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
+        rows.push([label('invite.factScope'), label('invite.scopeValue')]);
+        rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
+        const nextFactsSig = JSON.stringify([lang, rows]);
+        if (nextFactsSig !== factsSig) {
+          addFactsRows(facts, rows);
+          factsSig = nextFactsSig;
+        }
+        if (createdInvite.qr_svg) {
+          const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(createdInvite.qr_svg);
+          if (qrImg.src !== src) qrImg.src = src;
+          qrImg.alt = label('invite.qrAlt');
+          qrImg.hidden = false;
+        } else {
+          qrImg.hidden = true;
+          qrImg.removeAttribute('src');
+        }
+        if (copyHost) copyHost.disabled = !createdInvite.host_wg;
+        box.hidden = false;
+      } else {
+        factsSig = '';
+        box.hidden = true;
+      }
+    }
+    if (peersBox) {
+      if (!peers.length) {
+        if (peersSig !== '') {
+          peersBox.replaceChildren();
+          peersSig = '';
+        }
+        peersBox.hidden = true;
+      } else {
+        const running = Boolean(view?.running);
+        const nextPeersSig = JSON.stringify([
+          lang,
+          running,
+          inviteBusy,
+          peers.map(item => [item.peer_id, item.preset, item.state, item.game_address, item.ports, Boolean(item.connected), Number(item.connections) || 0]),
+        ]);
+        if (nextPeersSig !== peersSig) {
+          peersBox.replaceChildren(...peers.map(item => {
+            const li = make('li');
+            const info = make('div', 'ob-game-peer-info');
+            const edition = label(item.preset === 'minecraft_bedrock' ? 'invite.editionBedrock' : 'invite.editionJava');
+            const address = item.game_address || formatPortList(item.ports);
+            info.append(make('b', '', label('invite.peerTitle', {edition, address})));
+            const stateText = item.connected
+              ? label('invite.peerConnected')
+              : !running && item.state === 'active'
+                ? label('invite.peerStopped')
+                : item.connections > 0
+                  ? label('invite.peerSeen', {count: fmtInt(item.connections)})
+                  : item.state === 'active'
+                    ? label('invite.peerWaiting')
+                    : label('invite.peerPending');
+            const stateNode = make('span', 'ob-game-peer-state', stateText);
+            stateNode.dataset.tone = item.connected
+              ? 'good'
+              : (!running && item.state === 'active')
+                ? 'warn'
+                : item.connections > 0
+                  ? ''
+                  : 'warn';
+            info.append(stateNode);
+            const actions = make('div', 'ob-game-peer-actions');
+            const revokeBtn = make('button', 'button light compact', label('invite.revoke'));
+            revokeBtn.type = 'button';
+            revokeBtn.disabled = inviteBusy;
+            revokeBtn.addEventListener('click', () => revokeInvite(item.peer_id));
+            actions.append(revokeBtn);
+            li.append(info, actions);
+            return li;
+          }));
+          peersSig = nextPeersSig;
+        }
+        peersBox.hidden = false;
+      }
+    }
+  }
+
   function errorKey(code, fallback) {
     const map = {
       consent_required: 'err.consent',
@@ -31347,6 +31788,13 @@ function setupGameUi(refresh) {
       shield_on: 'err.shieldOn',
       invalid_domain: 'err.invalidDomain',
       too_many_domains: 'err.tooManyDomains',
+      blocked_by_protection: 'err.blockedByProtection',
+      invalid_port: 'err.invalidPort',
+      invalid_endpoint: 'err.invalidEndpoint',
+      invalid_relay: 'err.invalidRelay',
+      too_many_peers: 'err.tooManyPeers',
+      peer_not_found: 'err.peerNotFound',
+      invalid_label: 'err.invalidLabel',
       cancelled: 'cancelled',
       busy: 'err.busy',
       job_running: 'err.busy',
@@ -31552,6 +32000,120 @@ function setupGameUi(refresh) {
     }
   }
 
+  async function copyInviteText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      inviteMsg = {tone: 'good', key: 'invite.copied'};
+    } catch {
+      inviteMsg = {tone: 'warn', key: 'invite.copyFailed'};
+    }
+    renderInvite();
+  }
+
+  async function createInvite() {
+    if (inviteBusy) return;
+    const agree = Boolean(el('invite-agree')?.checked);
+    inviteMsg = null;
+    if (!agree) {
+      inviteMsg = {tone: 'warn', key: 'err.consent'};
+      renderInvite();
+      el('invite-agree')?.focus();
+      return;
+    }
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const portEl = el('invite-port');
+    const rawPort = (portEl?.value || '').trim();
+    if (portEl?.validity?.badInput || (rawPort && !/^\d+$/.test(rawPort))) {
+      inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+      renderInvite();
+      portEl?.focus();
+      return;
+    }
+    let port = null;
+    if (rawPort) {
+      const parsed = Number(rawPort);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+        inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+        renderInvite();
+        portEl?.focus();
+        return;
+      }
+      port = parsed;
+    }
+    const endpoint = (el('invite-endpoint')?.value || '').trim() || null;
+    inviteBusy = true;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {
+        action: 'game.invite.create',
+        preset,
+        port,
+        endpoint,
+        agree: true,
+      }, {timeoutMs: 20000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      createdInvite = reply;
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: 'good', key: 'invite.created'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function revokeInvite(peerId) {
+    if (inviteBusy || !peerId) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.revoke', peer_id: peerId}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      if (createdInvite?.peer_id === peerId) clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.revoked'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function closeInviteAccess() {
+    if (inviteBusy) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.close'}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.closed'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
@@ -31562,6 +32124,7 @@ function setupGameUi(refresh) {
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
     schedulePoll();
   }
 
@@ -31584,16 +32147,39 @@ function setupGameUi(refresh) {
   });
   el('mc-enable')?.addEventListener('click', () => setMinecraft(true));
   el('mc-disable')?.addEventListener('click', () => setMinecraft(false));
+  el('invite-preset')?.addEventListener('change', syncInvitePortPlaceholder);
+  el('invite-create')?.addEventListener('click', createInvite);
+  el('invite-close')?.addEventListener('click', closeInviteAccess);
+  el('invite-copy-link')?.addEventListener('click', () => copyInviteText(createdInvite?.link || ''));
+  el('invite-copy-wg')?.addEventListener('click', () => copyInviteText(createdInvite?.client_wg || ''));
+  el('invite-copy-host')?.addEventListener('click', () => copyInviteText(createdInvite?.host_wg || ''));
+  el('invite-hide')?.addEventListener('click', () => {
+    clearCreatedInvite();
+    inviteMsg = null;
+    renderInvite();
+  });
 
   document.addEventListener('pwb:language', () => {
     renderModeAndSilent();
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
+  });
+  section.addEventListener?.('toggle', () => {
+    if (!section.open && createdInvite) {
+      clearCreatedInvite();
+      renderInvite();
+    }
   });
   document.addEventListener('pwb:tab', () => {
-    if (!isTabVisible()) clearPoll();
-    else schedulePoll();
+    if (!isTabVisible()) {
+      clearPoll();
+      if (createdInvite) {
+        clearCreatedInvite();
+        renderInvite();
+      }
+    } else schedulePoll();
   });
   window.addEventListener('pagehide', clearPoll);
   return {applyState};
@@ -32481,6 +33067,7 @@ const TOOL_TILES = {
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
     homeexit: ['compass', 'blue', '#ob-homeexit > summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
     tripkit: ['box', 'blue', '#ob-tripkit > summary'],
   },
@@ -32539,7 +33126,6 @@ const TOOL_TILES = {
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
-    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
   },
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
@@ -33005,8 +33591,11 @@ const HELP_TREE = {
   const box = $('help-tree');
   if (!box) return;
   const site = 'https://proxyworkbench.com/start/';
-  const siteCode = () => lang === 'zh' ? 'zh-CN' : lang;
-  const own = () => HELP_TREE.words[siteCode()] || HELP_TREE.words.en;
+  const siteCode = () => {
+    const code = lang === 'zh' ? 'zh-CN' : lang;
+    return HELP_TREE.words[code] ? code : 'en';
+  };
+  const own = () => HELP_TREE.words[siteCode()];
   const say = (key, said) => {
     if (key[0] === '#') return own()[key];
     if (key[0] === '@') return own()[key.slice(1)].replace('{said}', () => said ? say(said) : '');
@@ -33031,7 +33620,8 @@ const HELP_TREE = {
       row.append(button);
     }
     const link = make('a', 'help-card-link', own().guide);
-    link.href = site + guide + (lang === 'en' ? '' : '.' + siteCode()) + '.html' + anchor;
+    const code = siteCode();
+    link.href = site + guide + (code === 'en' ? '' : '.' + code) + '.html' + anchor;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     row.append(link);
@@ -33055,7 +33645,11 @@ const HELP_TREE = {
 
   // Every message: the group says what to do, the list under it holds the words of the screen.
   function groups() {
-    const list = HELP_TREE.messages.map(one => ({...one, title: say(one.name), rows: one.keys.split(' ').map(key => [say(key)])}));
+    const list = HELP_TREE.messages.map(one => ({
+      ...one,
+      title: say(one.name),
+      rows: [...new Set(one.keys.split(' ').map(key => say(key)))].map(text => [text]),
+    }));
     list.push({id: 'checks', title: t('alltools.list.title'), tool: 'nothing', guide: 'check-my-list',
       rows: Object.keys(messages.en).map(key => /^workspace\.failure\.\w+\.title$/.test(key) && [t(key), t(key.slice(0, -5) + 'action')]).filter(Boolean)});
     list.push({id: 'window', title: uiLabel('helpErrors.title'), guide: 'it-does-not-work', rows: HELP_TREE.pairs.map(pair => pair.map(say))});
@@ -33074,6 +33668,10 @@ const HELP_TREE = {
         const text = toolSearchText(row.join(' '));
         return terms.every(term => text.includes(term));
       })})).filter(one => one.rows.length);
+      if (!shown.length) {
+        found.replaceChildren(make('p', 'hint', t('alltools.none')));
+        return;
+      }
       found.replaceChildren(...shown.map(one => fold(one.title, () => [ways(one),
         make('ul', '', ...one.rows.map(([title, next]) => make('li', '', ...(next ? [make('b', '', title), make('br'), next] : [title]))))], 'm-' + one.id)));
       if (terms.length) for (const node of [...found.children].slice(0, 3)) node.open = true;
@@ -33085,13 +33683,14 @@ const HELP_TREE = {
 
   function device(one) {
     // A phone has its own words. They are on the page of the site that this part of the tree leads to.
-    if (one.id !== 'computer') return fold(say(one.name), () => one.guides ? one.guides.slice(0, 1).map(guide => ways({guide}))
-      : [ways({guide: 'it-does-not-work', tool: one.id === 'android' ? 'phone' : ''}, '#' + one.id)], one.id);
+    if (one.id !== 'computer') return fold(say(one.name), () => one.guides ? [ways({guide: one.guides[0], tool: 'devices'})]
+      : [ways({guide: 'it-does-not-work', tool: 'phone'}, '#' + one.id)], one.id);
     return fold(say(one.name), () => [question('see'), ...one.see.filter(answer => !answer.site).map(seen), fold(own().all, everything, 'all')], one.id);
   }
   function draw() {
     const title = make('h2', 'faq-title', own().title);
     title.id = 'help-tree-title';
+    box.setAttribute('aria-labelledby', title.id);
     box.replaceChildren(title, question('device'), make('div', 'faq-accordion', ...HELP_TREE.tree.map(device)));
   }
   draw();
@@ -35046,6 +35645,7 @@ function singleCountryCode(value) {
   return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
 }
 
+// The table of countries in unblock.js calls it too.
 function openProxiesForCountry(code) {
   const country = singleCountryCode(code);
   if (!country) return;
@@ -35098,9 +35698,6 @@ function searchProxiesForCountry(code) {
   else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
   else btn?.focus({preventScroll: true});
 }
-
-window.openProxiesForCountry = openProxiesForCountry;
-window.searchProxiesForCountry = searchProxiesForCountry;
 
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;
@@ -43523,13 +44120,47 @@ function renderFunnel(view) {
         return check.detail;
       return t('diag.ok');
     };
-    health.innerHTML = checks.length ? checks.map(check => `
+    const sourceLabel = entry => {
+      if (!entry || !entry.source) return t('diag.sourceNone');
+      const names = {
+        github: 'GitHub',
+        github_raw: 'GitHub raw',
+        jsdelivr: entry.host || 'jsDelivr',
+        proxyworkbench: 'proxyworkbench.com',
+        custom: t('diag.sourceCustom'),
+        mirror: t('diag.sourceMirror'),
+      };
+      const base = names[entry.source] || t('diag.sourceMirror');
+      const extra = [];
+      if (entry.version) extra.push('v' + entry.version);
+      if (entry.verified) extra.push(entry.verified);
+      return extra.length ? base + ' · ' + extra.join(' · ') : base;
+    };
+    const sourceRows = [];
+    if (view.download_sources) {
+      const ds = view.download_sources;
+      sourceRows.push(
+        {label: t('diag.sourcesLists'), entry: ds.lists},
+        {label: t('diag.sourcesUpdates'), entry: ds.updates},
+      );
+    }
+    const healthHtml = checks.map(check => `
       <div class="diag-health-row">
         <span class="badge ${check.ok ? 'pass' : 'fail'}">${esc(check.ok ? t('diag.ok') : t('diag.failing'))}</span>
         <div><strong>${esc(healthLabel(check.name))}</strong>
           <div class="text-muted">${esc(healthDetail(check))}</div>
           ${check.ok ? '' : `<div class="diag-action">${esc(failureDescription(check.code, true))}</div>`}</div>
-      </div>`).join('') : `<p class="hint">${esc(t('diag.noRun'))}</p>`;
+      </div>`).join('');
+    const sourcesHtml = sourceRows.map(item => {
+      const hasSource = Boolean(item.entry && item.entry.source);
+      return `
+      <div class="diag-health-row" data-download-source="${esc(hasSource ? item.entry.source : 'none')}">
+        <span class="badge ${hasSource ? 'pass' : 'subtle'}">${esc(hasSource ? t('diag.ok') : '—')}</span>
+        <div><strong>${esc(item.label)}</strong>
+          <div class="text-muted">${esc(sourceLabel(item.entry))}</div></div>
+      </div>`;
+    }).join('');
+    health.innerHTML = (checks.length ? healthHtml : `<p class="hint">${esc(t('diag.noRun'))}</p>`) + sourcesHtml;
   }
 }
 
@@ -45334,6 +45965,7 @@ const aboutProject = (() => {
     // Where the tab of the connection is off, its two sections are not there either.
     const unblock = document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])');
     $('gh-works').hidden = $('gh-closed').hidden = !unblock;
+    if ($('gh-share-close-box')) $('gh-share-close-box').hidden = !unblock;
     if (!facts) return;
     $('gh-qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(facts.qr_svg);
     $('gh-qr').alt = projectWords('qrAlt');
@@ -45390,6 +46022,7 @@ const aboutProject = (() => {
   $('gh-lists').onclick = () => open('lists');
   $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
   $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
+  if ($('gh-share-internet')) $('gh-share-internet').onclick = () => openSection('unblock', $('ob-help').querySelector('summary'));
   $('gh-proxies').onclick = () => {
     if ($('catalog-add-form').hidden) $('catalog-add-toggle').click();
     openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));

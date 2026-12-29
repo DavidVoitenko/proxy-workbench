@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">يتوفر إصدار أحدث: %1$s.</string>
     <string name="health_msg_update_auto_off">الفحص التلقائي للتحديثات متوقف.</string>
     <string name="health_msg_update_ok">لا نعرف بوجود إصدار أحدث.</string>
+    <string name="health_source_from">المصدر: %1$s.</string>
+    <string name="health_source_custom">عنوانك الخاص</string>
+    <string name="health_source_mirror">مرآة</string>
     <string name="health_msg_crash_none">لم يُسجّل أي تعطل حديث.</string>
     <string name="health_msg_crash_recorded">سُجّل تعطل حديث على هذا الهاتف.</string>
     <string name="health_btn_networks">إعدادات الشبكة</string>

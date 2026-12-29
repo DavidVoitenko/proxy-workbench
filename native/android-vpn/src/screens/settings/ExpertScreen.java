@@ -20,6 +20,7 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.update.Delivery;
 import org.proxyworkbench.vpn.usb.UsbPanel;
 
 /** Every function that most people never need, in groups, and each with one line about what it is good for. */
@@ -84,7 +85,7 @@ public final class ExpertScreen extends Screen {
         p.row(checks, "shield", Parts.GREEN, t("safe_now"), t("hint_safe"), "", () -> app.open(new SafetyScreen()));
         p.row(checks, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
         p.row(checks, "report", Parts.PURPLE, t("menu_report"), t("hint_report"), "", () -> app.open(new ReportScreen()));
-        p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));
+        if (!Delivery.STORE) p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));
     }
 
     /** What it is good for, or that it is on. Both beside each other would leave the title no room. */

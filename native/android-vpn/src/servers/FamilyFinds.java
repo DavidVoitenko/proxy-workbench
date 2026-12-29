@@ -105,7 +105,7 @@ public final class FamilyFinds {
         byte[] key = new byte[16], nonce = new byte[12];
         random.nextBytes(key);
         random.nextBytes(nonce);
-        byte[] secret = cipher(Cipher.ENCRYPT_MODE, key, nonce).doFinal(Json.text(document).getBytes(StandardCharsets.US_ASCII));
+        byte[] secret = cipher(Cipher.ENCRYPT_MODE, key, nonce).doFinal(Json.text(document).getBytes(StandardCharsets.UTF_8));
         byte[] sealed = ByteBuffer.allocate(nonce.length + secret.length).put(nonce).put(secret).array();
         if (sealed.length > MAX) throw new OpenNodes.Failure("too_large");
         AtomicReference<LocalPage> opened = new AtomicReference<>();
@@ -163,7 +163,7 @@ public final class FamilyFinds {
                 byte[] sealed = ask(socket, "GET /" + path + "/" + FILE + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
                 if (sealed.length < 29) throw bad();
                 byte[] plain = cipher(Cipher.DECRYPT_MODE, Arrays.copyOfRange(data, 18, 34), Arrays.copyOf(sealed, 12)).doFinal(sealed, 12, sealed.length - 12);
-                text = new String(plain, StandardCharsets.US_ASCII);
+                text = new String(plain, StandardCharsets.UTF_8);
             } else {
                 String password = new String(data, 38, 11, StandardCharsets.US_ASCII);
                 if (!password.matches("[A-Z0-9]{5}-[A-Z0-9]{5}")) throw bad();

@@ -60,6 +60,19 @@
   "guide_ok": true
  },
  {
+  "id": "system-47-page-first",
+  "group": "Автозапуск и фон",
+  "level": "simple",
+  "ru": "Быстрее открывать программу на слабом компьютере",
+  "en": "Open the app faster on a weak computer",
+  "what_ru": "Сначала появляется страница с настройками, а подключение, шлюз и локальное API загружаются следом.",
+  "what_en": "The page with your settings appears first, while the connection, the gateway and the local API load behind it.",
+  "where": "Работает само при каждом запуске",
+  "where_en": "Works by itself at every start",
+  "guide": "docs/program/start-and-background.md",
+  "guide_ok": true
+ },
+ {
   "id": "choose-start-page",
   "group": "Вид и интерфейс",
   "level": "simple",
@@ -2185,13 +2198,13 @@
  {
   "id": "system-46-handover",
   "group": "Обновления",
-  "level": "expert",
-  "ru": "Передать работающее ядро VPN новой версии",
-  "en": "Hand the running VPN engine to an update",
-  "what_ru": "На Mac и Linux для совместимого подключения можно включить передачу ядра при обновлении. По умолчанию она выключена.",
-  "what_en": "On Mac and Linux you can enable handover during an update for compatible connections. It is off by default.",
-  "where": "Действие обновления self-keep-connection",
-  "where_en": "Update action self-keep-connection",
+  "level": "simple",
+  "ru": "Не прерывать связь при обновлении",
+  "en": "Keep the connection during an update",
+  "what_ru": "На Mac и Linux новая версия принимает работающее подключение, поэтому загрузки и открытые страницы не обрываются. Сначала это выключено.",
+  "what_en": "On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first.",
+  "where": "Как это работает → Обновления → Не прерывать связь при обновлении",
+  "where_en": "How it works → Updates → Keep the connection during an update",
   "guide": "docs/program/auto-update.ru.md",
   "guide_ok": true
  },
@@ -2219,6 +2232,32 @@
   "where": "Интернет → Все способы и настройки → Набор перед поездкой (или proxy-workbench unblock tripkit)",
   "where_en": "Internet → All ways and settings → Travel kit before a trip (or proxy-workbench unblock tripkit)",
   "guide": "docs/start/before-a-trip.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-47-repeat-build",
+  "group": "Обновления",
+  "level": "expert",
+  "ru": "Собрать файл выпуска самому и сравнить",
+  "en": "Build a release file yourself and compare it",
+  "what_ru": "Команда собирает архив исходников, пакет Python, расширение или AppImage из открытого кода и сравнивает с опубликованным файлом. Если есть отличия, она называет файлы внутри. То же может сделать GitHub в вашей копии проекта.",
+  "what_en": "The command builds the source archive, Python package, extension or AppImage from the public code and compares it with the published file. If something differs, it names the files inside. GitHub can do the same in your copy of the project.",
+  "where": "python packaging/repeat_build.py build wheel --into mine, затем compare; на GitHub: Actions → Repeat the build",
+  "where_en": "python packaging/repeat_build.py build wheel --into mine, then compare; on GitHub: Actions → Repeat the build",
+  "guide": "docs/development/repeat-build.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-47-fallback-places",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Запасные места для скачивания на компьютере",
+  "en": "Backup download places on desktop",
+  "what_ru": "По желанию при отказе GitHub программа пробует GitHub raw, jsDelivr, proxyworkbench.com и свой адрес HTTPS с той же проверкой подписи и суммы SHA-256. Источник виден в диагностике.",
+  "what_en": "Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address when GitHub does not respond, checking the signature and SHA-256 equally strictly. The source appears in Diagnostics.",
+  "where": "Как это работает → Обновления → Запасные места для скачивания",
+  "where_en": "How it works → Updates → Backup download places",
+  "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  }
 ]

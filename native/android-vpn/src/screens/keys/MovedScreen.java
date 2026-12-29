@@ -37,7 +37,20 @@ public final class MovedScreen extends Screen {
     }
 
     private void apply() {
-        if (!app.save(app.state().moved(change.moved))) return;
+        OpenNodes now = app.state();
+        int found = 0;
+        for (OpenNodes.Node node : now.nodes) {
+            if (change.back.containsKey(node.key)) {
+                app.say(t("error_generic"), org.proxyworkbench.vpn.ui.Ui.BAD);
+                return;
+            }
+            if (change.moved.containsKey(node.key)) found++;
+        }
+        if (found != change.moved.size()) {
+            app.say(t("error_generic"), org.proxyworkbench.vpn.ui.Ui.BAD);
+            return;
+        }
+        if (!app.save(now.moved(change.moved))) return;
         String file = OpenStore.secret(app, FamilyAddress.FILE);
         try { OpenStore.secret(app, FamilyAddress.FILE, change.remember(file)); }
         catch (Exception unwritable) { /* only the order of two messages is not kept then */ }

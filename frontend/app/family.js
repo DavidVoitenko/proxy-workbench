@@ -33,7 +33,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
   });
-  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false;
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false, noteKind = '';
   const forget = () => {
     revision++;
     clear(part('output'));
@@ -67,6 +67,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -118,13 +119,29 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
   click('undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('saved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('saved').hidden = true;
     notice('family', {key: 'family.undone', tone: 'good'});
   }));
   click('move-undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('moved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('moved').hidden = true;
     notice('family', {key: 'family.moveUndone', tone: 'good'});
@@ -166,16 +183,35 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     const selected = guest(), current = revision;
     if (!selected) return;
     run(async () => {
-      await task('family.restore', {guest: selected.id});
+      try {
+        await task('family.restore', {guest: selected.id});
+      } catch (error) {
+        if (error.code === 'nothing_to_restore') {
+          part('restore').hidden = true;
+          throw Object.assign(error, {code: 'confirm_expired'});
+        }
+        throw error;
+      }
       const info = await task('family.guest', {guest: selected.id});
       if (current === revision && panel.open && part('send').open) showLimits(info);
       notice('family', {key: 'family.limitsUndone', tone: 'good'});
     });
   });
-  const note = part('note'), hide = () => clear(note);
+  const note = part('note'), hide = () => { noteKind = ''; clear(note); };
   click('move', () => run(async () => {
-    const made = await task('family.address', {consent: true});
+    let made;
+    try {
+      made = await task('family.address', {consent: true});
+    } catch (error) {
+      if (error.code === 'nothing_to_share') {
+        notice('family', {key: 'family.moveCount', values: {guests: 0, left: (tools().sharing?.list || []).length}, tone: 'bad'});
+        return;
+      }
+      if (error.code === 'not_started_yet') throw Object.assign(error, {code: 'not_running'});
+      throw error;
+    }
     if (!panel.open || !part('send').open) return;
+    noteKind = 'move';
     show(note, node('p', '', text('moveCount', made)), line(button('copy', () => copy('family', made.text)),
       button('phone.file', () => saveFile({name: 'new-address.txt', content: made.text})), button('phone.hide', hide)));
     if (made.qr_svg) note.append(picture(made.qr_svg, text('moveMake')));
@@ -184,15 +220,21 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     const page = await task('family.members', {consent: true});
     if (!panel.open || !part('send').open) return task('family.members_stop');
     onPhone = true;
-    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')), node('p', 'hint', page.address + ' · ' + page.code));
+    noteKind = 'members';
+    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')),
+      Object.assign(node('p', 'hint', page.address + ' · ' + page.code), {dir: 'ltr'}));
     render();
   }));
   function closeMembers() {
     if (onPhone) run(() => task('family.members_stop'));
     onPhone = false;
-    hide();
+    if (noteKind === 'members') hide();
   }
-  click('members-stop', closeMembers);
+  click('members-stop', () => {
+    onPhone = false;
+    if (noteKind === 'members') hide();
+    run(() => task('family.members_stop'));
+  });
 
   click('offer', () => run(async () => {
     if (!panel.open || !part('lan').open) return;
@@ -253,13 +295,14 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;
     const page = tools().members;
     if (!page?.running && onPhone) {
       onPhone = false;
-      hide();
+      if (noteKind === 'members') hide();
     }
     part('members').hidden = Boolean(page?.running);
     part('members-stop').hidden = !page?.running;

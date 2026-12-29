@@ -104,8 +104,8 @@ class SelfUpdate:
         self._worker, self._busy, self._asked, self._closed = None, '', '', False
         self._share, self._now, self._lock, self.held = 0.0, False, None, False
         self._handover_lease = None
-        from proxy_workbench.unblock.connection import handover as connection_handover
-        connection_handover.enable_for_data(self.data, self._state['keep_connection'])
+        from proxy_workbench.delivery import handover as delivery_handover
+        delivery_handover.enable_for_data(self.data, self._state['keep_connection'])
         self._tidy()
 
     # What is known
@@ -161,8 +161,10 @@ class SelfUpdate:
 
     def status(self):
         """For the page and the menu. Nothing is asked here."""
-        from proxy_workbench.delivery import handover as delivery_handover
+        from proxy_workbench.delivery import fallback_sources, handover as delivery_handover
         support = delivery_handover.support_status()
+        fb = fallback_sources.load_settings(self.data)
+        fb_snap = fallback_sources.diagnostic_snapshot(self.data).get('updates') or {}
         with self._wake:
             state, ready, failed = self._state, self._state['ready'], self._state['failed']
             version = ready['version'] if ready else state['version']
@@ -189,7 +191,11 @@ class SelfUpdate:
                 keep_connection=self.keep_connection,
                 handover_supported=support['supported'],
                 handover_code=support['code'],
-                handover_reason=support['reason'])
+                handover_reason=support['reason'],
+                fallback_enabled=fb['enabled'],
+                custom_mirror=fb['custom_mirror'],
+                source=fb_snap.get('source', ''),
+                source_verified=fb_snap.get('verified', ''))
 
     def available(self):
         """The version for the menu near the clock, and whether one click there is enough."""
@@ -240,15 +246,29 @@ class SelfUpdate:
     def _progress(self, share):
         self._share = share
 
+    def _sync_fallback(self):
+        from proxy_workbench.delivery import fallback_sources
+        if isinstance(self.source, release.Release):
+            self.source._fallback_origins = fallback_sources.update_fallback_origins(self.data)
+
+    def _record_source(self, version):
+        from proxy_workbench.delivery import fallback_sources
+        kind = getattr(self.source, 'last_source', ('', ''))[0]
+        verified = getattr(self.source, 'last_verified', '')
+        if kind:
+            fallback_sources.record_update_source(self.data, kind, verified=verified, version=version or self.current)
+
     def look(self, *, fetch=True):
         """Ask for the newest version, and fetch it when it is wanted. The outcome is in `status`."""
         self._step('looking')
         try:
             self._still()
+            self._sync_fallback()
             port = self.port()
             proxy = f'http://127.0.0.1:{port}' if port else None
             version, notes = self.source.latest(proxy)
             self._still()
+            self._record_source(version)
             ready = self._state['ready']
             if ready and ready['version'] != version:
                 ready = None            # It was replaced or taken back.
@@ -280,6 +300,7 @@ class SelfUpdate:
         self.source.signed(version, name, digest, proxy)
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
+        self._record_source(version)
         by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
         if self.place.kind == 'macos-app':
             install.quarantine(file)
@@ -311,14 +332,23 @@ class SelfUpdate:
                 self._wake.notify_all()
         elif set(payload) == {'action', 'enabled'} and name == 'self-keep-connection' and type(payload['enabled']) is bool:
             self._save(keep_connection=payload['enabled'])
-            from proxy_workbench.unblock.connection import handover as connection_handover
-            connection_handover.enable_for_data(self.data, payload['enabled'])
+            from proxy_workbench.delivery import handover as delivery_handover
+            delivery_handover.enable_for_data(self.data, payload['enabled'])
             with self._wake:
                 self._wake.notify_all()
         elif payload == {'action': 'self-check'}:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
             self.install()
+        elif (name == 'self-fallback' and set(payload) <= {'action', 'enabled', 'mirror'}
+              and type(payload.get('enabled')) is bool
+              and ('mirror' not in payload or type(payload['mirror']) is str)):
+            from proxy_workbench.delivery import fallback_sources
+            fallback_sources.save_settings(self.data, enabled=payload['enabled'],
+                                           custom_mirror=payload.get('mirror', ''))
+            self._sync_fallback()
+            with self._wake:
+                self._wake.notify_all()
         else:
             raise ValueError('invalid update action')
 
@@ -361,8 +391,8 @@ class SelfUpdate:
             keep_flag = self._handover_lease is not None
             self._wake.notify_all()
         if not keep_flag:
-            from proxy_workbench.unblock.connection import handover as connection_handover
-            connection_handover.enable_for_data(self.data, False)
+            from proxy_workbench.delivery import handover as delivery_handover
+            delivery_handover.enable_for_data(self.data, False)
 
     # The end of the process, after the ports and the data folder are free
 
@@ -520,6 +550,12 @@ class SelfUpdate:
         if row and row.get('old'):
             self._save(installed=dict(row, old=[]))
 
+    @property
+    def on_trial(self):
+        """This version was installed a moment ago and has not shown its page yet."""
+        row = self._state['installed']
+        return bool(row and row['version'] == self.current and not row.get('confirmed'))
+
     def _reads_the_data(self):
         path = self.data / 'proxies.sqlite3'
         for pause in (0, .5, 2):            # A checkpoint can hold it for a moment.
@@ -631,7 +667,8 @@ def _nothing_left_to_import(data):
     import encodings.idna as _                  # noqa: F811
     from proxy_workbench.base.storage import db as _    # noqa: F811
     from proxy_workbench.base import startup_help as _    # noqa: F811
-    from proxy_workbench.delivery import handover as _    # noqa: F811
+    from proxy_workbench.delivery import handover as _, update_preflight as _    # noqa: F811
+    import httpx as _                           # noqa: F811
     from proxy_workbench.unblock.connection import handover as _    # noqa: F811
     from . import handover as _    # noqa: F811
     install.myself()

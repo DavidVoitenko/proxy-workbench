@@ -10,7 +10,7 @@ from selenium import webdriver
 
 
 def main():
-    port = os.environ.get("PROXY_WORKBENCH_LOCAL_PORT", "8899")
+    port = os.environ.get("PROXY_WORKBENCH_GATEWAY_PORT", "8899")
     options = webdriver.ChromeOptions()
     options.add_argument(f"--proxy-server=http://127.0.0.1:{port}")
     options.add_argument("--headless=new")

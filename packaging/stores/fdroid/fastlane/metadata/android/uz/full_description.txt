@@ -4,7 +4,7 @@ Birinchi ulanishda Android VpnService orqali VPN sozlashga ruxsat so‘raydi. Qa
 
 - O‘z proksingiz orqali ulanish
 - Bepul proksilarni mamlakat bo‘yicha topish va ulardan biri orqali ulanish
-- Android TV va Google TV. Xuddi shu ilova, pult bilan boshqariladi.
+- Android TV, Google TV va Fire TV. Xuddi shu ilova, pult bilan boshqariladi. Kompyuter Wi-Fi tarmog‘idan televizorni topib, ilovani unga yubora oladi.
 
 Ochiq ro‘yxatlardagi server va proksilarni boshqalar boshqaradi. Biz ular uchun javob bermaymiz. Ularni boshqaruvchilar siz ochgan saytlar manzilini ko‘rishi va shifrlanmagan ma’lumotlarni o‘qishi mumkin.
 

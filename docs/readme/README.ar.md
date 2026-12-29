@@ -445,7 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[كل ميزة، في سطر واحد ·‏ 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[كل ميزة، في سطر واحد ·‏ 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -571,6 +571,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مشكلة</b></summary>
 
 - [التطبيق لا يعمل](https://proxyworkbench.com/start/it-does-not-work.ar.html)
+- [كل رسائل التطبيق](https://proxyworkbench.com/start/messages.ar.html)
 - [متصل لكن لا شيء يفتح](https://proxyworkbench.com/start/connected-but-nothing-opens.ar.html)
 - [إيقاف VPN](https://proxyworkbench.com/start/turn-off-vpn.ar.html)
 - [إلغاء اشتراك VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.ar.html)

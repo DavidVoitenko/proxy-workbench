@@ -22,35 +22,35 @@ Sur ordinateur, choisissez **Internet** à gauche et regardez la grande ligne : 
 
 **Quel appareil ?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Ordinateur</summary>
 
-<a id="computer"></a>
-
 **Que voyez-vous ?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Non connecté</summary>
-
-<a id="off"></a>
 
 Appuyez sur le gros bouton rond.<br>[Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Recherche d’un serveur depuis plus de trois minutes</summary>
-
-<a id="search"></a>
 
 Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus.<br>[Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Pas encore</summary>
-
-<a id="not-yet"></a>
 
 **Quel réseau ?**
 
@@ -61,10 +61,10 @@ Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus.<br>[Ouvrir 
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Pas d’internet</summary>
-
-<a id="offline"></a>
 
 **Quel réseau ?**
 
@@ -74,64 +74,64 @@ Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus.<br>[Ouvrir 
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Connexion faible</summary>
-
-<a id="weak"></a>
 
 Rien à faire : l’application choisit un autre serveur<br>[Vérifier la vitesse et l’adresse](check-connection.fr.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Activé, sans serveur</summary>
-
-<a id="bare"></a>
 
 Se connecter par un serveur<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Un site ne s’ouvre pas ?</summary>
-
-<a id="site"></a>
 
 La connexion est déjà active. Rechargez la page du site.<br>[Un site ou une messagerie ne s’ouvre pas](site-does-not-open.fr.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Connecté, mais rien ne s’ouvre</summary>
-
-<a id="nothing"></a>
 
 Le serveur ne fonctionne pas pour l’instant. Vérifiez plus tard ou prenez-en un autre.<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Votre serveur ne répond pas.</summary>
-
-<a id="proxy"></a>
 
 Ce proxy ne répond pas. Vérifiez l’adresse et le port ou demandez au vendeur.<br>[Me connecter avec mon proxy](own-proxy.fr.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Rétablir Internet après un VPN</summary>
-
-<a id="after-vpn"></a>
 
 Vous avez désactivé un VPN et perdu l’accès ? Examinez les réglages de cet ordinateur sans rien modifier ni ouvrir de sites. Les noms d’applications sont des indices, la cause peut être différente.<br>[Rétablir Internet après un VPN](fix-internet.fr.md)<br>[Internet ne marche plus du tout](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Le système ne vous laisse pas ouvrir l’application.</summary>
-
-<a id="start"></a>
 
 Consultez [comment l’ouvrir en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ Consultez [comment l’ouvrir en toute sécurité](../program/download-warnings.
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Téléphone Android</summary>
-
-<a id="android"></a>
 
 **Que voyez-vous ?**
 
 [Tout va bien ?](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Internet fonctionne, mais ce réseau bloque tout ce que nous avons essayé.</summary>
-
-<a id="android-blocked"></a>
 
 **Quel réseau ?**
 
@@ -164,46 +164,46 @@ Consultez [comment l’ouvrir en toute sécurité](../program/download-warnings.
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Le réseau est là, mais internet ne répond pas.</summary>
-
-<a id="android-offline"></a>
 
 Pas d’internet. Vérifiez le Wi-Fi, les données mobiles ou votre crédit et réessayez.<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Aucun serveur de ce pays ne répond pour l’instant.</summary>
-
-<a id="android-country"></a>
 
 Prendre le pays le plus rapide<br>[Choisir un pays](choose-country.fr.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Un autre VPN est activé et bloque cette application.</summary>
-
-<a id="android-vpn"></a>
 
 Ouvrir les réglages VPN<br>[Comment désactiver ou supprimer n’importe quel VPN](turn-off-vpn.fr.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android a besoin de votre autorisation pour se connecter.</summary>
-
-<a id="android-permission"></a>
 
 Android n’a pas reçu l’autorisation du VPN. Appuyez de nouveau sur le bouton et acceptez dans la fenêtre d’Android.<br>[De quelles autorisations Workbench VPN a-t-il besoin sur Android ?](android-permissions.fr.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Un site ne s’ouvre pas ?</summary>
-
-<a id="android-site"></a>
 
 La connexion est déjà active. Rechargez la page du site.<br>[Un site ou une messagerie ne s’ouvre pas](site-does-not-open.fr.md)
 
@@ -213,19 +213,19 @@ La connexion est déjà active. Rechargez la page du site.<br>[Un site ou une me
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone et Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Vérifiez le profil sélectionné et le bouton du VPN dans sing-box. Si le raccourci échoue, activez le VPN dans sing-box. Actualisez la liste des serveurs, choisissez un autre pays et relancez la vérification. [Comment utiliser les options](iphone-auto-switch.fr.md) · [Sans application ni App Store](iphone-built-in-vpn.fr.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Télé et console</summary>
-
-<a id="tv"></a>
 
 - [Télé, console ou routeur](tv-console-router.fr.md)
 - [Android TV, Google TV, boîtiers TV, Apple TV, Samsung et LG](android-tv.fr.md)

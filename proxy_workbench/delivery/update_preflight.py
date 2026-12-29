@@ -14,7 +14,6 @@ import sqlite3
 import stat
 import sys
 
-from proxy_workbench.base.storage import db
 from proxy_workbench.desktop import host as desktop
 from proxy_workbench.base.branding import PRODUCT_VERSION, PROJECT_URL
 from proxy_workbench.base.i18n import utf8_output
@@ -287,6 +286,7 @@ def _container(stream, suffix, size):
 
 
 def _database(data):
+    from proxy_workbench.base.storage import db
     if str(data).startswith(('//', '\\\\')) or data.is_symlink() or not data.is_dir():
         raise Refusal('local_data_directory_required')
     pending = data / (desktop.UPDATE_STATE_NAME + '.pending')
@@ -319,6 +319,7 @@ def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
 
 
 def _check_schema(candidate, current):
+    from proxy_workbench.base.storage import db
     target = candidate.extra['target_data_schema']
     if current is not None and not candidate.min_data_schema <= current <= candidate.max_data_schema:
         raise Refusal('unsupported_database')

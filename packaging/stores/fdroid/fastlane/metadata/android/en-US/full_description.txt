@@ -4,7 +4,7 @@ When you first connect, Android asks for permission to set up a VPN using VpnSer
 
 - Connect through your own proxy
 - Find free proxies, by country, and connect through one
-- Android TV and Google TV. The same app, with the remote.
+- Android TV, Google TV and Fire TV. The same app, with the remote. Your computer can find the TV on your Wi-Fi and send the app to it.
 
 Other people run the public servers and proxies. We’re not responsible for them. Operators may see which sites you visit and read unencrypted traffic.
 

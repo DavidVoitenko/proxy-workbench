@@ -98,7 +98,7 @@ public final class Finds {
     /** The quickest servers that have worked in the last day, for another device of the same family. */
     public List<OpenNodes.Node> today(long now, int most) {
         List<Found> fresh = new ArrayList<>();
-        for (Found row : rows) if (now >= row.at && now - row.at < 86_400_000L && !row.node.proxy() && row.node.closed()) fresh.add(row);
+        for (Found row : rows) if (now >= row.at && now - row.at < 86_400_000L && !row.node.proxy() && row.node.closed() && !row.node.unverified()) fresh.add(row);
         fresh.sort(Comparator.comparingInt(row -> row.ms));
         List<OpenNodes.Node> result = new ArrayList<>();
         for (Found row : fresh.subList(0, Math.min(most, fresh.size()))) result.add(row.node);

@@ -34,7 +34,7 @@ footer:
   star: "¿Le ha servido la aplicación? Una estrella en [GitHub](https://github.com/DavidVoitenko/proxy-workbench) ayuda a otras personas a encontrarla."
 
 links:
-  online: "Estamos en línea"
+  online: "Dónde encontrarnos"
   bot: "Configurar con el bot"
   channel: "Novedades en el canal"
   bot_full: "Configurar con el bot de Telegram"
@@ -50,7 +50,7 @@ notfound:
 
 home:
   title: "VPN gratis y proxies gratis en una aplicación · Proxy Workbench"
-  description: "Aplicación gratuita de código abierto para Windows, Mac, Linux y Android. Un botón abre sitios bloqueados, sin cuenta. También busca y comprueba proxies gratis."
+  description: "Aplicación gratuita de código abierto para Windows, Mac, Linux y Android. Un botón abre sitios bloqueados, sin registro. También busca y comprueba proxies gratis."
   try: "Probar la demo"
   download_for: "Descargar para {system}"
   cancel: "Cancelar"
@@ -65,12 +65,12 @@ home:
     note: "Pulse para probar cómo se conecta. La VPN real está en la aplicación."
     lists: "Miles de direcciones gratis. Pocas responden."
     asked: "Proxies probados"
-    opened: "Página abierta"
+    opened: "Abren una página"
     kept: "Proxies activos"
     vpn_pool: "Servidores VPN"
     vpn_countries: "Países con VPN"
   shot:
-    alt: "La página Proxies: cada dirección con su rapidez de respuesta, su tipo y su país"
+    alt: "La página «Proxies»: cada dirección con su rapidez de respuesta, su tipo y su país"
     caption: "Proxies que han superado la comprobación. Son datos de ejemplo."
   developers:
     heading: "Para desarrolladores"
@@ -83,7 +83,7 @@ home:
         text: "Un servidor local para agentes de IA. Solo lee hasta que usted le permita más."
       - name: "n8n"
         path: n8n
-        text: "Nodos de la comunidad para hacer comprobaciones y vigilar el pool de proxies."
+        text: "Nodos de la comunidad para hacer comprobaciones y vigilar el grupo de proxies."
       - name: "Docker"
         path: docker
         text: "El comprobador, la API y la pasarela en un servidor o un NAS."
@@ -94,14 +94,14 @@ home:
 
 open:
   title: "VPN gratis para ordenador y teléfono · Proxy Workbench"
-  description: "Pulse un botón y la aplicación busca una opción que funcione. Sin cuenta. También puede usar su propio proxy, conectarse desde el teléfono o usar Telegram y servicios de IA."
+  description: "Pulse un botón y la aplicación busca una opción que funcione. Sin registro. También puede usar su propio proxy, conectarse desde el teléfono o usar Telegram y servicios de IA."
   heading: "Una VPN gratis con un botón"
   lead: "Pulse **Conectar** y la aplicación busca una opción que abra sus sitios. Si deja de funcionar, pasa a la siguiente. No necesita cuenta ni un servidor propio."
   download: "Descargar la aplicación"
   steps:
     heading: "Cómo conectarse en tres pasos"
     notes:
-      - "Los servidores gratuitos pertenecen a otras personas, que pueden ver qué sitios abre. Sirven para sitios y vídeos. Es mejor no usarlos para contraseñas ni para entrar en el banco."
+      - "Los servidores gratuitos pertenecen a desconocidos, que pueden ver qué sitios abre. Sirven para sitios y vídeos. Es mejor no usarlos para contraseñas ni para entrar en el banco."
       - "¿No se abre nada después de un fallo o de un corte de luz? Vuelva a abrir la aplicación, pulse **Detalles** y después **Restaurar los ajustes**."
     more: "Lo mismo, clic a clic, y qué hacer si no funciona"
   ways:
@@ -117,11 +117,11 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Un servicio de IA no le deja entrar"
-        text: "Marque ChatGPT, Claude, Gemini u otro servicio. La aplicación pregunta a cada uno si acepta su dirección y busca una que sí acepten."
+        text: "Marque ChatGPT, Claude, Gemini u otro servicio. La aplicación pregunta a cada uno si acepta su dirección y busca una que sí acepte."
         path: start/ai-services
       - id: telegram
         title: "Solo está bloqueado Telegram"
-        text: "La aplicación recupera los mensajes de Telegram en este ordenador mientras está en marcha, sin servidor. Si su red también bloquea el sitio web de Telegram, puede que no funcione. En ese caso, pulse **Conectar**."
+        text: "La aplicación recupera los mensajes de Telegram en este ordenador mientras está abierta, sin servidor. Si su red también bloquea el sitio web de Telegram, puede que no funcione. En ese caso, pulse **Conectar**."
         path: start/telegram
       - id: whole
         title: "Todos los programas, no solo el navegador"
@@ -129,7 +129,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Lo necesita en un teléfono"
-        text: "Android tiene una aplicación propia con el mismo botón. iPhone: Instale la app, añada un perfil y active la VPN. No necesita ordenador."
+        text: "Android tiene una aplicación propia con el mismo botón. iPhone: instale la aplicación, añada un perfil y active la VPN. No necesita ordenador."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -142,7 +142,7 @@ open:
         path: start/allowed-sites-only
       - id: offline
         title: "La otra persona no puede descargar nada"
-        text: "Compártala por Wi-Fi sin internet o llévela en una memoria USB. También puede incluir servidores que funcionen, protegidos con contraseña."
+        text: "Comparta la aplicación por Wi-Fi sin internet o llévela en una memoria USB. También puede incluir servidores que funcionen, protegidos con contraseña."
         path: start/without-internet
   cta:
     own: "Conectar su proxy"
@@ -165,7 +165,7 @@ open:
         path: start/i-have-a-key
       - id: own-server
         title: "Puede pagar un servidor pequeño"
-        text: "Alquile uno en otro país con Debian o Ubuntu. La aplicación muestra cada cambio y configura el servidor. Nadie más lo comparte con usted. Solo necesitará usar la terminal una vez."
+        text: "Alquile uno en otro país con Debian o Ubuntu. La aplicación muestra cada cambio y configura el servidor. Nadie más lo comparte con usted. Solo necesitará usar el terminal una vez."
         path: start/own-server
   why:
     heading: "Averigüe por qué no se abre un sitio"
@@ -186,9 +186,9 @@ open:
     more: "Cómo hacer esta comprobación"
     path: start/site-does-not-open
   who:
-    road: "¿Tiene su propio servidor? En la protección doble, póngalo en último lugar. El servidor gratuito será solo el camino y los sitios verán su servidor."
+    road: "¿Tiene su propio servidor? En «Doble protección», póngalo en último lugar. El servidor gratuito será solo el camino y los sitios verán su servidor."
     heading: "Quién puede ver qué"
-    text: "Quien lleva el servidor ve qué sitios abre usted. La tabla dice quién es en cada caso. Se refiere al navegador y a los demás programas que pasan por la conexión. Las llamadas del navegador y de algunos programas pueden saltársela; entonces los sitios ven su dirección IP."
+    text: "Quien lleva el servidor ve qué sitios abre usted. La tabla dice quién es en cada caso. Se refiere al navegador y a los demás programas que pasan por la conexión. Las llamadas en el navegador y algunos programas pueden saltársela; entonces los sitios ven su dirección IP."
     way: "Forma de conectarse"
     sees: "Quién ve qué sitios abre usted"
     hides: "¿Ven los sitios su dirección IP?"
@@ -201,7 +201,7 @@ open:
       - way: "Su propio proxy"
         sees: "El vendedor y su proveedor de internet"
         hides: "No, ven la dirección del servidor"
-        price: "El precio que pida el proveedor"
+        price: "Lo que pida el vendedor"
       - way: "Sin servidor"
         sees: "Su proveedor de internet, como antes"
         hides: "Sí"
@@ -267,7 +267,7 @@ proxies:
         text: "Un servidor MCP en su ordenador. Solo lee hasta que usted le permita más."
         path: mcp-status
       - title: "n8n"
-        text: "Nodos de la comunidad para hacer comprobaciones y vigilar el pool de proxies."
+        text: "Nodos de la comunidad para hacer comprobaciones y vigilar el grupo de proxies."
         path: n8n
       - title: "Un servidor o un NAS"
         text: "Docker ejecuta el comprobador, la API y la pasarela de forma programada."
@@ -286,7 +286,7 @@ proxies:
       - "Vale solo para este sitio y en este momento. Los proxies gratis suelen dejar de funcionar en minutos u horas, así que compruébelos justo antes de usarlos."
       - "Un proxy gratis es de un desconocido, que puede leer el tráfico sin protección. No envíe contraseñas a través de él y no lo ponga en el navegador que usa para el correo y el banco."
       - "Compruebe solo sitios que sean suyos o que tenga permiso para probar."
-      - "Un proxy no le hace anónimo: su dueño y su proveedor de internet siguen viendo su dirección y la conexión."
+      - "Un proxy no le da anonimato: su dueño y su proveedor de internet siguen viendo su dirección y la conexión."
   guides: "Paso a paso"
   vpn: "¿Solo quiere abrir sitios bloqueados? Use la VPN gratis: basta con un botón."
 
@@ -304,7 +304,7 @@ features:
   none_here: "No hay nada en esta sección. En todas las funciones:"
   none_hint: "Pruebe otra palabra, busque en todas las secciones o abra las guías."
   show_all: "Mostrar todo"
-  map_heading: "La lista completa: más de 1.300 elementos"
+  map_heading: "La lista completa: más de 1300 elementos"
   map_text: "Todos los ajustes, opciones y detalles del programa, uno por línea. Útil para desarrolladores."
   map: "Abrir la lista completa"
 
@@ -317,13 +317,13 @@ download:
   origin: "Los archivos se descargan desde github.com."
   copy_cmd: "Copiar el comando"
   recommended: "Para este dispositivo"
-  notice: "**Las versiones {version} para Windows y Mac no llevan la firma del editor**, así que su sistema mostrará una advertencia. Es lo esperado. Primero compruebe el archivo y después ábralo: esta página le ayuda con las dos cosas."
+  notice: "**Las versiones {version} para Windows y Mac no llevan la firma del editor**, así que su sistema mostrará una advertencia. Es normal. Primero compruebe el archivo y después ábralo: esta página le ayuda con las dos cosas."
   notice_link: "Comprobar el archivo"
   windows:
     heading: "Windows"
     text: "Para Windows de 64 bits (x64), casi cualquier PC. ¿No sabe qué archivo elegir? Elija el instalador."
     installer: "Instalador"
-    portable: "Portátil"
+    portable: "Portable"
     portable_text: "El ZIP no necesita instalación: descomprímalo en una carpeta aparte."
     arm: "En Windows 11 para Arm, la aplicación usa la emulación x64 y descarga el módulo de red para Arm al conectarse por primera vez. Esta versión no funciona en Windows 10 para Arm."
   mac:
@@ -357,7 +357,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone y iPad"
-    text: "No tenemos una aplicación propia en el App Store. Instala la aplicación gratuita sing-box y añade nuestro perfil."
+    text: "No tenemos una aplicación propia en el App Store. Instale la aplicación gratuita sing-box y añada nuestro perfil."
     setup: "Cómo conectar un iPhone"
     setup_path: start/iphone
     no_pc: "Sin ordenador"
@@ -379,7 +379,7 @@ download:
       failed: "La página no ha podido leer este archivo. Compruébelo a mano, como se explica más abajo."
       proof: "Si coincide, nadie ha cambiado el archivo por el camino. Eso no confirma quién es el editor."
     hand:
-      title: "Comprobarlo a mano"
+      title: "Compruébelo a mano"
       steps:
         - "Busque la suma de comprobación de su archivo. Todas están en `SHA256SUMS`, en la página de versiones de este proyecto. No las tome de otro sitio ni de la persona que le dio el archivo."
         - "Calcúlela usted. Ponga el nombre del archivo en lugar de `FILE`. En un Mac puede escribir `shasum -a 256` y un espacio, y después arrastrar el archivo a la ventana de Terminal."
@@ -388,7 +388,7 @@ download:
     open:
       title: "Ábralo"
       windows: "Abra el archivo. En la ventana azul elija **Más información** y después **Ejecutar de todas formas**. El instalador está en inglés: pulse **Next**, **Install** y **Finish**. La aplicación se abre como una página en su navegador. Más adelante la encontrará en el menú Inicio. ¿No aparece el botón **Ejecutar de todas formas** por el Control inteligente de aplicaciones? Consulte el enlace de abajo."
-      mac: "Abra la imagen descargada y arrastre Proxy Workbench a **Aplicaciones**. Ábrala desde allí. En el aviso pulse **Aceptar**, no **Trasladar a la Papelera**. Después abra **Ajustes del Sistema → Privacidad y seguridad**, baje y pulse **Abrir igualmente**. En macOS 14 o anterior pulse **Cancelar**, haga clic en la aplicación con la tecla Control pulsada y elija **Abrir**. Es el propio Mac el que le pide la contraseña; la aplicación no la ve."
+      mac: "Abra la imagen descargada y arrastre Proxy Workbench a **Aplicaciones**. Abra la aplicación desde allí. En el aviso pulse **Aceptar**, no **Trasladar a la Papelera**. Después abra **Ajustes del Sistema → Privacidad y seguridad**, baje y pulse **Abrir igualmente**. En macOS 14 o anterior pulse **Cancelar**, haga clic en la aplicación con la tecla Control pulsada y elija **Abrir**. Es el propio Mac el que le pide la contraseña; la aplicación no la ve."
       android: "Abra el archivo .apk descargado. Cuando se lo pida, permita que el navegador instale aplicaciones, instale Workbench VPN y vuelva a desactivar ese permiso. Si el teléfono dice que el archivo es un virus, deténgase."
       linux: "En las propiedades del archivo AppImage, permita que se ejecute y ábralo. La aplicación se abre como una página en su navegador."
       more: "Todos los pasos con detalle, y qué hacer si el sistema sigue sin dejarle"
@@ -456,7 +456,7 @@ doc:
 
 opens:
   heading: "Dónde se abren ChatGPT y otras IA"
-  lead: "¿La VPN está activa y un servicio sigue sin dejarle entrar? Púlselo: la lista de abajo conserva los países donde se abrió."
+  lead: "¿La VPN está activa y un servicio sigue sin dejarle entrar? Púlselo: la lista de abajo deja solo los países donde se abrió."
   group_label: "Filtrar países por servicio de IA"
   opens_of_one: "Se abre en {open} de {total} país"
   opens_of_two: "Se abre en {open} de {total} países"
@@ -477,11 +477,11 @@ who_sees:
   legend_sees: "Ve"
   legend_blind: "No ve"
   legend_none: "Sin servidor"
-  guide_link: "Seguridad al detalle: ¿qué tan seguro es?"
+  guide_link: "Seguridad al detalle: ¿cómo de seguro es?"
   table_caption: "Quién ve qué en cada forma de conectarse"
   col_way: "Forma"
   col_summary: "En resumen"
-  footnote: "Si inicia sesión en una cuenta, el sitio le conoce de cualquier forma. Con un proxy gratuito sin cifrado, su proveedor de internet también ve los sitios. Algunas llamadas del navegador y aplicaciones pueden ir fuera de la conexión si no está activado «Todo el ordenador»."
+  footnote: "Si inicia sesión en una cuenta, el sitio le reconoce en todos los casos. Con un proxy gratuito sin cifrado, su proveedor de internet también ve los sitios. Algunas llamadas en el navegador y otras aplicaciones pueden saltarse la conexión si no está activado «Todo el ordenador»."
   actors:
     you: "Usted"
     provider: "Su proveedor de internet"
@@ -522,7 +522,7 @@ who_sees:
       note_provider_ip: "Se la asignó a usted"
       note_provider_sites: "Ve todos los nombres de sitios"
       note_provider_https: "Protegido por https"
-      note_provider_http: "Texto abierto sin https"
+      note_provider_http: "Sin cifrar (sin https)"
       note_server: "No hay ningún servidor entre usted y el sitio."
       note_site_ip: "Ve su dirección real"
       note_site_sites: "Es este mismo sitio"
@@ -571,7 +571,7 @@ who_sees:
       note_server_ip: "El alojamiento sabe quién paga"
       note_server_sites: "El alojamiento ve adónde va el tráfico"
       note_server_https: "Protegido por https"
-      note_server_http: "Legible en tránsito; el http normal pasa"
+      note_server_http: "Legible por el camino; el http normal pasa"
       note_site_ip: "Ve la dirección de su servidor"
       note_site_sites: "Es este mismo sitio"
       note_site_https: "Usted se conecta a él"
@@ -619,29 +619,29 @@ who_sees:
       note_provider_ip: "Se la asignó a usted"
       note_provider_sites: "No se oculta nada a su proveedor"
       note_provider_https: "Protegido por https"
-      note_provider_http: "Texto abierto sin https"
+      note_provider_http: "Sin cifrar (sin https)"
       note_server: "No se usa ningún servidor: solo cambian los primeros bytes que envía su dispositivo."
       note_site_ip: "Ve su dirección real"
       note_site_sites: "Es este mismo sitio"
       note_site_https: "Usted se conecta a él"
       note_site_http: "Usted se conecta a él"
 vpn_check:
-  nav: "¿VPN activo?"
-  title: "¿VPN activo? Qué ven los sitios · Proxy Workbench"
-  description: "Comprueba qué país y dirección ven los sitios, si tu zona horaria coincide y si WebRTC muestra otra dirección."
-  heading: "¿Está activo tu VPN?"
-  lead: "Pulsa un botón para ver qué país y dirección ven los sitios. No se pide nada hasta que lo pulses."
+  nav: "¿VPN activa?"
+  title: "¿VPN activa? Qué ven los sitios · Proxy Workbench"
+  description: "Compruebe qué país y dirección ven los sitios, si su zona horaria coincide y si WebRTC muestra otra dirección."
+  heading: "¿Está activa su VPN?"
+  lead: "Pulse un botón para ver qué país y dirección ven los sitios. No se pide nada hasta que lo pulse."
   btn_check: "Comprobar"
   btn_again: "Comprobar de nuevo"
-  btn_checking: "Comprobando..."
+  btn_checking: "Comprobando…"
   privacy_note: "Proxy Workbench no envía ni guarda nada. Solo tras pulsar **Comprobar** el navegador consulta `www.cloudflare.com` (`1.1.1.1`) y `stun.cloudflare.com` para WebRTC."
   status_idle: "Aún no se ha enviado ninguna consulta."
-  status_loading: "Consultando www.cloudflare.com y WebRTC..."
-  status_done: "Listo. Compara el país de abajo con tu ubicación real."
-  err_network: "No se pudo conectar con www.cloudflare.com. Revisa tu conexión o VPN."
-  err_timeout: "www.cloudflare.com no respondió a tiempo. Inténtalo de nuevo."
-  err_refused: "www.cloudflare.com rechazó la consulta (HTTP {n}). Prueba más tarde."
-  err_bad_reply: "Respuesta inesperada de www.cloudflare.com. Inténtalo de nuevo."
+  status_loading: "Consultando www.cloudflare.com y WebRTC…"
+  status_done: "Listo. Compare el país de abajo con su ubicación real."
+  err_network: "No se pudo conectar con www.cloudflare.com. Revise su conexión o la VPN."
+  err_timeout: "www.cloudflare.com no respondió a tiempo. Inténtelo de nuevo."
+  err_refused: "www.cloudflare.com rechazó la consulta (HTTP {n}). Pruebe más tarde."
+  err_bad_reply: "Respuesta inesperada de www.cloudflare.com. Inténtelo de nuevo."
   card_ip_title: "Qué ven los sitios"
   label_country: "País"
   label_ip: "Dirección (IP)"
@@ -652,21 +652,21 @@ vpn_check:
   tz_match: "Coincide con el país que ven los sitios"
   tz_diff: "Difiere del país que ven los sitios"
   tz_unknown: "No se pudo comparar esta zona con el país"
-  tz_note: "Algunos sitios comparan la hora del dispositivo con el país. Es normal que difiera con un VPN."
+  tz_note: "Algunos sitios comparan la hora del dispositivo con el país. Es normal que no coincida con una VPN."
   card_rtc_title: "WebRTC en este navegador"
   rtc_none: "No se expuso otra dirección pública por WebRTC."
   rtc_same: "WebRTC mostró la misma dirección que ven los sitios."
   rtc_leak: "El navegador expuso otra dirección pública por WebRTC."
   rtc_unavailable: "WebRTC está desactivado o no disponible."
-  rtc_note: "Las llamadas y algunos sitios usan WebRTC, que a veces evita el proxy del navegador."
-  card_ask_title: "¿Es tu país?"
-  ask_prompt: "Esta página no adivina dónde estás. Mira el país arriba y responde tú."
+  rtc_note: "Las llamadas y algunos sitios usan WebRTC, que a veces se salta el proxy del navegador."
+  card_ask_title: "¿Es su país?"
+  ask_prompt: "Esta página no adivina dónde está. Mire el país de arriba y responda usted."
   ask_yes: "Sí, es mi país"
   ask_no: "No, otro país"
-  answer_yes: "Los sitios ven tu país. El VPN puede estar apagado, en pausa o el navegador no lo usa."
-  answer_no: "Los sitios ven otro país. Recuerda que el dueño del servidor ve qué sitios abres y revisa WebRTC arriba."
-  link_safety: "¿Qué tan seguro es?"
-  link_whole: "Todo el equipo por VPN"
+  answer_yes: "Los sitios ven su país. La VPN puede estar apagada, en pausa o el navegador no la usa."
+  answer_no: "Los sitios ven otro país. Recuerde que el dueño del servidor ve qué sitios abre y revise WebRTC arriba."
+  link_safety: "¿Es segura una VPN?"
+  link_whole: "Todo el ordenador por VPN"
   noscript_heading: "JavaScript desactivado"
-  noscript_text: "Sin JavaScript no se puede comprobar aquí. Abre Cloudflare directamente y lee `loc` (país) e `ip` (dirección). Proxy Workbench no recibe nada."
+  noscript_text: "Sin JavaScript no se puede comprobar aquí. Abra Cloudflare directamente y lea `loc` (país) e `ip` (dirección). Proxy Workbench no recibe nada."
   noscript_link: "Abrir cloudflare.com/cdn-cgi/trace"

@@ -36,6 +36,10 @@
           <summary data-i18n="workspace.unblock.family.send">Give a server or send a replacement</summary>
           <p class="hint" data-i18n="workspace.unblock.family.choose">Select a server you may share. For a separate key and limits, start sharing your internet above and select one guest here.</p>
           <label><span data-i18n="workspace.unblock.family.which">Server or guest</span><select id="ob-family-source" autocomplete="off"></select></label>
+          <div class="ob-review" id="ob-family-send-empty" hidden>
+            <p class="hint" data-i18n="workspace.unblock.firstrun.familyEmpty">No server to share yet. Share your own internet or add a server first.</p>
+            <div class="ob-actions"><button type="button" class="button primary" id="ob-family-send-share" data-i18n="workspace.unblock.ways.w.shareClose">Share internet with someone close</button></div>
+          </div>
           <p class="hint" id="ob-family-outdated" hidden data-i18n="workspace.unblock.help.outdated">The old invitation no longer works. Copy it again and send the new one.</p>
           <div class="ob-risk" data-i18n="workspace.unblock.family.risk">The link, QR code and file contain the key. Anyone who gets a copy can use it. Send it privately.</div>
           <div class="ob-actions"><button type="button" class="button primary" id="ob-family-make" data-i18n="workspace.unblock.family.make">Make a link and QR code</button></div>

@@ -110,13 +110,13 @@
     <string name="give_hotspot">নেটওয়ার্ক সেটিংস</string>
     <string name="give_keys_hint">সার্ভারেই পাসওয়ার্ড না বদলানো পর্যন্ত সার্ভারটি তাঁদের কাছে থাকবে।</string>
     <string name="give_no_network">অন্য ফোনটি যাতে এতে সংযোগ করতে পারে, Wi-Fi বা হটস্পট চালু করুন।</string>
-    <string name="give_page">Wi-Fi দিয়ে ভাগ করুন</string>
+    <string name="give_page">Wi-Fi দিয়ে শেয়ার করুন</string>
     <string name="give_page_code">পাতার ঠিকানাসহ কোড</string>
     <string name="give_password">পাসওয়ার্ডটি সামনাসামনি বলুন, ফাইল বা কোডের সঙ্গে পাঠাবেন না।</string>
     <string name="give_place">%1$s নম্বর কোড, মোট %2$sটি</string>
     <string name="give_sealing">পাসওয়ার্ড দিয়ে সার্ভারগুলো সুরক্ষিত করা হচ্ছে…</string>
     <string name="give_served">ডাউনলোড করা ফাইল: %1$s। পাতা %2$s মিনিটে বন্ধ হবে।</string>
-    <string name="give_stop">ভাগ করা বন্ধ করুন</string>
+    <string name="give_stop">শেয়ার করা বন্ধ করুন</string>
     <string name="health_all_closed">ততক্ষণ সাইটগুলো খুলবে না।</string>
     <string name="health_allowed_only">এখানে শুধু কয়েকটি সাইট খোলে</string>
     <string name="health_allowed_only_more">এই নেটওয়ার্কে এখন শুধু অনুমোদিত সাইট খোলে। বাড়ির Wi-Fi-এর মতো অন্য নেটওয়ার্ক চেষ্টা করুন, অথবা এই সীমাবদ্ধতার জন্য তৈরি সার্ভার ব্যবহার করুন।</string>
@@ -148,7 +148,7 @@
     <string name="key_unverified">এই সার্ভারটি কার, তা নিশ্চিত নয়। অন্য সার্ভার বেশি নিরাপদ হবে।</string>
     <string name="key_use">শুধু এটিই ব্যবহার করুন</string>
     <string name="key_use_hint">এই সার্ভার সাড়া না দিলেও অ্যাপ অন্য সার্ভারে যাবে না।</string>
-    <string name="keys_auto">আবার নিজে থেকে বেছে নিন</string>
+    <string name="keys_auto">আবার স্বয়ংক্রিয় করুন</string>
     <string name="keys_automatic">অ্যাপ নিজেই কাজ করছে এমন সার্ভার বেছে নেয়।</string>
     <string name="keys_check">সব পরীক্ষা করুন</string>
     <string name="keys_delete_all">সব সার্ভার মুছুন</string>
@@ -239,7 +239,7 @@
     <string name="help_settings">VPN সেটিংস খুলুন</string>
     <string name="help_reset">মুছে আবার শুরু করুন</string>
     <string name="step_network">নেটওয়ার্ক পরীক্ষা হচ্ছে</string>
-    <string name="step_servers">কাজের সার্ভার খোঁজা হচ্ছে</string>
+    <string name="step_servers">সচল সার্ভার খোঁজা হচ্ছে</string>
     <string name="step_sites">সাইট খোলা হচ্ছে</string>
     <string name="note_visible">সাইটগুলো আবার আপনার ঠিকানা দেখতে পায়</string>
     <string name="note_visible_more">এখন কোনো সার্ভার সাড়া দিচ্ছে না, তাই সাইটগুলো সার্ভার ছাড়াই খুলছে।</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">নামানো হয়েছে: %1$s</string>
     <string name="update_loading_start">অ্যাপ নামানো হচ্ছে…</string>
     <string name="update_mirror">প্রকল্পের সাইট বন্ধ থাকলে অন্য ঠিকানা থেকে নামান</string>
+    <string name="update_fallback">বিকল্প ডাউনলোডের স্থান</string>
+    <string name="update_fallback_hint">GitHub সাড়া না দিলে GitHub raw, jsDelivr, proxyworkbench.com এবং আপনার ঠিকানা চেষ্টা করে। VPN ছাড়া সাইটগুলো আপনার IP দেখতে পায়; সব জায়গায় স্বাক্ষর ও চেকসম যাচাই করা হয়।</string>
     <string name="update_new_ready">নতুন সংস্করণ তৈরি</string>
     <string name="update_no_installer">Android অ্যাপ বসানোর ব্যবস্থা খোলেনি। আবার চেষ্টা করুন, অথবা ফাইল থেকে অ্যাপটি বসান।</string>
     <string name="update_none">আপনার সংস্করণের চেয়ে নতুন কিছু নেই।</string>

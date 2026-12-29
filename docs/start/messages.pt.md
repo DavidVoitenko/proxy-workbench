@@ -29,7 +29,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Não deu certo. Tente de novo. Se o erro continuar, abra os detalhes e envie o código aos desenvolvedores.
 - A ação anterior ainda está em andamento. Espere ou clique em “Cancelar”.
 - Algo mudou desde a revisão. Veja de novo e confirme.
-- O aplicativo perdeu esta ação de vista. Inicie de novo.
+- O aplicativo perdeu o andamento desta ação. Inicie de novo.
 - O aplicativo foi iniciado de novo e esta página é do início anterior. Recarregue-a.
 - Cancelado.
 - Uma parte do app demorou demais para iniciar. Talvez o computador esteja ocupado. Espere um pouco e tente de novo.
@@ -48,7 +48,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - A conexão falhou. Confira a rede e o endereço do serviço.
 - Aguarde pelo menos … segundos antes de tentar novamente.
 - Acesso negado. Confira suas permissões e o endereço solicitado.
-- O pacote de idioma não carregou; é mostrado o inglês.
+- Não foi possível carregar este pacote de idioma.
 - Não foi possível conectar. O app explica o motivo.
 - O serviço de verificação não respondeu. Tente de novo.
 - Outra verificação ainda está em andamento. Tente de novo daqui a pouco.
@@ -128,12 +128,12 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Escolha um país](choose-country.pt.md)
 
-- Nenhum servidor respondeu. Use o país mais rápido ou descubra o que a rede bloqueia.
+- Nenhum servidor respondeu. Tente outro país ou mude de rede.
 - O servidor não funciona agora. Verifique mais tarde ou use outro.
 - O servidor não responde. Talvez esta rede o bloqueie. Escolha outro.
 - O servidor recusou a conexão. Deve estar desligado. Escolha outro.
 - A conexão protegida cai. Costuma ser sinal de bloqueio. Escolha outro servidor.
-- Nenhum servidor disponível permite jogos e chamadas. O servidor continua o mesmo.
+- Nenhum servidor ativo permite jogos e chamadas. Tente outro país ou adicione seu servidor.
 - O servidor falsificou sites, então encerramos a conexão. Escolha outro servidor ou toque em “Desconectar”.
 - Os sites veriam seu endereço por este servidor, então nada passa por ele.
 - Não foi possível verificar qual endereço os sites veem, então nada foi conectado. Tente de novo ou permita em “Quais sites passam pela conexão”.
@@ -217,7 +217,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 - Isto não parece um link nem um proxy. Copie de novo, da primeira à última letra.
 - O aplicativo não aceita este tipo de servidor. Peça outro a quem o deu.
-- Chaves demais de uma vez. Adicione em partes ou exclua as que sobram.
+- Chaves demais de uma vez. Adicione em partes ou exclua as que não precisa.
 - A assinatura não carregou. As chaves anteriores foram mantidas. Verifique o endereço ou tente em outra rede.
 - O endereço da assinatura precisa começar com https://. Verifique e cole de novo.
 - Primeiro adicione um servidor ou escolha uma forma sem ele.
@@ -235,7 +235,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Não funciona
 - Seu servidor parou de responder
 - O arquivo de chaves estava danificado. Tudo o que era legível continua aqui. Confira a lista.
-- Este servidor não pode levar o computador inteiro e foi ignorado
+- Este servidor não atende o computador inteiro e foi ignorado
 - Seu servidor não responde, e seu endereço precisa ficar oculto. Quando ele responder, os sites voltarão a abrir.
 - Seu servidor não responde
 - Um site de que você precisa não abre pelo seu servidor
@@ -249,7 +249,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Conectar pelo meu proxy](own-proxy.pt.md)
 
 - Este proxy não responde. Verifique o endereço e a porta ou pergunte ao vendedor.
-- O proxy desliga na hora. Em geral ele venceu ou o seu endereço não está na lista do vendedor.
+- O proxy desconecta na hora. Em geral ele venceu ou o seu endereço não está na lista do vendedor.
 - O proxy pede login e senha. Cole a linha junto com eles.
 - O proxy não aceitou o login ou a senha. Copie-os de novo do vendedor.
 - O proxy não aceita este computador. Adicione o seu endereço na conta do vendedor.
@@ -282,7 +282,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 [Como desativar ou remover qualquer VPN](turn-off-vpn.pt.md)
 
 - Outra VPN está ativada neste computador. Desative-a e tente de novo.
-- Outro VPN já está ativado. Se for o VPN do trabalho, mantenha-o ativado e conecte apenas o navegador. Caso contrário, desative-o e tente de novo.
+- Outra VPN já está ativada. Se for a VPN do trabalho, mantenha-a ativada e conecte apenas o navegador. Caso contrário, desative-a e tente de novo.
 - Há uma VPN ligada, e a verificação daria errado. Desligue-a e tente de novo.
 - Outra parte deste aplicativo já usa os ajustes de proxy do computador. Desligue-a lá primeiro.
 - O Windows usa um script de configuração de proxy. Desative “Usar script de configuração” nas configurações de proxy do Windows e tente de novo.
@@ -296,7 +296,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Escolher o que passa pela VPN](whole-computer.pt.md)
 
-- São necessários direitos de administrador. Abra o aplicativo como administrador ou escolha outra forma.
+- São necessárias permissões de administrador. Abra o aplicativo como administrador ou escolha outra forma.
 - Você controla este computador por SSH, e uma VPN para o computador inteiro encerraria sua sessão. No terminal, “proxy-workbench unblock up --device” explica como mantê-la.
 - Este servidor é um programa no próprio computador, então não pode atender a todo o computador. Funciona no navegador.
 - A VPN de todo o computador parou. Conecte de novo: o sistema vai pedir permissão outra vez.
@@ -337,7 +337,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Ativado, sem servidor
 - Os sites abrem, mas veem o seu próprio endereço
 - Desconectar: os sites verão seu endereço
-- Os sites veem agora o seu endereço real
+- Agora os sites veem seu endereço real
 - O acesso sem servidor foi interrompido: você escolheu ocultar seu endereço
 - Não foi possível descobrir se os sites veem seu endereço
 - Isso será feito sem o servidor. Seu provedor e os sites verão seu endereço. Continuar?
@@ -385,7 +385,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Não foi possível ler com segurança os ajustes anteriores. As mudanças estão desativadas.
 - Não foi possível verificar as restrições do sistema. Apenas verificação.
 - Alguns ajustes mudaram ou estão indisponíveis. O app manteve os ajustes e a cópia intactos.
-- Nenhum programa está ouvindo nesta porta. As solicitações podem falhar.
+- Nenhum programa está respondendo nesta porta. As solicitações podem falhar.
 - Nenhuma rota padrão foi encontrada. Confira a conexão de rede.
 - Faltam endereços DNS válidos ou o DNS local está parado. Os sites podem não abrir.
 - Aponta para este computador. Confira se o app certo está aberto.
@@ -398,7 +398,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Falha na negociação de segurança L2TP/IPsec. Abra as propriedades da VPN → Segurança → Configurações avançadas. Confira o método de autenticação, o certificado ou a chave compartilhada com o administrador.
 - O servidor respondeu, mas o túnel falhou. No PPTP, peça ao administrador para verificar o GRE (protocolo 47). Nas configurações de VPN, escolha outro tipo se seu provedor oferecer.
 - O servidor VPN não respondeu a tempo. Abra VPN → Opções avançadas → Editar e confira o endereço. No IPsec, peça ao administrador para verificar as portas UDP 500 e 4500.
-- O DNS não encontrou o endereço do servidor. Abra VPN → Opções avançadas → Editar e confira o nome. Se estiver certo, clique em Verificar no cartão de reparo e cheque o DNS.
+- O DNS não encontrou o endereço do servidor. Abra VPN → Opções avançadas → Editar e confira o nome. Se estiver certo, clique em Verificar na seção de reparo e confira o DNS.
 
 <a id="dns"></a>
 
@@ -422,7 +422,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - A Cloudflare recusou dar uma chave. Tente mais tarde ou conecte-se primeiro com outra chave.
 - O arquivo de ajustes não serve. Use o que pertence à sua cópia do Psiphon.
 - O programa não foi encontrado ou não é o certo. Verifique o caminho completo do arquivo.
-- O arquivo do programa mudou. Descubra por quê, inicie-o de novo e compare a soma mais uma vez.
+- O arquivo do programa mudou. Descubra por quê, inicie de novo e compare o código de verificação outra vez.
 - O programa não iniciou ou não se conectou. Verifique os ajustes dele ou tente de outra rede.
 - Verifique o domínio e a chave pública: ambos vêm do seu servidor.
 - O servidor de chamadas não aceitou. Verifique o endereço, o usuário e a senha.
@@ -442,12 +442,12 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - O programa não funciona no processador deste servidor. Use um com processador comum Intel, AMD ou ARM64.
 - O servidor não conseguiu baixar o programa. Verifique se o próprio servidor tem internet e tente de novo.
 - O programa no servidor não iniciou. Reinicie o servidor no painel da hospedagem e tente de novo.
-- A impressão digital é diferente. Não continue: pode ser o servidor de outra pessoa.
+- A impressão digital é diferente. Não continue: pode ser outro servidor.
 - Este passo já mudou. Olhe a página de novo e continue dali.
 - Confira o que você digitou: o endereço precisa ser público e o preço, um número.
 - O servidor não permitiu o acesso do aplicativo. Confira o usuário: alguns vendedores usam ubuntu, debian ou admin no lugar de root. Confira também se a chave do aplicativo está no servidor.
 - Outro programa no servidor já está usando uma porta necessária para a VPN, geralmente um servidor web. Reinstale o Ubuntu ou Debian sem modificações pelo painel da hospedagem (isso apaga o servidor) e configure tudo de novo.
-- O servidor está configurado, mas não responde daqui. Abra estas portas no firewall do painel da hospedagem e toque em “Conectar”: ….
+- O servidor está configurado, mas não responde daqui. Abra estas portas no firewall do painel da hospedagem e clique em “Conectar”: ….
 - Primeiro, crie uma chave no passo 1 e instale-a no servidor. Sem ela, o aplicativo não consegue acessar o servidor.
 - Cofre bloqueado. Desbloqueie … e tente novamente. Seus servidores não foram apagados.
 - Chave não encontrada em …. Restaure um backup ou separe os arquivos criptografados.
@@ -535,7 +535,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - O roteador precisa de um servidor seu. Servidores grátis costumam parar e podem deixar a casa toda sem internet.
 - Você precisa de um servidor WireGuard próprio. Ainda não há nenhum na sua lista.
 - Este servidor usa uma versão modificada do WireGuard, incompatível com roteadores comuns. Escolha outro servidor ou use o OpenClash.
-- Este código não funciona mais. Toque em “Mais um celular” para gerar outro.
+- Este código não funciona mais. Clique em “Mais um celular” para gerar outro.
 - A TV não confirmou o acesso. Confira a solicitação na tela ou obtenha outro código de pareamento e refaça a busca.
 - Não foi possível baixar ou verificar o aplicativo. Nenhum arquivo foi enviado para a TV.
 - Não foi possível confirmar o resultado. Confira a lista de aplicativos da TV antes de tentar novamente.
@@ -599,7 +599,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - O arquivo está danificado ou foi mudado no caminho. Peça que enviem de novo.
 - Escolha um arquivo primeiro.
 - O arquivo não foi lido até o fim. Escolha-o de novo.
-- Não há componente para este computador no arquivo. Peça o pacote do seu sistema ou um arquivo .pwopen com o aplicativo.
+- Não há componente para este computador no arquivo. Peça o pacote compactado feito para o seu sistema.
 - A senha não confere. Verifique e tente de novo.
 - Este arquivo é protegido. Digite a senha que você recebeu.
 - Escolha o que passar: chaves ou um aplicativo.
@@ -613,7 +613,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Outra cópia do app está usando as configurações. Feche-a e tente de novo.
 - Não funcionou. Tente de novo.
 - O arquivo ainda não está pronto.
-- Máximo de 20 MB por arquivo.
+- O arquivo é maior que 32 MB.
 - Não é possível acessar os dados locais. Confira as permissões da pasta e o espaço livre.
 - Uma entrada de log não reconhecida foi ocultada para proteger dados privados.
 

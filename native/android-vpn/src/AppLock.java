@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import org.proxyworkbench.vpn.state.Discreet;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** Platform-only app lock using BiometricPrompt (API 29+) with KeyguardManager fallback and an opaque cover view. */
@@ -295,6 +296,7 @@ public final class AppLock {
         frame.addView(col, cp);
         above.addView(frame, new FrameLayout.LayoutParams(-1, -1));
         cover = frame;
+        Remote.light(ui, frame);
         button.requestFocus();
     }
 
