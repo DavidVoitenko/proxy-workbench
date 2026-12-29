@@ -147,8 +147,14 @@ class MainHoldsTheWorkflows(unittest.TestCase):
 class FakeDevice:
     """An emulator that shows the button of the app and answers `nc` with these texts, one after the other."""
 
-    def __init__(self, answers, version='9.9.9', log=''):
+    #: As Android 10 and Android 16 write it.
+    VPN = ('NetworkAgentInfo{ ni{[type: VPN[], state: CONNECTED/CONNECTED]}  network{101}  lp{{InterfaceName: tun0 }}',
+           'NetworkAgentInfo{network{101}  ni{VPN CONNECTED extra: VPN:org.proxyworkbench.vpn}  lp{{InterfaceName: tun0 }}')
+    WIFI = 'NetworkAgentInfo{ ni{[type: WIFI[], state: CONNECTED/CONNECTED]}  lp{{InterfaceName: wlan0 }}  nc{NOT_VPN}'
+
+    def __init__(self, answers, version='9.9.9', log='', networks=VPN[0]):
         self.answers, self.version, self.log, self.calls = list(answers), version, log, []
+        self.networks = f'{self.WIFI}\n{networks}'
 
     def shell(self, *command, check=True):
         self.calls.append(command)
@@ -159,7 +165,7 @@ class FakeDevice:
             return '29'
         if '| timeout 12 nc -w 10 page 80' in text:
             return self.answers.pop(0) if self.answers else ''
-        return f'VPN {start.APP}' if 'connectivity' in text else ''
+        return self.networks if 'connectivity' in text else ''
 
     def adb(self, *command, check=True, timeout=180):
         self.calls.append(command)
@@ -237,6 +243,9 @@ class Check(unittest.TestCase):
             self.android(FakeDevice(['a page of the hotel']))
         with self.assertRaisesRegex(start.StartError, 'does not say that it is 9.9.9'):
             self.android(FakeDevice(['secret text'], version='9.9.8'))
+        self.android(FakeDevice(['secret text'], networks=FakeDevice.VPN[1]))
+        with self.assertRaisesRegex(start.StartError, 'knows nothing of the VPN'):
+            self.android(FakeDevice(['secret text'], networks=''))
         with self.assertRaisesRegex(start.StartError, 'Fatal signal'):
             self.android(FakeDevice(['secret text'], log='F libc: Fatal signal 11 in org.proxyworkbench.vpn\n'))
 

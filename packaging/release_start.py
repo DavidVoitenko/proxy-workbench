@@ -244,7 +244,9 @@ def _android(remote, device, apk, version, own):
     while own.text not in device.shell(ask):
         require(time.monotonic() < deadline, 'No page comes through the VPN of the app')
         time.sleep(2)
-    require(APP in device.shell('dumpsys', 'connectivity'), 'Android knows nothing of the VPN of the app')
+    # Android 10 does not write here whose VPN it is, but nobody else has one on a fresh emulator.
+    require(re.search(r'NetworkAgentInfo\{.*\bVPN\b.*InterfaceName: tun', device.shell('dumpsys', 'connectivity')),
+            'Android knows nothing of the VPN of the app')
     log = device.adb('logcat', '-d')
     wrong = [line for line in log.splitlines() if remote.BROKEN.search(line) and ('proxyworkbench' in line or 'libowned' in line)]
     require(not wrong, '\n'.join(wrong[:20]))
