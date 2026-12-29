@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxies</b>&nbsp;·&nbsp;8</summary>
 
-- [Listas gratis](https://proxyworkbench.com/start/find-free-proxies.es.html). **Buscar** consulta 14 listas rápidas. Abra **Más ajustes** y marque **Todas las fuentes activas** para revisar las 113. También puede añadir las suyas.
+- [Listas gratis](https://proxyworkbench.com/start/find-free-proxies.es.html). **Buscar** consulta 14 listas rápidas. Abra **Más ajustes** y marque **Todas las fuentes activas** para revisar las 93. También puede añadir las suyas.
 - [Sus proxies, escritos de cualquier forma](https://proxyworkbench.com/start/own-proxy.es.html). Pegue una línea, una tabla, un mensaje del proveedor o un enlace.
 - [Conectar a una VPN mediante proxies gratuitos](https://proxyworkbench.com/start/free-proxies-vpn.es.html). La aplicación se conecta solo si sus sitios se abren a través del proxy.
 - [Comprobar sus sitios](https://proxyworkbench.com/start/check-my-list.es.html). Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.

@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxys</b>&nbsp;·&nbsp;8</summary>
 
-- [Listes gratuites](https://proxyworkbench.com/start/find-free-proxies.fr.html). **Chercher** lit 14 listes rapides. Ouvrez **Plus de réglages** et cochez **Toutes les sources actives** pour vérifier les 113. Vous pouvez aussi ajouter les vôtres.
+- [Listes gratuites](https://proxyworkbench.com/start/find-free-proxies.fr.html). **Chercher** lit 14 listes rapides. Ouvrez **Plus de réglages** et cochez **Toutes les sources actives** pour vérifier les 93. Vous pouvez aussi ajouter les vôtres.
 - [Vos proxys, quel que soit leur format](https://proxyworkbench.com/start/own-proxy.fr.html). Collez une ligne, un tableau, un message du fournisseur ou un lien.
 - [Un VPN par des proxys gratuits](https://proxyworkbench.com/start/free-proxies-vpn.fr.html). L’application ne se connecte que si vos sites s’ouvrent par le proxy.
 - [Vérifications sur vos sites](https://proxyworkbench.com/start/check-my-list.fr.html). De vraies requêtes, répétées autant que vous le souhaitez, avec la réponse attendue.

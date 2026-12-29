@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Elenchi gratuiti](https://proxyworkbench.com/start/find-free-proxies.it.html). **Cerca** legge 14 elenchi rapidi. Apri **Altre impostazioni** e seleziona **Tutte le fonti attive** per leggerli tutti (113). Puoi aggiungere anche i tuoi.
+- [Elenchi gratuiti](https://proxyworkbench.com/start/find-free-proxies.it.html). **Cerca** legge 14 elenchi rapidi. Apri **Altre impostazioni** e seleziona **Tutte le fonti attive** per leggerli tutti (93). Puoi aggiungere anche i tuoi.
 - [Proxy tuoi, in qualsiasi formato](https://proxyworkbench.com/start/own-proxy.it.html). Incolla una riga, una tabella, un messaggio del fornitore o un link.
 - [Una VPN tramite proxy gratuiti](https://proxyworkbench.com/start/free-proxies-vpn.it.html). L’app si connette solo se i tuoi siti si aprono attraverso il proxy.
 - [Controlli sui tuoi siti](https://proxyworkbench.com/start/check-my-list.it.html). Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.

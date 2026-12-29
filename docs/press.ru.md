@@ -46,7 +46,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 | Показатель | Число | Источник |
 | --- | --- | --- |
-| Включённых открытых списков прокси | 113 (всего в каталоге 163) | `proxy_workbench/source-catalog.json` |
+| Включённых открытых списков прокси | 93 (всего в каталоге 168) | `proxy_workbench/source-catalog.json` |
 | Открытых списков VPN-серверов | 23 общих списка и 45 файлов по странам | `proxy_workbench/unblock/public_sources.json` |
 | Автоматические тесты | более 22 000 на Windows, macOS и Linux | GitHub Actions `ci.yml` |
 

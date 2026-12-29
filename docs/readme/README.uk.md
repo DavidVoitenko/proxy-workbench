@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Проксі</b>&nbsp;·&nbsp;8</summary>
 
-- [Безкоштовні списки](https://proxyworkbench.com/start/find-free-proxies.uk.html). Кнопка **Знайти** читає 14 швидких списків. Щоб перевірити всі 113, відкрийте **Ще налаштування** і позначте **Усі ввімкнені джерела**. Можна додати й власні.
+- [Безкоштовні списки](https://proxyworkbench.com/start/find-free-proxies.uk.html). Кнопка **Знайти** читає 14 швидких списків. Щоб перевірити всі 93, відкрийте **Ще налаштування** і позначте **Усі ввімкнені джерела**. Можна додати й власні.
 - [Ваші проксі в будь-якому вигляді](https://proxyworkbench.com/start/own-proxy.uk.html). Вставте рядок, таблицю, повідомлення від продавця або посилання.
 - [VPN через безкоштовні проксі](https://proxyworkbench.com/start/free-proxies-vpn.uk.html). Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.
 - [Перевірка на ваших сайтах](https://proxyworkbench.com/start/check-my-list.uk.html). Справжні запити, скільки треба разів, із потрібною вам відповіддю.

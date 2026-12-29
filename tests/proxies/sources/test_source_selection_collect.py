@@ -27,6 +27,11 @@ def args_for(data, **overrides):
 FORMER_DEFAULT = {f'cur-{n:02d}' for n in range(1, 56)} | {f'new-{n:03d}' for n in range(8, 87)} - {
     f'new-{n:03d}' for n in (12, 13, 15, 17, 18, 19, 20, 27, 28, 30, 37, 46, 47, 49, 50, 53, 62, 64, 65, 68, 69, 70, 71, 72, 73, 82, 83, 84)}
 
+#: The 32 lists that 4.0 to 4.6 read last.
+WEAK_IN_4_0 = {*source_catalog.DEFAULT_LAST, 'new-076', 'cur-01', 'cur-17', 'new-026', 'new-038', 'new-039', 'new-081',
+               'cur-05', 'cur-25', 'cur-26', 'cur-29', 'new-035', 'new-036', 'new-056'}
+
+
 class SelectionDrivesCollectionTest(unittest.TestCase):
     """What the user chose is what the collector fetches.
 
@@ -64,20 +69,20 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         view = source_management.build_view(self.catalog, cli, {}, {'limit': 200})
         self.assertEqual(len(view['sources']), len(self.catalog['sources']))
         self.assertEqual(next(group['count'] for group in view['access_groups']
-                              if group['id'] == 'public_free'), 129)
+                              if group['id'] == 'public_free'), 134)
         all_set = next(item for item in view['sets'] if item['id'] == 'all-supported')
-        self.assertEqual((all_set['members'], len(settings['source_selection']['selected_ids'])), (113, 113))
+        self.assertEqual((all_set['members'], len(settings['source_selection']['selected_ids'])), (93, 93))
 
     def test_the_simple_page_counts_only_what_the_app_reads(self):
         count = lambda state: source_management.build_view(self.catalog, gui.defaults(), {}, {'state': state, 'limit': 200})
         read, rest = count('collectable'), count('unreadable')
-        self.assertEqual((read['total'], read['selection']['selected'], len(read['sources'])), (113, 113, 113))
+        self.assertEqual((read['total'], read['selection']['selected'], len(read['sources'])), (118, 93, 118))
         self.assertEqual((rest['total'], rest['selection']['selected']), (50, 0))
 
     def test_the_weak_lists_are_on_and_read_last(self):
         selected = gui.defaults()['source_selection']['selected_ids']
         self.assertEqual(tuple(selected[:14]), source_catalog.DEFAULT_QUICK)
-        self.assertEqual(tuple(selected[-32:]), source_catalog.DEFAULT_LAST)
+        self.assertEqual(tuple(selected[-18:]), source_catalog.DEFAULT_LAST)
         plans = [item['id'] for item in p.resolve_collect_sources(args_for(self.data))]
         self.assertEqual(plans, selected, 'the order in which they are really read')
 
@@ -86,11 +91,14 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
         former = [source['id'] for source in self.catalog['sources']
                   if source['id'] in FORMER_DEFAULT]
         new = gui.defaults()['source_selection']['selected_ids']
-        beta = [source_id for source_id in new if source_id not in source_catalog.DEFAULT_LAST and source_id != source_catalog.FRESH_PROXIES_ID]
-        prior = [source_id for source_id in new if source_id != source_catalog.FRESH_PROXIES_ID]
+        late = {f'new-{number}' for number in range(115, 120)}
+        last = [source_id for source_id in (*new, *source_catalog.DEFAULT_STOPPED) if source_id not in late]
+        prior = [source_id for source_id in last if source_id != source_catalog.FRESH_PROXIES_ID]
+        beta = [source_id for source_id in prior if source_id not in WEAK_IN_4_0]
         for paused, selected, upgraded in (([], former, True), (['cur-02'], former, False), ([], former[1:], False),
                                            ([], beta, True), (['cur-02'], beta, False), ([], beta[1:], False),
-                                           ([], prior, True), (['cur-02'], prior, False), ([], prior[1:], False)):
+                                           ([], prior, True), (['cur-02'], prior, False), ([], prior[1:], False),
+                                           ([], last, True), (['cur-02'], last, False), ([], last[:-1], False)):
             with self.subTest(paused=paused, selected=len(selected)):
                 settings = gui.defaults()
                 settings['source_selection'] = dict(
@@ -99,7 +107,15 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
                     catalog_revision=2026092701)
                 read = source_catalog.migrate_settings(settings, self.catalog)['source_selection']['selected_ids']
                 self.assertEqual(read, new if upgraded else selected)
-        self.assertEqual((len(former), len(beta), len(prior), len(new), gone & set(new)), (106, 80, 112, 113, set()))
+        self.assertEqual((len(former), len(beta), len(prior), len(last), len(new), gone & set(new)),
+                         (106, 80, 112, 113, 93, set()))
+
+    def test_a_list_that_stopped_is_still_read_when_a_person_chose_it(self):
+        settings = gui.defaults()
+        settings['source_selection'] = dict(selected_ids=['cur-12', 'cur-22'], download_disabled_ids=[], custom_sources=[], sets=[])
+        settings['sources'] = [source_catalog.source_by_id(self.catalog, name)['legacy_specs'][0] for name in ('cur-12', 'cur-22')]
+        source_management.write_settings(self.data, settings)
+        self.assertEqual([plan['id'] for plan in p.resolve_collect_sources(args_for(self.data))], ['cur-12', 'cur-22'])
 
     def test_the_page_upgrades_the_file_of_an_earlier_version_too(self):
         # The terminal read the new lists while the page went on with the 106 old ones.

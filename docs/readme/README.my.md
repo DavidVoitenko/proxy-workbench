@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများ</b>&nbsp;·&nbsp;8</summary>
 
-- [အခမဲ့စာရင်းများ](https://proxyworkbench.com/start/find-free-proxies.my.html). <b>ရှာရန်</b> က အမြန်စတင်စာရင်း 14 ခုကို ဖတ်သည်။ 113 ခုလုံးကို စစ်ရန် <b>နောက်ထပ်ဆက်တင်များ</b> ကိုဖွင့်ပြီး <b>ဖွင့်ထားသော ရင်းမြစ်အားလုံး</b> (All enabled sources) ကို အမှတ်ခြစ်ပါ။ ကိုယ်ပိုင်စာရင်းများလည်း ထည့်နိုင်သည်။
+- [အခမဲ့စာရင်းများ](https://proxyworkbench.com/start/find-free-proxies.my.html). <b>ရှာရန်</b> က အမြန်စတင်စာရင်း 14 ခုကို ဖတ်သည်။ 93 ခုလုံးကို စစ်ရန် <b>နောက်ထပ်ဆက်တင်များ</b> ကိုဖွင့်ပြီး <b>ဖွင့်ထားသော ရင်းမြစ်အားလုံး</b> (All enabled sources) ကို အမှတ်ခြစ်ပါ။ ကိုယ်ပိုင်စာရင်းများလည်း ထည့်နိုင်သည်။
 - [မည်သည့်ပုံစံဖြင့်မဆို ကိုယ်ပိုင် ပရောက်စီများ](https://proxyworkbench.com/start/own-proxy.my.html). စာကြောင်း၊ ဇယား၊ ရောင်းသူထံမှ စာ သို့မဟုတ် လင့်ခ်ကို ကူးထည့်ပါ။
 - [အခမဲ့ ပရောက်စီများမှတစ်ဆင့် VPN](https://proxyworkbench.com/start/free-proxies-vpn.my.html). သင့်ဝဘ်ဆိုက်များကို ပရောက်စီမှတစ်ဆင့် ဖွင့်နိုင်မှသာ အက်ပ်က ချိတ်ဆက်သည်။
 - [သင့်ဝဘ်ဆိုက်များကို စစ်ဆေးပါ](https://proxyworkbench.com/start/check-my-list.my.html). အမှန်တကယ် တောင်းဆိုမှုများကို လိုသလောက် ထပ်ခါတလဲလဲ ပြုလုပ်ပြီး မျှော်လင့်ထားသော အဖြေကို စစ်ဆေးသည်။

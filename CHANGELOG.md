@@ -22,6 +22,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
+- **[Списки прокси и серверов](docs/proxies/proxy-sources.ru.md#почему-часть-списков-выключена) пересмотрены.** 25 списков прокси давно не менялись и теперь выключены, пять новых обновляются несколько раз в день. Всего включено 93, и при полной проверке программа не тратит время на адреса, которые остались только в заброшенных списках. Пропавший список серверов VPN заменён, ещё один добавлен. Если вы выбирали списки сами, ваш выбор останется прежним.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -41,6 +42,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
+- **[The lists of proxies and servers](docs/proxies/proxy-sources.md#why-some-lists-are-off) were gone through again.** 25 lists of proxies had not changed for a long time and are off now, and five new ones are renewed several times a day. 93 are on, and a full check no longer spends time on addresses that only abandoned lists still name. A list of VPN servers that had disappeared was replaced, and one more was added. If you chose the lists yourself, your choice stays.
 
 ## [4.6.0] — 2026-12-27
 

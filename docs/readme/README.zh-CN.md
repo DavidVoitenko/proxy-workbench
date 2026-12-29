@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>代理</b>&nbsp;·&nbsp;8</summary>
 
-- [免费列表](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会检查 14 个快速列表。打开<b>更多设置</b>并勾选<b>所有已启用的来源</b>，即可扫描全部 113 个。您也可以添加自己的列表。
+- [免费列表](https://proxyworkbench.com/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会检查 14 个快速列表。打开<b>更多设置</b>并勾选<b>所有已启用的来源</b>，即可扫描全部 93 个。您也可以添加自己的列表。
 - [支持各种格式的自有代理](https://proxyworkbench.com/start/own-proxy.zh-CN.html)。 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
 - [通过免费代理连接 VPN](https://proxyworkbench.com/start/free-proxies-vpn.zh-CN.html)。 只有代理能打开您需要的网站时，应用才会连接。
 - [检查您指定的网站](https://proxyworkbench.com/start/check-my-list.zh-CN.html)。 应用会实际访问网站，您可以随时重复检查，并设定预期结果。

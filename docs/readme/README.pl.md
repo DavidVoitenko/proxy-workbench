@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Darmowe listy](https://proxyworkbench.com/start/find-free-proxies.pl.html). Przycisk **Szukaj** sprawdza 14 szybkich list. Aby sprawdzić wszystkie 113, otwórz **Więcej ustawień** i zaznacz **Wszystkie aktywne źródła**. Możesz dodać własne.
+- [Darmowe listy](https://proxyworkbench.com/start/find-free-proxies.pl.html). Przycisk **Szukaj** sprawdza 14 szybkich list. Aby sprawdzić wszystkie 93, otwórz **Więcej ustawień** i zaznacz **Wszystkie aktywne źródła**. Możesz dodać własne.
 - [Własne proxy w różnych formatach](https://proxyworkbench.com/start/own-proxy.pl.html). Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.
 - [VPN przez darmowe proxy](https://proxyworkbench.com/start/free-proxies-vpn.pl.html). Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.
 - [Sprawdzanie wybranych stron](https://proxyworkbench.com/start/check-my-list.pl.html). Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.

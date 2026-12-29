@@ -1435,7 +1435,7 @@ The Android app has the same choices under **More → Protection**.
 
 ### How do I suggest a source?
 
-A new installation reads all 113 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
+A new installation reads 93 of the 118 lists that the app can read. The other 25 are off because their files have not changed for a long time; [you can switch any of them on](../proxies/proxy-sources.md#why-some-lists-are-off). 18 of those that are on had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
 Open **Sources → Suggest a source**. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md)
 

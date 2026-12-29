@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Daftar gratis](https://proxyworkbench.com/start/find-free-proxies.id.html). **Cari** memeriksa 14 daftar cepat. Buka **Setelan lainnya** lalu centang **Semua sumber yang aktif** (All enabled sources) untuk memeriksa semua 113. Anda juga bisa menambahkan daftar sendiri.
+- [Daftar gratis](https://proxyworkbench.com/start/find-free-proxies.id.html). **Cari** memeriksa 14 daftar cepat. Buka **Setelan lainnya** lalu centang **Semua sumber yang aktif** (All enabled sources) untuk memeriksa semua 93. Anda juga bisa menambahkan daftar sendiri.
 - [Proxy Anda sendiri dalam format apa pun](https://proxyworkbench.com/start/own-proxy.id.html). Tempelkan baris, tabel, pesan dari penjual, atau tautan.
 - [VPN lewat proxy gratis](https://proxyworkbench.com/start/free-proxies-vpn.id.html). Aplikasi hanya terhubung jika situs Anda dapat dibuka lewat proxy.
 - [Periksa situs Anda](https://proxyworkbench.com/start/check-my-list.id.html). Kirim permintaan sungguhan sesering yang Anda perlukan dan cocokkan dengan jawaban yang diharapkan.

@@ -46,7 +46,7 @@ Always include the date and note that public servers change every hour.
 
 | Metric | Number | Source |
 | --- | --- | --- |
-| Enabled public proxy lists | 113 (163 total in catalog) | `proxy_workbench/source-catalog.json` |
+| Enabled public proxy lists | 93 (168 total in catalog) | `proxy_workbench/source-catalog.json` |
 | Public VPN server lists | 23 whole lists plus 45 per-country files | `proxy_workbench/unblock/public_sources.json` |
 | Automated tests | 22,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
 

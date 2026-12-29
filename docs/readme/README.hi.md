@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी</b>&nbsp;·&nbsp;8</summary>
 
-- [मुफ़्त सूचियाँ](https://proxyworkbench.com/start/find-free-proxies.hi.html)। <b>खोजें</b> बटन 14 तेज़ सूचियाँ जाँचता है। सभी 113 जाँचने के लिए <b>अधिक सेटिंग्स</b> खोलें और <b>सभी चालू स्रोत</b> (All enabled sources) पर टिक करें। आप अपनी सूचियाँ भी जोड़ सकते हैं।
+- [मुफ़्त सूचियाँ](https://proxyworkbench.com/start/find-free-proxies.hi.html)। <b>खोजें</b> बटन 14 तेज़ सूचियाँ जाँचता है। सभी 93 जाँचने के लिए <b>अधिक सेटिंग्स</b> खोलें और <b>सभी चालू स्रोत</b> (All enabled sources) पर टिक करें। आप अपनी सूचियाँ भी जोड़ सकते हैं।
 - [अपने प्रॉक्सी किसी भी रूप में](https://proxyworkbench.com/start/own-proxy.hi.html)। कोई लाइन, तालिका, विक्रेता का संदेश या लिंक चिपकाएँ।
 - [मुफ़्त प्रॉक्सी से VPN](https://proxyworkbench.com/start/free-proxies-vpn.hi.html)। ऐप तभी कनेक्ट होता है जब आपकी साइटें प्रॉक्सी से खुलती हों।
 - [अपनी साइटों पर जाँच](https://proxyworkbench.com/start/check-my-list.hi.html)। असली अनुरोध, जितनी बार चाहें, और वह जवाब जिसकी आपको उम्मीद है।

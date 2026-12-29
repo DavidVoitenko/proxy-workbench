@@ -218,7 +218,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>پراکسیز</b>&nbsp;·‏&nbsp;8</summary>
 
-- [مفت فہرستیں](https://proxyworkbench.com/start/find-free-proxies.ur.html). <b>تلاش کریں</b> تیزی سے شروع ہونے والی 14 فہرستیں جانچتا ہے۔ تمام 113 فہرستیں جانچنے کے لیے <b>مزید ترتیبات</b> کھولیں اور <b>تمام فعال ذرائع</b> (All enabled sources) پر نشان لگائیں۔ اپنی فہرستیں بھی شامل کر سکتے ہیں۔
+- [مفت فہرستیں](https://proxyworkbench.com/start/find-free-proxies.ur.html). <b>تلاش کریں</b> تیزی سے شروع ہونے والی 14 فہرستیں جانچتا ہے۔ تمام 93 فہرستیں جانچنے کے لیے <b>مزید ترتیبات</b> کھولیں اور <b>تمام فعال ذرائع</b> (All enabled sources) پر نشان لگائیں۔ اپنی فہرستیں بھی شامل کر سکتے ہیں۔
 - [اپنی پراکسی کسی بھی شکل میں](https://proxyworkbench.com/start/own-proxy.ur.html). سطر، جدول، بیچنے والے کا پیغام یا لنک چسپاں کریں۔
 - [مفت پراکسیز کے ذریعے VPN](https://proxyworkbench.com/start/free-proxies-vpn.ur.html). ایپ صرف تب کنیکٹ ہوتی ہے جب پراکسی کے ذریعے آپ کی ویب سائٹس کھلیں۔
 - [اپنی ویب سائٹس پر جانچ](https://proxyworkbench.com/start/check-my-list.ur.html). اصل درخواستیں، جتنی بار چاہیں، اور وہ جواب جس کی آپ توقع کرتے ہیں۔

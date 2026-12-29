@@ -335,7 +335,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 
 - [Check whether a feed is already listed](../development/source-proposal.md). You can detect a duplicate URL without downloading the feed.
 - [Draft a feed suggestion](../development/source-proposal.md). The draft includes the URL, format and feed reading results.
-- [Collect addresses from 113 feeds](guide.md). All supported feeds in the built-in catalogue are enabled.
+- [Collect addresses from 93 feeds](guide.md). All supported feeds in the built-in catalogue are enabled.
 - [Collect addresses without checking them](guide.md). Unique addresses are saved for later checks.
 - [Add newly published feeds](../proxies/proxy-sources.md). You can add feeds published since your installed version came out.
 - [Disable public feed downloads](../start/check-my-list.md). Previously collected addresses stay available without new public downloads.

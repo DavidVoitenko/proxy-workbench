@@ -218,7 +218,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>البروكسيات</b>&nbsp;·‏&nbsp;8</summary>
 
-- [قوائم مجانية](https://proxyworkbench.com/start/find-free-proxies.ar.html). يفحص <b>بحث</b> 14 قائمة سريعة. افتح <b>مزيد من الإعدادات</b> وحدّد <b>كل المصادر المفعّلة</b> (All enabled sources) لفحص كل 113. ويمكنك إضافة قوائمك أيضًا.
+- [قوائم مجانية](https://proxyworkbench.com/start/find-free-proxies.ar.html). يفحص <b>بحث</b> 14 قائمة سريعة. افتح <b>مزيد من الإعدادات</b> وحدّد <b>كل المصادر المفعّلة</b> (All enabled sources) لفحص كل 93. ويمكنك إضافة قوائمك أيضًا.
 - [بروكسياتك بأي صيغة](https://proxyworkbench.com/start/own-proxy.ar.html). ألصق سطرًا أو جدولًا أو رسالة من البائع أو رابطًا.
 - ‏[VPN عبر بروكسيات مجانية](https://proxyworkbench.com/start/free-proxies-vpn.ar.html). لا يتصل التطبيق إلا عندما تفتح المواقع التي تحددها عبر البروكسي.
 - [اختبارات على مواقعك](https://proxyworkbench.com/start/check-my-list.ar.html). طلبات فعلية تكررها كما تشاء، مع الرد الذي تتوقعه.
