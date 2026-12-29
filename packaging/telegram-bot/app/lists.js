@@ -17,11 +17,77 @@ export function flag(cc) {
   return String.fromCodePoint(...[...cc].map(c => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
+const ALIASES = {
+  US: ['usa', 'america', 'америка'],
+  GB: ['uk', 'england', 'britain', 'англия', 'британия', 'великобритания'],
+  AE: ['uae', 'emirates', 'оаэ', 'эмираты'],
+  NL: ['holland', 'голландия'],
+  CZ: ['czech', 'czechia', 'чехия'],
+  KR: ['korea', 'south korea', 'корея'],
+};
+
+function foldText(value) {
+  return String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
+}
+
+function candidates(lang, cc) {
+  const names = [];
+  for (const l of [lang, 'en']) {
+    for (const style of ['short', 'long']) {
+      const folded = foldText(countryName(l, cc, style));
+      if (folded && !names.includes(folded)) names.push(folded);
+    }
+  }
+  for (const alias of ALIASES[cc] || []) {
+    const folded = foldText(alias);
+    if (folded && !names.includes(folded)) names.push(folded);
+  }
+  return names;
+}
+
+function editDistance(a, b, limit) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  const rows = a.length + 1, cols = b.length + 1;
+  const dp = Array.from({length: rows}, (_, i) => {
+    const row = new Uint16Array(cols);
+    row[0] = i;
+    return row;
+  });
+  for (let j = 1; j < cols; j++) dp[0][j] = j;
+  for (let i = 1; i < rows; i++) {
+    let rowMin = limit + 1;
+    for (let j = 1; j < cols; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > limit) return limit + 1;
+  }
+  return dp[a.length][b.length];
+}
+
 export function matches(lang, cc, text) {
-  const fold = value => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const q = fold(text);
-  return cc.toLowerCase() === q || [lang, 'en'].some(l =>
-    ['short', 'long'].some(style => fold(countryName(l, cc, style)).includes(q)));
+  const q = foldText(text);
+  if (!q) return true;
+  if (cc.toLowerCase() === q) return true;
+  return candidates(lang, cc).some(name => name.includes(q));
+}
+
+export function fuzzyMatches(lang, cc, text) {
+  const q = foldText(text);
+  if (q.length < 4) return false;
+  const limit = q.length >= 7 ? 2 : 1;
+  for (const name of candidates(lang, cc)) {
+    if (editDistance(q, name, limit) <= limit) return true;
+    const words = name.split(/[\s'-]+/);
+    if (words.length > 1 && words.some(w => w.length >= 4 && editDistance(q, w, limit) <= limit)) return true;
+  }
+  return false;
 }
 
 export function proxyList(doc) {
@@ -46,5 +112,10 @@ export const handoff = (ui, cc) => ui.page + '?step=open&app=sing-box&country=' 
 export const page = (ui, name) => ui.page.replace('/iphone', '/' + name);
 export const BOT = 'https://t.me/ProxyWorkbenchBot';
 export const GITHUB = 'https://github.com/DavidVoitenko/proxy-workbench';
+export const LINKS = {
+  channel: 'https://t.me/ProxyWorkbench', site: 'https://proxyworkbench.com/', github: GITHUB,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench', tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+};
 export const shareUrl = ui => 'https://t.me/share/url?url=' + encodeURIComponent(BOT + '?start=home') +
   '&text=' + encodeURIComponent(ui.intro);

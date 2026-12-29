@@ -172,6 +172,10 @@ button { scroll-margin-block-end: 95px }
 @keyframes pulse { to { opacity: .46 } }
 [dir=rtl] :is(h1,h2,header,.address) { letter-spacing: normal }
 :lang(ur), :lang(my) { line-height: 1.65 }
+:lang(my) .heading h1 { font-size: clamp(20px, 6.2vw, 28px) }
+@media (max-width:380px) {
+  nav button, nav button:nth-child(4) { font-size: 11px }
+}
 @media (max-height:730px) {
   :root { --side: 15px }
   header { height: 48px }

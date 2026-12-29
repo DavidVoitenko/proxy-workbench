@@ -162,8 +162,9 @@ def meant(guide, part, line, pages):
         from proxy_workbench.integrations import telegram_bot
         code = 'ru' if guide.endswith('.ru.md') else 'en'
         words = json.loads((ROOT / 'packaging/telegram-bot/dialog.json').read_text(encoding='utf-8'))[code]
+        newer = json.loads((ROOT / 'packaging/telegram-bot/copy.json').read_text(encoding='utf-8'))[code]
         external = ('Открыть в Safari', 'Добавить профиль') if code == 'ru' else ('Open in Safari', 'Add Profile')
-        return [telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external,
+        return [telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external, *newer.values(),
                 *(words[key] for key in ('add', 'country', 'all', 'share', 'help', 'qr'))]
     if guide.startswith('free-telegram-proxy'):
         page = (DOCS / 'pages' / guide.replace('free-', '').replace('.md', '.html')).read_text(encoding='utf-8')

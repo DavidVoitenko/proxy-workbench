@@ -1,4 +1,4 @@
-import {DIALOG, APP_STORE, GITHUB, LIST_BASE, countryName, flag, handoff, matches, page,
+import {DIALOG, APP_STORE, LINKS, LIST_BASE, countryName, flag, fuzzyMatches, handoff, matches, page,
         proxyList, proxyUrl, ranked, shareUrl} from './common.js';
 import {parseTrace, readText} from './trace.js';
 
@@ -21,6 +21,12 @@ const icons = {
   expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
   home: 'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
   download: 'M12 2v13M6 9l6 6 6-6M4 17v4h16v-4',
+  channel: 'M3 9v6h4l8 5V4L7 9zM18.5 8.5a5 5 0 0 1 0 7',
+  site: 'M3 5h18v14H3zM3 9h18M6 7h.1M9 7h.1',
+  github: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
+  youtube: 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9v6l5-3z',
+  tiktok: 'M14 3v12.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.3 3 2.2 4.8 5 5',
+  instagram: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17.5 6.5v.1',
 };
 function icon(key) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -53,6 +59,8 @@ function toggle(node, active) {
 }
 const note = text => el('p', 'note', icon('info'), el('span', '', text));
 const external = (label, url, key = 'external') => btn('row', () => open(url), icon(key), label, icon('external'));
+const account = (label, handle, url, key) => btn('row', () => open(url), icon(key),
+  el('span', '', el('strong', '', label), el('small', '', el('bdi', '', handle))), icon('external'));
 const status = text => {
   const node = el('p', 'status', text);
   node.setAttribute('role', 'status');
@@ -65,7 +73,7 @@ const query = new URLSearchParams(location.search);
 const supported = version => tg?.isVersionAtLeast?.(version);
 const touch = () => { if (supported('6.1')) tg.HapticFeedback?.selectionChanged(); };
 let tg, u, view, device, selected = 'ALL', proxyIndex = 0, filter = '', favoritesOnly = false;
-let before, after, checking = false, failed = false, sharePending = false;
+let before, after, checking = false, failed = false, sharePending = false, interacted = false;
 const historyStack = [];
 const marks = {iphone: new Set(), android: new Set(), desktop: new Set()};
 const feeds = {countries: {}, proxy: {}};
@@ -77,7 +85,7 @@ try {
 } catch { /* Device storage may be unavailable. */ }
 
 function open(url) {
-  if (url.startsWith('https://t.me/') && supported('6.1')) tg.openTelegramLink(url);
+  if (url.startsWith('https://t.me/') && supported('6.1') && tg.openTelegramLink) tg.openTelegramLink(url);
   else if (tg?.openLink) tg.openLink(url);
   else window.open(url, '_blank', 'noopener,noreferrer');
 }
@@ -111,6 +119,7 @@ function theme() {
 }
 
 function go(target, back = false) {
+  interacted = true;
   if (target === view && !back) return;
   if (!back && target !== 'connect') {
     if (historyStack.length === 8) historyStack.shift();
@@ -147,6 +156,7 @@ function connect() {
   const controls = el('div', 'devices');
   for (const [id, label] of [['iphone', 'iPhone'], ['android', 'Android'], ['desktop', u.labels.desktop]]) {
     controls.append(toggle(btn('', () => {
+      interacted = true;
       device = id;
       touch();
       render();
@@ -176,7 +186,11 @@ function connect() {
       btn('row', action, el('span', '', el('strong', '', title), el('small', '', detail)),
         icon(i === 2 ? 'check' : 'external'))));
   });
-  main.append(controls, el('div', 'switch', orb), plate, note(u.caution));
+  if (device === 'iphone' && selected !== 'ALL' && feeds.countries.value && !feeds.countries.value.countries.has(selected)) {
+    main.append(controls, status(u.missing), el('div', 'switch', orb), plate, note(u.caution));
+  } else {
+    main.append(controls, el('div', 'switch', orb), plate, note(u.caution));
+  }
 }
 
 async function load(id) {
@@ -207,7 +221,7 @@ function feedView(id) {
     return;
   }
   if (!feed.value) {
-    if (feed.busy) main.append(status(u.refresh_again), named(el('div', 'skeleton'), u.refresh_again));
+    if (feed.busy) main.append(status(u.updating), named(el('div', 'skeleton'), u.updating));
     else main.append(status(u.unavailable), btn('primary', () => load(id), icon('reload'), u.refresh),
       external(u.guide, id === 'proxy' ? page(u, 'telegram-proxy') : u.page, 'help'));
     return;
@@ -247,8 +261,10 @@ function countries(data) {
       list.append(btn('row pick', () => choose('ALL'), icon('countries'), u.all,
         selected === 'ALL' ? icon('tick') : icon('arrow')));
     }
-    for (const [cc, n] of data.countries) {
-      if ((favoritesOnly && !favorites.has(cc)) || !matches(u.lang, cc, filter)) continue;
+    const entries = [...data.countries].filter(([cc]) => !favoritesOnly || favorites.has(cc));
+    let shown = filter.trim() ? entries.filter(([cc]) => matches(u.lang, cc, filter)) : entries;
+    if (filter.trim() && !shown.length) shown = entries.filter(([cc]) => fuzzyMatches(u.lang, cc, filter));
+    for (const [cc, n] of shown) {
       const title = countryName(u.lang, cc);
       const star = named(toggle(btn('fav', () => {
         if (favorites.has(cc)) favorites.delete(cc); else favorites.add(cc);
@@ -269,13 +285,17 @@ function countries(data) {
         el('div', 'row', flagNode, titleNode);
       list.append(el('div', 'country', row, star));
     }
-    if (!list.childElementCount) list.append(status(favoritesOnly ? u.favorites + ' · 0' : u.missing));
+    if (!data.countries.size && !filter.trim() && !favoritesOnly) {
+      list.append(status(u.no_countries));
+    } else if (!shown.length) {
+      list.append(status(favoritesOnly ? u.favorites + ' · 0' : u.missing));
+    }
   }
   search.oninput = () => { filter = search.value; fill(); };
   main.append(el('div', 'tools', el('label', 'search', icon('search'), search), favorite),
     el('p', 'hint', u.countryHint), list);
   if (device !== 'iphone') main.insertBefore(external(u.labels.country + ' · ' + (device === 'android' ? 'Android' : u.labels.desktop), u.guides.country.url, 'countries'), list);
-  if (selected !== 'ALL' && !data.countries.has(selected)) main.insertBefore(status(u.missing), list);
+  if (data.countries.size && selected !== 'ALL' && !data.countries.has(selected)) main.insertBefore(status(u.missing), list);
   fill();
 }
 
@@ -360,7 +380,13 @@ function help() {
   }
   if (supported('8.0') && tg.addToHomeScreen) links.append(btn('row', () => tg.addToHomeScreen(), icon('home'), u.home));
   links.append(btn('row', share, icon('share'), u.share));
-  main.append(el('h2', '', u.trouble), tips, links, external(u.openSource, GITHUB, 'connect'));
+  main.append(el('h2', '', u.trouble), tips, links, el('h2', '', u.online), el('div', 'plate links',
+    account(u.news, '@ProxyWorkbench', LINKS.channel, 'channel'),
+    account(u.site, 'proxyworkbench.com', LINKS.site, 'site'),
+    account('GitHub', u.openSource, LINKS.github, 'github'),
+    account('YouTube', '@ProxyWorkbench', LINKS.youtube, 'youtube'),
+    account('TikTok', '@proxyworkbench', LINKS.tiktok, 'tiktok'),
+    account('Instagram', '@proxyworkbench', LINKS.instagram, 'instagram')));
 }
 
 function render(moved = false) {
@@ -375,7 +401,7 @@ function render(moved = false) {
     return tab;
   }));
   main.replaceChildren(heading);
-  if (!navigator.onLine) main.append(status(u.no_network));
+  if (!navigator.onLine) main.append(status(view === 'check' ? u.no_network : u.offline));
   if (supported('6.1')) tg.BackButton?.[view === 'connect' ? 'hide' : 'show']();
   if (view === 'connect') connect();
   else if (view === 'check') check();
@@ -397,10 +423,12 @@ function boot() {
   root.lang = u.lang;
   root.dir = ['ar', 'fa', 'ur'].includes(u.lang) ? 'rtl' : 'ltr';
   const target = info?.start_param || query.get('tgWebAppStartParam') || query.get('view');
-  view = views.includes(target) ? target : 'connect';
-  device = tg?.platform === 'ios' || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) ? 'iphone' :
-    (tg?.platform?.startsWith('android') || /Android/.test(navigator.userAgent)) ? 'android' : 'desktop';
+  if (!interacted) {
+    view = views.includes(target) ? target : 'connect';
+    device = tg?.platform === 'ios' || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) ? 'iphone' :
+      (tg?.platform?.startsWith('android') || /Android/.test(navigator.userAgent)) ? 'android' : 'desktop';
+  }
   theme();
   render();
   tg?.onEvent?.('themeChanged', theme);
@@ -412,4 +440,8 @@ function boot() {
 }
 boot();
 if (!tg) $('script[src^="https:"]').addEventListener('load', boot, {once: true});
-for (const state of ['online', 'offline']) addEventListener(state, () => render());
+addEventListener('online', () => {
+  if ((view === 'countries' || view === 'proxy') && feeds[view].error && !feeds[view].value) load(view);
+  else render();
+});
+addEventListener('offline', () => render());

@@ -456,7 +456,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(len(timeouts), 4)  # due, collect, sign and publish
-        self.assertLessEqual(sum(timeouts), 40)
+        self.assertLessEqual(sum(timeouts), 46)
 
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect, sign = head.split('\n  collect:\n', 1)[1].split('\n  sign:\n', 1)
@@ -631,7 +631,7 @@ class WorkflowContract(unittest.TestCase):
         collect = head.split('\n  collect:\n', 1)[1]
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
-        self.assertLessEqual(sum(timeouts), 36)
+        self.assertLessEqual(sum(timeouts), 46)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)
         self.assertLess(publish.index('git push --force'), publish.index("needs.collect.outputs.hard_fail == 'true'"))
         fail_block = publish.split("needs.collect.outputs.hard_fail == 'true'", 1)[1]

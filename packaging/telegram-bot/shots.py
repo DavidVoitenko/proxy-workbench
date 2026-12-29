@@ -14,12 +14,13 @@ VIEWS = ['connect', 'countries', 'proxy', 'check', 'help']
 MOCK = """
 const opts = new URLSearchParams(location.search);
 window.taps = [];
+window.opened = [];
 window.handlers = {};
 window.Telegram = {WebApp: {
   platform: opts.get('device') || 'ios',
   colorScheme: opts.get('theme'), initDataUnsafe: {user:{language_code:opts.get('lang')}},
   BackButton: {show(){}, hide(){}, onClick: fn => handlers.back=fn},
-  openLink: x => taps.push(x), openTelegramLink: x => taps.push(x),
+  openLink: x => {taps.push(x); opened.push(['link', x])}, openTelegramLink: x => {taps.push(x); opened.push(['telegram', x])},
   isVersionAtLeast: () => true, HapticFeedback:{selectionChanged(){}},
   onEvent: (event,fn) => handlers[event]=fn, addToHomeScreen(){taps.push('home')},
   requestFullscreen(){ this.isFullscreen = true; handlers.fullscreenChanged(); },
@@ -29,6 +30,10 @@ window.Telegram = {WebApp: {
 }};
 """
 STAMP = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+ONLINE = [('telegram', 'https://t.me/ProxyWorkbench'), ('link', 'https://proxyworkbench.com/'),
+          ('link', 'https://github.com/DavidVoitenko/proxy-workbench'), ('link', 'https://www.youtube.com/@ProxyWorkbench'),
+          ('link', 'https://www.tiktok.com/@proxyworkbench'), ('link', 'https://www.instagram.com/proxyworkbench/')]
+ONLINE_ROWS = '.plate.links:has(svg.channel) .row'
 CODES = ['NL', 'DE', 'FR', 'PL', 'JP', 'KR', 'AT', 'CH', 'FI', 'PT', 'BR', 'ES', 'GB']
 FRESH = dict(checked_at=STAMP, countries={cc: 32 + i * 7 for i, cc in enumerate(CODES)}, published=1100,
              median_ms={cc: i + 10 for i, cc in enumerate(CODES)}, iphone_profiles=dict(countries=CODES, sing_box=40))
@@ -82,6 +87,11 @@ def run(browser, quick=False):
         assert not page.evaluate("""() => [...document.querySelectorAll('button,input')].filter(e =>
           e.offsetHeight < 44 || e.offsetWidth < 44 || e.scrollWidth > e.clientWidth+1).map(e=>e.innerText)"""), view
         assert not errors, errors
+        if view == 'help':
+            # One group on every language, the same six rows, each with its own icon.
+            assert page.locator(ONLINE_ROWS).count() == 6, view
+            icons = page.locator(ONLINE_ROWS).evaluate_all('rows => rows.map(r => r.firstElementChild.getAttribute("class"))')
+            assert icons == ['channel', 'site', 'github', 'youtube', 'tiktok', 'instagram'], icons
         assert page.evaluate('''() => {
           const css = getComputedStyle(document.documentElement);
           const light = value => {
@@ -153,6 +163,14 @@ def run(browser, quick=False):
     page.locator('header button').last.click()
     assert page.evaluate('taps.at(-1)') == 'shared'
     page.locator('nav button').nth(4).click()
+    rows = page.locator(ONLINE_ROWS)
+    rows.last.scroll_into_view_if_needed()
+    page.screenshot(path=SHOTS / 'ru-390x844-light-online.png')
+    for i, (kind, url) in enumerate(ONLINE):
+        before = page.evaluate('opened.length')
+        rows.nth(i).click()
+        assert page.evaluate('opened.slice(%d)' % before) == [[kind, url]], (kind, url)
+    page.evaluate('scrollTo(0, 0)')
     for expected in [True, False]:
         page.locator('button:has(.expand)').click()
         assert page.evaluate('Telegram.WebApp.isFullscreen') is expected

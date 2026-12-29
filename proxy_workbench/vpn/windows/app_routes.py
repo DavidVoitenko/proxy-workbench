@@ -18,6 +18,7 @@ import sys
 import tempfile
 from threading import Timer
 import time
+import traceback
 
 from proxy_workbench.base.storage import db
 from ..clients import policy_review as device_policy_review, app_routes as vpn_app_routes
@@ -27,6 +28,10 @@ from .. import core as vpn_core, distribution as vpn_distribution
 from ..clients import app_routes_transport as transport, devices as vpn_devices
 from . import port as win
 from ..exits import VpnError
+
+
+#: The user of the core whose only way leads back to this program. Windows allows no program with this name.
+READY = 'workbench|ready'
 
 
 def _identify(children, source, port):
@@ -134,8 +139,42 @@ def _wait_owner(child, ports):
     return owner
 
 
+def _wait_ready(owner, ports, gate):
+    """The core opens its port a moment before it routes, and until then it closes whatever it has accepted.
+
+    Only the user of READY goes to `gate`, a loopback socket of ours, so nothing of the person is sent for this and no
+    rule of the profile is asked. A core that never gets there ends in `core_timeout`.
+    """
+    token = base64.b64encode((READY + ':' + ports.password).encode()).decode('ascii')
+    request = (f'CONNECT {win._LOCAL}:1 HTTP/1.1\r\nHost: {win._LOCAL}:1\r\n'
+               f'Proxy-Authorization: Basic {token}\r\n\r\n').encode()
+    deadline = time.monotonic() + 8
+    while (left := deadline - time.monotonic()) > 0:
+        with socket.create_connection((win._LOCAL, ports.mixed_port), timeout=5) as client:
+            if not owner.owns(win.Peer(client.getsockname()[1], ports.mixed_port), ports.mixed_port):
+                raise VpnError('not_owned')
+            try:
+                client.sendall(request)
+                while gate not in (ready := select.select([gate, client], [], [], left)[0]):
+                    if not ready or not client.recv(4096):
+                        break                           # Closed by a core that does not route yet.
+                    left = max(0, deadline - time.monotonic())
+            except ConnectionError:
+                ready = []
+            if gate in ready:
+                with gate.accept()[0] as upstream:      # Answered in full, or the core would dial again.
+                    upstream.settimeout(5)
+                    if _header(upstream) != f'CONNECT {win._LOCAL}:1 HTTP/1.1'.encode():
+                        raise VpnError('route_unconfirmed')
+                    upstream.sendall(b'HTTP/1.1 200 Connection Established\r\n\r\n')
+                return
+        time.sleep(.05)
+    raise VpnError('core_timeout')
+
+
 def _exchange(child, executable, ports, relay, trap):
     owner = _wait_owner(child, ports)
+    _wait_ready(owner, ports, relay)
     target = f'{win._LOCAL}:{trap.getsockname()[1]}'
     path = '/' + secrets.token_hex(16)
     with closing(HTTPConnection(win._LOCAL, ports.mixed_port, timeout=5)) as client:
@@ -185,10 +224,10 @@ def _probe(executable, tag, rules):
             payload = vpn_core._encode({
                 'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'find-process-mode': 'always',
                 'bind-address': win._LOCAL, 'port': ports.mixed_port, 'log-level': 'silent',
-                'authentication': ['workbench:' + ports.password],
+                'authentication': ['workbench:' + ports.password, READY + ':' + ports.password],
                 'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
                 'proxies': [dict(name=tag, server=win._LOCAL, port=relay.getsockname()[1], type='http', tls=False)],
-                'rules': rules,
+                'rules': [f'IN-USER,{READY},{tag}', *rules],
             }).to_bytes()
         with _run_core(executable, payload) as child:
             _exchange(child, executable, ports, relay, trap)
@@ -235,16 +274,31 @@ def _pinned_core(data):
     from proxy_workbench.desktop.updates.desktop_install import _pin
 
     binary, digest, version = vpn_distribution.resolve_pinned(data)
-    with tempfile.TemporaryDirectory(prefix='pwb-app-') as name:
+    with tempfile.TemporaryDirectory(prefix='pwb-app-', ignore_cleanup_errors=True) as name:
         executable = Path(name) / 'core.exe'
-        with vpn_distribution._read(binary) as (source, info), executable.open('xb') as copy:
-            if not 0 < info.st_size <= vpn_core._MAX_BINARY:
-                raise VpnError('binary_mismatch')
-            vpn_distribution._verify(source, info.st_size, digest, 'binary_mismatch', copy)
-        with _pin(executable):
-            if db.sha256_file(executable) != digest:
-                raise VpnError('binary_mismatch')
-            yield executable, version
+        try:
+            with vpn_distribution._read(binary) as (source, info), executable.open('xb') as copy:
+                if not 0 < info.st_size <= vpn_core._MAX_BINARY:
+                    raise VpnError('binary_mismatch')
+                vpn_distribution._verify(source, info.st_size, digest, 'binary_mismatch', copy)
+            with _pin(executable):
+                if db.sha256_file(executable) != digest:
+                    raise VpnError('binary_mismatch')
+                yield executable, version
+        finally:
+            _remove(executable)
+
+
+def _remove(copy):
+    """Windows can hold the file of a program for a moment after its end. That says nothing about the route."""
+    deadline = time.monotonic() + 3
+    while True:
+        try:
+            return copy.unlink(missing_ok=True)
+        except OSError:
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(.05)
 
 
 @contextmanager
@@ -301,7 +355,10 @@ def _route(data, exit_, client, children, allowed, credentials, host, port):
 
     # Only Workbench talks to this core. Authenticate just the reserved port
     # with a one-use password and select by the app proved on the first hop.
-    with _pinned_core(data) as (binary, _), socket.socket() as sock:
+    with _pinned_core(data) as (binary, _), socket.socket() as sock, socket.socket() as gate:
+        gate.bind((win._LOCAL, 0))
+        gate.listen(1)
+        gate.settimeout(5)
         sock.settimeout(8)
         sock.bind((win._LOCAL, 0))
         source = sock.getsockname()[1]
@@ -312,14 +369,16 @@ def _route(data, exit_, client, children, allowed, credentials, host, port):
             payload = vpn_core._encode({
                 'mode': 'rule', 'allow-lan': False, 'ipv6': False, 'find-process-mode': 'off',
                 'bind-address': win._LOCAL, 'port': ports.mixed_port, 'log-level': 'silent',
-                'authentication': [name + ':' + ports.password], 'proxies': [proxy],
+                'authentication': [name + ':' + ports.password, READY + ':' + ports.password],
+                'proxies': [proxy, dict(name=READY, server=win._LOCAL, port=gate.getsockname()[1], type='http', tls=False)],
                 'tun': {'enable': False}, 'dns': {'enable': False}, 'geo-auto-update': False,
-                'rules': ['NETWORK,UDP,REJECT', f'NOT,((SRC-PORT,{source})),REJECT',
+                'rules': ['NETWORK,UDP,REJECT', f'IN-USER,{READY},{READY}', f'NOT,((SRC-PORT,{source})),REJECT',
                           f'IN-USER,{name},{proxy["name"]}', 'MATCH,REJECT'],
             }).to_bytes()
         verify()
         with _run_core(binary, payload) as core:
             owner = _wait_owner(core, ports)
+            _wait_ready(owner, ports, gate)
             sock.connect((win._LOCAL, ports.mixed_port))
             peer = win.Peer(source, ports.mixed_port)
             if (sock.getsockname() != (win._LOCAL, source) or sock.getpeername() != (win._LOCAL, ports.mixed_port)
@@ -416,6 +475,14 @@ def run_export(data, exit_, profile, host, port, path='/', *, sha256, ca_file=No
                         child.wait(timeout=5)
 
 
+def _reason(exc):
+    """The step and the number of the system error, without its text: that can hold a path of the person."""
+    steps = [frame.f_code.co_name for frame, _ in traceback.walk_tb(exc.__traceback__)
+             if frame.f_code.co_filename == main.__code__.co_filename]
+    number = getattr(exc, 'winerror', None) or getattr(exc, 'errno', None)
+    return ' '.join([steps[-1], type(exc).__name__, *([str(number)] if number else [])])
+
+
 def main(argv=None):
     parser = vpn_distribution._Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', type=Path, required=True)
@@ -427,8 +494,8 @@ def main(argv=None):
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     except (OSError, ValueError, TypeError, AttributeError, OverflowError, c.ArgumentError, RuntimeError,
-            subprocess.SubprocessError, HTTPException):
-        result = dict(ok=False, code='check_unavailable')
+            subprocess.SubprocessError, HTTPException) as exc:
+        result = dict(ok=False, code='check_unavailable', reason=_reason(exc))
     print(json.dumps(result, sort_keys=True))
     return 0 if result['ok'] else 2
 

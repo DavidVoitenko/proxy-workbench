@@ -365,6 +365,48 @@ class Page(unittest.TestCase):
             for command in text.split('run: |')[1:]:
                 self.assertNotIn('${{', command.split('\n      - ')[0].split('\n  count:')[0])
 
+    @unittest.skipIf(os.name == 'nt', 'the workflow runs on Linux')
+    def test_a_merge_during_the_weekly_count_does_not_lose_it(self):
+        import subprocess
+        import tempfile
+        from textwrap import dedent
+
+        works = (WORKFLOWS / 'where-it-works.yml').read_text(encoding='utf-8')
+        step = dedent(works.split('- name: Commit when something has changed\n', 1)[1].split('run: |\n', 1)[1])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            env = {**os.environ, 'HOME': folder, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
+                   **{f'GIT_{who}_{what}': 'demo@example.org' for who in ('AUTHOR', 'COMMITTER') for what in ('NAME', 'EMAIL')}}
+
+            def git(*args, cwd=root / 'person'):
+                return subprocess.run(['git', *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+            git('init', '-q', '--bare', '-b', 'main', 'origin', cwd=root)
+            git('clone', '-q', 'origin', 'person', cwd=root)
+            git('checkout', '-q', '-B', 'main')
+            table = root / 'person/docs/works.json'
+            for path in ('README.md', 'docs/works.json', 'docs/networks.json', 'docs/readme/README.ru.md',
+                         'packaging/readme/works.json', 'packaging/readme/people.json', 'program.py'):
+                (root / 'person' / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / 'person' / path).write_text('old\n', encoding='utf-8')
+            git('add', '.')
+            git('commit', '-qm', 'base')
+            git('push', '-q', 'origin', 'main')
+            for number, (path, code) in enumerate((('program.py', 0), ('docs/works.json', 1))):
+                with self.subTest(merged=path):
+                    robot = root / f'robot{number}'
+                    git('clone', '-q', '--depth', '1', (root / 'origin').as_uri(), robot.name, cwd=root)
+                    (robot / 'docs/works.json').write_text(f'counted {number}\n', encoding='utf-8')
+                    (root / 'person' / path).write_text(f'merged {number}\n', encoding='utf-8')
+                    git('commit', '-qam', 'merged in the meantime')
+                    git('push', '-q', 'origin', 'main')
+                    done = subprocess.run(['bash', '-e', '-c', step], cwd=robot, env=env, capture_output=True, text=True)
+                    self.assertEqual(done.returncode != 0, bool(code), done.stderr)
+                    git('pull', '-q', 'origin', 'main')
+                    # Two changes of the same lines are left to a person, and nothing of the merge is lost.
+                    self.assertEqual(table.read_text(encoding='utf-8'), 'merged 1\n' if code else 'counted 0\n')
+                    self.assertEqual((root / 'person/program.py').read_text(encoding='utf-8'), 'merged 0\n')
+
     @unittest.skipIf(os.name == 'nt', 'the workflow runs on Linux, and Windows starts no script without an ending')
     def test_welcome_runs_on_schedule_and_comments_only_once_for_first_time_people(self):
         import os

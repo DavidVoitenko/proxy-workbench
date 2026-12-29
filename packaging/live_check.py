@@ -18,6 +18,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import datetime
+import http.client
 import ipaddress
 import json
 import os
@@ -80,6 +81,8 @@ _SENSITIVE_MARKERS = ('proxy-authorization', 'proxy_workbench_vpn_password')
 _SUMMARY_EN_RE = re.compile(r'Checked\s+(\d+)/(\d+);\s*matching\s+(\d+);\s*saved\s+(\d+)')
 _SUMMARY_RU_RE = re.compile(r'Проверено\s+(\d+)/(\d+);\s*подходят\s+(\d+);\s*сохранено\s+(\d+)')
 _STATUS_RE = re.compile(r'^HTTP/\d(?:\.\d)?\s+(\d{3})\b')
+_FAILED_STEP_RE = re.compile(r'^  ([A-Za-z][A-Za-z ]{1,60}): did not work \((.{1,160})\)$')
+_HOST_RE = re.compile(r'[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,10 @@ class DockerObservation:
     without_password_refused: bool
     without_password_status: int | None
     exit_differs: bool | None
+    state: str | None = None
+    restarts: int | None = None
+    exit_code: int | None = None
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -484,7 +491,28 @@ def evaluate_docker(obs: DockerObservation) -> dict:
         'without_password_refused': bool(obs.without_password_refused),
         'without_password_status': obs.without_password_status,
         'exit_differs': obs.exit_differs,
+        'state': obs.state,
+        'restarts': obs.restarts,
+        'exit_code': obs.exit_code,
+        'reason': obs.reason,
     }
+
+
+def container_reason(output: str, errors: str) -> str | None:
+    """Why the container does not connect, from its own log: the last failed step and the last error.
+
+    The log also names servers. Only these two kinds of sentences are taken, and one that could hold an address is not.
+    """
+    found = []
+    steps = [match for line in (output or '').splitlines() if (match := _FAILED_STEP_RE.match(line))]
+    if steps:
+        found.append(f'{steps[-1][1]}: {steps[-1][2]}')
+    lines = [line.strip() for line in (errors or '').splitlines() if line.strip()]
+    if lines:
+        found.append(lines[-1][:200])
+    shown = [text for text in found if text.isascii() and text.isprintable()
+             and not contains_sensitive_data(text) and not _HOST_RE.search(text)]
+    return '; '.join(dict.fromkeys(shown)) or None
 
 
 def evaluate_proxies(obs: ProxiesObservation, *, min_passed: int = PROXIES_MIN_PASSED) -> dict:
@@ -584,7 +612,10 @@ def _part_metrics(name: str, part: dict) -> str:
         secs = part.get('seconds_to_healthy')
         status = part.get('without_password_status')
         timing = f' ({secs}s)' if secs is not None else ''
-        return f'healthy={healthy}{timing}, auth_refused_status={status}, opened={part.get("with_password_opened", False)}'
+        text = f'healthy={healthy}{timing}, auth_refused_status={status}, opened={part.get("with_password_opened", False)}'
+        if not part.get('ok') and part.get('state'):
+            text += f", state={part['state']}, restarts={part.get('restarts')}, exit_code={part.get('exit_code')}"
+        return text + (f", {part['reason'].replace('|', '/')}" if part.get('reason') else '')
     if name == 'proxies':
         return f"passed {part.get('passed', 0)}/{part.get('sampled', 0)} (checked {part.get('checked', 0)})"
     return '-'
@@ -740,7 +771,7 @@ def fetch_runner_ip(*, timeout: float = 10.0) -> str | None:
             found = parse_trace_ip(text)
             if found:
                 return found
-        except (OSError, ssl.SSLError, ValueError):
+        except (OSError, http.client.HTTPException, ValueError):
             continue
     return None
 
@@ -757,7 +788,7 @@ def download_first(urls: tuple[str, ...], *, timeout: float = 30.0, max_bytes: i
             text = data.decode('utf-8', errors='replace')
             if text.strip():
                 return text
-        except (OSError, ssl.SSLError, ValueError) as exc:
+        except (OSError, http.client.HTTPException, ValueError) as exc:     # a cut or damaged answer is no OSError
             last_error = exc
     raise RuntimeError(f'Could not download list ({type(last_error).__name__ if last_error else "empty"})')
 
@@ -1140,6 +1171,7 @@ def run_docker(
         without_password_refused = False
         without_password_status: int | None = None
         exit_differs: bool | None = None
+        state, restarts, exit_code, reason, cid = None, None, None, None, ''
         try:
             up = runner([*base_cmd, 'up', '-d'], env=env, capture_output=True, text=True, timeout=120, check=False)
             started = up.returncode == 0
@@ -1159,6 +1191,7 @@ def run_docker(
                         )
                         raw_state = (insp.stdout or '').strip()
                         state, _, health = raw_state.partition('|')
+                        state = state or None
                         if health == 'healthy':
                             healthy = True
                             seconds_to_healthy = max(0.0, clock() - started_at)
@@ -1167,6 +1200,15 @@ def run_docker(
                             break
                     if poll_interval > 0:
                         sleep(poll_interval)
+            if not healthy and cid:         # The container is deleted below, and its log with it.
+                more = runner(['docker', 'inspect', '--format', '{{.RestartCount}}|{{.State.ExitCode}}', cid],
+                              env=env, capture_output=True, text=True, timeout=30, check=False)
+                numbers = (more.stdout or '').strip().split('|')
+                if len(numbers) == 2 and all(item.isdigit() for item in numbers):
+                    restarts, exit_code = map(int, numbers)
+                log = runner(['docker', 'logs', '--tail', '200', cid], env=env, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30, check=False)
+                reason = container_reason(log.stdout, (log.stderr or '').replace(password, ''))
             if healthy:
                 auth_reply = prober(host_port, ORDINARY_SITES[0], username='workbench', secret=password)
                 with_password_opened = auth_reply.ok
@@ -1198,6 +1240,10 @@ def run_docker(
             without_password_refused=without_password_refused,
             without_password_status=without_password_status,
             exit_differs=exit_differs,
+            state=state,
+            restarts=restarts,
+            exit_code=exit_code,
+            reason=reason,
         ))
 
     return run_with_retry(attempt, retries=retries, pause_seconds=pause_seconds, sleep=sleep)
@@ -1340,8 +1386,10 @@ def main(argv=None) -> int:
     if args.command == 'summarize':
         doc = summarize_parts(_load_parts_dir(args.parts_dir))
         _write_json(args.out, doc)
+        text = render_summary(doc)
         if args.summary is not None:
-            _append_summary(args.summary, render_summary(doc))
+            _append_summary(args.summary, text)
+        print(_guard_output(text), flush=True)
         return 0 if doc['ok'] else 1
 
     if args.command == 'connect':
@@ -1372,6 +1420,8 @@ def main(argv=None) -> int:
         result = run_proxies(args.executable, list_path=args.list_path, lines=args.lines)
 
     _write_json(args.out, result)
+    # The log of the job names the defect, so nobody has to download the result to learn it.
+    print(_guard_output(json.dumps(result, ensure_ascii=False)), flush=True)
     if args.summary is not None:
         _append_summary(args.summary, f"{args.command}: {'PASS' if result.get('ok') else 'FAIL'} ({result.get('defect') or '-'})\n")
     return 0 if result.get('ok') else 1

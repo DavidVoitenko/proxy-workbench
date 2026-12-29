@@ -47,7 +47,8 @@ from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.service.home import Home
 from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.unblock.terminal import cli
-from proxy_workbench.vpn import home_devices, home_page, sensitive
+from proxy_workbench.vpn import distribution, home_devices, home_page, sensitive
+from proxy_workbench.vpn.exits import VpnError
 
 
 PORT = 7890
@@ -616,12 +617,32 @@ def _run_gateway(data, env, *, service_factory=Service, wall_factory=None, stop_
                     pass
 
 
+#: Copies of the core that can lie in the temporary folder at one time: the one of the connection, the one of a search
+#: for the next server, and one that waits ready.
+CORE_COPIES = 3
+
+
+def core_room():
+    """How many bytes the copies of the core need. The core grows with its versions, and a compose file stays as it is."""
+    try:
+        return CORE_COPIES * max(pin.size for pin in distribution._pins(distribution._target()).values())
+    except VpnError:                                    # The start says what is wrong.
+        return 0
+
+
+def _free(place):
+    return place.f_bavail * place.f_frsize
+
+
 def working_folder(data):
-    """Docker lets no program start in /tmp unless the compose file says `exec`, and the core starts from a copy there."""
+    """The core starts from a copy in /tmp. Docker lets no program start there unless the compose file says `exec`,
+    and the size in that file can be too small for the core of a newer image. Then the volume is used."""
     folder = Path(data) / 'run'
     try:
         shutil.rmtree(folder, ignore_errors=True)       # What a container that was killed has left.
-        if os.statvfs(tempfile.gettempdir()).f_flag & getattr(os, 'ST_NOEXEC', 8):
+        usual = os.statvfs(tempfile.gettempdir())
+        if (usual.f_flag & getattr(os, 'ST_NOEXEC', 8)
+                or _free(usual) < core_room() and _free(os.statvfs(data)) > _free(usual)):
             folder.mkdir(mode=0o700, parents=True)
             tempfile.tempdir = os.environ['TMPDIR'] = str(folder)
     except OSError:                                     # Then the start says what is wrong.

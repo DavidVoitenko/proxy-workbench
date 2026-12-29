@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 40s
     tmpfs:
-      - /tmp:rw,exec,nosuid,nodev,size=64m
+      - /tmp:rw,exec,nosuid,nodev,size=256m
     volumes:
       - vpn-data:/app/data
     entrypoint: ["python", "-m", "proxy_workbench.container_vpn"]

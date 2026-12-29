@@ -28,7 +28,7 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
    In `.env` put the password and the key between single quotes: `PW_VPN_KEY='…'`. Without them Docker cuts out what
    follows a `$`.
 
-3. Start it: `docker compose -f compose.vpn.yml up -d`. The first start downloads the Mihomo component, about 20 MB, and
+3. Start it: `docker compose -f compose.vpn.yml up -d`. The first start downloads the Mihomo component, about 25 MB, and
    compares its checksum. `docker compose -f compose.vpn.yml ps` says `healthy` when the connection works.
 4. On the device enter a proxy: the address of the server, port 7890, user `workbench` and your password.
 
@@ -37,6 +37,8 @@ A TV, a laptop or a console uses it as an HTTP or SOCKS5 proxy.
 - While no server of the VPN answers, the port is closed. Nothing goes out directly in its place.
 - It is a proxy for the devices and programs that you set up, not a VPN for the whole network by itself.
 - A reason why it does not connect: `docker compose -f compose.vpn.yml logs vpn`.
+- The component starts from a copy in `/tmp`. If your compose file is older and gives `/tmp` too little room (`size=64m`), the
+  container keeps the copy in its volume instead. You do not have to change the file.
 - The keys stay in the volume. See them with `docker compose -f compose.vpn.yml exec vpn python -m proxy_workbench unblock list`
   and delete one with `unblock remove ID` in the same way.
 

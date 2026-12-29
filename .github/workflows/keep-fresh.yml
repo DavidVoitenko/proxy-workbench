@@ -257,8 +257,11 @@ jobs:
               exit 0
             fi
             # A full run may have queued after preflight or during a rejected push.
-            busy=$(timeout 3s gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fresh-servers.yml/runs?per_page=20" \
-              --jq 'any(.workflow_runs[]; .status != "completed")')
+            if ! busy=$(timeout 3s gh api "repos/$GITHUB_REPOSITORY/actions/workflows/fresh-servers.yml/runs?per_page=20" \
+              --jq 'any(.workflow_runs[]; .status != "completed")'); then
+              echo "::warning::Could not look for a full renewal on attempt $attempt."
+              continue
+            fi
             if [ "$busy" != false ]; then
               echo "::notice::Leaving publication to the full renewal."
               exit 0

@@ -35,6 +35,8 @@ Use `/check` to compare addresses. Tap the first row before connecting, turn on 
 
 **Tell a friend** opens the chat picker. The card contains just a public link to the bot. You choose the recipient and confirm before sending. For other devices use `/android` and `/desktop`.
 
+**Where is the channel?** News and new versions are in the Telegram channel [@ProxyWorkbench](https://t.me/ProxyWorkbench). It is not the bot: the bot sets things up, the channel only posts news. Tap **Channel news** on the first screen of the bot (next to **Website**) or beside **Tell a friend** after **It works**. In the Mini App, open **Help** and find **Find us online**. The command `/links` shows the channel, the [website](https://proxyworkbench.com/), GitHub, YouTube, TikTok and Instagram. A link opens only when you tap it.
+
 ## Use a server from someone you know
 
 The owner of a private bot gives you a separate one-time invitation. In a private chat, type `/start`, a space and that code. Copy the server link from the reply. In Karing choose **Add Profile** and **Import From Clipboard**, or scan the QR code in the app from another screen. This link already contains the key. Keep it private and do not paste it on a website.
@@ -44,8 +46,8 @@ The bot runs while the owner's computer is on, for up to eight hours. Send `/sto
 ## Privacy and help
 
 - Strangers run the free servers. They can see which sites you open. Avoid passwords and banking through them.
-- This bot runs on Telegram’s servers. It uses your chat number and language to reply. For one minute it remembers the request count. After you confirm success, the chat menu helps prevent a repeat request for a star. The bot keeps no chat log.
-- GitHub sees your IP when you open a list. Cloudflare sees it only when you request a check. Results stay in the open window’s memory. The bot never needs your phone number, password or sign-in code.
+- This bot runs on Telegram’s servers. It uses your chat number and language to reply and keeps a request counter for one minute. After you tap **It works**, the chat menu remembers that so it does not ask for a star again. The bot keeps no chat log.
+- The Mini App loads the Telegram Web App script from `telegram.org` and reads server lists from GitHub, which sees your IP address. Cloudflare sees it only when you tap **Check**. Results stay only in the open window’s memory. The bot never asks for your phone number, password or sign-in code.
 - If Telegram does not open, use [Safari](https://proxyworkbench.com/iphone.html) or the [free Telegram proxy guide](free-telegram-proxy.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

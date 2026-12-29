@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -15,12 +16,15 @@ from textwrap import dedent
 import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import quote
+import zlib
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from tests.unblock.nodes.test_fresh_readme import fresh_readme as readme
 from tests.unblock.nodes.test_keep_fresh import FULL, WORKFLOW, keep, sign
 from tests.support.unix_text import setUpModule  # noqa: F401  unittest calls it
+
+PATH = os.environ.get('PATH', os.defpath)      # setUp hides the real environment
 
 
 class Snapshot(unittest.TestCase):
@@ -826,6 +830,54 @@ class Snapshot(unittest.TestCase):
                     self.assertEqual(keep.main(args), 1)
                 finally:
                     path.write_bytes(original)
+
+    def test_ad_lists_packed_by_another_release_of_zlib_or_zstd_do_not_stop_the_publication(self):
+        # The builder and the signer are two machines, and GitHub renews their images one after another.
+        def zstd(data, level='-3'):
+            return subprocess.run(['zstd', '-q', level, '-c'], input=data, capture_output=True, check=True).stdout
+
+        os.environ['PATH'] = PATH
+        phone, compress = readme.fresh_iphone, zlib.compress
+        rules = phone.ad_files()
+        inside = zlib.decompress(rules['iphone.srs'][4:])
+        other = {'iphone.srs': lambda body: b'SRS\x02' + compress(body, 1)}
+        lists = {'iphone.srs': inside}
+        if shutil.which('zstd'):
+            other['iphone.mrs'] = zstd
+            lists['iphone.mrs'] = phone._unpacked('iphone.mrs', rules['iphone.mrs'])
+        (self.folder / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        for name, pack in other.items():
+            for body, code in ((lists[name], 0), (lists[name][:-9] + b'x' + lists[name][-8:], 1),
+                               (lists[name] + b'x', 1), (bytes(phone.MAX_RULE_BYTES + 1), 1)):
+                with self.subTest(name=name, size=len(body), code=code):
+                    packed = pack(body)
+                    self.assertNotEqual(packed, rules[name])
+                    with patch.object(phone, 'ad_files', return_value={**rules, name: packed}):
+                        phone.build(self.folder)
+                    self.assertEqual((self.folder / 'servers' / name).read_bytes(), packed)
+                    self.assertEqual(sign.main(['sign', '--dir', str(self.folder)]), 0)
+                    self.assertEqual(keep.main(args), code)
+
+    def test_waiting_for_a_signer_does_not_make_the_telegram_list_foreign(self):
+        telegram = readme._load_sibling('fresh_telegram', 'fresh_telegram.py')
+        args = ['--prev-dir', str(self.folder), '--verify-publication']
+        for hours, code in ((2, 0), (30, 1)):
+            with self.subTest(hours=hours):
+                then = readme.datetime.datetime.now(readme.datetime.UTC) - readme.datetime.timedelta(hours=hours)
+                stamp = then.strftime('%Y-%m-%dT%H:%M:%SZ')
+                new, out = self.root / f'new{hours}', self.root / f'out{hours}'
+                new.mkdir()
+                (new / 'fresh.txt').write_text('trojan://demo@45.10.1.1:443?sni=ok.example#DE\n')
+                (new / 'fresh.json').write_text('{"published":1}')
+                telegram.write_lists(new, [(telegram.Proxy('45.1.1.1', 80), 12, 10)], stamp)
+                readme.build_branch_files(new, None, out, now=stamp)
+                self.assertTrue((out / 'proxies/telegram.json').is_file())
+                self.assertEqual(sign.main(['sign', '--dir', str(out)]), 0)
+                args[1] = str(out)
+                self.assertEqual(keep.main(args), code)
+        # The builder itself still takes nothing that an earlier run has left behind.
+        self.assertEqual(telegram.sync(self.root / 'new2', self.root / 'late', readme.datetime.datetime.now(readme.datetime.UTC)), 0)
 
     def test_derived_lists_ignore_links_and_large_inputs(self):
         source = self.root / 'source'

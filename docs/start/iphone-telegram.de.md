@@ -13,7 +13,7 @@ order: 14.8
 
 [English](iphone-telegram.md)
 
-Senden Sie im privaten Chat `/start` an einen vertrauenswürdigen Bot, der die öffentliche Liste von Proxy Workbench anbietet. Gibt es nur eine Mini App, öffnen Sie sie im Menü oder nutzen Sie direkt Safari.
+Öffnen Sie die [Mini App](https://t.me/ProxyWorkbenchBot?startapp) oder senden Sie `/start` im privaten Chat an **@ProxyWorkbenchBot**. Ohne Telegram können Sie direkt Safari nutzen.
 
 [Kostenloses VPN fürs iPhone](https://proxyworkbench.com/iphone.de.html) · [VPN auf dem iPhone mit automatischem Serverwechsel](iphone-auto-switch.de.md) · [Kostenloser Proxy für Telegram, der funktioniert](free-telegram-proxy.de.md)
 
@@ -21,7 +21,7 @@ Senden Sie im privaten Chat `/start` an einen vertrauenswürdigen Bot, der die �
 
 [Mini App · VPN einrichten](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
 
-1. **1. App installieren** · [sing-box aus dem App Store installieren](https://apps.apple.com/app/id6785326793)
+1. **App installieren** · [sing-box aus dem App Store installieren](https://apps.apple.com/app/id6785326793)
 2. **Land wählen** (`/country`) → **Zu sing-box hinzufügen** → Safari.
 3. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
 4. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
@@ -44,6 +44,6 @@ Bei einem privaten Bot senden Sie `/start`, ein Leerzeichen und den einmaligen E
 
 [Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
 
-Fremde betreiben diese kostenlosen Server und können sehen, welche Websites Sie aufrufen. Geben Sie über diese Server keine Passwörter ein und nutzen Sie kein Onlinebanking. Wir haben keinen Einfluss auf diese Apps. Diese Seite liest weder Ihren Telegram-Namen noch Ihre Telefonnummer aus.
+Fremde betreiben diese kostenlosen Server und können sehen, welche Websites Sie aufrufen. Geben Sie über diese Server keine Passwörter ein und nutzen Sie kein Onlinebanking. Wir haben keinen Einfluss auf diese Apps. Der Bot läuft auf Telegram-Servern und führt kein Chatprotokoll; er nutzt Chatnummer und Sprache für Antworten und zählt Anfragen eine Minute lang. Die Mini App lädt das Telegram-Skript (`telegram.org`) und Serverlisten von GitHub; Cloudflare sieht Ihre IP nur beim Tippen auf **VPN prüfen**.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

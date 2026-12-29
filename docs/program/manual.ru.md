@@ -756,7 +756,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Для [подписанных региональных настроек](../proxies/region-presets.md#automatic-remote-updates) можно указать собственную публичную папку HTTPS или `github:OWNER/REPO@COMMIT`. Укажите до трёх источников через `--mirror`. Сначала просмотрите план. Для нового коммита перезапустите наблюдение с другим идентификатором.
 
-Перед установкой [регионального пакета](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop) проверьте, для каких подписок обновление приостановится или потребуется новое измерение DNS. В Windows [`app-routes run-windows`](../gateway/app-routes-windows.md#один-https-запрос-из-дочернего-python) предназначена для одного согласованного HTTPS-запроса из дочернего Python.
+Перед установкой [регионального пакета](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop) проверьте, для каких подписок обновление приостановится или потребуется новое измерение DNS. В Windows [`app-routes run-windows`](../gateway/app-routes-windows.ru.md#один-https-запрос-из-дочернего-python) предназначена для одного согласованного HTTPS-запроса из дочернего Python.
 
 Если на старом x86‑64 ядро требует поддержку v3, [выберите совместимый архив](../development/vpn-distribution.md#older-intel-or-amd-computers) командой `vpn --cpu compatible --archive ФАЙЛ`. Для возврата укажите `--cpu standard`. При обновлении выбор сохраняется.
 
@@ -881,7 +881,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 В [профиле SSH](../gateway/ssh-port.md#desktop-gateway) можно выбрать проверку HTTPS до подтверждения подключения. В [Linux с NetworkManager](../gateway/trusted-networks.md#returning-after-sleep-or-a-lost-route) для возврата к доверенному выходу Wi-Fi обычно нужны два совпадающих показания. При повторной попытке за десять секунд нужны три совпадения с интервалом не менее секунды.
 
-Проверьте правило для своего локального приложения на [Mac](../gateway/app-routes.md#автоматический-выбор-на-mac) или в [Windows](../gateway/app-routes-windows.md). Эти проверки не включают системную маршрутизацию.
+Проверьте правило для своего локального приложения на [Mac](../gateway/app-routes.md#автоматический-выбор-на-mac) или в [Windows](../gateway/app-routes-windows.ru.md). Эти проверки не включают системную маршрутизацию.
 
 После сверки импорта из Scrapoxy [откройте личную группу на постоянном порту](../automation/migration-from-scrapoxy.md#личная-группа-на-постоянном-порту-с-паролем). До остановки используется один проверенный доступ. При каждом запуске копируйте новый пароль.
 

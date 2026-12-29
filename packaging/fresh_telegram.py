@@ -212,7 +212,7 @@ def write_lists(folder, results, checked_at, *, max_bytes=None):
     return len(rows)
 
 
-def sync(new_dir, out_dir, now, *, max_bytes=None):
+def sync(new_dir, out_dir, now, *, max_bytes=None, max_age=timedelta(hours=1)):
     """Rebuild both files from this run only. Never copy links or stale results."""
     path = new_dir / 'telegram.json'
     try:
@@ -229,7 +229,7 @@ def sync(new_dir, out_dir, now, *, max_bytes=None):
         if type(stamp) is not str or len(stamp) != 20 or type(rows) is not list or len(rows) > LIMIT:
             return 0
         dt = datetime.strptime(stamp, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=UTC)
-        if dt.strftime('%Y-%m-%dT%H:%M:%SZ') != stamp or not now - timedelta(hours=1) <= dt <= now + timedelta(minutes=5):
+        if dt.strftime('%Y-%m-%dT%H:%M:%SZ') != stamp or not now - max_age <= dt <= now + timedelta(minutes=5):
             return 0
         unwanted = fresh_servers.left_out.load()
         results = []

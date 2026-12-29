@@ -134,7 +134,7 @@
 | Н24 | Сверка трафика со счётом | [Руководство](../proxies/provider-usage.md) |
 | Н25 | Расчёт тарифа | [Руководство](../proxies/provider-audit.md) |
 | Н27 | Проверка корпоративного PAC | [Руководство](../gateway/corporate-pac.md) |
-| Н28 | Корпоративный сертификат на одну задачу | [Руководство](../gateway/corporate-setup.md) |
+| Н28 | Корпоративный сертификат на одну задачу | [Руководство](../gateway/corporate-setup.ru.md) |
 | Н29 | Правила для выбранных нагрузок | [Руководство](../gateway/workload-proxy.ru.md) |
 | Н30 | Локальный кеш OCI | [Руководство](oci-cache.md) |
 | Н31 | Развёртывание LXC и Home Assistant | [Руководство](../gateway/proxmox.md) |

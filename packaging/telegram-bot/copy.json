@@ -15,19 +15,24 @@
     "test": "Check",
     "help": "Help",
     "before": "Before VPN",
-    "after": "After VPN",
+    "after": "With VPN",
     "apply": "Use proxy",
     "checkFail": "Couldn’t check your IP. Try again.",
     "androidStep": "Open Workbench VPN, tap Get started, then Connect.",
     "desktopStep": "Open Internet in Proxy Workbench and click Connect.",
     "switchNetwork": "Switch between Wi-Fi and mobile data, then try again.",
     "openSource": "Free and open source",
-    "proxyNote": "The proxy sees your IP. Confirm in Telegram. Other apps won’t change.",
+    "proxyNote": "The proxy owner sees your IP. Confirm in Telegram. Other apps aren’t affected.",
     "countryHint": "Type a country or code. Lowest response times first.",
     "expand": "Full screen",
     "shrink": "Exit full screen",
     "reset": "Start over",
-    "setupVpn": "Set up VPN"
+    "setupVpn": "Set up VPN",
+    "offline": "You’re offline. Connect to Wi-Fi or mobile data and try again.",
+    "online": "Find us online",
+    "news": "Channel news",
+    "site": "Website",
+    "links": "Channel, website and social media"
   },
   "ru": {
     "intro": "Настройте бесплатный VPN на телефоне или компьютере.",
@@ -45,23 +50,28 @@
     "test": "Проверить",
     "help": "Помощь",
     "before": "До VPN",
-    "after": "После VPN",
-    "apply": "Применить прокси",
+    "after": "С VPN",
+    "apply": "Подключить прокси",
     "checkFail": "Не удалось проверить адрес. Попробуйте ещё раз.",
     "androidStep": "Откройте Workbench VPN, нажмите «Начать», затем «Подключить».",
     "desktopStep": "В Proxy Workbench откройте «Интернет» и нажмите «Подключить».",
     "switchNetwork": "Смените Wi-Fi на мобильную сеть или наоборот и попробуйте снова.",
     "openSource": "Бесплатно, с открытым кодом",
-    "proxyNote": "Владелец прокси увидит ваш IP. Подтвердите выбор в Telegram. Другие приложения не изменятся.",
+    "proxyNote": "Владелец прокси увидит ваш IP. Подтвердите выбор в Telegram. На другие приложения это не повлияет.",
     "countryHint": "Введите страну или код. Вверху те, где серверы ответили быстрее.",
     "expand": "Во весь экран",
-    "shrink": "Выйти из полноэкранного режима",
+    "shrink": "Обычный экран",
     "reset": "Начать заново",
-    "setupVpn": "Настроить VPN"
+    "setupVpn": "Настроить VPN",
+    "offline": "Нет сети. Подключите Wi-Fi или мобильный интернет и попробуйте снова.",
+    "online": "Мы в сети",
+    "news": "Новости в канале",
+    "site": "Сайт",
+    "links": "Канал, сайт и соцсети"
   },
   "de": {
     "intro": "Richten Sie ein kostenloses VPN auf Ihrem Handy oder Computer ein.",
-    "caution": "Wir haften nicht für fremde Server. Keine Passwörter oder Bankgeschäfte.",
+    "caution": "Wir betreiben diese Server nicht. Keine Passwörter oder Onlinebanking.",
     "devices": "Andere Geräte",
     "back": "Zurück",
     "next": "Weiter",
@@ -77,17 +87,22 @@
     "before": "Vor dem VPN",
     "after": "Mit VPN",
     "apply": "Proxy verwenden",
-    "checkFail": "IP-Prüfung fehlgeschlagen. Versuchen Sie es erneut.",
+    "checkFail": "Die IP-Adresse konnte nicht geprüft werden. Versuchen Sie es erneut.",
     "androidStep": "Öffnen Sie Workbench VPN, tippen Sie auf „Los geht’s“ und dann auf „Verbinden“.",
     "desktopStep": "Öffnen Sie „Internet“ in Proxy Workbench und klicken Sie auf „Verbinden“.",
     "switchNetwork": "Wechseln Sie zwischen WLAN und mobilen Daten und versuchen Sie es erneut.",
     "openSource": "Kostenlos und quelloffen",
-    "proxyNote": "Der Proxy sieht Ihre IP. Bestätigen Sie in Telegram. Andere Apps bleiben unverändert.",
+    "proxyNote": "Der Betreiber des Proxys sieht Ihre IP. Bestätigen Sie in Telegram. Andere Apps sind nicht betroffen.",
     "countryHint": "Land oder Kürzel eingeben. Die kürzesten Antwortzeiten stehen oben.",
     "expand": "Vollbild",
     "shrink": "Vollbild verlassen",
     "reset": "Neu starten",
-    "setupVpn": "VPN einrichten"
+    "setupVpn": "VPN einrichten",
+    "offline": "Sie sind offline. Verbinden Sie sich mit dem WLAN oder mobilen Daten und versuchen Sie es erneut.",
+    "online": "Wir im Netz",
+    "news": "News im Kanal",
+    "site": "Website",
+    "links": "Kanal, Website und soziale Netzwerke"
   },
   "ar": {
     "intro": "أعدّ VPN مجانيًا على هاتفك أو حاسوبك.",
@@ -117,7 +132,12 @@
     "expand": "ملء الشاشة",
     "shrink": "مغادرة ملء الشاشة",
     "reset": "البدء من جديد",
-    "setupVpn": "إعداد VPN"
+    "setupVpn": "إعداد VPN",
+    "offline": "لا يوجد اتصال. اتصل بشبكة Wi-Fi أو بيانات الهاتف وحاول مجددًا.",
+    "online": "تجدوننا على الإنترنت",
+    "news": "أخبار القناة",
+    "site": "الموقع",
+    "links": "القناة والموقع ووسائل التواصل"
   },
   "az": {
     "intro": "Telefonda və ya kompüterdə pulsuz VPN qurun.",
@@ -147,7 +167,12 @@
     "expand": "Tam ekran",
     "shrink": "Tam ekrandan çıx",
     "reset": "Yenidən başla",
-    "setupVpn": "VPN-i qur"
+    "setupVpn": "VPN-i qur",
+    "offline": "İnternet yoxdur. Wi-Fi və ya mobil internetə qoşulub yenidən cəhd edin.",
+    "online": "Bizi şəbəkədə tapın",
+    "news": "Kanalda xəbərlər",
+    "site": "Sayt",
+    "links": "Kanal, sayt və sosial şəbəkələr"
   },
   "bn": {
     "intro": "ফোন বা কম্পিউটারে বিনামূল্যে VPN চালু করুন।",
@@ -168,8 +193,8 @@
     "after": "VPN চালুর পরে",
     "apply": "প্রক্সি ব্যবহার করুন",
     "checkFail": "IP পরীক্ষা করা যায়নি। আবার চেষ্টা করুন।",
-    "androidStep": "Workbench VPN খুলে «শুরু করুন», তারপর «সংযোগ করুন» চাপুন।",
-    "desktopStep": "Proxy Workbench-এ «ইন্টারনেট» খুলে «সংযোগ করুন» চাপুন।",
+    "androidStep": "Workbench VPN খুলে “শুরু করুন”, তারপর “সংযোগ করুন” চাপুন।",
+    "desktopStep": "Proxy Workbench-এ “ইন্টারনেট” খুলে “সংযোগ করুন” চাপুন।",
     "switchNetwork": "Wi-Fi থেকে মোবাইল ডেটায় বা উল্টোটা বদলে আবার চেষ্টা করুন।",
     "openSource": "বিনামূল্যে ও ওপেন সোর্স",
     "proxyNote": "প্রক্সি আপনার IP দেখে। Telegram-এ নিশ্চিত করুন। অন্য অ্যাপে কিছু বদলাবে না।",
@@ -177,7 +202,12 @@
     "expand": "পূর্ণ স্ক্রিন",
     "shrink": "পূর্ণ স্ক্রিন ছাড়ুন",
     "reset": "নতুন করে শুরু করুন",
-    "setupVpn": "VPN সেট আপ করুন"
+    "setupVpn": "VPN সেট আপ করুন",
+    "offline": "ইন্টারনেট নেই। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।",
+    "online": "আমরা অনলাইনে",
+    "news": "চ্যানেলের খবর",
+    "site": "ওয়েবসাইট",
+    "links": "চ্যানেল, ওয়েবসাইট ও সোশ্যাল মিডিয়া"
   },
   "es": {
     "intro": "Configura una VPN gratis en el móvil o el ordenador.",
@@ -207,7 +237,12 @@
     "expand": "Pantalla completa",
     "shrink": "Salir de pantalla completa",
     "reset": "Volver a empezar",
-    "setupVpn": "Configurar VPN"
+    "setupVpn": "Configurar VPN",
+    "offline": "No tienes conexión. Conéctate a Wi-Fi o datos móviles e inténtalo de nuevo.",
+    "online": "Estamos en la red",
+    "news": "Novedades en el canal",
+    "site": "Sitio web",
+    "links": "Canal, sitio web y redes sociales"
   },
   "fa": {
     "intro": "روی گوشی یا رایانه VPN رایگان راه‌اندازی کنید.",
@@ -237,7 +272,12 @@
     "expand": "تمام‌صفحه",
     "shrink": "خروج از تمام‌صفحه",
     "reset": "شروع دوباره",
-    "setupVpn": "راه‌اندازی VPN"
+    "setupVpn": "راه‌اندازی VPN",
+    "offline": "اتصال قطع است. به وای‌فای یا اینترنت همراه وصل شوید و دوباره امتحان کنید.",
+    "online": "ما در شبکه",
+    "news": "اخبار در کانال",
+    "site": "وب‌سایت",
+    "links": "کانال، وب‌سایت و شبکه‌های اجتماعی"
   },
   "fr": {
     "intro": "Configurez un VPN gratuit sur votre téléphone ou votre ordinateur.",
@@ -267,7 +307,12 @@
     "expand": "Plein écran",
     "shrink": "Quitter le plein écran",
     "reset": "Recommencer",
-    "setupVpn": "Configurer le VPN"
+    "setupVpn": "Configurer le VPN",
+    "offline": "Vous êtes hors ligne. Connectez-vous au Wi-Fi ou aux données mobiles et réessayez.",
+    "online": "Retrouvez-nous en ligne",
+    "news": "Actus du canal",
+    "site": "Site web",
+    "links": "Canal, site web et réseaux sociaux"
   },
   "hi": {
     "intro": "फ़ोन या कंप्यूटर पर मुफ़्त VPN सेट करें।",
@@ -288,8 +333,8 @@
     "after": "VPN के साथ",
     "apply": "प्रॉक्सी इस्तेमाल करें",
     "checkFail": "IP की जाँच नहीं हो सकी। फिर कोशिश करें।",
-    "androidStep": "Workbench VPN खोलें, «शुरू करें» और फिर «कनेक्ट करें» दबाएँ।",
-    "desktopStep": "Proxy Workbench में «इंटरनेट» खोलकर «कनेक्ट करें» दबाएँ।",
+    "androidStep": "Workbench VPN खोलें, “शुरू करें” और फिर “कनेक्ट करें” दबाएँ।",
+    "desktopStep": "Proxy Workbench में “इंटरनेट” खोलकर “कनेक्ट करें” दबाएँ।",
     "switchNetwork": "वाई-फ़ाई से मोबाइल डेटा पर या वापस जाकर फिर कोशिश करें।",
     "openSource": "मुफ़्त और ओपन सोर्स",
     "proxyNote": "प्रॉक्सी आपका IP देखती है। Telegram में पुष्टि करें। दूसरे ऐप नहीं बदलेंगे।",
@@ -297,7 +342,12 @@
     "expand": "पूरी स्क्रीन",
     "shrink": "पूरी स्क्रीन से बाहर निकलें",
     "reset": "फिर शुरू करें",
-    "setupVpn": "VPN सेट अप करें"
+    "setupVpn": "VPN सेट अप करें",
+    "offline": "आप ऑफ़लाइन हैं। वाई-फ़ाई या मोबाइल डेटा चालू करके फिर कोशिश करें।",
+    "online": "हम ऑनलाइन",
+    "news": "चैनल की ख़बरें",
+    "site": "वेबसाइट",
+    "links": "चैनल, वेबसाइट और सोशल मीडिया"
   },
   "id": {
     "intro": "Siapkan VPN gratis di ponsel atau komputer.",
@@ -327,7 +377,12 @@
     "expand": "Layar penuh",
     "shrink": "Keluar dari layar penuh",
     "reset": "Mulai lagi",
-    "setupVpn": "Siapkan VPN"
+    "setupVpn": "Siapkan VPN",
+    "offline": "Anda sedang offline. Sambungkan ke Wi-Fi atau data seluler lalu coba lagi.",
+    "online": "Kami di dunia maya",
+    "news": "Kabar di kanal",
+    "site": "Situs web",
+    "links": "Kanal, situs web, dan media sosial"
   },
   "it": {
     "intro": "Configura una VPN gratuita sul telefono o sul computer.",
@@ -357,7 +412,12 @@
     "expand": "Schermo intero",
     "shrink": "Esci da schermo intero",
     "reset": "Ricomincia",
-    "setupVpn": "Configura VPN"
+    "setupVpn": "Configura VPN",
+    "offline": "Sei offline. Connettiti al Wi-Fi o ai dati mobili e riprova.",
+    "online": "Siamo online",
+    "news": "Novità nel canale",
+    "site": "Sito web",
+    "links": "Canale, sito web e social"
   },
   "ja": {
     "intro": "スマホやパソコンで無料のVPNを設定できます。",
@@ -387,7 +447,12 @@
     "expand": "全画面表示",
     "shrink": "全画面表示を終了",
     "reset": "最初からやり直す",
-    "setupVpn": "VPNを設定"
+    "setupVpn": "VPNを設定",
+    "offline": "オフラインです。Wi-Fiまたはモバイル通信に接続してもう一度お試しください。",
+    "online": "ネット上の公式ページ",
+    "news": "チャンネルのお知らせ",
+    "site": "ウェブサイト",
+    "links": "チャンネル、サイト、SNS"
   },
   "kk": {
     "intro": "Телефонға немесе компьютерге тегін VPN баптаңыз.",
@@ -417,7 +482,12 @@
     "expand": "Толық экран",
     "shrink": "Толық экраннан шығу",
     "reset": "Қайта бастау",
-    "setupVpn": "VPN баптау"
+    "setupVpn": "VPN баптау",
+    "offline": "Желі жоқ. Wi-Fi не мобильді интернетке қосылып, қайталап көріңіз.",
+    "online": "Біз желіде",
+    "news": "Арнадағы жаңалықтар",
+    "site": "Сайт",
+    "links": "Арна, сайт және әлеуметтік желілер"
   },
   "ko": {
     "intro": "휴대폰이나 컴퓨터에서 무료 VPN을 설정하세요.",
@@ -447,7 +517,12 @@
     "expand": "전체 화면",
     "shrink": "전체 화면 종료",
     "reset": "다시 시작",
-    "setupVpn": "VPN 설정"
+    "setupVpn": "VPN 설정",
+    "offline": "오프라인 상태입니다. Wi-Fi나 모바일 데이터에 연결한 뒤 다시 시도하세요.",
+    "online": "온라인에서 만나요",
+    "news": "채널 소식",
+    "site": "웹사이트",
+    "links": "채널, 웹사이트, SNS"
   },
   "my": {
     "intro": "ဖုန်း သို့မဟုတ် ကွန်ပျူတာတွင် အခမဲ့ VPN စနစ်ထည့်ပါ။",
@@ -468,8 +543,8 @@
     "after": "VPN ဖွင့်ပြီး",
     "apply": "ပရောက်စီသုံးရန်",
     "checkFail": "IP မစစ်နိုင်ပါ။ ထပ်စမ်းပါ။",
-    "androidStep": "Workbench VPN ကိုဖွင့်ပြီး «စတင်ရန်»၊ ထို့နောက် «ချိတ်ဆက်ရန်» ကိုနှိပ်ပါ။",
-    "desktopStep": "Proxy Workbench တွင် «အင်တာနက်» ကိုဖွင့်ပြီး «ချိတ်ဆက်ရန်» ကိုနှိပ်ပါ။",
+    "androidStep": "Workbench VPN ကိုဖွင့်ပြီး “စတင်ရန်”၊ ထို့နောက် “ချိတ်ဆက်ရန်” ကိုနှိပ်ပါ။",
+    "desktopStep": "Proxy Workbench တွင် “အင်တာနက်” ကိုဖွင့်ပြီး “ချိတ်ဆက်ရန်” ကိုနှိပ်ပါ။",
     "switchNetwork": "Wi-Fi နှင့် မိုဘိုင်းဒေတာ ပြောင်းပြီး ထပ်စမ်းပါ။",
     "openSource": "အခမဲ့ဖြစ်ပြီး ကုဒ်ကို ကြည့်နိုင်သည်",
     "proxyNote": "ပရောက်စီပိုင်ရှင်က သင့် IP ကိုမြင်ရသည်။ Telegram တွင် အတည်ပြုပါ။ အခြားအက်ပ်များ မပြောင်းပါ။",
@@ -477,7 +552,12 @@
     "expand": "မျက်နှာပြင်အပြည့်",
     "shrink": "မျက်နှာပြင်အပြည့်မှ ထွက်ရန်",
     "reset": "ပြန်စရန်",
-    "setupVpn": "VPN စနစ်ထည့်ရန်"
+    "setupVpn": "VPN စနစ်ထည့်ရန်",
+    "offline": "အင်တာနက် မရှိပါ။ Wi-Fi သို့မဟုတ် မိုဘိုင်းဒေတာ ချိတ်ပြီး ထပ်စမ်းပါ။",
+    "online": "ကျွန်ုပ်တို့ကို အွန်လိုင်းတွင် ရှာပါ",
+    "news": "ချန်နယ်သတင်း",
+    "site": "ဝဘ်ဆိုက်",
+    "links": "ချန်နယ်၊ ဝဘ်ဆိုက်နှင့် လူမှုမီဒီယာ"
   },
   "pl": {
     "intro": "Skonfiguruj darmowy VPN na telefonie lub komputerze.",
@@ -507,7 +587,12 @@
     "expand": "Pełny ekran",
     "shrink": "Wyjdź z pełnego ekranu",
     "reset": "Zacznij od nowa",
-    "setupVpn": "Skonfiguruj VPN"
+    "setupVpn": "Skonfiguruj VPN",
+    "offline": "Brak połączenia. Połącz się z Wi-Fi lub siecią komórkową i spróbuj ponownie.",
+    "online": "Jesteśmy w sieci",
+    "news": "Nowości na kanale",
+    "site": "Strona",
+    "links": "Kanał, strona i media społecznościowe"
   },
   "pt": {
     "intro": "Configure uma VPN grátis no celular ou computador.",
@@ -537,7 +622,12 @@
     "expand": "Tela cheia",
     "shrink": "Sair da tela cheia",
     "reset": "Recomeçar",
-    "setupVpn": "Configurar VPN"
+    "setupVpn": "Configurar VPN",
+    "offline": "Você está offline. Conecte-se ao Wi-Fi ou aos dados móveis e tente de novo.",
+    "online": "Estamos online",
+    "news": "Novidades no canal",
+    "site": "Site",
+    "links": "Canal, site e redes sociais"
   },
   "tr": {
     "intro": "Telefonunuza veya bilgisayarınıza ücretsiz VPN kurun.",
@@ -567,10 +657,15 @@
     "expand": "Tam ekran",
     "shrink": "Tam ekrandan çık",
     "reset": "Baştan başla",
-    "setupVpn": "VPN kur"
+    "setupVpn": "VPN kur",
+    "offline": "İnternet bağlantısı yok. Wi-Fi veya mobil veriye bağlanıp tekrar deneyin.",
+    "online": "Bizi takip edin",
+    "news": "Kanaldan haberler",
+    "site": "Web sitesi",
+    "links": "Kanal, web sitesi ve sosyal medya"
   },
   "uk": {
-    "intro": "Налаштуйте безплатний VPN на телефоні чи комп’ютері.",
+    "intro": "Налаштуйте безкоштовний VPN на телефоні чи комп’ютері.",
     "caution": "За чужі сервери ми не відповідаємо. Не вводьте паролі й не відкривайте банк.",
     "devices": "Інші пристрої",
     "back": "Назад",
@@ -586,18 +681,23 @@
     "help": "Допомога",
     "before": "До VPN",
     "after": "З VPN",
-    "apply": "Застосувати проксі",
+    "apply": "Підключити проксі",
     "checkFail": "Не вдалося перевірити адресу. Спробуйте ще раз.",
     "androidStep": "Відкрийте Workbench VPN, натисніть «Почати», потім «Підключити».",
     "desktopStep": "У Proxy Workbench відкрийте «Інтернет» і натисніть «Підключити».",
     "switchNetwork": "Перейдіть з Wi-Fi на мобільну мережу або навпаки й спробуйте ще раз.",
-    "openSource": "Безплатно, з відкритим кодом",
-    "proxyNote": "Власник проксі побачить вашу IP-адресу. Підтвердьте вибір у Telegram. Інші застосунки не зміняться.",
+    "openSource": "Безкоштовно, з відкритим кодом",
+    "proxyNote": "Власник проксі побачить вашу IP-адресу. Підтвердьте вибір у Telegram. На інші застосунки це не вплине.",
     "countryHint": "Введіть країну або код. Угорі ті, де сервери відповіли швидше.",
     "expand": "На весь екран",
-    "shrink": "Вийти з повноекранного режиму",
+    "shrink": "Звичайний екран",
     "reset": "Почати знову",
-    "setupVpn": "Налаштувати VPN"
+    "setupVpn": "Налаштувати VPN",
+    "offline": "Немає інтернету. Підключіться до Wi-Fi або мобільної мережі й спробуйте ще раз.",
+    "online": "Ми в мережі",
+    "news": "Новини в каналі",
+    "site": "Сайт",
+    "links": "Канал, сайт і соцмережі"
   },
   "ur": {
     "intro": "فون یا کمپیوٹر پر مفت VPN سیٹ کریں۔",
@@ -618,8 +718,8 @@
     "after": "VPN کے بعد",
     "apply": "پراکسی استعمال کریں",
     "checkFail": "IP کی جانچ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
-    "androidStep": "Workbench VPN کھولیں، «شروع کریں» اور پھر «جڑیں» پر ٹیپ کریں۔",
-    "desktopStep": "Proxy Workbench میں «انٹرنیٹ» کھول کر «جڑیں» پر کلک کریں۔",
+    "androidStep": "Workbench VPN کھولیں، “شروع کریں” اور پھر “جڑیں” پر ٹیپ کریں۔",
+    "desktopStep": "Proxy Workbench میں “انٹرنیٹ” کھول کر “جڑیں” پر کلک کریں۔",
     "switchNetwork": "وائی فائی سے موبائل ڈیٹا یا واپس منتقل ہو کر دوبارہ کوشش کریں۔",
     "openSource": "مفت اور اوپن سورس",
     "proxyNote": "پراکسی کو آپ کا IP نظر آئے گا۔ Telegram میں تصدیق کریں۔ دوسری ایپس نہیں بدلیں گی۔",
@@ -627,7 +727,12 @@
     "expand": "پوری اسکرین",
     "shrink": "پوری اسکرین سے باہر نکلیں",
     "reset": "دوبارہ شروع کریں",
-    "setupVpn": "VPN سیٹ کریں"
+    "setupVpn": "VPN سیٹ کریں",
+    "offline": "آپ آف لائن ہیں۔ وائی فائی یا موبائل ڈیٹا سے منسلک ہو کر دوبارہ کوشش کریں۔",
+    "online": "ہم آن لائن",
+    "news": "چینل کی خبریں",
+    "site": "ویب سائٹ",
+    "links": "چینل، ویب سائٹ اور سوشل میڈیا"
   },
   "uz": {
     "intro": "Telefon yoki kompyuterga bepul VPN sozlang.",
@@ -657,7 +762,12 @@
     "expand": "To‘liq ekran",
     "shrink": "To‘liq ekrandan chiqish",
     "reset": "Qaytadan boshlash",
-    "setupVpn": "VPN sozlash"
+    "setupVpn": "VPN sozlash",
+    "offline": "Internet yo‘q. Wi-Fi yoki mobil internetga ulanib, qayta urinib ko‘ring.",
+    "online": "Biz tarmoqda",
+    "news": "Kanaldagi yangiliklar",
+    "site": "Sayt",
+    "links": "Kanal, sayt va ijtimoiy tarmoqlar"
   },
   "vi": {
     "intro": "Thiết lập VPN miễn phí trên điện thoại hoặc máy tính.",
@@ -687,7 +797,12 @@
     "expand": "Toàn màn hình",
     "shrink": "Thoát toàn màn hình",
     "reset": "Bắt đầu lại",
-    "setupVpn": "Thiết lập VPN"
+    "setupVpn": "Thiết lập VPN",
+    "offline": "Bạn đang ngoại tuyến. Hãy kết nối Wi-Fi hoặc dữ liệu di động rồi thử lại.",
+    "online": "Kết nối với chúng tôi",
+    "news": "Tin trên kênh",
+    "site": "Trang web",
+    "links": "Kênh, trang web và mạng xã hội"
   },
   "zh": {
     "intro": "在手机或电脑上设置免费 VPN。",
@@ -717,6 +832,11 @@
     "expand": "全屏",
     "shrink": "退出全屏",
     "reset": "重新开始",
-    "setupVpn": "设置 VPN"
+    "setupVpn": "设置 VPN",
+    "offline": "当前没有网络。请连接 Wi-Fi 或移动数据后重试。",
+    "online": "关注我们",
+    "news": "频道动态",
+    "site": "网站",
+    "links": "频道、网站和社交媒体"
   }
 }
