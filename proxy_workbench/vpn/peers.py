@@ -159,6 +159,20 @@ PRESETS: dict[str, Preset] = {
         full_tunnel=False,
         default_ttl=24 * 3600,
     ),
+    'desktop': Preset(
+        id='desktop',
+        default_ports=(PortRule('tcp', 3389),),
+        custom_port_allowed=True,
+        full_tunnel=False,
+        default_ttl=24 * 3600,
+    ),
+    'files': Preset(
+        id='files',
+        default_ports=(PortRule('tcp', 22),),
+        custom_port_allowed=True,
+        full_tunnel=False,
+        default_ttl=24 * 3600,
+    ),
     'moonlight': Preset(
         id='moonlight',
         default_ports=(
@@ -301,9 +315,10 @@ def protection_conflicts(protection: dict | None, *, bypasses_vpn: bool = True) 
         found.append('kill_switch')
     if protection.get('always_hide') is True or protection.get('strict_network') is True:
         found.append('always_hide')
-    if protection.get('shield') == 'two' or bool(protection.get('chain')):
+    shield = protection.get('shield')
+    if shield in ('two', 'sealed') or bool(protection.get('chain')):
         found.append('double_protection')
-    if protection.get('use_tor') is True or protection.get('tor_active') is True:
+    if shield == 'tor' or protection.get('use_tor') is True or protection.get('tor_active') is True:
         found.append('tor')
     return tuple(sorted(set(found)))
 
@@ -975,9 +990,55 @@ class PeerStore:
             'offer': self._offer.to_storage() if self._offer is not None else None,
         }
         try:
-            portmap.save_private(self.path, document)
+            portmap.save_private(self.path, document, owner_only=True)
         except UnblockError:
             raise VpnError('storage_failed') from None
+
+    def reload(self) -> None:
+        """Reload peer storage from disk without losing listeners or clock state."""
+        with self._lock:
+            if not (self.path.exists() or self.path.is_symlink()):
+                return
+            snapshot = (
+                self._high_water,
+                self._enabled,
+                self._host_private_key,
+                self._host_public_key,
+                self._listen_port,
+                self._peers,
+                self._pending,
+                self._consumed,
+                self._expired_tickets,
+                self._journal,
+                self._offer,
+            )
+            old_high_water = self._high_water
+            self._enabled = False
+            self._peers = {}
+            self._pending = {}
+            self._consumed = set()
+            self._expired_tickets = set()
+            self._journal = deque(maxlen=JOURNAL_MAX)
+            self._offer = None
+            try:
+                self._load()
+                if old_high_water > self._high_water:
+                    self._high_water = old_high_water
+            except Exception:
+                (
+                    self._high_water,
+                    self._enabled,
+                    self._host_private_key,
+                    self._host_public_key,
+                    self._listen_port,
+                    self._peers,
+                    self._pending,
+                    self._consumed,
+                    self._expired_tickets,
+                    self._journal,
+                    self._offer,
+                ) = snapshot
+                raise
 
     def add_revoke_listener(self, callback) -> None:
         with self._lock:
@@ -1035,6 +1096,8 @@ class PeerStore:
                 self._log(record.peer_id, 'expired', now=now)
                 changed = True
         if changed:
+            if self._live_count() == 0:
+                self._enabled = False
             self._save()
         return dropped
 
@@ -1062,6 +1125,7 @@ class PeerStore:
         mapped: bool = False,
         method: str | None = None,
         protection: dict | None = None,
+        persist: bool = True,
     ) -> dict:
         """Prepare a read-only preview and issue a single-use confirmation token."""
         if type(preset) is not str or preset not in PRESETS:
@@ -1119,7 +1183,8 @@ class PeerStore:
                 nat=nat,
                 conflicts=conflicts,
             )
-            self._save()
+            if persist:
+                self._save()
             return {
                 'confirm': token,
                 'expires_in': PREVIEW_TTL,

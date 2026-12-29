@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1040,6 +1040,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Measure overnight traffic by device](../start/home-gateway.md). Opt in to count data sent and received between midnight and 6 am. The gateway keeps the totals in memory only. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
 - [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
 - [Connect to a home gaming PC](../start/home-pc-remote.md). Create a one-use invitation for the Moonlight or Steam Link ports. The home computer must be reachable from outside your network. · `proxy-workbench peers preview --preset moonlight`
+- [Manage remote home computer access from the window](../start/home-pc-remote.md). Access starts closed. In the window you can open desktop, files or games with a required expiry, issue a one-time invitation, see connected devices and turn access off. · `Internet → All ways and settings → Home computer from another city`
 - [Invite a friend to your Minecraft server](../start/minecraft-with-friend.md). Share the Java or Bedrock game port with a one-use invitation. You can revoke access later. · `proxy-workbench peers preview --preset minecraft_java`
 - [Use your home internet connection while travelling](../start/home-exit.md). Prepare an invitation for your device. Your provider’s NAT may prevent incoming connections to the home computer. · `proxy-workbench peers preview --preset home_exit`
 

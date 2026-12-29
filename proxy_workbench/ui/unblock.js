@@ -4266,7 +4266,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
@@ -6670,8 +6670,11 @@
   }
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
+  const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
+    notice, copy, saveFile, openSection, day});
   function renderTools() {
     family.render();
+    homepc.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -8781,6 +8784,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     hideCode();
     forgetHandoff();
     forgetReport();
+    homepc.clear();
   });
   document.addEventListener('visibilitychange', () => {
     syncLens();

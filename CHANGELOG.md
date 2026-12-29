@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** В окне можно включить доступ, выбрать рабочий стол (RDP, VNC), файлы (SFTP, SMB), игры или свой порт с обязательным сроком действия, получить одноразовое приглашение и профиль WireGuard для второго устройства, увидеть подключённые устройства и выключить доступ. По умолчанию всё закрыто.
+
 - **Документация.** На английском доступны пять руководств. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md), [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md), [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
 - **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
 - **[Своя программа после каждой выгрузки](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` запускает программу, которую вы сами записали в `export-commands.json`, не больше одного раза на выгрузку. Она получает время и четыре счётчика, а через 10 секунд завершается вместе со всем, что запустила. Без этого ключа ничего не меняется.
@@ -35,6 +37,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
+- **[Home computer from another city](docs/start/home-pc-remote.md).** You can now manage remote access from the window: pick desktop (RDP, VNC), files (SFTP, SMB), games or a custom port with a required expiry time, get a one-time invitation and WireGuard profile for your second device, see connected devices and turn access off. Access starts closed by default.
 
 ## [4.6.0] — 2026-12-27
 

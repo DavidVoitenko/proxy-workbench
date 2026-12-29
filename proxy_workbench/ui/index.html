@@ -2104,6 +2104,123 @@
         <div id="ob-family-message" role="status"></div>
       </details>
     </div>
+    <div hidden>
+      <button type="button" id="ob-homepc-open" data-ob-open="homepc">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg></span>
+        <span data-i18n="workspace.unblock.homepc.title">Home computer from another city</span>
+      </button>
+      <details class="ob-section" id="ob-homepc">
+        <summary><span data-i18n="workspace.unblock.homepc.title">Home computer from another city</span></summary>
+        <p class="hint" data-i18n="workspace.unblock.homepc.hint">Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.</p>
+        <p id="ob-homepc-status" class="hint" role="status"></p>
+        <div class="ob-risk" id="ob-homepc-protected" hidden>
+          <p id="ob-homepc-protected-text"></p>
+          <div class="ob-actions">
+            <button type="button" class="button light compact" id="ob-homepc-guard-btn" data-i18n="workspace.unblock.shield.title">Protection</button>
+          </div>
+        </div>
+
+        <div id="ob-homepc-active" hidden>
+          <p id="ob-homepc-summary" class="hint" role="status"></p>
+          <ul class="ob-nodes" id="ob-homepc-list" data-tool-exclude></ul>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-homepc-host-btn" data-i18n="workspace.unblock.homepc.hostProfile">Profile for this computer</button>
+            <button type="button" class="button light" id="ob-homepc-stop" data-i18n="workspace.unblock.homepc.turnOff">Turn off access</button>
+          </div>
+          <div class="ob-review" id="ob-homepc-host-box" hidden>
+            <p class="hint" data-i18n="workspace.unblock.homepc.hostHint">Keep this profile on the home computer and apply it in WireGuard. Limit access with your firewall before connecting.</p>
+            <pre class="ob-pre" id="ob-homepc-host-code" dir="ltr" translate="no"></pre>
+            <div class="ob-actions">
+              <button type="button" class="button light" id="ob-homepc-host-copy" data-i18n="workspace.unblock.homepc.copyProfile">Copy profile</button>
+              <button type="button" class="button light" id="ob-homepc-host-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-homepc-host-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="ob-homepc-form" autocomplete="off">
+          <fieldset class="ob-choices">
+            <legend data-i18n="workspace.unblock.homepc.what">What to open</legend>
+            <label><input type="checkbox" id="ob-homepc-s-desktop" value="desktop"><span><b data-i18n="workspace.unblock.homepc.s.desktop">Desktop (RDP)</b><small>TCP 3389</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-vnc" value="desktop_vnc"><span><b data-i18n="workspace.unblock.homepc.s.vnc">Screen sharing (VNC)</b><small>TCP 5900</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-files" value="files"><span><b data-i18n="workspace.unblock.homepc.s.files">Files (SFTP / SSH)</b><small>TCP 22</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-smb" value="files_smb"><span><b data-i18n="workspace.unblock.homepc.s.smb">Shared folders (SMB)</b><small>TCP 445</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-moonlight" value="moonlight"><span><b>Moonlight</b><small>TCP 47984, 47989, 48010 · UDP 47998–48000</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-steam" value="steam_link"><span><b>Steam Link</b><small>TCP 27036 · UDP 27031, 27036</small></span></label>
+            <label><input type="checkbox" id="ob-homepc-s-custom" value="custom"><span><b data-i18n="workspace.unblock.homepc.s.custom">Custom port</b><small data-i18n="workspace.unblock.homepc.s.customHint">One port of your choice</small></span></label>
+          </fieldset>
+          <div class="ob-fields two" id="ob-homepc-custom-fields" hidden>
+            <label><span data-i18n="workspace.unblock.homepc.port">Port</span><input id="ob-homepc-port" type="number" min="1" max="65535" placeholder="3389" autocomplete="off"></label>
+            <label><span data-i18n="workspace.unblock.homepc.protocol">Protocol</span>
+              <select id="ob-homepc-protocol" autocomplete="off">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+                <option value="both">TCP + UDP</option>
+              </select>
+            </label>
+          </div>
+          <div class="ob-fields two">
+            <label><span data-i18n="workspace.unblock.homepc.label">Device name</span><input id="ob-homepc-label" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="My laptop"></label>
+            <label><span data-i18n="workspace.unblock.homepc.hours">Access lifetime, hours</span><input id="ob-homepc-hours" type="number" required min="1" max="720" value="24" autocomplete="off"></label>
+          </div>
+          <div class="ob-days" role="group" aria-describedby="ob-homepc-ends">
+            <button type="button" class="button light compact" data-homepc-hours="1" data-i18n="workspace.unblock.homepc.h1">1 hour</button>
+            <button type="button" class="button light compact" data-homepc-hours="6" data-i18n="workspace.unblock.homepc.h6">6 hours</button>
+            <button type="button" class="button light compact" data-homepc-hours="24" data-i18n="workspace.unblock.help.day1">1 day</button>
+            <button type="button" class="button light compact" data-homepc-hours="168" data-i18n="workspace.unblock.help.day7">7 days</button>
+            <small id="ob-homepc-ends" data-i18n="workspace.unblock.homepc.ends">Expiry is required. Access ends automatically.</small>
+          </div>
+          <details id="ob-homepc-addr-box">
+            <summary data-i18n="workspace.unblock.homepc.address">Reachable address (optional)</summary>
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.homepc.endpoint">Home address (HOST:51820)</span><input id="ob-homepc-endpoint" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="host.example:51820"></label>
+              <label><span data-i18n="workspace.unblock.homepc.relay">Own relay (optional)</span><input id="ob-homepc-relay" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="relay.example:51820"></label>
+            </div>
+            <p class="hint" data-i18n="workspace.unblock.homepc.natNote">Behind provider NAT direct incoming connections may fail. Use your own reachable relay if needed.</p>
+          </details>
+          <div class="ob-actions">
+            <button type="submit" class="button primary" id="ob-homepc-preview" data-i18n="workspace.unblock.preview">See what will change</button>
+          </div>
+        </form>
+
+        <div class="ob-review" id="ob-homepc-review" role="status" hidden></div>
+
+        <div class="ob-review" id="ob-homepc-invite" hidden>
+          <p data-i18n="workspace.unblock.homepc.inviteReady">One-time code created. Send it privately to your second device or prepare the WireGuard profile now.</p>
+          <div class="ob-risk" data-i18n="workspace.unblock.homepc.secret">This code and profile give access to the chosen ports. Do not share them with strangers.</div>
+          <code id="ob-homepc-ticket-code" dir="ltr" translate="no"></code>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-homepc-ticket-copy" data-i18n="workspace.unblock.homepc.copyCode">Copy one-time code</button>
+            <button type="button" class="button primary" id="ob-homepc-claim-now" data-i18n="workspace.unblock.homepc.makeProfile">Prepare WireGuard profile</button>
+            <button type="button" class="button light" id="ob-homepc-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
+          </div>
+        </div>
+
+        <div class="ob-review" id="ob-homepc-client" hidden>
+          <p data-i18n="workspace.unblock.homepc.clientReady">Import this profile in WireGuard on your second device.</p>
+          <div class="ob-qr-stage" id="ob-homepc-qr"></div>
+          <p class="hint" id="ob-homepc-no-qr" hidden data-i18n="workspace.unblock.homepc.noQr">This profile is too large for a QR code. Copy it or save the file.</p>
+          <pre class="ob-pre" id="ob-homepc-client-code" dir="ltr" translate="no"></pre>
+          <div class="ob-actions">
+            <button type="button" class="button light" id="ob-homepc-client-copy" data-i18n="workspace.unblock.homepc.copyProfile">Copy profile</button>
+            <button type="button" class="button light" id="ob-homepc-client-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+            <button type="button" class="button light" id="ob-homepc-client-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
+          </div>
+        </div>
+
+        <details id="ob-homepc-claim-fold">
+          <summary data-i18n="workspace.unblock.homepc.activate">Activate an existing one-time code</summary>
+          <form id="ob-homepc-claim-form" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.homepc.codeInput">One-time code</span><input id="ob-homepc-claim-input" type="password" dir="ltr" autocomplete="off" spellcheck="false" maxlength="128" required></label>
+            <div class="ob-actions">
+              <button type="submit" class="button light" data-i18n="workspace.unblock.homepc.makeProfile">Prepare WireGuard profile</button>
+            </div>
+          </form>
+        </details>
+
+        <div id="ob-homepc-message" role="status"></div>
+      </details>
+    </div>
 <template id="ob-apple-template">
   <span id="ob-apple-name"><b>iPhone</b> <span data-i18n="workspace.unblock.apple.andTV">and Apple TV</span></span>
   <section class="ob-step" id="ob-apple">

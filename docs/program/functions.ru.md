@@ -1,5 +1,5 @@
 ---
-title: "Все функции (1384)"
+title: "Все функции (1385)"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "Все функции (1384)"
 
 [English](functions.md)
 
-В списке для версии 4.6.0 всего 1384 функции. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.
+В списке для версии 4.6.0 всего 1385 функций. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.
 
 - Для всех: [VPN и другие устройства](#simple-vpn) · [Прокси](#simple-proxies) · [Шлюз и API](#simple-gateway) · [Приложение для Android](#simple-phone) · [Сама программа](#simple-system)
 - Для опытных: [VPN и другие устройства](#expert-vpn) · [Прокси](#expert-proxies) · [Шлюз и API](#expert-gateway) · [Приложение для Android](#expert-phone) · [Сама программа](#expert-system)
@@ -1040,6 +1040,7 @@ title: "Все функции (1384)"
 - [Посчитать ночной трафик по устройствам](../start/home-gateway.ru.md). По вашему выбору шлюз считает принятые и отправленные данные с полуночи до шести утра. Счётчики хранятся только в памяти. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
 - [Управлять VPN на роутере OpenWrt](../start/openwrt-vpn.ru.md). Отдельный пакет luci-app-proxy-workbench добавляет в LuCI подключение, выбор страны и защиту при обрыве. · `LuCI → Службы → Proxy Workbench VPN`
 - [Подключиться к домашнему компьютеру для игры](../start/home-pc-remote.ru.md). Создайте разовое приглашение для портов Moonlight или Steam Link. Домашний узел должен быть доступен извне. · `proxy-workbench peers preview --preset moonlight`
+- [Управлять удалённым доступом к домашнему компьютеру из окна](../start/home-pc-remote.ru.md). По умолчанию доступ закрыт. В окне можно открыть рабочий стол, файлы или игры с обязательным сроком, выдать одноразовое приглашение, увидеть подключённые устройства и выключить доступ. · `Интернет → Все способы и настройки → Домашний компьютер из другого города`
 - [Пригласить друга на свой сервер Minecraft](../start/minecraft-with-friend.ru.md). Откройте доступ к игровому порту Java или Bedrock по одноразовому приглашению. Доступ можно отозвать. · `proxy-workbench peers preview --preset minecraft_java`
 - [Выходить в интернет через дом в поездке](../start/home-exit.ru.md). Подготовьте приглашение для своего устройства. Если NAT провайдера мешает входящим подключениям, домашний узел может быть недоступен. · `proxy-workbench peers preview --preset home_exit`
 

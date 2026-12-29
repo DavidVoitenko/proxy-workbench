@@ -94,6 +94,14 @@ class PresetsAndConfigsTests(PeerCase):
         self.assertEqual(peers.resolve_ports('minecraft_java'), (peers.PortRule('tcp', 25565),))
         self.assertEqual(peers.resolve_ports('minecraft_java', port=51234), (peers.PortRule('tcp', 51234),))
         self.assertEqual(peers.resolve_ports('minecraft_bedrock'), (peers.PortRule('udp', 19132),))
+        self.assertEqual(peers.resolve_ports('desktop'), (peers.PortRule('tcp', 3389),))
+        self.assertEqual(peers.resolve_ports('desktop', port=5900), (peers.PortRule('tcp', 5900),))
+        self.assertEqual(peers.resolve_ports('files'), (peers.PortRule('tcp', 22),))
+        self.assertEqual(peers.resolve_ports('files', port=445), (peers.PortRule('tcp', 445),))
+        self.assertEqual(
+            peers.resolve_ports('single', ports=[peers.PortRule('tcp', 3389), peers.PortRule('tcp', 22)]),
+            (peers.PortRule('tcp', 3389), peers.PortRule('tcp', 22)),
+        )
         self.assertEqual(peers.resolve_ports('single', port=8080, protocol='both'),
                          (peers.PortRule('tcp', 8080), peers.PortRule('udp', 8080)))
         self.assertEqual(peers.resolve_ports('home_exit'), ())
@@ -376,9 +384,16 @@ class LoopbackGateTests(PeerCase):
                 sock.sendall(b'hello-minecraft')
                 self.assertEqual(sock.recv(64), b'hello-minecraft')
 
+                live = session.connected_peers()
+                self.assertIn(claimed.peer_id, live)
+                self.assertTrue(live[claimed.peer_id]['connected'])
+                self.assertGreaterEqual(live[claimed.peer_id]['tcp'], 1)
+                self.assertIsNotNone(live[claimed.peer_id]['last_seen'])
+
                 self.assertTrue(session.revoke(claimed.peer_id))
                 self.assertTrue(server_saw_close.wait(5.0))
                 self.assertEqual(sock.recv(64), b'')
+                self.assertNotIn(claimed.peer_id, session.connected_peers())
 
             # Reconnect after revoke is rejected.
             with socket.create_connection(('127.0.0.1', bridge.local_port), timeout=5.0) as sock:
@@ -411,6 +426,11 @@ class LoopbackGateTests(PeerCase):
                 client.sendto(b'ping', ('127.0.0.1', bridge.local_port))
                 reply, _ = client.recvfrom(2048)
                 self.assertEqual(reply, b'echo:ping')
+                live_udp = session.connected_peers()
+                self.assertIn(claimed.peer_id, live_udp)
+                self.assertTrue(live_udp[claimed.peer_id]['connected'])
+                self.assertGreaterEqual(live_udp[claimed.peer_id]['udp'], 1)
+                self.assertIsNotNone(live_udp[claimed.peer_id]['last_seen'])
 
         # Disallowed UDP port is dropped silently.
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw:
@@ -433,6 +453,62 @@ class LoopbackGateTests(PeerCase):
             with self.assertRaises(TimeoutError):
                 raw.recvfrom(2048)
 
+    def test_failed_tcp_dial_does_not_report_connected(self):
+        # Find an unused loopback port by binding then closing.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(('127.0.0.1', 0))
+            closed_port = probe.getsockname()[1]
+
+        store = self.store()
+        _, _, ticket = self.issue(store, 'single', port=closed_port, protocol='tcp', ttl_seconds=600)
+        claimed = store.claim(ticket)
+
+        session = peer_tunnel.PeerSession(store)
+        state = session.start()
+        self.addCleanup(session.stop)
+        with socket.create_connection(('127.0.0.1', state['tcp_port']), timeout=5.0) as sock:
+            sock.settimeout(5.0)
+            sock.sendall(peer_tunnel._encode_header(b'T', closed_port, claimed.peer_id, claimed.gate_token))
+            self.assertEqual(sock.recv(2), b'NO')
+        self.assertNotIn(claimed.peer_id, session.connected_peers())
+
+    def test_protection_conflicts_owner_only_expiry_and_reload(self):
+        from unittest import mock
+
+        self.assertIn('double_protection', peers.protection_conflicts({'shield': 'sealed'}))
+        self.assertIn('tor', peers.protection_conflicts({'shield': 'tor'}))
+
+        saved_flags = []
+        orig_save = peers.portmap.save_private
+
+        def spy_save(path, doc, *, owner_only=False):
+            saved_flags.append(owner_only)
+            return orig_save(path, doc, owner_only=owner_only)
+
+        store = self.store()
+        with mock.patch.object(peers.portmap, 'save_private', side_effect=spy_save):
+            self.issue(store, 'desktop', ttl_seconds=60, invite_ttl_seconds=60)
+        self.assertTrue(saved_flags and all(saved_flags), f'expected owner_only=True, got {saved_flags}')
+
+        # Reload picks up an external CLI write.
+        other = self.store()
+        _, ext_inv, _ = self.issue(other, 'files', ttl_seconds=600, label='External')
+        store.reload()
+        self.assertIn(ext_inv.peer_id, {p['peer_id'] for p in store.status()['peers']})
+
+        # Automatic expiry of both pending and active peers turns enabled back to False.
+        self.clock.advance(901)
+        self.assertEqual(store.sweep(), ())
+        self.assertFalse(store.status()['enabled'])
+
+        # Active peer expiry also resets enabled to False.
+        _, act_inv, act_ticket = self.issue(store, 'desktop', ttl_seconds=60, invite_ttl_seconds=60)
+        store.claim(act_ticket)
+        self.assertTrue(store.status()['enabled'])
+        self.clock.advance(61)
+        self.assertEqual(store.sweep(), (act_inv.peer_id,))
+        self.assertFalse(store.status()['enabled'])
+
 
 class CliTests(PeerCase):
     def _run_cli(self, *args, stdin_text=''):
@@ -450,7 +526,15 @@ class CliTests(PeerCase):
         code, data, _ = self._run_cli('presets')
         self.assertEqual(code, 0)
         ids = {row['id'] for row in data['presets']}
-        self.assertTrue({'single', 'moonlight', 'steam_link', 'minecraft_java', 'minecraft_bedrock', 'home_exit'} <= ids)
+        self.assertTrue({'single', 'desktop', 'files', 'moonlight', 'steam_link', 'minecraft_java', 'minecraft_bedrock', 'home_exit'} <= ids)
+
+        code, desk, _ = self._run_cli('preview', '--preset', 'desktop', '--label', 'Work PC')
+        self.assertEqual(code, 0)
+        self.assertEqual(desk['ports'], [{'protocol': 'tcp', 'port': 3389}])
+
+        code, files_prev, _ = self._run_cli('preview', '--preset', 'files', '--port', '445', '--label', 'Shared')
+        self.assertEqual(code, 0)
+        self.assertEqual(files_prev['ports'], [{'protocol': 'tcp', 'port': 445}])
 
         code, nat, _ = self._run_cli('nat-check', '--outside-address', '100.64.1.2')
         self.assertEqual(code, 0)
