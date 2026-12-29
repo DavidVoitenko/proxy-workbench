@@ -582,8 +582,10 @@ class Home:
         self.same_rules(before)
         self.wait('page without the VPN', lambda: 'you came from ' + ROUTER in self.page(), 20)
         self.home_works()
-        left = self.router("find /etc /usr /tmp /www -name '*proxy-workbench*' -o -name '*proxy_workbench*'")
-        assert not left, left
+        left = self.router("find /etc /usr /tmp /www -name '*proxy-workbench*' -o -name '*proxy_workbench*'").split()
+        # opkg keeps settings that the owner has changed, but the VPN is off in them.
+        assert set(left) <= {'/etc/config/proxy_workbench_vpn', '/tmp/.uci/proxy_workbench_vpn'}, left
+        assert self.router('uci get proxy_workbench_vpn.main.enabled').strip() == '0'
 
     def home_works_without_names(self):
         """While nothing may leave, the names of the internet do not work, all that is at home does."""

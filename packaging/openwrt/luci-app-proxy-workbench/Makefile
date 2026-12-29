@@ -53,6 +53,11 @@ endef
 define Package/luci-app-proxy-workbench/prerm
 #!/bin/sh
 [ -z "$$IPKG_INSTROOT" ] || exit 0
+# opkg keeps changed settings. A VPN that was on must not start by itself after a later installation.
+if [ "$$PKG_UPGRADE" != "1" ] && [ "$$(uci -q get proxy_workbench_vpn.main.enabled)" = "1" ]; then
+	uci set proxy_workbench_vpn.main.enabled=0
+	uci commit proxy_workbench_vpn
+fi
 # default_prerm disables and stops the init script after this hook.
 if [ "$$PKG_UPGRADE" != "1" ] && [ -x /etc/init.d/proxy-workbench-vpn ]; then
 	exit 0
