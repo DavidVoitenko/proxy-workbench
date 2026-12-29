@@ -7,7 +7,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   const click = (id, run) => part(id).addEventListener('click', run);
   // The switch itself found out what the check would have said, so the check explains it.
   const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
-  let found = null, saved = null, confirm = '', code = null, drawn = '', listed = '', noted = '', wasOn = false;
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
 
   function forgetReview() {
     confirm = '';
@@ -15,25 +15,30 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   }
   function hideCode() {
     code = null;
+    codeLang = '';
+    codeFresh = false;
     part('code').replaceChildren();
     part('code').hidden = true;
   }
-  function showCode(made) {
+  function showCode(made, {scroll = true, fresh = true} = {}) {
     code = made;
+    codeLang = lang;
+    codeFresh = fresh;
     part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
       node('p', 'hint', text('codeHow'))].filter(Boolean));
     const actions = node('div', 'ob-actions');
     actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
     part('code').append(actions);
     part('code').hidden = false;
-    part('code').scrollIntoView({block: 'nearest'});
+    if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && text('do.forward', {port, computer}), text('do.compare', {address}), text('do.other')].filter(Boolean);
-    return [text(why === 'private' ? 'do.bridge' : 'do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.provider'), text('do.other')];
   }
   const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
   function drawVerdict() {
@@ -52,14 +57,14 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         box.append(actions);
       }
     }
-    part('form').hidden = !usable && !known.length;
+    part('form').hidden = found ? !usable : !known.length;
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
     write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = found?.state === 'by_hand' && !found.ipv6;
+    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -76,8 +81,8 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
         forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
       confirm = shown.confirm;
-      write(part('ports'), [shown.computer.length && label('help.computer', {ports: shown.computer.join(', ')}),
-        shown.router.length && label('help.router', {ports: shown.router.join(', ')})].filter(Boolean).join(' '));
+      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+        shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
     });
@@ -143,7 +148,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       }, 'button light compact');
       for (const item of [show, remove]) item.setAttribute('aria-label', item.textContent + ' · ' + device.name);
       const last = device.online ? text('online') : device.seen ? text('seen', {time: moment(device.seen)}) : text('never');
-      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), show, remove);
+      const actions = node('span', 'ob-actions');
+      actions.append(show, remove);
+      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), actions);
       if (device.outdated) line.append(node('p', 'hint', label('help.outdated')));
       return line;
     }));
@@ -161,8 +168,11 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
     }
     drawDevices(devices);
-    // A code that no longer opens anything must not be scanned. Right after the start the state may still be an old one.
-    if (code && (wasOn && !on || devices.some(device => device.id === code.device && device.outdated))) hideCode();
+    if (code && codeLang !== lang) showCode(code, {scroll: false, fresh: codeFresh});
+    const shown = code && devices.find(device => device.id === code.device);
+    if (codeFresh && shown && !shown.outdated) codeFresh = false;
+    // A code that no longer opens anything must not be scanned. Right after the start or showing a fresh code the state may still be an old one.
+    if (code && (wasOn && !on || shown && shown.outdated && !codeFresh)) hideCode();
     wasOn = on;
     drawVerdict();
     part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';

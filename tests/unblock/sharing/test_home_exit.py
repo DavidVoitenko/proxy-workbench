@@ -28,7 +28,7 @@ class Look(Case):
         self.patch(portmap, 'tunnelled', lambda local: False)
         self.seen = PUBLIC
         self.patch(portmap, 'stun_address', lambda server: self.seen)
-        self.patch(home_exit, 'by_hand_port', lambda: 8443)
+        self.patch(home_exit, 'by_hand_port', lambda known=None: known or 8443)
 
     def look(self, router=None, igd=None, gateways=None):
         for thing in filter(None, (router, igd)):
@@ -94,6 +94,21 @@ class Look(Case):
             with patch.object(portmap, 'local_address', lambda target, current=current: current):
                 self.assertIs(self._tunnelled('192.168.7.5'), expected)
         self.assertFalse(self._tunnelled(None))
+
+    def test_no_router_never_reports_by_hand_or_ready_and_vpn_without_gateway_is_caught(self):
+        found = dict(router=False, local=None, method=None, kind=None, address=None, seen=PUBLIC, tunnel=False, ipv6=False)
+        self.assertEqual(home_exit.verdict(found), ('no', 'none'))
+        self.assertEqual(home_exit.verdict(found | dict(ipv6=True)), ('ipv6', 'none'))
+        with patch.object(portmap, 'default_gateways', lambda: {}), \
+                patch.object(portmap, 'local_address', lambda target: '198.18.0.1'):
+            ports = portmap.PortMap(timeout=.2, stun=('stun', 1))
+            self.assertEqual(home_exit.look(ports)['state'], 'vpn')
+
+    def test_look_prefers_the_known_manual_port(self):
+        seen_known = []
+        with patch.object(home_exit, 'by_hand_port', lambda known=None: (seen_known.append(known), known or 8443)[1]):
+            found = home_exit.look(portmap.PortMap(gateways={4: LOCAL}, timeout=.1, stun=('stun', 1)), known=2053)
+        self.assertEqual((seen_known, found['port']), ([2053], 2053))
 
     _tunnelled = staticmethod(portmap.tunnelled)
 
@@ -203,6 +218,35 @@ class Home(Case):
         self.start()
         self.assertTrue(self.home.view()['only_ipv6'])
 
+    def test_direct_public_mapping_still_detects_vpn_and_reopen_clears_away(self):
+        invite, = self.start()['invites']
+        row = dict(id='c1', metadata=dict(inboundUser=invite['guest'], sourceIP=OTHER), upload=1, download=1)
+        self.cores[-1].table = [row]
+        self.home.check()
+        self.assertTrue(self.home.view()['away'])
+        self.home._reopen()
+        self.assertFalse(self.home.view()['away'])
+        self.home.ports.mappings = [Mapping('tcp', 50000, 443, PUBLIC, 'direct', confirmed=False, handle={})]
+        with patch.object(portmap, 'tunnelled', lambda local: local == PUBLIC):
+            self.assertTrue(self.home.view()['vpn'])
+
+    def test_failed_terms_leaves_internal_ports_unchanged(self):
+        self.patch(home_exit, 'BY_HAND', (free_port(),))
+        self.home.internal = dict(tcp=50001, udp=50002)
+        self.fails('invalid_server', self.home.terms, name='Phone', forwarded=True, host='bad host')
+        self.assertEqual(self.home.internal, dict(tcp=50001, udp=50002))
+
+    def test_forwarded_open_restores_the_saved_manual_port(self):
+        number = free_port()
+        self.patch(home_exit, 'BY_HAND', (number,))
+        self.start(forwarded=True)
+        self.home._core.close()
+        self.home.internal = dict(tcp=50001, udp=50002)
+        self.home._core = None
+        self.home._outside = None
+        self.home._open()
+        self.assertEqual((self.home._outside, self.home.internal), (number, dict(tcp=number, udp=number)))
+
 
 def free_port():
     return next(n for n in range(18443, 18600) if portmap.is_free('tcp', n) and portmap.is_free('udp', n))
@@ -287,6 +331,38 @@ class Actions(fixture.Case):
         self.service.loop.run(undo._sharing(self.service))
         self.assertEqual((undo._sharing_now(self.service), self.home.wanted), (('off', None), False))
 
+    def test_check_respects_hide_address_and_own_vpn(self):
+        self.service.save_options(dict(hide_address=True))
+        self.assertEqual(self.act('homeexit.check')['code'], 'shows_address')
+        found = dict(router=True, local=LOCAL, method='pmp', kind='public', address=PUBLIC, seen=PUBLIC, tunnel=False,
+                     ipv6=False, pinhole=False)
+        with patch.object(portmap.PortMap, 'look', lambda ports: found):
+            self.assertEqual(self.ok('homeexit.check', agree=True)['state'], 'ready')
+        with patch.object(self.service.connection, 'view', lambda: dict(device=True, phase='connected')):
+            with patch.object(portmap.PortMap, 'look', side_effect=AssertionError('STUN must not run')):
+                reply = self.ok('homeexit.check', agree=True)
+        self.assertEqual((reply['state'], reply['router']), ('vpn', False))
+
+    def test_stop_while_waiting_and_close_ports_keep_mark_when_left_open(self):
+        self.service.marks.set(homeexit=True)
+        self.home._router._stale = [Mapping('tcp', 50000, 443, PUBLIC, 'upnp')]
+        with patch.object(self.home, 'recover', lambda: 0):
+            self.ok('homeexit.stop')
+        self.assertTrue(self.service.marks.get('homeexit'))
+        self.service.loop.run(self.service.close_ports())
+        self.assertTrue(self.service.marks.get('homeexit'))
+        self.assertEqual(undo._sharing_now(self.service), ('on', 'port_map_failed'))
+        def clear():
+            self.home._router._stale = []
+            return 1
+        with patch.object(self.home, 'recover', clear):
+            self.ok('homeexit.stop')
+        self.assertIsNone(self.service.marks.get('homeexit'))
+
+    def test_begin_clears_mark_when_run_returns_none(self):
+        self.service.loop.run(home_exit_actions._begin(self.service, self.home, lambda: None))
+        self.assertIsNone(self.service.marks.get('homeexit'))
+
 
 @unittest.skipUnless(shutil.which('node'), 'node is not installed')
 class Window(unittest.TestCase):
@@ -367,14 +443,18 @@ const said = () => part('verdict').words().join('\n');
   await part('form').fire('submit');
   assert.deepEqual(calls.at(-1), ['homeexit.preview', {name: 'My phone', title: 'homeexit.place', forwarded: false, autostart: false, host: 'home.example.org'}]);
   assert.deepEqual([part('review').hidden, calls.some(([action]) => action === 'homeexit.start')], [false, false]);
+  assert.ok(part('ports').textContent.includes('\u206650000/tcp\u2069') && part('ports').textContent.includes('\u2066443/tcp\u2069'));
 
   // A start that fails because of the network is explained by a new check.
   answers['homeexit.start'] = Object.assign(new Error(), {code: 'carrier_nat'});
   answers['homeexit.check'] = {state: 'no', why: 'private', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
   await part('start').fire('click');
   assert.deepEqual(failed, ['carrier_nat']);
-  assert.ok(said().includes('homeexit.why.private') && said().includes('homeexit.do.bridge'));
-  assert.deepEqual([part('review').hidden, part('myself-box').hidden, part('form').hidden], [true, false, false]);
+  // Double NAT: shows the port/computer to forward and requires ticking the manual checkbox when no IPv6.
+  answers['homeexit.check'] = {state: 'no', why: 'private', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.ok(said().includes('homeexit.why.private') && said().includes('homeexit.do.bridge') && said().includes('homeexit.do.forward:{"port":8443,"computer":"192.168.7.5"}'));
+  assert.deepEqual([part('review').hidden, part('myself-box').hidden, part('myself').required, part('form').hidden], [true, false, true, false]);
 
   // Started: the code is on the page although the state is still an old one.
   answers['homeexit.preview'].confirm = 'second';
@@ -397,11 +477,25 @@ const said = () => part('verdict').words().join('\n');
   assert.deepEqual(part('notes').words(), ['homeexit.vpnOn', 'homeexit.away']);
   assert.ok(part('list').words().includes('homeexit.online · 7 B') && part('list').words().includes('homeexit.seen:{"time":"at 5"}'));
 
-  // The home got another address: the code on the page is dead and goes away.
+  // Clicking Show QR code while state still has outdated=true keeps the fresh code visible and re-translates on language switch.
   home = {...home, devices: [{...phone, outdated: true}]};
   page.render();
   assert.deepEqual([part('code').hidden, part('list').words().includes('help.outdated')], [true, true]);
   answers['homeexit.code'] = {...answers['homeexit.start'].code, link: 'vless://new'};
+  await press(part('list'), 'phone.show');
+  assert.equal(part('code').hidden, false);
+  page.render();
+  assert.equal(part('code').hidden, false);
+  lang = 'ru';
+  page.render();
+  assert.equal(part('code').hidden, false);
+  lang = 'en';
+  home = {...home, devices: [phone]};
+  page.render();
+  assert.equal(part('code').hidden, false);
+  home = {...home, devices: [{...phone, outdated: true}]};
+  page.render();
+  assert.equal(part('code').hidden, true);
   home = {...home, devices: [phone]};
   page.render();
   await press(part('list'), 'phone.show');
@@ -415,6 +509,13 @@ const said = () => part('verdict').words().join('\n');
   await part('stop').fire('click');
   assert.ok(calls.some(([action]) => action === 'homeexit.stop'));
   assert.deepEqual([part('setup').hidden, part('live').hidden, part('form').hidden, part('name-box').hidden, part('auto').checked], [false, true, false, true, true]);
+  // Returning user whose check says no/vpn must not see the setup form.
+  answers['homeexit.check'] = {state: 'no', why: 'shared', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.equal(part('form').hidden, true);
+  answers['homeexit.check'] = {state: 'vpn', why: null, ipv6: false, port: 8443, computer: '192.168.7.5', address: null};
+  await part('check').fire('click');
+  assert.equal(part('form').hidden, true);
   home = {running: false, waiting: true};
   page.render();
   assert.deepEqual([part('live').hidden, part('add').hidden, part('now').textContent], [false, true, 'homeexit.waiting']);

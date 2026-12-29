@@ -5129,6 +5129,8 @@
     'strong.install': 'server', 'strong.preview': 'server', 'stealth.find': 'test',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
+  // Place home exit inside the page before wiring [data-ob-job] slots.
+  el('help').before(el('homeexit'));
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
     const text = node('span'), bar = node('progress'), stop = button('', () => {
       if (stop.dataset.job) act('cancel', {job: stop.dataset.job}).catch(error => report('main', error));

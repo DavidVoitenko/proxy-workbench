@@ -34,6 +34,8 @@ def verdict(found):
         return 'offline', None
     if kind == 'public' and seen in (None, found['address']):
         return 'ready', None
+    if not found['router']:
+        return ('ipv6', 'none') if found['ipv6'] else ('no', 'none')
     if kind is None and seen:
         # A router that opens ports may name its address only together with a rule. Then the switch finds out the rest.
         return 'ready' if found['method'] else 'by_hand', None
@@ -113,7 +115,13 @@ class HomeExit(friend.Sharing):
         return super()._start()
 
     def _open(self):
-        self.ports = self._by_hand if self.settings.forwarded else self._router
+        if self.settings.forwarded:
+            self.ports = self._by_hand
+            self._outside = self.settings.port
+            if self._core is None:
+                self.internal = dict(tcp=self.settings.port, udp=self.settings.port)
+        else:
+            self.ports = self._router
         super()._open()
 
     def recover(self):
@@ -127,10 +135,15 @@ class HomeExit(friend.Sharing):
                 raise UnblockError('already_running')
             known = self.settings.port if self.settings and self.settings.forwarded else None
             port = by_hand_port(known) if forwarded else 443
+            before = dict(self.internal)
             if forwarded:
                 self.internal = dict(tcp=port, udp=port)
-            return self.preview(Settings(title=title, guests=(name,), limits=OWN, port=port, forwarded=forwarded,
-                                         autostart=autostart, public_host=host or None))
+            try:
+                return self.preview(Settings(title=title, guests=(name,), limits=OWN, port=port, forwarded=forwarded,
+                                             autostart=autostart, public_host=host or None))
+            except BaseException:
+                self.internal = before
+                raise
 
     @property
     def wanted(self):
@@ -149,19 +162,19 @@ class HomeExit(friend.Sharing):
             phase=found['phase'], online=found['online'], used=sum(row['used_total'] for row in found['guests']),
             only_ipv6=bool(rule and ':' in rule.address), by_hand=bool(self.settings and self.settings.forwarded),
             autostart=bool(self.settings and self.settings.autostart),
-            vpn=bool(rule and portmap.tunnelled(rule.handle.get('local'))),
+            vpn=bool(rule and portmap.tunnelled(rule.handle.get('local') or (rule.address if ':' not in rule.address else None))),
             away=any(row['away'] for row in found['guests']),
             devices=[dict(id=row['id'], name=row['name'], online=bool(row['devices']), used=row['used_total'],
                           seen=row['seen'], away=bool(row['away']), outdated=row['invite_outdated'])
                      for row in found['guests']])
 
 
-def look(ports=None):
+def look(ports=None, *, known=None):
     """The check of the window: the verdict, what it rests on, and the numbers for a rule made by hand."""
     found = (ports or portmap.PortMap(stun=friend.STUN)).look()
     state, why = verdict(found)
     try:
-        port = by_hand_port()
+        port = by_hand_port(known)
     except UnblockError:
         port = None
     return dict(state=state, why=why, router=found['router'], opens=found['method'] is not None, ipv6=found['ipv6'],
