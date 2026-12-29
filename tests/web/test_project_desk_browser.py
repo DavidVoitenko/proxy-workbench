@@ -290,7 +290,12 @@ class ProjectPages(unittest.TestCase):
         self.page.goto(self.url + '#scan')
         line = self.page.locator('#gh-updated')
         expect(line).to_contain_text(f'Updated to {branding.PRODUCT_VERSION}: what is new')
-        expect(line.locator('a')).to_have_attribute('href', f'{branding.PROJECT_URL}/releases/tag/v{branding.PRODUCT_VERSION}')
+        links = line.locator('a')
+        expect(links).to_have_count(2)
+        expect(links.nth(0)).to_have_attribute('href', f'{branding.PROJECT_URL}/releases/tag/v{branding.PRODUCT_VERSION}')
+        # Next versions are told in the channel: the channel, not the bot and not the author.
+        expect(links.nth(1)).to_have_attribute('href', 'https://t.me/ProxyWorkbench')
+        expect(links.nth(1)).to_have_text('News in the channel')
         line.get_by_role('button', name='Close').click()
         expect(line).to_be_hidden()
         self.page.wait_for_timeout(300)

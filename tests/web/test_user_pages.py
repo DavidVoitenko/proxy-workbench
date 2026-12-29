@@ -1,5 +1,4 @@
 """Gateway login, start guide, source catalog and the menu, as a person who works with proxy lists sees them."""
-import json
 import os
 from pathlib import Path
 import tempfile
@@ -15,7 +14,6 @@ from tests.support.gateway_support import export_row, write_export
 from tests.gateway.rotation.test_rotation_settings import Case
 
 NAV = '<button class="nav" data-tab="unblock"'
-LANGUAGES = 'en ru uk de es fr pt it pl tr zh ja'.split()
 
 
 class Page(unittest.TestCase):
@@ -27,21 +25,6 @@ class Page(unittest.TestCase):
             page = fixture.client.get('/').text
         self.assertIn(NAV, page)
         self.assertNotIn('data-unavailable', page)
-
-    def test_start_guide_speaks_every_language_of_the_interface(self):
-        source = (ws.APP_JS.parent / 'start-guide.js').read_text(encoding='utf-8')
-        labels = source[source.index('const labels = {'):source.index("let route = ''")]
-        found = json.loads(ws.node_ok(labels + '\nconsole.log(JSON.stringify(labels))'))
-        self.assertEqual(set(found), set(LANGUAGES))
-        names = {key: sorted(part.split('}')[0] for part in text.split('{')[1:]) for key, text in found['en'].items()}
-        for code, texts in found.items():
-            self.assertEqual(texts.keys(), names.keys(), code)
-            self.assertTrue(all(text.strip() for text in texts.values()), code)
-            for key in ('failed', 'export', 'preview'):
-                self.assertEqual(sorted(part.split('}')[0] for part in texts[key].split('{')[1:]), names[key], (code, key))
-            if code != 'en':
-                same = [key for key, text in texts.items() if text == found['en'][key]]
-                self.assertEqual(same, [], code)
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')

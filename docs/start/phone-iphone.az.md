@@ -55,7 +55,7 @@ Bu şəbəkədə iPhone və iPad üçündür. Bu kompüteri açıq saxlayın və
 
 ### Bu kompüterlə başqa üsullar
 
-1. Kompüterdə **Connect** (Qoşulun) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
+1. Kompüterdə **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
 2. **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi üzərindən) seçin. Kod görünür.
 3. Onu iPhone ilə skan edin və səhifədə **Copy the address** (Ünvanı kopyala) düyməsinə toxunun.
 4. iPhone-da **Ayarlar → Wi-Fi** bölməsini açın və şəbəkənizin yanındakı “i” işarəsinə toxunun.

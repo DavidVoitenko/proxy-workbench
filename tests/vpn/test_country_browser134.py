@@ -269,5 +269,6 @@ class CountryBrowser(unittest.TestCase):
         trust.check()
         check.click()
         expect(self.panel).to_contain_text(MISMATCH)
-        self.assertEqual(sent, ['status', 'status'])
+        # Background wake-status polling ticks every 2.5s while the panel is visible.
+        self.assertEqual([action for action in sent if action != 'wake-status'], ['status', 'status'])
         self.assertFalse(self.status()['devices']['listening'])

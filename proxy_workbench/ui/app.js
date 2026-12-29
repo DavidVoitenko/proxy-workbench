@@ -5673,6 +5673,23 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
+    'workspace.links.title': "Proxy Workbench online",
+    'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
+    'workspace.links.site': "Website",
+    'workspace.links.siteText': "Downloads and guides",
+    'workspace.links.iphone': "VPN on iPhone",
+    'workspace.links.iphoneText': "Set it up without a computer",
+    'workspace.links.bot': "Set up via the bot",
+    'workspace.links.botText': "Step by step for iPhone, Android and a computer. Also a proxy for Telegram.",
+    'workspace.links.channel': "News in the channel",
+    'workspace.links.channelText': "New versions and news in Telegram",
+    'workspace.links.youtubeText': "Videos",
+    'workspace.links.shortText': "Short videos",
+    'workspace.links.githubText': "Code, questions and a star",
+    'workspace.links.noComputer': "Without this computer: set up via the bot",
+    'workspace.links.iphonePage': "The “VPN on iPhone” page",
+    'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
+    'workspace.links.qrAlt': "QR code with the link to the iPhone page",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -11807,6 +11824,213 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
     'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
+    'gateway.qrCaption': 'Scan in Telegram Mobile',
+    'connect.available': '{count} available',
+    'desk.autostartStateOff': 'Start at login is off.',
+    'desk.autostartStateOn': 'Start at login is on.',
+    'desk.modeSourceCheckout': 'Source checkout: data/ next to the project',
+    'guide.title': "Getting started",
+    'guide.goal': "What would you like to do?",
+    'guide.demo': "Interactive demo ↗",
+    'guide.newTab': "Opens in a new tab",
+    'guide.hide': "Hide",
+    'guide.resume': "Resume guide",
+    'guide.change': "Change task",
+    'guide.back': "Back",
+    'guide.next': "Next",
+    'guide.finish': "Finish",
+    'guide.show': "Show here",
+    'guide.open': "Go to {page}",
+    'guide.results': "Compare saved results",
+    'guide.errors': "Errors and export",
+    'guide.list': "Import a list",
+    'guide.settings': "Import settings",
+    'guide.quality': "Expand the quality summary and choose a period. If you have no saved results, try the demo with sample data.",
+    'guide.select': "Tick 2 to 5 rows in the table. If rows are missing, check the selected view and filters.",
+    'guide.compare': "Use the comparison button in the selection bar to compare the rows side by side.",
+    'guide.failed': "Select “{failed}” and open “{details}” on a row to see what went wrong.",
+    'guide.diagnose': "Check the last run by stage. Expand the list of losses to see the reasons.",
+    'guide.export': "Check the view and filters before clicking “{export}”. Changing filters alone leaves the files intact.",
+    'guide.choose': "Choose a TXT, CSV or JSON file. The preview opens automatically and leaves the list unchanged.",
+    'guide.mode': "Check the destination list. Merge keeps existing entries. Replace overwrites the list.",
+    'guide.preview': "Check duplicates and rejected rows in the preview. Only “{apply}” changes the list.",
+    'guide.backup': "To keep a copy of your current settings, save them to a JSON file first.",
+    'guide.review': "Choose a settings JSON file, review the changes and confirm or cancel. Import replaces unsaved edits.",
+    'quickStart.title': "Quick start",
+    'quickStart.advanced': "Advanced mode",
+    'quickStart.purpose': "What do you need?",
+    'quickStart.extract': "Web scraping",
+    'quickStart.site': "My website",
+    'quickStart.all': "All enabled sources",
+    'quickStart.found': "Found",
+    'quickStart.partial': "Try more countries or sources, or keep these results.",
+    'quickStart.configure': "Configure in Scan",
+    'quickStart.enable': "Enable advanced mode?",
+    'quickStart.anyCountry': "Any country",
+    'quickStart.permission': "Use only URLs you may test. Saved settings stay unchanged.",
+    'quickStart.unavailable': "Service unavailable. Check the URL and try again later.",
+    'quickStart.replace': "Replace unsaved form edits?",
+    'quickStart.privacy': "Privacy and responsible use",
+    'eco.title': "Eco mode",
+    'eco.advice': "Suggested limit on this device: {n} parallel checks. Applies to new checks until you quit.",
+    'quality.live': "Auto-refresh",
+    'quality.updated': "Updated",
+    'quality.changed': "New data available",
+    'quality.report': "Preview quality report",
+    'quality.auth': "Authentication",
+    'quality.failures': "Failure analysis",
+    'quality.checks': "Checks",
+    'quality.mismatch': "Unexpected response",
+    'quality.content': "Response size",
+    'quality.failureHint': "One recorded reason per failed check. Percentages use all checks in each period. Expand a reason to see when it occurred.",
+    'quality.networks': "Compare networks (ASN)",
+    'quality.networksHint': "One latest check per address. The ASN identifies the network at check time, which may differ from the seller.",
+    'quality.missingAsn': "Without a recorded ASN",
+    'quality.needAsn': "Only new checks with a local ASN database can record the network.",
+    'quality.sameNetwork': "Changes count only addresses on the same network in both periods.",
+    'quality.compare': "Compare with previous period",
+    'quality.lastCheck': "Last check per address in each period",
+    'quality.matched': "Addresses in both periods",
+    'quality.recovered': "Recovered",
+    'quality.regressed': "New failures",
+    'quality.unmatched': "No addresses were checked in both periods.",
+    'quality.paired': "Latency uses matching successful measurements only.",
+    'quality.points': "pp",
+    'quality.title': "Check quality over time",
+    'quality.period': "Period",
+    'quality.unique': "Unique addresses",
+    'quality.scope': "Saved checks for the current export profile and network. Latency uses successful checks only.",
+    'quality.empty': "No comparable checks in this period.",
+    'quality.error': "Could not load check history.",
+    'quality.limited': "Partial history. The size limit was reached while reading the newest records.",
+    'quality.timeout': "Timeout",
+    'quality.connection': "Connection",
+    'quality.other': "Other",
+    'quality.advice.timeout': "Compare response times with the configured deadline. Check whether the service was slow during the same interval.",
+    'quality.advice.dns': "Verify the service name and check the local DNS resolver.",
+    'quality.advice.tcp': "Check the address and port in the original list. A connection failure alone does not identify which side failed.",
+    'quality.advice.handshake': "Confirm the protocol in the saved list matches the service configuration.",
+    'quality.advice.tls': "Check the system clock and certificate chain. Keep certificate verification enabled.",
+    'quality.advice.auth': "Check which service requested authentication. Keep credentials out of support reports.",
+    'quality.advice.rate_limit': "Pause requests and respect the service’s retry interval.",
+    'quality.advice.http3': "Review the redirect destination and the expected status codes.",
+    'quality.advice.http4': "Check the requested path and the expected response codes for your service.",
+    'quality.advice.http5': "Compare with service incidents at that time. A server error alone does not prove an address is faulty.",
+    'quality.advice.assertion': "Compare the expected text or checksum with a known good response.",
+    'quality.advice.content': "Check for truncated responses or a response size above the configured limit.",
+    'quality.advice.budget': "Review the job limits and the recorded stop reason.",
+    'quality.advice.scope': "Review local exclusions and the configured reputation policy.",
+    'quality.advice.device_network': "Check whether the device lost its network connection.",
+    'quality.advice.other': "Open the last check details. The saved record does not identify a specific failure.",
+    'qualityReport.current': "Current period",
+    'qualityReport.previous': "Previous period",
+    'qualityReport.passed': "Passed",
+    'qualityReport.failed': "Failed",
+    'qualityReport.success': "Success rate",
+    'qualityReport.ms': "ms",
+    'qualityReport.limited': "Partial history. The read limit was reached in at least one period. Only records read are counted. Changes are omitted.",
+    'qualityReport.empty': "No comparable checks available for the current period.",
+    'qualityReport.scope': "Scope",
+    'qualityReport.note': "Saved checks in the selected scope, including repeats. A dash means unavailable. Latency uses successful measurements only (n={count}).",
+    'qualityReport.percentiles': "P50 is the median. At least 95% of measured delays are at or below P95.",
+    'qualityReport.rates': "Rate changes are in percentage points.",
+    'qualityReport.same': "Same addresses in both periods",
+    'qualityReport.uniqueBefore': "Unique before",
+    'qualityReport.uniqueNow': "Unique now",
+    'qualityReport.both': "In both",
+    'qualityReport.noPairs': "No comparable pairs available.",
+    'qualityReport.pairedNote': "Last check per address in each period. Paired latency requires a successful measurement in both periods (n={count}).",
+    'qualityReport.handshake': "Protocol negotiation",
+    'qualityReport.rateLimit': "Rate limit",
+    'qualityReport.budget': "Job limits",
+    'qualityReport.scopeRules': "Scope rules",
+    'qualityReport.device': "Device connection",
+    'qualityReport.failures': "Failure analysis",
+    'qualityReport.failuresNote': "One reason per failed check. Counts are for the current period. Shares use all checks in each period, including repeats.",
+    'qualityReport.networks': "Networks",
+    'qualityReport.known': "Addresses with known network",
+    'qualityReport.unknown': "Unknown network",
+    'qualityReport.largest': "Largest network share among known",
+    'qualityReport.sample': "Networks in sample",
+    'qualityReport.sampleNote': "Success uses one latest check per address in the largest recorded networks. Unknown networks are excluded.",
+    'qualityReport.coverage': "Network coverage",
+    'qualityReport.withChecks': "Intervals with checks",
+    'qualityReport.peak': "Most failures in one interval",
+    'qualityReport.intervals': "Intervals",
+    'qualityReport.intervalsNote': "Only intervals with recorded checks are shown. Gaps do not imply failures. The earliest interval is shown for a tied peak.",
+    'qualityReport.start': "Start",
+    'shareReport.qualityTitle': "Quality over time",
+    'shareReport.preview': "Preview anonymous report",
+    'shareReport.title': "Check report",
+    'shareReport.hint': "Latest published export · Totals only, without addresses or settings. HTML or PDF.",
+    'shareReport.empty': "A report will be available after the first published check.",
+    'shareReport.busy': "A check is running. The report uses the last published export.",
+    'shareReport.loading': "Checking saved reports…",
+    'shareReport.save': "Save HTML",
+    'shareReport.print': "Print / Save PDF",
+    'shareReport.printing': "For a PDF, choose Save as PDF and turn off browser headers and footers.",
+    'shareReport.failed': "The browser could not complete this action. You can also print the saved HTML.",
+    'shareReport.changed': "The publication changed. Close this preview and reopen it to see the latest figures.",
+    'shareReport.published': "Published",
+    'shareReport.prepared': "Prepared",
+    'shareReport.earlier': "Previous comparable export",
+    'shareReport.full': "Full coverage",
+    'shareReport.partial': "Partial check",
+    'shareReport.uncertain': "Coverage unconfirmed",
+    'shareReport.limited': "The check covered only part of the scope. Its counts cannot describe the entire set.",
+    'shareReport.short': "The requested quantity was not reached.",
+    'shareReport.subset': "Only part of the set was admitted.",
+    'shareReport.before': "Previous",
+    'shareReport.after': "Published",
+    'shareReport.candidates': "Candidates in scope",
+    'shareReport.coverage': "Checked / candidates",
+    'shareReport.rate': "Matched / checked",
+    'shareReport.scope': "Counts refer to the saved export. Filters or limits can reduce the exported count. A dash means unavailable or undefined.",
+    'shareReport.comparable': "Scope and settings match. Rate changes are in percentage points.",
+    'shareReport.none': "No earlier completed export with matching scope and settings was found.",
+    'shareReport.missing': "The comparison could not be verified. Changes are omitted.",
+    'shareReport.churn': "Export membership",
+    'shareReport.added': "Added",
+    'shareReport.removed': "Removed",
+    'shareReport.retained': "Retained",
+    'shareReport.condition': "At preparation time",
+    'shareReport.available': "Still eligible",
+    'shareReport.expired': "Expired",
+    'shareReport.stale': "The saved results are out of date.",
+    'shareReport.zero': "The export contained no entries.",
+    'shareReport.note': "Eligibility can change. A new check is needed to confirm current availability.",
+    'shareReport.reputation': "Reputation of stored checks",
+    'shareReport.clean': "No listing reported",
+    'shareReport.listed': "Listed",
+    'shareReport.denied': "Locally blocked",
+    'shareReport.basis': "These counts cover all saved checks for the profile, including entries outside the export. An unknown result is inconclusive.",
+    'ciRules.summary': "Snapshots {samples} · names {names} · omitted records {skipped} · names removed {excluded}",
+    'ciRules.selected': "Selected {count} / 256",
+    'ciRules.port': "Port {port}",
+    'ciRules.noNames': "no eligible names",
+    'ciRules.title': "CI rules from active connections",
+    'ciRules.list': "List running groups",
+    'ciRules.start': "Start observing",
+    'ciRules.finish': "Finish early",
+    'ciRules.clear': "Stop and clear",
+    'ciRules.review': "Preview rules",
+    'ciRules.download': "Download rules",
+    'ciRules.minimum': "Minimum snapshots containing a name",
+    'ciRules.pick': "Select the names to permit. All other destinations will be blocked.",
+    'ciRules.apply': "To apply the file, stop the group port, open {rules}, choose the file, preview the decision and apply the rules explicitly. Start the port manually.",
+    'ciRules.intro': "Use a dedicated port for your own application. All clients on that port count. One-second samples can miss short connections. Frequency counts snapshots containing each name.",
+    'ciRules.group': "Group",
+    'ciRules.duration': "Duration, seconds (3–300)",
+    'ciRules.consent': "I allow temporary collection of this group’s destination names in this tab.",
+    'ciRules.none': "No groups are running.",
+    'ciRules.loadFailed': "Could not load groups.",
+    'ciRules.started': "Observation started.",
+    'ciRules.interrupted': "Observation interrupted. Refresh the groups and start again.",
+    'ciRules.remove': "Remove",
+    'ciRules.prepareFailed': "Could not prepare rules.",
+    'ciRules.ask': "Download the reviewed rules? Once imported, only the selected names on all ports will be allowed. Other destinations will be blocked.",
+    'ciRules.saved': "Download requested. Active rules are unchanged.",
+    'ciRules.saveFailed': "Could not download file.",
   },
   ru: {
     // The page with all tools
@@ -12273,7 +12497,7 @@ const messages = {
     'results.copyProxy': 'Скопировать адрес прокси',
     'gateway.title': 'Шлюз с ротацией прокси',
     'gateway.online': 'В сети',
-    'gateway.offline': 'Отключен',
+    'gateway.offline': 'Отключён',
     'recovery.skippedInvalid': 'До фильтрации пропущено повреждённых замеров — {count}. Они не вошли в итоги таблицы. Записи в базе не изменены.',
     'recovery.unreadable': 'Не удалось прочитать ни одного замера в выбранной области.',
     'results.noneYet': 'Ещё нет результатов. Запустите проверку на первой вкладке.',
@@ -17462,6 +17686,23 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
+    'workspace.links.title': "Proxy Workbench в сети",
+    'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
+    'workspace.links.site': "Сайт",
+    'workspace.links.siteText': "Загрузки и инструкции",
+    'workspace.links.iphone': "VPN на iPhone",
+    'workspace.links.iphoneText': "Настройка без компьютера",
+    'workspace.links.bot': "Настроить через бота",
+    'workspace.links.botText': "По шагам для iPhone, Android и компьютера. А ещё прокси для Telegram.",
+    'workspace.links.channel': "Новости в канале",
+    'workspace.links.channelText': "Новые версии и новости в Telegram",
+    'workspace.links.youtubeText': "Видео",
+    'workspace.links.shortText': "Короткие видео",
+    'workspace.links.githubText': "Код, вопросы и звезда",
+    'workspace.links.noComputer': "Без этого компьютера: настроить через бота",
+    'workspace.links.iphonePage': "Страница «VPN на iPhone»",
+    'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
+    'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -23596,6 +23837,213 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
     'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
+    'gateway.qrCaption': 'Отсканируйте в Telegram на телефоне',
+    'connect.available': 'доступно {count}',
+    'desk.autostartStateOff': 'Запуск при входе выключен.',
+    'desk.autostartStateOn': 'Запуск при входе включён.',
+    'desk.modeSourceCheckout': 'Исходники проекта: data/ рядом с проектом',
+    'guide.title': "Первые шаги",
+    'guide.goal': "С чего начать?",
+    'guide.demo': "Интерактивное демо ↗",
+    'guide.newTab': "Откроется в новой вкладке",
+    'guide.hide': "Скрыть",
+    'guide.resume': "Продолжить подсказки",
+    'guide.change': "Сменить задачу",
+    'guide.back': "Назад",
+    'guide.next': "Дальше",
+    'guide.finish': "Завершить",
+    'guide.show': "Показать здесь",
+    'guide.open': "Перейти в {page}",
+    'guide.results': "Сравнить результаты",
+    'guide.errors': "Ошибки и экспорт",
+    'guide.list': "Импорт списка",
+    'guide.settings': "Импорт настроек",
+    'guide.quality': "Раскройте «Динамика качества проверок» и выберите период. Если сохранённых результатов ещё нет, в демо есть примеры.",
+    'guide.select': "Отметьте в таблице от 2 до 5 строк. Если строк мало, проверьте фильтры и выбранное представление.",
+    'guide.compare': "На панели выделенных строк нажмите кнопку сравнения, чтобы увидеть показатели рядом.",
+    'guide.failed': "Выберите «{failed}» и откройте «{details}» в строке, чтобы узнать причину сбоя.",
+    'guide.diagnose': "Посмотрите, на каком этапе последней проверки выбыли адреса. Раскройте список потерь с причинами.",
+    'guide.export': "Проверьте фильтры и представление перед нажатием «{export}». Смена фильтров сама по себе не обновляет файлы.",
+    'guide.choose': "Выберите файл TXT, CSV или JSON. Предпросмотр откроется автоматически, список останется без изменений.",
+    'guide.mode': "Проверьте, в какой список попадут данные. «Дополнить» сохраняет прежние записи, «Заменить» перезаписывает список.",
+    'guide.preview': "Проверьте дубликаты и отклонённые строки в предпросмотре. Список изменится только после нажатия «{apply}».",
+    'guide.backup': "Чтобы сохранить копию текущих настроек, сначала выгрузите их в файл JSON.",
+    'guide.review': "Выберите JSON с настройками, проверьте изменения и подтвердите или отмените импорт. При импорте несохранённые правки пропадут.",
+    'quickStart.title': "Быстрый старт",
+    'quickStart.advanced': "Расширенный режим",
+    'quickStart.purpose': "Для чего нужен прокси?",
+    'quickStart.extract': "Сбор данных с сайта",
+    'quickStart.site': "Мой сайт",
+    'quickStart.all': "Все включённые источники",
+    'quickStart.found': "Найдено",
+    'quickStart.partial': "Расширьте список стран или источников либо оставьте найденное.",
+    'quickStart.configure': "Настроить подробнее",
+    'quickStart.enable': "Включить расширенный режим?",
+    'quickStart.anyCountry': "Любая страна",
+    'quickStart.permission': "Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.",
+    'quickStart.unavailable': "Сервис недоступен. Проверьте адрес и повторите попытку позже.",
+    'quickStart.replace': "Заменить несохранённые изменения формы?",
+    'quickStart.privacy': "Приватность и ответственное использование",
+    'eco.title': "Экономный режим",
+    'eco.advice': "На этом устройстве рекомендуем до {n} параллельных проверок. Режим действует для новых проверок до выхода из программы.",
+    'quality.live': "Автообновление",
+    'quality.updated': "Обновлено",
+    'quality.changed': "Есть новые данные",
+    'quality.report': "Открыть отчёт о качестве",
+    'quality.auth': "Аутентификация",
+    'quality.failures': "Разбор сбоев",
+    'quality.checks': "Проверки",
+    'quality.mismatch': "Ответ не совпал",
+    'quality.content': "Размер ответа",
+    'quality.failureHint': "Каждый сбой учтён один раз. Доля рассчитана от всех проверок за период. Раскройте причину, чтобы увидеть интервалы со сбоями.",
+    'quality.networks': "Сравнить сети (ASN)",
+    'quality.networksHint': "Для каждого адреса взята последняя проверка. ASN обозначает сеть на момент проверки. Продавец прокси может отличаться от владельца сети.",
+    'quality.missingAsn': "Без записанного ASN",
+    'quality.needAsn': "Для записи сети нужна локальная база ASN и новые проверки.",
+    'quality.sameNetwork': "Изменения учитывают только адреса из одной и той же сети в обоих периодах.",
+    'quality.compare': "Сравнить с предыдущим периодом",
+    'quality.lastCheck': "Последняя проверка каждого адреса за период",
+    'quality.matched': "Адреса в обоих периодах",
+    'quality.recovered': "Восстановились",
+    'quality.regressed': "Перестали работать",
+    'quality.unmatched': "Нет адресов, проверенных в обоих периодах.",
+    'quality.paired': "Задержка рассчитана по адресам с успешными замерами в обоих периодах.",
+    'quality.points': "п. п.",
+    'quality.title': "Динамика качества проверок",
+    'quality.period': "Период",
+    'quality.unique': "Уникальные адреса",
+    'quality.scope': "Сохранённые проверки для профиля и сети текущего экспорта. Задержка учитывается только для успешных проверок.",
+    'quality.empty': "За этот период нет сопоставимых проверок.",
+    'quality.error': "Не удалось прочитать историю проверок.",
+    'quality.limited': "История неполная. При чтении последних записей достигнут лимит объёма данных.",
+    'quality.timeout': "Таймаут",
+    'quality.connection': "Соединение",
+    'quality.other': "Прочее",
+    'quality.advice.timeout': "Сопоставьте время ответа с заданным таймаутом. Проверьте, не замедлился ли сам сервис в этом интервале.",
+    'quality.advice.dns': "Проверьте имя сервиса и работу локального DNS.",
+    'quality.advice.tcp': "Сверьте адрес и порт с исходным списком. По одному сбою соединения нельзя определить, на чьей стороне проблема.",
+    'quality.advice.handshake': "Сверьте протокол в списке с настройками сервиса.",
+    'quality.advice.tls': "Проверьте системное время и цепочку сертификатов. Оставьте проверку сертификатов включённой.",
+    'quality.advice.auth': "Уточните, какой сервис запросил вход. Пароли в отчёт для поддержки не включайте.",
+    'quality.advice.rate_limit': "Приостановите запросы и соблюдайте интервал повторной попытки, указанный сервисом.",
+    'quality.advice.http3': "Проверьте, куда ведёт перенаправление и какие коды ответа ожидаются.",
+    'quality.advice.http4': "Сверьте путь страницы и ожидаемые коды ответа вашего сервиса.",
+    'quality.advice.http5': "Проверьте, были ли в это время сбои у сервиса. Ошибка сервера сама по себе не доказывает неисправность адреса.",
+    'quality.advice.assertion': "Сравните ожидаемый текст или контрольную сумму с заведомо корректным ответом.",
+    'quality.advice.content': "Проверьте, не прерывалась ли передача и помещается ли ответ в заданный лимит.",
+    'quality.advice.budget': "Сверьте ограничения задания с сохранённой причиной остановки.",
+    'quality.advice.scope': "Проверьте локальные исключения и правила проверки репутации.",
+    'quality.advice.device_network': "Проверьте, не прерывалось ли подключение устройства к сети.",
+    'quality.advice.other': "Откройте детали последней проверки. В сохранённых данных нет однозначной причины сбоя.",
+    'qualityReport.current': "Текущий период",
+    'qualityReport.previous': "Предыдущий период",
+    'qualityReport.passed': "Успешно",
+    'qualityReport.failed': "Сбои",
+    'qualityReport.success': "Доля успешных",
+    'qualityReport.ms': "мс",
+    'qualityReport.limited': "История неполная. Хотя бы в одном периоде достигнут лимит чтения. Учтены только прочитанные записи. Изменения не показаны.",
+    'qualityReport.empty': "За текущий период нет доступных сопоставимых проверок.",
+    'qualityReport.scope': "Выборка",
+    'qualityReport.note': "Учтены сохранённые проверки в выбранной области, включая повторные. Прочерк означает, что данных нет или показатель нельзя рассчитать. Задержка учитывается только для успешных проверок (n={count}).",
+    'qualityReport.percentiles': "P50 — медиана. Не менее 95% измеренных задержек не превышают P95.",
+    'qualityReport.rates': "Изменения долей указаны в процентных пунктах.",
+    'qualityReport.same': "Одни и те же адреса в двух периодах",
+    'qualityReport.uniqueBefore': "Уникальных ранее",
+    'qualityReport.uniqueNow': "Уникальных сейчас",
+    'qualityReport.both': "В обоих периодах",
+    'qualityReport.noPairs': "Нет доступных пар для сравнения.",
+    'qualityReport.pairedNote': "Для каждого адреса взята последняя проверка за период. Задержка сопоставляется только при успешном замере в обоих периодах (n={count}).",
+    'qualityReport.handshake': "Согласование протокола",
+    'qualityReport.rateLimit': "Лимит частоты запросов",
+    'qualityReport.budget': "Лимиты задания",
+    'qualityReport.scopeRules': "Правила отбора",
+    'qualityReport.device': "Подключение устройства",
+    'qualityReport.failures': "Причины сбоев",
+    'qualityReport.failuresNote': "Одна причина на сбой. Числа приведены за текущий период. Доли рассчитаны от всех проверок соответствующего периода, включая повторные.",
+    'qualityReport.networks': "Сетей",
+    'qualityReport.known': "Адресов с известной сетью",
+    'qualityReport.unknown': "Без данных о сети",
+    'qualityReport.largest': "Доля крупнейшей сети среди известных",
+    'qualityReport.sample': "Сетей в выборке",
+    'qualityReport.sampleNote': "Доля успеха рассчитана по последней проверке каждого адреса в выборке крупнейших сетей. Адреса с неизвестной сетью исключены.",
+    'qualityReport.coverage': "Охват сетей",
+    'qualityReport.withChecks': "Интервалов с проверками",
+    'qualityReport.peak': "Максимум сбоев за интервал",
+    'qualityReport.intervals': "Интервалы",
+    'qualityReport.intervalsNote': "Показаны интервалы с записями. Пропуск не означает сбой. При равном максимуме указан первый интервал.",
+    'qualityReport.start': "Начало",
+    'shareReport.qualityTitle': "Отчёт о динамике качества",
+    'shareReport.preview': "Открыть обезличенный отчёт",
+    'shareReport.title': "Отчёт о проверке",
+    'shareReport.hint': "Последняя публикация · Только итоги, без адресов и настроек. HTML или PDF.",
+    'shareReport.empty': "Отчёт появится после первой публикации результатов проверки.",
+    'shareReport.busy': "Идёт проверка. В отчёте показана последняя публикация.",
+    'shareReport.loading': "Сверяем сохранённые отчёты…",
+    'shareReport.save': "Сохранить HTML",
+    'shareReport.print': "Печать / PDF",
+    'shareReport.printing': "Для PDF выберите «Сохранить как PDF» и отключите колонтитулы браузера.",
+    'shareReport.failed': "Браузер не смог выполнить действие. Сохранённый HTML можно распечатать отдельно.",
+    'shareReport.changed': "Публикация изменилась. Чтобы увидеть новые данные, закройте и снова откройте отчёт.",
+    'shareReport.published': "Опубликовано",
+    'shareReport.prepared': "Отчёт подготовлен",
+    'shareReport.earlier': "Предыдущая сопоставимая публикация",
+    'shareReport.full': "Полный охват",
+    'shareReport.partial': "Частичная проверка",
+    'shareReport.uncertain': "Охват не подтверждён",
+    'shareReport.limited': "Проверили только часть кандидатов. Итоги нельзя распространять на весь список.",
+    'shareReport.short': "Запрошенное количество не набрано.",
+    'shareReport.subset': "Допуск прошла только часть записей.",
+    'shareReport.before': "Ранее",
+    'shareReport.after': "При публикации",
+    'shareReport.candidates': "Кандидатов в выборке",
+    'shareReport.coverage': "Охват проверки",
+    'shareReport.rate': "Доля подходящих среди проверенных",
+    'shareReport.scope': "Итоги на момент сохранения. Фильтры и лимиты могут уменьшить экспорт. Прочерк означает, что данных нет или долю нельзя рассчитать.",
+    'shareReport.comparable': "Область проверки и настройки совпадают. Разница долей указана в процентных пунктах.",
+    'shareReport.none': "Более ранней полной проверки с теми же настройками и областью среди сохранённых отчётов нет.",
+    'shareReport.missing': "Сопоставимость не удалось подтвердить. Изменения не показаны.",
+    'shareReport.churn': "Состав экспорта",
+    'shareReport.added': "Добавилось",
+    'shareReport.removed': "Выбыло",
+    'shareReport.retained': "Сохранилось",
+    'shareReport.condition': "На момент подготовки отчёта",
+    'shareReport.available': "Ещё проходят отбор",
+    'shareReport.expired': "Истёк срок проверки",
+    'shareReport.stale': "Сохранённые результаты устарели.",
+    'shareReport.zero': "В экспорте не было записей.",
+    'shareReport.note': "Доступность может измениться. Чтобы её подтвердить, нужна повторная проверка.",
+    'shareReport.reputation': "Репутация по сохранённым проверкам",
+    'shareReport.clean': "Без отметок в списках",
+    'shareReport.listed': "В списках блокировки",
+    'shareReport.denied': "Заблокировано локально",
+    'shareReport.basis': "Учтены все сохранённые проверки профиля, включая записи за пределами экспорта. Неизвестный статус не позволяет судить о репутации.",
+    'ciRules.summary': "Снимков {samples} · имён {names} · пропущено записей {skipped} · исключено имён {excluded}",
+    'ciRules.selected': "Выбрано {count} / 256",
+    'ciRules.port': "Порт {port}",
+    'ciRules.noNames': "подходящих имён нет",
+    'ciRules.title': "Правила CI по активным соединениям",
+    'ciRules.list': "Показать работающие группы",
+    'ciRules.start': "Начать наблюдение",
+    'ciRules.finish': "Завершить раньше",
+    'ciRules.clear': "Остановить и очистить",
+    'ciRules.review': "Просмотреть правила",
+    'ciRules.download': "Скачать правила",
+    'ciRules.minimum': "Минимум снимков с именем",
+    'ciRules.pick': "Отметьте нужные имена. Все остальные назначения будут заблокированы.",
+    'ciRules.apply': "Чтобы применить файл, остановите порт группы, откройте «{rules}», выберите файл, просмотрите решение и отдельно примените правила. Запустите порт вручную.",
+    'ciRules.intro': "Выберите отдельный порт только для своего приложения. Наблюдение учитывает все программы на этом порту. Снимки раз в секунду могут пропустить короткие соединения. Частота показывает число снимков с именем.",
+    'ciRules.group': "Группа",
+    'ciRules.duration': "Длительность, с (3–300)",
+    'ciRules.consent': "Разрешаю временно собрать имена назначений этой группы в текущей вкладке.",
+    'ciRules.none': "Нет работающих групп.",
+    'ciRules.loadFailed': "Не удалось получить группы.",
+    'ciRules.started': "Наблюдение началось.",
+    'ciRules.interrupted': "Наблюдение прервано. Обновите список групп и начните заново.",
+    'ciRules.remove': "Исключить",
+    'ciRules.prepareFailed': "Не удалось подготовить правила.",
+    'ciRules.ask': "Скачать показанные правила? После импорта разрешены только выбранные имена на всех портах. Остальные назначения будут заблокированы.",
+    'ciRules.saved': "Файл подготовлен. Действующие правила не изменены.",
+    'ciRules.saveFailed': "Не удалось скачать файл.",
   }
 };
 
@@ -23668,17 +24116,6 @@ function repaintLanguage() {
   }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
-  // Quick start and the guide have shorter language lists. Keep their own
-  // translations where available and use the shared labels for English fallbacks.
-  if (lang === 'en') return;
-  const mode = $('workspace-mode');
-  if (mode?.textContent === 'Advanced mode') {
-    mode.textContent = mode.title = t('shell.modeAdvanced');
-  }
-  const goal = $('start-guide')?.querySelector(':scope > strong');
-  if (goal?.textContent === messages.en['workspace.unblock.first.title']) {
-    goal.textContent = t('workspace.unblock.first.title');
-  }
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has
@@ -23956,6 +24393,12 @@ const legacyServerKeys = {
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
+  'Start at login is off.': 'desk.autostartStateOff',
+  'Запуск при входе выключен.': 'desk.autostartStateOff',
+  'Start at login is on.': 'desk.autostartStateOn',
+  'Запуск при входе включён.': 'desk.autostartStateOn',
+  'source checkout: data/ next to the project': 'desk.modeSourceCheckout',
+  'исходники проекта: data/ рядом с проектом': 'desk.modeSourceCheckout',
 };
 
 const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));
@@ -27050,7 +27493,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, createStateCard, createToaster,
+  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();
@@ -28349,7 +28792,9 @@ const appleHomeState = (() => {
     const turn = revision;
     poll = setTimeout(async () => {
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        const result = await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        if (turn !== revision) return;
+        if (result?.tools) apply(result.tools);
       } catch { /* The local service may come back before the link expires. */ }
       if (turn === revision) watch();
     }, 2000);
@@ -28442,13 +28887,15 @@ const appleHomeState = (() => {
       finish(result.ok ? 'stopped' : 'failed');
     } catch { if (turn === revision) say('failed'); }
   };
-  return tools => {
+  function apply(tools) {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
+      delivery = '';
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
     } else watch();
-  };
+  }
+  return apply;
 })();
 
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
@@ -38532,7 +38979,7 @@ function renderConnectPath(value) {
       const label = binding.state_detail_label;
       shown.push(label ? `${label} (${binding.state_detail})` : binding.state_detail);
     }
-    if (binding.available !== undefined) shown.push(lang === 'ru' ? `доступно ${binding.available}` : `${binding.available} available`);
+    if (binding.available !== undefined) shown.push(t('connect.available', {count: fmt(binding.available)}));
     generation.textContent = shown.length ? shown.join(' · ') : '—';
   }
   const lan = $('connect-lan');
@@ -42326,7 +42773,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],
@@ -43887,11 +44334,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
+      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
+      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
+      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, thanks, end);
+      line.replaceChildren(words, channel, thanks, end);
     };
     draw();
     line.hidden = false;
@@ -43906,6 +44356,61 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();
+// Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
+// take them from here. The browser opens an address only when a person presses it. The program itself never
+// asks any of these places for anything, and the QR code is drawn here, without the network.
+const PROJECT_LINKS = Object.freeze({
+  site: 'https://proxyworkbench.com/',
+  iphone: 'https://proxyworkbench.com/iphone.html',
+  bot: 'https://t.me/ProxyWorkbenchBot',
+  channel: 'https://t.me/ProxyWorkbench',
+  github: GITHUB_PROJECT,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench',
+  tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+});
+// The site has the iPhone page in every language of the program. Its Chinese page is called zh-CN.
+const IPHONE_PAGES = new Set('ru uk de es fr it ja ko pl pt tr zh ar fa ur hi bn id vi kk uz az my'.split(' '));
+
+function projectAddress(name, code = lang) {
+  const address = PROJECT_LINKS[name];
+  if (name !== 'iphone' || !IPHONE_PAGES.has(code)) return address;
+  return address.replace(/\.html$/, `.${code === 'zh' ? 'zh-CN' : code}.html`);
+}
+
+function projectQrSvg(text) {
+  // The small encoder of the kit holds 62 bytes. A longer address gets no code rather than a cut one.
+  if (new TextEncoder().encode(text).length > 62) return '';
+  const {size, grid} = PWKit.encodeQrMatrix(text);
+  const side = size + 4;
+  let dark = '';
+  grid.forEach((row, y) => row.forEach((cell, x) => { if (cell === 1) dark += `M${x + 2} ${y + 2}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
+    `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${dark}"/></svg>`;
+}
+
+function fillProjectLinks(root = document) {
+  for (const link of root.querySelectorAll('a[data-project-link]')) {
+    link.href = projectAddress(link.dataset.projectLink);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  for (const box of root.querySelectorAll('[data-project-qr]')) {
+    const address = projectAddress(box.dataset.projectQr), svg = projectQrSvg(address);
+    if (box.dataset.address === address) continue;
+    box.dataset.address = address;
+    if (!svg) { box.replaceChildren(); continue; }
+    const image = new Image();
+    image.alt = uiLabel('links.qrAlt');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    box.replaceChildren(image);
+  }
+}
+fillProjectLinks();
+document.addEventListener('pwb:language', () => {
+  for (const image of document.querySelectorAll('[data-project-qr] img')) image.alt = uiLabel('links.qrAlt');
+  fillProjectLinks();
+});
 
 (async () => {
   try {

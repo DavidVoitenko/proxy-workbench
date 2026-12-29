@@ -110,6 +110,8 @@ class Tools(unittest.TestCase):
         self.assertTrue(names)
         self.page.locator('#catalog-state').select_option(label='Other services the app does not read')
         expect(self.page.locator('#catalog-list .catalog-link')).to_have_count(len(names))
+        # The first page of the whole catalogue may hold as many rows; only the chosen state gives each one a reason.
+        expect(self.page.locator('#catalog-list .catalog-cell-state .text-muted-warn')).to_have_count(len(names))
         self.assertEqual(set(self.page.locator('#catalog-list .catalog-link').all_inner_texts()), names)
         reasons = self.page.locator('#catalog-list .catalog-cell-state .text-muted-warn').all_inner_texts()
         self.assertEqual(len(reasons), len(names))

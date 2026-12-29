@@ -91,6 +91,11 @@ def _load_local_json(path: Path) -> dict[str, Any] | None:
         raise PostExportError('config_world_writable')
     if os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o020):
         raise PostExportError('config_not_private')
+    try:
+        if hook_program.opened_by_list(path):
+            raise PostExportError('config_not_private')
+    except OSError:
+        raise PostExportError('config_unreadable') from None
     if info.st_size > MAX_CONFIG_BYTES:
         raise PostExportError('config_too_large')
     try:
@@ -336,8 +341,8 @@ def validate_hook_command(data: Path, command_id: str) -> tuple[list[str], int]:
     config = _load_local_json(Path(data) / COMMANDS_CONFIG_FILE)
     if config is None:
         raise PostExportError('command_not_allowed')
-    # Whoever can edit the list chooses what runs. File modes answer this on
-    # macOS and Linux while the file is read, Windows needs its access lists.
+    # Whoever can edit the list chooses what runs. macOS and Linux answer this
+    # while the file is read, Windows needs its access lists.
     if os.name == 'nt' and _open_to_others(Path(data).absolute() / COMMANDS_CONFIG_FILE):
         raise PostExportError('config_not_private')
     argv, timeout_s = _validate_command_entry(command_id, config, default_timeout_s=HOOK_DEFAULT_TIMEOUT_S)

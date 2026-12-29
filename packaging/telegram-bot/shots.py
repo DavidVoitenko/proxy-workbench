@@ -18,7 +18,8 @@ window.opened = [];
 window.handlers = {};
 window.Telegram = {WebApp: {
   platform: opts.get('device') || 'ios',
-  colorScheme: opts.get('theme'), initDataUnsafe: {user:{language_code:opts.get('lang')}},
+  colorScheme: opts.get('theme'), initDataUnsafe: {
+    start_param: opts.get('start'), user:{language_code:opts.get('user') || opts.get('lang')}},
   BackButton: {show(){}, hide(){}, onClick: fn => handlers.back=fn},
   openLink: x => {taps.push(x); opened.push(['link', x])}, openTelegramLink: x => {taps.push(x); opened.push(['telegram', x])},
   isVersionAtLeast: () => true, HapticFeedback:{selectionChanged(){}},
@@ -181,6 +182,13 @@ def run(browser, quick=False):
     }''')
     assert page.evaluate('document.documentElement.dataset.theme') == 'dark'
     assert page.locator('header').bounding_box()['y'] >= 28
+    # The language chosen in the chat goes before the language of Telegram, in both forms of the link.
+    for query, code, tab in [('user=ru&lang=de&view=check', 'de', 3), ('user=ru&start=proxy-ar', 'ar', 2),
+                             ('user=ru&start=uk', 'uk', 0), ('user=ru&start=help', 'ru', 4), ('user=ru&lang=xx', 'ru', 0)]:
+        page.goto(f'{APP}?theme=light&{query}')
+        page.wait_for_function('window.ready > 0')
+        assert page.locator('html').get_attribute('lang') == code, query
+        assert page.locator('nav button').nth(tab).get_attribute('aria-current') == 'page', query
     mode = 'offline'
     visit('en', 'dark', 'countries')
     page.locator('.primary').wait_for()

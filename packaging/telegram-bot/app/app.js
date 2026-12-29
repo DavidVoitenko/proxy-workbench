@@ -418,13 +418,16 @@ function render(moved = false) {
 function boot() {
   tg = window.Telegram?.WebApp;
   const info = tg?.initDataUnsafe;
-  const code = String(info?.user?.language_code || navigator.language).toLowerCase().split(/[-_]/)[0];
-  u = Object.hasOwn(DIALOG, code) ? DIALOG[code] : DIALOG.en;
+  const start = String(info?.start_param || query.get('tgWebAppStartParam') || query.get('view')).split('-');
+  // The chat adds the language that a person chose in the bot. Without it the app follows Telegram.
+  const code = [query.get('lang'), start.at(-1),
+    String(info?.user?.language_code || navigator.language).toLowerCase().split(/[-_]/)[0]]
+    .find(c => Object.hasOwn(DIALOG, c));
+  u = DIALOG[code || 'en'];
   root.lang = u.lang;
   root.dir = ['ar', 'fa', 'ur'].includes(u.lang) ? 'rtl' : 'ltr';
-  const target = info?.start_param || query.get('tgWebAppStartParam') || query.get('view');
   if (!interacted) {
-    view = views.includes(target) ? target : 'connect';
+    view = views.includes(start[0]) ? start[0] : 'connect';
     device = tg?.platform === 'ios' || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) ? 'iphone' :
       (tg?.platform?.startsWith('android') || /Android/.test(navigator.userAgent)) ? 'android' : 'desktop';

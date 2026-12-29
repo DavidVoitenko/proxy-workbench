@@ -41,6 +41,21 @@ files.
    separately. Keep every key, including unchanged product names and units.
    For packed dictionaries use `python packaging/i18n_split.py assemble
    CODE changes.json --keep-english-duplicates --format compressed`.
+   The packed dictionaries keep their keys once, in `ui/i18n/keys.js`.
+   After any change to them run the one command that rebuilds all twelve
+   and `keys.js`, and commit the files together:
+
+   ```sh
+   python packaging/i18n_split.py share
+   ```
+
+   It reads packs in every earlier layout and gives the same texts and keys
+   for the same input. `share --check` reports what is stale. When `git merge`
+   stops at the packs, `python packaging/i18n_split.py share --merge` joins
+   both sides key by key, whichever layout each has. It lists a text
+   that both sides changed and then needs `--prefer ours` or
+   `--prefer theirs`. Then `git add` the packs and `keys.js`. The other ten
+   dictionaries have one key per line and merge as text.
    Check `python packaging/locale_coverage.py --strict --summary` and
    `python packaging/i18n_split.py size-report` after rebuilding.
 4. Commit the source edits and their outputs together. CI checks the

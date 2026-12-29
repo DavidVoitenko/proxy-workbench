@@ -19,7 +19,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 2. Sahildəki Wi-Fi-də olarkən hər şeyi hazırlayın: Proxy Workbench-i yeniləyin, istifadə edirsinizsə [öz serverinizi](i-have-a-key.az.md) əlavə edin və server ehtiyatını əvvəlcədən saxlayın ([Səfərdən əvvəl hazırlıq](before-a-trip.az.md)).
 3. Limandan çıxmazdan əvvəl bahalı dəniz mobil rouminqinə qoşulmamaq üçün telefonunuzda uçuş rejimini yandırın və sonra Wi-Fi-ni yenidən aktiv edin.
 4. Gəminin Wi-Fi şəbəkəsinə qoşulun və əvvəlcə onun giriş səhifəsini tamamlayın ([Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)).
-5. Kruiz şirkətiniz VPN-ə icazə verirsə, **Connect** (Qoşulun) düyməsinə basın. Peyk bağlantısında daha yüksək gecikməyə hazır olun və limitli tariflərdə böyük yükləmələrdən və ya avtomatik yeniləmələrdən qaçının.
+5. Kruiz şirkətiniz VPN-ə icazə verirsə, **Connect** (Qoşul) düyməsinə basın. Peyk bağlantısında daha yüksək gecikməyə hazır olun və limitli tariflərdə böyük yükləmələrdən və ya avtomatik yeniləmələrdən qaçının.
 
 Tanımadığınız insanların pulsuz serverləri vasitəsilə şifrə daxil etməyin və bank açmayın ([Nə dərəcədə təhlükəsizdir?](is-it-safe.az.md)).
 

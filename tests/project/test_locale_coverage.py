@@ -89,6 +89,13 @@ class LocaleCoverageTests(unittest.TestCase):
         self.assertEqual(parse([[' x', 'a.b c d'], list(expected.values())]), (expected, []))
         self.assertEqual(parse({'': {'x': '1'}, 'a.b': {'c': '2', 'd': '3'}}, 'grouped'), (expected, []))
         self.assertEqual(parse([['a b b'], ['1', '2']])[1], ['a.b'])
+        joined = '\x7f'.join
+        self.assertEqual(parse([joined([' x', 'a.b c d']), joined(expected.values())], 'joined'), (expected, []))
+        for bad in (['a b', joined('12')], ['a', '1'], ['a b', 2], [['a b'], ['1']]):
+            with self.assertRaises(ValueError):
+                parse(bad, 'joined')
+        with self.assertRaisesRegex(ValueError, 'separator'):
+            SPLIT['render_compressed']('fa', {'nav.scan': joined('ab')})
         for bad in ([['a b'], []], [['a b'], ['1', '2']], [['a b'], [2]], [['a'], ['1']]):
             with self.assertRaises(ValueError):
                 parse(bad)

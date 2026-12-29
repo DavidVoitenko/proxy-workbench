@@ -25,7 +25,7 @@ Bu proqramlarda saytlar öz ünvanınızı görür. **Always hide my address** (
 ## Kompüterdə yalnız bir proqramı VPN-dən keçirmək
 
 1. Həmin yerdə **Only programs that I set up myself** (Yalnız özüm quraşdırdığım proqramlar) seçin və **Save** (Saxla) düyməsinə basın.
-2. **Connect** (Qoşulun) düyməsinə basın və **Details** (Ətraflı) bölməsini açın. **Local address** (Yerli ünvan) sətrini kopyalayın.
+2. **Connect** (Qoşul) düyməsinə basın və **Details** (Ətraflı) bölməsini açın. **Local address** (Yerli ünvan) sətrini kopyalayın.
 3. Proqramınızın ayarlarında proxy bölməsini tapıb bu ünvanı yazın.
 
 Brauzer və bütün digər proqramlar əvvəlki kimi internetə çıxır.

@@ -27,6 +27,21 @@ class TelegramServerless(unittest.TestCase):
         self.assertIn('https://telegram.org/js/telegram-web-app.js', html)
         self.assertNotIn('sing-box://', (static / 'app.js').read_text(encoding='utf-8'))
 
+    def test_the_app_does_not_load_the_words_of_the_chat(self):
+        def words(path):
+            source = (BOT / 'serverless' / path).read_text(encoding='utf-8')
+            return json.loads(re.search(r'^export const DIALOG = (.*);$', source, re.M)[1])
+
+        chat, app = words('tgcloud/lib/dialog.js'), words('static/common.js')
+        source = (BOT / 'app/app.js').read_text(encoding='utf-8')
+        self.assertEqual(chat.keys(), app.keys())
+        for lang in chat:
+            only = chat[lang].keys() - app[lang].keys()
+            self.assertIn('askNet', only)
+            self.assertEqual({key: chat[lang][key] for key in app[lang]}, app[lang])
+            for key in only:
+                self.assertNotRegex(source, rf'\bu\.{key}\b')
+
     def test_handlers_settings_and_endpoints(self):
         script = Path(__file__).with_name('telegram_serverless.mjs')
         subprocess.run(['node', '--experimental-vm-modules', '--no-warnings', str(script)], cwd=ROOT,
@@ -53,6 +68,12 @@ class TelegramServerless(unittest.TestCase):
             self.assertLessEqual(len(words['news']), 24, lang)
             self.assertLessEqual(len(words['site']), 16, lang)
             self.assertTrue(3 <= len(words['links']) <= 256, lang)
+            # The fastest countries and the name of the language share a row, and an answer is one or two words.
+            self.assertLessEqual(len(words['fast']), 20, lang)
+            for key in ('yes', 'no'):
+                self.assertLessEqual(len(words[key]), 12, lang)
+            for key in ('askNet', 'askOn', 'askSite', 'tryNet', 'tryOn', 'tryCountry', 'tryProxy'):
+                self.assertRegex(words[key], r'(?:[?？؟]|လား။)$', f'{lang}.{key}')
         static = BOT / 'serverless/static'
         self.assertIn('export const LINKS', (static / 'common.js').read_text(encoding='utf-8'))
         app = (static / 'app.js').read_text(encoding='utf-8')

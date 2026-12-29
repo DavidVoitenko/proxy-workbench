@@ -124,6 +124,29 @@ class ReleaseInventory(unittest.TestCase):
         for name in ('../escape.zip', '--pattern', 'folder/file.zip', '.hidden', 'line\nbreak', ''):
             refused('incomplete', self.digests(newer, name))
 
+    def test_router_package_attached_by_hand_does_not_spoil_the_release(self):
+        """4.6.0 got this package after its index. Every check of the release then said that its files are unexpected."""
+        tag = 'v4.6.0'
+        package = f'luci-app-proxy-workbench_{tag[1:]}-r1_all.ipk'
+        digests = self.digests(tag)
+
+        def found(name, uploader='somebody', **options):
+            release = self.release(tag, digests)
+            release['assets'] += self.release(tag, {name: '0' * 64}, uploader)['assets']
+            return origin._release_digests(tag, release, **options)[0]
+
+        for installed in ('4.5.0', '4.6.0', '4.7.0'):
+            with self.subTest(installed=installed), patch.object(origin, 'PRODUCT_VERSION', installed):
+                for name in (package, package + '.sha256'):
+                    self.assertEqual(found(name), digests)
+                    self.assertNotIn(name, found(name, preparing=True))
+                    self.assertNotIn(name, origin.asset_names(tag))         # nothing vouches for it or fetches it
+                for name in (package.replace('4.6.0', '4.5.0'), package + '.exe', 'x' + package, 'proxy-workbench-4.6.0-extra.zip'):
+                    with self.assertRaises(origin.VerificationError):
+                        found(name)
+        with patch.object(origin, 'PRODUCT_VERSION', '4.6.0'), self.assertRaises(origin.VerificationError):
+            found(package, 'github-actions[bot]')                   # a build of the release has to be in its index
+
     def test_known_and_older_versions_stay_strict(self):
         for tag in ('v3.3.2', 'v3.3.3', 'v' + PRODUCT_VERSION):
             digests = self.digests(tag, 'unexpected.zip')
@@ -177,9 +200,11 @@ class ReleaseWorkflow(unittest.TestCase):
                          origin.asset_names('v4.5.0'))
 
     def test_every_kind_of_android_package_is_built_and_missed_when_it_is_not(self):
-        job = JOBS['android-apk']
+        job = JOBS['android-build']
         self.assertIn('ABIS: arm64-v8a armeabi-v7a x86_64\n', job)
         self.assertIn('for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done', job)
+        self.assertIn('for kind in arm64 armv7 x86_64; do sha256sum --check --strict '
+                      '"workbench-vpn-${TAG#v}-android-$kind.apk.sha256"; done', JOBS['android-apk'])
 
     def test_a_release_becomes_the_latest_one_only_when_it_is_complete(self):
         steps = re.findall(r'uses: softprops/action-gh-release@[0-9a-f]{40}  # v\d+\.\d+\.\d+\n        with:\n((?: {10}.+\n)+)', WORKFLOW)

@@ -89,7 +89,7 @@ class BatteryBudgetTests(unittest.TestCase):
         retry_max = java_long(pb, 'OPEN_RETRY_ASLEEP_MAX_MS')
         self.assertEqual(fake_clock_backoff(retry_base, retry_max, 3_600_000), 13)
         self.assertEqual(fake_clock_backoff(retry_base, retry_max, 7_200_000) - 13, 12)
-        self.assertIn('PowerBudget.openRetryDelayMs(screenOn, asleepRetries)', svc)
+        self.assertIn('PowerBudget.openRetryDelayMs(awake, asleepRetries)', svc)
 
         # Limit peeks: awake 120s->300s (30->12/h), asleep cutoff 600s->60s + screenOff cancels pending peek.
         peek_awake = java_long(pb, 'PEEK_AWAKE_MS')

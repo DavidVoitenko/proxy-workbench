@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
+from release_start import exercise
 from verify_delivery import child_environment, stop, verify_component, verify_service_catalog, wait_for_gui_page
 
 
@@ -90,6 +91,8 @@ def verify(source, receipt, work):
                 raise RuntimeError('AppImage desktop did not exit cleanly')
         finally:
             stop(process)
+    core, = (profile / 'data/vpn-core').glob('mihomo-*')
+    exercise(core, component['version'])
     verify_recovery(run, image, receipt['sha256'])
     print(json.dumps(dict(arch=receipt['arch'], sha256=receipt['sha256'], recovery='verified',
                           doctor_checks=len(doctor['checks']), service_catalog=services, component=component)))

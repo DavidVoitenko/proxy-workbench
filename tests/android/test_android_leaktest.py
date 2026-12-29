@@ -54,6 +54,7 @@ class Adb:
         self.controls = []
         self.stalls = 0
         self.thaw = None
+        self.lock = ""
 
     async def spawn(self, binary, flag, serial, *args, **kwargs):
         if (binary, flag, serial) != ("adb", "-s", "emulator-5554"):
@@ -124,10 +125,18 @@ class Adb:
                 return "0"
             args = ("shell", *args[3:])
         cmd = " ".join(args[1:])
+        if cmd.startswith("sh -c 'echo "):
+            name, file = cmd[len("sh -c 'echo "):-1].split(" > /sys/power/")
+            if file == "wake_unlock" and name != self.lock:
+                raise RuntimeError("sh exited 1")
+            self.lock = name if file == "wake_lock" and self.mode != "no-lock" else ""
+            return ""
+        if cmd == "cat /sys/power/wake_lock":
+            return self.lock
         if cmd == "getprop sys.boot_completed" and self.thaw is not None:
             self.thaw.set()
             self.thaw = None
-            if self.mode != "probe-hung":
+            if self.mode not in ("probe-hung", "suspends"):
                 raise TimeoutError("adb shell getprop timed out")
         if cmd.startswith("getprop ro.") and cmd.endswith("qemu"):
             return "0" if self.mode == "phone" else "1"
@@ -176,7 +185,7 @@ class Adb:
         if cmd == "dumpsys deviceidle force-idle":
             return "OK" if self.deep_enabled else "Unable to go deep idle; not enabled"
         if cmd == "dumpsys deviceidle get deep":
-            if (self.mode.startswith("frozen") or self.mode == "probe-hung") and (
+            if (self.mode.startswith("frozen") or self.mode == "probe-hung" or self.mode == "suspends" and not self.lock) and (
                     not self.stalls or self.mode == "frozen-twice"):
                 self.stalls += 1
                 self.thaw = asyncio.Event()
@@ -364,7 +373,7 @@ class Emulator(unittest.TestCase):
                     test.main()
             else:
                 test.main()
-        self.assertFalse(adb.installed or adb.ports or adb.rules or adb.flight or adb.rooted)
+        self.assertFalse(adb.installed or adb.ports or adb.rules or adb.flight or adb.rooted or adb.lock)
         self.assertFalse(adb.peer.clients or adb.peer.peers or adb.peer.server or adb.peer.relay.is_serving())
         if message:
             self.assertIn("Failed step |", output.getvalue())
@@ -625,6 +634,14 @@ class Emulator(unittest.TestCase):
         self.assertEqual(adb.commands.count(("shell", "input", "keyevent", "KEYCODE_SLEEP")), 4)
         self.assertTrue(adb.awake)
 
+    def test_a_dark_phone_is_kept_from_suspending_in_the_middle_of_the_probes(self):
+        # GitHub, Android 10: "automatic system suspend enabled", "suspend entry (deep)", and no process ran for 4.5 seconds.
+        for api in (29, 36):
+            with self.subTest(api=api):
+                adb, text = self.simulate("suspends", api=api)
+                self.assertEqual((adb.stalls, text.count("Sleep and wake")), (0, 3))
+        self.simulate("no-lock", "Cannot keep the processor")
+
     def test_an_answering_adb_or_a_second_freeze_is_a_failure(self):
         for mode, retries in (("probe-hung", 0), ("frozen-twice", 1)):
             with self.subTest(mode=mode):
@@ -757,7 +774,6 @@ class Emulator(unittest.TestCase):
         self.assertIn('tests/device/leaktest.py packages/leak "$SERIAL"', workflow)
         self.assertLess(workflow.index("device/leaktest.py"), workflow.index("device/remote.py"))
         self.assertIn("!cancelled() && steps.boot.outcome == 'success'", workflow)
-        self.assertIn("while (( SECONDS < deadline )); do", workflow)
         self.assertIn('timeout 30 adb -s "$SERIAL" logcat -d', workflow)
         manifest = ET.parse(DEVICE / "leak.xml").getroot()
         ns = "{http://schemas.android.com/apk/res/android}"

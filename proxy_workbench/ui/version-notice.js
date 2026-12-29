@@ -16,6 +16,17 @@
     element.addEventListener('click', click);
     return element;
   };
+  // New versions are told in the Telegram channel. Its address comes from project-links.js in app.js; a page
+  // without it shows no link. The browser opens it only on a press.
+  const channel = () => {
+    const address = typeof PROJECT_LINKS === 'object' ? PROJECT_LINKS?.channel : '';
+    if (typeof address !== 'string' || !address.startsWith('https://t.me/')) return [];
+    const link = node('a', uiLabel('links.channel'), 'button light compact');
+    link.href = address;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return [link];
+  };
   const dialog = node('dialog');
   dialog.id = 'version-details';
   dialog.setAttribute('aria-labelledby', 'version-title');
@@ -52,7 +63,7 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     actions.append(link, button(uiLabel('notice.skipThisVersion'),
-      () => update({action: 'skip', version})));
+      () => update({action: 'skip', version})), ...channel());
     dialog.replaceChildren(heading, notes, actions);
     if (!dialog.open) dialog.showModal();
   }
@@ -332,6 +343,7 @@
       link.rel = 'noopener noreferrer';
       actions.append(link);
     }
+    actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
       node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'), status);
     if (state.command) {
@@ -383,6 +395,7 @@
     const actions = node('div', '', 'button-row');
     actions.append(check, button(downloadLabel('title'), checkDownloads));
     if (data.available) actions.append(button(available(), details));
+    actions.append(...channel());
     const status = node('p', message || (data.checking ? uiLabel('notice.checking') : ''), 'hint');
     status.setAttribute('role', 'status');
     const title = uiLabel('notice.versionNotifications');

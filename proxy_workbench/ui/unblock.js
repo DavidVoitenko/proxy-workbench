@@ -3393,7 +3393,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -3993,6 +3993,8 @@
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
+    // Without an answer of the application itself nothing here can help. Its message has the button that asks it again.
+    const gone = failed && news?.state === true;
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
@@ -4042,7 +4044,7 @@
     else if (!searching && !reconnecting && !problem && appsMissing()) text = label('programs.emptyHome');
     else if (!searching && !reconnecting && !problem && appsNeedDevice()) text = label(view?.capabilities?.device === false ? 'programs.needDeviceUnavailable' : 'programs.needDevice');
     else text = label('home.helloHint');
-    if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
+    if (gone || pictured && news?.key === 'err.chainMissing') text = '';  // Keep the button with its message.
     else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
@@ -4050,8 +4052,8 @@
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
-    el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
+    el('helps').hidden = !pictured || gone || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
+    el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-more').hidden = limitedHere || !untried().length;
@@ -4127,7 +4129,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('connect').disabled = !running() && !busy && appsMissing();
-    el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
+    el('again').hidden = !pictured || gone || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;

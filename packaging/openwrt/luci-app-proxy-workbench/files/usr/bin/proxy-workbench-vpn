@@ -1,5 +1,10 @@
 #!/bin/sh
 # One-button VPN controller for OpenWrt (POSIX sh, no external runtime).
+#
+# The service has two parts, both started by procd: the core (sing-box or mihomo) and "watch" from this file. The core
+# makes the tunnel device a moment after its start and makes a new one after every restart, so the watcher puts the route
+# back each time. It also looks for a server when there are no settings, because /var/run is empty after a reboot.
+# The state is "connected" only after a page was loaded through the tunnel.
 set -eu
 
 LIBEXEC="${PWB_LIBEXEC:-/usr/libexec/proxy-workbench-vpn}"
@@ -9,7 +14,11 @@ CACHE_DIR="${PWB_CACHE_DIR:-/tmp/proxy-workbench-vpn}"
 INIT_SCRIPT="${PWB_INIT_SCRIPT:-/etc/init.d/proxy-workbench-vpn}"
 SKIP_PROCD="${PWB_SKIP_PROCD:-0}"
 CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
-MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-5}"
+MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-8}"
+PROBE_SECONDS="${PWB_PROBE_SECONDS:-6}"
+WATCH_PAUSE="${PWB_WATCH_PAUSE:-3}"
+CHECK_SECONDS=30
+TCP_FILE="${PWB_TCP_FILE:-/proc/net/tcp}"
 VERIFY_MANIFEST="${PWB_VERIFY_MANIFEST:-0}"
 MAX_FETCH_BYTES=2097152
 
@@ -140,29 +149,72 @@ fetch_https() {
 	[ "$sz" -gt 0 ] && [ "$sz" -le "$MAX_FETCH_BYTES" ] || return 1
 }
 
-probe_proxy() {
-	port="$1"
-	proxy_url="http://127.0.0.1:$port"
-	if command -v uclient-fetch >/dev/null 2>&1; then
-		http_proxy="$proxy_url" https_proxy="$proxy_url" uclient-fetch -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
-	elif command -v curl >/dev/null 2>&1; then
-		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -x "$proxy_url" -o /dev/null "$CHECK_URL" >/dev/null 2>&1
-	elif command -v wget >/dev/null 2>&1; then
-		http_proxy="$proxy_url" https_proxy="$proxy_url" wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+# While the drop protection is on, only the core may talk to the internet, so the list is fetched through its local port.
+fetch_list_file() {
+	if [ -n "${FETCH_PROXY:-}" ]; then
+		http_proxy="$FETCH_PROXY" https_proxy="$FETCH_PROXY" fetch_https "$1" "$2"
 	else
-		return 1
+		fetch_https "$1" "$2"
+	fi
+}
+
+# Opens the check page. uclient-fetch of OpenWrt 24.10 calls an answer without a body an error, although the answer is
+# right. It makes the file only when a server with a good certificate has answered 200 or 204, so the file decides.
+load_check_page() {
+	if command -v uclient-fetch >/dev/null 2>&1; then
+		page="$RUN_DIR/check-page"
+		rm -f "$page"
+		uclient-fetch -q -T 8 -O "$page" "$CHECK_URL" >/dev/null 2>&1 || true
+		[ -e "$page" ] || return 1
+		rm -f "$page"
+	elif command -v curl >/dev/null 2>&1; then
+		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -o /dev/null "$CHECK_URL" >/dev/null 2>&1
+	else
+		wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+	fi
+}
+
+probe_proxy() {
+	(
+		export http_proxy="http://127.0.0.1:$1" https_proxy="http://127.0.0.1:$1"
+		load_check_page
+	)
+}
+
+# The same way as from any device at home: name, route, tunnel, server. The route leaves no other way out.
+probe_tunnel() {
+	tunnel_up || return 1
+	(
+		unset http_proxy https_proxy
+		load_check_page
+	) || return 1
+	tunnel_up
+}
+
+tunnel_up() {
+	ip -o link show dev "$tun_name" up 2>/dev/null | grep -q .
+}
+
+tunnel_missing() {
+	! tunnel_up
+}
+
+# The clock may jump after a reboot, the time since the start does not.
+seconds() {
+	if [ -r /proc/uptime ]; then
+		sed 's/\..*//' /proc/uptime
+	else
+		date +%s
 	fi
 }
 
 write_state() {
 	st="$1"
-	err="$2"
-	country="$3"
-	core="$4"
-	label="$5"
-	host="$6"
-	kill_sw="$7"
-	verified="$8"
+	err="${2:-}"
+	core="${3:-}"
+	label="${4:-}"
+	host="${5:-}"
+	verified="${6:-0}"
 	updated=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 
 	mkdir -p "$RUN_DIR"
@@ -174,17 +226,46 @@ EOF
 	mv -f "$tmp_st" "$RUN_DIR/state.json"
 }
 
-acquire_lock() {
-	mkdir -p "$RUN_DIR"
-	LOCK_DIR="$RUN_DIR/lock"
-	if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-		die "another operation is in progress"
+run_file() {
+	cat "$RUN_DIR/$1" 2>/dev/null || true
+}
+
+# The state together with the server that is in use.
+write_server_state() {
+	write_state "$1" "$2" "$(run_file active_core)" "$(run_file server_label)" "$(run_file server_host)" 1
+}
+
+# Who holds the lock, or nothing. A lock of a process that is gone does not count.
+lock_owner() {
+	[ -d "$RUN_DIR/lock" ] || return 0
+	owner=$(run_file lock/pid)
+	if [ -z "$owner" ]; then            # Just being made.
+		sleep 1
+		owner=$(run_file lock/pid)
+	fi
+	case "$owner" in
+		''|*[!0-9]*) return 0 ;;
+	esac
+	if kill -0 "$owner" 2>/dev/null; then
+		printf '%s' "$owner"
 	fi
 }
 
+acquire_lock() {
+	mkdir -p "$RUN_DIR"
+	if ! mkdir "$RUN_DIR/lock" 2>/dev/null; then
+		[ -z "$(lock_owner)" ] || return 1
+		rm -rf "$RUN_DIR/lock"
+		mkdir "$RUN_DIR/lock" 2>/dev/null || return 1
+	fi
+	LOCKED=1
+	printf '%s\n' "$$" > "$RUN_DIR/lock/pid"
+}
+
 release_lock() {
-	if [ -n "${LOCK_DIR:-}" ] && [ -d "$LOCK_DIR" ]; then
-		rmdir "$LOCK_DIR" 2>/dev/null || true
+	if [ "${LOCKED:-0}" = "1" ]; then
+		rm -rf "$RUN_DIR/lock"
+		LOCKED=0
 	fi
 }
 
@@ -234,6 +315,37 @@ start_core_process() {
 	printf '%s\n' "$pid" > "$pid_file"
 }
 
+port_open() {
+	[ -r "$TCP_FILE" ] || return 0
+	awk -v port="$(printf ':%04X' "$probe_port")" '
+		$4 == "0A" && substr($2, length($2) - 4) == port { found=1 }
+		END { exit !found }' "$TCP_FILE"
+}
+
+# Starts a core for a moment and waits until it listens on the local port.
+start_probe() {
+	stop_pid_file "$RUN_DIR/probe.pid"
+	start_core_process "$core_name" "$core_bin" "$probe_cfg" "$RUN_DIR/probe.pid" "$RUN_DIR/probe.log"
+	until_time=$(($(seconds) + 15))
+	while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
+		if port_open; then
+			return 0
+		fi
+		[ "$(seconds)" -lt "$until_time" ] || return 1
+		sleep 0.2 2>/dev/null || sleep 1    # Many routers know only whole seconds.
+	done
+	return 1
+}
+
+stop_probe() {
+	stop_pid_file "$RUN_DIR/probe.pid"
+	rm -f "$RUN_DIR/probe.log"
+}
+
+firewall() {
+	"$LIBEXEC/firewall.sh" "$1" "$tun_name" "$(run_file server_host)" "$kill_sw" "$fwmark" "$route_table" >/dev/null 2>&1
+}
+
 list_rel_path() {
 	country="$1"
 	if [ "$country" = "auto" ]; then
@@ -265,10 +377,10 @@ fetch_and_verify_list() {
 		IFS="$OLD_IFS"
 		base="${base%/}"
 		[ -n "$base" ] || continue
-		if fetch_https "$base/$rel_path" "$tmp_raw"; then
+		if fetch_list_file "$base/$rel_path" "$tmp_raw"; then
 			if PWB_KEY_DIR="$KEY_DIR" "$LIBEXEC/verify-list.sh" verify-list "$rel_path" "$tmp_raw" "$out_verified" >/dev/null 2>&1; then
 				if [ "$VERIFY_MANIFEST" = "1" ]; then
-					if fetch_https "$base/manifest.txt" "$tmp_man" && fetch_https "$base/manifest.sig" "$tmp_sig"; then
+					if fetch_list_file "$base/manifest.txt" "$tmp_man" && fetch_list_file "$base/manifest.sig" "$tmp_sig"; then
 						if PWB_KEY_DIR="$KEY_DIR" "$LIBEXEC/verify-list.sh" verify-manifest "$tmp_man" "$tmp_sig" "$rel_path" "$tmp_raw" >/dev/null 2>&1; then
 							cp "$tmp_raw" "$cache_raw"
 							ok=1
@@ -321,10 +433,7 @@ cmd_refresh() {
 	return 1
 }
 
-cmd_connect() {
-	acquire_lock
-	trap 'release_lock' EXIT HUP INT TERM
-
+load_options() {
 	country=$(uci_get country auto)
 	kill_sw=$(uci_get kill_switch 1)
 	core_pref=$(uci_get core auto)
@@ -332,155 +441,351 @@ cmd_connect() {
 	tun_name=$(uci_get tun_name pwb0)
 	fwmark=$(uci_get fwmark 0x100)
 	route_table=$(uci_get route_table 105)
-
-	validate_country "$country" || { write_state error invalid_country "$country" "" "" "" "$kill_sw" 0; die "invalid country code"; }
 	case "$kill_sw" in 0|1) ;; *) kill_sw=1 ;; esac
-	validate_port "$probe_port" || { write_state error invalid_port "$country" "" "" "" "$kill_sw" 0; die "invalid probe port"; }
-	validate_tun "$tun_name" || { write_state error invalid_tun "$country" "" "" "" "$kill_sw" 0; die "invalid tun name"; }
-	validate_fwmark "$fwmark" || { write_state error invalid_fwmark "$country" "" "" "" "$kill_sw" 0; die "invalid fwmark"; }
-	validate_route_table "$route_table" || { write_state error invalid_route_table "$country" "" "" "" "$kill_sw" 0; die "invalid route table"; }
-	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=5 ;; esac
+	case "$MAX_CANDIDATES" in ''|0*|*[!0-9]*) MAX_CANDIDATES=8 ;; esac
 
+	validate_country "$country" || { FAILURE=invalid_country; return 1; }
+	validate_port "$probe_port" || { FAILURE=invalid_port; return 1; }
+	validate_tun "$tun_name" || { FAILURE=invalid_tun; return 1; }
+	validate_fwmark "$fwmark" || { FAILURE=invalid_fwmark; return 1; }
+	validate_route_table "$route_table" || { FAILURE=invalid_route_table; return 1; }
+}
+
+load_core() {
 	resolved=$(resolve_core "$core_pref" || true)
-	if [ -z "$resolved" ]; then
-		write_state error core_missing "$country" "" "" "" "$kill_sw" 0
-		die "neither sing-box nor mihomo is installed"
-	fi
+	[ -n "$resolved" ] || { FAILURE=core_missing; return 1; }
 	core_name="${resolved%% *}"
 	core_bin="${resolved#* }"
 	cfg_ext="yaml"
-	[ "$core_name" = "sing-box" ] && cfg_ext="json"
-
-	write_state connecting "" "$country" "$core_name" "" "" "$kill_sw" 0
-
-	mkdir -p "$CACHE_DIR" "$RUN_DIR"
-	verified_file="$CACHE_DIR/verified-${country}.txt"
-	if ! fetch_and_verify_list "$country" "$verified_file"; then
-		write_state error list_verify_failed "$country" "$core_name" "" "" "$kill_sw" 0
-		die "server list verification failed"
-	fi
-
-	candidates_file="$RUN_DIR/candidates.txt"
-	extract_candidates "$verified_file" "$MAX_CANDIDATES" > "$candidates_file"
-	if [ ! -s "$candidates_file" ]; then
-		rm -f "$candidates_file"
-		write_state error no_working_server "$country" "$core_name" "" "" "$kill_sw" 1
-		die "no supported servers in verified list"
-	fi
-
+	[ "$core_name" != "sing-box" ] || cfg_ext="json"
 	probe_cfg="$RUN_DIR/probe.$cfg_ext"
-	active_cfg="$RUN_DIR/config.$cfg_ext"
-	probe_log="$RUN_DIR/probe.log"
-	core_log="$RUN_DIR/core.log"
+}
 
-	# Stop any previous core before probing.
-	stop_core
+remove_config() {
+	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml" "$RUN_DIR/probe.json" "$RUN_DIR/probe.yaml" \
+		"$RUN_DIR/active_core" "$RUN_DIR/server_host" "$RUN_DIR/server_label" "$RUN_DIR/candidates.txt" \
+		"$RUN_DIR/probe.log" "$RUN_DIR/core.log"
+}
 
-	found=0
-	sel_host=""
-	sel_label=""
+config_ready() {
+	case "$(run_file active_core)" in
+		sing-box) [ -s "$RUN_DIR/config.json" ] ;;
+		mihomo) [ -s "$RUN_DIR/config.yaml" ] ;;
+		*) return 1 ;;
+	esac
+}
 
-	while IFS= read -r uri; do
-		[ -n "$uri" ] || continue
-		meta=$("$LIBEXEC/config-gen.sh" "$core_name" "$uri" "$probe_port" "$tun_name" "$fwmark" "$probe_cfg" 2>/dev/null || true)
-		[ -n "$meta" ] || continue
-		cand_host=$(printf '%s\n' "$meta" | sed -n 's/^host=//p')
-		cand_label=$(printf '%s\n' "$meta" | sed -n 's/^label=//p')
+set_enabled() {
+	uci set proxy_workbench_vpn.main.enabled="$1"
+	uci commit proxy_workbench_vpn
+}
 
-		start_core_process "$core_name" "$core_bin" "$probe_cfg" "$RUN_DIR/probe.pid" "$probe_log"
-		probe_pid=$(cat "$RUN_DIR/probe.pid" 2>/dev/null || true)
-		# Give the core a short moment to bind the local probe port.
-		tries=0
-		probe_ok=0
-		while [ "$tries" -lt 6 ]; do
-			if [ -z "$probe_pid" ] || ! kill -0 "$probe_pid" 2>/dev/null; then
-				break
-			fi
-			if probe_proxy "$probe_port"; then
-				probe_ok=1
-				break
-			fi
-			sleep 0.2 2>/dev/null || sleep 1
-			tries=$((tries + 1))
-		done
-		stop_pid_file "$RUN_DIR/probe.pid"
-		if [ "$probe_ok" -eq 1 ]; then
-			sel_host="$cand_host"
-			sel_label="$cand_label"
-			found=1
-			break
+# The first time server of the settings, for a router that has no clock of its own.
+time_server() {
+	uci -q get system.ntp.server 2>/dev/null | awk 'NF { print $1; exit }'
+}
+
+load_list() {
+	FETCH_PROXY=""
+	if ! "$LIBEXEC/firewall.sh" status >/dev/null 2>&1; then
+		fetch_and_verify_list "$country" "$1"
+		return
+	fi
+	# The clock may be weeks behind after a reboot, and then no certificate is good. The second try sets it first.
+	for ntp in "" "$(time_server)"; do
+		PWB_NTP_SERVER="$ntp" "$LIBEXEC/config-gen.sh" "$core_name" direct "$probe_port" "$tun_name" "$fwmark" \
+			"$probe_cfg" "$resolver" >/dev/null 2>&1 || return 1
+		loaded=0
+		if start_probe; then
+			FETCH_PROXY="http://127.0.0.1:$probe_port"
+			if fetch_and_verify_list "$country" "$1"; then loaded=1; fi
+			FETCH_PROXY=""
 		fi
+		stop_probe
+		if [ "$loaded" -eq 1 ]; then return 0; fi
+	done
+	return 1
+}
+
+# Finds a server and writes the settings of the core. No other core may run meanwhile. FAILURE says what went wrong.
+build_config() {
+	verified_file="$CACHE_DIR/verified-${country}.txt"
+	candidates_file="$RUN_DIR/candidates.txt"
+	mkdir -p "$CACHE_DIR" "$RUN_DIR"
+	resolver=$("$LIBEXEC/firewall.sh" resolvers "$fwmark" 2>/dev/null | sed -n '1p' || true)
+
+	FAILURE=list_verify_failed
+	load_list "$verified_file" || return 1
+
+	FAILURE=no_working_server
+	extract_candidates "$verified_file" 100 > "$candidates_file"
+	found=0
+	tested=0
+	meta=""
+	while [ "$tested" -lt "$MAX_CANDIDATES" ] && IFS= read -r uri; do
+		# A server that this package cannot use is passed over and does not count.
+		meta=$("$LIBEXEC/config-gen.sh" "$core_name" "$uri" "$probe_port" "$tun_name" "$fwmark" "$probe_cfg" \
+			"$resolver" 2>/dev/null || true)
+		[ -n "$meta" ] || continue
+		tested=$((tested + 1))
+		if start_probe; then
+			tries=0
+			until_time=$(($(seconds) + PROBE_SECONDS))
+			while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
+				if probe_proxy "$probe_port"; then
+					found=1
+					break
+				fi
+				# The port is known to be open, so a third refusal comes from the server.
+				tries=$((tries + 1))
+				if [ -r "$TCP_FILE" ] && [ "$tries" -ge 3 ]; then break; fi
+				[ "$(seconds)" -lt "$until_time" ] || break
+				sleep 0.2 2>/dev/null || sleep 1
+			done
+		fi
+		stop_probe
+		[ "$found" -eq 0 ] || break
 	done < "$candidates_file"
-
-	rm -f "$candidates_file" "$probe_log"
-
+	rm -f "$candidates_file"
 	if [ "$found" -eq 0 ]; then
 		rm -f "$probe_cfg"
-		write_state error no_working_server "$country" "$core_name" "" "" "$kill_sw" 1
-		die "no working server found"
+		return 1
 	fi
 
-	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml"
+	printf '%s\n' "$meta" | sed -n 's/^host=//p' > "$RUN_DIR/server_host"
+	printf '%s\n' "$meta" | sed -n 's/^label=//p' > "$RUN_DIR/server_label"
 	chmod 0600 "$probe_cfg"
-	mv -f "$probe_cfg" "$active_cfg"
+	mv -f "$probe_cfg" "$RUN_DIR/config.$cfg_ext"
 	printf '%s\n' "$core_name" > "$RUN_DIR/active_core"
-	printf '%s\n' "$sel_host" > "$RUN_DIR/server_host"
+}
 
-	# Start persistent core.
+# Brings the service in line with the settings: with a server the core runs, without one only the watcher does.
+run_service() {
 	if [ "$SKIP_PROCD" != "1" ] && [ -x "$INIT_SCRIPT" ]; then
-		uci set proxy_workbench_vpn.main.enabled='1'
-		uci commit proxy_workbench_vpn
-		if ! "$INIT_SCRIPT" start >/dev/null 2>&1; then
-			uci set proxy_workbench_vpn.main.enabled='0'
-			uci commit proxy_workbench_vpn
-			rm -f "$active_cfg" "$RUN_DIR/active_core" "$RUN_DIR/server_host"
-			"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
-			write_state error core_start_failed "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
-			die "failed to start service"
-		fi
-	else
-		start_core_process "$core_name" "$core_bin" "$active_cfg" "$RUN_DIR/core.pid" "$core_log"
-		if ! "$LIBEXEC/firewall.sh" apply "$tun_name" "$sel_host" "$kill_sw" "$fwmark" "$route_table" >/dev/null 2>&1; then
-			stop_pid_file "$RUN_DIR/core.pid"
-			"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
-			rm -f "$active_cfg" "$RUN_DIR/active_core" "$RUN_DIR/server_host" "$core_log"
-			write_state error firewall_failed "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
-			die "failed to apply firewall rules"
-		fi
-		uci set proxy_workbench_vpn.main.enabled='1'
-		uci commit proxy_workbench_vpn
+		"$INIT_SCRIPT" start >/dev/null 2>&1 || true
+		return 0
+	fi
+	stop_pid_file "$RUN_DIR/core.pid"
+	if config_ready; then
+		start_core_process "$core_name" "$core_bin" "$RUN_DIR/config.$cfg_ext" "$RUN_DIR/core.pid" "$RUN_DIR/core.log"
+	fi
+	firewall apply || true
+}
+
+# procd reports success for a service that has started nothing, and a core that runs is not yet a VPN.
+bring_up() {
+	FAILURE=core_start_failed
+	i=0
+	until tunnel_up; do
+		[ "$i" -lt 15 ] || return 1
+		sleep 1
+		i=$((i + 1))
+	done
+	FAILURE=firewall_failed
+	firewall keep || return 1
+	firewall check || return 1
+	FAILURE=no_traffic
+	i=0
+	until probe_tunnel; do
+		[ "$i" -lt 2 ] || return 1
+		sleep 1
+		i=$((i + 1))
+	done
+	FAILURE=""
+}
+
+# Stops the core and leaves the drop protection as it is.
+drop_server() {
+	remove_config
+	run_service
+	i=0
+	while tunnel_up && [ "$i" -lt 10 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	firewall keep || true
+}
+
+switch_off() {
+	set_enabled 0 >/dev/null 2>&1 || true
+	stop_core
+	remove_config
+	"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
+}
+
+failure_text() {
+	case "$1" in
+		core_missing) printf 'neither sing-box nor mihomo is installed' ;;
+		list_verify_failed) printf 'server list verification failed' ;;
+		no_working_server) printf 'no working server found' ;;
+		core_start_failed) printf 'failed to start service' ;;
+		firewall_failed) printf 'failed to apply firewall rules' ;;
+		no_traffic) printf 'no page opens through the tunnel' ;;
+		*) printf '%s' "$1" ;;
+	esac
+}
+
+cmd_connect() {
+	if [ "${1:-}" = "--background" ]; then
+		# For the web page: it asks for the state again and again, and the answer must not wait for the servers.
+		[ -z "$(lock_owner)" ] || die "another operation is in progress"
+		load_options || true
+		write_state connecting
+		"$0" connect </dev/null >/dev/null 2>&1 &
+		return 0
 	fi
 
-	write_state connected "" "$country" "$core_name" "$sel_label" "$sel_host" "$kill_sw" 1
-	printf '{"ok":true,"state":"connected","core":"%s","country":"%s","server_label":"%s"}\n' \
-		"$(json_escape "$core_name")" "$(json_escape "$country")" "$(json_escape "$sel_label")"
+	acquire_lock || die "another operation is in progress"
+	trap 'release_lock' EXIT
+	trap 'exit 1' HUP INT TERM
+
+	if ! load_options || ! load_core; then
+		write_state error "$FAILURE"
+		die "$(failure_text "$FAILURE")"
+	fi
+	write_state connecting "" "$core_name"
+
+	# A VPN that is on stays on, also without a server: the protection holds, and the watcher goes on looking.
+	was_on=$(uci_get enabled 0)
+	if [ "$was_on" = "1" ]; then
+		drop_server
+	else
+		stop_core
+		remove_config
+	fi
+
+	if build_config; then
+		set_enabled 1
+		run_service
+		if bring_up; then
+			write_server_state connected ""
+			printf '{"ok":true,"state":"connected","core":"%s","country":"%s","server_label":"%s"}\n' \
+				"$(json_escape "$core_name")" "$(json_escape "$country")" "$(json_escape "$(run_file server_label)")"
+			return 0
+		fi
+	fi
+
+	reason="$FAILURE"
+	if [ "$was_on" = "1" ]; then
+		drop_server
+		write_state reconnecting "$reason" "$core_name"
+	else
+		switch_off
+		write_state error "$reason" "$core_name"
+	fi
+	die "$(failure_text "$reason")"
 }
 
 cmd_disconnect() {
-	acquire_lock
-	trap 'release_lock' EXIT HUP INT TERM
+	load_options || true
+	set_enabled 0 >/dev/null 2>&1 || true
 
-	country=$(uci_get country auto)
-	kill_sw=$(uci_get kill_switch 1)
-	fwmark=$(uci_get fwmark 0x100)
-	route_table=$(uci_get route_table 105)
+	# A search for a server that is still going on ends here.
+	owner=$(lock_owner)
+	if [ -n "$owner" ]; then
+		kill -9 "$owner" 2>/dev/null || true
+		rm -rf "$RUN_DIR/lock"
+	fi
+	acquire_lock || die "another operation is in progress"
+	trap 'release_lock' EXIT
+	trap 'exit 1' HUP INT TERM
 
-	uci set proxy_workbench_vpn.main.enabled='0' >/dev/null 2>&1 || true
-	uci commit proxy_workbench_vpn >/dev/null 2>&1 || true
+	switch_off
+	rm -f "$CACHE_DIR"/.raw.* "$CACHE_DIR"/.man.* "$CACHE_DIR"/.sig.*
 
-	stop_core
-	"$LIBEXEC/firewall.sh" remove "$fwmark" "$route_table" >/dev/null 2>&1 || true
-	rm -f "$RUN_DIR/config.json" "$RUN_DIR/config.yaml" "$RUN_DIR/probe.json" "$RUN_DIR/probe.yaml" \
-		"$RUN_DIR/active_core" "$RUN_DIR/server_host" "$RUN_DIR/candidates.txt" "$RUN_DIR/probe.log" "$RUN_DIR/core.log"
-
-	write_state disconnected "" "$country" "" "" "" "$kill_sw" 0
+	write_state disconnected
 	printf '{"ok":true,"state":"disconnected"}\n'
 }
 
+# Takes another server, or the first one after a reboot. $1 is the state to show meanwhile.
+find_server() {
+	acquire_lock || return 0
+	if load_core; then
+		write_state "$1" "$FAILURE" "$core_name"
+		drop_server
+		if build_config; then
+			run_service
+			if bring_up; then
+				write_server_state connected ""
+				shown=connected
+				pause=15
+				release_lock
+				return 0
+			fi
+		fi
+		drop_server
+	fi
+	shown="$FAILURE"
+	write_state reconnecting "$FAILURE" "${core_name:-}"
+	search_at=$(($(seconds) + pause))
+	[ "$pause" -ge 240 ] || pause=$((pause * 2))
+	release_lock
+}
+
+# Runs as a part of the service while the VPN is on.
+cmd_watch() {
+	FAILURE=""
+	shown=""            # What the state file says, as far as this process knows: connected or the reason why not.
+	failed=0            # How many checks in a row have failed.
+	check_at=0
+	search_at=0
+	pause=15
+	if [ -z "$(lock_owner)" ]; then
+		stop_probe
+		if load_options && config_ready; then
+			write_server_state connecting ""
+		fi
+	fi
+
+	while :; do
+		sleep "$WATCH_PAUSE"
+		[ "$(uci_get enabled 0)" = "1" ] || continue
+		if [ -n "$(lock_owner)" ]; then
+			shown=""
+			continue
+		fi
+		if ! load_options; then
+			[ "$shown" = "$FAILURE" ] || write_state reconnecting "$FAILURE"
+			shown="$FAILURE"
+			continue
+		fi
+		firewall check || firewall keep || true
+
+		now=$(seconds)
+		if ! config_ready; then
+			[ "$now" -ge "$search_at" ] || continue
+			if [ -n "$shown" ]; then find_server reconnecting; else find_server connecting; fi
+			failed=0
+			check_at=$(($(seconds) + CHECK_SECONDS))
+			continue
+		fi
+
+		[ "$shown" != connected ] || [ "$now" -ge "$check_at" ] || tunnel_missing || continue
+		if firewall check && probe_tunnel; then
+			failed=0
+			check_at=$(($(seconds) + CHECK_SECONDS))
+			[ "$shown" = connected ] || write_server_state connected ""
+			shown=connected
+			continue
+		fi
+		failed=$((failed + 1))
+		check_at=0
+		if tunnel_missing; then reason=tunnel_down; else reason=no_traffic; fi
+		# One lost request is not yet a broken VPN, a missing tunnel is.
+		if [ "$shown" != "$reason" ] && { [ "$reason" = tunnel_down ] || [ "$failed" -ge 2 ]; }; then
+			write_server_state reconnecting "$reason"
+			shown="$reason"
+		fi
+		if [ "$failed" -ge 8 ] && [ "$now" -ge "$search_at" ]; then
+			FAILURE="$reason"
+			find_server reconnecting
+			failed=0
+		fi
+	done
+}
+
 cmd_status() {
-	country=$(uci_get country auto)
-	kill_sw=$(uci_get kill_switch 1)
-	core_pref=$(uci_get core auto)
+	load_options || true
 	enabled=$(uci_get enabled 0)
 
 	sb_ok=false
@@ -496,6 +801,12 @@ cmd_status() {
 	state_json='{"state":"disconnected","error":"","country":"","core":"","server_label":"","server_host":"","kill_switch":true,"list_verified":false,"updated_at":""}'
 	if [ -f "$RUN_DIR/state.json" ] && [ ! -L "$RUN_DIR/state.json" ]; then
 		state_json=$(cat "$RUN_DIR/state.json")
+	elif [ "$enabled" = "1" ]; then     # Right after a reboot.
+		state_json=$(printf '%s' "$state_json" | sed 's/"disconnected"/"connecting"/')
+	fi
+	# The watcher needs a moment to notice that the core is gone.
+	if tunnel_missing; then
+		state_json=$(printf '%s' "$state_json" | sed 's/"state":"connected","error":""/"state":"reconnecting","error":"tunnel_down"/')
 	fi
 
 	printf '{"enabled":%s,"country":"%s","kill_switch":%s,"core_pref":"%s","firewall":"%s","cores":{"sing-box":%s,"mihomo":%s},"runtime":%s}\n' \
@@ -556,7 +867,7 @@ cmd_cleanup() {
 	"$LIBEXEC/cleanup.sh" "${1:-prerm}"
 }
 
-[ "$#" -ge 1 ] || die "usage: proxy-workbench-vpn <connect|disconnect|status|refresh|countries|cleanup>"
+[ "$#" -ge 1 ] || die "usage: proxy-workbench-vpn <connect|disconnect|status|refresh|countries|watch|cleanup>"
 action="$1"
 shift
 case "$action" in
@@ -565,6 +876,7 @@ case "$action" in
 	status) cmd_status "$@" ;;
 	refresh) cmd_refresh "$@" ;;
 	countries) cmd_countries "$@" ;;
+	watch) cmd_watch ;;
 	cleanup) cmd_cleanup "$@" ;;
 	*) die "unknown command" ;;
 esac

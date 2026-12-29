@@ -77,9 +77,10 @@ class OfflineDemoTests(unittest.TestCase):
     def test_the_demo_belongs_to_this_version_and_speaks_every_language(self):
         self.assertIn(f"const PRODUCT_VERSION = '{PRODUCT_VERSION}';", JS,
                       'run python packaging/readme/demo/build.py: the demo shows another version')
-        languages = {'en', 'ru'} | {path.stem for path in (ROOT / 'proxy_workbench/ui/i18n').glob('*.js')}
+        # keys.js holds the keys that the compressed packs share; it is not a language.
+        languages = {'en', 'ru'} | {path.stem for path in (ROOT / 'proxy_workbench/ui/i18n').glob('*.js')} - {'keys'}
         self.assertEqual(set(BUILD['NOTE']), languages)
-        self.assertEqual({path.stem for path in (DOCS / 'i18n').glob('*.js')}, languages - {'en', 'ru'})
+        self.assertEqual({path.stem for path in (DOCS / 'i18n').glob('*.js')} - {'keys'}, languages - {'en', 'ru'})
         data = json.loads(JS.partition('const DEMO = ')[2].partition(';\n')[0])
         self.assertEqual((data['note'], set(data['download'])), (BUILD['NOTE'], languages))
 

@@ -21,7 +21,7 @@ Parollu bir fayl serverlərinizi, proksilərinizi, ayarlarınızı və sayt siya
 2. **Make the file** (Faylı yaradın) basın və parolu qeyd edin. Brauzer faylı Yükləmələr qovluğuna saxlayır.
 3. Faylı yeni kompüterə, məsələn USB fleşlə gətirin.
 4. Orada eyni səhifəni açın və **Open a file from the old computer** (Köhnə kompüterdən fayl açın) basın. Faylı seçin və parolu yazın. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-5. **Yes, move everything** (Bəli, hamısını köçürün), sonra **Connect** (Qoşulun) basın. Faylı fleşdən silin.
+5. **Yes, move everything** (Bəli, hamısını köçürün), sonra **Connect** (Qoşul) basın. Faylı fleşdən silin.
 
 **Geridə nə qalır.** Yoxlama nəticələri, hostinq şirkətlərinə giriş açarları, yaxınlarınız üçün dəvətlər, Tor və SSH açarlı fayl. Səhifə sizdə olanların adlarını göstərir.
 
