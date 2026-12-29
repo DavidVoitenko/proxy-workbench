@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Minecraft mit einem Freund spielen"
-description: "Lassen Sie den Rechner eingeschaltet. Ersetzen Sie HOST durch eine von außen erreichbare Adresse. Die Vorschau öffnet keine Ports. Bei CGNAT kann ein Relay nötig sein."
+description: "Minecraft mit einem Freund spielen: Java, Bedrock, LAN. Lassen Sie den Rechner eingeschaltet. Bei CGNAT kann ein Relay nötig sein."
 entrance: open
 order: 34.5
 ---

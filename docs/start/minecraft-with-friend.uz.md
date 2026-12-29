@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Do‘st bilan Minecraft o‘ynash"
-description: "Kompyuterni yoqilgan holda qoldiring. HOST o‘rniga tashqaridan ulanish mumkin bo‘lgan manzilni yozing. Oldindan ko‘rish port ochmaydi. CGNAT uchun vositachi kerak bo‘lishi mumkin."
+description: "Do‘st bilan Minecraft o‘ynash: Java, Bedrock, LAN. Kompyuterni yoqilgan holda qoldiring. CGNAT uchun vositachi kerak bo‘lishi mumkin."
 entrance: open
 order: 34.5
 ---

@@ -1,0 +1,51 @@
+name: Website build
+
+# GitHub Pages builds the website only after a change is in main. Here the same builder runs before that,
+# and the tests that need finished pages run on its result. Nothing is published.
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'packaging/functions/**'
+      - 'packaging/site/**'
+      - 'tests/delivery/**'
+      - '.github/workflows/site-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the pages and look at them
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build as GitHub Pages does
+        uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697  # v1.0.13
+        with:
+          source: ./docs
+          destination: ./_site
+      - name: Tests that need finished pages
+        run: |
+          python -m pip install -q -r requirements.txt
+          export PROXY_WORKBENCH_SITE="$PWD/_site"
+          # tests.delivery.test_site.SiteSources runs in CI. It wants the website to have the version of the program,
+          # and until the files of a new version are public the website keeps the version before.
+          python -m unittest tests.delivery.test_site.BuiltSite tests.delivery.test_site_links tests.delivery.test_findable tests.delivery.test_a11y_site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: website
+          path: _site/
+          retention-days: 3

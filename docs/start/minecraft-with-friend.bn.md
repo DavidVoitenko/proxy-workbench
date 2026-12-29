@@ -2,7 +2,7 @@
 layout: guide
 lang: bn
 title: "বন্ধুর সঙ্গে Minecraft"
-description: "কম্পিউটার চালু রাখুন। HOST-এর জায়গায় বাইরে থেকে পৌঁছানো যায় এমন ঠিকানা দিন। প্রিভিউ কোনো পোর্ট খোলে না। CGNAT হলে রিলে লাগতে পারে।"
+description: "বন্ধুর সঙ্গে Minecraft: Java, Bedrock, LAN। কম্পিউটার চালু রাখুন। CGNAT হলে রিলে লাগতে পারে।"
 entrance: open
 order: 34.5
 ---

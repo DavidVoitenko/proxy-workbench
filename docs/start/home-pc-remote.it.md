@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Accedere al computer di casa"
-description: "Lascia il computer acceso e sostituisci HOST con un indirizzo raggiungibile dall’esterno. L’anteprima non apre porte. Con CGNAT può servire un nodo intermedio."
+description: "Accedere al computer di casa: Moonlight, Steam Link, TCP. Lascia il computer acceso. Con CGNAT può servire un nodo intermedio."
 entrance: open
 order: 34.4
 ---
