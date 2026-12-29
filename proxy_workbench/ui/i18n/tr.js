@@ -12266,6 +12266,18 @@
     'workspace.unblock.wgConf.err.address': "Address veya AllowedIPs alanında geçersiz bir adres var.",
     'workspace.unblock.wgConf.err.endpoint': "[Peer] bölümündeki Endpoint alanı eksik veya geçersiz bir sunucu adresi ya da bağlantı noktası içeriyor.",
     'workspace.unblock.wgConf.err.settings': "Bu dosyadaki bazı WireGuard ayarları okunamadı. DNS, MTU ve ek alanları kontrol edin.",
+    'workspace.unblock.ways.w.shareClose': "İnternetinizi bir yakınınızla paylaşın",
+    'workspace.unblock.firstrun.goConnect': "Kendi sunucunuz olmadan bağlanın",
+    'workspace.unblock.firstrun.openConnect': "Bağlan bölümüne git",
+    'workspace.unblock.firstrun.clearSearch': "Tüm ülkeleri göster",
+    'workspace.unblock.firstrun.allowFree': "Ücretsiz bağlan",
+    'workspace.unblock.firstrun.familyEmpty': "Henüz paylaşılacak sunucu yok. Önce internetinizi paylaşın veya bir sunucu ekleyin.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Önce ana sayfadan bağlanın, ardından başka bir adres alabilirsiniz.",
+    'workspace.unblock.firstrun.openGateway': "Ağ geçidini aç",
+    'workspace.unblock.volunteer.noProgram': "Henüz snowflake-proxy yok mu? Tor Project'ten indirin veya kurmadan tarayıcıdan destek olun.",
+    'workspace.unblock.volunteer.openSite': "Snowflake sitesini aç",
+    'quickStart.tryAnyCountry': "Herhangi bir ülkeyi deneyin",
+    'quickStart.openSources': "Kaynakları kontrol edin",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

@@ -12266,6 +12266,18 @@
     'workspace.unblock.wgConf.err.address': "Il campo Address o AllowedIPs contiene un indirizzo non valido.",
     'workspace.unblock.wgConf.err.endpoint': "Il campo Endpoint in [Peer] manca o ha un indirizzo server o una porta non validi.",
     'workspace.unblock.wgConf.err.settings': "Impossibile leggere alcune impostazioni WireGuard in questo file. Controlla DNS, MTU e i parametri aggiuntivi.",
+    'workspace.unblock.ways.w.shareClose': "Condividi Internet con una persona cara",
+    'workspace.unblock.firstrun.goConnect': "Connettiti senza un server tuo",
+    'workspace.unblock.firstrun.openConnect': "Vai a Connessione",
+    'workspace.unblock.firstrun.clearSearch': "Mostra tutti i Paesi",
+    'workspace.unblock.firstrun.allowFree': "Connettiti gratis",
+    'workspace.unblock.firstrun.familyEmpty': "Non c’è ancora nessun server da condividere. Condividi la tua connessione o aggiungi prima un server.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Connettiti prima dalla pagina principale, poi potrai ottenere un altro indirizzo.",
+    'workspace.unblock.firstrun.openGateway': "Apri il Gateway",
+    'workspace.unblock.volunteer.noProgram': "Non hai ancora snowflake-proxy? Scaricalo da Tor Project oppure aiuta dal browser senza installarlo.",
+    'workspace.unblock.volunteer.openSite': "Apri il sito Snowflake",
+    'quickStart.tryAnyCountry': "Prova un Paese qualsiasi",
+    'quickStart.openSources': "Controlla le fonti",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).it = dict;
 })();

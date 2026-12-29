@@ -12266,6 +12266,18 @@
     'workspace.unblock.wgConf.err.address': "Address または AllowedIPs に無効なアドレスが含まれています。",
     'workspace.unblock.wgConf.err.endpoint': "[Peer] の Endpoint 項目がないか、サーバーアドレスまたはポートが無効です。",
     'workspace.unblock.wgConf.err.settings': "このファイルの一部の WireGuard 設定を読み取れませんでした。DNS、MTU、追加項目を確認してください。",
+    'workspace.unblock.ways.w.shareClose': "身近な人とインターネットを共有",
+    'workspace.unblock.firstrun.goConnect': "自分のサーバーなしで接続",
+    'workspace.unblock.firstrun.openConnect': "接続画面へ",
+    'workspace.unblock.firstrun.clearSearch': "すべての国を表示",
+    'workspace.unblock.firstrun.allowFree': "無料で接続",
+    'workspace.unblock.firstrun.familyEmpty': "共有できるサーバーはまだありません。まず自分のインターネットを共有するか、サーバーを追加してください。",
+    'workspace.unblock.firstrun.ipNeedConnect': "まずメインページで接続してください。その後、別のアドレスを取得できます。",
+    'workspace.unblock.firstrun.openGateway': "ゲートウェイを開く",
+    'workspace.unblock.volunteer.noProgram': "snowflake-proxyをまだお持ちでない場合は、Tor Projectからダウンロードするか、インストールせずにブラウザーから支援できます。",
+    'workspace.unblock.volunteer.openSite': "Snowflakeのサイトを開く",
+    'quickStart.tryAnyCountry': "どの国でも試す",
+    'quickStart.openSources': "ソースを確認",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

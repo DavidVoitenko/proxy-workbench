@@ -338,14 +338,30 @@
     const own = areaErrors[area]?.(errorKeys.get(code), code, error.reason), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
+    const hasGateway = Boolean(document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])'));
     const buttons = {
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
-      'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.nothingWorked': [['addKey', openAdd]],
+      'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
+      'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
+      'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
+      'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
+      'err.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'tor.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'err.system': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.pac': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.noResolver': [['addKey', openAdd]],
+      'err.systemBusy': hasGateway ? [['firstrun.openGateway', () => { if (homeReady && (sheet || inWays)) goTo('', false, true); showTab('gateway'); }]] : [],
+      'err.noProxies': [['addKey', openAdd]],
+      'err.noReserve': area === 'entry' ? [] : [['entry.title', () => openSection('entry')]],
+      'err.program': area === 'volunteer' && remembers() ? [['program.choose', () => el('volunteer-program-choose')?.click()]] : [],
       'programs.needOne': [['programs.add', () => openSection('routes', 'programs-add')]],
       'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]],
       'wgConf.err.notConf': [['own.link', () => goTo('more-keys')]]
@@ -5475,12 +5491,22 @@
       block('countries.checked', checked.map(toRow));
       block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
     }
-    if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    if (places && !allMerged.length && !groups.length) {
+      groups.push(node('p', 'hint', label('countries.none')));
+      if (typed) groups.push(button('firstrun.clearSearch', () => {
+        el('country-find').value = '';
+        renderCountries();
+        el('country-find').focus({preventScroll: true});
+      }, 'button light'));
+    }
     const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
     if (hintBox.dataset.signature !== hintSig) {
       hintBox.dataset.signature = hintSig;
       if (readingLists) write(hintBox, label('countries.reading'));
-      else if (places && !allowPublic) write(hintBox, label('countries.ask'));
+      else if (places && !allowPublic) hintBox.replaceChildren(label('countries.ask'), ' ', button('firstrun.allowFree', () => {
+        goTo('', false, true);
+        openAuto(true);
+      }, 'ob-link'));
       else if (places?.read_asks) hintBox.replaceChildren(label('countries.hidden'), ' ', button('countries.readNow', () => readCountryLists(true), 'ob-link'));
       else write(hintBox, '');
     }
@@ -6455,6 +6481,7 @@
       if (focused?.isConnected) focused.focus({preventScroll: true});
     }
     el('keys-empty').hidden = items.length > 0;
+    if (el('keys-empty-actions')) el('keys-empty-actions').hidden = items.length > 0;
     el('search').hidden = items.length < 10 && !query;
     el('test-all').hidden = !items.length;
     el('show-more').hidden = matching.length <= limit;
@@ -8480,6 +8507,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
     el('volunteer-form').hidden = on;
     el('volunteer-stop').hidden = !on;
+    if (el('volunteer-get')) el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
     if (!on) return write(el('volunteer-now'), '');
     const limit = bridge.settings?.daily_mb, today = size((bridge.today_mb || 0) * 1e6);
     write(el('volunteer-now'), [label(bridgePhases.has(bridge.phase) ? 'volunteer.p.' + bridge.phase : errorKeys.get(bridge.phase) || 'volunteer.p.waiting'),
@@ -8550,6 +8578,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (!opened('log')) return;
     const events = list(view?.events).slice(-30).reverse(), area = el('log-list'), signature = lang + JSON.stringify(events);
     el('log-empty').hidden = events.length > 0;
+    if (el('log-empty-actions')) el('log-empty-actions').hidden = events.length > 0;
     if (area.dataset.signature === signature) return;
     area.dataset.signature = signature;
     area.replaceChildren(...events.map(event => {
@@ -8600,7 +8629,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPageState();
     renderDns();
     const current = session().current;
-    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
+    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : running() ? '' : label('firstrun.ipNeedConnect'));
+    if (el('ip-connect')) el('ip-connect').hidden = running() || bypassing();
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     window.pwbVault?.sync(view, leaveBridge);
@@ -9049,10 +9079,19 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const name of ['tunnel', 'psiphon']) click(name + '-run', () => runProgram(name));
   for (const name of ['tunnel', 'turn', 'psiphon']) click(name + '-stop', () => work(name, () => act(name + '.stop')));
   submit('volunteer-form', previewBridge);
-  el('volunteer-form').addEventListener('input', forgetBridge);
+  el('volunteer-form').addEventListener('input', () => {
+    forgetBridge();
+    if (el('volunteer-get')) {
+      const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
+      el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
+    }
+  });
   el('volunteer-agree').addEventListener('change', () => { el('volunteer-run').disabled = !el('volunteer-agree').checked; });
   click('volunteer-run', startBridge);
   click('volunteer-stop', () => work('volunteer', () => task('volunteer.stop')));
+  if (el('keys-empty-connect')) click('keys-empty-connect', () => { showState(); });
+  if (el('log-empty-connect')) click('log-empty-connect', () => { showState(); });
+  if (el('ip-connect')) click('ip-connect', () => { showState(); });
   modemChanged();
   cloudChanged();
   el('dns-switch').addEventListener('change', switchDns);

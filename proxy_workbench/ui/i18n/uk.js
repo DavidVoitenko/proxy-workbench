@@ -12266,6 +12266,18 @@
     'workspace.unblock.wgConf.err.address': "У полі Address або AllowedIPs указано неправильну адресу.",
     'workspace.unblock.wgConf.err.endpoint': "У секції [Peer] немає поля Endpoint або в ньому неправильна адреса сервера чи порт.",
     'workspace.unblock.wgConf.err.settings': "Не вдалося прочитати частину параметрів WireGuard. Перевірте DNS, MTU і додаткові поля.",
+    'workspace.unblock.ways.w.shareClose': "Поділитися інтернетом із близькою людиною",
+    'workspace.unblock.firstrun.goConnect': "Підключитися без власного сервера",
+    'workspace.unblock.firstrun.openConnect': "Перейти до підключення",
+    'workspace.unblock.firstrun.clearSearch': "Показати всі країни",
+    'workspace.unblock.firstrun.allowFree': "Підключитися безкоштовно",
+    'workspace.unblock.firstrun.familyEmpty': "Сервера для поширення ще немає. Спершу поділіться своїм інтернетом або додайте сервер.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Спершу підключіться на головній сторінці, а потім зможете отримати іншу адресу.",
+    'workspace.unblock.firstrun.openGateway': "Відкрити шлюз",
+    'workspace.unblock.volunteer.noProgram': "Ще немає snowflake-proxy? Завантажте його з Tor Project або допомагайте в браузері без встановлення.",
+    'workspace.unblock.volunteer.openSite': "Відкрити сайт Snowflake",
+    'quickStart.tryAnyCountry': "Спробувати будь-яку країну",
+    'quickStart.openSources': "Перевірити джерела",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

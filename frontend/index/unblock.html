@@ -236,6 +236,19 @@
           </div>
           <div id="ob-ads-message" role="status"></div>
         </div>
+        <div class="ob-ways-group" id="ob-ways-others">
+          <h3 data-i18n="workspace.unblock.ways.g.share">With other people</h3>
+          <div class="ob-tiles ob-ways-list">
+            <button type="button" id="ob-ways-share-close" data-ob-open="help">
+              <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span>
+              <span data-i18n="workspace.unblock.ways.w.shareClose">Share internet with someone close</span>
+            </button>
+            <button type="button" id="ob-ways-volunteer" data-ob-open="volunteer">
+              <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
+              <span data-i18n="workspace.unblock.volunteer.title">Help people you do not know</span>
+            </button>
+          </div>
+        </div>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.help">If sites do not open</h3>
           <div class="ob-tiles ob-ways-list">
@@ -987,6 +1000,9 @@
           <div id="ob-subs"></div>
           <div><input type="search" id="ob-search" autocomplete="off" hidden data-i18n-placeholder="workspace.unblock.keys.search" data-i18n-aria-label="workspace.unblock.keys.search" placeholder="Find by name" aria-label="Find by name"></div>
           <p class="hint" id="ob-keys-empty" data-i18n="workspace.unblock.keys.empty">No keys yet.</p>
+          <div class="ob-actions" id="ob-keys-empty-actions">
+            <button type="button" class="button primary" id="ob-keys-empty-connect" data-i18n="workspace.unblock.firstrun.goConnect">Connect without your own server</button>
+          </div>
           <ul class="ob-nodes" id="ob-nodes"></ul>
           <div class="ob-actions ob-page"><span class="hint" id="ob-shown"></span><button type="button" class="button light" id="ob-show-more" hidden data-i18n="workspace.unblock.keys.more">Show more</button></div>
         </details>
@@ -1143,7 +1159,7 @@
           <summary><span data-i18n="workspace.unblock.ip.title">Change IP address</span></summary>
           <p class="hint" data-i18n="workspace.unblock.ip.hint">Sites see the server address instead of yours. Another key gives another address.</p>
           <p id="ob-ip-now"></p>
-          <div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button></div>
+          <div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button><button type="button" class="button light" id="ob-ip-connect" hidden data-i18n="workspace.unblock.firstrun.openConnect">Go to Connect</button></div>
           <div id="ob-ip-message" role="status"></div>
           <div id="ob-every" hidden></div>
           <details class="ob-fold" id="ob-mobile">
@@ -1650,6 +1666,10 @@
           <summary><span data-i18n="workspace.unblock.volunteer.title">Help people you do not know</span></summary>
           <p class="hint" data-i18n="workspace.unblock.volunteer.hint">Off by default.</p>
           <p id="ob-volunteer-now" role="status"></p>
+          <div class="ob-review" id="ob-volunteer-get" hidden>
+            <p class="hint" data-i18n="workspace.unblock.volunteer.noProgram">No snowflake-proxy yet? Download it from the Tor Project or help in your browser without installing it.</p>
+            <div class="ob-actions"><a class="button light" href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.volunteer.openSite">Open the Snowflake site</a></div>
+          </div>
           <form id="ob-volunteer-form" autocomplete="off">
             <div class="ob-fields two">
               <div class="ob-path"><label><span data-i18n="workspace.unblock.program.path">Full path to the program</span><input id="ob-volunteer-program" type="text" maxlength="4096" spellcheck="false" autocapitalize="off" autocomplete="off"><small data-i18n="workspace.unblock.volunteer.program">The snowflake-proxy program of the Tor Project.</small></label><button type="button" class="button light compact" id="ob-volunteer-program-choose" data-i18n="workspace.unblock.program.choose">Choose…</button></div>
@@ -1881,6 +1901,9 @@
         <details class="ob-section" id="ob-log">
           <summary><span data-i18n="workspace.unblock.log.title">What happened</span></summary>
           <p class="hint" id="ob-log-empty" data-i18n="workspace.unblock.log.empty">Nothing yet.</p>
+          <div class="ob-actions" id="ob-log-empty-actions">
+            <button type="button" class="button light" id="ob-log-empty-connect" data-i18n="workspace.unblock.firstrun.openConnect">Go to Connect</button>
+          </div>
           <ul class="ob-log" id="ob-log-list"></ul>
         </details>
       </details>

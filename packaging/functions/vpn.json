@@ -511,7 +511,8 @@
   "en": "Share your internet with family or friends",
   "what_ru": "Приглашённые смогут выходить в интернет через ваш включённый компьютер под вашим адресом.",
   "what_en": "Guests can go online through your computer using your IP while it is on.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Посмотреть, что изменится → Начать делиться → Копировать приглашение",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Посмотреть, что изменится → Начать делиться → Копировать приглашение",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → See what will change → Start sharing → Copy invitation",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -523,7 +524,8 @@
   "en": "Grant access for a limited time",
   "what_ru": "Через один, семь или тридцать дней доступ завершится автоматически.",
   "what_en": "Access expires automatically after one, seven or thirty days.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → На сколько дней",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → На сколько дней",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → For how many days",
   "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
@@ -535,7 +537,8 @@
   "en": "Limit guest count and traffic",
   "what_ru": "До начала раздачи можно задать число гостей и суточный объём данных.",
   "what_en": "Set a guest count and a daily data allowance before sharing.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Трафик в сутки, МБ и Сколько человек",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Трафик в сутки, МБ и Сколько человек",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → Traffic per day, MB and Number of people",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -547,7 +550,8 @@
   "en": "Preview ports opened for sharing",
   "what_ru": "Перед запуском видно, какие порты потребуются на компьютере и роутере.",
   "what_en": "Review the ports needed on the computer and router before starting.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Посмотреть, что изменится",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Посмотреть, что изменится",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → See what will change",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -559,7 +563,8 @@
   "en": "Check data usage by guest",
   "what_ru": "В списке гостей виден объём данных, использованный каждым человеком.",
   "what_en": "The guest list shows how much data each person has used.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -571,7 +576,8 @@
   "en": "Revoke one guest's invitation",
   "what_ru": "Выбранный гость потеряет доступ, остальные смогут продолжить работу.",
   "what_en": "The selected guest loses access while everyone else can stay connected.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → строка гостя → Выключить",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → строка гостя → Выключить",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → guest row → Turn off",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -583,7 +589,8 @@
   "en": "Replace a revoked guest invitation",
   "what_ru": "Освободившееся место можно передать другому человеку с новым приглашением.",
   "what_en": "Give a freed place to another person with a new invitation.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Пригласить кого-то ещё",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Пригласить кого-то ещё",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → Invite somebody new",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -595,7 +602,8 @@
   "en": "Stop sharing internet with guests",
   "what_ru": "Можно сразу закрыть доступ для всех приглашённых.",
   "what_en": "End access for all invited guests at once.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Перестать делиться",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Перестать делиться",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → Stop sharing",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -607,7 +615,8 @@
   "en": "Help others reach Tor",
   "what_ru": "Программа Snowflake на вашем компьютере станет промежуточным узлом для людей с ограниченным доступом.",
   "what_en": "Snowflake on your computer acts as a relay for people with restricted access.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Посмотреть, что изменится → Начать помогать",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Помочь незнакомым людям → Посмотреть, что изменится → Начать помогать",
+  "where_en": "Internet → All ways and settings → With other people → Help people you do not know → See what will change → Start helping",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -619,7 +628,8 @@
   "en": "Limit Snowflake relay usage",
   "what_ru": "Можно ограничить число одновременных пользователей, объём данных за сутки и часы работы.",
   "what_en": "Set a maximum user count, a daily data allowance and operating hours.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Сколько человек одновременно",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Помочь незнакомым людям → Сколько человек одновременно",
+  "where_en": "Internet → All ways and settings → With other people → Help people you do not know → People at the same time",
   "guide": "docs/vpn/access-for-others.md",
   "guide_ok": true
  },
@@ -631,8 +641,22 @@
   "en": "Pause relaying on battery or metered connections",
   "what_ru": "Можно запретить работу Snowflake от батареи и в сетях с оплатой за трафик.",
   "what_en": "Prevent Snowflake from running on battery power or metered connections.",
-  "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Работать и от батареи",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Помочь незнакомым людям → Работать и от батареи",
+  "where_en": "Internet → All ways and settings → With other people → Help people you do not know → Also on battery",
   "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-first-run-next",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Подсказка и кнопка следующего шага в пустых состояниях",
+  "en": "Next-step buttons in empty states and dead ends",
+  "what_ru": "На первом экране видна подсказка о смене стартовой страницы, а в пустых списках и сообщениях об ошибках есть одна кнопка следующего шага.",
+  "what_en": "The first screen notes how to change the start page, and empty states and error messages show one clear next-step button.",
+  "where": "Интернет → первый экран, пустые списки и сообщения об ошибках",
+  "where_en": "Internet → first screen, empty states and error messages",
+  "guide": "docs/start/connect.md",
   "guide_ok": true
  },
  {

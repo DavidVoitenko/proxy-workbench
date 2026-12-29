@@ -43,6 +43,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## What else you can do here
 
 - **Choose a country.** Press **Country**. At the start it is **The fastest one**. While you are connected, press the card with the name of the country.
+- **Simple view and next steps.** The first screen notes that both parts stay in the menu and that the start page can be changed at the bottom of the window. **Simple view** leaves one large connection button and safety messages. Empty states and error messages show one clear button for what to do next.
 - **Do nothing when a server dies.** The app moves to the next one by itself. If none of your own servers or proxies answers, it asks you before a server of a stranger takes over. Until you answer, no site opens.
 - **Close the page.** The connection stays. To disconnect, open Proxy Workbench again. On a Mac, the menu next to the clock can do it too.
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.

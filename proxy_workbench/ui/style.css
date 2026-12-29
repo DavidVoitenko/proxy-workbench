@@ -32233,7 +32233,21 @@ dialog[open] :focus-visible {
     pointer-events: none !important;
   }
   #first-run:not([hidden]) > h1 { margin-top: auto !important; }
-  #first-run:not([hidden]) > .first-run-cards { margin-bottom: auto !important; width: 100% !important; }
+  #first-run:not([hidden]) > .first-run-cards { width: 100% !important; }
+  #first-run .first-run-note {
+    max-width: min(100%, 760px);
+    margin: 14px auto auto !important;
+    text-align: center;
+    text-wrap: balance;
+  }
+  #gh-share-close-box {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-start;
+  }
+  #gh-share-close-box[hidden] { display: none !important; }
+  #quick-next-action { margin-top: 8px; }
+  #quick-next-action[hidden] { display: none !important; }
 
   /* First-run cards have 4 children: art, title (b), hint (small), and arrow. */
   #first-run .first-run-card {

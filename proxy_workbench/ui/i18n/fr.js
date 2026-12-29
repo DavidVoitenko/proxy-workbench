@@ -12266,6 +12266,18 @@
     'workspace.unblock.wgConf.err.address': "Le champ Address ou AllowedIPs contient une adresse invalide.",
     'workspace.unblock.wgConf.err.endpoint': "Le champ Endpoint dans [Peer] est absent ou contient une adresse de serveur ou un port invalide.",
     'workspace.unblock.wgConf.err.settings': "Certains paramètres WireGuard de ce fichier sont illisibles. Vérifiez DNS, MTU et les champs supplémentaires.",
+    'workspace.unblock.ways.w.shareClose': "Partager sa connexion avec un proche",
+    'workspace.unblock.firstrun.goConnect': "Se connecter sans avoir son propre serveur",
+    'workspace.unblock.firstrun.openConnect': "Aller à Connexion",
+    'workspace.unblock.firstrun.clearSearch': "Afficher tous les pays",
+    'workspace.unblock.firstrun.allowFree': "Se connecter gratuitement",
+    'workspace.unblock.firstrun.familyEmpty': "Aucun serveur à partager pour le moment. Partagez votre connexion ou ajoutez d’abord un serveur.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Connectez-vous d’abord depuis la page d’accueil. Vous pourrez ensuite obtenir une autre adresse.",
+    'workspace.unblock.firstrun.openGateway': "Ouvrir la passerelle",
+    'workspace.unblock.volunteer.noProgram': "Vous n’avez pas encore snowflake-proxy ? Téléchargez-le depuis Tor Project ou aidez directement dans votre navigateur, sans l’installer.",
+    'workspace.unblock.volunteer.openSite': "Ouvrir le site Snowflake",
+    'quickStart.tryAnyCountry': "Essayer n’importe quel pays",
+    'quickStart.openSources': "Vérifier les sources",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();

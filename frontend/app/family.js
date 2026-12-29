@@ -67,6 +67,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -253,6 +254,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;

@@ -282,6 +282,11 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 
 ### With other people
 
+Under **All ways and settings → With other people**, there are two ways to help others get online:
+
+- **Share internet with someone close.** Gives access through your computer for a limited time. [Guide](../start/help-relatives.md). The button is also inside **Share the app** and **Family and friends**.
+- **Help people you do not know.** Runs `snowflake-proxy` to help the Tor network with daily traffic and hour limits. It stays off until you turn it on. If the program is missing, the section shows **Open the Snowflake site**. [Guide](../start/help-others-connect.md).
+
 [Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**.
 
 [Travel kit before a trip](../start/before-a-trip.md): **All ways and settings → Travel kit before a trip** (or `proxy-workbench unblock tripkit`). Choose a country, format (folder or ZIP), optional installers and iPhone profiles: the app shows the size before downloading, checks signatures and checksums, and includes a memo in your language.
@@ -308,14 +313,14 @@ Open **All ways and settings** for these.
 You do not need any of this to begin. Most of it is under **All ways and settings → For experienced people**.
 
 - **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](../start/i-have-a-key.md) · [Set up a new one](../start/own-server.md)
-- **Your internet for somebody close.** [Share it](../start/help-relatives.md) under **Share my internet**. The other person pastes the invitation under **Internet from somebody close**.
+- **Internet from somebody close.** Paste an invitation under **Internet from somebody close**. To share your own internet, use **With other people → Share internet with someone close** ([guide](../start/help-relatives.md)).
 - **Exit through your home while travelling.** Your phone or laptop goes online through your home computer. The app checks whether your home can be reached from outside, opens a port after you agree and gives each device a QR code. [How to do it](../start/home-exit.md)
 - **Only a few sites open here.** Under **Find out why a site does not open**. The reserve and your own entry server. The reserve is tried in every network with limits. The check knows the approved sites of three countries, the entry server works so far in one country only. [Guide](../start/allowed-sites-only.md)
 - **Tor.** The app downloads Tor itself: press **Download Tor**. If you have a Tor of your own, it is used first. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
 - **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
 - **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
 - **Tunnels for strictly closed networks.** Two slow ways: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
-- **Help people you do not know.** Your computer becomes a small bridge to Tor. It is off until you turn it on, and you set the hours and the traffic. You need the program `snowflake-proxy`. The traffic is encrypted, you cannot read it.
+- **Help people you do not know.** Moved to **With other people → Help people you do not know** above. Your computer becomes a small bridge to Tor (off until you turn it on; requires `snowflake-proxy`; encrypted traffic you cannot read).
 - **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself. Accepted public reports appear on [What works by operator](https://proxyworkbench.com/networks.html).
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`. Guides: [terminal control](../start/terminal-control.md), [all of Linux](../start/linux-whole-system.md), and [WireGuard on Linux with a window](../start/wireguard-linux-window.md).
@@ -352,7 +357,7 @@ The `peers` command and **Internet → All ways and settings → Home computer f
 
 ## First check
 
-From 4.0.0 on, the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
+From 4.0.0 on, the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**, and notes that both stay in the menu and the start page can be changed at the bottom of the window. Empty states and error messages show one clear button for what to do next.
 
 - **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. Where everything quick is closed, it can also use [Tor and Cloudflare WARP](../vpn/tor-and-warp.md), each after your yes. [Who sees your address meanwhile](../privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](../vpn/vpn-countries.md).
 - **Check** has a field for the site and a country, both optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
