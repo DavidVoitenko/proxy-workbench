@@ -86,7 +86,7 @@ python3 -I -B "$android_dir/release/direct_sites.py" "$work/direct_sites.json"
 mkdir -p "$work/arm64-v8a" "$work/classes"
 (
   cd "$android_dir/engine"
-  # One line for both builds. Without one of its words the engine would take in parts that somebody else has compiled.
+  # One line for both builds, so that the engine from F-Droid is the engine of the releases.
   tags=$(sed -n 's/^  tags=//p' ../build.sh)
   case "$tags" in
     *no_naive*) ;;
