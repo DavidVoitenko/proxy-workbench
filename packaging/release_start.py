@@ -33,6 +33,7 @@ import sys
 import tempfile
 import threading
 import time
+from urllib.parse import urlsplit
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -208,6 +209,14 @@ def container(image, compose=ROOT / 'compose.vpn.yml'):
     print(f'The container of {image} connects and carries a page', flush=True)
 
 
+def _request(address):
+    """Shell words with which the phone itself asks for a page. The images of Android have no curl, but each one has nc."""
+    page = urlsplit(address)
+    # nc would end together with its input, so the input stays open while the answer is on its way.
+    return (rf"(printf 'GET / HTTP/1.0\r\nHost: {page.hostname}\r\n\r\n'; sleep 3) | "
+            f'timeout 12 nc -w 10 {page.hostname} {page.port or 80}')
+
+
 def _android(remote, device, apk, version, own):
     device.adb('install', '-r', str(apk))
     about = device.shell('dumpsys', 'package', APP)
@@ -230,7 +239,7 @@ def _android(remote, device, apk, version, own):
         time.sleep(1)
     left, top, right, bottom = map(int, re.findall(r'\d+', shown[0].get('bounds')))
     device.shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
-    ask = f'curl --silent --max-time 10 {own.page} || true'
+    ask = _request(own.page) + ' 2>/dev/null || true'
     deadline = time.monotonic() + 90
     while own.text not in device.shell(ask):
         require(time.monotonic() < deadline, 'No page comes through the VPN of the app')
@@ -265,7 +274,7 @@ def android(apk, serial, version):
 def _tell(device, own):
     """What the server, Android and the page of the app said, for a machine that nobody can look at later. No key is in it."""
     print('The server said:\n' + '\n'.join(own.log().splitlines()[-40:]), flush=True)
-    for look in (lambda: device.shell(f'curl --verbose --max-time 10 {own.page} 2>&1 | head -20', check=False),
+    for look in (lambda: device.shell(_request(own.page) + ' 2>&1 | head -20', check=False),
                  lambda: device.shell("dumpsys connectivity | grep -E 'VPN|tun' | cut -c 1-300 | head -12", check=False),
                  lambda: '\n'.join([line[:300] for line in device.adb('logcat', '-d', check=False).splitlines()
                                     if re.search(r'proxyworkbench|libowned|AndroidRuntime|DEBUG', line)

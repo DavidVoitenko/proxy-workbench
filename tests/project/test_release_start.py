@@ -145,7 +145,7 @@ class MainHoldsTheWorkflows(unittest.TestCase):
 
 
 class FakeDevice:
-    """An emulator that shows the button of the app and answers `curl` with these texts, one after the other."""
+    """An emulator that shows the button of the app and answers `nc` with these texts, one after the other."""
 
     def __init__(self, answers, version='9.9.9', log=''):
         self.answers, self.version, self.log, self.calls = list(answers), version, log, []
@@ -157,7 +157,7 @@ class FakeDevice:
             return f'  versionCode=7\n    versionName={self.version}'
         if 'ro.build.version.sdk' in text:
             return '29'
-        if text.startswith('curl'):
+        if '| timeout 12 nc -w 10 page 80' in text:
             return self.answers.pop(0) if self.answers else ''
         return f'VPN {start.APP}' if 'connectivity' in text else ''
 
