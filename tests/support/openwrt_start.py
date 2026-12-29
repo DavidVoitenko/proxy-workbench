@@ -166,7 +166,7 @@ def run(*command, ok=True, timeout=60, **options):
 BOOT = r'''#!/bin/sh
 # What procd does at the start of a router, without the parts that need the hardware.
 for device in wan0 lan0 lan1; do
-	while [ ! -e "/sys/class/net/$device" ]; do sleep 0.1; done
+	while [ ! -e "/sys/class/net/$device" ]; do sleep 1; done
 done
 mkdir -p /var/run/ubus /var/lock /var/run
 /sbin/ubusd &
@@ -342,6 +342,8 @@ class Home:
         for ours in ('wan0', 'lan0', 'lan1'):
             run('ip', 'link', 'set', ours, 'netns', router)
         self.wait('the start of the router', lambda: 'booted' in self.router('ls /tmp'), 60)
+        self.wait('the names of the home', lambda: 'cgi-bin/luci' in run(
+            'ip', 'netns', 'exec', 'phone', 'curl', '-sS', '-m', '3', 'http://openwrt.lan/', ok=False), 60)
 
     # ---- looking at it
 
