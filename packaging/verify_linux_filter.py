@@ -38,13 +38,13 @@ def main():
 
     before = snapshot()
     wall = linux.Wall()
-    if any(n in wall._OWN for numbers in wall._before.values() for n in numbers):
+    if any(row[1] in wall._OWN for family in wall._families() for row in wall._list(family)):
         raise SystemExit('Unexpected policy routing rules in the fixture.')
     try:
         wall.build((), False, None)
         current = snapshot()
         if (linux._TABLE not in current[2] or current[3] != before[3] or current[0] == before[0]
-                or 'drop' not in read('nft', 'list', 'table', 'inet', linux._TABLE)):
+                or 'drop' not in read('nft', 'list', 'table', 'inet', wall._filter._name)):
             raise RuntimeError('The filter and policy rules did not coexist with iptables-nft')
     finally:
         wall.clear()

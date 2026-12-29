@@ -598,6 +598,7 @@ Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden
 - [kleine Teams](https://proxyworkbench.com/start/small-team.de.html)
 - [Steuerung per Terminal](https://proxyworkbench.com/start/terminal-control.de.html)
 - [gesamtes Linux](https://proxyworkbench.com/start/linux-whole-system.de.html)
+- [Linux-Distributionen](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard unter Linux](https://proxyworkbench.com/start/wireguard-linux-window.de.html)
 
 </details>

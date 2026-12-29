@@ -32,3 +32,6 @@
 .pxlists-table tbody th { overflow-wrap: anywhere; }
 .pxlists-method { margin-top: 2.5rem; }
 .pxlists-links { color: var(--pw-muted); margin-top: 1rem; }
+@media (max-width: 48rem) {
+  .pxlists .opening > p a, .pxlists-links a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+}

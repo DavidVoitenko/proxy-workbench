@@ -598,6 +598,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [nhóm nhỏ](https://proxyworkbench.com/start/small-team.vi.html)
 - [điều khiển bằng terminal](https://proxyworkbench.com/start/terminal-control.vi.html)
 - [toàn bộ Linux](https://proxyworkbench.com/start/linux-whole-system.vi.html)
+- [bản phân phối Linux](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard trên Linux](https://proxyworkbench.com/start/wireguard-linux-window.vi.html)
 
 </details>

@@ -148,7 +148,7 @@ class ReleaseReview(unittest.TestCase):
         self.assertLess(source.index('release.py manifest'), source.index('git archive'))
         self.assertLess(source.index('release.py manifest'), source.index('softprops/'))
         self.assertLess(source.index('release.py manifest'), source.index('actions/attest@'))
-        android_job = jobs['android-apk']
+        android_job = jobs['android-build']         # holds the keystore. Publishing is another job.
         self.assertIn("needs.source-archive.outputs.android == 'true'", android_job)
         self.assertIn("runner.environment == 'github-hosted'", android_job)
         self.assertIn('github.triggering_actor == github.repository_owner', android_job)

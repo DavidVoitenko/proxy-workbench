@@ -153,6 +153,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-to
 .site .site-footer ul li { max-width: none; }
 .site .site-footer ul a { display: inline-flex; align-items: center; gap: .35em; min-height: 2.35rem; padding: .2rem 0; color: var(--pw-text); font-size: inherit; font-weight: 450; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; }
 .site .site-footer ul a:hover { color: var(--pw-ink); text-decoration: underline; text-underline-offset: .25em; }
+/* Our places elsewhere (_includes/online.html, tg-links.html): the same chips as the services, large enough for a finger. */
+.site .site-footer-side { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.site .site-footer .plate b a { color: inherit; text-decoration: none; }
+.site .site-online-title { margin: 0 0 .5rem; color: var(--pw-ink); font-size: .9375rem; font-weight: 680; }
+.site .site-online ul.site-svc-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.site .site-menu-plate .site-online { margin-top: .4rem; padding: .65rem .3rem .3rem; border-top: 1px solid var(--pw-line); }
+.site .site-svc-chips a.site-svc-chip { min-height: 2.75rem; padding-block: .4rem; padding-inline: .45rem .8rem; color: var(--pw-ink); text-decoration: none; }
+.site p.tg-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.1rem; margin: .6rem 0 0; }
+.site p.tg-links a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; color: var(--pw-open); font-size: .9375rem; font-weight: 620; text-decoration: none; }
+.site p.tg-links a:hover span { text-decoration: underline; text-underline-offset: .22em; }
+.site p.tg-links .site-svc-mark { width: 1.3rem; height: 1.3rem; border-radius: 5px; }
+.site .site-svc-chips a.site-svc-chip:hover { background: var(--pw-sunken); }
+.site .site-svc-mark.is-github { color: var(--pw-ink); }
 /* Dismissible language offer bar */
 .site .site-offer { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; gap: .5rem; max-width: none; margin: 0; padding: .2rem .5rem .2rem 1rem; border-bottom: 1px solid var(--joint); background: var(--pw-open-soft); text-align: center; }
 .site .site-offer a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .25rem .4rem; color: var(--pw-open); font-weight: 620; text-underline-offset: .22em; }
@@ -388,7 +401,8 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
 @media (max-width: 48rem) {
   .site .site-footer .site-wrap { grid-template-columns: minmax(0, 1fr); }
   .site .site-footer ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem 1.25rem; }
-  .site .site-footer ul a { min-height: 2.75rem; }
+  .site .site-footer ul a { min-height: 2.75rem; min-width: 2.75rem; }
+  .actions > a:not(.button) { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
   .count { display: inline; padding: .05rem .55rem; border-radius: 7px; background: var(--tone-soft); color: var(--tone); font-size: .9375rem; font-weight: 650; }
   .bay-bend, [dir=rtl] .bay-bend, .is-here .plug { display: none; }
   .bay { grid-template-columns: minmax(0, 1fr); margin-top: 2.25rem; padding: .6rem; }

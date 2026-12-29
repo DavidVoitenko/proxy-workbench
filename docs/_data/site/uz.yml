@@ -31,6 +31,14 @@ footer:
   code: "GitHub’dagi kod"
   star: "Ilova sizga yordam berdimi? [GitHub](https://github.com/DavidVoitenko/proxy-workbench) dagi yulduzcha boshqalarga uni topishga yordam beradi."
 
+links:
+  online: "Bizni internetdan toping"
+  bot: "Bot orqali sozlash"
+  channel: "Kanaldagi yangiliklar"
+  bot_full: "Telegram boti orqali sozlash"
+  bot_help: "Qiynaldingizmi? Telegram boti iPhone, Android yoki kompyuterda VPN’ni bosqichma-bosqich sozlashga yordam beradi va Telegram uchun proksilar beradi."
+  releases: "Yangi versiyalar kanalda e’lon qilinadi"
+
 common:
   guide: "Bosqichma-bosqich"
 
@@ -86,13 +94,13 @@ open:
   title: "Kompyuter va telefon uchun bepul VPN · Proxy Workbench"
   description: "Bitta tugma bilan ilova ishlaydigan yo‘lni qidiradi. Hisob kerak emas. O‘z proksi, telefon, Telegram va AI xizmatlari uchun."
   heading: "Bitta tugmali bepul VPN"
-  lead: "Kompyuterda **Connect** tugmasini, telefonda **Ulanish** tugmasini bosing, shunda ilova saytlaringizni ochadigan yo‘lni qidiradi. Bu yo‘l ishlamay qolsa, keyingisiga o‘tadi. Hisob ham, o‘z serveringiz ham kerak emas."
+  lead: "Kompyuterda **Ulanish** tugmasini, telefonda **Ulanish** tugmasini bosing, shunda ilova saytlaringizni ochadigan yo‘lni qidiradi. Bu yo‘l ishlamay qolsa, keyingisiga o‘tadi. Hisob ham, o‘z serveringiz ham kerak emas."
   download: "Ilovani yuklab olish"
   steps:
     heading: "Uch qadamda ulanish"
     notes:
       - "Bepul serverlar begona odamlarniki, ularning egasi qaysi saytlarni ochayotganingizni ko‘radi. Saytlar va videolar uchun mayli. Parollar va bank uchun ulardan foydalanmaganingiz ma’qul."
-      - "Ilova ishdan chiqib yoki elektr o‘chib, hech narsa ochilmayaptimi? Ilovani qayta ishga tushiring, **Details**, keyin **Restore the settings** tugmasini bosing."
+      - "Ilova ishdan chiqib yoki elektr o‘chib, hech narsa ochilmayaptimi? Ilovani qayta ishga tushiring, **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing."
     more: "Har bir tugma nima qilishi va ishlamasa nima qilish haqida"
   ways:
     heading: "Sizga mos holat"
@@ -103,7 +111,7 @@ open:
     items:
       - id: own
         title: "Proksi sotib olgansiz"
-        text: "**I have my own proxy** tugmasini bosing, sotuvchi bergan qatorni joylang va **Check and connect** tugmasini bosing. Ilova proksi turini aniqlaydi va saytlar u orqali ochilishini tekshiradi. Birdaniga bir nechta proksi joylashingiz mumkin — ilova eng tezini tanlaydi."
+        text: "**O‘z proksim bor** tugmasini bosing, sotuvchi bergan qatorni joylang va **Tekshirib ulanish** tugmasini bosing. Ilova proksi turini aniqlaydi va saytlar u orqali ochilishini tekshiradi. Birdaniga bir nechta proksi joylashingiz mumkin — ilova eng tezini tanlaydi."
         path: start/own-proxy
       - id: ai
         title: "AI xizmati sizni kiritmayapti"
@@ -111,11 +119,11 @@ open:
         path: start/ai-services
       - id: telegram
         title: "Telegram bloklangan"
-        text: "Ilova ishlab turganda server ishlatmay, shu kompyuterda Telegram xabarlarini qayta ochadi. Tarmog‘ingiz Telegram saytini ham bloklasa, bu usul ishlamasligi mumkin: unda **Connect** tugmasini bosing."
+        text: "Ilova ishlab turganda server ishlatmay, shu kompyuterda Telegram xabarlarini qayta ochadi. Tarmog‘ingiz Telegram saytini ham bloklasa, bu usul ishlamasligi mumkin: unda **Ulanish** tugmasini bosing."
         path: start/telegram
       - id: whole
         title: "Brauzer emas, barcha dasturlar"
-        text: "Bitta tugma — **Entire computer**. VPN orqali faqat tanlangan saytlarni yo‘naltirishingiz yoki bankingizni undan tashqarida qoldirishingiz ham mumkin."
+        text: "Bitta tugma — **Butun kompyuter**. VPN orqali faqat tanlangan saytlarni yo‘naltirishingiz yoki bankingizni undan tashqarida qoldirishingiz ham mumkin."
         path: start/whole-computer
       - id: phone
         title: "Telefonda kerak"
@@ -228,7 +236,7 @@ proxies:
   steps:
     - id: collect
       title: "Yig‘ish"
-      text: "14 ta tezkor ro‘yxat oldindan tanlangan, **More settings** bo‘limidagi bitta belgi esa barcha {sources} ta ro‘yxatni tekshiradi. O‘z ro‘yxatingizni yoki login va parolli pulli proksilarni qo‘shishingiz mumkin. HTTP, HTTPS, SOCKS4 va SOCKS5 qo‘llanadi."
+      text: "14 ta tezkor ro‘yxat oldindan tanlangan, **Yana sozlamalar** bo‘limidagi bitta belgi esa barcha {sources} ta ro‘yxatni tekshiradi. O‘z ro‘yxatingizni yoki login va parolli pulli proksilarni qo‘shishingiz mumkin. HTTP, HTTPS, SOCKS4 va SOCKS5 qo‘llanadi."
       shot: open/sources
       alt: "Manbalar sahifasi: ochiq ro‘yxatlar guruhlarga ajratilgan, har birida yoqish-o‘chirish tugmasi bor"
     - id: check
@@ -294,7 +302,7 @@ features:
   none_here: "Bu bo‘limda hech narsa yo‘q. Barcha imkoniyatlar orasidan topildi:"
   none_hint: "Boshqa so‘zni sinab ko‘ring, barcha bo‘limlardan qidiring yoki qo‘llanmalarni oching."
   show_all: "Hammasini ko‘rsatish"
-  map_heading: "To‘liq ro‘yxat, 1 200 dan ortiq band"
+  map_heading: "To‘liq ro‘yxat, 1 300 dan ortiq band"
   map_text: "Ilovaning har bir sozlamasi, flagi va mayda tafsiloti alohida qatorda. Dasturchilarga asqotadi."
   map: "To‘liq ro‘yxatni ochish"
 
@@ -458,7 +466,7 @@ opens:
   more_few: "va yana {n} ta"
   more_many: "va yana {n} ta"
   filter_active: "Faqat {service} ochiladigan mamlakatlar"
-  note: "Robot akkauntga kirmasdan ma’lumotlar markazidan tekshirdi. Sizda xizmat boshqacha javob berishi mumkin. Ilovada **For AI services** ni tanlang, shunda u ulanishdan oldin xizmatni tekshiradi."
+  note: "Robot akkauntga kirmasdan ma’lumotlar markazidan tekshirdi. Sizda xizmat boshqacha javob berishi mumkin. Ilovada **Sun’iy intellekt xizmatlari uchun** ni tanlang, shunda u ulanishdan oldin xizmatni tekshiradi."
 
 who_sees:
   heading: "Kim nimani ko‘radi"

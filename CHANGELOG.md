@@ -31,6 +31,16 @@ The format follows Keep a Changelog and semantic versioning.
 - Появились инструкции, как собрать и запустить в Docker Compose наши примеры для этих программ: [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md).
 - [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
 - [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
+- **24 языка целиком.** Первые шаги, быстрый старт, экономный режим, динамика качества, отчёты о проверке и правила CI говорят на языке программы. Раньше часть текстов оставалась на английском. На арабском, персидском и урду стрелка списка больше не закрывает первую букву.
+- Если программа перестала отвечать, на странице «Интернет» остаётся одна кнопка «Проверить ещё раз». Советы сменить сеть в этот момент не показываются.
+- В папках [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md) появились инструкции для Docker Compose.
+- **[VPN в Docker](docs/automation/docker.ru.md) снова подключается на компьютерах с процессором Intel и AMD.** В 4.6.0 компонент VPN стал больше, и его копия перестала помещаться во временную папку контейнера. Теперь места хватает, а со старым файлом compose контейнер хранит копию в своём томе.
+- **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
+- Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
+- **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
+- [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
+- В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
 
 **Repairs for Docker, Android and Windows.**
 
@@ -57,6 +67,16 @@ The format follows Keep a Changelog and semantic versioning.
 - Instructions explain how to build and run our examples for these programs with Docker Compose: [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md).
 - The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
 - The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
+- **All 24 languages in full.** First steps, quick start, eco mode, check quality over time, check reports and CI rules now speak the language of the program. Some of these texts used to stay in English. In Arabic, Persian and Urdu the arrow of a list no longer covers the first letter.
+- When the program stops answering, the Internet page keeps one button, “Check again”. It no longer suggests changing the network at that moment.
+- The [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md) folders now include Docker Compose instructions.
+- **[The VPN in Docker](docs/automation/docker.md) connects again on computers with an Intel or AMD processor.** In 4.6.0 the VPN component grew, and its copy no longer fitted into the temporary folder of the container. Now there is enough room, and with an older compose file the container keeps the copy in its volume.
+- **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
+- The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
+- **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
+- The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
+- The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
 
 ## [4.6.0] — 2026-12-27
 

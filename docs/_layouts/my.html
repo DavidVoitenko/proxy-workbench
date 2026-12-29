@@ -163,7 +163,7 @@
       <p>{{ p.home_steps }}</p>
       <label><input id="save" type="checkbox" autocomplete="off" aria-describedby="offline-note">{{ p.offline }}</label>
       <p class="hint" id="offline-note">{{ p.offline_note }}
-        {% if lang == 'ru' %}Если вы уже видели просьбу поддержать проект, отметка об этом останется и после удаления копии. В ней нет вашего адреса и страны.{% else %}If you’ve seen the request to support the project, a note of that stays on this device after you remove the copy. It contains no IP address or country.{% endif %}
+        {{ p.offline_thanks_note }}
       </p>
       <p id="saved" role="status"></p>
     </div>
@@ -177,6 +177,8 @@
         <li>{{ p.fix_country }}</li>
       </ol>
       <a href="start/iphone-home-screen{{ suffix }}.html">{{ p.guide }}</a>
+      <p class="hint">{{ t.links.bot_help }}</p>
+      <a class="action" href="{{ site.telegram_bot_url }}">{{ t.links.bot_full }}</a>
     </div>
   </details>
   <p id="storage-error" role="status" hidden>{{ p.no_storage }}</p>

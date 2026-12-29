@@ -22,6 +22,9 @@ Proxy Workbench: бесплатная программа с открытым к�
 | Демо в браузере (без установки, примерные данные) | [proxyworkbench.com/try.ru.html](https://proxyworkbench.com/try.ru.html) |
 | Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV и Google TV), Docker, Python 3.11+ |
 | iPhone | Без компьютера: [наш профиль](https://proxyworkbench.com/iphone.ru.html) в бесплатном sing-box или встроенный VPN. Своего приложения в App Store нет |
+| Бот в Telegram | [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot): по шагам настраивает VPN на iPhone, Android и компьютере, даёт прокси для Telegram |
+| Канал в Telegram | [@ProxyWorkbench](https://t.me/ProxyWorkbench): новые версии и новости |
+| Видео | [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/) |
 | Устройство | Компьютер: Python, локальный веб-интерфейс, SQLite, ядро Mihomo. Android: Java и движок Go/Mihomo |
 | Учётная запись и статистика | Нет аккаунта, нет аналитики использования, нет отчётов о сбоях ([Конфиденциальность](privacy.ru.md)) |
 | Свои серверы | Нет. Приложение бесплатное, не держит своих серверов и не продаёт ключи |
@@ -98,6 +101,8 @@ Proxy Workbench: бесплатная программа с открытым к�
 - **Уязвимости безопасности (закрыто):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Рассказать, где работает у вас (4 выбора, автоматический подсчёт):** [Форма отчёта о сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Подробные заметки по сетям:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Новые версии и новости:** [канал в Telegram @ProxyWorkbench](https://t.me/ProxyWorkbench)
+- **Настройка по шагам:** [бот в Telegram @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)
 - **Видео:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 ## Напишите о нас

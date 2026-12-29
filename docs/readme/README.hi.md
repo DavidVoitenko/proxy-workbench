@@ -598,6 +598,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [छोटी टीमें](https://proxyworkbench.com/start/small-team.hi.html)
 - [टर्मिनल से नियंत्रण](https://proxyworkbench.com/start/terminal-control.hi.html)
 - [पूरा Linux](https://proxyworkbench.com/start/linux-whole-system.hi.html)
+- [लिनक्स डिस्ट्रीब्यूशन](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux पर WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.hi.html)
 
 </details>

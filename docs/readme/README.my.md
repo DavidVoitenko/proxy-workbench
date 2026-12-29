@@ -598,6 +598,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [အဖွဲ့ငယ်များ](https://proxyworkbench.com/start/small-team.my.html)
 - [terminal မှ ထိန်းချုပ်ရန်](https://proxyworkbench.com/start/terminal-control.my.html)
 - [Linux တစ်ခုလုံး](https://proxyworkbench.com/start/linux-whole-system.my.html)
+- [Linux ဖြန့်ဝေမှုများ](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux ပေါ်ရှိ WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.my.html)
 
 </details>

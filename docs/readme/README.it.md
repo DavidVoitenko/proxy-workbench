@@ -598,6 +598,7 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](http
 - [piccoli gruppi](https://proxyworkbench.com/start/small-team.it.html)
 - [controllo da terminale](https://proxyworkbench.com/start/terminal-control.it.html)
 - [tutto Linux](https://proxyworkbench.com/start/linux-whole-system.it.html)
+- [distribuzioni Linux](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard su Linux](https://proxyworkbench.com/start/wireguard-linux-window.it.html)
 
 </details>
