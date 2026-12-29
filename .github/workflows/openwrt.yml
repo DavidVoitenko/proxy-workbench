@@ -111,7 +111,9 @@ jobs:
           # The feed of LuCI has the tool that makes the Russian page out of the translation. Its commit stands in the SDK.
           sed 's#https://git.openwrt.org/project/luci.git#https://github.com/openwrt/luci.git#' \
             "$SDK/feeds.conf.default" > "$SDK/feeds.conf"
-          (cd "$SDK" && ./scripts/feeds update luci && ./scripts/feeds install luci-base)
+          (cd "$SDK" && ./scripts/feeds update luci)
+          make -C "$SDK/feeds/luci/modules/luci-base/src" po2lmo
+          cp "$SDK/feeds/luci/modules/luci-base/src/po2lmo" "$SDK/staging_dir/host/bin/"
           make -C "$SDK" defconfig
           make -C "$SDK" package/luci-app-proxy-workbench/compile V=s
           set -- "$SDK"/bin/packages/*/*/luci-app-proxy-workbench_*_all.ipk
