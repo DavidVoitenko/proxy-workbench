@@ -5412,6 +5412,8 @@ export default {
     'workspace.selfUpdate.short': "Auto-update",
     'workspace.selfUpdate.on': "On",
     'workspace.selfUpdate.off': "Off",
+    'workspace.selfUpdate.keep': "Keep the connection during an update",
+    'workspace.selfUpdate.keepHint': "Downloads and open pages go on while the new version starts. Applies from the next connection. New pages can open without the VPN for a few seconds, as before. The network adapter and Tor reconnect.",
     'workspace.selfUpdate.news': "Tell me about new versions",
     'workspace.selfUpdate.hint': "Once a day the app asks GitHub for a new version, downloads it and installs it when you quit the app.",
     'workspace.selfUpdate.newsHint': "Once a day the app asks GitHub for a new version.",

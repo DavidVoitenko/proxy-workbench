@@ -1,4 +1,6 @@
-"""One hour of local API checks on Linux, or --week for an offline desktop week on Linux/macOS."""
+"""One hour of local API checks on Linux, or --week for an offline desktop week on Linux/macOS.
+
+A real day in parts that hand their folder over is in soak_day.py."""
 from __future__ import annotations
 
 import argparse
@@ -122,16 +124,16 @@ def process_snapshot():
     raise OSError('the desktop week needs Linux or macOS')
 
 
-def growth(samples):
-    if len(samples) != MINUTES:
+def growth(samples, limits=LIMITS, minutes=MINUTES):
+    if len(samples) != minutes or minutes < MINUTES:
         raise ValueError('incomplete hour')
-    growing = {}
-    for name, threshold in LIMITS.items():
+    growing, block = {}, minutes // 6
+    for name, threshold in limits.items():
         values = [row.get(name) for row in samples]
         if any(type(value) is not int or not 0 <= value < 10**12 for value in values):
             raise ValueError('invalid sample')
         # Ignore warm-up, single spikes and a one-time increase followed by a plateau.
-        blocks = [statistics.median(values[i:i+10]) for i in range(10, MINUTES, 10)]
+        blocks = [statistics.median(values[i:i+block]) for i in range(block, 6 * block, block)]
         if blocks[-1] - blocks[0] >= threshold and sum(b > a for a, b in zip(blocks, blocks[1:])) >= 3:
             growing[name] = blocks
     return growing

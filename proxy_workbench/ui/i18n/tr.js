@@ -5106,6 +5106,8 @@
     'workspace.selfUpdate.short': "Otomatik güncelleme",
     'workspace.selfUpdate.on': "Açık",
     'workspace.selfUpdate.off': "Kapalı",
+    'workspace.selfUpdate.keep': "Güncelleme sırasında bağlantıyı koruyun",
+    'workspace.selfUpdate.keepHint': "Yeni sürüm açılırken indirmeler ve açık sayfalar çalışmaya devam eder. Bir sonraki bağlantıdan itibaren geçerlidir. Yeni sayfalar eskisi gibi birkaç saniye VPN olmadan açılabilir. Ağ bağdaştırıcısı ve Tor yeniden bağlanır.",
     'workspace.selfUpdate.news': "Yeni sürümlerden haberdar edin",
     'workspace.selfUpdate.hint': "Uygulama günde bir kez GitHub’da yeni sürüm olup olmadığını kontrol eder, indirir ve uygulamadan çıktığınızda yükler.",
     'workspace.selfUpdate.newsHint': "Uygulama günde bir kez GitHub’da yeni sürüm olup olmadığını kontrol eder.",

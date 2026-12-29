@@ -398,7 +398,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def stop(self):
         """Give back the system proxy first, then stop the core and close the port."""
-        if self._system is not None and not self._handed_over:
+        if self._system is not None:
+            # Also when the core goes on in the next program: only this process can return these settings, and the next
+            # one asks for them again, see `Connection.take_over`.
             self._system.disable()
         self._stop.set()
         self._kick.set()

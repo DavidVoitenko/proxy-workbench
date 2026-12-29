@@ -5106,6 +5106,8 @@
     'workspace.selfUpdate.short': "自动更新",
     'workspace.selfUpdate.on': "开",
     'workspace.selfUpdate.off': "关",
+    'workspace.selfUpdate.keep': "更新时保持连接",
+    'workspace.selfUpdate.keepHint': "新版本启动期间，下载和已打开的页面会继续工作。从下次连接起生效。与以前一样，新页面可能有几秒钟不经过 VPN。网络适配器和 Tor 会重新连接。",
     'workspace.selfUpdate.news': "有新版本时通知我",
     'workspace.selfUpdate.hint': "应用每天会检查 GitHub 上是否有新版本，下载后会在退出应用时安装。",
     'workspace.selfUpdate.newsHint': "应用每天会检查 GitHub 上是否有新版本。",

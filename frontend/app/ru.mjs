@@ -5412,6 +5412,8 @@ export default {
     'workspace.selfUpdate.short': "Автообновление",
     'workspace.selfUpdate.on': "Включено",
     'workspace.selfUpdate.off': "Выключено",
+    'workspace.selfUpdate.keep': "Не прерывать связь при обновлении",
+    'workspace.selfUpdate.keepHint': "Загрузки и открытые страницы продолжают работать, пока запускается новая версия. Действует со следующего подключения. Новые страницы несколько секунд могут открываться без VPN, как и раньше. Сетевой адаптер и Tor подключаются заново.",
     'workspace.selfUpdate.news': "Сообщать о новых версиях",
     'workspace.selfUpdate.hint': "Раз в сутки программа спрашивает GitHub о новой версии, сама скачивает её и ставит, когда вы выходите из программы.",
     'workspace.selfUpdate.newsHint': "Раз в сутки программа спрашивает GitHub о новой версии.",

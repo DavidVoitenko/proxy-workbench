@@ -345,7 +345,19 @@
     }
     actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'), status);
+      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
+    // Only where the system lets a running core pass from one program to the other.
+    if (state.can_install && state.handover_supported) {
+      const keep = node('input');
+      keep.type = 'checkbox';
+      keep.checked = state.keep_connection;
+      keep.disabled = busy;
+      keep.addEventListener('change', () => update({action: 'self-keep-connection', enabled: keep.checked}));
+      const keepLabel = node('label', '', 'check-label');
+      keepLabel.append(keep, node('span', own('keep')));
+      settings.append(keepLabel, node('p', own('keepHint'), 'hint'));
+    }
+    settings.append(status);
     if (state.command) {
       const line = node('pre');
       line.append(node('code', state.command));
