@@ -3393,7 +3393,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';

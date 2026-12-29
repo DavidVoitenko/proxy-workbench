@@ -32230,6 +32230,10 @@ dialog[open] :focus-visible {
       display: inline-flex;
       align-items: center;
     }
+    /* The taller question mark keeps its centre on the caption and stays clear of the field below. */
+    #step-params-card .field-with-mark > button.button.chip[data-glossary] {
+      top: -12px !important;
+    }
     #step-params-card button.button.text,
     #clean-pane-dnsbl button.button.text,
     #connect-route button.button.text,
