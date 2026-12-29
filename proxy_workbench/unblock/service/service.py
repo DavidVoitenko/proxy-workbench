@@ -188,7 +188,8 @@ class Service:
         with suppress(UnblockError):        # Without free space the next start does it.
             if self.store.repair():
                 self.event('keys_recovered')
-        if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+        if (self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected()
+                or self.connection.adopted):
             self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
@@ -255,6 +256,7 @@ class Service:
         finally:
             self.restoring, self.coming = False, self._left_connected()
         try:
+            await self.connection.take_over()
             await self.close_ports()
             if self._left_connected():
                 await self._come_back()

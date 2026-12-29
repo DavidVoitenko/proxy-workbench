@@ -711,7 +711,7 @@ See the [newest release](https://github.com/DavidVoitenko/proxy-workbench/releas
 
 ## Recover and measure
 
-[Time to first result](automation/run-overlap.md) · [Resume the CLI](automation/resume-collection.md) · [Resume an API job](automation/api-checkpoints.md) · [Read API load test](development/api-soak.md) · [Combined job load](automation/run-load.md)
+[Time to first result](automation/run-overlap.md) · [Resume the CLI](automation/resume-collection.md) · [Resume an API job](automation/api-checkpoints.md) · [Read API load test](development/api-soak.md) · [A day without slowing down](development/day-check.md) ([на русском](development/day-check.ru.md)) · [Combined job load](automation/run-load.md)
 
 ## Find a problem
 

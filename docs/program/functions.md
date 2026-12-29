@@ -861,6 +861,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
+- [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
 
 **Finding a fault**
 
@@ -1877,7 +1878,6 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
 - [Verify a Desktop update key transition](../development/spare-key.md). The previous signer authorizes a change for one release. Verifying the catalog leaves the pinned key in place.
-- [Hand the running VPN engine to an update](auto-update.md). On Mac and Linux you can enable handover during an update for compatible connections. It is off by default. · `Update action self-keep-connection`
 
 **Finding a fault**
 

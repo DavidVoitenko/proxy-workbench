@@ -1382,7 +1382,7 @@ const functionItems = [
   ["system-46-vpn-lock", 4, "Язык, тема и обновления", "Запереть ключи VPN в системном хранилище", "Если замок не открылся, повторите попытку. Замок можно отключить. При сбросе запертые файлы откладываются, доступ к ключам не восстанавливается. · Интернет → Замок для ключей", "all-tools.ru.md"],
   ["system-46-offline-pack", 4, "Установка, перенос и удаление", "Проверить один комплект для четырёх систем без интернета", "Проверьте размер и подписи файла .pwpack с установщиками для Windows, Mac, Linux и Android. Отдельная проверка серверов идёт мимо VPN только с вашего согласия. · python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub", "without-internet.ru.md"],
   ["system-46-backup-source", 4, "Установка, перенос и удаление", "Разрешить запасной источник загрузки", "Если настроены запасные адреса, команда попробует их после основного только с вашего разрешения. Загрузка идёт мимо VPN программы. · python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup", "without-internet.ru.md"],
-  ["system-46-handover", 4, "Обновления", "Передать работающее ядро VPN новой версии", "На Mac и Linux для совместимого подключения можно включить передачу ядра при обновлении. По умолчанию она выключена. · Действие обновления self-keep-connection", "auto-update.ru.md"],
+  ["system-46-handover", 4, "Обновления", "Не прерывать связь при обновлении", "На Mac и Linux новая версия принимает работающее подключение, поэтому загрузки и открытые страницы не обрываются. Сначала это выключено. · Как это работает → Обновления → Не прерывать связь при обновлении", "auto-update.ru.md"],
   ["system-46-reliable", 4, "Прокси и бесплатные серверы", "Найти устойчивые общедоступные серверы", "Для короткого списка серверы проверяют повторно, убирают подмены и повторы и учитывают стабильность за последние сутки. · GitHub → servers → reliable.txt", "server-lists.ru.md"]
 ];
 const guidePages = {
@@ -1424,6 +1424,7 @@ const guidePages = {
  "acceptance-100.ru.md": "!development/acceptance-100.ru.md",
  "ci-checks.md": "!development/ci-checks.md",
  "code-layout.ru.md": "!development/code-layout.ru.md",
+ "day-check.ru.md": "day-check.ru.html",
  "local-explanation.md": "!development/local-explanation.md",
  "network-lab.md": "!development/network-lab.md",
  "oci-cache.md": "!development/oci-cache.md",

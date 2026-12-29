@@ -91,6 +91,7 @@ class Connection:
         self._service, self.session, self._turn = service, None, asyncio.Lock()
         self.generation, self.starting, self.stopping = 0, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
+        self.adopted = False            # The session comes from the program before an update, see `take_over`.
         self._wanted = None                         # What the last start or search asked for.
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
@@ -1317,6 +1318,20 @@ class Connection:
         elif system is not None and system.status()['state'] not in ('off', 'recovery'):
             await blocking(system.disable)
             await self._settled()
+
+    async def take_over(self):
+        """The core of the program before the update goes on here, but that program has returned the settings of the system.
+
+        Without this the page said "connected" while every browser that follows the system went past the connection.
+        """
+        if not self.adopted:
+            return
+        async with self._turn:
+            self.adopted = False
+            if self.session is not None and not self.stopping and self._system is None:
+                self.wants_system = self.settings['system_proxy'] and not self.settings['device'] and not self._refused
+                await self._switch()
+                self._notify_state()
 
     async def _settled(self, told=False):
         """Forget the note about the system settings, or keep it for `recover` if something of ours is left."""

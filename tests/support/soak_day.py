@@ -50,15 +50,17 @@ class Meter:
 
 
 def sizes(home):
-    """Bytes on the disk by what they are: databases with their side files, journals and all of it."""
-    found = dict(database_bytes=0, journal_bytes=0, folder_bytes=0)
+    """Bytes on the disk by what they are: databases, the largest log of changes not merged yet, journals, all of it."""
+    found = dict(database_bytes=0, wal_bytes=0, journal_bytes=0, folder_bytes=0)
     for path in home.rglob('*'):
         with suppress(FileNotFoundError):
             if path.is_symlink() or not path.is_file():
                 continue
             size = path.stat().st_size
             found['folder_bytes'] += size
-            if '.sqlite3' in path.name:
+            if path.name.endswith('-wal'):
+                found['wal_bytes'] = max(found['wal_bytes'], size)
+            elif path.suffix == '.sqlite3':
                 found['database_bytes'] += size
             elif path.name in (profile.JOURNAL_NAME, EVENTS_FILE):
                 found['journal_bytes'] += size

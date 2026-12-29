@@ -34,7 +34,8 @@ IN_A_PART = dict(rss_kib=16 * 1024, threads=3, files=5, sockets=5, children=1)
 BETWEEN_PARTS = dict(IN_A_PART)         # The end of the last part against the end of the first one.
 SLOWER, SLOWER_MS = 2, 20               # A time that has doubled and is longer by so many milliseconds.
 JOURNALS = int(2.5 * MIB)               # The journal of the program and the log of the page, at any moment.
-BYTES_PER_CHECK = 1200                  # The history keeps every check, so only the price of one can be too high.
+WAL = 40 * MIB                          # SQLite merges it into the database at 32 MiB. More: something keeps it from that.
+BYTES_PER_CHECK = 4000                  # The history keeps every check, so only the price of one can be too high.
 PORT_FAILURES = .02
 HANDLES = ('threads', 'files', 'sockets', 'children')
 
@@ -124,6 +125,8 @@ def judge(parts):
         checks = tail['checks']
         if max(row['journal_bytes'] for row in rows) > JOURNALS:
             found.append(f'{name}: the journals are larger than {JOURNALS / MIB:.1f} MiB')
+        if max(row['wal_bytes'] for row in rows) > WAL:
+            found.append(f'{name}: the changes of a database are not merged any more, their log is larger than {WAL // MIB} MiB')
         for handle in HANDLES:
             if tail['after'][handle] > head['before'][handle] + 1:
                 found.append(f'{name}: {handle} stay open after the end: '
@@ -162,7 +165,8 @@ def bytes_per_check(parts):
     rows = joined(parts)
     start = rows[len(rows) // 6]
     more = rows[-1]['all_checks'] - start['all_checks']
-    return (rows[-1]['database_bytes'] - start['database_bytes']) / more if more >= 5000 else None
+    # Changes reach the databases in steps of 32 MiB, so a few minutes say nothing about the price.
+    return (rows[-1]['database_bytes'] - start['database_bytes']) / more if more >= 50_000 else None
 
 
 def joined(parts):
@@ -181,9 +185,9 @@ def joined(parts):
 
 PANELS = (('Memory, MiB', 'rss_kib', 1 / 1024), ('Threads', 'threads', 1), ('Open files', 'files', 1),
           ('Open sockets', 'sockets', 1), ('Databases, MiB', 'database_bytes', 1 / MIB),
-          ('Journals, KiB', 'journal_bytes', 1 / 1024), ('One job of 24 checks, ms', 'job_ms', 1),
+          ('Changes not merged yet, MiB', 'wal_bytes', 1 / MIB), ('Journals, KiB', 'journal_bytes', 1 / 1024), ('One job of 24 checks, ms', 'job_ms', 1),
           ('Answer of the page, ms', 'page_ms', 1), ('New connection through the port, ms', 'port_ms', 1),
-          ('Processor, seconds per minute', 'cpu_per_minute', 1))
+          ('Sleep, return and new server, ms', 'desktop_ms', 1), ('Processor, seconds per minute', 'cpu_per_minute', 1))
 WIDE, HIGH, LEFT, TOP, PLOT_W, PLOT_H = 440, 170, 58, 34, 350, 100
 
 

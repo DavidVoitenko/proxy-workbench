@@ -5109,6 +5109,8 @@
     'workspace.selfUpdate.short': "自動アップデート",
     'workspace.selfUpdate.on': "オン",
     'workspace.selfUpdate.off': "オフ",
+    'workspace.selfUpdate.keep': "アップデート中も接続を保つ",
+    'workspace.selfUpdate.keepHint': "新しいバージョンの起動中も、ダウンロードと開いているページは続きます。次の接続から有効です。新しいページはこれまでと同様に数秒間VPNなしで開くことがあります。ネットワークアダプターとTorは接続し直します。",
     'workspace.selfUpdate.news': "新しいバージョンを知らせる",
     'workspace.selfUpdate.hint': "1日に1回、GitHubで新しいバージョンを確認してダウンロードします。アプリを終了するとインストールされます。",
     'workspace.selfUpdate.newsHint': "1日に1回、GitHubで新しいバージョンを確認します。",

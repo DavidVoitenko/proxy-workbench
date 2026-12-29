@@ -5109,6 +5109,8 @@
     'workspace.selfUpdate.short': "Actualización automática",
     'workspace.selfUpdate.on': "Activado",
     'workspace.selfUpdate.off': "Desactivado",
+    'workspace.selfUpdate.keep': "Mantener la conexión durante la actualización",
+    'workspace.selfUpdate.keepHint': "Las descargas y las páginas abiertas siguen funcionando mientras arranca la versión nueva. Se aplica desde la próxima conexión. Las páginas nuevas pueden abrirse sin VPN durante unos segundos, como antes. El adaptador de red y Tor se conectan de nuevo.",
     'workspace.selfUpdate.news': "Informarme sobre nuevas versiones",
     'workspace.selfUpdate.hint': "Una vez al día, la aplicación consulta GitHub para ver si hay una versión nueva, la descarga y la instala al cerrar la aplicación.",
     'workspace.selfUpdate.newsHint': "Una vez al día, la aplicación consulta GitHub para ver si hay una versión nueva.",
