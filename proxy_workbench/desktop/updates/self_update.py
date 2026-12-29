@@ -104,8 +104,8 @@ class SelfUpdate:
         self._worker, self._busy, self._asked, self._closed = None, '', '', False
         self._share, self._now, self._lock, self.held = 0.0, False, None, False
         self._handover_lease = None
-        from proxy_workbench.unblock.connection import handover as connection_handover
-        connection_handover.enable_for_data(self.data, self._state['keep_connection'])
+        from proxy_workbench.delivery import handover as delivery_handover
+        delivery_handover.enable_for_data(self.data, self._state['keep_connection'])
         self._tidy()
 
     # What is known
@@ -311,8 +311,8 @@ class SelfUpdate:
                 self._wake.notify_all()
         elif set(payload) == {'action', 'enabled'} and name == 'self-keep-connection' and type(payload['enabled']) is bool:
             self._save(keep_connection=payload['enabled'])
-            from proxy_workbench.unblock.connection import handover as connection_handover
-            connection_handover.enable_for_data(self.data, payload['enabled'])
+            from proxy_workbench.delivery import handover as delivery_handover
+            delivery_handover.enable_for_data(self.data, payload['enabled'])
             with self._wake:
                 self._wake.notify_all()
         elif payload == {'action': 'self-check'}:
@@ -361,8 +361,8 @@ class SelfUpdate:
             keep_flag = self._handover_lease is not None
             self._wake.notify_all()
         if not keep_flag:
-            from proxy_workbench.unblock.connection import handover as connection_handover
-            connection_handover.enable_for_data(self.data, False)
+            from proxy_workbench.delivery import handover as delivery_handover
+            delivery_handover.enable_for_data(self.data, False)
 
     # The end of the process, after the ports and the data folder are free
 
@@ -520,6 +520,12 @@ class SelfUpdate:
         if row and row.get('old'):
             self._save(installed=dict(row, old=[]))
 
+    @property
+    def on_trial(self):
+        """This version was installed a moment ago and has not shown its page yet."""
+        row = self._state['installed']
+        return bool(row and row['version'] == self.current and not row.get('confirmed'))
+
     def _reads_the_data(self):
         path = self.data / 'proxies.sqlite3'
         for pause in (0, .5, 2):            # A checkpoint can hold it for a moment.
@@ -631,7 +637,8 @@ def _nothing_left_to_import(data):
     import encodings.idna as _                  # noqa: F811
     from proxy_workbench.base.storage import db as _    # noqa: F811
     from proxy_workbench.base import startup_help as _    # noqa: F811
-    from proxy_workbench.delivery import handover as _    # noqa: F811
+    from proxy_workbench.delivery import handover as _, update_preflight as _    # noqa: F811
+    import httpx as _                           # noqa: F811
     from proxy_workbench.unblock.connection import handover as _    # noqa: F811
     from . import handover as _    # noqa: F811
     install.myself()

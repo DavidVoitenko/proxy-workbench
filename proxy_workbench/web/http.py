@@ -11,6 +11,7 @@ import sys
 import time
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
+from .later import IDENTITY, waits
 
 MAX_BODY = 32 * 1024 * 1024
 
@@ -145,6 +146,12 @@ class BrowserSessionMixin:
             return self.not_modified(etag)
         return self.respond(200, content, mime, etag=etag, cache='no-cache')
 
+    def wait_for_start(self, path):
+        """The page is served while the ports are still opening. What depends on them waits, see `later`."""
+        gate = getattr(self.server, 'gate', None)
+        if gate is not None and waits(path):
+            gate.wait(self.command, path)
+
     def _browser_request(self):
         # Fetch supplies these metadata headers itself. A cross-origin form,
         # navigation, preflight or embedded resource cannot start a session.
@@ -194,6 +201,11 @@ class BrowserSessionMixin:
     def do_HEAD(self):
         """Public launch identity for a second local instance. Grants no access."""
         if not self.allowed(auth=False):
+            return
+        gate = getattr(self.server, 'gate', None)
+        if gate is not None and not gate.ready.wait(IDENTITY):
+            # An updated version is there when all of it is there. Until then the old one hears nothing, as before.
+            self.close_connection = True
             return
         instance = getattr(self.server, 'gui_instance', None)
         if self.path == '/' and instance:

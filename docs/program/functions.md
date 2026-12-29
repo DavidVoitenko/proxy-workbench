@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -815,6 +815,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 
 - [Start the app with your computer](start-and-background.md). Starts the app in the background at login without opening a browser window.
 - [Recover work after sleep and network changes](start-and-background.md). Pauses jobs during sleep, merges missed runs on wake, and restores the gateway after network changes.
+- [Open the app faster on a weak computer](start-and-background.md). The page with your settings appears first, while the connection, the gateway and the local API load behind it. · `Works by itself at every start`
 
 **Look**
 

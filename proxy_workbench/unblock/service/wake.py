@@ -5,6 +5,8 @@ import asyncio
 from contextlib import suppress
 import time
 
+from proxy_workbench.base.offers import built
+
 _HOLD_STATUSES = frozenset({
     'offline', 'captive_portal', 'network_limited', 'requires_connection', 'network_unsettled',
 })
@@ -138,7 +140,7 @@ def on_platform_event(service, kind, *, status='', source='system', online=None,
 
 def on_desktop_event(app, kind, **details):
     """Forward a `DesktopHost` power or network event to the running unblock service."""
-    panel = getattr(app, '_unblock', None)
+    panel = built(app, '_unblock')      # A start that has not come to the connection yet has nothing to tell it.
     service = getattr(panel, 'service', None)
     if panel is None or getattr(panel, 'closed', False) or service is None:
         return False

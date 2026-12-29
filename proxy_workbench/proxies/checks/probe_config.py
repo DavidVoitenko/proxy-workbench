@@ -96,8 +96,6 @@ MAX_SPEEDTEST_BYTES = 200_000_000
 
 def validate_speedtest(config):
     """A normalized download test, omitting the optional timeout for old profiles."""
-    from .engine import MAX_SPEEDTEST_BYTES, SPEEDTEST_BYTES
-
     if not config or not config.get('url'):
         return None
     url = config['url']
@@ -141,8 +139,6 @@ def _response_profile(target, max_bytes):
 
 def validate_targets(targets, args, request_profile=None, reputation=None, denylist=None, anonymity_config=None,
                      speedtest_config=None):
-    from .engine import SAFE_TARGET_HEADERS, _response_profile, validate_speedtest
-
     request_profile = request_profile or getattr(args, 'request_profile', None) or DEFAULT_REQUEST_PROFILE
     validate_profile(request_profile)
     version = 2

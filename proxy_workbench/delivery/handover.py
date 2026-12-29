@@ -45,6 +45,31 @@ _TICKET_KEYS = frozenset((
 ))
 
 
+# Per-data opt-in registry. Default is always False (existing behavior).
+# It stands here because the start of the application asks for it before anything of a connection is loaded.
+_ENABLED_LOCK = threading.Lock()
+_ENABLED_DATA: set[Path] = set()
+
+
+def enable_for_data(data, enabled: bool) -> None:
+    if data is None:
+        return
+    key = Path(data).resolve()
+    with _ENABLED_LOCK:
+        if enabled:
+            _ENABLED_DATA.add(key)
+        else:
+            _ENABLED_DATA.discard(key)
+
+
+def is_enabled_for_data(data) -> bool:
+    if data is None:
+        return False
+    key = Path(data).resolve()
+    with _ENABLED_LOCK:
+        return key in _ENABLED_DATA
+
+
 class HandoverError(Exception):
     """Closed-set failure code from the local handover protocol."""
 

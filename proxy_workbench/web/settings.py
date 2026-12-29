@@ -40,10 +40,15 @@ def _valid_target_list(targets):
 
 
 def validate(settings):
-    from proxy_workbench.proxies.checks import anonymity, engine as core
+    # The first screen asks for the settings. These modules stand below the scanner and load in a fraction of its time.
+    from proxy_workbench.proxies.checks import anonymity, probe_config
+    from proxy_workbench.proxies.checks.candidate_selection import PROTOCOLS
     from proxy_workbench.proxies.checks.geography import geoip
     from proxy_workbench.proxies.checks.reputation import normalize_zones
+    from proxy_workbench.proxies.export.selection import SORTS
     from proxy_workbench.proxies.sources import catalog as source_catalog
+    from proxy_workbench.proxies.sources.catalog_settings import source_spec
+    from proxy_workbench.proxies.sources.collection_inputs import normalize_custom, normalize_custom_list
     from .app import defaults
     if not isinstance(settings, dict):
         raise ValueError('Ожидаются настройки проверки.')
@@ -83,7 +88,7 @@ def validate(settings):
     for line in clean['denylist'].splitlines():
         value = line.strip()
         if value and not value.startswith('#') and ('@' in value or
-                ('://' in value and core.normalize_custom(value) is None)):
+                ('://' in value and normalize_custom(value) is None)):
             raise ValueError('Denylist не должен содержать логин или пароль.')
     incoming_rep = settings.get('reputation', {})
     if not isinstance(incoming_rep, dict):
@@ -114,7 +119,7 @@ def validate(settings):
         if type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high or (integer and int(value) != value):
             raise ValueError(f'Недопустимое значение: {key}.')
         clean[key] = int(value) if integer else value
-    if (clean['sort'] not in core.SORTS or clean['protocol'] not in core.PROTOCOLS
+    if (clean['sort'] not in SORTS or clean['protocol'] not in PROTOCOLS
             or type(clean['use_sources']) is not bool or type(clean['fail_fast']) is not bool
             or type(clean['check_certificates']) is not bool
             or type(clean['detect_protocols']) is not bool or type(clean['exclude_hosting']) is not bool):
@@ -125,11 +130,11 @@ def validate(settings):
     # rejects URL credentials while retaining private/hostname entries for
     # explicitly local user setups; the public collector still applies its
     # separate global-IP policy during collection.
-    clean['proxies'] = core.normalize_custom_list(clean['proxies'])
+    clean['proxies'] = normalize_custom_list(clean['proxies'])
     if not isinstance(clean['sources'], list) or len(clean['sources']) > 5000:
         raise ValueError('Источники должны быть списком URL (до 5000).')
     for url in clean['sources']:
-        core.source_spec(url)
+        source_spec(url)
     clean['sources'] = list(dict.fromkeys(clean['sources']))
     targets = clean['targets']
     if not _valid_target_list(targets):
@@ -138,7 +143,7 @@ def validate(settings):
     args = argparse.Namespace(config=None, url=None, attempts=clean['attempts'],
                               timeout=clean['timeout'], max_bytes=clean['max_bytes'],
                               request_profile=clean['request_profile'])
-    normalized = core.validate_targets(copy.deepcopy(targets), args, request_profile=clean['request_profile'])
+    normalized = probe_config.validate_targets(copy.deepcopy(targets), args, request_profile=clean['request_profile'])
     for t in normalized['targets']:
         name = t.get('name', '')
         if not isinstance(name, str) or len(name) > 160:
@@ -158,11 +163,11 @@ def validate(settings):
     if not isinstance(speedtest, dict) or not isinstance(speedtest.get('url', ''), str):
         raise ValueError('speedtest.url: ожидается http(s) URL')
     speed_timeout = speedtest.get('timeout_s')
-    speedtest = dict(url=speedtest.get('url', '').strip(), max_bytes=speedtest.get('max_bytes', core.SPEEDTEST_BYTES))
+    speedtest = dict(url=speedtest.get('url', '').strip(), max_bytes=speedtest.get('max_bytes', probe_config.SPEEDTEST_BYTES))
     if speed_timeout is not None:
         from proxy_workbench.proxies.checks import probes
         speedtest['timeout_s'] = probes.validate_speed_timeout(speed_timeout)
-    core.validate_speedtest(speedtest if speedtest['url'] else None)
+    probe_config.validate_speedtest(speedtest if speedtest['url'] else None)
     if type(speedtest['max_bytes']) is not int:
         raise ValueError('speedtest.max_bytes: от 10000 до 200000000')
     clean['speedtest'] = speedtest

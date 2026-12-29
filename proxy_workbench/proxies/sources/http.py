@@ -110,8 +110,6 @@ def _is_blocked_source_ip(value):
 
 
 def _is_blocked_source_hostname(host):
-    from ..checks.engine import SOURCE_METADATA_HOSTS
-
     host = host.rstrip('.').lower()
     return (host in SOURCE_METADATA_HOSTS or host == 'localhost' or host.endswith('.localhost')
             or host.endswith(('.local', '.localdomain', '.internal', '.lan', '.home.arpa')))

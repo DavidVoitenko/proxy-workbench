@@ -60,6 +60,19 @@
   "guide_ok": true
  },
  {
+  "id": "system-47-page-first",
+  "group": "Автозапуск и фон",
+  "level": "simple",
+  "ru": "Быстрее открывать программу на слабом компьютере",
+  "en": "Open the app faster on a weak computer",
+  "what_ru": "Сначала появляется страница с настройками, а подключение, шлюз и локальное API загружаются следом.",
+  "what_en": "The page with your settings appears first, while the connection, the gateway and the local API load behind it.",
+  "where": "Работает само при каждом запуске",
+  "where_en": "Works by itself at every start",
+  "guide": "docs/program/start-and-background.md",
+  "guide_ok": true
+ },
+ {
   "id": "choose-start-page",
   "group": "Вид и интерфейс",
   "level": "simple",

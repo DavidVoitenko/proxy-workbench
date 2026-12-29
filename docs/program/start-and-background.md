@@ -4,6 +4,20 @@
 
 Proxy Workbench can start when you log in and keep working after you close its tab. You can also choose when it should tell you about a problem.
 
+## Start quickly on a weak computer
+
+There is nothing to switch on. When you start Proxy Workbench, it opens the page first and loads everything else behind it.
+
+1. Start Proxy Workbench. The browser opens at once.
+2. You can already look around: the page is there, and your settings fill in first.
+3. The connection, the gateway and the local API follow. If you press a button before they are ready, the app carries out your request as soon as they are.
+
+A panel for a single server, SSH or WireGuard is loaded when you open it for the first time.
+
+If the start still takes long, let the app start with the computer as described below. Then it is ready before you need it. The first start after an update takes longer: the new version loads all of its parts and only then takes the place of the old one.
+
+To measure the start from the sources on a Mac, run `python -m tests.web.measure_light --start`. It shows how many milliseconds pass until the browser opens, the page answers, the settings are there and everything is ready.
+
 ## Start when I log in
 
 1. Open Proxy Workbench. If **How it works** is missing on the left, press **Advanced mode** at the top.
