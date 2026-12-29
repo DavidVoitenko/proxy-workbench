@@ -70,6 +70,15 @@ ip_literal_kind() {
 	}'
 }
 
+# One change at a time: the watcher of the service and the button may come together.
+take_lock() {
+	mkdir -p "$RUN_DIR"
+	if command -v flock >/dev/null 2>&1; then
+		exec 9>"$RUN_DIR/firewall.lock"
+		flock 9
+	fi
+}
+
 has_ipv6() {
 	[ -e "$IPV6_FILE" ]
 }
@@ -243,7 +252,7 @@ fw4_remove_tunnel() {
 }
 
 read_arguments() {
-	[ "$#" -ge 3 ] || die "usage: firewall.sh <apply|check> <tun_name> <server_host> <kill_switch> [fwmark] [route_table]"
+	[ "$#" -ge 3 ] || die "usage: firewall.sh <apply|keep|check> <tun_name> <server_host> <kill_switch> [fwmark] [route_table]"
 	tun_name="$1"
 	server_clean="${2#\[}"
 	server_clean="${server_clean%\]}"
@@ -266,6 +275,7 @@ read_arguments() {
 cmd_apply() {
 	read_arguments "$@"
 	resolvers=$(provider_resolvers "$fwmark")
+	: > "$RUN_DIR/on"
 
 	if [ "$kill_switch" = "1" ]; then
 		add_guard || die "failed to apply nftables table"
@@ -300,6 +310,7 @@ cmd_apply() {
 		add_rules -6 "$fwmark" "$route_table" || die "failed to add IPv6 rule"
 	fi
 
+	printf '%s\n' "$resolvers" > "$RUN_DIR/resolvers"
 	for resolver in $resolvers; do
 		family="-4"
 		case "$resolver" in
@@ -318,15 +329,28 @@ cmd_apply() {
 	done
 }
 
-# Is everything that "apply" has made still there? Another program may have emptied the firewall.
+# The same for the watcher. "remove" takes the mark away, so a watcher that comes a moment later changes nothing.
+cmd_keep() {
+	[ -e "$RUN_DIR/on" ] || return 0
+	cmd_apply "$@"
+}
+
+# Does everything fit the moment? The core may have started anew, the provider may have given other name servers, and
+# another program may have emptied the firewall.
 cmd_check() {
 	read_arguments "$@"
-	if [ "$kill_switch" = "1" ]; then
-		nft list table inet "$TABLE" >/dev/null 2>&1 || return 1
+	guard=0
+	nft list table inet "$TABLE" >/dev/null 2>&1 && guard=1
+	[ "$guard" = "$kill_switch" ] || return 1
+	rules=$(ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null || true)
+	if ! tunnel_up "$tun_name"; then
+		if [ "$kill_switch" = "1" ]; then [ -n "$rules" ]; else [ -z "$rules" ]; fi
+		return
 	fi
-	ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null | grep -q . || return 1
+	[ -n "$rules" ] || return 1
 	ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name" || return 1
-	fw4_has_tunnel || ! fw4_loaded
+	[ "$(provider_resolvers "$fwmark")" = "$(cat "$RUN_DIR/resolvers" 2>/dev/null || true)" ] || return 1
+	! fw4_loaded || fw4_has_tunnel
 }
 
 cmd_remove() {
@@ -335,6 +359,7 @@ cmd_remove() {
 	validate_fwmark "$fwmark"
 	validate_route_table "$route_table"
 
+	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers"
 	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
 	delete_rules
 	flush_routes "$route_table"
@@ -351,13 +376,14 @@ cmd_status() {
 	return 1
 }
 
-[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|check|remove|status> ..."
+[ "$#" -ge 1 ] || die "usage: firewall.sh <apply|keep|check|remove|status|resolvers> ..."
 sub="$1"
 shift
 case "$sub" in
-	apply) cmd_apply "$@" ;;
+	apply) take_lock; cmd_apply "$@" ;;
+	keep) take_lock; cmd_keep "$@" ;;
 	check) cmd_check "$@" ;;
-	remove) cmd_remove "$@" ;;
+	remove) take_lock; cmd_remove "$@" ;;
 	status) cmd_status ;;
 	resolvers) provider_resolvers "${1:-$DEFAULT_FWMARK}" ;;
 	*) die "unknown subcommand" ;;

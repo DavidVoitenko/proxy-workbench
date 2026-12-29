@@ -10,10 +10,12 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from cryptography.hazmat.primitives import serialization
@@ -35,8 +37,8 @@ SAMPLE_SIGNED = ROOT / 'native' / 'android-vpn' / 'engine' / 'testdata' / 'signe
 SAMPLE_KEY_HEX = '03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8'
 #: What BusyBox of OpenWrt 24.10 has by default and the scripts use, and openssl from the dependencies of the package.
 #: Before adding a name here look for `default y` in package/utils/busybox/Config-defaults.in of OpenWrt.
-ROUTER_COMMANDS = ('awk', 'cat', 'chmod', 'cp', 'cut', 'date', 'dirname', 'mkdir', 'mktemp', 'mv', 'openssl', 'rm', 'rmdir',
-                   'sed', 'sh', 'sha256sum', 'sleep', 'sort', 'tail', 'tr', 'wc')
+ROUTER_COMMANDS = ('awk', 'cat', 'chmod', 'cp', 'cut', 'date', 'dirname', 'flock', 'grep', 'mkdir', 'mktemp', 'mv', 'openssl',
+                   'rm', 'rmdir', 'sed', 'sh', 'sha256sum', 'sleep', 'sort', 'tail', 'tr', 'wc')
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'packaging'))
@@ -64,7 +66,7 @@ def _router_path():
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
     for name in ROUTER_COMMANDS:
         found = shutil.which(name, path=_openssl_path())
-        if found:                       # macOS may have no sha256sum, the scripts then ask openssl.
+        if found:                       # macOS may have no sha256sum and no flock, the scripts then do without.
             (folder / name).symlink_to(found)
     return str(folder)
 
@@ -192,6 +194,21 @@ class TestOpenWrtStatic(unittest.TestCase):
             guide = (ROOT / 'docs/start' / name).read_text(encoding='utf-8')
             self.assertEqual(set(re.findall(r'releases/download/v([0-9.]+)/', guide)), {release}, name)
             self.assertEqual(set(re.findall(r'luci-app-proxy-workbench_([0-9.]+)-r', guide)), {release}, name)
+            build = re.search(r'(?m)^PKG_RELEASE:=(\d+)$', MAKEFILE.read_text(encoding='utf-8'))[1]
+            if release == version:
+                self.assertEqual(set(re.findall(r'luci-app-proxy-workbench_[0-9.]+-r(\d+)', guide)), {build}, name)
+
+    def test_every_text_of_the_page_has_a_translation(self):
+        page = set(re.findall(r"\b_\('([^']+)'\)", VIEW_JS.read_text(encoding='utf-8')))
+        for path, translated in ((PKG / 'po/templates/proxy-workbench.pot', False), (PKG / 'po/ru/proxy-workbench.po', True)):
+            texts = dict(re.findall(r'(?m)^msgid "(.+)"\nmsgstr "(.*)"$', path.read_text(encoding='utf-8')))
+            self.assertEqual(set(texts), page, path.name)
+            if translated:
+                self.assertEqual([text for text, meaning in texts.items() if not meaning], [])
+        # A build without the tool for translations once left the Russian page out and said nothing.
+        makefile = MAKEFILE.read_text(encoding='utf-8')
+        self.assertIn('PKG_BUILD_DEPENDS:=luci-base/host', makefile)
+        self.assertIn('test -s $(1)/usr/lib/lua/luci/i18n/proxy-workbench.ru.lmo', makefile)
 
     def test_pinned_keys_match_signed_list_py(self):
         pem_hexes = []
@@ -343,10 +360,10 @@ class TestOpenWrtConfigGen(unittest.TestCase):
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.script = LIBEXEC / 'config-gen.sh'
 
-    def run_gen(self, engine, uri, out_name='cfg', ok=True):
+    def run_gen(self, engine, uri, out_name='cfg', ok=True, resolver='', **env):
         out = self.tmp / out_name
-        proc = subprocess.run(['sh', str(self.script), engine, uri, '10809', 'pwb0', '0x100', str(out)],
-                              env=dict(os.environ, PATH=_router_path()),
+        proc = subprocess.run(['sh', str(self.script), engine, uri, '10809', 'pwb0', '0x100', str(out), resolver],
+                              env=dict(os.environ, PATH=_router_path(), **env),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=20, check=False)
         self.assertEqual(proc.returncode == 0, ok, f'rc={proc.returncode} err={proc.stderr}')
         return proc, out
@@ -384,6 +401,27 @@ class TestOpenWrtConfigGen(unittest.TestCase):
                 self.assertNotIn('mysecretpw', proc.stdout)
                 self.assertNotIn('supersecretpw', proc.stdout)
 
+    def test_names_time_and_ipv6(self):
+        uri = 'trojan://pw@vpn.example.org:443#DE'
+        on, off = self.tmp / 'ipv6-on', self.tmp / 'ipv6-off'
+        on.write_text('0\n')
+        off.write_text('1\n')
+        for switch, addresses in ((on, ['198.19.0.1/30', 'fdfe:dcba:9876::1/126']), (off, ['198.19.0.1/30'])):
+            _, out = self.run_gen('sing-box', uri, resolver='192.0.2.53', PWB_IPV6_OFF_FILE=str(switch))
+            config = json.loads(out.read_text())
+            self.assertEqual(config['inbounds'][1]['address'], addresses)
+            # The name of the server cannot be asked through the tunnel that the server has to open first.
+            self.assertEqual(config['dns']['servers'][1], {'type': 'udp', 'tag': 'boot-dns', 'server': '192.0.2.53'})
+            self.assertEqual(config['route']['default_domain_resolver']['server'], 'boot-dns')
+        _, out = self.run_gen('sing-box', 'direct', PWB_NTP_SERVER='0.pool.example.org')
+        config = json.loads(out.read_text())
+        self.assertEqual([item['type'] for item in config['inbounds'] + config['outbounds']], ['mixed', 'direct'])
+        self.assertEqual(config['route']['default_mark'], 256)
+        self.assertEqual(config['ntp']['server'], '0.pool.example.org')
+        for bad in ('1.1.1.1"', 'name.example.org'):
+            self.run_gen('sing-box', uri, 'bad', ok=False, resolver=bad)
+        self.run_gen('sing-box', 'direct', 'bad', ok=False, PWB_NTP_SERVER='a"b')
+
     def test_rejects_insecure_private_weak_and_injection(self):
         bad = [
             ('insecure', 'trojan://pw@203.0.113.10:443?insecure=1&sni=example.org'),
@@ -394,6 +432,8 @@ class TestOpenWrtConfigGen(unittest.TestCase):
             ('lan_10', 'trojan://pw@10.0.0.1:443?sni=example.org'),
             ('weak_ss', 'ss://rc4-md5:secret@203.0.113.10:8388'),
             ('quote_inject', 'trojan://pw"x@203.0.113.10:443?sni=example.org'),
+            ('left_out_grpc', 'vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=tls&type=grpc'),
+            ('left_out_obfs', 'hysteria2://pw@203.0.113.10:443?obfs=salamander&obfs-password=x'),
             ('newline_inject', 'trojan://pw\n@203.0.113.10:443?sni=example.org'),
         ]
         for name, uri in bad:
@@ -433,10 +473,11 @@ class TestOpenWrtRuntime(unittest.TestCase):
             'proxy_workbench_vpn.main.fwmark': '0x100',
             'proxy_workbench_vpn.main.route_table': '105',
         }), encoding='utf-8')
-        # Pre-seed an existing fw4 table that MUST never be touched.
+        # Pre-seed an existing fw4 table. Only its own tool may change it.
         (self.state_dir / 'nft.json').write_text(json.dumps({'fw4': 'table inet fw4 { }'}), encoding='utf-8')
         (self.state_dir / 'ip_rules.json').write_text('[]', encoding='utf-8')
         (self.state_dir / 'ip_routes.json').write_text('{}', encoding='utf-8')
+        (self.state_dir / 'resolv').write_text('nameserver 192.0.2.53\nnameserver 192.168.1.5\n', encoding='utf-8')
         (self.state_dir / 'calls.log').write_text('', encoding='utf-8')
 
         self._write_fake_tools()
@@ -449,7 +490,7 @@ class TestOpenWrtRuntime(unittest.TestCase):
 
     def _write_fake_tools(self):
         # Note: fake tools live in test tempdir and never touch host OS network.
-        self._write_exec('uci', f'''#!{sys.executable}
+        self._write_exec('uci', f'''#!{sys.executable} -ISs
 import json, os, sys
 from pathlib import Path
 f = Path(os.environ['FAKE_STATE']) / 'uci.json'
@@ -468,7 +509,7 @@ elif cmd == 'set':
 elif cmd == 'commit':
     pass
 ''')
-        self._write_exec('nft', f'''#!{sys.executable}
+        self._write_exec('nft', f'''#!{sys.executable} -ISs
 import json, os, sys
 from pathlib import Path
 st = Path(os.environ['FAKE_STATE'])
@@ -490,8 +531,24 @@ elif args[:3] == ['delete', 'table', 'inet']:
 elif args[:3] == ['list', 'table', 'inet']:
     if args[3] not in tables: sys.exit(1)
     print(tables[args[3]])
+elif args[:3] == ['list', 'chain', 'inet']:
+    if args[3] not in tables: sys.exit(1)
+    print(tables[args[3]])
 ''')
-        self._write_exec('ip', f'''#!{sys.executable}
+        self._write_exec('fw4', f'''#!{sys.executable} -ISs
+import json, os, sys
+from pathlib import Path
+f = Path(os.environ['FAKE_STATE']) / 'nft.json'
+args = [a for a in sys.argv[1:] if a != '-q']
+if args[0] == 'device':
+    print('internet')
+elif args[0] == 'reload':
+    tables = json.loads(f.read_text())
+    parts = sorted(Path(os.environ['PWB_RUN_DIR']).glob('fw4-*.nft'))
+    tables['fw4'] = 'table inet fw4 {{ }}' + ''.join(p.read_text() for p in parts)
+    f.write_text(json.dumps(tables))
+''')
+        self._write_exec('ip', f'''#!{sys.executable} -ISs
 import json, os, sys
 from pathlib import Path
 st = Path(os.environ['FAKE_STATE'])
@@ -499,28 +556,41 @@ rf = st / 'ip_rules.json'
 rt = st / 'ip_routes.json'
 rules = json.loads(rf.read_text())
 routes = json.loads(rt.read_text())
-args = sys.argv[1:]
+args = [a for a in sys.argv[1:] if a != '-o']
+family = '-4'
 if args and args[0] in ('-4', '-6'):
-    args = args[1:]
+    family = args.pop(0)
+tunnel = (st / 'tunnel').exists()
+table = args[args.index('table') + 1] if 'table' in args else ''
 if args[:2] == ['rule', 'add']:
-    rules.append(' '.join(args))
+    rules.append(family + ' ' + ' '.join(args[2:]))
     rf.write_text(json.dumps(rules))
 elif args[:2] == ['rule', 'del']:
-    pref = args[args.index('pref') + 1] if 'pref' in args else ''
-    rules = [r for r in rules if f'pref {{pref}}' not in r]
-    rf.write_text(json.dumps(rules))
+    left = [r for r in rules if not (r.startswith(family) and r.endswith('pref ' + args[-1]))]
+    rf.write_text(json.dumps(left))
+    sys.exit(0 if left != rules else 2)
+elif args[:2] == ['rule', 'show']:
+    print('\\n'.join(r for r in rules if r.startswith(family) and r.endswith('pref ' + args[-1])), end='')
 elif args[:2] == ['route', 'replace']:
-    tbl = args[args.index('table') + 1]
-    routes[tbl] = ' '.join(args)
+    if 'dev' in args and not tunnel: sys.exit(2)
+    routes.setdefault(table, [])
+    line = family + ' ' + ' '.join(args[2:])
+    if line not in routes[table]: routes[table].append(line)
     rt.write_text(json.dumps(routes))
+elif args[:4] == ['route', 'show', 'default', 'table']:
+    if family == '-4': print('default via 192.0.2.1 dev wan0')
+elif args[:2] == ['route', 'show']:
+    print('\\n'.join(r for r in routes.get(table, []) if r.startswith(family) and (tunnel or 'dev' not in r.split())))
+elif args[:2] == ['route', 'get']:
+    print(args[2] + ' dev ' + ('br-lan' if args[2].startswith('192.168.') else 'wan0') + ' src 192.0.2.9')
 elif args[:3] == ['link', 'show', 'dev']:
-    sys.exit(0 if (st / 'tunnel').exists() else 1)
+    if not tunnel: sys.exit(1)
+    print('7: ' + args[3] + ': <POINTOPOINT,UP>')
 elif args[:2] == ['route', 'flush']:
-    tbl = args[args.index('table') + 1]
-    routes.pop(tbl, None)
+    routes.pop(table, None)
     rt.write_text(json.dumps(routes))
 ''')
-        self._write_exec('uclient-fetch', f'''#!{sys.executable}
+        self._write_exec('uclient-fetch', f'''#!{sys.executable} -ISs
 import os, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -539,6 +609,10 @@ if out == '/dev/null':
     active_host = marker.read_text(encoding='utf-8').strip()
     if not active_host or mode == 'fail_all':
         sys.exit(1)
+    if mode == 'dead_tunnel' and 'http_proxy' not in os.environ:
+        sys.exit(1)
+    if (st / 'server_down').exists():
+        sys.exit(1)
     if mode == 'second' and '"203.0.113.1"' in active_host:
         sys.exit(1)
     sys.exit(0)
@@ -547,21 +621,21 @@ if not src.exists():
     sys.exit(1)
 Path(out).write_bytes(src.read_bytes())
 ''')
-        fake_core = f'''#!{sys.executable}
+        fake_core = f'''#!{sys.executable} -ISs
 import os, signal, sys, time
 from pathlib import Path
 st = Path(os.environ['FAKE_STATE'])
 cfg_path = sys.argv[-1]
 text = Path(cfg_path).read_text(encoding='utf-8')
 marker = st / 'last_core_host'
+tunnel = st / 'tunnel'
+if 'pwb0' in text: tunnel.touch()
 marker.write_text(text, encoding='utf-8')
 with (st / 'calls.log').open('a') as log:
     log.write(os.path.basename(sys.argv[0]) + ' ' + cfg_path + '\\n')
 def _stop(*_):
-    try:
-        marker.unlink()
-    except OSError:
-        pass
+    marker.unlink(missing_ok=True)
+    tunnel.unlink(missing_ok=True)
     sys.exit(0)
 signal.signal(signal.SIGTERM, _stop)
 while True:
@@ -589,6 +663,10 @@ exit 0
             PWB_BIN_MIHOMO=str(self.mh),
             PWB_INIT_SCRIPT=str(self.init_stub),
             PWB_SKIP_PROCD='1',
+            PWB_WATCH_PAUSE='0.1',
+            PWB_TCP_FILE=str(self.tmp / 'no-tcp'),
+            PWB_IPV6_FILE=str(self.tmp / 'no-ipv6'),
+            PWB_RESOLV_FILE=str(self.state_dir / 'resolv'),
             PWB_NOW=str(int(datetime.datetime(2026, 12, 26, 10, 0, 0, tzinfo=datetime.timezone.utc).timestamp())),
         )
         env.update(extra)
@@ -628,10 +706,43 @@ exit 0
         self.assertEqual(res.returncode, 1)
         self.assertEqual(res.stdout.strip(), 'inactive')
 
-        subprocess.run(['sh', str(fw), 'apply', 'pwb0', '203.0.113.2', '1', '0x100', '105'], env=env, check=True)
+        def call(command, kill_switch='1', ok=True):
+            done = subprocess.run(['sh', str(fw), command, 'pwb0', '203.0.113.2', kill_switch, '0x100', '105'], env=env, check=False)
+            self.assertEqual(done.returncode == 0, ok, command)
+
+        # The core has not made the tunnel yet: everything stops at the "unreachable" route, nobody asks for the device.
+        call('keep')
+        self.assertEqual(self._nft_tables(), before_nft)            # The watcher adds nothing to a VPN that is off.
+        call('apply')
+        call('check')
+        self.assertEqual(self._routes()['105'], ['-4 unreachable default metric 4000 table 105'])
+        self.assertEqual(self._nft_tables()['fw4'], before_nft['fw4'])
+        # Now it is there, so the watcher adds the route and the place in the firewall.
+        (self.state_dir / 'tunnel').touch()
+        call('check', ok=False)
+        call('keep')
+        call('check')
+        self.assertIn('-4 default dev pwb0 table 105', self._routes()['105'])
+        rules = self._rules()
+        self.assertEqual(rules[0], '-4 lookup main suppress_prefixlength 0 pref 10049')     # The home network comes first.
+        self.assertEqual(rules[1], '-4 not fwmark 0x100 lookup 105 pref 10050')             # The core goes around the tunnel.
+        self.assertEqual([rule for rule in rules[2:] if '192.0.2.53' not in rule or 'dport 53' not in rule], [])
+        self.assertEqual(len(rules), 4)
+        # Without the protection a lost tunnel leaves no rules, with it they stay.
+        (self.state_dir / 'tunnel').unlink()
+        call('check')
+        self.assertEqual(self._rules(), rules)
+        call('check', '0', ok=False)
+        call('keep', '0')
+        call('check', '0')
+        self.assertEqual((self._rules(), self._routes()), ([], {}))
+        self.assertNotIn('proxy_workbench_vpn', self._nft_tables())
+        (self.state_dir / 'tunnel').touch()
+        call('keep')
+
         tables = self._nft_tables()
-        self.assertIn('fw4', tables)
-        self.assertEqual(tables['fw4'], before_nft['fw4'])
+        self.assertIn('chain accept_to_internet { oifname "pwb0" counter accept', tables['fw4'])
+        self.assertIn('iifname "pwb0" ip saddr 198.19.0.0/30', tables['fw4'])
         self.assertIn('proxy_workbench_vpn', tables)
         tbl = tables['proxy_workbench_vpn']
         self.assertIn('counter drop', tbl)
@@ -705,23 +816,68 @@ start_service || exit 1
         """procd answers 0 also when start_service has refused, so the answer alone proves nothing."""
         self._seed_signed_list()
         apply = f'''[ "$1" != start ] || sh "{LIBEXEC / 'firewall.sh'}" apply pwb0 203.0.113.2 1 0x100 105\n'''
-        for name, guard, tunnel, connected in (('nothing started', '', False, False), ('a guard without a tunnel', apply, False, False),
-                                               ('started', apply, True, True)):
+        core = f'''[ "$1" != start ] || {{ touch "{self.state_dir}/tunnel"; echo running > "{self.state_dir}/last_core_host"; }}\n'''
+        cases = (('nothing started', '', '', 'second', 'core_start_failed'), ('a guard without a tunnel', apply, '', 'second', 'core_start_failed'),
+                 ('no page opens', apply, core, 'dead_tunnel', 'no_traffic'), ('started', apply, core, 'second', ''))
+        for name, guard, tunnel, mode, error in cases:
             with self.subTest(name):
-                stub = self._write_exec('init-procd', f'#!/bin/sh\n{guard}exit 0\n')
+                stub = self._write_exec('init-procd', f'#!/bin/sh\n{guard}{tunnel}exit 0\n')
                 self._write_exec('sleep', '#!/bin/sh\n[ "$1" = 1 ] || exec /bin/sleep "$1"\n')
                 (self.state_dir / 'tunnel').unlink(missing_ok=True)
-                if tunnel:
-                    (self.state_dir / 'tunnel').touch()
-                env = self._env(PWB_SKIP_PROCD='0', PWB_INIT_SCRIPT=str(stub))
+                env = self._env(PWB_SKIP_PROCD='0', PWB_INIT_SCRIPT=str(stub), FAKE_PROBE_MODE=mode)
                 proc = subprocess.run(['sh', str(CTRL), 'connect'], env=env, stdout=subprocess.PIPE,
                                       stderr=subprocess.PIPE, text=True, timeout=30, check=False)
                 state = json.loads((self.run_dir / 'state.json').read_text())
+                connected = not error
                 self.assertEqual((proc.returncode == 0, state['state'], state['error']),
-                                 (True, 'connected', '') if connected else (False, 'error', 'core_start_failed'), proc.stderr)
+                                 (connected, 'connected' if connected else 'error', error), proc.stderr)
                 self.assertEqual(self._uci()['proxy_workbench_vpn.main.enabled'], '1' if connected else '0')
                 self.assertEqual('proxy_workbench_vpn' in self._nft_tables(), connected)
                 self.assertEqual(bool(self._rules()), connected)
+
+    def _status(self, env):
+        out = subprocess.run(['sh', str(CTRL), 'status'], env=env, stdout=subprocess.PIPE, text=True, check=True).stdout
+        return json.loads(out)
+
+    def _wait_for(self, env, state, error=''):
+        for _ in range(150):
+            status = self._status(env)
+            if (status['runtime']['state'], status['runtime']['error']) == (state, error):
+                return status
+            time.sleep(0.1)
+        self.fail(f'{state} {error} expected, got {status}')
+
+    def test_after_a_reboot_the_watcher_finds_a_server_and_tells_what_happens(self):
+        self._seed_signed_list()
+        uci = self._uci()
+        uci['proxy_workbench_vpn.main.enabled'] = '1'
+        (self.state_dir / 'uci.json').write_text(json.dumps(uci), encoding='utf-8')
+        env = self._env()
+        self.assertEqual(self._status(env)['runtime']['state'], 'connecting')     # /var/run is empty after a reboot
+        subprocess.run(['sh', str(LIBEXEC / 'firewall.sh'), 'apply', 'pwb0', '', '1', '0x100', '105'], env=env, check=True)
+        watch = subprocess.Popen(['sh', str(CTRL), 'watch'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            status = self._wait_for(env, 'connected')
+            self.assertEqual(status['runtime']['server_host'], '203.0.113.2')
+            self.assertIn('-4 default dev pwb0 table 105', self._routes()['105'])
+            # The protection was on, so the list came through the core and not around it.
+            self.assertIn('probe.json', (self.state_dir / 'calls.log').read_text())
+
+            # The core is gone. The answer is honest at once, the protection holds, and a new search follows.
+            os.kill(int((self.run_dir / 'core.pid').read_text()), signal.SIGTERM)
+            self._wait_for(env, 'reconnecting', 'tunnel_down')
+            self.assertIn('proxy_workbench_vpn', self._nft_tables())
+            self.assertTrue(self._rules())
+            self._wait_for(env, 'connected')
+
+            subprocess.run(['sh', str(CTRL), 'disconnect'], env=env, stdout=subprocess.DEVNULL, check=True)
+            time.sleep(0.5)
+            self.assertEqual((self._rules(), self._routes()), ([], {}))
+            self.assertEqual(self._nft_tables(), {'fw4': 'table inet fw4 { }'})
+            self.assertEqual(self._status(env)['runtime']['state'], 'disconnected')
+        finally:
+            watch.kill()
+            watch.wait()
 
     def test_fail_closed_cases_leave_no_rules_or_configs(self):
         # 1. Tampered list.

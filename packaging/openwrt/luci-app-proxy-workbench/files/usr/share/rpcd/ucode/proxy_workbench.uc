@@ -1,10 +1,9 @@
 'use strict';
 
-import { readfile } from 'fs';
+import { popen, readfile } from 'fs';
 import { cursor } from 'uci';
 
 const CTRL = '/usr/bin/proxy-workbench-vpn';
-const RUN_STATE = '/var/run/proxy-workbench-vpn/state.json';
 
 function valid_country(val) {
 	return type(val) === 'string' && match(val, /^(auto|[A-Z]{2})$/) !== null;
@@ -14,61 +13,29 @@ function valid_core(val) {
 	return val === 'auto' || val === 'sing-box' || val === 'mihomo';
 }
 
-function read_json_output(args) {
-	let rc = system(args);
-	if (rc !== 0) {
-		return null;
-	}
-	return true;
-}
-
+// The controller answers for the page and for the command line, so both say the same.
 function load_status() {
-	let u = cursor();
-	u.load('proxy_workbench_vpn');
-	let enabled = u.get('proxy_workbench_vpn', 'main', 'enabled') === '1';
-	let country = u.get('proxy_workbench_vpn', 'main', 'country') || 'auto';
-	let kill_switch = u.get('proxy_workbench_vpn', 'main', 'kill_switch') !== '0';
-	let core_pref = u.get('proxy_workbench_vpn', 'main', 'core') || 'auto';
-
-	let runtime = {
-		state: 'disconnected',
-		error: '',
-		country: country,
-		core: '',
-		server_label: '',
-		server_host: '',
-		kill_switch: kill_switch,
-		list_verified: false,
-		updated_at: ''
-	};
-
-	let raw = readfile(RUN_STATE);
-	if (raw) {
-		try {
-			let parsed = json(raw);
-			if (type(parsed) === 'object') {
-				runtime = parsed;
-			}
-		} catch (e) {
-			/* Keep default disconnected state if file is incomplete. */
-		}
+	let pipe = popen('/usr/bin/proxy-workbench-vpn status 2>/dev/null', 'r');
+	let raw = pipe ? pipe.read('all') : null;
+	if (pipe) {
+		pipe.close();
 	}
-
-	let fw_rc = system([ '/usr/libexec/proxy-workbench-vpn/firewall.sh', 'status' ]);
-	let sb_ok = system([ '/bin/sh', '-c', 'command -v sing-box >/dev/null 2>&1' ]) === 0;
-	let mh_ok = system([ '/bin/sh', '-c', 'command -v mihomo >/dev/null 2>&1' ]) === 0;
-
+	try {
+		let parsed = json(raw);
+		if (type(parsed) === 'object') {
+			return parsed;
+		}
+	} catch (e) {
+		/* Without an answer the page must not claim a VPN. */
+	}
 	return {
-		enabled: enabled,
-		country: country,
-		kill_switch: kill_switch,
-		core_pref: core_pref,
-		firewall: fw_rc === 0 ? 'active' : 'inactive',
-		cores: {
-			'sing-box': sb_ok,
-			'mihomo': mh_ok
-		},
-		runtime: runtime
+		enabled: false,
+		country: 'auto',
+		kill_switch: true,
+		core_pref: 'auto',
+		firewall: 'inactive',
+		cores: { 'sing-box': false, 'mihomo': false },
+		runtime: { state: 'disconnected', error: '', country: 'auto' }
 	};
 }
 
@@ -153,15 +120,16 @@ const methods = {
 				u.set('proxy_workbench_vpn', 'main', 'core', args.core);
 			}
 			u.commit('proxy_workbench_vpn');
-			let ok = read_json_output([ CTRL, 'connect' ]);
-			return { ok: !!ok, status: load_status() };
+			// The search for a server takes longer than the page waits for an answer.
+			let ok = system([ CTRL, 'connect', '--background' ]) === 0;
+			return { ok: ok, status: load_status() };
 		}
 	},
 
 	disconnect: {
 		call: function() {
-			let ok = read_json_output([ CTRL, 'disconnect' ]);
-			return { ok: !!ok, status: load_status() };
+			let ok = system([ CTRL, 'disconnect' ]) === 0;
+			return { ok: ok, status: load_status() };
 		}
 	}
 };

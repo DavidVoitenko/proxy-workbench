@@ -5,6 +5,7 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
+      - 'tests/support/openwrt_start.py'
       - '.github/workflows/openwrt.yml'
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - 'packaging/openwrt/luci-app-proxy-workbench/**'
       - 'tests/project/test_openwrt_package.py'
+      - 'tests/support/openwrt_start.py'
       - '.github/workflows/openwrt.yml'
   workflow_dispatch:
     inputs:
@@ -73,7 +75,7 @@ jobs:
         run: python -m unittest -v tests.project.test_openwrt_package tests.project.test_workflow_pins
 
   sdk-build-and-rootfs-smoke:
-    name: OpenWrt SDK build and Docker rootfs smoke test
+    name: OpenWrt SDK build and start on a real OpenWrt system
     needs: lint-and-unit
     runs-on: ubuntu-24.04  # The SDK asks for GNU install, newer images bring another one.
     timeout-minutes: 45
@@ -82,6 +84,11 @@ jobs:
         with:
           ref: ${{ needs.lint-and-unit.outputs.commit }}
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install Python test dependencies
+        run: python -m pip install --requirement requirements.txt
       - name: Download and verify OpenWrt SDK
         run: |
           set -eu
@@ -101,6 +108,10 @@ jobs:
           rm -rf "$SDK/package/luci-app-proxy-workbench"
           cp -r packaging/openwrt/luci-app-proxy-workbench "$SDK/package/luci-app-proxy-workbench"
           echo "CONFIG_PACKAGE_luci-app-proxy-workbench=m" >> "$SDK/.config"
+          # The feed of LuCI has the tool that makes the Russian page out of the translation. Its commit stands in the SDK.
+          sed 's#https://git.openwrt.org/project/luci.git#https://github.com/openwrt/luci.git#' \
+            "$SDK/feeds.conf.default" > "$SDK/feeds.conf"
+          (cd "$SDK" && ./scripts/feeds update luci && ./scripts/feeds install luci-base)
           make -C "$SDK" defconfig
           make -C "$SDK" package/luci-app-proxy-workbench/compile V=s
           set -- "$SDK"/bin/packages/*/*/luci-app-proxy-workbench_*_all.ipk
@@ -118,7 +129,7 @@ jobs:
           cd "$RUNNER_TEMP/ipk"
           sha256sum "$IPK_NAME" > "$IPK_NAME.sha256"
           cat "$IPK_NAME.sha256"
-      - name: Install dependencies from the signed OpenWrt base feed
+      - name: Install dependencies and sing-box from the signed OpenWrt feeds
         run: |
           set -eu
           BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}"
@@ -132,9 +143,9 @@ jobs:
           ARG OPENWRT_VERSION
           RUN mkdir -p /var/lock && \
               grep -qx 'option check_signature' /etc/opkg.conf && \
-              echo "src/gz openwrt_base https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/packages/x86_64/base" > /etc/opkg/distfeeds.conf && \
-              opkg update && opkg install openssl-util ip-full && \
-              openssl version && ip -V
+              grep -q "releases/${OPENWRT_VERSION}/packages/x86_64/packages" /etc/opkg/distfeeds.conf && \
+              opkg update && opkg install openssl-util ip-full sing-box && \
+              openssl version && ip -V && sing-box version
           DOCKERFILE
       - name: Install, start, check status and remove the IPK offline
         run: |
@@ -161,6 +172,7 @@ jobs:
           done
           test -f /usr/share/rpcd/ucode/proxy_workbench.uc
           test -f /www/luci-static/resources/view/proxy-workbench/vpn.js
+          test -s /usr/lib/lua/luci/i18n/proxy-workbench.ru.lmo
           test "$(uci get proxy_workbench_vpn.main.enabled)" = 0
           /etc/init.d/proxy-workbench-vpn start
           status=$(proxy-workbench-vpn status)
@@ -181,6 +193,11 @@ jobs:
             exit 1
           fi
           SMOKE
+      - name: Connect, load a page from a phone, break the core, restart, disconnect and remove
+        run: |
+          set -eu
+          sudo env "PATH=$PATH" GITHUB_ACTIONS=true "$(command -v python)" -u tests/support/openwrt_start.py \
+            openwrt-smoke:ci "$RUNNER_TEMP"/ipk/luci-app-proxy-workbench_*_all.ipk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ${{ env.RELEASE_TAG && format('luci-app-proxy-workbench-{0}', env.RELEASE_TAG) || 'luci-app-proxy-workbench-ipk' }}
