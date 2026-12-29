@@ -1303,7 +1303,11 @@ def _start_gui(args):
             if (args.data / 'gui-instance.lock').exists() and desktop.interface_holder(args):
                 url = desktop.published_url(args)
                 if not url:
-                    raise SystemExit(desktop.unverified_gui()) from None
+                    message = desktop.unverified_gui()
+                    if args.port:
+                        message += tr('\nКогда папка освободится, --port 0 выберет свободный порт.',
+                                      '\nOnce the folder is free, --port 0 selects an available port.')
+                    raise SystemExit(message) from None
                 print(tr(f'Приложение уже запущено: {url}',
                          f'The application is already running: {url}'), flush=True)
                 if not args.no_browser:

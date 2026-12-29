@@ -113,24 +113,46 @@ def _windows_run_value(key=None):
         return None
 
 
-def _windows_refused():
-    """Whether the person has switched our entry off in Task Manager. An odd first byte says so."""
+def _windows_approved_value():
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_QUERY_VALUE) as key:
-            value, kind = winreg.QueryValueEx(key, AUTOSTART_VALUE)
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
     except OSError:
-        return False
-    return kind == winreg.REG_BINARY and bool(value) and value[0] & 1 == 1
+        return None
 
 
-def _windows_allow():
-    """The person turns the start on here again. Without this Windows would go on skipping the entry."""
+def _is_windows_refused(item):
     import winreg
-    if _windows_refused():
-        with contextlib.suppress(OSError), winreg.OpenKey(
-                winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+    return bool(item and item[1] == winreg.REG_BINARY and item[0] and item[0][0] & 1 == 1)
+
+
+def _windows_refused():
+    """Whether the person has switched our entry off in Task Manager. An odd first byte says so."""
+    return _is_windows_refused(_windows_approved_value())
+
+
+@contextlib.contextmanager
+def _windows_approved_allow():
+    """Clear a Task Manager disable flag before saving preferences, restoring it on rollback."""
+    import winreg
+    item = _windows_approved_value()
+    if not _is_windows_refused(item):
+        yield
+        return
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+        try:
             winreg.DeleteValue(key, AUTOSTART_VALUE)
+        except FileNotFoundError:
+            yield
+            return
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError), winreg.CreateKeyEx(
+                winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, AUTOSTART_VALUE, 0, item[1], item[0])
+        raise
 
 
 def _windows_login_status(command, executable, value):
@@ -320,9 +342,12 @@ def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=F
                                          enabled=tray_enabled is True, changed_at=stamp)
 
         with _windows_run_change(previous, target):
-            save_preferences(layout, prefs)
-        if enabled:
-            _windows_allow()
+            with (_windows_approved_allow() if enabled else contextlib.nullcontext()):
+                save_preferences(layout, prefs)
+        if not enabled and previous is not None:
+            with contextlib.suppress(OSError), winreg.OpenKey(
+                    winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, AUTOSTART_VALUE)
     if tray_enabled is not None:
         journal(layout, 'platform_tray.preference', enabled=tray_enabled is True)
     if enabled:
