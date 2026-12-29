@@ -3,8 +3,9 @@
     python3 packaging/stores/lint_extension.py packaging/stores/packages/proxy-workbench-extension-chrome-store.zip
 
 Covers core web-ext / addons-linter, Chrome Web Store MV3 remote-code, minimal
-permissions, CSP, locale completeness, icon integrity, and source-readability checks
-using only the Python standard library.
+permissions (each one is used, none is missing, none covers another), CSP, locale
+completeness, icon integrity, and source-readability checks using only the Python
+standard library. The official linter of Mozilla runs in .github/workflows/extension-try.yml.
 """
 from __future__ import annotations
 
@@ -41,25 +42,12 @@ MAX_JS_LINE_LEN = 4000                 # reject minified/obfuscated blobs for AM
 
 CHROME_PERMISSIONS = ('proxy', 'activeTab', 'storage', 'alarms', 'privacy')
 CHROME_OPTIONAL_PERMISSIONS = ('webRequest', 'webRequestAuthProvider')
-CHROME_HOST_PERMISSIONS = (
-    'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*',
-    'https://raw.githack.com/DavidVoitenko/proxy-workbench/*',
-    'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*',
-    'https://www.gstatic.com/generate_204',
-)
+# The three addresses of the public list answer every origin (Access-Control-Allow-Origin: *), so they need no permission.
+CHROME_HOST_PERMISSIONS = ('https://www.gstatic.com/generate_204',)
 CHROME_OPTIONAL_HOST_PERMISSIONS = ('<all_urls>',)
 
-FIREFOX_PERMISSIONS = (
-    'proxy',
-    'storage',
-    'alarms',
-    'privacy',
-    'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*',
-    'https://raw.githack.com/DavidVoitenko/proxy-workbench/*',
-    'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*',
-    'https://www.gstatic.com/generate_204',
-    '<all_urls>',
-)
+# <all_urls> already covers every address that the extension opens.
+FIREFOX_PERMISSIONS = ('proxy', 'storage', 'alarms', 'privacy', '<all_urls>')
 FIREFOX_OPTIONAL_PERMISSIONS = ('webRequest', 'webRequestBlocking')
 
 FORBIDDEN_REQUIRED_PERMS = frozenset({
@@ -69,6 +57,31 @@ FORBIDDEN_REQUIRED_PERMS = frozenset({
     'geolocation', 'identity', 'webRequest', 'webRequestBlocking',
     'webRequestAuthProvider',
 })
+
+# What in the code shows that a permission is really used. A permission without it is one too many.
+_API = r'\b(?:chrome|browser|ext|api)\.'
+PERMISSION_USE = {
+    'proxy': re.compile(_API + r'proxy\.(?:settings\.set|onRequest)\b'),
+    'activeTab': re.compile(_API + r'tabs\.query\b'),
+    'storage': re.compile(_API + r'storage\.local\b'),
+    'alarms': re.compile(_API + r'alarms\.create\b'),
+    'privacy': re.compile(_API + r'privacy\??\.network\b'),
+    'webRequest': re.compile(_API + r'webRequest\??\.onAuthRequired\b'),
+    'webRequestAuthProvider': re.compile(r"\['asyncBlocking'\]"),
+    'webRequestBlocking': re.compile(r"\['blocking'\]"),
+}
+# Interfaces that work only with a permission of the same name. The browser fails at once without it.
+_NEEDS_PERMISSION_RE = re.compile(_API + r'(bookmarks|browsingData|contextMenus|cookies|debugger|declarativeNetRequest|downloads|'
+                                  r'history|identity|idle|management|notifications|proxy|privacy|alarms|scripting|sessions|storage|'
+                                  r'topSites|webNavigation|webRequest)\b')
+# A new key in the manifest gives the extension new powers, so somebody has to add it here on purpose.
+COMMON_KEYS = frozenset({'manifest_version', 'name', 'short_name', 'version', 'description', 'default_locale', 'homepage_url',
+                         'permissions', 'optional_permissions', 'icons', 'background', 'content_security_policy'})
+MANIFEST_KEYS = {
+    'chrome': COMMON_KEYS | {'version_name', 'minimum_chrome_version', 'host_permissions', 'optional_host_permissions', 'action'},
+    'firefox': COMMON_KEYS | {'browser_specific_settings', 'browser_action'},
+}
+ALLOWED_SUFFIXES = ('.js', '.json', '.html', '.css', '.png')
 
 TEST_CSP_TOKENS = ('127.0.0.1', 'localhost', '.test')
 
@@ -114,6 +127,48 @@ def _parse_csp_directives(csp: str) -> dict[str, list[str]]:
         if tokens:
             out[tokens[0].lower()] = tokens[1:]
     return out
+
+
+def _json_once(data: bytes) -> object:
+    """Read JSON and refuse a key that is written twice: browsers silently take the last one."""
+    def pairs(items):
+        seen: dict = {}
+        for key, value in items:
+            if key in seen:
+                raise ValueError(f'key "{key}" is written twice')
+            seen[key] = value
+        return seen
+    return json.loads(data.decode('utf-8'), object_pairs_hook=pairs)
+
+
+def _check_names(members: dict[str, bytes], errors: list[str]) -> None:
+    lowered: dict[str, str] = {}
+    for name in members:
+        if name.startswith('_') and not name.startswith('_locales/'):
+            errors.append(f'Browsers keep names that start with "_" for themselves: {name}')
+        if not name.endswith(ALLOWED_SUFFIXES):
+            errors.append(f'Unexpected type of file: {name}')
+        other = lowered.setdefault(name.lower(), name)
+        if other != name:
+            errors.append(f'Names differ only in capital letters: {other} and {name}')
+
+
+def _check_permission_use(manifest: dict, members: dict[str, bytes], errors: list[str]) -> None:
+    """Every permission is used and every interface that is used has its permission."""
+    code = '\n'.join(data.decode('utf-8', 'replace') for name, data in members.items() if name.endswith('.js'))
+    wanted = [item for key in ('permissions', 'optional_permissions') for item in manifest.get(key) or [] if isinstance(item, str)]
+    names = [item for item in wanted if item != '<all_urls>' and '://' not in item]
+    for name in names:
+        use = PERMISSION_USE.get(name)
+        if use is None or not use.search(code):
+            errors.append(f'Permission {name} is not used by the code')
+    for name in sorted(set(_NEEDS_PERMISSION_RE.findall(code)) - set(names)):
+        errors.append(f'The code uses {name} without its permission')
+    for key in ('permissions', 'host_permissions'):
+        items = [item for item in manifest.get(key) or [] if isinstance(item, str)]
+        covered = [item for item in items if '://' in item]
+        if '<all_urls>' in items and covered:
+            errors.append(f'{key}: <all_urls> already covers {", ".join(covered)}')
 
 
 def _check_csp(csp: object, *, store: bool, errors: list[str]) -> None:
@@ -291,8 +346,8 @@ def lint_archive(
         return {'ok': False, 'target': target, 'errors': errors, 'warnings': warnings, 'permissions': {}, 'locales': 0, 'size': size}
 
     try:
-        manifest = json.loads(members['manifest.json'].decode('utf-8'))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        manifest = _json_once(members['manifest.json'])
+    except ValueError as exc:
         errors.append(f'Invalid manifest.json: {exc}')
         return {'ok': False, 'target': target, 'errors': errors, 'warnings': warnings, 'permissions': {}, 'locales': 0, 'size': size}
 
@@ -307,6 +362,11 @@ def lint_archive(
     if detected not in ('chrome', 'firefox'):
         errors.append(f'Unsupported manifest_version: {mv!r}')
         return {'ok': False, 'target': detected, 'errors': errors, 'warnings': warnings, 'permissions': {}, 'locales': 0, 'size': size}
+
+    for key in sorted(set(manifest) - MANIFEST_KEYS[detected]):
+        errors.append(f'Unexpected key in manifest.json: {key}')
+    _check_names(members, errors)
+    _check_permission_use(manifest, members, errors)
 
     if detected == 'chrome':
         if mv != 3:
@@ -418,8 +478,8 @@ def lint_archive(
             errors.append(f'Missing locale file: {lpath}')
             continue
         try:
-            doc = json.loads(members[lpath].decode('utf-8'))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            doc = _json_once(members[lpath])
+        except ValueError as exc:
             errors.append(f'Invalid JSON in {lpath}: {exc}')
             continue
         if not isinstance(doc, dict):

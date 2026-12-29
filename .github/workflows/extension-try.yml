@@ -34,8 +34,8 @@ jobs:
           PWB_EXTENSION_FIREFOX="$(command -v firefox)"
           test -x "$PWB_EXTENSION_CHROMIUM"
           test -x "$PWB_EXTENSION_FIREFOX"
-          export PROXY_WORKBENCH_TEST_CHROME=1 PWB_EXTENSION_CHROMIUM PWB_EXTENSION_FIREFOX
-          nice -n 19 python -m unittest -v tests.gateway.test_browser_extension_proxy
+          export PROXY_WORKBENCH_TEST_CHROME=1 PWB_EXTENSION_NETWORK=1 PWB_EXTENSION_CHROMIUM PWB_EXTENSION_FIREFOX
+          nice -n 19 python -m unittest -v tests.gateway.test_extension_store_live tests.gateway.test_browser_extension_proxy
       - name: Firefox 115 ESR and minimum supported Firefox 109
         if: ${{ !cancelled() }}
         shell: bash
@@ -54,3 +54,32 @@ jobs:
             export PWB_EXTENSION_FIREFOX="$RUNNER_TEMP/$version/firefox/firefox"
             nice -n 19 python -m unittest -v tests.gateway.test_browser_extension_proxy.FirefoxExtensionProxyLive
           done
+
+  stores:
+    name: Packages for the stores
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Our own rules, without network
+        run: |
+          for browser in chrome firefox; do
+            python packaging/stores/lint_extension.py --target "$browser" "packaging/stores/packages/proxy-workbench-extension-$browser-store.zip"
+          done
+          python packaging/stores/forms.py --ready "$RUNNER_TEMP/stores"
+          git diff --exit-code
+      - name: The official linter of Mozilla
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/firefox"
+          unzip -q packaging/stores/packages/proxy-workbench-extension-firefox-store.zip -d "$RUNNER_TEMP/firefox"
+          cd "$RUNNER_TEMP"
+          npx --yes --ignore-scripts web-ext@10.10.0 lint --source-dir "$RUNNER_TEMP/firefox" --output text

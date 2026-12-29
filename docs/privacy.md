@@ -40,6 +40,22 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 
 For every optional file, cache, HAR review, local listener, and diagnostic artifact, see the [Technical privacy reference](privacy-technical.md).
 
+## Browser extension
+
+This part is about the [extension for browsers](start/extension.md) from a browser store or from our archive.
+
+- **What we collect: nothing.** The extension has no account, analytics, identifiers or crash reports and sends nothing to the project.
+- **What stays in your browser.** Proxy source, country, site list, exceptions, theme, language and the accepted warning. If you enter your own proxy, its address, login and password stay there too. The browser does not encrypt them separately, so anyone who can open your browser profile can read them. Removing the extension deletes all of it.
+- **What the extension reads.** When you open its window, it reads the address of the current tab to offer **Only this site**. It does not read or change pages and keeps no history.
+- **What goes through a proxy.** After you click **Connect**, the browser sends its traffic through the proxy that you chose. The owner of the proxy sees your IP address and which sites you open. Strangers run the free proxies, and the extension asks you to confirm this before the first one. Through them it sends only HTTPS and WSS.
+- **Your own proxy.** The login and password go only to that proxy.
+- **What the extension contacts.** It reads the public proxy list from `raw.githubusercontent.com` or, if that does not answer, from `raw.githack.com` and `cdn.jsdelivr.net`. It opens `www.gstatic.com` through the proxy to check that it works. **Check IP and WebRTC** asks `api64.ipify.org` for your address and shows it only to you. These services see the address of the request.
+- **How to stop.** Click **Disconnect** and the previous browser settings return.
+
+The extension uses data only to route this browser through the proxy that you chose. We do not sell data, do not pass it to others for any other purpose and do not use it for advertising or credit decisions. The use of information received from browser interfaces complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
+Questions: `contact@proxyworkbench.com`.
+
 ## Open internet
 
 Each address is contacted only after you press the matching button, except for updates, server lists on the phone, the daily reserve check, and features you turn on to start automatically.

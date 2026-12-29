@@ -20,9 +20,6 @@
     "webRequestAuthProvider"
   ],
   "host_permissions": [
-    "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*",
-    "https://raw.githack.com/DavidVoitenko/proxy-workbench/*",
-    "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*",
     "https://www.gstatic.com/generate_204"
   ],
   "optional_host_permissions": [
