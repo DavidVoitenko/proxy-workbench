@@ -24,8 +24,8 @@ Cài ứng dụng sing-box miễn phí trên iPhone hoặc iPad. Trong ứng d�
 Mở [trang VPN cho iPhone](https://proxyworkbench.com/iphone.vi.html) trong Safari.
 
 1. Chạm vào **Cài sing-box từ App Store**. Nếu đã cài ứng dụng, hãy chuyển sang bước tiếp theo.
-2. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
-3. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
+2. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình. Trong sing-box, chạm vào **Import**, rồi **Create**.
+3. Lần đầu, chạm vào **Install Network Extension** trong sing-box, rồi **Cho phép**, và nhập mật mã iPhone của bạn. Chọn cấu hình mới rồi chạm vào ▶︎. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
 
 Bạn muốn chọn quốc gia riêng cho từng trang web hoặc chặn quảng cáo? Ở bước 2, giữ **Tất cả quốc gia** và đánh dấu **Cấu hình tùy chỉnh**. Ban đầu tùy chọn này tắt. Trang sẽ kiểm tra danh sách trên GitHub. Nếu không tìm thấy cấu hình tùy chỉnh, cấu hình thường vẫn được chọn. Bỏ dấu chọn để quay về cấu hình thường.
 
@@ -45,7 +45,7 @@ Sau khi đổi chế độ, đóng các kết nối hiện tại và mở lại 
 
 ## Để VPN tự bật
 
-Mở **Cài đặt**, chọn **VPN**, chạm vào chữ **i** bên cạnh ứng dụng rồi bật **Kết nối theo yêu cầu**. iPhone sẽ bật lại VPN khi thoát chế độ ngủ hoặc khi đổi mạng. Xem [cách để VPN tự bật](iphone-auto-vpn.vi.md).
+Trong sing-box, mở **Settings** → **On Demand Rules** và chọn **Always On**. iPhone sẽ bật lại VPN khi thoát chế độ ngủ hoặc khi đổi mạng. Xem [cách để VPN tự bật](iphone-auto-vpn.vi.md).
 
 ## Điều cần biết
 

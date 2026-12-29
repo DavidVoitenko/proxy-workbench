@@ -18,8 +18,8 @@ Wyszukujemy, sprawdzamy i aktualizujemy serwery. VPN włącza [aplikacja sing-bo
 ## Pierwsze połączenie
 
 1. Stuknij **Skonfiguruj**, a potem [**Zainstaluj sing-box z App Store**](https://apps.apple.com/app/id6785326793). Jeśli masz już aplikację, pomiń instalację.
-2. Zostaw **Wszystkie kraje** lub stuknij **Wybierz kraj**. Stuknij **Dodaj do sing-box**, potem **Otwórz** i potwierdź import.
-3. W sing-box wybierz nowy profil, włącz VPN i stuknij **Pozwól**. Na stronie konfiguracji stuknij **Sprawdź VPN**.
+2. Zostaw **Wszystkie kraje** lub stuknij **Wybierz kraj**. Stuknij **Dodaj do sing-box**, potem **Otwórz** i potwierdź import. W sing-box stuknij **Import**, a potem **Create**.
+3. Za pierwszym razem stuknij w sing-box **Install Network Extension**, potem **Pozwól** i wpisz kod iPhone’a. Wybierz nowy profil i stuknij ▶︎. Na stronie konfiguracji stuknij **Sprawdź VPN**.
 
 Chcesz wybierać kraj dla poszczególnych stron lub blokować reklamy? W kroku 2 zostaw **Wszystkie kraje** i zaznacz **Profil z dodatkowymi opcjami**. Domyślnie ta opcja jest wyłączona. Strona sprawdzi listę na GitHubie. Jeśli nie znajdzie profilu, pozostanie wybrany zwykły profil. Odznacz pole, aby wrócić do zwykłego profilu. W sing-box otwórz [Groups](iphone-auto-switch.pl.md). Jeśli masz już oba profile, wróć do zwykłego w sing-box.
 

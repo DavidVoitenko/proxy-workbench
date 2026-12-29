@@ -20,8 +20,8 @@ App Store’da o‘z ilovamiz yo‘q. Bepul sing-box ilovasiga profilimizni qo�
 Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching.
 
 1. “**App Store’dan sing-box ilovasini o‘rnatish**” tugmasini bosing. Ilova o‘rnatilgan bo‘lsa, keyingi qadamga o‘ting.
-2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.
-3. sing-box’da yangi profilni tanlang, VPN’ni yoqing va **Allow** tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
+3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
 

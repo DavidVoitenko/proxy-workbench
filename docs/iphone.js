@@ -677,6 +677,11 @@
   const chosenLanguage = () => state.smart && !state.checking && canChooseGroups() &&
     (hasGroups() || state.step === 'open') ? smartLanguage : '';
   const addNote = $('ip-add-note');
+  const importNote = $('ip-import-note');
+  const firstNote = $('ip-first');
+  const startNote = $('ip-start');
+  const onDemandText = $('ip-ondemand-text');
+  const handoffSteps = $('ip-handoff-steps');
   const missingHint = $('ip-missing-hint');
   const handoffOpen = $('ip-handoff-open');
   const handoffInstall = $('ip-handoff-install');
@@ -750,6 +755,13 @@
     if (addNote) {
       addNote.textContent = inTelegram ? (T.add_note_telegram || '') : fmt(T.add_note_browser, { app: app.name });
     }
+    // The button names differ in every app. Only sing-box has its own steps here.
+    const singBox = state.app === 'sing-box';
+    if (importNote) importNote.hidden = !singBox || inTelegram;
+    if (firstNote) firstNote.hidden = !singBox;
+    if (startNote) startNote.textContent = (singBox ? T.singbox_start : T.step3_text) || '';
+    if (onDemandText) onDemandText.textContent = (singBox ? T.singbox_ondemand : T.step3_ondemand_text) || '';
+    if (handoffSteps) handoffSteps.hidden = !singBox;
     if (missingHint) missingHint.hidden = true;
     if (manualText) manualText.textContent = fmt(T.manual_text, { app: app.name });
     if (addressEl) addressEl.textContent = removed ? T.country_missing : pending ? T.smart_pending : url;

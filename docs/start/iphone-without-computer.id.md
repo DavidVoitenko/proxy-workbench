@@ -20,8 +20,8 @@ Kami tidak memiliki aplikasi sendiri di App Store. Tambahkan profil kami ke apli
 Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) di Safari.
 
 1. Ketuk **Instal sing-box dari App Store**. Jika aplikasi sudah terinstal, lanjutkan ke langkah berikutnya.
-2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
-3. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
+2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor. Di sing-box, ketuk **Import**, lalu **Create**.
+3. Saat pertama kali, ketuk **Install Network Extension** di sing-box, lalu **Izinkan**, dan masukkan kode sandi iPhone Anda. Pilih profil baru dan ketuk ▶︎. Di halaman penyiapan, ketuk **Periksa VPN**.
 
 Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
 

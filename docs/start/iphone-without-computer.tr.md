@@ -20,8 +20,8 @@ App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasına profilim
 Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.tr.html) açın.
 
 1. **sing-box uygulamasını App Store’dan yükle** düğmesine dokunun. Uygulama zaten yüklüyse sonraki adıma geçin.
-2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
-3. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
+2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
+3. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
 sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
 

@@ -18,8 +18,8 @@ Open the [Mini App](https://t.me/ProxyWorkbenchBot?startapp), or send `/start` a
 ## Free VPN in three steps
 
 1. Tap **1. Install the app**. Install the free **sing-box** app from the App Store.
-2. Return to Telegram and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm the import.
-3. Select the profile in sing-box and turn on VPN. When iPhone asks to add a VPN configuration, tap **Allow**. The app switches servers automatically. Use the same switch to turn off the VPN.
+2. Return to Telegram and tap **2. Add our VPN**. If the page stays inside Telegram, open the browser menu and choose **Open in Safari**. Tap **Add to sing-box**, allow Safari to open the app and confirm the import. In sing-box, tap **Import**, then **Create**.
+3. The first time, tap **Install Network Extension** in sing-box, then **Allow**, and enter your iPhone passcode. Select the new profile and tap ▶︎. The app switches servers automatically. Use the same switch to turn off the VPN.
 
 In the Mini App, tap the step numbers to mark them as done. The green button opens the next step. Turn on the VPN in sing-box.
 
@@ -27,7 +27,7 @@ In the Mini App, tap the step numbers to mark them as done. The green button ope
 
 The bot shows how many servers responded and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
 
-**Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code in a VPN app or add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
+**Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code with the Camera app, or in sing-box choose **New Profile** → **Scan QR Code**. You can also add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
 **Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
 

@@ -178,6 +178,8 @@ for (const [lang, u] of Object.entries(DIALOG)) {
     if (action.startsWith('qr')) {
       assert.equal(m.method, 'editMessageMedia');
       const buf = Buffer.from(m.media.bytes);
+      // Version 7 and larger. The shorter bare address does not import into sing-box.
+      assert(buf.readUInt32BE(16) >= (45 + 8) * 8);
       assert.equal(buf.subarray(1, 4).toString(), 'PNG');
       assert(inflateSync(buf.subarray(41, 41 + buf.readUInt32BE(33))).length > 2000);
       assert(m.caption.includes(action === 'qr' ? 'iphone.json' : 'servers/DE.json'));

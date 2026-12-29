@@ -193,7 +193,7 @@ async function screen({ui: u, action, arg, query}, base) {
   const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
   if (action === 'qr') {
     const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
-    return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: url, caution: true,
+    return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: importLink(url), caution: true,
       rows: [[add], [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
   }
   return {title: u.labels.iphone + ' · ' + selected, body: (single ? '' :
