@@ -129,6 +129,7 @@ class EventLogMixin:
                         "AND json_extract(payload,'$.checked_at')>=? "
                         'ORDER BY json_extract(payload,\'$.checked_at\'), proxy',
                         (plan['profile'], self.event_mark))
+                known = self.event_mark     # Whatever is older has been reported, also when `event_seen` has let it go.
                 for proxy, payload in rows:
                     try:
                         body = json.loads(payload)
@@ -142,7 +143,7 @@ class EventLogMixin:
                     # Also for one that was reported before a restart. Without it the next question began at the
                     # first measurement of the whole history and reported the old ones as new.
                     self.event_mark = max(self.event_mark, float(checked_at))
-                    if key in self.event_seen:
+                    if key in self.event_seen or checked_at < known:
                         continue
                     self.event_seen.add(key)
                     records.append(dict(stream=f'job:{job_id}', at=float(checked_at),

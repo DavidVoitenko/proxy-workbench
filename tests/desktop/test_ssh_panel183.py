@@ -99,7 +99,7 @@ class Desktop(unittest.TestCase):
         self.app = SimpleNamespace(mutex=threading.RLock(), data=home, _gui_port=12345,
                                    token='owner', vpn_preview=None, gateway=None)
         self.server = SimpleNamespace(server_port=12345, server_address=('127.0.0.1', 12345), app=self.app)
-        self.host = SimpleNamespace(platform=sys.platform, _quitting=False, _defer_gateway=False,
+        self.host = SimpleNamespace(platform=sys.platform, _quitting=False, _quit_lock=threading.Lock(), _open_on_ready=False, _defer_gateway=False,
                                     observer=None, updater=None, instance=None, tray=None, layout=None)
         with patch.object(desktop, 'journal'):
             desktop.DesktopHost.adopt(self.host, self.server)
