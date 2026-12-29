@@ -1,4 +1,9 @@
-"""A single, opt-in transfer of checked public nodes on the same home LAN."""
+"""A single, opt-in transfer of checked public nodes between two devices on the same home LAN.
+
+A computer that gives opens a TLS page and shows a PW1 code with its address, the SHA-256 of the certificate
+and a password. A phone that gives cannot make a certificate on every version of Android, so its PW2 code
+holds a key instead: `FamilyFinds.java` sends one block that only this key opens, AES-128-GCM.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +18,7 @@ import ssl
 import time
 
 from proxy_workbench.gateway import lan
-from ..nodes.model import UnblockError, unique
+from ..nodes.model import Node, UnblockError, unique
 from ..service.jobs import blocking, job
 from ..service.tools import Tool, agreed, stopper
 from . import family_links, handoff_page, share, share_page
@@ -22,6 +27,8 @@ from .family_actions import review
 MAX_FINDS = 8
 MAX_BODY = MAX_FINDS * (family_links.MAX_LINK + 8)
 MINUTES = 5
+MAX_SEALED = 64 << 10
+_SEAL = b'proxy-workbench/finds/v2'
 
 
 def _allowed(service):
@@ -104,6 +111,63 @@ def _unpack(code):
     return host, port, data[6:38], data[38:].decode('ascii')
 
 
+def _unpack_phone(code):
+    """`PW2-`: address, port, the path of the page and the key of its only file."""
+    if type(code) is not str or not re.fullmatch(r'PW2-[A-Za-z0-9_-]{46}', code):
+        raise UnblockError('wrong_code')
+    data = base64.urlsafe_b64decode(code[4:] + '==')
+    host, port = str(ipaddress.IPv4Address(data[:4])), int.from_bytes(data[4:6], 'big')
+    if (port < 1024 or not share_page._is_home(host) or not re.fullmatch(rb'[a-z0-9]{12}', data[6:18]) or
+            base64.urlsafe_b64encode(data).decode('ascii').rstrip('=') != code[4:]):
+        raise UnblockError('wrong_code')
+    return host, port, data[6:18].decode('ascii'), data[18:]
+
+
+def _open_phone(key, sealed):
+    """The servers of a phone in the form that this computer writes itself. One it cannot use is left out."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    try:
+        document = json.loads(AESGCM(key).decrypt(sealed[:12], sealed[12:], _SEAL))
+    except InvalidTag:
+        raise UnblockError('invalid_reply') from None
+    rows = document.get('nodes') if type(document) is dict and document.get('pwbpool') == 2 else None
+    if type(rows) is not list or not 1 <= len(rows) <= MAX_FINDS or any(type(row) is not dict for row in rows):
+        raise UnblockError('invalid_reply')
+    found = []
+    for row in rows:
+        with suppress(UnblockError):
+            node = Node.build({name: value for name, value in row.items() if name != 'name'}, source='public')
+            found.append(family_links.decode(family_links.encode(node), public=True))
+    if not found:
+        raise UnblockError('nothing_to_share')
+    return tuple(unique(found))
+
+
+async def _fetch_phone(service, code):
+    host, port, path, key = _unpack_phone(code)
+    local, interface = await blocking(_place, host)
+    _allowed(service)
+    reader, writer = await asyncio.open_connection(host, port, local_addr=(local, 0), limit=8192)
+    try:
+        if await blocking(lambda: lan.interfaces().get(local)) != interface:
+            raise UnblockError('network_unclear')
+        writer.write(f'GET /{path}/finds.bin HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n'.encode())
+        await writer.drain()
+        head = (await reader.readuntil(b'\r\n\r\n')).lower().split(b'\r\n')
+        sizes = [line.partition(b':')[2].strip() for line in head if line.startswith(b'content-length:')]
+        if head[0].startswith((b'http/1.1 404 ', b'http/1.1 400 ')):
+            raise UnblockError('wrong_code')
+        if (not head[0].startswith(b'http/1.1 200 ') or len(sizes) != 1 or not sizes[0].isdigit()
+                or not 28 < int(sizes[0]) <= MAX_SEALED):
+            raise UnblockError('invalid_reply')
+        return _open_phone(key, await reader.readexactly(int(sizes[0])))
+    finally:
+        writer.close()
+        with suppress(OSError):
+            await writer.wait_closed()
+
+
 async def _read(reader):
     headers = (await reader.readuntil(b'\r\n\r\n')).lower().split(b'\r\n')
     if headers[0].startswith(b'http/1.0 403 '):
@@ -151,7 +215,7 @@ async def receive(service, job, consent, code):
     _allowed(service)
     try:
         async with asyncio.timeout(12):
-            nodes = await _fetch(service, code)
+            nodes = await (_fetch_phone if code.startswith('PW2-') else _fetch)(service, code)
         _allowed(service)
         job.answer = await blocking(review, service, nodes)
     except (TimeoutError, OSError):
@@ -195,7 +259,7 @@ async def offer(service, job, consent):
     try:
         await asyncio.shield(start)
         await blocking(page.check)
-        job.answer = dict(pairing=page.pairing(), count=len(finds))
+        job.answer = dict(pairing=page.pairing(), count=len(finds), qr_svg=share.qr_svg(page.pairing()))
         await service.hold('family', tool)
     except BaseException:
         with suppress(Exception):

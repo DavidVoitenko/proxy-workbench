@@ -46,7 +46,9 @@ import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
+import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.LoadScreen;
+import org.proxyworkbench.vpn.screens.keys.MovedScreen;
 import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
@@ -55,6 +57,7 @@ import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.servers.FamilyAddress;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
 import org.proxyworkbench.vpn.servers.OpenLinks;
@@ -910,14 +913,22 @@ public final class MainActivity extends Activity {
             return;
         }
         String[] clean = {raw};
+        List<OpenNodes.Node> saved = state().nodes;
         top().run(() -> {
             Incoming kind = Incoming.of(raw);
             if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
+            if (kind == Incoming.ADDRESS) {
+                FamilyAddress change = FamilyAddress.read(clean[0], saved);
+                change.check(OpenStore.secret(this, FamilyAddress.FILE));
+                return change;
+            }
             return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
+                else if (found instanceof FamilyAddress) go(new MovedScreen((FamilyAddress) found));
+                else if (found == Incoming.FINDS) go(new FamilyScreen(text));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
                 else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));

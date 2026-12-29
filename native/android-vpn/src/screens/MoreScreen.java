@@ -9,6 +9,7 @@ import android.widget.TextView;
 import org.proxyworkbench.vpn.DiscreetStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
+import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.GiveScreen;
 import org.proxyworkbench.vpn.screens.keys.KeysScreen;
 import org.proxyworkbench.vpn.screens.keys.PoolScreen;
@@ -151,6 +152,7 @@ public final class MoreScreen extends Screen {
             case "ReportScreen": return new ReportScreen();
             case "UpdateScreen": return new UpdateScreen();
             case "ReceiveScreen": return new ReceiveScreen(null);
+            case "FamilyScreen": return new FamilyScreen(null);
             case "EntryScreen": return new EntryScreen(null);
             case "ScanScreen": return new ScanScreen(null);
             case "AppsScreen": return new AppsScreen();

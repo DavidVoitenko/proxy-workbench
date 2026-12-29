@@ -867,6 +867,24 @@ public final class OpenNodes {
             everything, hide, quic, sites, direct, ads, outside, inside, only, strangers, service);
     }
 
+    /** Some servers at a new address, by their old key. The place in the list, the origin and the choice of the person stay. */
+    public OpenNodes moved(Map<String, Node> change) {
+        if (change.isEmpty() || nodes.isEmpty()) return this;
+        List<Node> all = new ArrayList<>(nodes);
+        Set<String> keys = new HashSet<>(own), marks = new HashSet<>(strangers);
+        for (int i = 0; i < all.size(); i++) {
+            String old = all.get(i).key;
+            Node next = change.get(old);
+            if (next == null) continue;
+            if (keys.remove(old)) keys.add(next.key);
+            if (marks.remove(old)) marks.add(next.key);
+            all.set(i, next);
+        }
+        Node chosen = picked == null ? null : change.get(picked);
+        return new OpenNodes(unique(all, 0, null).nodes, keys, subscription, mode, chosen == null ? picked : chosen.key, everything, hide, quic, sites,
+            direct, ads, outside, inside, only, marks, service);
+    }
+
     /** A subscription replaces its previous nodes and keeps those added by hand. */
     public OpenNodes subscribe(Import list, String address) {
         List<Node> all = new ArrayList<>();

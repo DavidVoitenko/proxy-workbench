@@ -30,6 +30,11 @@ public final class Problem {
         {"error_storage", "not_saved"},
         {"scan_nothing", "no_code"},
         {"error_bridges", "no_bridges"},
+        {"family_bad_code", "family_code"},
+        {"family_wifi", "family_network"},
+        {"family_none", "family_empty"},
+        {"family_move_old", "family_old"},
+        {"family_move_foreign", "family_foreign"},
         {"warp_kept", "warp_unreachable", "warp_busy", "warp_down", "warp_refused", "warp_answer", "warp_invalid", "warp_silent", "warp_cut"},
     };
 

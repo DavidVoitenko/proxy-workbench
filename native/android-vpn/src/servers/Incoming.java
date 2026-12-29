@@ -11,6 +11,8 @@ import org.proxyworkbench.vpn.qr.QrSeries;
 public enum Incoming {
     TASK,           // EntryTask: a task of the desktop wizard
     SERIES,         // QrSeries: one of several codes
+    ADDRESS,        // FamilyAddress: a shared server has moved
+    FINDS,          // FamilyFinds: a code of another device of the same family
     SUBSCRIPTION,   // OpenNodes.subscription, then a download
     KEYS,           // OpenNodes.parse, then the review
     ANSWER,         // an answer for the computer that somebody showed to a phone by mistake
@@ -24,6 +26,8 @@ public enum Incoming {
     public static String inside(String message) {
         Matcher task = TASK_LINK.matcher(message);
         if (task.find()) return task.group();
+        String finds = FamilyFinds.find(message);
+        if (finds != null) return finds;
         StringBuilder links = new StringBuilder();
         for (Matcher key = KEY.matcher(message); key.find();) links.append(end(key.group())).append('\n');
         if (links.length() > 0) return links.toString().trim();
@@ -40,6 +44,8 @@ public enum Incoming {
         if (EntryTask.recognized(line)) return TASK;
         if (line.startsWith(EntryTask.RESULT)) return ANSWER;
         if (QrSeries.recognized(line)) return SERIES;
+        if (FamilyAddress.find(line) != null) return ADDRESS;
+        if (FamilyFinds.recognized(line)) return FINDS;
         if (line.isEmpty() || line.length() > OpenNodes.MAX_BYTES) return UNKNOWN;
         try {
             OpenNodes.parse(line);

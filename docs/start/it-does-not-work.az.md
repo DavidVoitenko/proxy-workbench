@@ -11,8 +11,6 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. sing-box-da seçilmiş profili və VPN düyməsini yoxlayın. Qısayol işləmirsə, VPN-i oradan yandırın. Server siyahısını yeniləyin, başqa ölkə seçin və yenidən yoxlayın. [Parametrləri necə dəyişmək olar?](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md)
-
 Kompüterdə solda **İnternet** bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
 **Lazım olan düymə: Yenidən yoxla**

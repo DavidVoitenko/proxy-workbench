@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Gia đình và bạn bè</string>
+    <string name="family_share">Chia sẻ máy chủ tìm được qua Wi-Fi tại nhà</string>
+    <string name="family_local">Chỉ dùng Wi-Fi của bạn. Cả hai thiết bị đều phải cho phép dùng máy chủ công cộng. Dữ liệu được gửi trực tiếp qua Wi-Fi, ngoài VPN. Không gửi thông tin máy chủ riêng.</string>
+    <string name="family_how">Chia sẻ trong 5 phút danh sách tối đa 8 máy chủ công cộng đã vượt qua kiểm tra trong 24 giờ qua. Chỉ nhập mã dùng một lần trên thiết bị còn lại của bạn.</string>
+    <string name="family_offer">Chia sẻ một lần</string>
+    <string name="family_receive">Nhận một lần và xem lại danh sách</string>
+    <string name="family_code">Mã từ thiết bị khác của bạn</string>
+    <string name="family_left">Số máy chủ đang chia sẻ: %1$s. Còn %2$s giây. Đóng bảng này sẽ kết thúc quá trình truyền dữ liệu.</string>
+    <string name="family_undo">Hoàn tác lần thêm gần nhất</string>
+    <string name="family_undone">Đã hoàn tác thao tác thêm.</string>
+    <string name="family_none">Không có máy chủ công cộng phù hợp nào vượt qua kiểm tra trong 24 giờ qua.</string>
+    <string name="family_bad_code">Kiểm tra mạng và mã. Nếu mã đã hết hạn hoặc đã dùng, hãy lấy mã mới.</string>
+    <string name="family_wifi">Kết nối cả hai thiết bị với cùng một mạng Wi-Fi tại nhà.</string>
+    <string name="family_protected">Cài đặt bảo vệ hiện tại không cho phép truyền dữ liệu theo cách này.</string>
+    <string name="family_known">Không có gì để thêm. Danh sách không thay đổi.</string>
+    <string name="family_move">Chủ máy chủ của bạn đã ký địa chỉ mới: %1$s. Quyền truy cập, giới hạn và mức bảo vệ giữ nguyên.</string>
+    <string name="family_move_apply">Đổi địa chỉ</string>
+    <string name="family_move_saved">Đã đổi địa chỉ. Bạn có thể khôi phục địa chỉ cũ trong vòng 10 phút.</string>
+    <string name="family_move_undo">Khôi phục địa chỉ cũ</string>
+    <string name="family_move_undone">Đã khôi phục địa chỉ cũ.</string>
+    <string name="family_move_old">Tin nhắn này đã cũ. Bạn đã có địa chỉ mới hơn.</string>
+    <string name="family_move_foreign">Tin nhắn này không liên quan đến máy chủ của bạn, hoặc quyền truy cập của bạn đã kết thúc. Hãy xin chủ máy chủ lời mời mới.</string>
+</resources>

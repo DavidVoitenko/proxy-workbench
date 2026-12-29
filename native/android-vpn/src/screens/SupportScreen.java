@@ -2,6 +2,7 @@
 package org.proxyworkbench.vpn.screens;
 
 import android.view.Gravity;
+import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.settings.LicencesScreen;
 import org.proxyworkbench.vpn.state.Crash;
@@ -19,6 +20,7 @@ final class SupportScreen extends Screen {
         p.row(list, "mail", Parts.AZURE, t("write_button"), () -> app.open(new WriteScreen(null, "help")));
         if (!Crash.text(app).isEmpty()) p.row(list, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
         p.row(list, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
+        p.row(list, "people", Parts.GREEN, t("family_title"), () -> app.open(new FamilyScreen(null)));
         p.row(list, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
         p.row(list, "swap", Parts.GREEN, t("move_title"), () -> app.open(new MoveScreen()));
         p.row(list, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));

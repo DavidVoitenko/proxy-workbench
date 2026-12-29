@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Familia y amigos</string>
+    <string name="family_share">Compartir por la red wifi de casa los servidores encontrados</string>
+    <string name="family_local">Solo en su propia red wifi. Ambos dispositivos deben permitir el uso de servidores públicos. Los datos se envían directamente por wifi, fuera de la VPN. No se envían servidores privados.</string>
+    <string name="family_how">Durante 5 minutos se dará acceso a un máximo de 8 servidores públicos que hayan superado la prueba en las últimas 24 horas. Introduzca el código de un solo uso únicamente en su otro dispositivo.</string>
+    <string name="family_offer">Compartir una vez</string>
+    <string name="family_receive">Recibir una vez y ver la lista</string>
+    <string name="family_code">Código de su otro dispositivo</string>
+    <string name="family_left">Servidores compartidos: %1$s. Quedan %2$s s. Al cerrar este panel se detendrá la transferencia.</string>
+    <string name="family_undo">Deshacer lo añadido</string>
+    <string name="family_undone">Se ha deshecho el último cambio en la lista.</string>
+    <string name="family_none">Ningún servidor público adecuado ha superado la prueba en las últimas 24 horas.</string>
+    <string name="family_bad_code">Compruebe la red y el código. Si el código ha caducado o ya se ha usado, solicite uno nuevo.</string>
+    <string name="family_wifi">Conecte los dos dispositivos a la misma red wifi de casa.</string>
+    <string name="family_protected">Su protección actual impide esta transferencia.</string>
+    <string name="family_known">No hay nada que añadir. La lista no ha cambiado.</string>
+    <string name="family_move">El dueño de su servidor ha firmado una nueva dirección: %1$s. El acceso, los límites y la protección siguen igual.</string>
+    <string name="family_move_apply">Cambiar la dirección</string>
+    <string name="family_move_saved">La dirección ha cambiado. Puede recuperar la anterior durante 10 minutos.</string>
+    <string name="family_move_undo">Recuperar la dirección anterior</string>
+    <string name="family_move_undone">Se ha recuperado la dirección anterior.</string>
+    <string name="family_move_old">Este mensaje está desactualizado. Usted ya tiene una dirección más reciente.</string>
+    <string name="family_move_foreign">Este mensaje no se refiere a sus servidores o su acceso ha terminado. Pida al dueño una nueva invitación.</string>
+</resources>

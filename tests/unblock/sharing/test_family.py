@@ -385,14 +385,19 @@ const task = async (action, args = {}) => {
   calls.push([action, args]);
   if (nextError) { const err = nextError; nextError = null; throw err; }
   if (action === 'family.guest') {
-    return {limits: {mb_per_day: limitsCalls ? 900 : 500, days: limitsCalls ? 7 : 1, devices: 2}, expires: 1800000000, status: guestStatus, outdated: false};
+    return {limits: {mb_per_day: limitsCalls ? 900 : 500, days: limitsCalls ? 7 : 1, devices: 2}, expires: 1800000000, status: guestStatus, outdated: false, undo: limitsCalls === 1};
   }
   if (action === 'family.limits') { limitsCalls++; guestStatus = 'active'; return {}; }
+  if (action === 'family.restore') { limitsCalls = 0; return {}; }
   if (action === 'family.report') return {phase: 'blocked', issue: 'server', enabled: 2, checked: 2, passed: 0};
+  if (action === 'family.preview' && args.text.startsWith('PWADDR1-')) return {servers: [{kind: 'vless', server: 'next.example.org', port: 443}], skipped: 0, public: false, confirm: 'tok-move', move: {old: ['old.example.org'], new: 'next.example.org:443', at: 5}};
+  if (action === 'family.address') return {text: 'PWADDR1-ALL', guests: 2, left: 0, qr_svg: '<svg></svg>'};
+  if (action === 'family.members') { membersRunning = true; return {url: 'https://192.168.1.2:4000/#CODE', qr_svg: '<svg></svg>', address: 'https://192.168.1.2:4000', code: 'CODE'}; }
+  if (action === 'family.members_stop') membersRunning = false;
   if (action === 'family.preview') return {servers: [{kind: 'vless', server: 'a.example.org', port: 443}], skipped: 0, public: false, confirm: 'tok-apply'};
   if (action === 'family.apply') return {added: 1, undo: 'tok-undo'};
   if (action === 'family.undo') return {removed: 1};
-  if (action === 'family.offer') return {pairing: 'PW1-TEST', count: 1};
+  if (action === 'family.offer') return {pairing: 'PW1-TEST', count: 1, qr_svg: '<svg></svg>'};
   return {};
 };
 const work = async (area, fn) => { await fn(); };
@@ -400,10 +405,10 @@ const notice = (area, payload) => notices.push(payload);
 const copy = (area, text) => copies.push(text);
 const saveFile = payload => saved.push(payload);
 const label = (key, values) => values ? key + ':' + JSON.stringify(values) : key;
-let lanRunning = false;
+let lanRunning = false, membersRunning = false;
 const tools = () => ({
   sharing: {list: [{id: 'g1', name: 'Alex', outdated: false}]},
-  family: {running: lanRunning, seconds: 250, count: 1}
+  family: {running: lanRunning, seconds: 250, count: 1}, members: {running: membersRunning}
 });
 globalThis.Option = class { constructor(text, value) { this.text = text; this.value = value; } };
 globalThis.window = { confirm: () => true };
@@ -463,6 +468,51 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls.find(([a]) => a === 'family.undo'), ['family.undo', {confirm: 'tok-undo'}]);
   assert.equal(el('family-saved').hidden, true);
 
+  // Changed limits can be taken back.
+  assert.equal(el('family-restore').hidden, false);
+  el('family-restore').dispatch('click');
+  await flush();
+  assert.deepEqual(calls.find(([a]) => a === 'family.restore'), ['family.restore', {guest: 'g1'}]);
+  assert.equal(el('family-mb').value, 500);
+  assert.equal(el('family-restore').hidden, true);
+  assert.equal(notices.at(-1).key, 'family.limitsUndone');
+
+  // A message about a new address: other words, its own way back.
+  el('family-text').value = 'PWADDR1-ALL';
+  el('family-form').dispatch('submit');
+  await flush();
+  assert.match(el('family-review').children[0].textContent, /^family\.moveReview:.*next\.example\.org:443/);
+  assert.equal(el('family-review').children.at(-1).children[0].textContent, 'family.moveApply');
+  el('family-review').children.at(-1).children[0].onClick();
+  await flush();
+  assert.deepEqual([el('family-moved').hidden, el('family-saved').hidden], [false, true]);
+  el('family-move-undo').dispatch('click');
+  await flush();
+  assert.deepEqual([el('family-moved').hidden, notices.at(-1).key], [true, 'family.moveUndone']);
+  nextError = {code: 'plan_outdated'};
+  el('family-text').value = 'PWADDR1-OLD';
+  el('family-form').dispatch('submit');
+  await flush();
+  assert.equal(notices.at(-1).key, 'family.moveOld');
+
+  // One message for all guests, and the page for a phone, which closes with the section.
+  page.render();
+  assert.equal(el('family-guests').hidden, false);
+  el('family-move').dispatch('click');
+  await flush();
+  assert.deepEqual(calls.find(([a]) => a === 'family.address'), ['family.address', {consent: true}]);
+  el('family-note').children[1].children[0].onClick();
+  assert.equal(copies.at(-1), 'PWADDR1-ALL');
+  el('family-members').dispatch('click');
+  await flush();
+  assert.equal(el('family-note').children.at(-1).textContent, 'https://192.168.1.2:4000 · CODE');
+  assert.equal(el('family-members-stop').hidden, false);
+  el('family-send').open = false;
+  el('family-send').dispatch('toggle');
+  await flush();
+  assert.ok(calls.some(([a]) => a === 'family.members_stop'));
+  assert.equal(el('family-note').hidden, true);
+
   // not_encrypted maps to badLink.
   nextError = {code: 'not_encrypted'};
   el('family-text').value = 'http://plain';
@@ -476,6 +526,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
   lanRunning = true;
   el('family-offer').dispatch('click');
   await flush();
+  assert.equal(el('family-code-qr').children.length, 1);
   el('family').open = false;
   el('family').dispatch('toggle');
   await flush();

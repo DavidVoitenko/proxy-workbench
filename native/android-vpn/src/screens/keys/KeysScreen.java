@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.Kind;
+import org.proxyworkbench.vpn.servers.LastChange;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.state.Lang;
@@ -68,6 +69,9 @@ public final class KeysScreen extends Screen {
         more.setOnClickListener(v -> next.run());
         next.run();
 
+        LastChange last = LastChange.of(android.os.SystemClock.elapsedRealtime());
+        if (last != null) p.row(page, "people", Parts.GREEN, t("family_title"), t(last.address ? "family_move_undo" : "family_undo"), "",
+            () -> app.open(new FamilyScreen(null)));
         LinearLayout tools = p.details(page, false);
         p.row(tools, "check", Parts.GREEN, t("keys_check"), () -> app.open(new TestScreen(false, false)));
         if (state.subscription != null)

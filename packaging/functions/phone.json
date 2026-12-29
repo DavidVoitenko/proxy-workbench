@@ -384,6 +384,32 @@
   "guide_ok": true
  },
  {
+  "id": "android-family-undo",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Отменить добавление сервера",
+  "en": "Undo an added server",
+  "what_ru": "Серверы, добавленные последними, или новый адрес общего сервера можно вернуть назад в течение десяти минут.",
+  "what_en": "The servers added last, or the new address of a shared server, can be taken back within ten minutes.",
+  "where": "Ещё → Помощь → Близкие",
+  "where_en": "More → Help → Family and friends",
+  "guide": "docs/start/family.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-family-finds",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Передать находки на компьютер или другой телефон",
+  "en": "Pass finds to a computer or another phone",
+  "what_ru": "До восьми общедоступных серверов, которые сегодня работали, уходят на второе своё устройство по одноразовому коду в домашней сети.",
+  "what_en": "Up to eight public servers that worked today go to your other device with a one-use code over home Wi-Fi.",
+  "where": "Ещё → Помощь → Близкие → Поделиться один раз",
+  "where_en": "More → Help → Family and friends → Share once",
+  "guide": "docs/start/family.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "android-entry-task-check",
   "group": "Передача и получение",
   "level": "expert",

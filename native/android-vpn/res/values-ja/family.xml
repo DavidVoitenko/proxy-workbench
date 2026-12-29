@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">家族と友人</string>
+    <string name="family_share">見つかったサーバーを自宅のWi-Fiで共有</string>
+    <string name="family_local">ご自身のWi-Fiでのみお使いください。両方の端末で公開サーバーの利用を許可する必要があります。転送はVPNを通さず、Wi-Fiで直接行います。個人用サーバーの情報は送りません。</string>
+    <string name="family_how">過去24時間以内にチェックに合格した公開サーバーの一覧を、最大8台まで5分間共有します。ワンタイムコードはご自身のもう1台の端末にだけ入力してください。</string>
+    <string name="family_offer">1回だけ共有</string>
+    <string name="family_receive">1回だけ受け取って確認</string>
+    <string name="family_code">もう1台の端末に表示されたコード</string>
+    <string name="family_left">%1$s 台のサーバーを共有中です。残り %2$s 秒。このパネルを閉じると転送が終了します。</string>
+    <string name="family_undo">追加を取り消す</string>
+    <string name="family_undone">追加を取り消しました。</string>
+    <string name="family_none">過去24時間以内にチェックに合格した公開サーバーのうち、条件に合うものはありません。</string>
+    <string name="family_bad_code">ネットワークとコードを確認してください。コードが期限切れか使用済みの場合は、新しいコードを取得してください。</string>
+    <string name="family_wifi">両方の端末を自宅の同じWi-Fiに接続してください。</string>
+    <string name="family_protected">現在の保護設定では転送できません。</string>
+    <string name="family_known">追加するサーバーはありません。一覧に変更はありません。</string>
+    <string name="family_move">サーバーの所有者が新しいアドレスに署名しました：%1$s。アクセス、制限、保護はそのままです。</string>
+    <string name="family_move_apply">アドレスを変更</string>
+    <string name="family_move_saved">アドレスを変更しました。10分以内なら前のアドレスに戻せます。</string>
+    <string name="family_move_undo">前のアドレスに戻す</string>
+    <string name="family_move_undone">前のアドレスに戻しました。</string>
+    <string name="family_move_old">このメッセージは古くなっています。より新しいアドレスがすでにあります。</string>
+    <string name="family_move_foreign">このメッセージはお使いのサーバーのものではないか、アクセスが終了しています。所有者に新しい招待を依頼してください。</string>
+</resources>

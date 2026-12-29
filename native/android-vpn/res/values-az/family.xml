@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Ailə və dostlar</string>
+    <string name="family_share">Tapılan serverləri evdəki Wi-Fi vasitəsilə paylaş</string>
+    <string name="family_local">Yalnız öz Wi-Fi şəbəkənizdə istifadə edin. Hər iki cihazda ictimai serverlərə icazə verilməlidir. Məlumatlar VPN-dən keçmədən birbaşa Wi-Fi ilə ötürülür. Şəxsi serverlərinizin məlumatları göndərilmir.</string>
+    <string name="family_how">Son 24 saatda yoxlamadan keçmiş ən çox 8 ictimai serverin siyahısı 5 dəqiqə açıq qalacaq. Birdəfəlik kodu yalnız özünüzə məxsus digər cihaza daxil edin.</string>
+    <string name="family_offer">Bir dəfə paylaş</string>
+    <string name="family_receive">Bir dəfə qəbul et və nəzərdən keçir</string>
+    <string name="family_code">Digər cihazınızdakı kod</string>
+    <string name="family_left">Siyahıda %1$s server var. %2$s saniyə qalıb. Bu paneli bağlasanız, ötürmə dayanacaq.</string>
+    <string name="family_undo">Əlavəni geri al</string>
+    <string name="family_undone">Əlavə etmə əməliyyatı geri alındı.</string>
+    <string name="family_none">Son 24 saatda uyğun ictimai serverlərdən heç biri yoxlamadan keçməyib.</string>
+    <string name="family_bad_code">Şəbəkəni və kodu yoxlayın. Kodun vaxtı bitibsə və ya artıq istifadə olunubsa, yeni kod alın.</string>
+    <string name="family_wifi">Hər iki cihazı evdəki eyni Wi-Fi şəbəkəsinə qoşun.</string>
+    <string name="family_protected">Cari qoruma ayarları ilə bu məlumatları ötürmək mümkün deyil.</string>
+    <string name="family_known">Əlavə etmək üçün heç nə yoxdur. Siyahı dəyişməyib.</string>
+    <string name="family_move">Serverinizin sahibi yeni ünvanı imzalayıb: %1$s. Giriş, limitlər və qoruma eyni qalır.</string>
+    <string name="family_move_apply">Ünvanı dəyiş</string>
+    <string name="family_move_saved">Ünvan dəyişdi. Əvvəlkini 10 dəqiqə ərzində qaytara bilərsiniz.</string>
+    <string name="family_move_undo">Əvvəlki ünvanı qaytar</string>
+    <string name="family_move_undone">Əvvəlki ünvan qaytarıldı.</string>
+    <string name="family_move_old">Bu mesaj köhnəlib. Sizdə artıq daha yeni ünvan var.</string>
+    <string name="family_move_foreign">Bu mesaj sizin serverləriniz haqqında deyil və ya girişiniz bitib. Sahibindən yeni dəvət istəyin.</string>
+</resources>

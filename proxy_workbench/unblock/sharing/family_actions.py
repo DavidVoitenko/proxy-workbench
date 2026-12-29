@@ -1,14 +1,14 @@
 """Local family actions. A preview never changes a server or a protection setting."""
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import secrets
 
 from ..nodes.model import MAX_NODES, UnblockError
 from ..nodes.store import MANUAL, PUBLIC
 from ..service.jobs import action
 from ..service.tools import agreed
-from . import family_links
+from . import family_address, family_links, share
 
 
 def _guest(service, ident):
@@ -50,7 +50,7 @@ def link(service, id, guest, consent):
 def guest(service, guest):
     _, row = _guest(service, guest)
     return dict(limits=row['limits'], expires=row['expires'], status=row['status'],
-                outdated=row['invite_outdated'])
+                outdated=row['invite_outdated'], undo=row['undo'])
 
 
 @action('family.limits', guest=str, mb=int, days=int, devices=int, consent=(bool, False))
@@ -61,7 +61,24 @@ def limits(service, guest, mb, days, devices, consent):
         raise UnblockError('invalid_limits')
     sharing, row = _guest(service, guest)
     # Preserve the owner's existing speed cap and usage counters.
-    sharing.set_limits(guest, replace(Limits(**row['limits']), mb_per_day=mb, days=days, devices=devices))
+    sharing.set_limits(guest, replace(Limits(**row['limits']), mb_per_day=mb, days=days, devices=devices), undo=True)
+
+
+@action('family.restore', guest=str)
+def restore(service, guest):
+    """Take back the last change of this guest's limits, with the earlier term."""
+    _guest(service, guest)[0].restore_limits(guest)
+
+
+@action('family.address', consent=(bool, False))
+def address(service, consent):
+    """One message about the present address for all guests. It holds no keys, see `family_address`."""
+    agreed(consent)
+    if 'sharing' not in service.tools:
+        raise UnblockError('not_running')
+    found = service.friend().address_message()
+    text = found['text']
+    return dict(found, qr_svg=share.qr_svg(text) if share.qr_fits(text) else None)
 
 
 @action('family.report')
@@ -104,14 +121,76 @@ def review(service, nodes):
                 confirm=service.confirm.issue('family.apply', fresh) if fresh else None)
 
 
+@dataclass(frozen=True)
+class _Move:
+    """A new address of servers that are saved already."""
+
+    change: family_address.Change
+    before: int | None          # The time of the message that was used earlier.
+
+
+def _follow(service, pairs):
+    """What the person has chosen for a server stays with it at the new address."""
+    ids = {old.key[:16]: new.key[:16] for old, new in pairs}
+    changes = {}
+    for name in ('names', 'promised', 'stars'):
+        table = service.private.get(name, {})
+        if table.keys() & ids.keys():
+            changes[name] = {ids.get(ident, ident): value for ident, value in table.items()}
+    if service.private.get('selected') in ids:
+        changes['selected'] = ids[service.private.get('selected')]
+    pins = service.private.get('site_pins', {})
+    if any(type(ident) is str and ident in ids for ident in pins.values()):
+        changes['site_pins'] = {site: ids.get(ident, ident) if type(ident) is str else ident for site, ident in pins.items()}
+    options = service.private.get('options', {})
+    if any(ident[:16] in ids for ident in options.get('chain') or ()):
+        changes['options'] = dict(options, chain=[ids.get(ident[:16], ident) for ident in options['chain']])
+    if changes:
+        service.private.set(**changes)
+
+
+def _review_move(service, text):
+    """Only servers that came as a link are moved. A subscription brings its new address itself."""
+    nodes = [entry.node for entry in service.store.entries(source='personal') if entry.manual]
+    change = family_address.read(text, nodes)
+    before = service.private.get('family_moves', {}).get(change.issuer)
+    if type(before) is int and change.at < before:
+        raise UnblockError('plan_outdated')         # An old message must not lead back to an old address.
+    rows = [dict(kind=new.kind, server=new.server, port=new.port) for _, new in change.pairs]
+    return dict(servers=rows, skipped=0, public=False, move=dict(
+        old=sorted({old.server for old, _ in change.pairs}), new=change.place, at=change.at),
+        confirm=service.confirm.issue('family.apply', _Move(change, before)) if rows else None)
+
+
+def _move(service, plan):
+    service.store.move(plan.change.pairs)
+    _follow(service, plan.change.pairs)
+    service.private.merge('family_moves', **{plan.change.issuer: plan.change.at})
+    service.connection.renew()          # A VPN that is on goes on at the new address.
+    return dict(moved=len(plan.change.pairs), undo=service.confirm.issue('family.undo', plan))
+
+
+def _move_back(service, plan):
+    back = [(new, old) for old, new in plan.change.pairs]
+    service.store.move(back)
+    _follow(service, back)
+    service.private.merge('family_moves', **{plan.change.issuer: plan.before})
+    service.connection.renew()
+    return dict(restored=len(back))
+
+
 @action('family.preview', text=str)
 def preview(service, text):
+    if family_address.find(text):
+        return _review_move(service, text)
     return review(service, (family_links.decode(text),))
 
 
 @action('family.apply', confirm=str)
 def apply(service, confirm):
     fresh = service.confirm.take('family.apply', confirm)
+    if isinstance(fresh, _Move):
+        return _move(service, fresh)
     owner = PUBLIC if fresh[0].source == PUBLIC else MANUAL
     if owner == PUBLIC and not service.options()['allow_public']:
         raise UnblockError('public_nodes_need_consent')
@@ -130,6 +209,10 @@ def apply(service, confirm):
 
 @action('family.undo', confirm=str)
 def undo(service, confirm):
+    with service.confirm._lock:
+        plan = service.confirm._plans.get('family.undo')
+    if plan and isinstance(plan[2], _Move):
+        return _move_back(service, service.confirm.take('family.undo', confirm))
     if service.connection.view()['phase'] != 'stopped':
         raise UnblockError('stop_first')
     with service.confirm._lock:

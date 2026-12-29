@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">العائلة والأصدقاء</string>
+    <string name="family_share">مشاركة الخوادم المكتشفة على شبكة Wi-Fi المنزلية</string>
+    <string name="family_local">استخدم شبكة Wi-Fi المنزلية الخاصة بك فقط. اسمح بالخوادم العامة على كلا الجهازين. يجري النقل مباشرةً عبر Wi-Fi خارج VPN ولا تُرسَل بيانات خوادمك الخاصة.</string>
+    <string name="family_how">أتِح لمدة 5 دقائق قائمة تضمّ حتى 8 خوادم عامة اجتازت الفحص خلال آخر 24 ساعة. استخدم الرمز لمرة واحدة على جهازك الآخر فقط.</string>
+    <string name="family_offer">مشاركة لمرة واحدة</string>
+    <string name="family_receive">استلام لمرة واحدة ومراجعة القائمة</string>
+    <string name="family_code">الرمز من الجهاز الآخر</string>
+    <string name="family_left">عدد الخوادم التي تشاركها: %1$s. الثواني المتبقية: %2$s. ينتهي النقل عند إغلاق هذه اللوحة.</string>
+    <string name="family_undo">التراجع عن الإضافة</string>
+    <string name="family_undone">تم التراجع عن الإضافة.</string>
+    <string name="family_none">لم ينجح أي خادم عام مناسب في الاختبار خلال الـ 24 ساعة الماضية.</string>
+    <string name="family_bad_code">تحقّق من الشبكة والرمز. احصل على رمز جديد إذا انتهت صلاحية الرمز أو استُخدم من قبل.</string>
+    <string name="family_wifi">استخدم نفس شبكة Wi-Fi المنزلية على كلا الجهازين.</string>
+    <string name="family_protected">لا يتوفر هذا النقل مع إعدادات الحماية الحالية.</string>
+    <string name="family_known">لا يوجد ما يمكن إضافته. لم تتغيّر القائمة.</string>
+    <string name="family_move">وقّع مالك خادمك عنوانًا جديدًا: %1$s. يبقى الوصول والحدود والحماية كما هي.</string>
+    <string name="family_move_apply">تغيير العنوان</string>
+    <string name="family_move_saved">تغيّر العنوان. يمكنك استعادة العنوان السابق خلال 10 دقائق.</string>
+    <string name="family_move_undo">استعادة العنوان السابق</string>
+    <string name="family_move_undone">تمت استعادة العنوان السابق.</string>
+    <string name="family_move_old">هذه الرسالة قديمة. لديك بالفعل عنوان أحدث.</string>
+    <string name="family_move_foreign">هذه الرسالة لا تخص خوادمك، أو انتهى وصولك. اطلب من المالك دعوة جديدة.</string>
+</resources>
