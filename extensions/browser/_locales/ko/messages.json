@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "숨김 또는 사용 불가"
-  }
+  },
+  "link_bot": { "message": "텔레그램 봇으로 설정" },
+  "link_channel": { "message": "텔레그램 채널의 소식" }
 }

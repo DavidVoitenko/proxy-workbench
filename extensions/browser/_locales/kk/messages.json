@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Жасырын немесе қолжетімсіз"
-  }
+  },
+  "link_bot": { "message": "Telegram боты арқылы реттеу" },
+  "link_channel": { "message": "Telegram арнасындағы жаңалықтар" }
 }

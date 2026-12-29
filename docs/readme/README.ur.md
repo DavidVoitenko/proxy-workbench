@@ -14,6 +14,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ur"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ur/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ur/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ur/hero-dark.webp"><img src="../assets/readme/ur/hero-light.webp" alt="Internet صفحہ: کنیکٹ ہے، ملک اور بڑا گول بٹن دکھائی دے رہے ہیں" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.ur.html) · [iPhone](https://proxyworkbench.com/iphone.ur.html) · [ٹیلیگرام بوٹ سے سیٹ اپ کریں](https://t.me/ProxyWorkbenchBot) · [ٹیلیگرام چینل پر خبریں](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>مفت VPN اور مفت پراکسی</h1>
 
 <b>ایک بٹن سے بند ویب سائٹس کھولیں</b><br>ایک ایپ چلتے ہوئے سرور اور پراکسی ڈھونڈتی ہے اور انہیں آپ کے آلے پر جانچتی ہے۔ اکاؤنٹ کی ضرورت نہیں، سورس کوڈ سب کے لیے دستیاب ہے۔<br>‏Windows، macOS، Linux اور Android۔ iPhone اور iPad پر VPN پروفائل انسٹال کریں۔
@@ -34,7 +36,7 @@
 
 <b>ورژن 4.6 میں نیا کیا ہے</b><br>[گیم سے پہلے پنگ چیک کریں](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [گھر والوں کے ساتھ سرور شیئر کریں](https://proxyworkbench.com/start/family.ur.html) · [OpenWrt سیٹ کریں](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram میں پراکسی شامل کریں](https://proxyworkbench.com/start/free-telegram-proxy.ur.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ur.html)</b> App Store سے مفت sing-box ایپ انسٹال کریں۔ Safari میں ہمارا صفحہ کھولیں، ہماری پروفائل شامل کریں اور sing-box میں VPN آن کریں۔<br><b>[فون کا اپنا VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)</b> Safari میں VPN Gate کی غیر دستخط شدہ پروفائل ڈاؤن لوڈ کریں۔ سیٹنگز میں اسے جانچ کر انسٹال کریں۔ سرور خود منتخب کریں اور بدلیں۔<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>‏App Store میں ہماری اپنی کوئی ایپ نہیں ہے۔ ہم دوسروں کے سرورز کے ذمہ دار نہیں ہیں۔
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ur.html)</b> App Store سے مفت sing-box ایپ انسٹال کریں۔ Safari میں ہمارا صفحہ کھولیں، ہماری پروفائل شامل کریں اور sing-box میں VPN آن کریں۔<br><b>[فون کا اپنا VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ur.html)</b> Safari میں VPN Gate کی غیر دستخط شدہ پروفائل ڈاؤن لوڈ کریں۔ سیٹنگز میں اسے جانچ کر انسٹال کریں۔ سرور خود منتخب کریں اور بدلیں۔<br>[ٹیلیگرام بوٹ سے سیٹ اپ کریں](https://t.me/ProxyWorkbenchBot)<br>‏App Store میں ہماری اپنی کوئی ایپ نہیں ہے۔ ہم دوسروں کے سرورز کے ذمہ دار نہیں ہیں۔
 
 <a id="free-vpn"></a>
 
@@ -271,6 +273,8 @@ Linux · `sha256sum 'FILE'`
 - [اپنا سرور · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ur.html)
 
 ‏App Store میں ہماری اپنی کوئی ایپ نہیں ہے۔ ہم دوسروں کے سرورز کے ذمہ دار نہیں ہیں۔
+
+[ٹیلیگرام بوٹ سے سیٹ اپ کریں](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -737,6 +741,6 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="ورژن" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="ڈاؤن لوڈ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="لائسنس" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.ur.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.ur.html) · [iPhone](https://proxyworkbench.com/iphone.ur.html) · [ٹیلیگرام بوٹ سے سیٹ اپ کریں](https://t.me/ProxyWorkbenchBot) · [ٹیلیگرام چینل پر خبریں](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>

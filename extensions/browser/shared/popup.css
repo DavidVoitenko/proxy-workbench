@@ -724,6 +724,10 @@ details[open] .card-summary::after {
   margin: 0;
 }
 
+.honest-footer a {
+  color: inherit;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

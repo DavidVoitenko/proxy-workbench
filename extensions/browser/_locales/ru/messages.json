@@ -82,5 +82,7 @@
   "visibility": { "message": "Что видят сайты" },
   "check_note": { "message": "ipify увидит IP этой страницы. Запрос может пойти напрямую. Для WebRTC проверяем только местные адреса." },
   "check_ip": { "message": "Проверить IP и WebRTC" },
-  "unavailable": { "message": "Не видно или недоступно" }
+  "unavailable": { "message": "Не видно или недоступно" },
+  "link_bot": { "message": "Настроить через бота в Telegram" },
+  "link_channel": { "message": "Новости в канале Telegram" }
 }

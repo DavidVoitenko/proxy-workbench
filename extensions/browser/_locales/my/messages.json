@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "မမြင်ရ သို့မဟုတ် မရနိုင်ပါ"
-  }
+  },
+  "link_bot": { "message": "Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ" },
+  "link_channel": { "message": "Telegram ချန်နယ်ရှိ သတင်းများ" }
 }

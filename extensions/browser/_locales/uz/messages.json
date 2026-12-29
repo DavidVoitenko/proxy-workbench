@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Yashirin yoki mavjud emas"
-  }
+  },
+  "link_bot": { "message": "Telegram bot orqali sozlash" },
+  "link_channel": { "message": "Telegram kanalidagi yangiliklar" }
 }
