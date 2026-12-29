@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Мәселе</b></summary>
 
 - [жұмыс істемейді](https://proxyworkbench.com/start/it-does-not-work.kk.html)
+- [қолданбаның барлық хабарлары](https://proxyworkbench.com/start/messages.kk.html)
 - [қосылған, бірақ ештеңе ашылмайды](https://proxyworkbench.com/start/connected-but-nothing-opens.kk.html)
 - [VPN-ді өшіру](https://proxyworkbench.com/start/turn-off-vpn.kk.html)
 - [VPN жазылымынан бас тарту](https://proxyworkbench.com/start/cancel-vpn-subscription.kk.html)

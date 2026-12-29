@@ -33092,6 +33092,7 @@ const HELP_TREE = {
   function draw() {
     const title = make('h2', 'faq-title', own().title);
     title.id = 'help-tree-title';
+    box.setAttribute('aria-labelledby', title.id);
     box.replaceChildren(title, question('device'), make('div', 'faq-accordion', ...HELP_TREE.tree.map(device)));
   }
   draw();
@@ -35046,6 +35047,7 @@ function singleCountryCode(value) {
   return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
 }
 
+// The table of countries in unblock.js calls it too.
 function openProxiesForCountry(code) {
   const country = singleCountryCode(code);
   if (!country) return;
@@ -35098,9 +35100,6 @@ function searchProxiesForCountry(code) {
   else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
   else btn?.focus({preventScroll: true});
 }
-
-window.openProxiesForCountry = openProxiesForCountry;
-window.searchProxiesForCountry = searchProxiesForCountry;
 
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;

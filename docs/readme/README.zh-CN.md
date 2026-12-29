@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>遇到问题</b></summary>
 
 - [应用无法使用](https://proxyworkbench.com/start/it-does-not-work.zh-CN.html)
+- [应用的全部提示](https://proxyworkbench.com/start/messages.zh-CN.html)
 - [已连接但什么都打不开](https://proxyworkbench.com/start/connected-but-nothing-opens.zh-CN.html)
 - [关闭 VPN](https://proxyworkbench.com/start/turn-off-vpn.zh-CN.html)
 - [取消 VPN 订阅](https://proxyworkbench.com/start/cancel-vpn-subscription.zh-CN.html)

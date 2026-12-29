@@ -561,6 +561,7 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/question-dark.svg"><img src="docs/assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Trouble</b></summary>
 
 - [it does not work](https://proxyworkbench.com/start/it-does-not-work.html)
+- [every message of the app](https://proxyworkbench.com/start/messages.html)
 - [connected, but nothing opens](https://proxyworkbench.com/start/connected-but-nothing-opens.html)
 - [turn off a VPN](https://proxyworkbench.com/start/turn-off-vpn.html)
 - [cancel a VPN subscription](https://proxyworkbench.com/start/cancel-vpn-subscription.html)

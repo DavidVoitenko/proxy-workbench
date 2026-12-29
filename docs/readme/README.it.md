@@ -561,6 +561,7 @@ Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](http
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problemi</b></summary>
 
 - [non funziona](https://proxyworkbench.com/start/it-does-not-work.it.html)
+- [tutti i messaggi dell’app](https://proxyworkbench.com/start/messages.it.html)
 - [connesso, ma non si apre nulla](https://proxyworkbench.com/start/connected-but-nothing-opens.it.html)
 - [disattivare una VPN](https://proxyworkbench.com/start/turn-off-vpn.it.html)
 - [annullare un abbonamento VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.it.html)

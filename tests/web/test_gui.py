@@ -947,6 +947,18 @@ class TranslationTests(unittest.TestCase):
         self.assertFalse([key for key, value in english.items() if re.search('[\u0400-\u04ff]', value)])
         self.assertFalse(re.search('[\u0400-\u04ff]', page))
         used = set(re.findall(r'data-i18n(?:-[a-z-]+)?="([^"]+)"', page))
+        # A part of the window with a helper of its own, const text = (key, values) => label('homeexit.' + key, values),
+        # writes only the end of a key. Such a part is read by itself, so that the whole key is looked up.
+        helper = r"^  const text = \(key, values\) => (label|uiLabel)\('([\w.]+\.)' \+ key, values\);$"
+        parts = [part for part in re.findall(r'(?ms)^function \w+\([^)]*\) \{$.*?^\}$', script) if re.search(helper, part, re.M)]
+        self.assertEqual(len(parts), len(re.findall(helper, script, re.M)))
+        self.assertGreater(len(parts), 2)
+        for part in parts:
+            kind, start = re.search(helper, part, re.M).groups()
+            own = re.findall(r"\btext\('([\w.]+)'(?=[,)])", part)
+            self.assertTrue(own, start)
+            used |= {('workspace.unblock.' if kind == 'label' else 'workspace.') + start + key for key in own}
+            script = script.replace(part, re.sub(r'\btext\(', 'own(', part))
         used |= set(re.findall(r"(?:\bt\(|text\(|attr\('[a-z-]+', )'([a-zA-Z]+\.[\w.]+)'", script))
         # `t('results.detail.' + detailId)` is a prefix being concatenated, not a
         # whole key; a regex cannot tell, so drop anything the code goes on to

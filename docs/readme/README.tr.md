@@ -561,6 +561,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sorun</b></summary>
 
 - [çalışmıyor](https://proxyworkbench.com/start/it-does-not-work.tr.html)
+- [uygulamanın tüm mesajları](https://proxyworkbench.com/start/messages.tr.html)
 - [bağlı ama hiçbir şey açılmıyor](https://proxyworkbench.com/start/connected-but-nothing-opens.tr.html)
 - [bir VPN’i kapatmak](https://proxyworkbench.com/start/turn-off-vpn.tr.html)
 - [VPN aboneliğini iptal etmek](https://proxyworkbench.com/start/cancel-vpn-subscription.tr.html)
