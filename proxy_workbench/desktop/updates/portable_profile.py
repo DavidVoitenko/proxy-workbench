@@ -266,11 +266,38 @@ def _incomplete_windows_copy(root):
         return any(entry.name.casefold().startswith(INSTALL_STAGE_PREFIX) for entry in entries)
 
 
+def _opened_in_archive(root):
+    """Whether this program lies alone in the temporary folder: it was opened inside the ZIP.
+
+    Windows and archivers unpack only the file with the double click. The network component stays in the ZIP, and the
+    folder is soon removed, also below an entry that starts the program with Windows.
+    """
+    if Path(sys.executable).name.casefold() != 'proxy-workbench-gui.exe' or (root / 'proxy-workbench-cli.exe').exists():
+        return False
+    with suppress(OSError):
+        return any(os.path.samefile(folder, tempfile.gettempdir()) for folder in root.parents)
+    return False
+
+
+def _open_there():
+    from .desktop_install import _dialog
+    return _dialog(tr(
+        'Вы открыли программу прямо в архиве ZIP. Без остальных файлов из него VPN может не подключиться, а Windows '
+        'скоро удалит и саму программу.\n\nНажмите «Отмена», щёлкните по ZIP правой кнопкой и выберите «Извлечь все». '
+        'Затем откройте proxy-workbench-gui.exe в новой папке.\n\nВсё равно запустить отсюда?',
+        'You opened the program inside the ZIP. Without the other files the VPN may not connect, and Windows soon '
+        'removes the program itself.\n\nPress Cancel, right-click the ZIP and choose Extract All. Then open '
+        'proxy-workbench-gui.exe in the new folder.\n\nStart it from here anyway?'), confirm=True)
+
+
 def prepare_windows(argv):
     """Return an exit code for adoption or refusal, None for normal routing."""
     if argv[:2] == ['--wireguard-guard', 'device']:
         return None     # The part for the administrator, see `unblock.elevated`. It must not write into this profile.
     root = desktop.portable_root()
+    if (not argv and sys.stderr is None and 'PWB_STARTED_BY_UPDATE' not in os.environ       # A double click.
+            and _opened_in_archive(root) and not _open_there()):
+        return 2
     marker = desktop.portable_marker(root)
     try:
         # A fresh install can be interrupted before its marker is published.

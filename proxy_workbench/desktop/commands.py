@@ -56,13 +56,13 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
-    from proxy_workbench.base import vault as os_vault
+    from proxy_workbench.base import startup_help, vault as os_vault
     os_vault.disable_core_dumps()
     layout = resolve_layout()
     try:
         ensure_layout(layout)
     except LayoutError as exc:
-        print(exc, file=sys.stderr, flush=True)
+        startup_help.tell(str(exc), quiet='--background' in argv)
         return 2
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
     try:

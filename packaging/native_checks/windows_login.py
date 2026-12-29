@@ -374,6 +374,17 @@ def start_stored(line, layout, gateway):
             child.wait(timeout=10)
 
 
+def task_manager(desktop, layout):
+    """The switch of Windows for our entry, as Task Manager leaves it. The application says so and can turn it back."""
+    import winreg
+    from proxy_workbench.desktop.autostart import WINDOWS_APPROVED_KEY
+    for first, enabled in ((2, True), (3, False)):
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, 'ProxyWorkbench', 0, winreg.REG_BINARY, bytes([first]) + bytes(11))
+        require(desktop.autostart_status(layout).enabled is enabled, 'task_manager_ignored')
+    require(desktop.enable_autostart(layout).enabled, 'task_manager_still_refuses')
+
+
 def run_key(folder, *, launch):
     """Write, read, start, protect a foreign value and delete, all in the real registry."""
     import winreg
@@ -392,6 +403,7 @@ def run_key(folder, *, launch):
         if launch:
             start_stored(stored()[1], layout, gateway)
             starts += 1
+    task_manager(desktop, layout)
 
     def write(value):
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY.partition('\\')[2], 0, winreg.KEY_SET_VALUE) as key:

@@ -23,6 +23,8 @@ from proxy_workbench.base.paths import PACKAGE
 AUTOSTART_ID = 'com.proxy-workbench.desktop'
 AUTOSTART_VALUE = 'ProxyWorkbench'
 WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+#: Where Task Manager and the settings of Windows keep their own switch for each entry of the Run key.
+WINDOWS_APPROVED_KEY = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 AUTOSTART_DESKTOP_NAME = 'proxy-workbench.desktop'
 
 
@@ -37,6 +39,7 @@ class AutostartStatus:
     command: tuple = ()
     reason: str = ''
     changed_at: float | None = None
+    refused: bool = False       # The entry is ours and still there, but it is switched off in Windows itself.
 
     def as_dict(self):
         return dict(platform=self.platform, supported=self.supported, enabled=self.enabled,
@@ -110,6 +113,26 @@ def _windows_run_value(key=None):
         return None
 
 
+def _windows_refused():
+    """Whether the person has switched our entry off in Task Manager. An odd first byte says so."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_QUERY_VALUE) as key:
+            value, kind = winreg.QueryValueEx(key, AUTOSTART_VALUE)
+    except OSError:
+        return False
+    return kind == winreg.REG_BINARY and bool(value) and value[0] & 1 == 1
+
+
+def _windows_allow():
+    """The person turns the start on here again. Without this Windows would go on skipping the entry."""
+    import winreg
+    if _windows_refused():
+        with contextlib.suppress(OSError), winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, AUTOSTART_VALUE)
+
+
 def _windows_login_status(command, executable, value):
     import winreg
     if value is not None:
@@ -119,6 +142,10 @@ def _windows_login_status(command, executable, value):
             previous = autostart_command(platform='win32', executable=program)
             for candidate in ((str(program), *command[1:]), previous):
                 if value == (subprocess.list2cmdline(candidate), winreg.REG_SZ):
+                    if _windows_refused():
+                        return AutostartStatus('win32', True, False, None, candidate, tr(
+                            'Автозапуск выключен в Windows, в диспетчере задач или параметрах.',
+                            'Start at login is off in Windows, in Task Manager or Settings.'), refused=True)
                     return AutostartStatus('win32', True, True, None, candidate,
                                            tr('запуск при входе: ключ Run в профиле пользователя',
                                               'start at login: the Run key of the current user'))
@@ -294,6 +321,8 @@ def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=F
 
         with _windows_run_change(previous, target):
             save_preferences(layout, prefs)
+        if enabled:
+            _windows_allow()
     if tray_enabled is not None:
         journal(layout, 'platform_tray.preference', enabled=tray_enabled is True)
     if enabled:
