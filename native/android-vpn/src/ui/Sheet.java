@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Television;
 
 /** Inside the secure activity window, above a paused page. Only the grip steals vertical drags. */
 public final class Sheet extends FrameLayout {
@@ -30,15 +31,16 @@ public final class Sheet extends FrameLayout {
         setFocusable(false); // for a finger beside the sheet. A remote control has its key for the way back
         setContentDescription(Lang.t("close"));
 
-        scroll = new ScrollView(app);
+        scroll = new Remote.Page(ui);
         scroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
-        int width = Math.min(ui.dp(560), app.getResources().getDisplayMetrics().widthPixels);
+        int width = Math.min(ui.dp(560), ui.room());
         addView(scroll, new LayoutParams(width, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             ui.dark ? new int[]{0xFF14312F, ui.background(), ui.background(), ui.background(), ui.background(), ui.background(), 0xFF0A1B1C}
                 : new int[]{0xFFE0FAF0, ui.background(), ui.background(), ui.background(), ui.background(), ui.background(), 0xFFE7FAF2});
         int r = ui.dp(32);
-        glass.setCornerRadii(new float[]{r,r,r,r,0,0,0,0});
+        int low = ui.tv ? r : 0; // there the sheet stands above the lower edge, see foot()
+        glass.setCornerRadii(new float[]{r,r,r,r,low,low,low,low});
         glass.setStroke(Math.max(1, ui.dp(1)), ui.dark ? 0xFF547573 : 0xFFD5E5DD);
         scroll.setBackground(glass);
         scroll.setClipToOutline(true);
@@ -47,20 +49,31 @@ public final class Sheet extends FrameLayout {
         page.setClickable(true);
         page.setFocusable(false);
         page.setFilterTouchesWhenObscured(true);
-        int edge = ui.edge();
+        int edge = ui.edge(width); // of the sheet: on a wide screen the margin of a page would leave a narrow column in it
         page.setPadding(edge, 0, edge, ui.dp(24));
         FrameLayout handle = new FrameLayout(app);
         View stripe = new View(app);
         stripe.setBackground(ui.box(ui.muted(), 0, 3));
         handle.addView(stripe, new LayoutParams(ui.dp(40), ui.dp(4), Gravity.CENTER));
         handle.setContentDescription(Lang.t("close"));
+        handle.setId(android.R.id.home); // a way back, where the light does not begin
         ui.touch(handle, app::onBackPressed);
         handle.setOnTouchListener(this::drag);
         page.addView(handle, Ui.wide(0));
     }
 
-    /** The height of the bar below the last button. */
+    /**
+     * The height of the bar below the last button. A television has a margin instead, which it may not show at all. The arrows move
+     * a page only until the next button touches the edge, so there the whole sheet keeps away from it.
+     */
     public void foot(int bar) {
+        if (ui.tv) {
+            LayoutParams place = (LayoutParams) scroll.getLayoutParams();
+            place.topMargin = ui.dp(Television.SAFE_Y);
+            place.bottomMargin = bar;
+            scroll.setLayoutParams(place);
+            bar = 0;
+        }
         View page = scroll.getChildAt(0);
         page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(24) + bar);
     }

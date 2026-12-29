@@ -188,9 +188,11 @@ public final class GamesScreen extends Screen {
         if (end == keys.size()) return;
         Button[] more = new Button[1];
         more[0] = p.quiet(area, t("keys_show_more"), () -> {
-            area.removeView(more[0]);
+            int from = group.getChildCount();
             limit += PORTION;
             portion(p, area, group, keys, limit);
+            app.more(group, from);
+            area.removeView(more[0]);
         });
     }
 

@@ -41,6 +41,14 @@ Menu labels differ slightly across system versions.
 4. After installation, turn off the unknown-apps installation permission for the browser or Downloader.
 5. To start with the TV after a restart, open **More → Turn on automatically** and enable Always-on VPN in Android settings.
 
+With the remote:
+
+- **Small buttons inside a row**, such as the star and the three dots of a server: press the right arrow on the row. The left arrow leads back.
+- **Long pages**, such as **Countries** and **More**: the left arrow leads from any row straight to the tabs at the bottom.
+- **Long texts** move with the down arrow, also where there is nothing to press.
+- **Links.** If the TV has no browser, it shows the address and a code for your phone.
+- **Your own server without typing.** Open **More → My own server or proxy → Type on a phone**. Connect the phone to the same Wi-Fi, scan the code, paste the link or the line and press **Send to the TV**. The TV shows what has arrived and asks before it saves anything. The text goes over Wi-Fi without encryption, so do this only in your home network. The page on the phone works while the code is on the screen, for 15 minutes at most.
+
 When the app runs directly on the TV, the store, video, downloads and apps go through the VPN. Apps turned off in **More → Which apps use the VPN** go directly. Online games over UDP work when the chosen server passes UDP.
 
 If you do not want to install the app, Android TV and Google TV also have a manual proxy under Settings → Network & Internet → your Wi-Fi network → Proxy settings → Manual. Share from a phone or computer as described in [a TV, a console or a router](tv-console-router.md), though installing the app directly is better.

@@ -42,6 +42,7 @@ import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
 import org.proxyworkbench.vpn.screens.MoveScreen;
+import org.proxyworkbench.vpn.screens.Pages;
 import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
@@ -72,6 +73,7 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.ui.Haptics;
 import org.proxyworkbench.vpn.ui.Navigation;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -129,12 +131,12 @@ public final class MainActivity extends Activity {
         root.setClipToPadding(false);
         root.setClipChildren(false);
         remote = new Remote(ui, root);
-        boolean tv = Remote.tv(this);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             fit(view, insets);
             // Some televisions cut the edges of the picture off.
-            if (tv) view.setPadding(Math.max(view.getPaddingLeft(), ui.dp(48)), Math.max(view.getPaddingTop(), ui.dp(27)),
-                Math.max(view.getPaddingRight(), ui.dp(48)), Math.max(view.getPaddingBottom(), ui.dp(27)));
+            int x = ui.dp(Television.SAFE_X), y = ui.dp(Television.SAFE_Y);
+            if (ui.tv) view.setPadding(Math.max(view.getPaddingLeft(), x), Math.max(view.getPaddingTop(), y),
+                Math.max(view.getPaddingRight(), x), Math.max(view.getPaddingBottom(), y));
             cover();
             return insets;
         });
@@ -348,7 +350,7 @@ public final class MainActivity extends Activity {
             heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
         } else {
             root.removeAllViews();
-            scroll = new ScrollView(this);
+            scroll = new Remote.Page(ui);
             scroll.setFillViewport(true);
             scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
             light.plain(false);
@@ -420,6 +422,9 @@ public final class MainActivity extends Activity {
 
     /** The main page has a sky of its own, or takes it away again. */
     public void sky(boolean own) { light.plain(own); }
+
+    /** The rows from this one on have just been added by a press on "Show more". */
+    public void more(android.view.ViewGroup list, int from) { remote.more(list, from); }
 
     public int place() { return scroll.getScrollY(); }
 
@@ -493,7 +498,7 @@ public final class MainActivity extends Activity {
         show(top());
     }
 
-    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || super.dispatchKeyEvent(event); }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || remote.aside(event) || super.dispatchKeyEvent(event); }
 
     void refresh() {
         AutoRun.changed(this);
@@ -521,6 +526,7 @@ public final class MainActivity extends Activity {
 
     /** Whoever opens a window by itself names it here. */
     public void shown(AlertDialog window) {
+        Remote.light(ui, window);
         windows.removeIf(earlier -> !earlier.isShowing());
         windows.add(window);
     }
@@ -768,11 +774,13 @@ public final class MainActivity extends Activity {
     public void pick(String type) {
         Intent chooser = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_LOCAL_ONLY, true);
-        launch(chooser, PICK, "no_file_app");
+        if (Remote.opens(this, chooser)) launch(chooser, PICK, "no_file_app");
+        else say(Lang.t("no_file_app"), Ui.BAD);
     }
 
     /** Starts another app, or says why that did not work. A negative request expects no answer. */
     public boolean launch(Intent intent, int request, String problem) {
+        if (request < 0 && Pages.instead(this, intent)) return true;
         try {
             startActivityForResult(intent, request);
             return true;

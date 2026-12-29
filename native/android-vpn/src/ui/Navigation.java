@@ -15,6 +15,7 @@ import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Television;
 
 /** The three permanent destinations. The light moves between tab centres, including in RTL. */
 public final class Navigation extends LinearLayout {
@@ -50,7 +51,7 @@ public final class Navigation extends LinearLayout {
             if (!shortBar) {
                 TextView label = ui.type(item,names[i],14,selected ? 700 : 500);
                 float scale = app.getResources().getConfiguration().fontScale;
-                label.setTextSize(14f / Math.max(1f, scale / 1.15f));
+                label.setTextSize(Television.letters(14, ui.tv) / Math.max(1f, scale / 1.15f));
                 label.setMaxLines(1);
                 label.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 label.setPadding(0,ui.dp(4),0,0);
@@ -91,10 +92,13 @@ public final class Navigation extends LinearLayout {
         super.onDetachedFromWindow();
     }
 
-    /** From the page the arrows lead here only downwards, and to the tab that is open. */
+    /** The tab that is open. */
+    View here() { return getChildAt(Math.max(0,index)); }
+
+    /** From the page the arrows lead here only downwards, and to the tab that is open. The short way from a long list is Remote.aside(). */
     @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
         if (hasFocus()) super.addFocusables(views,direction,mode);
-        else if (direction != FOCUS_LEFT && direction != FOCUS_RIGHT) getChildAt(Math.max(0,index)).addFocusables(views,direction,mode);
+        else if (direction != FOCUS_LEFT && direction != FOCUS_RIGHT) here().addFocusables(views,direction,mode);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {

@@ -28,15 +28,21 @@ import org.proxyworkbench.vpn.update.Updates;
  * A page for the phone beside this one, reached through a hotspot and without internet. It offers the APK
  * of this app and, when the person chose keys, a file that stays closed without the password.
  *
- * The connection is not encrypted, so nothing secret may be an item. The address holds a random part
- * and works for a limited time. Only devices of the same local network are answered.
+ * On a television it works the other way round: the phone sends one text, so that nobody picks the letters of a server with the
+ * arrows, see TypeScreen. The text only fills a page there that asks the person.
+ *
+ * The connection is not encrypted, so nothing secret may be an item, and the page that takes a text says so. The address holds
+ * a random part and works for a limited time. Only devices of the same local network are answered.
  */
 public final class LocalPage implements Closeable {
     public static final long LIMIT_MS = 15 * 60_000L;
     public static final String APK = "application/vnd.android.package-archive", FILE = "application/octet-stream";
-    private static final int CONNECTIONS = 6, MAX_HEAD = 8 << 10;
+    private static final int CONNECTIONS = 6, MAX_HEAD = 8 << 10, MAX_TEXT = 512 << 10;
 
     public interface Body { InputStream open() throws IOException; }
+
+    /** Gets the text of the phone, on a thread of the page. */
+    public interface Taker { void take(String text); }
 
     public static final class Item {
         final String name, type;
@@ -52,6 +58,7 @@ public final class LocalPage implements Closeable {
     }
 
     private final List<Item> items;
+    private final Taker taker; // null where the page only gives out files
     private final ServerSocket server;
     private final String path, host;
     private final long limitMs, started = System.nanoTime();
@@ -63,7 +70,17 @@ public final class LocalPage implements Closeable {
 
     /** `changed` runs on a thread of the page after a file has left, and once at the end. */
     public LocalPage(InetAddress place, List<Item> items, long limitMs, SecureRandom random, Runnable changed) throws IOException {
+        this(place, items, null, limitMs, random, changed);
+    }
+
+    /** A page with a field and a button instead of files. */
+    public LocalPage(InetAddress place, Taker taker, long limitMs, SecureRandom random, Runnable changed) throws IOException {
+        this(place, Collections.emptyList(), taker, limitMs, random, changed);
+    }
+
+    private LocalPage(InetAddress place, List<Item> items, Taker taker, long limitMs, SecureRandom random, Runnable changed) throws IOException {
         this.items = Collections.unmodifiableList(new ArrayList<>(items));
+        this.taker = taker;
         this.limitMs = limitMs;
         this.changed = changed;
         StringBuilder token = new StringBuilder("/");
@@ -155,7 +172,7 @@ public final class LocalPage implements Closeable {
                 if (next < 0 || head.length() > MAX_HEAD) return;
                 head.append((char) next);
             }
-            answer(peer.getOutputStream(), head.toString().split("\r\n", -1)); // never empty, whatever came
+            answer(input, peer.getOutputStream(), head.toString().split("\r\n", -1)); // never empty, whatever came
         } catch (IOException | RuntimeException gone) {
             // The phone went away and may ask again. An exception out of here would stop the app and its VPN.
         } finally {
@@ -163,21 +180,31 @@ public final class LocalPage implements Closeable {
         }
     }
 
-    private void answer(OutputStream output, String[] head) throws IOException {
+    private void answer(InputStream input, OutputStream output, String[] head) throws IOException {
         String[] request = head[0].split(" ", -1);
         boolean ours = false;
         long from = 0;
+        int length = 0;
         for (String line : head) {
             if (line.equalsIgnoreCase("Host: " + host)) ours = true; // a page elsewhere cannot make a browser ask for this one
             if (line.toLowerCase(Locale.ROOT).matches("range: bytes=[0-9]{1,15}-")) from = Long.parseLong(line.replaceAll("[^0-9]", ""));
+            if (line.toLowerCase(Locale.ROOT).matches("content-length: *[0-9]{1,9}")) length = Integer.parseInt(line.replaceAll("[^0-9]", ""));
         }
-        boolean only = request[0].equals("HEAD");
-        if (!ours || request.length != 3 || !only && !request[0].equals("GET")) {
+        boolean only = request[0].equals("HEAD"), sent = taker != null && request[0].equals("POST");
+        if (!ours || request.length != 3 || !only && !sent && !request[0].equals("GET")) {
             write(output, "400 Bad Request", "text/plain", new byte[0], only);
             return;
         }
+        if (request[1].equals(path) && sent) {
+            String text = length > MAX_TEXT ? "" : field(input, length);
+            // First the answer: the television leaves its page as soon as it has the text, and that closes this one.
+            write(output, text.isEmpty() ? "400 Bad Request" : "200 OK", "text/html; charset=utf-8",
+                form(!text.isEmpty()).getBytes(StandardCharsets.UTF_8), false);
+            if (!text.isEmpty()) taker.take(text);
+            return;
+        }
         if (request[1].equals(path)) {
-            write(output, "200 OK", "text/html; charset=utf-8", page().getBytes(StandardCharsets.UTF_8), only);
+            write(output, "200 OK", "text/html; charset=utf-8", (taker == null ? page() : form(false)).getBytes(StandardCharsets.UTF_8), only);
             return;
         }
         for (Item item : items) {
@@ -210,7 +237,7 @@ public final class LocalPage implements Closeable {
     private static byte[] head(String status, String type, long size, String more) {
         return ("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + size + "\r\n" + more
             + "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\n"
-            + "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
+            + "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
     }
 
     private static void write(OutputStream output, String status, String type, byte[] body, boolean only) throws IOException {
@@ -219,11 +246,37 @@ public final class LocalPage implements Closeable {
         output.flush();
     }
 
-    private String page() {
-        StringBuilder text = new StringBuilder("<!doctype html><html lang=\"").append(Lang.t("language_code"))
+    /** The only field of the form, as a browser sends it: t=... Nothing where it is empty, broken or cut short. */
+    private static String field(InputStream input, int size) throws IOException {
+        byte[] body = new byte[size];
+        for (int at = 0, step; at < size; at += step) if ((step = input.read(body, at, size - at)) < 0) return "";
+        String text = new String(body, StandardCharsets.US_ASCII);
+        if (!text.startsWith("t=") || text.indexOf('&') >= 0) return "";
+        try { return java.net.URLDecoder.decode(text.substring(2), "UTF-8").replace("\r\n", "\n").trim(); }
+        catch (IllegalArgumentException broken) { return ""; }
+    }
+
+    /** What the phone shows for a television. Without a script, so any browser can show it. */
+    private String form(boolean sent) {
+        StringBuilder text = top();
+        if (sent) text.append("<p class=\"sent\" role=\"status\">").append(Lang.t("tv_phone_sent")).append("</p>");
+        return text.append("<form method=\"post\" action=\"").append(path).append("\"><label for=\"t\">").append(Lang.t("own_line"))
+            .append("</label><textarea id=\"t\" name=\"t\" rows=\"6\" dir=\"ltr\" required autocapitalize=\"off\" autocomplete=\"off\" spellcheck=\"false\"></textarea><button>")
+            .append(Lang.t("tv_phone_send")).append("</button></form><p>").append(Lang.t("tv_phone_safe")).append("</p></html>").toString();
+    }
+
+    private StringBuilder top() {
+        return new StringBuilder("<!doctype html><html lang=\"").append(Lang.t("language_code"))
             .append("\"><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"dark\"><meta name=\"viewport\" content=\"width=device-width\"><title>Workbench VPN</title><style>"
                 + "html{color-scheme:dark;background:#080c12}body{font:18px/1.5 sans-serif;margin:auto;max-width:34em;padding:1em;color:#f1f4f9}"
-                + "a{display:block;margin:.6em 0;padding:.9em;border-radius:10px;background:#7cacf8;color:#062e6f;text-align:center;overflow-wrap:anywhere}</style><h1>Workbench VPN</h1>");
+                + "a{display:block;margin:.6em 0;padding:.9em;border-radius:10px;background:#7cacf8;color:#062e6f;text-align:center;overflow-wrap:anywhere}"
+                + "textarea,button{display:block;box-sizing:border-box;width:100%;margin:.6em 0;padding:.9em;border-radius:10px;font:inherit}"
+                + "textarea{background:#0c1518;color:#f1f4f9;border:1px solid #4d697e}button{background:#7cacf8;color:#062e6f;border:0;font-weight:700}.sent{color:#36f1b0;font-weight:700}"
+                + "</style><h1>Workbench VPN</h1>");
+    }
+
+    private String page() {
+        StringBuilder text = top();
         int step = 1;
         for (Item item : items) {
             boolean app = item.type.equals(APK);
