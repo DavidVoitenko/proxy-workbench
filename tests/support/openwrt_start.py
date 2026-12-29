@@ -295,7 +295,10 @@ class Home:
     def start(self):
         run('modprobe', 'tun')
         common = ('docker', 'run', '-d', '--privileged', '--network', 'none', '--sysctl', 'net.ipv6.conf.all.disable_ipv6=0',
-                  '--sysctl', 'net.ipv6.conf.default.disable_ipv6=0', '-v', f'{self.folder}:/test:ro')
+                  '--sysctl', 'net.ipv6.conf.default.disable_ipv6=0',
+                  # OpenWrt leaves the check of the way back switched off, the machine of the test switches it on.
+                  '--sysctl', 'net.ipv4.conf.all.rp_filter=0', '--sysctl', 'net.ipv4.conf.default.rp_filter=0',
+                  '-v', f'{self.folder}:/test:ro')
         run(*common, '--name', 'internet', self.image, '/bin/sh', '-c', 'while :; do sleep 1000; done')
         # A folder in memory for /tmp and /var, so it is empty after every start like on a router.
         run('docker', 'create', *common[3:], '--name', 'router', '--init', '--tmpfs', '/tmp:exec,mode=1777',
