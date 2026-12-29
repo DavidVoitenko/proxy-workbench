@@ -19,6 +19,16 @@ LAN · `--port 51234` → `10.66.0.1:51234`
 
 Bedrock · `--preset minecraft_bedrock` → `10.66.0.1:19132` (UDP)
 
+## From the app window
+
+The short path is in **Internet → All ways and settings → Games → Invite a friend to Minecraft**:
+
+1. Choose **Minecraft Java** or **Minecraft Bedrock**. Optionally enter a custom LAN port (for example `51234`) and a reachable WireGuard address (`host:port`).
+2. Confirm consent and press **Create invitation**. The window shows the in-game address (`10.66.0.1:port`), copy buttons for the `wireguard://` link and client config, and a WireGuard QR code for your friend (the link itself is kept off screen because it contains a private key). Your friend will see this computer's address; only the chosen game port is open, and other ports, your home network and the internet stay closed.
+3. Keep the **host config** on this computer and apply it in WireGuard together with your firewall rule. Send only the link, QR code or client config privately to your friend.
+4. When your friend connects through the local gate, the invitation list shows **Friend connected**.
+5. Press **Close access** to immediately revoke every Minecraft invitation and close the gate. Active protection modes (kill switch, Always hide my address, extra protection or Tor) always take priority and block invitations.
+
 ## 1. WireGuard · UDP 51820
 
 Keep the home computer awake. Replace HOST with a reachable WireGuard address. Behind CGNAT you may need an existing relay (`--relay HOST:PORT` instead of `--endpoint`). Preview checks your inputs without opening ports or testing reachability. With no address, the default is local to this computer.

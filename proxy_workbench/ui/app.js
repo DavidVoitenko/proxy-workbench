@@ -11981,6 +11981,58 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Check the server domain format.",
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
+    'workspace.gameUi.invite.title': "Invite a friend to Minecraft",
+    'workspace.gameUi.invite.hint': "Creates a one-port invitation for Minecraft Java or Bedrock. Only the chosen game port is open; other ports, your home network and the internet stay closed.",
+    'workspace.gameUi.invite.preset': "Game edition",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Game port (optional)",
+    'workspace.gameUi.invite.endpoint': "WireGuard address host:port (optional)",
+    'workspace.gameUi.invite.agree': "I understand the direct game connection runs outside the current VPN, my friend will see my computer’s address, and only this game port is open",
+    'workspace.gameUi.invite.create': "Create invitation",
+    'workspace.gameUi.invite.creating': "Creating…",
+    'workspace.gameUi.invite.close': "Close access",
+    'workspace.gameUi.invite.revoke': "Revoke",
+    'workspace.gameUi.invite.copyLink': "Copy link",
+    'workspace.gameUi.invite.copyWg': "Copy WireGuard config",
+    'workspace.gameUi.invite.copyHost': "Copy host config",
+    'workspace.gameUi.invite.copied': "Copied.",
+    'workspace.gameUi.invite.copyFailed': "Could not copy. Allow access to the clipboard and try again.",
+    'workspace.gameUi.invite.secret': "This link, config and QR code contain a private key for your friend. Anyone who gets them can join this game port and see your computer’s address. Do not post them in public chats.",
+    'workspace.gameUi.invite.openGuard': "Open protection settings",
+    'workspace.gameUi.invite.hide': "Hide",
+    'workspace.gameUi.invite.qrAlt': "WireGuard QR code for the friend invitation",
+    'workspace.gameUi.invite.hostTitle': "Host WireGuard config",
+    'workspace.gameUi.invite.hostHint': "Keep this profile only on this computer and apply it in WireGuard together with your firewall rule. Do not send it to your friend.",
+    'workspace.gameUi.invite.factAddress': "Address in game",
+    'workspace.gameUi.invite.factPort': "Open port",
+    'workspace.gameUi.invite.factScope': "Closed",
+    'workspace.gameUi.invite.scopeValue': "Other ports, home network and internet",
+    'workspace.gameUi.invite.factNat': "Reachability",
+    'workspace.gameUi.invite.natDirect': "Direct public port",
+    'workspace.gameUi.invite.natRelay': "Using configured relay",
+    'workspace.gameUi.invite.natNeeded': "Needs a reachable WireGuard address or relay",
+    'workspace.gameUi.invite.created': "Invitation created. Send the link or QR code to your friend privately.",
+    'workspace.gameUi.invite.closed': "Access closed. All Minecraft invitations were revoked.",
+    'workspace.gameUi.invite.revoked': "Invitation revoked.",
+    'workspace.gameUi.invite.blocked': "Invitations are blocked while kill switch, Always hide my address, extra protection or Tor is turned on.",
+    'workspace.gameUi.invite.stoppedByProtection': "Access stopped because protection was turned on.",
+    'workspace.gameUi.invite.failed': "Could not update the invitation.",
+    'workspace.gameUi.invite.peerConnected': "Friend connected",
+    'workspace.gameUi.invite.peerSeen': "Connected earlier ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Waiting for friend to connect",
+    'workspace.gameUi.invite.peerPending': "Waiting for invite activation",
+    'workspace.gameUi.invite.peerStopped': "Access paused. Close access or create a new invitation to reopen.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Blocked by active protection mode.",
+    'workspace.gameUi.err.invalidPort': "Enter a port number from 1 to 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Enter a valid WireGuard address as host:port.",
+    'workspace.gameUi.err.invalidRelay': "Enter a valid relay address as host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Too many active invitations. Close access to free a slot.",
+    'workspace.gameUi.err.peerNotFound': "Invitation not found.",
+    'workspace.gameUi.err.invalidLabel': "Use a short name without secrets.",
     'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
     'gateway.qrCaption': 'Scan in Telegram Mobile',
     'connect.available': '{count} available',
@@ -24182,6 +24234,58 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Проверьте домен сервера.",
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
+    'workspace.gameUi.invite.title': "Пригласить друга в Minecraft",
+    'workspace.gameUi.invite.hint': "Создаёт приглашение на один порт для Minecraft Java или Bedrock. Открыт только выбранный порт игры; остальные порты, домашняя сеть и интернет остаются закрыты.",
+    'workspace.gameUi.invite.preset': "Издание игры",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Порт игры (по желанию)",
+    'workspace.gameUi.invite.endpoint': "Адрес WireGuard host:port (по желанию)",
+    'workspace.gameUi.invite.agree': "Понимаю, что прямое подключение к игре идёт мимо текущего VPN, друг увидит адрес этого компьютера и открыт только этот порт игры",
+    'workspace.gameUi.invite.create': "Создать приглашение",
+    'workspace.gameUi.invite.creating': "Создаётся…",
+    'workspace.gameUi.invite.close': "Закрыть доступ",
+    'workspace.gameUi.invite.revoke': "Отозвать",
+    'workspace.gameUi.invite.copyLink': "Копировать ссылку",
+    'workspace.gameUi.invite.copyWg': "Копировать профиль WireGuard",
+    'workspace.gameUi.invite.copyHost': "Копировать профиль для этого компьютера",
+    'workspace.gameUi.invite.copied': "Скопировано.",
+    'workspace.gameUi.invite.copyFailed': "Не удалось скопировать. Разрешите доступ к буферу обмена и попробуйте снова.",
+    'workspace.gameUi.invite.secret': "В этой ссылке, профиле и QR-коде есть личный ключ для друга. Любой, кто их получит, сможет подключиться к этому порту игры и увидеть адрес компьютера. Не публикуйте их в общих чатах.",
+    'workspace.gameUi.invite.openGuard': "Открыть настройки защиты",
+    'workspace.gameUi.invite.hide': "Скрыть",
+    'workspace.gameUi.invite.qrAlt': "QR-код WireGuard с приглашением для друга",
+    'workspace.gameUi.invite.hostTitle': "Профиль WireGuard для этого компьютера",
+    'workspace.gameUi.invite.hostHint': "Оставьте этот профиль только на этом компьютере и примените в WireGuard вместе с ограничением портов. Другу его не отправляйте.",
+    'workspace.gameUi.invite.factAddress': "Адрес в игре",
+    'workspace.gameUi.invite.factPort': "Открыт порт",
+    'workspace.gameUi.invite.factScope': "Закрыто",
+    'workspace.gameUi.invite.scopeValue': "Остальные порты, домашняя сеть и интернет",
+    'workspace.gameUi.invite.factNat': "Доступность",
+    'workspace.gameUi.invite.natDirect': "Прямой внешний порт",
+    'workspace.gameUi.invite.natRelay': "Через указанный посредник",
+    'workspace.gameUi.invite.natNeeded': "Нужен доступный адрес WireGuard или посредник",
+    'workspace.gameUi.invite.created': "Приглашение готово. Передайте ссылку или QR-код другу по закрытому каналу.",
+    'workspace.gameUi.invite.closed': "Доступ закрыт. Все приглашения Minecraft отозваны.",
+    'workspace.gameUi.invite.revoked': "Приглашение отозвано.",
+    'workspace.gameUi.invite.blocked': "Приглашения заблокированы, пока включены аварийное отключение, «Всегда скрывать мой адрес», усиленная защита или Tor.",
+    'workspace.gameUi.invite.stoppedByProtection': "Доступ остановлен, потому что включилась защита.",
+    'workspace.gameUi.invite.failed': "Не удалось обновить приглашение.",
+    'workspace.gameUi.invite.peerConnected': "Друг подключился",
+    'workspace.gameUi.invite.peerSeen': "Подключался ранее ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Ждём подключения друга",
+    'workspace.gameUi.invite.peerPending': "Ждём активации приглашения",
+    'workspace.gameUi.invite.peerStopped': "Доступ остановлен. Закройте доступ или создайте новое приглашение.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Заблокировано действующим режимом защиты.",
+    'workspace.gameUi.err.invalidPort': "Укажите номер порта от 1 до 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Укажите адрес WireGuard в виде host:port.",
+    'workspace.gameUi.err.invalidRelay': "Укажите адрес посредника в виде host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Слишком много активных приглашений. Закройте доступ, чтобы освободить место.",
+    'workspace.gameUi.err.peerNotFound': "Приглашение не найдено.",
+    'workspace.gameUi.err.invalidLabel': "Укажите короткое имя без секретных данных.",
     'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
     'gateway.qrCaption': 'Отсканируйте в Telegram на телефоне',
     'connect.available': 'доступно {count}',
@@ -31079,9 +31183,18 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
+  let inviteBusy = false;
+  let inviteMsg = null; // {tone, key}
+  let createdInvite = null; // kept in memory only
+  let factsSig = '';
+  let peersSig = '';
+
   let pollTimer = null;
   let pollBusy = false;
 
+  function hasActivePeers() {
+    return list(gameView?.invite?.peers).length > 0;
+  }
   function clearPoll() {
     if (pollTimer !== null) {
       clearTimeout(pollTimer);
@@ -31089,7 +31202,9 @@ function setupGameUi(refresh) {
     }
   }
   function schedulePoll() {
-    if (!isTabVisible() || !(natJob || pingJob || serverJob)) return clearPoll();
+    const fast = Boolean(natJob || pingJob || serverJob);
+    const live = hasActivePeers();
+    if (!isTabVisible() || (!fast && !live)) return clearPoll();
     if (pollTimer !== null) return;
     pollTimer = setTimeout(async () => {
       pollTimer = null;
@@ -31102,7 +31217,7 @@ function setupGameUi(refresh) {
         pollBusy = false;
         schedulePoll();
       }
-    }, 400);
+    }, fast ? 400 : 2000);
   }
 
   function addFactsRows(target, rows) {
@@ -31342,6 +31457,176 @@ function setupGameUi(refresh) {
     return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
   }
 
+  function syncInvitePortPlaceholder() {
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const port = el('invite-port');
+    if (port) port.placeholder = preset === 'minecraft_bedrock' ? '19132' : '25565';
+  }
+
+  function clearCreatedInvite() {
+    createdInvite = null;
+    factsSig = '';
+    const box = el('invite-box'), qr = el('invite-qr');
+    const facts = el('invite-facts'), hostWrap = el('invite-host-wrap');
+    if (box) box.hidden = true;
+    if (qr) {
+      qr.hidden = true;
+      qr.removeAttribute('src');
+      qr.alt = '';
+    }
+    if (facts) facts.replaceChildren();
+    if (hostWrap) hostWrap.open = false;
+  }
+
+  function formatPortList(ports) {
+    return list(ports).map(rule => `${String(rule.protocol || '').toUpperCase()} ${rule.port}`).join(', ');
+  }
+
+  function inviteNatLabel(nat) {
+    if (!nat || typeof nat !== 'object') return label('invite.natNeeded');
+    if (nat.mode === 'direct') return label('invite.natDirect');
+    if (nat.mode === 'own_relay') return label('invite.natRelay');
+    return label('invite.natNeeded');
+  }
+
+  function renderInvite() {
+    const card = el('invite-card');
+    if (!card) return;
+    syncInvitePortPlaceholder();
+    const view = gameView?.invite || null;
+    const blockedList = list(view?.blocked_by_protection);
+    const blocked = blockedList.length > 0;
+    const peers = list(view?.peers);
+    const create = el('invite-create'), closeBtn = el('invite-close');
+    const agree = el('invite-agree'), blockedNote = el('invite-blocked');
+    const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
+    const status = el('invite-status'), peersBox = el('invite-peers');
+    const box = el('invite-box'), facts = el('invite-facts');
+    const qrImg = el('invite-qr');
+    const copyHost = el('invite-copy-host');
+
+    if (create) {
+      create.disabled = inviteBusy || blocked;
+      write(create, label(inviteBusy ? 'invite.creating' : 'invite.create'));
+    }
+    if (agree) agree.disabled = inviteBusy || blocked;
+    if (closeBtn) {
+      closeBtn.hidden = peers.length === 0 && !view?.running;
+      closeBtn.disabled = inviteBusy;
+    }
+    const showBlockedNote = blocked || Boolean(view?.stopped_by_protection);
+    if (blockedWrap) blockedWrap.hidden = !showBlockedNote;
+    if (openGuard) openGuard.hidden = !blocked;
+    if (blockedNote) {
+      if (blocked) {
+        write(blockedNote, label('invite.blocked'));
+        blockedNote.hidden = false;
+      } else if (view?.stopped_by_protection) {
+        write(blockedNote, label('invite.stoppedByProtection'));
+        blockedNote.hidden = false;
+      } else {
+        blockedNote.hidden = true;
+        write(blockedNote, '');
+      }
+    }
+    if (createdInvite && view && (blocked || !peers.some(item => item.peer_id === createdInvite.peer_id))) {
+      clearCreatedInvite();
+    }
+    if (status) {
+      if (inviteMsg) {
+        status.dataset.tone = inviteMsg.tone || '';
+        write(status, label(inviteMsg.key));
+        status.hidden = false;
+      } else {
+        status.dataset.tone = '';
+        write(status, '');
+        status.hidden = true;
+      }
+    }
+    if (box && facts && qrImg) {
+      if (createdInvite) {
+        const rows = [];
+        if (createdInvite.game_address) rows.push([label('invite.factAddress'), createdInvite.game_address]);
+        if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
+        rows.push([label('invite.factScope'), label('invite.scopeValue')]);
+        rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
+        const nextFactsSig = JSON.stringify([lang, rows]);
+        if (nextFactsSig !== factsSig) {
+          addFactsRows(facts, rows);
+          factsSig = nextFactsSig;
+        }
+        if (createdInvite.qr_svg) {
+          const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(createdInvite.qr_svg);
+          if (qrImg.src !== src) qrImg.src = src;
+          qrImg.alt = label('invite.qrAlt');
+          qrImg.hidden = false;
+        } else {
+          qrImg.hidden = true;
+          qrImg.removeAttribute('src');
+        }
+        if (copyHost) copyHost.disabled = !createdInvite.host_wg;
+        box.hidden = false;
+      } else {
+        factsSig = '';
+        box.hidden = true;
+      }
+    }
+    if (peersBox) {
+      if (!peers.length) {
+        if (peersSig !== '') {
+          peersBox.replaceChildren();
+          peersSig = '';
+        }
+        peersBox.hidden = true;
+      } else {
+        const running = Boolean(view?.running);
+        const nextPeersSig = JSON.stringify([
+          lang,
+          running,
+          inviteBusy,
+          peers.map(item => [item.peer_id, item.preset, item.state, item.game_address, item.ports, Boolean(item.connected), Number(item.connections) || 0]),
+        ]);
+        if (nextPeersSig !== peersSig) {
+          peersBox.replaceChildren(...peers.map(item => {
+            const li = make('li');
+            const info = make('div', 'ob-game-peer-info');
+            const edition = label(item.preset === 'minecraft_bedrock' ? 'invite.editionBedrock' : 'invite.editionJava');
+            const address = item.game_address || formatPortList(item.ports);
+            info.append(make('b', '', label('invite.peerTitle', {edition, address})));
+            const stateText = item.connected
+              ? label('invite.peerConnected')
+              : !running && item.state === 'active'
+                ? label('invite.peerStopped')
+                : item.connections > 0
+                  ? label('invite.peerSeen', {count: fmtInt(item.connections)})
+                  : item.state === 'active'
+                    ? label('invite.peerWaiting')
+                    : label('invite.peerPending');
+            const stateNode = make('span', 'ob-game-peer-state', stateText);
+            stateNode.dataset.tone = item.connected
+              ? 'good'
+              : (!running && item.state === 'active')
+                ? 'warn'
+                : item.connections > 0
+                  ? ''
+                  : 'warn';
+            info.append(stateNode);
+            const actions = make('div', 'ob-game-peer-actions');
+            const revokeBtn = make('button', 'button light compact', label('invite.revoke'));
+            revokeBtn.type = 'button';
+            revokeBtn.disabled = inviteBusy;
+            revokeBtn.addEventListener('click', () => revokeInvite(item.peer_id));
+            actions.append(revokeBtn);
+            li.append(info, actions);
+            return li;
+          }));
+          peersSig = nextPeersSig;
+        }
+        peersBox.hidden = false;
+      }
+    }
+  }
+
   function errorKey(code, fallback) {
     const map = {
       consent_required: 'err.consent',
@@ -31351,6 +31636,13 @@ function setupGameUi(refresh) {
       shield_on: 'err.shieldOn',
       invalid_domain: 'err.invalidDomain',
       too_many_domains: 'err.tooManyDomains',
+      blocked_by_protection: 'err.blockedByProtection',
+      invalid_port: 'err.invalidPort',
+      invalid_endpoint: 'err.invalidEndpoint',
+      invalid_relay: 'err.invalidRelay',
+      too_many_peers: 'err.tooManyPeers',
+      peer_not_found: 'err.peerNotFound',
+      invalid_label: 'err.invalidLabel',
       cancelled: 'cancelled',
       busy: 'err.busy',
       job_running: 'err.busy',
@@ -31556,6 +31848,120 @@ function setupGameUi(refresh) {
     }
   }
 
+  async function copyInviteText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      inviteMsg = {tone: 'good', key: 'invite.copied'};
+    } catch {
+      inviteMsg = {tone: 'warn', key: 'invite.copyFailed'};
+    }
+    renderInvite();
+  }
+
+  async function createInvite() {
+    if (inviteBusy) return;
+    const agree = Boolean(el('invite-agree')?.checked);
+    inviteMsg = null;
+    if (!agree) {
+      inviteMsg = {tone: 'warn', key: 'err.consent'};
+      renderInvite();
+      el('invite-agree')?.focus();
+      return;
+    }
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const portEl = el('invite-port');
+    const rawPort = (portEl?.value || '').trim();
+    if (portEl?.validity?.badInput || (rawPort && !/^\d+$/.test(rawPort))) {
+      inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+      renderInvite();
+      portEl?.focus();
+      return;
+    }
+    let port = null;
+    if (rawPort) {
+      const parsed = Number(rawPort);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+        inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+        renderInvite();
+        portEl?.focus();
+        return;
+      }
+      port = parsed;
+    }
+    const endpoint = (el('invite-endpoint')?.value || '').trim() || null;
+    inviteBusy = true;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {
+        action: 'game.invite.create',
+        preset,
+        port,
+        endpoint,
+        agree: true,
+      }, {timeoutMs: 20000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      createdInvite = reply;
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: 'good', key: 'invite.created'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function revokeInvite(peerId) {
+    if (inviteBusy || !peerId) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.revoke', peer_id: peerId}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      if (createdInvite?.peer_id === peerId) clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.revoked'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function closeInviteAccess() {
+    if (inviteBusy) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.close'}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.closed'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
@@ -31566,6 +31972,7 @@ function setupGameUi(refresh) {
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
     schedulePoll();
   }
 
@@ -31588,16 +31995,39 @@ function setupGameUi(refresh) {
   });
   el('mc-enable')?.addEventListener('click', () => setMinecraft(true));
   el('mc-disable')?.addEventListener('click', () => setMinecraft(false));
+  el('invite-preset')?.addEventListener('change', syncInvitePortPlaceholder);
+  el('invite-create')?.addEventListener('click', createInvite);
+  el('invite-close')?.addEventListener('click', closeInviteAccess);
+  el('invite-copy-link')?.addEventListener('click', () => copyInviteText(createdInvite?.link || ''));
+  el('invite-copy-wg')?.addEventListener('click', () => copyInviteText(createdInvite?.client_wg || ''));
+  el('invite-copy-host')?.addEventListener('click', () => copyInviteText(createdInvite?.host_wg || ''));
+  el('invite-hide')?.addEventListener('click', () => {
+    clearCreatedInvite();
+    inviteMsg = null;
+    renderInvite();
+  });
 
   document.addEventListener('pwb:language', () => {
     renderModeAndSilent();
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
+  });
+  section.addEventListener?.('toggle', () => {
+    if (!section.open && createdInvite) {
+      clearCreatedInvite();
+      renderInvite();
+    }
   });
   document.addEventListener('pwb:tab', () => {
-    if (!isTabVisible()) clearPoll();
-    else schedulePoll();
+    if (!isTabVisible()) {
+      clearPoll();
+      if (createdInvite) {
+        clearCreatedInvite();
+        renderInvite();
+      }
+    } else schedulePoll();
   });
   window.addEventListener('pagehide', clearPoll);
   return {applyState};

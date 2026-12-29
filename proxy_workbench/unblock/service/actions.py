@@ -330,6 +330,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if search:
         if remember:
             service.save_options(changes)
+        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+            service.game.enforce_invite_protection()
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
                            begun=lambda: service.promise.press(changes, once=not remember))
         return
@@ -337,6 +340,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
         service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
                                   'once': not remember}, pressed=changes)
+        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+            service.game.enforce_invite_protection()
         return service.private.set(without_server=dict(domains=domains))
     settings = {**everywhere(service.options(changes)), **reached}
     if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
@@ -344,6 +350,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
                               'loyal': loyal, 'apps_once': asked['apps_once']},
                              changes if remember else None, pressed=changes)
+    if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+            or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+        service.game.enforce_invite_protection()
 
 
 @action('save_options', **_SETTINGS)
@@ -370,6 +379,8 @@ def tell(service, before):
         service.jobs.cancel_all('site_country')
     if any(now[name] != before[name] for name in ('kill_switch', 'hide_address', 'shield')) and service.promise.closed_wish():
         service.jobs.cancel_all('game_ping')
+    if any(now[name] != before[name] for name in ('kill_switch', 'hide_address', 'strict_network', 'shield', 'chain', 'use_tor')):
+        service.game.enforce_invite_protection()
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only', 'game_mode')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
     if now['site_countries'] != before['site_countries'] or now['avoid_countries'] != before['avoid_countries']:
