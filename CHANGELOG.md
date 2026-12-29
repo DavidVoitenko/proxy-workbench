@@ -19,6 +19,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
+- **[Три вопроса и один шаг](docs/start/it-does-not-work.ru.md#tree).** Выберите устройство, слова на экране и сеть, и программа назовёт одно нужное действие. Это есть в разделе «Как это работает» и на сайте, на 24 языках. Там же можно найти [любое сообщение программы](docs/start/messages.ru.md) по словам. Три главные инструкции на 12 языках больше не утверждают, что программа говорит только по-английски, и называют кнопки так же, как она.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -35,6 +36,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
+- **[Three questions, one step](docs/start/it-does-not-work.md#tree).** Choose the device, the words on the screen and the network, and the app names the one thing to do. It is under “How it works” and on the website, in 24 languages. [Every message of the app](docs/start/messages.md) can be found there by its words. Three main guides in 12 languages no longer say that the app speaks only English, and they name the buttons as it does.
 
 ## [4.6.0] — 2026-12-27
 

@@ -56,6 +56,10 @@ const messages = {
 
 // @include all-tools.js
 
+// @include help-tree-data.js
+
+// @include help-tree.js
+
 // @include scan-control.js
 
 // @include live-progress.js
