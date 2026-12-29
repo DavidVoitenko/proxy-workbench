@@ -151,14 +151,15 @@ class Icon(unittest.TestCase):
         self.started.assert_not_called()
 
     def test_a_click_during_the_end_starts_the_application_anew_but_not_after_a_removal(self):
-        with patch.object(desktop, 'macos_bundle', return_value=Path('/Applications/Proxy Workbench.app')), \
+        bundle = Path('/Applications/Proxy Workbench.app')
+        with patch.object(desktop, 'macos_bundle', return_value=bundle), \
                 patch.dict(os.environ, {desktop.DATA_ENV: '/somewhere'}):
             self.host.quit('erase')
             self.host.reopened()
             self.started.assert_not_called()
             self.host.quit_reason = 'menu'
             self.host.reopened()
-        self.assertEqual(self.started.call_args.args[0], ['/usr/bin/open', '-n', '/Applications/Proxy Workbench.app'])
+        self.assertEqual(self.started.call_args.args[0], ['/usr/bin/open', '-n', str(bundle)])
         self.assertNotIn(desktop.DATA_ENV, self.started.call_args.kwargs['env'])
         self.opened.assert_not_called()
 

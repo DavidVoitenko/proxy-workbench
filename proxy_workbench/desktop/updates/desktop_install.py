@@ -14,8 +14,10 @@ from . import desktop as updates, desktop_macos as mac, desktop_windows as win
 from proxy_workbench.vpn import distribution as vpn_distribution
 from . import desktop_database as database, desktop_receipt as receipt
 from . import desktop_startup as startup
+from proxy_workbench.desktop import macos_events
 from proxy_workbench.delivery import update_preflight as check, update_preflight_recovery as recovery
 from proxy_workbench.delivery import update_preflight_rehearsal as rehearsal
+from proxy_workbench.network import session_end_windows
 from proxy_workbench.workspace import transfer
 from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 from proxy_workbench.base.i18n import tr
@@ -102,9 +104,20 @@ def _launch(package, *, watch=None):
         ole.CoUninitialize()
 
 
+def _working():
+    """Threads that can still change something.
+
+    Two others live as long as the process: they only listen to Windows and macOS. After the exit of the host a word from
+    there adds a line to the log at most, see `DesktopHost.session_over` and `DesktopHost.reopened`.
+    """
+    ears = session_end_windows.THREAD, macos_events.THREAD
+    return [thread for thread in threading.enumerate()
+            if thread is not threading.current_thread() and thread.name not in ears]
+
+
 def _ready(stopped):
     stopped()
-    if any(thread is not threading.current_thread() for thread in threading.enumerate()):
+    if _working():
         raise check.Refusal('instance_running')
 
 
@@ -335,9 +348,8 @@ def _handoff(data, catalog, state, pins, password, stopped):
 def _wait_for_shutdown():
     # A listener's last request or server shutdown can still be returning.
     deadline = time.monotonic() + 5
-    for thread in threading.enumerate():
-        if thread is not threading.current_thread():
-            thread.join(timeout=max(0, deadline - time.monotonic()))
+    for thread in _working():
+        thread.join(timeout=max(0, deadline - time.monotonic()))
 
 
 def finish_mirror(stage, artifact):

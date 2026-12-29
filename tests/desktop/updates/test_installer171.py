@@ -4,14 +4,17 @@ import ctypes
 import json
 from pathlib import Path, PureWindowsPath
 import tempfile
+import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
 from proxy_workbench.base.storage import db
-from proxy_workbench.desktop import host as desktop
+from proxy_workbench.desktop import host as desktop, macos_events
 from proxy_workbench.desktop.updates import desktop as desktop_updates, desktop_install as install
 from proxy_workbench.delivery import update_preflight as check, update_preflight_recovery as recovery
+from proxy_workbench.network import session_end_windows
 from tests.desktop.updates import test_windows_update170 as native
 from tests.delivery.test_sign_update import VERSION
 
@@ -153,6 +156,43 @@ class Installer(unittest.TestCase):
     def test_worker_still_running(self):
         finish = self.shutdown()
         with patch.object(self.machine.app, 'running', return_value=True):
+            self.assertEqual(finish(), 1)
+        self.assertIn('instance_running', self.prompt.call_args.args[0])
+        self.launch.assert_not_called()
+
+    def listen(self):
+        """What hears the sign-out of Windows, and what hears the Dock. Both live as long as the process."""
+        over = threading.Event()
+        library = Mock(mach_msg=Mock(side_effect=lambda *_: over.wait(120) or 1))
+        library.AEInstallEventHandler.return_value = 0
+        end = session_end_windows.SessionEnd()
+        with patch.object(end, '_run', over.wait), patch.object(macos_events, 'sys', SimpleNamespace(platform='darwin')), \
+                patch.object(macos_events, '_libraries', return_value=(library, library)):
+            end.watch()
+            threads = end._thread, macos_events.listen({})
+        for thread in threads:
+            self.addCleanup(thread.join, 10)
+        self.addCleanup(over.set)
+        return threads
+
+    def test_what_listens_to_the_system_does_not_stop_the_update(self):
+        threads = self.listen()
+        finish = self.shutdown()
+        began = time.monotonic()
+        install._wait_for_shutdown()
+        self.assertLess(time.monotonic() - began, 4)        # Nobody waits for a thread that never ends.
+        self.assertEqual(finish(), 0, self.prompt.call_args_list)
+        self.launch.assert_called_once_with(self.package)
+        self.assertTrue(all(thread.is_alive() for thread in threads))
+
+    def test_a_thread_that_still_works_stops_the_update(self):
+        self.listen()
+        finish, done = self.shutdown(), threading.Event()
+        worker = threading.Thread(target=done.wait, daemon=True)
+        worker.start()
+        self.addCleanup(worker.join, 10)
+        self.addCleanup(done.set)
+        with patch.object(install, '_wait_for_shutdown'):
             self.assertEqual(finish(), 1)
         self.assertIn('instance_running', self.prompt.call_args.args[0])
         self.launch.assert_not_called()

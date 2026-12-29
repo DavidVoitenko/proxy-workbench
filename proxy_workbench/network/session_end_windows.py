@@ -20,6 +20,7 @@ from proxy_workbench.base.i18n import tr
 
 
 WINDOW = 'ProxyWorkbenchSessionEnd'
+THREAD = 'windows-session-end'
 #: Windows calls a program stuck after five seconds and offers to end it.
 SECONDS = 4.0
 _SYSTEM32 = 0x800
@@ -38,7 +39,7 @@ class SessionEnd:
         with self._lock:
             self._then = then or self._then
             if self._thread is None:
-                self._thread = threading.Thread(target=self._run, name='windows-session-end', daemon=True)
+                self._thread = threading.Thread(target=self._run, name=THREAD, daemon=True)
                 self._thread.start()
 
     def heard(self, message, sure):
