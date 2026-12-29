@@ -119,6 +119,20 @@ class Login(unittest.TestCase):
             self.path.write_bytes(plistlib.dumps(dict(data, ProgramArguments=[program, '--background'])))
             self.assertFalse(self.status().supported)
 
+    def test_customized_plist_or_lowercase_volumes_is_not_treated_as_gone(self):
+        self.toggle(True)
+        data = plistlib.loads(self.path.read_bytes())
+        missing = str(self.home / 'Gone/Proxy Workbench.app/Contents/MacOS/Proxy Workbench')
+        cases = (
+            dict(data, ProgramArguments=[missing, '--background'], KeepAlive=True),
+            dict(data, ProgramArguments=[missing, '--background'], RunAtLoad=False),
+            dict(data, ProgramArguments=['/volumes/Disk that is away/Proxy Workbench', '--background']),
+        )
+        for case in cases:
+            with self.subTest(case=case):
+                self.path.write_bytes(plistlib.dumps(case))
+                self.assertFalse(self.status().supported)
+
 
 class Icon(unittest.TestCase):
     """A second click on the running application, and Quit in the Dock."""
@@ -156,9 +170,38 @@ class Icon(unittest.TestCase):
     @unittest.skipUnless(os.name == 'posix', 'signals')
     def test_quit_during_the_start_waits_for_the_next_safe_moment(self):
         self.host.server = None
-        with patch.object(desktop.os, 'kill') as kill:
+        with patch.object(desktop.signal, 'getsignal', return_value=desktop.signal.SIG_DFL), \
+                patch.object(desktop.os, 'kill') as kill:
             self.host.quit_by_system()
+        self.assertTrue(self.host._quitting)
+        self.assertEqual(self.host.quit_reason, 'system')
+        kill.assert_not_called()
+
+        self.host._quitting = False
+        self.host.quit_reason = ''
+        with patch.object(desktop.signal, 'getsignal', return_value=lambda *_: None), \
+                patch.object(desktop.os, 'kill') as kill:
+            self.host.quit_by_system()
+        self.assertTrue(self.host._quitting)
+        self.assertEqual(self.host.quit_reason, 'system')
         kill.assert_called_once_with(os.getpid(), desktop.signal.SIGTERM)
+
+    def test_a_click_during_background_start_opens_the_page_once_ready(self):
+        from types import SimpleNamespace
+        bg_host = desktop.DesktopHost(self.host.layout, argv=('--background',), platform='darwin')
+        bg_host.reopened()
+        self.opened.assert_not_called()
+        server = SimpleNamespace(app=None, server_port=8791)
+        bg_host.adopt(server)
+        self.opened.assert_called_once_with('http://127.0.0.1:8791/')
+
+        self.opened.reset_mock()
+        bg_host2 = desktop.DesktopHost(self.host.layout, argv=('--background',), platform='darwin')
+        bg_host2.reopened()
+        bg_host2._quitting = True
+        with patch.object(desktop.signal, 'getsignal', return_value=desktop.signal.SIG_DFL):
+            bg_host2.adopt(server)
+        self.opened.assert_not_called()
 
     def test_only_a_packaged_application_listens(self):
         from unittest.mock import Mock

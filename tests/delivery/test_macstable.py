@@ -72,6 +72,13 @@ class MacInstall(unittest.TestCase):
             self.assertFalse(self.app.exists())
             self.assertTrue(contents.is_dir())
 
+    def test_a_symlink_in_applications_is_not_reported_as_a_second_copy(self):
+        self.offer()
+        self.system_copy.parent.mkdir(parents=True, exist_ok=True)
+        self.system_copy.symlink_to(self.app)
+        self.assertNotIn('second copy', self.invoke())
+        self.assertNotIn('did not come from this command', self.invoke('--uninstall'))
+
     def test_a_link_to_another_applications_folder_is_not_an_install_location(self):
         self.offer()
         self.bin.symlink_to(self.root, target_is_directory=True)

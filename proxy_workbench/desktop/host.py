@@ -387,6 +387,7 @@ class DesktopHost:
                                    network_state='')
         self._quitting = False
         self._quit_lock = threading.Lock()
+        self._open_on_ready = False
         self.quit_reason, self.updater = '', None
         self._handover_lease = None
         self._pending_adoption = None
@@ -671,6 +672,12 @@ class DesktopHost:
                 started_at=self.started_at, tray_pid=(self.tray.process.pid if self.tray and self.tray.process else 0),
                 version=self.instance.version, platform=self.platform))
         journal(self.layout, 'instance.address', url=url)
+        if self._quitting:
+            if os.name == 'posix' and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN):
+                os.kill(os.getpid(), signal.SIGTERM)
+        elif self._open_on_ready:
+            self._open_on_ready = False
+            self.open_interface()
         _refresh_tray(self)
         if getattr(self.app, 'start_deferred', False) is True:
             self.app.when_started = lambda: _refresh_tray(self)
@@ -946,6 +953,8 @@ class DesktopHost:
         """Somebody opened the running application once more: in the Dock, the Finder, Launchpad or Spotlight."""
         journal(self.layout, 'instance.reopened', quitting=self._quitting)
         if not self._quitting:
+            if not self.url and (self.background or '--no-browser' in self.argv):
+                self._open_on_ready = True
             return self.open_interface()        # Without an address the page is about to open by itself.
         if self.quit_reason not in ('menu', 'command', 'system') or not (bundle := macos_bundle()):
             return None                         # After an update the page returns, after a removal nothing should.
@@ -960,10 +969,10 @@ class DesktopHost:
 
     def quit_by_system(self):
         """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
-        if self.server is None:                 # Still starting: `gui.main` ends at the next safe moment.
+        self.quit('system')
+        if (self.server is None and os.name == 'posix'
+                and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN)):
             os.kill(os.getpid(), signal.SIGTERM)
-        else:
-            self.quit('system')
 
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""
