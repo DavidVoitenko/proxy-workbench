@@ -177,9 +177,11 @@ class ReleaseWorkflow(unittest.TestCase):
                          origin.asset_names('v4.5.0'))
 
     def test_every_kind_of_android_package_is_built_and_missed_when_it_is_not(self):
-        job = JOBS['android-apk']
+        job = JOBS['android-build']
         self.assertIn('ABIS: arm64-v8a armeabi-v7a x86_64\n', job)
         self.assertIn('for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done', job)
+        self.assertIn('for kind in arm64 armv7 x86_64; do sha256sum --check --strict '
+                      '"workbench-vpn-${TAG#v}-android-$kind.apk.sha256"; done', JOBS['android-apk'])
 
     def test_a_release_becomes_the_latest_one_only_when_it_is_complete(self):
         steps = re.findall(r'uses: softprops/action-gh-release@[0-9a-f]{40}  # v\d+\.\d+\.\d+\n        with:\n((?: {10}.+\n)+)', WORKFLOW)
