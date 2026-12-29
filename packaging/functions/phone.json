@@ -2095,8 +2095,8 @@
   "level": "simple",
   "ru": "Восстанавливать связь после сна на Android и Android TV",
   "en": "Recover after sleep on Android and Android TV",
-  "what_ru": "На Android 10 и новее приложение реже будит устройство в фоне. После сна оно проверяет связь и при необходимости повторяет попытку.",
-  "what_en": "On Android 10 and later the app wakes the device less often in the background. After sleep it checks the connection and retries if needed.",
+  "what_ru": "На Android 8 и новее приложение реже будит устройство в фоне. После сна оно проверяет связь и при необходимости повторяет попытку.",
+  "what_en": "On Android 8 and later the app wakes the device less often in the background. After sleep it checks the connection and retries if needed.",
   "where": "Автоматически в Workbench VPN",
   "where_en": "Automatic in Workbench VPN",
   "guide": "docs/start/android-tv.ru.md",
@@ -2178,6 +2178,19 @@
   "where": "Ещё → Обновления → Подробнее → Запасные места для скачивания",
   "where_en": "More → Updates → More → Backup download places",
   "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-46-old-android",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Пользоваться приложением на Android 8 и 9",
+  "en": "Use the app on Android 8 and 9",
+  "what_ru": "Приложение ставится на старые телефоны и ТВ-приставки с Android 8.0, 8.1 и 9. Там система не говорит, закрыт ли интернет без VPN, поэтому приложение честно предупреждает об этом и открывает нужную страницу настроек.",
+  "what_en": "The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings.",
+  "where": "Ещё → Включать автоматически → Открыть настройки Android",
+  "where_en": "More → Turn on automatically → Open the Android settings",
+  "guide": "docs/phone/old-android.ru.md",
   "guide_ok": true
  }
 ]

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">请自行检查这个开关</string>
+    <string name="old_block">Android 8 和 9 不会告诉应用“屏蔽未使用 VPN 的所有连接”是否已打开。因此，应用无法知道 VPN 停止后网站是否仍然打不开。请打开 Android 设置查看。</string>
+</resources>

@@ -110,9 +110,9 @@ fi
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$android_jar" -d "$work/classes" "${java_sources[@]}"
 jar cf "$work/classes.jar" -C "$work/classes" .
 if [ -x "$d8_bin" ]; then
-  "$d8_bin" --min-api 29 --lib "$android_jar" --output "$work" "$work/classes.jar"
+  "$d8_bin" --min-api 26 --lib "$android_jar" --output "$work" "$work/classes.jar"
 else
-  java -cp "$d8_jar" com.android.tools.r8.D8 --min-api 29 --lib "$android_jar" --output "$work" "$work/classes.jar"
+  java -cp "$d8_jar" com.android.tools.r8.D8 --min-api 26 --lib "$android_jar" --output "$work" "$work/classes.jar"
 fi
 
 python3 -I -B "$root/packaging/notices.py" android \

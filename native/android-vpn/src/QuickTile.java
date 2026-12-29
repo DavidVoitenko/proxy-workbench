@@ -77,7 +77,7 @@ public final class QuickTile extends TileService {
         shown = next;
         tile.setIcon(Icon.createWithResource(this, TunnelService.icon(this)));
         tile.setLabel(label);
-        tile.setSubtitle(subtitle);
+        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(subtitle); // before that a button has one line, and TalkBack reads both
         tile.setContentDescription(label + ". " + subtitle);
         tile.setState(face.lit ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.updateTile();

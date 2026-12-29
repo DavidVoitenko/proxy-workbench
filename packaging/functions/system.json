@@ -811,8 +811,8 @@
   "level": "simple",
   "ru": "Установить приложение Workbench VPN на Android",
   "en": "Install Workbench VPN app on Android",
-  "what_ru": "Ставит отдельное приложение на устройства с Android 10 и новее со встроенным движком подключений и поиском прокси.",
-  "what_en": "Installs a standalone app on Android 10 and newer devices with built-in connection engine and proxy finder.",
+  "what_ru": "Ставит отдельное приложение на устройства с Android 8 и новее со встроенным движком подключений и поиском прокси.",
+  "what_en": "Installs a standalone app on Android 8 and newer devices with built-in connection engine and proxy finder.",
   "where": "Скачать и установить workbench-vpn-*-android-arm64.apk со страницы загрузки или релизов GitHub",
   "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true

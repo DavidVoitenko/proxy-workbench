@@ -170,15 +170,105 @@ class AndroidTvDayLongTests(unittest.TestCase):
 
 
 class OldAndroidApiGuardTests(unittest.TestCase):
-    def test_min_sdk_remains_29_due_to_protection_blockers(self):
-        root = ET.parse(PHONE / 'AndroidManifest.xml').getroot()
-        self.assertEqual(root.find('uses-sdk').get(NS + 'minSdkVersion'), '29')
+    def test_android_8_is_the_oldest_everywhere(self):
+        for manifest in ('AndroidManifest.xml', 'tests/device/AndroidManifest.xml', 'tests/device/leak.xml', 'tests/device/life.xml'):
+            root = ET.parse(PHONE / manifest).getroot()
+            self.assertEqual(root.find('uses-sdk').get(NS + 'minSdkVersion'), '26', manifest)
+        build = read('build.sh')
+        self.assertRegex(build, r'(?m)^api=26\b')
+        self.assertIn('--min-api 26 ', build)
+        self.assertIn('setMinApiLevel(26)', read('tests/levels/Levels.java'))
+        self.assertIn("minSdkVersion:'26'", read('release/release.py'))
+        self.assertEqual((ROOT / 'packaging/fdroid/build.sh').read_text(encoding='utf-8').count('--min-api 26 '), 2)
+        for signer in ('release/SignApk.java', 'tests/TestApk.java'):
+            text = read(signer)
+            # Android 8 reads only the second kind of signature, Android 9 and later the third.
+            self.assertIn('.setMinSdkVersion(26)', text)
+            self.assertIn('.setMaxCheckedPlatformVersion(27)', text)
+            self.assertIn('setMinCheckedPlatformVersion(28)', text)
+        from proxy_workbench.vpn.devices import cable_install
+        self.assertEqual(cable_install.MIN_SDK, 26)
+
+    def test_nobody_asks_old_android_for_the_switch_that_it_does_not_tell(self):
         svc = read('src/TunnelService.java')
-        self.assertIn('isLockdownEnabled()', svc)
-        self.assertIn('isAlwaysOn()', svc)
-        self.assertIn('onBlockedStatusChanged(', svc)
-        self.assertIn('DnsResolver.getInstance()', read('src/check/Look.java'))
-        self.assertIn('RELATIVE_PATH', read('src/screens/CardScreen.java'))
+        self.assertEqual((svc.count('isLockdownEnabled()'), svc.count('isAlwaysOn()')), (1, 1))
+        self.assertIn('return tellsLockdown() ? isLockdownEnabled()', svc)
+        self.assertIn('return tellsLockdown() ? isAlwaysOn()', svc)
+        for path in SRC.rglob('*.java'):
+            if path.name != 'TunnelService.java':
+                self.assertNotRegex(path.read_text(encoding='utf-8'), r'\bis(LockdownEnabled|AlwaysOn)\(', path.name)
+        # Nothing on the screen or in a notice calls the internet closed there.
+        self.assertIn('if (tellsLockdown() && locks()) {', svc[svc.index('public void onDestroy()'):])
+        self.assertIn('Safety.state(TunnelService.this, health, tellsLockdown() ? locks() : null);', svc)
+        auto = read('src/screens/settings/AutoScreen.java')
+        self.assertLess(auto.index('if (!TunnelService.tellsLockdown()) p.hint(page, "help", t("old_block")'), auto.index('else if (always)'))
+        self.assertIn('app::vpnSettings', auto)
+        guard = read('src/ui/Guard.java')
+        self.assertIn('Lang.t("old_title"), Lang.t("old_block"), "", app::vpnSettings', guard)
+
+    def test_the_words_about_the_switch_exist_in_every_language(self):
+        seen = {}
+        for folder in sorted((PHONE / 'res').glob('values*')):
+            if not (folder / 'strings.xml').exists():
+                continue
+            texts = {row.get('name'): row.text for row in ET.parse(folder / 'old_android.xml').getroot()}
+            self.assertEqual(set(texts), {'old_title', 'old_block'}, folder.name)
+            self.assertRegex(texts['old_block'], '8.{1,30}9', folder.name)
+            seen[folder.name] = tuple(texts.values())
+        self.assertEqual((len(seen), len(set(seen.values()))), (24, 24))
+
+    def test_a_network_counts_as_open_where_android_never_says_it(self):
+        base = read('src/session/LinkCallback.java')
+        self.assertIn('@Override public void onBlockedStatusChanged(Network network, boolean blocked) { }', base)
+        self.assertIn('if (!OldAndroid.tells(Build.VERSION.SDK_INT)) onBlockedStatusChanged(network, false);', base)
+        # Whoever waits for this word before a start would wait for ever without the base class.
+        waiting = {'TunnelService.java': 'links = new LinkCallback()', 'CheckPanel.java': 'class Pass extends LinkCallback',
+                   'UsbPanel.java': 'callback = new LinkCallback()'}
+        for path in SRC.rglob('*.java'):
+            text = path.read_text(encoding='utf-8')
+            if 'onBlockedStatusChanged(' in text and path.name != 'LinkCallback.java':
+                self.assertIn(waiting[path.name], text)
+        svc = read('src/TunnelService.java')
+        links = svc[svc.index('links = new LinkCallback()'):svc.index('Connection(Vault account')]
+        self.assertIn('super.onLinkPropertiesChanged(network, linkProperties);', links)
+        # And whoever asked in the moment between two networks asks again, there only and not for ever.
+        again = svc[svc.index('private void lookAgain()'):svc.index('private void selectDefault()')]
+        self.assertIn('if (tellsLockdown() || phase() != Phase.WAITING || looks >= 6) return;', again)
+        self.assertIn('main.postDelayed(reconcile, 500L << looks++);', again)
+        self.assertIn('looks = 0;', svc[svc.index('private void reconsider('):svc.index('private String linkFingerprint(')])
+
+    def test_newer_classes_have_a_way_without_them(self):
+        look = read('src/check/Look.java')
+        self.assertLess(look.index('if (Build.VERSION.SDK_INT < 29) {'), look.index('DnsResolver.getInstance()'))
+        self.assertIn('asked.getAllByName(name)', look)
+        self.assertIn('NAMES.allowCoreThreadTimeOut(true)', look)
+        card = read('src/screens/CardScreen.java')
+        save = card[card.index('private void save()'):]
+        self.assertLess(save.index('if (Build.VERSION.SDK_INT < 29) {'), save.index('RELATIVE_PATH'))
+        self.assertIn('Intent.ACTION_CREATE_DOCUMENT', read('src/MainActivity.java'))
+        self.assertIn('if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(subtitle);', read('src/QuickTile.java'))
+        self.assertIn('Build.VERSION.SDK_INT < 27 && !ui.dark ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0', read('src/MainActivity.java'))
+        signin = read('src/screens/SignInScreen.java')
+        self.assertIn('if (Build.VERSION.SDK_INT >= 29) return InetAddresses.parseNumericAddress(host);', signin)
+        self.assertIn('Os.inet_pton(', signin)
+
+    def test_a_list_that_does_not_fit_into_the_memory_ends_nothing(self):
+        look = read('src/check/Look.java')
+        ask = look[look.index('private Map<String, Object> ask(long limitMs)'):look.index('private static byte[] frame(')]
+        full = ask[ask.index('catch (OutOfMemoryError full)'):ask.index('catch (Exception unavailable)')]
+        self.assertIn('if (taken != null && !cancelled) return new LinkedHashMap<>();', full)
+        self.assertIn('throw new IOException();', full)
+        self.assertIn('catch (IOException | RuntimeException | OutOfMemoryError broken)', look)
+        self.assertIn('OutOfMemoryError', read('tests/device/remote.py'))
+
+    def test_old_phones_run_on_emulators(self):
+        workflow = (ROOT / '.github/workflows/android-tv.yml').read_text(encoding='utf-8')
+        for image in ('26;default', '27;default', '28;google_apis'):
+            self.assertIn(f"system-images;android-{image};x86_64', device: pixel", workflow)
+        self.assertEqual((workflow.count('key: yes}'), workflow.count('memory: 1024, ')), (3, 1))
+        self.assertIn('tests/device/open_key.py packages/workbench-vpn-x86_64-test.apk', workflow)
+        self.assertIn("-memory ${{ matrix.memory || 3072 }}", workflow)
+        self.assertIn('self.api in (26, 27, 28, 29, 36)', read('tests/device/leaktest.py'))
 
     def test_safe_api_28_and_29_calls_are_guarded(self):
         svc = read('src/TunnelService.java')

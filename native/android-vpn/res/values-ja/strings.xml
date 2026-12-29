@@ -180,7 +180,7 @@
     <string name="routes_hide">常に自分のアドレスを隠す</string>
     <string name="routes_hide_hint">使えるサーバーがなければサイトは開きません</string>
     <string name="share_app">共有するもの：アプリ</string>
-    <string name="share_app_hint">Android 10 以降のスマホ用</string>
+    <string name="share_app_hint">Android 8 以降のスマホ用</string>
     <string name="share_both">共有するもの：アプリとサーバー（%1$s）</string>
     <string name="share_change">変更</string>
     <string name="share_code">アプリへのリンクのコード</string>

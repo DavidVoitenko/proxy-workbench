@@ -181,7 +181,7 @@
     <string name="routes_hide">Manzilimni doim yashirish</string>
     <string name="routes_hide_hint">Ishlaydigan serversiz saytlar ochilmaydi</string>
     <string name="share_app">Ulashilmoqda: ilova</string>
-    <string name="share_app_hint">Android 10 yoki undan yangiroq telefonlar uchun</string>
+    <string name="share_app_hint">Android 8 yoki undan yangiroq telefonlar uchun</string>
     <string name="share_both">Ulashilmoqda: ilova va serverlar (%1$s)</string>
     <string name="share_change">O‘zgartirish</string>
     <string name="share_code">Ilova havolasi bor kod</string>

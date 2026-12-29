@@ -180,7 +180,7 @@
     <string name="routes_hide">항상 내 주소 숨기기</string>
     <string name="routes_hide_hint">작동하는 서버가 없으면 사이트가 열리지 않아요</string>
     <string name="share_app">공유 중: 앱</string>
-    <string name="share_app_hint">Android 10 이상 휴대전화용</string>
+    <string name="share_app_hint">Android 8 이상 휴대전화용</string>
     <string name="share_both">공유 중: 앱과 서버 (%1$s)</string>
     <string name="share_change">변경</string>
     <string name="share_code">앱 링크 코드</string>

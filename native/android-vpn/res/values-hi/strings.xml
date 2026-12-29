@@ -180,7 +180,7 @@
     <string name="routes_hide">हमेशा मेरा पता छिपाएँ</string>
     <string name="routes_hide_hint">काम का सर्वर न हो तो कोई साइट नहीं खुलेगी</string>
     <string name="share_app">शेयर हो रहा है: ऐप</string>
-    <string name="share_app_hint">Android 10 या नए वर्शन वाले फ़ोन के लिए</string>
+    <string name="share_app_hint">Android 8 या नए वर्शन वाले फ़ोन के लिए</string>
     <string name="share_both">शेयर हो रहा है: ऐप और सर्वर (%1$s)</string>
     <string name="share_change">बदलें</string>
     <string name="share_code">ऐप के लिंक वाला कोड</string>

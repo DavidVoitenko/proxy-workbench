@@ -509,6 +509,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Комплекты без интернета и безопасность страницы](program/kits-and-safety.ru.md) · [Kits without internet and the safety of the page](program/kits-and-safety.md)
 - [Свои серверы на телефоне](phone/phone-servers.ru.md) · [Your servers on the phone](phone/phone-servers.md)
 - [Сети, правила и уведомления на телефоне](phone/phone-networks.ru.md) · [Networks, rules and messages on the phone](phone/phone-networks.md)
+- [Android 8 и 9: старые телефоны и ТВ-приставки](phone/old-android.ru.md) · [Android 8 and 9: old phones and TV boxes](phone/old-android.md)
 
 ## New in this checkout
 

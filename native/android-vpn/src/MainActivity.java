@@ -142,7 +142,9 @@ public final class MainActivity extends Activity {
         });
         // Below the bars of the system, as Android 15 does for every app. Before it, the light of the page ended there in a straight line.
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            // The style can ask for dark buttons of the system on light pages only since Android 8.1.
+            | (Build.VERSION.SDK_INT < 27 && !ui.dark ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
         setContentView(root);
         // The root paints the whole ground itself, so the one of the window goes, but not before the first page stands there.
         root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -737,7 +739,12 @@ public final class MainActivity extends Activity {
         refresh();
     }
 
-    public void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
+    /** Some televisions with Android 8 and 9 have no such page. There the settings open from the beginning. */
+    public void vpnSettings() {
+        Intent page = new Intent(Settings.ACTION_VPN_SETTINGS);
+        if (!TunnelService.tellsLockdown() && page.resolveActivity(getPackageManager()) == null) page = new Intent(Settings.ACTION_SETTINGS);
+        launch(page, -1, "error_generic");
+    }
 
     /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
 
@@ -776,6 +783,12 @@ public final class MainActivity extends Activity {
             .putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         if (Remote.opens(this, chooser)) launch(chooser, PICK, "no_file_app");
         else say(Lang.t("no_file_app"), Ui.BAD);
+    }
+
+    /** The person names the place for a new file. It comes to picked(), as one that was opened. */
+    public void place(String type, String name) {
+        launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_TITLE, name), PICK, "no_file_app");
     }
 
     /** Starts another app, or says why that did not work. A negative request expects no answer. */

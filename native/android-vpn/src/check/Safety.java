@@ -54,7 +54,7 @@ public final class Safety {
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
     private static int pages;                 // of this core: those of `stopped` that a browser was opening
     private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last page, or 0
-    private static Boolean lockdown;          // Android can report this setting only while the VPN is running
+    private static Boolean lockdown;          // Android can report this setting only while the VPN is running, and Android 8 and 9 never do
 
     private static volatile boolean open;     // pages without encryption, until the end of the connection
     private static long connection;           // a confirmation dialog can outlive the connection that opened it
@@ -136,7 +136,7 @@ public final class Safety {
         serverChecked = null;
     }
 
-    public static void state(Context context, Health health, boolean locked) {
+    public static void state(Context context, Health health, Boolean locked) {
         lockdown = locked;
         if (health.state != Health.State.CONNECTED) return;
         // The next loss of the own server is asked about again. While a search with strangers runs beside it, the answer counts.

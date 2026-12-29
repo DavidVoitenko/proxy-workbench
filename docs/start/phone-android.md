@@ -11,7 +11,7 @@ order: 2
 
 [Русский](phone-android.ru.md)
 
-The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones and [tablets](tablet.md) with Android 10 or later.
+The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones and [tablets](tablet.md) with Android 8 or later.
 
 **The button you need: Connect**
 
@@ -86,7 +86,7 @@ Never send the file together with its phrase. An older phone app refuses newer m
 
 Look at what the phone says.
 
-- **“There was a problem parsing the package.”** Most often the phone is too old. Open **Settings**, then **About phone**: Android 10 or later is needed. The app will not run on an older one, but the phone can [go through a computer](tv-console-router.md). If the Android version is fine, the download is incomplete: delete the file and download it again.
+- **“There was a problem parsing the package.”** Most often the phone is too old. Open **Settings**, then **About phone**: Android 8 or later is needed. The app will not run on an older one, but the phone can [go through a computer](tv-console-router.md). If the Android version is fine, the download is incomplete: delete the file and download it again.
 - **“App not installed as app isn’t compatible with your phone.”** This is the wrong file. On the [download page](https://proxyworkbench.com/download.html#android) tap the big button: that file fits nearly every phone. If it does not install either, and the phone is old or it is a TV box, open the other files below the button and take `ARMv7`. A Chromebook or an emulator needs `x86-64`.
 - **“App not installed as package conflicts with an existing package.”** The phone already has a Workbench VPN from another place. Remove it and install the file from our page.
 - **A Samsung phone does not let you install or update.** Its protection Auto Blocker is in the way. Open **Settings**, then **Security and privacy**, then **Auto Blocker**. Turn it off, install the app, and turn it on again.
@@ -117,7 +117,7 @@ In Proxy Workbench on your computer, open **All ways and settings → Phone and 
 
 If the computer does not have Android Platform Tools (`adb`), the card shows the official Google link ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Download the ZIP, unpack it in your **Downloads** folder so that `platform-tools` is inside it, and press **Check again** (or put `platform-tools` in the standard Android SDK folder: `%USERPROFILE%\AppData\Local\Android\Sdk\` on Windows, `~/Library/Android/sdk/` on macOS, `~/Android/Sdk/` on Linux). The program never downloads `adb` silently.
 
-The phone needs Android 10 or later. If the same or a newer version is already installed, the card says so. A copy signed by someone else is never removed automatically. After the app installs and opens on the phone, turn **USB debugging** off again in **Developer options**.
+The phone needs Android 8 or later. If the same or a newer version is already installed, the card says so. A copy signed by someone else is never removed automatically. After the app installs and opens on the phone, turn **USB debugging** off again in **Developer options**.
 
 ## If it did not work
 

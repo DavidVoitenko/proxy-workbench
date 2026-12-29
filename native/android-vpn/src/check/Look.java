@@ -8,6 +8,7 @@ import android.net.LinkProperties;
 import android.net.LocalSocket;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
 import java.util.function.LongConsumer;
 import org.proxyworkbench.vpn.MainActivity;
@@ -463,7 +467,7 @@ public final class Look {
             String code = "failed";
             try { result = reader.read(ask(limitMs)); }
             catch (OpenNodes.Failure failure) { code = failure.code; }
-            catch (IOException | RuntimeException broken) { /* No text of an exception reaches the log. */ }
+            catch (IOException | RuntimeException | OutOfMemoryError broken) { /* No text of an exception reaches the log. */ }
             T found = result;
             String problem = code;
             main.post(() -> {
@@ -561,6 +565,10 @@ public final class Look {
             // Lost in the middle of a search for proxies. A download goes on at its next address instead.
             if (news != null && !cancelled && !CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
             throw ended;
+        } catch (OutOfMemoryError full) {
+            // Old phones give an app little memory. A list that does not fit counts as one that has not come, and the app goes on.
+            if (taken != null && !cancelled) return new LinkedHashMap<>();
+            throw new IOException();
         } catch (Exception unavailable) {
             throw new IOException();
         } finally {
@@ -580,6 +588,10 @@ public final class Look {
     /** Android answers as it answers any app: with the resolver of this network and Private DNS. */
     private void resolve(LocalSocket channel, Map<String, Object> question) {
         long id = Json.number(question, "id");
+        if (Build.VERSION.SDK_INT < 29) {
+            ask(channel, id, Json.string(question, "name"));
+            return;
+        }
         DnsResolver.getInstance().query(network, Json.string(question, "name"), DnsResolver.FLAG_EMPTY, Runnable::run, questions,
             new DnsResolver.Callback<List<InetAddress>>() {
                 @Override public void onAnswer(List<InetAddress> found, int code) {
@@ -589,6 +601,23 @@ public final class Look {
                 }
                 @Override public void onError(DnsResolver.DnsException error) { reply(channel, id, "dns_error", new ArrayList<>()); }
             });
+    }
+
+    // A question of Android 8 and 9 holds a thread until its answer, and a search asks many at once.
+    private static final ThreadPoolExecutor NAMES = new ThreadPoolExecutor(6, 6, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+        work -> new Thread(work, "look-names"));
+    static { NAMES.allowCoreThreadTimeOut(true); }
+
+    /** The same resolver without DnsResolver, which began with Android 10. It does not say why a name has no address. */
+    private void ask(LocalSocket channel, long id, String name) {
+        Network asked = network;
+        NAMES.execute(() -> {
+            if (cancelled || questions.isCanceled()) return;
+            List<Object> addresses = new ArrayList<>();
+            try { for (InetAddress address : asked.getAllByName(name)) addresses.add(address.getHostAddress().replaceFirst("%.*$", "")); }
+            catch (IOException | RuntimeException unknown) { /* also a name of a wrong form */ }
+            reply(channel, id, addresses.isEmpty() ? "dns_error" : "ok", addresses);
+        });
     }
 
     private void reply(LocalSocket channel, long id, String outcome, List<Object> addresses) {

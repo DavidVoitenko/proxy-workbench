@@ -56,7 +56,7 @@ home:
   more_items: "Tampilkan {n} lagi"
   caution_short: "Server gratis dikelola orang asing: tanpa kata sandi dan bank"
   cartridge_linux: "Satu file AppImage · atau paket Python"
-  cartridge_android: "Aplikasi Workbench VPN · Android 10+ dan TV"
+  cartridge_android: "Aplikasi Workbench VPN · Android 8+ dan TV"
   copy_curl: "Salin perintah curl"
   copy_cli: "Salin perintah proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Aplikasi terpisah, Workbench VPN, dengan tombol yang sama. Untuk Android 10 ke atas, serta Android TV, Google TV, dan Fire TV. Ditandatangani dengan kunci proyek ini."
+    text: "Aplikasi terpisah, Workbench VPN, dengan tombol yang sama. Untuk Android 8 ke atas, serta Android TV, Google TV, dan Fire TV. Ditandatangani dengan kunci proyek ini."
     permission: "Android akan menanyakan apakah browser boleh memasang aplikasi. Izinkan, lalu cabut kembali izin setelahnya."
     apk: "Unduh untuk Android"
     most: "Hampir semua ponsel"
     trouble: "File tidak bisa dipasang?"
-    old: "Ponsel ini memakai Android {version}. Aplikasi memerlukan Android 10 atau versi lebih baru, jadi file tidak bisa dipasang. Sebagai gantinya, ponsel bisa terhubung lewat komputer."
+    old: "Ponsel ini memakai Android {version}. Aplikasi memerlukan Android 8 atau versi lebih baru, jadi file tidak bisa dipasang. Sebagai gantinya, ponsel bisa terhubung lewat komputer."
     old_link: "Caranya"
     tv_setup: "Panduan Android TV"
     other_summary: "Ponsel lama, TV box, Chromebook?"

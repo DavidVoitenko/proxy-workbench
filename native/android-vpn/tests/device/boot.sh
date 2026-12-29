@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Starts the disposable emulator "walk" and waits until it can be used:   boot.sh SERIAL GPU
+# Starts the disposable emulator "walk" and waits until it can be used:   boot.sh SERIAL GPU [MEMORY in MB]
 #
 # Android says "boot completed", and a moment later its adbd may start anew. Every command then ends with "device offline" for a
 # second or two. So the emulator is ready only when it has also taken the settings and has answered for 20 seconds without a break.
 set -eu
 serial=$1
 gpu=$2
+memory=${3:-3072}
 limit=${BOOT_LIMIT:-240}   # seconds for one start, with the time that is spent waiting for adb
 pause=${BOOT_PAUSE:-4}
 
@@ -29,7 +30,7 @@ usable() {
 
 for attempt in 1 2 3; do
   nohup emulator -avd walk -port "${serial#emulator-}" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data \
-    -gpu "$gpu" -memory 3072 > emulator.log 2>&1 &
+    -gpu "$gpu" -memory "$memory" > emulator.log 2>&1 &
   deadline=$((SECONDS + limit))
   while (( SECONDS < deadline )); do
     if usable; then exit 0; fi

@@ -407,7 +407,7 @@ async def _inspect(tv):
             raise UnblockError('already_installed')
         if not all(line.startswith('package:') for line in lines):
             raise UnblockError('package_state_unavailable')
-    return abi
+    return int(sdk), abi
 
 
 async def _release(abi, proxy):
@@ -443,7 +443,7 @@ async def install(service, job, address, confirm, pair_port, code):
     try:
         async with asyncio.timeout(300), _connection(place, device, pair_port, code) as tv:
             async with asyncio.timeout(15):
-                abi = await _inspect(tv)
+                sdk, abi = await _inspect(tv)
             job.progress(2)
             await unchanged()
             try:
@@ -454,7 +454,7 @@ async def install(service, job, address, confirm, pair_port, code):
             await unchanged()
             job.progress(3)
             # Refuse replacement, downgrade, permission grants and automatic launch.
-            command = f'cmd package install -R --user 0 -S {len(apk)} -'.encode('ascii')
+            command = ' '.join(cable_install.install_words(sdk, len(apk))).encode('ascii')
             async with asyncio.timeout(120):
                 result = await tv.run(command, apk)
                 if result != 'Success':

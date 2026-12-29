@@ -1124,7 +1124,7 @@ jobs:
           artifact-ids: ${{ needs.android-build.outputs.artifact }}
           merge-multiple: true
           path: dist
-      - name: Start an emulator with Android 10, the oldest one that the app supports
+      - name: Start an emulator with Android 10
         timeout-minutes: 10
         run: native/android-vpn/tests/device/emulator.sh 'system-images;android-29;default;x86_64' pixel swiftshader_indirect
       - name: Install the signed package, give it a key and open a page through its VPN

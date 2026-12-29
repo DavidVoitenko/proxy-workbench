@@ -57,7 +57,7 @@ home:
   more_items: "さらに {n} 件表示"
   caution_short: "無料サーバーは他人の運営です。パスワード入力や銀行の利用は避けてください"
   cartridge_linux: "AppImage（1 ファイル）または Python パッケージ"
-  cartridge_android: "Workbench VPN アプリ・Android 10 以降 / TV"
+  cartridge_android: "Workbench VPN アプリ・Android 8 以降 / TV"
   copy_curl: "curl コマンドをコピー"
   copy_cli: "proxy-workbench コマンドをコピー"
   show:
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "同じボタンで使える別アプリ「Workbench VPN」です。Android 10 以降、Android TV、Google TV、Fire TV に対応しています。ファイルにはプロジェクトの鍵で署名しています。"
+    text: "同じボタンで使える別アプリ「Workbench VPN」です。Android 8 以降、Android TV、Google TV、Fire TV に対応しています。ファイルにはプロジェクトの鍵で署名しています。"
     permission: "ブラウザーからのアプリのインストールを許可するかどうか、Android が聞いてきます。許可して、インストールが終わったら、その許可をオフに戻してください。"
     apk: "Android 版をダウンロード"
     most: "ほとんどのスマホ"
     trouble: "インストールできませんか？"
-    old: "このスマホは Android {version} です。アプリには Android 10 以降が必要なため、ファイルはインストールできません。代わりにパソコン経由で使えます。"
+    old: "このスマホは Android {version} です。アプリには Android 8 以降が必要なため、ファイルはインストールできません。代わりにパソコン経由で使えます。"
     old_link: "やり方を見る"
     tv_setup: "Android TV での手順"
     other_summary: "古いスマホ、TVボックス、Chromebookの場合"

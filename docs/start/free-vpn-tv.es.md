@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "VPN gratis para Smart TV y TV Box"
-description: "Instale Workbench VPN directamente en Android TV, Google TV y Fire TV (Fire OS 8+), o vea opciones claras para Samsung, LG y Apple TV."
+description: "Instale Workbench VPN directamente en Android TV, Google TV y Fire TV (Fire OS 7+), o vea opciones claras para Samsung, LG y Apple TV."
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-En Android TV, Google TV (Android 10+) y Fire TV (Fire OS 8+), puede instalar **Workbench VPN** directamente en el televisor de forma gratuita y sin cuenta. En Samsung (Tizen), LG (webOS), Apple TV (tvOS) y Roku nuestra aplicación no se puede instalar, así que use duplicación por HDMI, un router u otra opción de las de abajo.
+En Android TV, Google TV (Android 8+) y Fire TV (Fire OS 7+), puede instalar **Workbench VPN** directamente en el televisor de forma gratuita y sin cuenta. En Samsung (Tizen), LG (webOS), Apple TV (tvOS) y Roku nuestra aplicación no se puede instalar, así que use duplicación por HDMI, un router u otra opción de las de abajo.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.es.html">Descargar Proxy Workbench</a></p>
 
 ## Cómo instalar en Android TV, Google TV o Fire TV
 
-1. Compruebe el sistema dentro de su televisor en **Ajustes → Información** ([guía de marcas](tv-brands.es.md)). Necesita Android 10 o superior, o Fire OS 8 o superior ([guía de Fire TV](fire-tv.es.md)).
+1. Compruebe el sistema dentro de su televisor en **Ajustes → Información** ([guía de marcas](tv-brands.es.md)). Necesita Android 8 o superior, o Fire OS 7 o superior ([guía de Fire TV](fire-tv.es.md)).
 2. Pase el APK (`android-arm64.apk`, o `android-armv7.apk` si lo rechaza) al televisor mediante un navegador de TV o Downloader desde la [página de descarga](https://proxyworkbench.com/download.es.html), una memoria USB o **Compartir por Wi-Fi** desde un teléfono Android ([detalles](android-tv.es.md)).
 3. Active las opciones para desarrolladores (pulse OK 7 veces en Compilación o nombre del dispositivo) y permita instalar aplicaciones desconocidas para su navegador, Downloader o gestor de archivos.
 4. Instale y abra **Workbench VPN**. El foco queda en **Conectar**: pulse **OK**, elija **Entendido, conectar** o **Sin servidores de otras personas** y confirme el aviso de VPN de Android.
@@ -39,7 +39,7 @@ Normalmente no. El botón de enviar o AirPlay dentro de un reproductor indica al
 
 ## Si no ha funcionado
 
-- **El APK no se instala.** Verifique que sea Android 10 o superior y pruebe `android-armv7.apk`.
+- **El APK no se instala.** Verifique que sea Android 8 o superior y pruebe `android-armv7.apk`.
 - **No aparece el aviso de VPN de Android.** Algunos TV Box eliminan el diálogo de VPN del sistema. Use en su lugar un cable HDMI o un router.
 - **El televisor perdió internet tras detener el proxy manual compartido.** Desactive el proxy manual en los ajustes de red del televisor.
 - **El vídeo se corta o se detiene en servidores gratuitos.** Cambie a otro país o use [su propio servidor](own-server.es.md).

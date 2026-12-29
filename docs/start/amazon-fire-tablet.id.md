@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "VPN di tablet Amazon Fire"
-description: "Periksa apakah tablet Fire Anda memakai Fire OS 8 atau lebih lama, lalu pasang Workbench VPN atau gunakan proxy Wi-Fi."
+description: "Periksa apakah tablet Fire Anda memakai Fire OS 7 atau lebih lama, lalu pasang Workbench VPN atau gunakan proxy Wi-Fi."
 entrance: open
 order: 3.7
 ---
@@ -18,9 +18,10 @@ Tablet Amazon Fire tidak dilengkapi Google Play, dan versi Fire OS lama terlalu 
 Buka **Settings → Device Options → System Updates** untuk melihat versi Fire OS Anda (lihat [daftar model tablet Amazon](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices)):
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (berbasis Android 11, API 30) memenuhi syarat versi Android. Contohnya Fire 7 (gen ke-12, 2022), Fire HD 8 (gen ke-12, 2022 dan 2024), Fire HD 10 (gen ke-13, 2023), dan Fire Max 11 (gen ke-13, 2023).
-- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (berbasis Android 9) atau lebih lama: Workbench VPN memerlukan Android 10 atau lebih baru dan tidak dapat dipasang. Gunakan proxy Wi-Fi dari [ponsel](share-from-phone.id.md) atau [komputer](tv-console-router.id.md#old-phone), atau pakai [router](home-router.id.md).
+- [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (berbasis Android 9) juga bisa.
+- Fire OS 6 (berbasis Android 7.1) atau lebih lama: Workbench VPN memerlukan Android 8 atau lebih baru dan tidak dapat dipasang. Gunakan proxy Wi-Fi dari [ponsel](share-from-phone.id.md) atau [komputer](tv-console-router.id.md#old-phone), atau pakai [router](home-router.id.md).
 
-## Pasang aplikasi Android di Fire OS 8
+## Pasang aplikasi Android di Fire OS 7+
 
 1. Buka Silk Browser di tablet, kunjungi [halaman unduhan](https://proxyworkbench.com/download.id.html#android), lalu unduh file `ARM64` `.apk`. Jika gagal dipasang, coba `ARMv7`.
 2. Buka **Settings → Security & Privacy → Apps from Unknown Sources** (atau Install unknown apps).
@@ -33,7 +34,7 @@ Server gratis milik orang lain, dan mereka bisa melihat situs yang Anda buka. Hi
 
 ## Jika tidak berhasil
 
-- **“There was a problem parsing the package.”** Paling sering tablet memakai Fire OS 7 atau lebih lama (Android 9 atau lebih lama), atau unduhan belum lengkap. Hapus file tersebut dan periksa versi Fire OS Anda terlebih dulu.
+- **“There was a problem parsing the package.”** Paling sering tablet memakai Fire OS 6 atau lebih lama (Android 7.1 atau lebih lama), atau unduhan belum lengkap. Hapus file tersebut dan periksa versi Fire OS Anda terlebih dulu.
 - Kesalahan arsitektur tidak cocok. Coba file `ARMv7` `.apk` dari halaman unduhan yang sama.
 - Peringatan tentang pengembang yang tidak dikenal. Hal ini normal di luar Amazon Appstore. Jika peringatan menyebut malware atau virus, berhenti dan jangan matikan pemeriksaan keamanan.
 - Perlu pilihan lain. Bagikan VPN melalui proxy Wi-Fi dari [komputer](tv-console-router.id.md#old-phone) atau [ponsel Android](share-from-phone.id.md).

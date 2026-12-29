@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Periksa sendiri sakelar ini</string>
+    <string name="old_block">Android 8 dan 9 tidak memberi tahu aplikasi apakah “Blokir koneksi tanpa VPN” aktif. Karena itu, aplikasi tidak tahu apakah situs tetap tertutup saat VPN berhenti. Buka setelan Android dan lihat sendiri.</string>
+</resources>

@@ -56,7 +56,7 @@ home:
   more_items: "{n}개 더 보기"
   caution_short: "무료 서버는 남이 운영해요. 비밀번호와 은행은 피하세요"
   cartridge_linux: "AppImage 단일 파일 · 또는 Python 패키지"
-  cartridge_android: "Workbench VPN 앱 · Android 10+ 및 TV"
+  cartridge_android: "Workbench VPN 앱 · Android 8+ 및 TV"
   copy_curl: "curl 명령 복사"
   copy_cli: "proxy-workbench 명령 복사"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "같은 버튼이 있는 별도 앱 Workbench VPN이에요. Android 10 이상과 Android TV, Google TV, Fire TV에서 쓸 수 있어요. 프로젝트 키로 서명된 파일이에요."
+    text: "같은 버튼이 있는 별도 앱 Workbench VPN이에요. Android 8 이상과 Android TV, Google TV, Fire TV에서 쓸 수 있어요. 프로젝트 키로 서명된 파일이에요."
     permission: "Android에서 브라우저의 앱 설치를 허용하라는 메시지가 표시돼요. 허용한 뒤 설치가 끝나면 권한을 다시 해제하세요."
     apk: "Android용 다운로드"
     most: "대부분의 휴대전화"
     trouble: "파일이 설치되지 않나요?"
-    old: "이 휴대전화는 Android {version}이에요. 앱에는 Android 10 이상이 필요해서 파일이 설치되지 않아요. 대신 컴퓨터를 거쳐 쓸 수 있어요."
+    old: "이 휴대전화는 Android {version}이에요. 앱에는 Android 8 이상이 필요해서 파일이 설치되지 않아요. 대신 컴퓨터를 거쳐 쓸 수 있어요."
     old_link: "방법 보기"
     tv_setup: "Android TV 설치 안내"
     other_summary: "오래된 휴대전화, TV 박스, Chromebook인가요?"

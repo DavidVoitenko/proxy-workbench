@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">تحقّق من هذا الخيار بنفسك</string>
+    <string name="old_block">لا يخبر Android 8 و9 التطبيقات إن كان «حظر الاتصالات من دون VPN» مفعّلًا. لذلك لا يعرف التطبيق هل ستبقى المواقع مغلقة عندما يتوقف VPN. افتح إعدادات Android وتأكد.</string>
+</resources>

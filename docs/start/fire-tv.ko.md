@@ -2,7 +2,7 @@
 layout: guide
 lang: ko
 title: "Fire TV Stick: VPN 앱 설치"
-description: "Fire OS 8 이상의 Fire TV에 Workbench VPN을 설치하고, 리모컨으로 쓰고, 삭제하는 방법을 안내해요."
+description: "Fire OS 7 이상의 Fire TV에 Workbench VPN을 설치하고, 리모컨으로 쓰고, 삭제하는 방법을 안내해요."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 설정 → 내 Fire TV (또는 Device & Software) → 정보를 열고 시스템 버전을 확인하세요.
 
-- **Fire OS 8 이상:** 앱을 설치할 수 있어요. [Amazon 목록](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) 기준 Fire TV Stick 4K (2023), 4K Max (2023), 4K Plus (2025) 등이 해당해요.
-- **Fire OS 7 이하:** 앱에 Android 10이 필요하고 [Fire OS 7은 Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)이기 때문에 설치되지 않아요. 3세대 Stick, Stick Lite, 첫 번째 4K Max가 여기에 포함돼요.
+- **Fire OS 7 이상:** 앱을 설치할 수 있어요. [Amazon 목록](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) 기준 Fire TV Stick 4K (2023), 4K Max (2023), 4K Plus (2025) 등이 해당해요. 3세대 Stick, Stick Lite, 첫 번째 4K Max가 여기에 포함돼요.
+- **Fire OS 6 이하:** 앱에 Android 8이 필요하고 [Fire OS 6은 Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)이기 때문에 설치되지 않아요.
 - **Vega OS:** Android 파일은 설치되지 않아요. 예를 들어 4K Select와 2026년형 스틱이 해당하며, [목록](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)에서 확인하세요.
 
 맞지 않는다면 컴퓨터의 HDMI 케이블이나 [내 서버가 있는 공유기](tv-console-router.ko.md#숙련자용-공유기)를 사용하세요.

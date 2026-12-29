@@ -180,7 +180,7 @@
     <string name="routes_hide">Selalu sembunyikan alamat saya</string>
     <string name="routes_hide_hint">Tanpa server yang berfungsi, situs tidak dapat dibuka</string>
     <string name="share_app">Berbagi: aplikasi</string>
-    <string name="share_app_hint">Untuk ponsel dengan Android 10 atau versi lebih baru</string>
+    <string name="share_app_hint">Untuk ponsel dengan Android 8 atau versi lebih baru</string>
     <string name="share_both">Berbagi: aplikasi dan server (%1$s)</string>
     <string name="share_change">Ubah</string>
     <string name="share_code">Kode berisi tautan ke aplikasi</string>

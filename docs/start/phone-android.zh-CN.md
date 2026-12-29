@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-手机有自己的免费应用 Workbench VPN。不需要电脑或账号。它适用于 Android 10 及更新版本的手机和[平板电脑](tablet.zh-CN.md)。
+手机有自己的免费应用 Workbench VPN。不需要电脑或账号。它适用于 Android 8 及更新版本的手机和[平板电脑](tablet.zh-CN.md)。
 
 **要找的按钮：连接**
 
@@ -78,7 +78,7 @@ order: 2
 
 请看手机屏幕上的提示。
 
-- **“解析软件包时出现问题。”** 多数情况是手机系统太旧。打开**设置**，再点**关于手机**：需要 Android 10 或更新版本。更旧的系统无法运行此应用，但手机可以[通过电脑连接](tv-console-router.zh-CN.md)。如果 Android 版本符合要求，说明文件没有下载完整：请删除后重新下载。
+- **“解析软件包时出现问题。”** 多数情况是手机系统太旧。打开**设置**，再点**关于手机**：需要 Android 8 或更新版本。更旧的系统无法运行此应用，但手机可以[通过电脑连接](tv-console-router.zh-CN.md)。如果 Android 版本符合要求，说明文件没有下载完整：请删除后重新下载。
 - **“应用未安装：应用与您的手机不兼容。”** 下载错了文件。在[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)点按大按钮：这个文件适合几乎所有手机。如果它也无法安装，且您用的是旧手机或电视盒子，请展开按钮下方的其他文件，选择 `ARMv7`。Chromebook 或模拟器需要 `x86-64`。
 - **“应用未安装：软件包与现有软件包存在冲突。”** 手机上已经安装了从其他地方下载的 Workbench VPN。请先卸载它，再安装本页面提供的文件。
 - **三星（Samsung）手机不让安装或更新。** 是保护功能 Auto Blocker 拦住了。打开**设置**，再点**安全和隐私**，然后点 **Auto Blocker**。将它关闭，安装应用后再重新开启。
@@ -109,7 +109,7 @@ Google 推出了 [Android Developer Verification](https://developer.android.com/
 
 如果电脑没有安装 Android Platform Tools（`adb`），卡片会显示官方 Google 链接（[developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)）。下载 ZIP 压缩包，解压到您的 **下载**（Downloads）文件夹，使 `platform-tools` 文件夹位于其中，然后点击 **重新检查**（也可以将 `platform-tools` 放在标准 Android SDK 文件夹中：Windows 为 `%USERPROFILE%\AppData\Local\Android\Sdk\`，macOS 为 `~/Library/Android/sdk/`，Linux 为 `~/Android/Sdk/`）。程序绝不会静默下载 `adb`。
 
-手机需要 Android 10 或更新版本。如果已安装相同或更新的版本，卡片会予以提示。由其他人签名的副本绝不会自动移除。应用在手机上安装并打开后，请在 **开发者选项** 中重新关闭 **USB 调试**。
+手机需要 Android 8 或更新版本。如果已安装相同或更新的版本，卡片会予以提示。由其他人签名的副本绝不会自动移除。应用在手机上安装并打开后，请在 **开发者选项** 中重新关闭 **USB 调试**。
 
 ## 如果没有成功
 

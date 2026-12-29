@@ -56,7 +56,7 @@ home:
   more_items: "عرض {n} أخرى"
   caution_short: "يدير الخوادم المجانية غرباء: تجنّب كلمات المرور والمصرف"
   cartridge_linux: "ملف AppImage واحد · أو حزمة Python"
-  cartridge_android: "تطبيق Workbench VPN · Android 10+ والتلفاز"
+  cartridge_android: "تطبيق Workbench VPN · Android 8+ والتلفاز"
   copy_curl: "نسخ أمر curl"
   copy_cli: "نسخ أمر proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "تطبيق مستقل اسمه Workbench VPN بالزر نفسه. يعمل على Android 10 أو أحدث، وكذلك Android TV وGoogle TV وFire TV. الملف موقّع بمفتاح المشروع."
+    text: "تطبيق مستقل اسمه Workbench VPN بالزر نفسه. يعمل على Android 8 أو أحدث، وكذلك Android TV وGoogle TV وFire TV. الملف موقّع بمفتاح المشروع."
     permission: "يسألك Android إن كان مسموحًا للمتصفح بتثبيت التطبيقات. وافق، ثم ألغِ الإذن بعد ذلك."
     apk: "تنزيل لـ Android"
     most: "معظم الهواتف"
     trouble: "الملف لا يتثبّت؟"
-    old: "يعمل هذا الهاتف بنظام Android {version}. يحتاج التطبيق إلى Android 10 أو أحدث، لذلك لن يتثبّت الملف. يمكن توصيل الهاتف عبر كمبيوتر بدلًا من ذلك."
+    old: "يعمل هذا الهاتف بنظام Android {version}. يحتاج التطبيق إلى Android 8 أو أحدث، لذلك لن يتثبّت الملف. يمكن توصيل الهاتف عبر كمبيوتر بدلًا من ذلك."
     old_link: "كيف تفعل ذلك"
     tv_setup: "دليل Android TV"
     other_summary: "هاتف قديم أو جهاز تلفاز أو Chromebook؟"

@@ -56,7 +56,7 @@ home:
   more_items: "نمایش {n} مورد دیگر"
   caution_short: "سرورهای رایگان مال غریبه‌هاست: گذرواژه و بانک نه"
   cartridge_linux: "تک‌فایل AppImage · یا بستهٔ Python"
-  cartridge_android: "برنامهٔ Workbench VPN · Android 10+ و TV"
+  cartridge_android: "برنامهٔ Workbench VPN · Android 8+ و TV"
   copy_curl: "کپی فرمان curl"
   copy_cli: "کپی فرمان proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "برنامه‌ای جدا به نام Workbench VPN با همان دکمه. برای Android 10 و جدیدتر و همین‌طور Android TV، Google TV و Fire TV. با کلید پروژه امضا شده است."
+    text: "برنامه‌ای جدا به نام Workbench VPN با همان دکمه. برای Android 8 و جدیدتر و همین‌طور Android TV، Google TV و Fire TV. با کلید پروژه امضا شده است."
     permission: "Android می‌پرسد مرورگر اجازهٔ نصب برنامه دارد یا نه. اجازه دهید و بعد آن را پس بگیرید."
     apk: "دانلود برای Android"
     most: "بیشتر گوشی‌ها"
     trouble: "فایل نصب نمی‌شود؟"
-    old: "این گوشی Android {version} دارد. برنامه به Android 10 یا بالاتر نیاز دارد، بنابراین فایل نصب نمی‌شود. به‌جای آن می‌توانید گوشی را از راه رایانه وصل کنید."
+    old: "این گوشی Android {version} دارد. برنامه به Android 8 یا بالاتر نیاز دارد، بنابراین فایل نصب نمی‌شود. به‌جای آن می‌توانید گوشی را از راه رایانه وصل کنید."
     old_link: "روش انجام کار"
     tv_setup: "راهنمای Android TV"
     other_summary: "گوشی قدیمی، تی‌وی باکس یا Chromebook؟"

@@ -129,7 +129,7 @@ class AndroidAddrTest(unittest.TestCase):
     def test_android_17_manifest_fgs_receivers_and_stops(self):
         root = ET.parse(PHONE / 'AndroidManifest.xml').getroot()
         sdk = root.find('uses-sdk')
-        self.assertEqual(sdk.get(NS + 'minSdkVersion'), '29')
+        self.assertEqual(sdk.get(NS + 'minSdkVersion'), '26')
         self.assertEqual(sdk.get(NS + 'targetSdkVersion'), '35')
         perms = {row.get(NS + 'name') for row in root.findall('uses-permission')}
         self.assertIn('android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED', perms)

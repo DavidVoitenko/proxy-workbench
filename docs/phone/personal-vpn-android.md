@@ -1,9 +1,9 @@
 # Workbench VPN for Android
 
 [Workbench VPN](../../native/android-vpn/README.md) opens blocked sites on a phone, a tablet, a television or a Chromebook
-with **Android 10 or later**. [Which file to take](#which-file-to-take). It finds free servers by itself
+with **Android 8 or later**. [Which file to take](#which-file-to-take). It finds free servers by itself
 and works with your own proxy or server too, also with your
-[private pool of Trojan servers](#quick-start-transfer-and-run-on-android-10-arm64).
+[private pool of Trojan servers](#quick-start-transfer-and-run-on-android-8-arm64).
 The app has no account and no advertising, sends no statistics and works
 without a computer. [Коротко по-русски](#коротко-по-русски).
 
@@ -26,8 +26,8 @@ Not sure? Take the first one. If it is the wrong one, Android says that the app 
 installed, and nothing happens to the device. Then take the second one. All three are the same app with the same signature. Later the app
 updates itself and always takes the file of its own kind.
 
-Android 8 and 9 are not supported. There the app could not tell whether Android itself blocks traffic outside the VPN, and could not ask the
-network for a name past the VPN, so it could not keep its promises.
+On Android 8 and 9 the app works from the version after 4.6.0. There Android does not tell apps whether it blocks traffic outside the VPN,
+so [check one switch yourself](old-android.md#switch).
 
 ## On a television
 
@@ -515,8 +515,8 @@ the developers of this app signed it.
 * The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
   your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
   on mobile data only when you tap **Download** in **More → For experienced people → Update**.
-* On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 10
-  and 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
+* On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 8
+  to 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
   A phone with Android 12 or newer may ask as well.
 * An installation ends the VPN for a few seconds, and then it comes back with the same choice. It never starts while a
   connection is being made. With **Always hide my address** the app asks you first, and without a working server
@@ -559,7 +559,7 @@ Android tells a file from a download only since version 13. Before it, the line 
 | Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
 | Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
 | Start after a restart | To bring the VPN back if it was on, or to tell that it is off. Android gives it without a question |
-| Installing apps | Only for updates of this app. Android 10 and 11 ask every time |
+| Installing apps | Only for updates of this app. Android 8 to 11 ask every time |
 | Updating without a question | Since Android 12, for this app alone. Android gives it without a question |
 | The names of your apps (no permission) | Only for the page **Which apps use the VPN**. They stay on the phone, and only your choice is saved |
 
@@ -818,7 +818,7 @@ Hysteria2, TUIC и WireGuard здесь не проходят через дру�
 * **Приложение закрылось с ошибкой** — при следующем запуске посмотрите текст, скопируйте его или нажмите **Сообщить на
   GitHub**. Откроется форма с этим текстом, отправляете её вы сами.
 * **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
-  На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
+  На Android с 8 по 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
   приложения. Выключается на той же странице.
 * **Для опытных** — всё остальное, по группам: способы подключения, сайты и реклама, серверы, обмен и пул, проверки и
   обновления. Там же прежний пул своих серверов Trojan и мобильный прокси по USB.
@@ -840,14 +840,14 @@ an arbitrary key is rejected; CI accepts only a real tag push by the
 repository owner; see
 [Android APK signing and verification](../development/signing.md#sign-and-verify-the-android-apk)).
 
-## Quick start: transfer and run on Android 10+ (ARM64)
+## Quick start: transfer and run on Android 8+ (ARM64)
 
 1. **Prepare your server and phone.** You need your own Trojan/TLS
    server(s) (public IPv4, port 1–65535, lowercase DNS name matching the
    TLS certificate, and a 12–128 character ASCII password using letters,
    digits, hyphens or underscores), a public IPv4 DNS resolver you approve
    (reachable from your servers over TCP and UDP port 53), and an
-   arm64-v8a phone running Android 10 or newer. On the computer, install
+   arm64-v8a phone running Android 8 or newer. On the computer, install
    the [pinned desktop Mihomo](../development/vpn-distribution.md) before checking nodes.
 2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk)
    and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk.sha256).
