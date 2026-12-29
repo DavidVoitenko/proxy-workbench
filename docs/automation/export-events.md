@@ -633,7 +633,7 @@ For local HTTP, use `http://127.0.0.1:PORT/path`. The port is mandatory. This is
 python -m proxy_workbench.export_events --data ./data --send --once
 ```
 
-For HTTPS, use `https://host[:port]/path` and add `--allow-remote` (available in the source checkout after 4.6.0). The default HTTPS port is 443. Using `--allow-remote` without `--send` or with `--run-command` fails with exit code 2.
+For HTTPS, use `https://host[:port]/path` and add `--allow-remote` (since 4.6.1). The default HTTPS port is 443. Using `--allow-remote` without `--send` or with `--run-command` fails with exit code 2.
 
 ```sh
 proxy-workbench export-events --data ./data --send --allow-remote --once
@@ -654,7 +654,7 @@ Local HTTP, the preview and the confirmed summary also include `published_at` in
 
 ## Run a local command on each export
 
-With `--on-export ID` the watcher starts one program of yours after each new finished export (available in the source checkout after 4.6.0). Nothing runs until you use this option, and a failed program never changes the export.
+With `--on-export ID` the watcher starts one program of yours after each new finished export (since 4.6.1). Nothing runs until you use this option, and a failed program never changes the export.
 
 **The program runs with your rights and can do everything you can do.** Add only programs you trust. The web page, the API and imported settings cannot add or change a command.
 
