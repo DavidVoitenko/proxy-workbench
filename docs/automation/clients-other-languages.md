@@ -282,6 +282,58 @@ Expected output: `Example Domain`.
 
 Chrome's `--proxy-server` flag cannot carry a password, so this form works with a gateway that needs no password on this computer, such as a [private gateway](../proxies/personal.md); the app can also copy a ready Chrome flag for it. If the page does not load, check that the gateway is started, that the port in the flag matches the gateway, and — for a password-protected gateway — use a private gateway or the flag copied from the app instead. See [If it fails](#if-it-fails) below.
 
+## Lua
+
+Lua has no HTTP client in its standard library, so this example uses LuaSocket for the connection and LuaSec for TLS (on Debian/Ubuntu: `sudo apt install lua5.4 lua-socket lua-sec`). It sends `CONNECT` to the gateway with the `workbench` username and the password from `PROXY_WORKBENCH_GATEWAY_TOKEN`, then makes the HTTPS request through the tunnel and prints the status line and the start of the body. A wrong password prints the gateway's `407` response and exits with status 1.
+
+```lua
+local socket = require("socket")
+local ssl = require("ssl")
+local mime = require("mime")
+
+local token = os.getenv("PROXY_WORKBENCH_GATEWAY_TOKEN")
+if not token or token == "" then
+  io.stderr:write("Set PROXY_WORKBENCH_GATEWAY_TOKEN first.\n")
+  os.exit(1)
+end
+
+local tcp = assert(socket.tcp())
+tcp:settimeout(15)
+assert(tcp:connect("127.0.0.1", 8899))
+assert(tcp:send("CONNECT example.org:443 HTTP/1.1\r\n" ..
+  "Host: example.org:443\r\n" ..
+  "Proxy-Authorization: Basic " .. mime.b64("workbench:" .. token) .. "\r\n\r\n"))
+
+local status = assert(tcp:receive("*l"))
+print(status)
+if not status:match(" 200 ") then os.exit(1) end
+repeat
+  local line = assert(tcp:receive("*l"))
+until line == ""
+
+local conn = assert(ssl.wrap(tcp, {
+  mode = "client",
+  protocol = "any",
+  verify = "peer",
+  options = "all",
+  cafile = "/etc/ssl/certs/ca-certificates.crt",
+}))
+conn:sni("example.org")
+conn:settimeout(15)
+assert(conn:dohandshake())
+assert(conn:send("GET / HTTP/1.0\r\nHost: example.org\r\nConnection: close\r\n\r\n"))
+local status_line = assert(conn:receive("*l"))
+print(status_line)
+repeat
+  local line = assert(conn:receive("*l"))
+until line == ""
+local body = conn:receive(200) or ""
+print(body:sub(1, 200))
+conn:close()
+```
+
+Save it as `gateway.lua` and run `lua5.4 gateway.lua` with `PROXY_WORKBENCH_GATEWAY_TOKEN` set in the environment.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
