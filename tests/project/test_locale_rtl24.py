@@ -1,14 +1,17 @@
 """Tests for the 24-language UI registry, RTL direction, lazy packed loader, and i18n_split.py."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
 import re
 from runpy import run_path
 import shutil
+import subprocess
 import tempfile
 import unittest
+import zlib
 
 from tests.support import web_support as ws
 
@@ -41,7 +44,7 @@ class LocaleRegistry24Tests(unittest.TestCase):
 
     def test_wheel_and_frozen_builds_ship_all_lazy_packs(self):
         packages = run_path(str(ROOT / 'packaging' / 'package_files.py'))
-        expected = {f'proxy_workbench/ui/i18n/{code}.js' for code in ALL_24 - {'en', 'ru'}}
+        expected = {f'proxy_workbench/ui/i18n/{code}.js' for code in ALL_24 - {'en', 'ru'} | {'keys'}}
         for kind in ('data_files', 'frozen_files'):
             files = packages[kind]()
             self.assertEqual({name for name in files if name.startswith('proxy_workbench/ui/i18n/')}, expected)
@@ -134,8 +137,7 @@ assert.equal(edge, null);
             "let stored = null;\n"
             "const localStorage = {getItem: () => stored, setItem: (_, v) => { stored = v; }};\n"
             "let navigator = {language: 'en-US', languages: ['en-US']};\n"
-            "const mode = {}, goal = {};\n"
-            "const $ = id => ({'workspace-mode': mode, 'start-guide': {querySelector: () => goal}})[id];\n"
+            "const $ = () => null;\n"
             "function renderLang() { applyLangDirection(lang); }\n"
             "function renderState() {} function renderLiveFeedItems() {}\n"
             "const resultState = {}; const resultData = null; const detailRow = null; const markEditor = null; const resultBusy = false; const state = {};\n"
@@ -148,11 +150,15 @@ assert.equal(edge, null);
             + packed_fa + '\n'
             + r"""
 for (const [format, input] of [['grouped', {nav: {scan:'Scan'}}], ['flat', {'nav.scan':'Scan'}],
-                               ['columns', [['nav scan'], ['Scan']]]]) {
+                               ['columns', [['nav scan'], ['Scan']]], ['joined', ['nav scan', 'Scan']]]) {
   assert.equal(flattenLangPack(input, format)['nav.scan'], 'Scan');
 }
 for (const bad of [[['a b'], []], [['a b'], ['x','y']], [['a b b'], ['x','y']], [['x'], ['v']], [['a b'], [5]]]) {
   assert.equal(flattenLangPack(bad, 'columns'), null);
+}
+assert.deepEqual({...flattenLangPack(['a b c\x7fd e', '1\x7f2\x7f3'], 'joined')}, {'a.b':'1', 'a.c':'2', 'd.e':'3'});
+for (const bad of [['a b', '1\x7f2'], ['a b c', '1'], ['a', '1'], ['a b'], ['a b', 5], 'a b']) {
+  assert.equal(flattenLangPack(bad, 'joined'), null);
 }
 assert.equal(resolveLangCode('fa-IR'), 'fa');
 assert.equal(resolveLangCode('ar_SA'), 'ar');
@@ -199,21 +205,11 @@ for (const ltrCode of ['en', 'ru', 'hi', 'ko', 'bn', 'my']) {
   assert.equal(t('nav.results'), messages.en['nav.results']);
   assert.equal(t('shell.blank'), messages.en['shell.blank'] ?? 'shell.blank');
   assert.equal(failureText('DNS_ERROR', 'title'), messages.en['workspace.failure.DNS_ERROR.title']);
-  const native = window.__PW_LANGS.fa;
-  native['shell.modeAdvanced'] = 'پیشرفته';
-  native['workspace.unblock.first.title'] = 'چه کاری می‌خواهید انجام دهید؟';
-  mode.textContent = 'Advanced mode';
-  goal.textContent = messages.en['workspace.unblock.first.title'];
+  // The widgets paint themselves at this event. Nothing looks for English words in the page afterwards.
+  let painted = 0;
+  document.dispatchEvent = event => { painted += event.type === 'pwb:language'; };
   repaintLanguage();
-  assert.equal(mode.title, native['shell.modeAdvanced']);
-  assert.equal(mode.textContent, mode.title);
-  assert.equal(goal.textContent, native['workspace.unblock.first.title']);
-  lang = 'ru';
-  mode.textContent = 'Расширенный режим';
-  goal.textContent = 'С чего начать?';
-  repaintLanguage();
-  assert.equal(mode.textContent, 'Расширенный режим');
-  assert.equal(goal.textContent, 'С чего начать?');
+  assert.equal(painted, 1);
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """
         )
@@ -251,6 +247,194 @@ class I18nSplitToolTests(unittest.TestCase):
         shutil.copyfile(UI / 'app.js', copy / 'app.js')
         shutil.copytree(UI / 'i18n', copy / 'i18n')
         return copy
+
+    def test_compressed_packs_keep_their_keys_once_and_older_layouts_still_read(self):
+        self.assertEqual(SPLIT['main'](['share', '--check', '--ui', str(UI)]), 0)
+        ident, keys = COVERAGE['read_shared_keys'](UI / 'i18n')
+        for code in NEW_PACKS:
+            text = (UI / 'i18n' / f'{code}.js').read_text(encoding='utf-8')
+            self.assertIn("format: 'shared',", text)
+            self.assertIn(f"keys: '{ident}',", text)
+        with tempfile.TemporaryDirectory() as folder:
+            ui = self._copy_ui(folder)
+            farsi, _ = COVERAGE['read_pack'](ui / 'i18n' / 'fa.js', 'fa')
+            # The previous layout with its own keys reads beside the shared ones, and `share` moves it over.
+            (ui / 'i18n' / 'fa.js').write_text(SPLIT['render_compressed']('fa', farsi), encoding='utf-8')
+            self.assertEqual(COVERAGE['read_pack'](ui / 'i18n' / 'fa.js', 'fa'), (farsi, []))
+            self.assertEqual(SPLIT['main'](['share', '--check', '--ui', str(ui)]), 1)
+            self.assertEqual(SPLIT['main'](['share', '--ui', str(ui)]), 0)
+            self.assertIn("format: 'shared',", (ui / 'i18n' / 'fa.js').read_text(encoding='utf-8'))
+            self.assertEqual(COVERAGE['read_pack'](ui / 'i18n' / 'fa.js', 'fa'), (farsi, []))
+            self.assertEqual((ui / 'i18n' / 'keys.js').read_bytes(), (UI / 'i18n' / 'keys.js').read_bytes())
+            # Keys outside the shared list and empty texts keep columns of their own.
+            entries = {'nav.scan': 'فحص', 'lang.currentName': 'العربية', 'only.here': 'خاص', 'shell.blank': ''}
+            (ui / 'i18n' / 'ar.js').write_text(SPLIT['render_shared']('ar', entries, ident, keys), encoding='utf-8')
+            self.assertEqual(COVERAGE['read_pack'](ui / 'i18n' / 'ar.js', 'ar'), (entries, []))
+            # A pack reads only with the very keys it was written for.
+            other, _, _ = SPLIT['render_keys'](['nav.scan', 'lang.currentName'])
+            (ui / 'i18n' / 'keys.js').write_text(other, encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'keys.js'):
+                COVERAGE['read_pack'](ui / 'i18n' / 'ar.js', 'ar')
+            (ui / 'i18n' / 'keys.js').write_text(re.sub(r"id: '[0-9a-f]{16}'", "id: '0123456789abcdef'", other), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'keys.js'):
+                COVERAGE['read_shared_keys'](ui / 'i18n')
+            (ui / 'i18n' / 'keys.js').unlink()
+            with self.assertRaisesRegex(ValueError, 'keys.js'):
+                COVERAGE['read_pack'](ui / 'i18n' / 'ar.js', 'ar')
+
+    def test_another_build_of_zlib_does_not_make_a_pack_stale(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ui = self._copy_ui(folder)
+            for name in ('fa', 'keys'):
+                path = ui / 'i18n' / f'{name}.js'
+                text = path.read_text(encoding='utf-8')
+                data = re.search(r"data: '([^']+)'", text)[1]
+                packer = zlib.compressobj(1, zlib.DEFLATED, -15)
+                other = packer.compress(COVERAGE['inflate'](data, name).encode('utf-8')) + packer.flush()
+                self.assertNotEqual(base64.b64encode(other).decode('ascii'), data)
+                path.write_text(text.replace(data, base64.b64encode(other).decode('ascii')), encoding='utf-8')
+            self.assertEqual(SPLIT['main'](['share', '--check', '--ui', str(ui)]), 0)
+            path.write_text(text.replace(data, data[:-8]), encoding='utf-8')
+            self.assertEqual(SPLIT['main'](['share', '--check', '--ui', str(ui)]), 2)
+
+    @unittest.skipUnless(shutil.which('git'), 'git is required')
+    def test_an_unfinished_merge_joins_the_packs_of_both_sides_key_by_key(self):
+        def git(*args, code=0):
+            done = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false',
+                                   '-c', 'core.autocrlf=false', *args], cwd=folder, capture_output=True, text=True)
+            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+
+        def write(shared, packs):
+            keys = set().union(*packs.values())
+            text, ident, ordered = SPLIT['render_keys'](keys)
+            if shared:
+                (packs_dir / 'keys.js').write_text(text, encoding='utf-8')
+            for code, entries in packs.items():
+                (packs_dir / f'{code}.js').write_text(SPLIT['render_shared'](code, entries, ident, ordered) if shared
+                                                      else SPLIT['render_compressed'](code, entries), encoding='utf-8')
+            git('add', '-A')
+            git('commit', '-q', '-m', 'packs')
+
+        old = {'a.one': '1', 'a.two': '2', 'a.gone': 'x'}
+        with tempfile.TemporaryDirectory() as folder:
+            packs_dir = Path(folder) / 'ui' / 'i18n'
+            packs_dir.mkdir(parents=True)
+            git('init', '-q', '-b', 'main')
+            write(False, {'fa': old, 'ar': old})
+            git('checkout', '-q', '-b', 'side')              # Still the layout with its own keys.
+            write(False, {'fa': {**old, 'b.side': 'S', 'a.two': '2s'}, 'ar': {'a.one': '1', 'a.two': '2', 'b.side': 'S'}})
+            git('checkout', '-q', 'main')
+            write(True, {'fa': {**old, 'b.main': 'M'}, 'ar': {**old, 'b.main': 'M'}})
+            git('merge', '-q', 'side', code=1)
+            ui = packs_dir.parent
+            self.assertEqual(SPLIT['main'](['share', '--merge', '--ui', str(ui)]), 0)
+            self.assertEqual(COVERAGE['read_pack'](packs_dir / 'fa.js', 'fa')[0],
+                             {**old, 'a.two': '2s', 'b.main': 'M', 'b.side': 'S'})
+            self.assertEqual(COVERAGE['read_pack'](packs_dir / 'ar.js', 'ar')[0],
+                             {'a.one': '1', 'a.two': '2', 'b.main': 'M', 'b.side': 'S'})
+            git('add', '-A')
+            git('commit', '-q', '-m', 'merged')
+            # Both sides have keys.js now, each with other keys, and one text differs.
+            git('checkout', '-q', '-b', 'next')
+            write(True, {'fa': {'a.one': 'theirs', 'c.next': 'N'}, 'ar': {'a.one': '1', 'c.next': 'N'}})
+            git('checkout', '-q', 'main')
+            write(True, {'fa': {'a.one': 'ours', 'c.main': 'M'}, 'ar': {'a.one': '1', 'c.main': 'M'}})
+            git('merge', '-q', 'next', code=1)
+            before = (packs_dir / 'fa.js').read_bytes()
+            self.assertEqual(SPLIT['main'](['share', '--merge', '--ui', str(ui)]), 2)
+            self.assertEqual((packs_dir / 'fa.js').read_bytes(), before)
+            for side in ('ours', 'theirs'):
+                self.assertEqual(SPLIT['main'](['share', '--merge', '--prefer', side, '--ui', str(ui)]), 0)
+                self.assertEqual(COVERAGE['read_pack'](packs_dir / 'fa.js', 'fa')[0], {'a.one': side, 'c.main': 'M', 'c.next': 'N'})
+            self.assertEqual(COVERAGE['read_shared_keys'](packs_dir)[1], ['a.one', 'c.main', 'c.next'])
+
+    @unittest.skipUnless(shutil.which('node'), 'node is required')
+    def test_shared_keys_decode_in_node_and_a_pack_refuses_other_keys(self):
+        decoder = ws.js_slice('function flattenLangPack(', 'function ensureLangPack(',
+                              (UI / 'language-menu.js').read_text(encoding='utf-8'))
+        ident, keys = COVERAGE['read_shared_keys'](UI / 'i18n')
+        farsi, _ = COVERAGE['read_pack'](UI / 'i18n' / 'fa.js', 'fa')
+        own = {'nav.scan': 'فحص', 'only.here': 'خاص', 'shell.blank': ''}
+        _, other_id, other_keys = SPLIT['render_keys'](['nav.scan', 'nav.results'])
+        ws.node_ok(
+            "const assert = require('node:assert/strict');\n"
+            "const window = {__PW_LANGS: {}, __PW_LANGS_PACKED: {}};\n"
+            + decoder
+            + (UI / 'i18n' / 'keys.js').read_text(encoding='utf-8')
+            + (UI / 'i18n' / 'fa.js').read_text(encoding='utf-8')
+            + SPLIT['render_shared']('ar', own, ident, keys)
+            + SPLIT['render_shared']('ur', {'nav.scan': 'جانچ'}, other_id, other_keys)
+            + f'const FARSI = {json.dumps(farsi, ensure_ascii=False)};\nconst OWN = {json.dumps(own, ensure_ascii=False)};\n'
+            + r"""
+(async () => {
+  assert.equal(await decodeLangPack('fa'), true);
+  assert.deepEqual({...window.__PW_LANGS.fa}, FARSI);
+  assert.equal(await decodeLangPack('ar'), true);
+  assert.deepEqual({...window.__PW_LANGS.ar}, OWN);
+  // Its keys never came: the pack stays unread and the page keeps English.
+  assert.equal(await decodeLangPack('ur'), false);
+  assert.equal(window.__PW_LANGS.ur, undefined);
+  assert.equal(unshareLangPack(['a\x7fb', '', ''], ['x']), null);
+  assert.equal(unshareLangPack(['a', '', 'stray'], ['x']), null);
+  assert.equal(unshareLangPack(['a', 'p x', 'b'], ['p.x']), null);
+})().catch(err => { console.error(err); process.exitCode = 1; });
+""")
+
+    @unittest.skipUnless(shutil.which('node'), 'node is required')
+    def test_the_keys_load_once_and_only_for_compressed_packs(self):
+        loader = ws.js_slice('function flattenLangPack(', 'async function setLang(', (UI / 'language-menu.js').read_text(encoding='utf-8'))
+        plain = json.loads(re.search(r'const PLAIN_LANG_PACKS = (\[.*?\]);', loader)[1].replace("'", '"'))
+        self.assertEqual(set(plain), ALL_24 - NEW_PACKS - {'en', 'ru'})
+        packs = {f'/i18n/{code}.js': (UI / 'i18n' / f'{code}.js').read_text(encoding='utf-8') for code in ('fa', 'ar', 'keys')}
+        packs['/i18n/de.js'] = "window.__PW_LANGS.de = {'nav.scan': 'Prüfen'};"
+        ident, _ = COVERAGE['read_shared_keys'](UI / 'i18n')
+        old, _, _ = SPLIT['render_keys'](['nav.scan'])
+        ws.node_ok(
+            "const assert = require('node:assert/strict');\n"
+            + f'const FILES = {json.dumps(packs, ensure_ascii=False)}, ID = {json.dumps(ident)}, OLD = {json.dumps(old)};\n'
+            + 'const PAGE = ' + json.dumps(loader, ensure_ascii=False) + ';\n'
+            + r"""
+// A page whose scripts come from FILES; `broken` maps an address to nothing (it fails) or to another text.
+function open(broken = {}) {
+  const asked = [], window = {__PW_LANGS: {}};
+  const document = {
+    querySelector: selector => null,
+    createElement: () => ({dataset: {}, on: {}, addEventListener(name, fn) { this.on[name] = fn; }, remove() {}}),
+    head: {appendChild(el) {
+      asked.push(el.src);
+      setTimeout(() => {
+        const text = el.src in broken ? broken[el.src] : FILES[el.src.split('?')[0]];
+        if (text) new Function('window', text)(window);
+        el.on[text ? 'load' : 'error']();
+      });
+    }},
+  };
+  const langDict = code => window.__PW_LANGS[code] || null;
+  const ensure = new Function('window', 'document', 'langDict', PAGE + '\nreturn ensureLangPack;')(window, document, langDict);
+  return {asked, window, ensure, broken};
+}
+(async () => {
+  let page = open();
+  assert.equal(await page.ensure('de'), true);
+  assert.deepEqual(page.asked, ['/i18n/de.js']);
+  assert.deepEqual(await Promise.all([page.ensure('fa'), page.ensure('ar')]), [true, true]);
+  assert.equal(await page.ensure('fa'), true);
+  assert.deepEqual(page.asked.sort(), ['/i18n/ar.js', '/i18n/de.js', '/i18n/fa.js', '/i18n/keys.js']);
+  assert.ok(Object.keys(page.window.__PW_LANGS.ar).length > 10000);
+
+  // Without its keys a pack is refused, so the page stays in English. The next try asks again.
+  page = open({'/i18n/keys.js': '', ['/i18n/keys.js?' + ID]: ''});
+  assert.equal(await page.ensure('fa'), false);
+  assert.equal(page.window.__PW_LANGS.fa, undefined);
+  delete page.broken['/i18n/keys.js'];
+  assert.equal(await page.ensure('fa'), true);
+
+  // The keys of an older version: one more request for the right ones.
+  page = open({'/i18n/keys.js': OLD});
+  assert.equal(await page.ensure('fa'), true);
+  assert.deepEqual(page.asked, ['/i18n/keys.js', '/i18n/fa.js', '/i18n/keys.js?' + ID]);
+})().catch(err => { console.error(err); process.exitCode = 1; });
+""")
 
     def test_split_creates_chunks_of_500_with_en_and_ru(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -345,8 +529,8 @@ class I18nSplitToolTests(unittest.TestCase):
             self.assertEqual(SPLIT['main'](['assemble', 'ar', str(link), '--ui', str(ui)]), 2)
 
     def test_compressed_full_pack_size_fits_4mb_installer_budget(self):
-        # Use the actual twelve packs, including identical labels, instead of extrapolating.
-        shipped = [(UI / 'i18n' / f'{code}.js').read_bytes() for code in NEW_PACKS]
+        # Use the actual twelve packs, including identical labels, and the keys they share instead of extrapolating.
+        shipped = [(UI / 'i18n' / f'{code}.js').read_bytes() for code in [*NEW_PACKS, 'keys']]
         self.assertTrue(all(b"enc: 'deflate-raw+base64'" in pack for pack in shipped))
         self.assertLessEqual(sum(map(len, shipped)), 4 * 1024 * 1024)
         self.assertEqual(SPLIT['main'](['size-report', '--ui', str(UI)]), 0)

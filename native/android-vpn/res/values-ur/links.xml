@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">ہمارے صفحات</string>
+    <string name="links_site">ویب سائٹ</string>
+    <string name="links_site_hint">ڈاؤن لوڈ اور ہدایات</string>
+    <string name="links_bot">بوٹ سے سیٹ اپ کریں</string>
+    <string name="links_bot_hint">ٹیلی گرام بوٹ: VPN قدم بہ قدم اور ٹیلی گرام کے لیے پراکسی</string>
+    <string name="links_channel">چینل میں خبریں</string>
+    <string name="links_channel_hint">ٹیلی گرام چینل: نئے ورژن اور خبریں</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">ویڈیوز</string>
+    <string name="links_short_hint">مختصر ویڈیوز</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">کوڈ اور سوالات</string>
+    <string name="links_iphone">iPhone کے لیے</string>
+    <string name="links_iphone_page">iPhone کا صفحہ</string>
+    <string name="links_iphone_page_hint">کمپیوٹر کے بغیر سیٹ اپ</string>
+    <string name="links_closed">یہاں کوئی ایپ یہ لنک نہیں کھول سکتی۔ پتہ کاپی کریں اور کہیں اور کھولیں۔</string>
+    <string name="links_closed_tv">یہاں کوئی ایپ یہ لنک نہیں کھول سکتی۔ کوڈ کو فون سے اسکین کریں یا پتہ ٹائپ کریں۔</string>
+    <string name="links_copy">پتہ کاپی کرنے کے لیے ٹیپ کریں</string>
+</resources>

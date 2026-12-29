@@ -1,0 +1,2 @@
+# Proxy Workbench VPN writes this file only while the VPN is on. Without it nothing is added to the firewall.
+include "/var/run/proxy-workbench-vpn/fw4-zone*.nft"

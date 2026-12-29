@@ -4,7 +4,7 @@
 
 - Öz proxy-nizlə qoşulun
 - Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun
-- Android TV və Google TV. Pultla idarə olunan eyni tətbiq.
+- Android TV, Google TV və Fire TV. Pultla idarə olunan eyni tətbiq. Kompüter televizoru Wi-Fi şəbəkəsində tapıb tətbiqi ona göndərə bilər.
 
 Açıq siyahılardakı server və proksiləri başqa şəxslər idarə edir. Biz onlara görə məsuliyyət daşımırıq. Onların sahibləri daxil olduğunuz saytların ünvanlarını görə və şifrələnməmiş məlumatları oxuya bilərlər.
 

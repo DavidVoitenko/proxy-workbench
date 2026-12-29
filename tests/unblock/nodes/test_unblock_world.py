@@ -113,13 +113,15 @@ class Mirrors(Lists):
     def test_a_slow_line_is_not_asked_for_the_same_list_twice(self):
         async def fetch(url):
             self.asked.append(url)
-            for _ in range(8):
-                await asyncio.sleep(.03)
+            for _ in range(10):                         # Two seconds in all, longer than the wait for a mirror.
+                await asyncio.sleep(.2)
                 public_nodes.Ear.of_this_task().at = time.monotonic()
             return lines('slow.example')
         self.asked = []
         chosen = sources('aa', 'bb', mirrors=('https://cc.example/x', 'https://dd.example/x'))
-        result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=chosen))
+        # A machine that stumbles for a second must not look like a silent host.
+        with mock.patch.object(public_nodes, 'NEXT_MIRROR', 1.5):
+            result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=chosen))
         self.assertEqual((len(self.asked), result.complete), (2, True))
 
     def test_a_slow_computer_does_not_load_a_list_again_that_it_still_reads(self):

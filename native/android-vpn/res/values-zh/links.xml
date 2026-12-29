@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">我们的页面</string>
+    <string name="links_site">网站</string>
+    <string name="links_site_hint">下载和说明</string>
+    <string name="links_bot">用机器人设置</string>
+    <string name="links_bot_hint">Telegram 机器人：一步步设置 VPN，提供 Telegram 代理</string>
+    <string name="links_channel">频道动态</string>
+    <string name="links_channel_hint">Telegram 频道：新版本和动态</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">视频</string>
+    <string name="links_short_hint">短视频</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">代码和问题</string>
+    <string name="links_iphone">适用于 iPhone</string>
+    <string name="links_iphone_page">iPhone 页面</string>
+    <string name="links_iphone_page_hint">无需电脑即可设置</string>
+    <string name="links_closed">此设备上没有可打开该链接的应用。请复制地址，到别处打开。</string>
+    <string name="links_closed_tv">此设备上没有可打开该链接的应用。请用手机扫描二维码，或输入地址。</string>
+    <string name="links_copy">点按即可复制地址</string>
+</resources>

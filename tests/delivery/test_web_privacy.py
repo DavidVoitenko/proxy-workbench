@@ -3,6 +3,7 @@
 from pathlib import Path
 import unittest
 
+from proxy_workbench.workspace.yaml import loads_own_texts
 from tests.support import web_support as web
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,12 +40,21 @@ class Pages(unittest.TestCase):
     def test_storage_and_mirror_choices_explain_what_is_retained_and_verified(self):
         home = (DOCS / '_layouts/my.html').read_text(encoding='utf-8')
         note = home.split('id="save"', 1)[1].split('id="saved"', 1)[0]
-        for phrase in ('после удаления копии', 'after you remove the copy'):
-            self.assertIn(phrase, note.lower())
+        texts = loads_own_texts((DOCS / '_data/my.yml').read_bytes())
+        for key in ('offline_note', 'offline_thanks_note'):
+            self.assertIn('{{ p.%s }}' % key, note)
+            self.assertEqual([code for code, words in texts.items() if not words.get(key)], [], key)
+        self.assertEqual(len(texts), 24)
+        self.assertIn('после удаления копии', texts['ru']['offline_thanks_note'].lower())
+        self.assertIn('after you remove the copy', texts['en']['offline_thanks_note'].lower())
         iphone = (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')
         note = iphone.split('id="ip-mirror"', 1)[1].split('</label>', 1)[0]
-        for phrase in ('не проверяет подпись', 'does not verify the signature'):
-            self.assertIn(phrase, note)
+        self.assertIn('{{ p.mirror_note }}', note)
+        texts = loads_own_texts((DOCS / '_data/iphone.yml').read_bytes())
+        self.assertEqual([code for code, words in texts.items() if not words.get('mirror_note')], [])
+        self.assertEqual(len(texts), 24)
+        self.assertIn('не проверяет подпись', texts['ru']['mirror_note'])
+        self.assertIn('does not verify the signature', texts['en']['mirror_note'])
 
     def test_summary_bounds(self):
         helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', IPHONE)

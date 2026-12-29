@@ -84,7 +84,7 @@
   /* ---------- Narrow windows ---------- */
   @media (width < 768px) {
     main > header > .nav[data-tab="tools"] {
-      display: grid !important; place-items: center; flex: none; width: 48px !important; height: 48px !important; min-height: 0 !important; margin-block: 0 !important; margin-inline: auto -6px !important; padding: 0 !important;
+      display: grid !important; place-items: center; flex: none; width: 48px !important; height: 48px !important; min-height: 0 !important; margin-block: 0 !important; margin-inline: auto 4px !important; padding: 0 !important;
       border: 0 !important; border-radius: 14px !important; background: transparent !important; color: var(--shell-sub) !important; box-shadow: none !important; cursor: pointer;
     }
     main > header > .nav[data-tab="tools"].active { background: var(--teal-pale) !important; color: var(--shell-accent) !important; }

@@ -75,8 +75,9 @@ class DownloadGuidance(unittest.TestCase):
                 # The buttons on the first screen lead straight to the files. The line under them leads to the check.
                 buttons, line, rest = text.partition('](#check-the-file)')
                 self.assertTrue(line)
-                # Counted as the reader sees it: a button is a picture for each theme and width, which takes much markup.
-                between = re.sub(r'<[^>]*>', '', '<a href="' + buttons[buttons.rindex('/proxy-workbench/releases'):])
+                # Counted as the reader sees it: a button is a picture for each theme and width, which takes much markup,
+                # and the addresses behind the links to the site, the bot and the channel are not seen either.
+                between = re.sub(r'<[^>]*>|\]\([^)]*\)', '', '<a href="' + buttons[buttons.rindex('/proxy-workbench/releases'):])
                 self.assertLess(len(between), 300)
                 self.assertNotIn('\n## ', buttons)
                 self.check_guidance(rest, [lang])

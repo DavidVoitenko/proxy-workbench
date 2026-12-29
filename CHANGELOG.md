@@ -4,33 +4,81 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Документация.** На английском доступны пять руководств. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md), [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md), [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
-- **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
-- **[Своя программа после каждой выгрузки](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` запускает программу, которую вы сами записали в `export-commands.json`, не больше одного раза на выгрузку. Она получает время и четыре счётчика, а через 10 секунд завершается вместе со всем, что запустила. Без этого ключа ничего не меняется.
-- [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
-- [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
-- В папках [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md) появились инструкции для Docker Compose.
-- **[VPN в Docker](docs/automation/docker.ru.md) снова подключается на компьютерах с процессором Intel и AMD.** В 4.6.0 компонент VPN стал больше, и его копия перестала помещаться во временную папку контейнера. Теперь места хватает, а со старым файлом compose контейнер хранит копию в своём томе.
-- **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
-- Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
-- **[VPN на iPhone](https://proxyworkbench.com/iphone.ru.html).** Страница и инструкции называют каждую кнопку sing-box: «Импорт», «Создать», «Установить сетевое расширение», ▶︎. Автозапуск теперь включается в самом sing-box: переключатель в настройках iPhone приложение сбрасывало при каждом запуске.
-- QR-код из бота в Telegram добавляет профиль и через камеру iPhone, и через сканер sing-box. Раньше открывался текст файла.
-- **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
 - **[Сайт](https://proxyworkbench.com/index.ru.html) расходует меньше трафика в медленной сети.** На телефоне главная страница при открытии загружает 125 КБ вместо 451 КБ. Остальные картинки загружаются по мере прокрутки. У функций для опытных пользователей теперь есть и [отдельная страница](https://proxyworkbench.com/functions-expert.ru.html).
 
-- **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
-- **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
-- **[Your own program after each export](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` starts a program that you listed in `export-commands.json`, at most once for each export. It receives the time and four counts and is ended after 10 seconds together with everything it started. Nothing changes without this option.
-- The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
-- The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
-- The [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md) folders now include Docker Compose instructions.
-- **[The VPN in Docker](docs/automation/docker.md) connects again on computers with an Intel or AMD processor.** In 4.6.0 the VPN component grew, and its copy no longer fitted into the temporary folder of the container. Now there is enough room, and with an older compose file the container keeps the copy in its volume.
-- **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
+- **[The website](https://proxyworkbench.com) needs less data on a slow network.** On a phone the first page loads 125 KB instead of 451 KB when it opens. Other pictures load as you scroll. Functions for experienced people also have [a page of their own](https://proxyworkbench.com/functions-expert.html).
+
+## [4.6.1] — 2026-12-30
+
+**Исправления для Docker, роутера, Android и Windows.**
+
+**Главное**
+
+- **[VPN в Docker](docs/automation/docker.ru.md) снова подключается на компьютерах с процессором Intel и AMD.** В 4.6.0 компонент VPN стал больше, и его копия не помещалась во временную папку контейнера. Скачайте новый образ и запустите контейнер снова: `docker compose -f compose.vpn.yml pull`, затем `docker compose -f compose.vpn.yml up -d`. Старый файл compose менять не нужно: с ним копия хранится в томе контейнера.
+- **[Роутер с OpenWrt](docs/start/openwrt-vpn.ru.md).** VPN на роутере теперь действительно подключается: через него идут все устройства дома, а страница роутера и домашняя сеть работают как раньше. После перезагрузки он сам находит сервер, при обрыве трафик не уходит напрямую. «Подключено» страница пишет только после проверки через туннель. Вернулся русский перевод, а списки стран, где серверов мало, снова проходят проверку подписи.
+- **[Android](docs/start/phone-android.ru.md).** При выключенном экране подключение больше не обрывается, если серверы из длинного списка долго молчат. Когда вы выходите из приложения, серверы выбранной страны и замеры скорости сохраняются. Пока телефон раздаёт VPN телевизору, связь восстанавливается без долгих пауз и при тёмном экране.
+- **[Маршруты программ в Windows](docs/gateway/app-routes-windows.ru.md).** Первое соединение больше не обрывается: программа ждёт, пока ядро VPN начнёт передавать данные. Если Windows отказала в шаге проверки, ответ называет этот шаг.
+- **Программа на компьютере.** Если она перестала отвечать, на странице «Интернет» остаётся одна кнопка «Проверить ещё раз». Советы сменить сеть в этот момент не показываются.
+- **[Проверка файлов выпуска](docs/program/download-warnings.ru.md).** Команда `verify-release` снова принимает выпуск 4.6.0. Ей мешал пакет для роутера, который добавили в выпуск отдельно.
+- Если при удалении одной командой настройки не вернулись, ссылка из сообщения открывает нужную страницу.
+
+**Бот, ссылки и языки**
+
+- **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **Все наши страницы рядом.** На сайте, в программе и в приложении для Android есть ссылки на бота, [канал с новостями](https://t.me/ProxyWorkbench) и видео. В приложении они собраны в разделе «Наши страницы», там же есть страница для iPhone.
+- **Почта проекта:** [contact@proxyworkbench.com](mailto:contact@proxyworkbench.com). Адрес есть на сайте, в программе и в приложении для Android.
+- **24 языка целиком.** Первые шаги, быстрый старт, экономный режим, динамика качества, отчёты о проверке и правила CI говорят на языке программы. Раньше часть текстов оставалась на английском. На арабском, персидском и урду стрелка списка больше не закрывает первую букву.
+- Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
+- **Инструкции.** На английском доступны ещё пять руководств. Русские версии открываются по ссылкам [Доступ к шлюзу с телефона](docs/gateway/gateway-lan.ru.md), [Гостевой доступ к коллекциям и пулам](docs/gateway/team-access.ru.md), [Маршруты приложений в Windows](docs/gateway/app-routes-windows.ru.md), [Корпоративный CA для одной задачи](docs/gateway/corporate-setup.ru.md) и [Проверка доказательств VPN по ОС](docs/development/vpn-platform-evidence.ru.md).
+- **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
+- В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
+- **[VPN на iPhone](https://proxyworkbench.com/iphone.ru.html).** Страница и инструкции называют каждую кнопку sing-box: «Импорт», «Создать», «Установить сетевое расширение», ▶︎. Автозапуск теперь включается в самом sing-box: переключатель в настройках iPhone приложение сбрасывало при каждом запуске.
+- QR-код из бота в Telegram добавляет профиль и через камеру iPhone, и через сканер sing-box. Раньше открывался текст файла.
+
+**Для разработчиков**
+
+- **[Сводка выгрузки по HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** Команда `export-events --send --allow-remote` отправляет четыре счётчика после проверки сертификата и имени сервера. Программа не следует перенаправлениям и не использует настройки прокси. С одним ключом `--send` по-прежнему доступна только локальная отправка.
+- **[Своя программа после каждой выгрузки](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` запускает программу, которую вы сами записали в `export-commands.json`, не больше одного раза на выгрузку. Она получает время и четыре счётчика, а через 10 секунд завершается вместе со всем, что запустила. Без этого ключа ничего не меняется.
+- Появились инструкции, как собрать и запустить в Docker Compose наши примеры для этих программ: [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) и [Firecrawl](integrations/firecrawl/README.md).
+- [ZeroOmega](examples/converters/zeroomega.py) сохраняет логин и пароль HTTP-прокси в резервной копии и пропускает SOCKS с логином.
+- [Пример для 3proxy](examples/converters/threeproxy.py) выбирает один прокси для каждого нового соединения. Повторы и адреса с логином пропускаются.
+- **Выпуски.** Перед публикацией версии запускаются готовый контейнер, пакет для Android и ядро VPN для компьютера. В 4.6.0 такой проверки не было.
+- [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
+
+**Repairs for Docker, routers, Android and Windows.**
+
+**The main things**
+
+- **[The VPN in Docker](docs/automation/docker.md) connects again on computers with an Intel or AMD processor.** In 4.6.0 the VPN component grew, and its copy no longer fitted into the temporary folder of the container. Get the new image and start the container again: `docker compose -f compose.vpn.yml pull`, then `docker compose -f compose.vpn.yml up -d`. An older compose file needs no change: the copy then stays in the volume of the container.
+- **[A router with OpenWrt](docs/start/openwrt-vpn.md).** The VPN on the router now really connects: all devices at home use it, while the router page and the home network work as before. After a reboot it finds a server by itself, and nothing goes out directly if the tunnel drops. The page says "Connected" only after a check through the tunnel. The Russian translation is back, and the lists of countries with few servers pass the signature check again.
+- **[Android](docs/start/phone-android.md).** With the screen off, the connection no longer ends when the servers of a long list stay silent. When you leave the app, it keeps the servers of the chosen country and the measured speeds. While the phone shares its VPN with a television, it restores a lost connection without long pauses even when its screen is dark.
+- **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The first connection is no longer cut: the app waits until the VPN core passes data. If Windows refuses a step of the check, the answer names that step.
+- **The app on a computer.** When it stops answering, the Internet page keeps one button, “Check again”. It no longer suggests changing the network at that moment.
+- **[Checking the files of a release](docs/program/download-warnings.md).** `verify-release` accepts release 4.6.0 again. The router package, which was added to the release separately, had stood in its way.
+- When a removal with one command could not give the settings back, the link in the message opens the right page.
+
+**The bot, links and languages**
+
+- **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **All our pages in one place.** The website, the app and the Android app link to the bot, [the channel with the news](https://t.me/ProxyWorkbench) and the videos. The Android app has them under “Our pages”, together with the page for an iPhone.
+- **The mail address of the project:** [contact@proxyworkbench.com](mailto:contact@proxyworkbench.com). You find it on the website, in the app and in the Android app.
+- **All 24 languages in full.** First steps, quick start, eco mode, check quality over time, check reports and CI rules now speak the language of the program. Some of these texts used to stay in English. In Arabic, Persian and Urdu the arrow of a list no longer covers the first letter.
 - The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
+- **Guides.** Five more guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
+- **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
+- The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
 - **[VPN on iPhone](https://proxyworkbench.com/iphone.html).** The page and the guides name every button of sing-box: Import, Create, Install Network Extension, ▶︎. Automatic start is now turned on inside sing-box, because the app dropped the switch in the iPhone settings at every start.
 - The QR code from the Telegram bot now adds the profile through both the iPhone camera and the scanner in sing-box. Before, it opened the text of the file.
-- **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
-- **[The website](https://proxyworkbench.com) needs less data on a slow network.** On a phone the first page loads 125 KB instead of 451 KB when it opens. Other pictures load as you scroll. Functions for experienced people also have [a page of their own](https://proxyworkbench.com/functions-expert.html).
+
+**For developers**
+
+- **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
+- **[Your own program after each export](docs/automation/export-events.md#run-a-local-command-on-each-export).** `export-events --on-export ID` starts a program that you listed in `export-commands.json`, at most once for each export. It receives the time and four counts and is ended after 10 seconds together with everything it started. Nothing changes without this option.
+- Instructions explain how to build and run our examples for these programs with Docker Compose: [changedetection.io](integrations/changedetection/README.md), [Crawl4AI](integrations/crawl4ai/README.md) and [Firecrawl](integrations/firecrawl/README.md).
+- The [ZeroOmega example](examples/converters/zeroomega.py) saves HTTP logins and passwords in a backup and skips SOCKS proxies with a login.
+- The [3proxy example](examples/converters/threeproxy.py) selects one proxy per new connection. It skips duplicates and proxies with a login.
+- **Releases.** Before a version is published, the finished container, the Android package and the VPN core for computers are started. 4.6.0 had no such check.
+- The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 
 ## [4.6.0] — 2026-12-27
 

@@ -227,6 +227,24 @@ class SiteSources(unittest.TestCase):
                     for ending in ('.webp', '.ru.webp'):
                         self.assertTrue((DOCS / f'assets/screenshots/{text}{ending}').is_file(), text)
 
+    def test_pages_that_the_program_and_the_installers_name_exist(self):
+        """Somebody without internet, or whose app does not start, reads such an address from a message."""
+        address = re.compile(r'https://proxyworkbench\.com/([\w./-]+\.(?:html|sh|ps1))')
+        files = [DOCS / 'install.sh', DOCS / 'install.ps1', ROOT / 'action.yml', *ROOT.glob('compose*.yml')]
+        for folder in ('proxy_workbench', 'frontend', 'packaging', 'extensions', 'integrations', 'native/android-vpn/src',
+                       'native/android-vpn/res'):
+            files += [path for path in (ROOT / folder).rglob('*') if path.suffix in (
+                '.py', '.js', '.mjs', '.html', '.json', '.sh', '.iss', '.xml', '.java', '.yml', '.md')]
+        named, missing = set(), set()
+        for path in files:
+            for page in address.findall(path.read_text(encoding='utf-8')):
+                named.add(page)
+                stem = page.removesuffix('.html')
+                if not (f'{stem}.md' in SOURCES or f'{stem}.html' in SOURCES or page.endswith(('.sh', '.ps1')) and (DOCS / page).is_file()):
+                    missing.add(f'{path.relative_to(ROOT).as_posix()}: {page}')
+        self.assertGreater(len(named), 100)
+        self.assertEqual(sorted(missing), [])
+
     def test_the_copy_before_an_update_is_the_complete_one(self):
         download = self.languages['en']['download']
         self.assertEqual(f"docs/program/{download['update_path']}.md#{download['update_anchor']}",

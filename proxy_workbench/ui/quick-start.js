@@ -3,22 +3,7 @@
   const panel = $('quick-start');
   if (!panel) return;
 
-  // Short, local labels follow the same language event as the first-run guide.
-  // Shared labels (including service descriptions) use the existing packs.
-  const labels = {
-    en: ['Quick start', 'Advanced mode', 'What do you need?', 'Web scraping', 'My website', 'All enabled sources', 'Found', 'Try more countries or sources, or keep these results.', 'Configure in Scan', 'Enable advanced mode?', 'Any country', 'Use only URLs you may test. Saved settings stay unchanged.', 'Service unavailable. Check the URL and try again later.', 'Replace unsaved form edits?'],
-    ru: ['Быстрый старт', 'Расширенный режим', 'Для чего нужен прокси?', 'Сбор данных с сайта', 'Мой сайт', 'Все включённые источники', 'Найдено', 'Расширьте список стран или источников либо оставьте найденное.', 'Настроить подробнее', 'Включить расширенный режим?', 'Любая страна', 'Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.', 'Сервис недоступен. Проверьте адрес и повторите попытку позже.', 'Заменить несохранённые изменения формы?'],
-    uk: ['Швидкий старт', 'Розширений режим', 'Для чого потрібен проксі?', 'Збір даних із сайту', 'Мій сайт', 'Усі ввімкнені джерела', 'Знайдено', 'Додайте країни чи джерела або залиште знайдене.', 'Налаштувати докладніше', 'Увімкнути розширений режим?', 'Будь-яка країна', 'Перевіряйте лише дозволені URL. Збережені налаштування не зміняться.', 'Сервіс недоступний. Перевірте адресу й повторіть спробу пізніше.', 'Замінити незбережені зміни форми?'],
-    de: ['Schnellstart', 'Erweiterter Modus', 'Wofür brauchen Sie den Proxy?', 'Webdaten erfassen', 'Meine Website', 'Alle aktiven Quellen', 'Gefunden', 'Länder oder Quellen hinzufügen oder Ergebnisse behalten.', 'Details einstellen', 'Erweiterten Modus aktivieren?', 'Alle Länder', 'Nur erlaubte URLs prüfen. Gespeicherte Einstellungen bleiben erhalten.', 'Dienst nicht verfügbar. Prüfen Sie die URL und versuchen Sie es später erneut.', 'Ungespeicherte Änderungen ersetzen?'],
-    es: ['Inicio rápido', 'Modo avanzado', '¿Para qué necesitas el proxy?', 'Extracción de datos', 'Mi sitio web', 'Todas las fuentes activas', 'Encontrados', 'Añade países o fuentes, o conserva estos resultados.', 'Configurar detalles', '¿Activar el modo avanzado?', 'Cualquier país', 'Comprueba solo URL autorizadas. Se mantienen los ajustes guardados.', 'Servicio no disponible. Comprueba la URL y vuelve a intentarlo más tarde.', '¿Reemplazar los cambios sin guardar?'],
-    fr: ['Démarrage rapide', 'Mode avancé', 'Quel usage du proxy ?', 'Extraction de données', 'Mon site web', 'Toutes les sources actives', 'Trouvés', 'Ajoutez des pays ou des sources, ou gardez ces résultats.', 'Régler les options', 'Activer le mode avancé ?', 'Tous les pays', 'Testez uniquement les URL autorisées. Les réglages enregistrés restent inchangés.', 'Service indisponible. Vérifiez l’URL et réessayez plus tard.', 'Remplacer les modifications non enregistrées ?'],
-    pt: ['Início rápido', 'Modo avançado', 'Para que precisa do proxy?', 'Extração de dados', 'Meu site', 'Todas as fontes ativas', 'Encontrados', 'Adicione países ou fontes ou mantenha os resultados.', 'Configurar detalhes', 'Ativar modo avançado?', 'Qualquer país', 'Teste apenas URLs permitidos. Os ajustes salvos não mudam.', 'Serviço indisponível. Verifique a URL e tente novamente mais tarde.', 'Substituir alterações não salvas?'],
-    it: ['Avvio rapido', 'Modalità avanzata', 'A cosa serve il proxy?', 'Estrazione di dati', 'Il mio sito', 'Tutte le fonti attive', 'Trovati', 'Aggiungi paesi o fonti oppure conserva i risultati.', 'Configura i dettagli', 'Attivare la modalità avanzata?', 'Qualsiasi paese', 'Verifica solo URL autorizzati. Le impostazioni salvate restano invariate.', 'Servizio non disponibile. Controlla l’URL e riprova più tardi.', 'Sostituire le modifiche non salvate?'],
-    pl: ['Szybki start', 'Tryb zaawansowany', 'Do czego potrzebujesz proxy?', 'Pobieranie danych', 'Moja witryna', 'Wszystkie aktywne źródła', 'Znaleziono', 'Dodaj kraje lub źródła albo zachowaj wyniki.', 'Dostosuj ustawienia', 'Włączyć tryb zaawansowany?', 'Dowolny kraj', 'Sprawdzaj tylko dozwolone adresy URL. Zapisane ustawienia nie zmienią się.', 'Usługa niedostępna. Sprawdź adres i spróbuj ponownie później.', 'Zastąpić niezapisane zmiany?'],
-    tr: ['Hızlı başlangıç', 'Gelişmiş mod', 'Proxy ne için gerekli?', 'Web verisi toplama', 'Web sitem', 'Etkin tüm kaynaklar', 'Bulunan', 'Daha fazla ülke veya kaynak ekleyin ya da sonuçları koruyun.', 'Ayrıntıları ayarla', 'Gelişmiş mod açılsın mı?', 'Herhangi bir ülke', 'Yalnızca izinli adresleri test edin. Kayıtlı ayarlar değişmez.', 'Hizmet kullanılamıyor. Adresi kontrol edip daha sonra tekrar deneyin.', 'Kaydedilmemiş değişiklikler silinsin mi?'],
-    zh: ['快速开始', '高级模式', '代理用途', '采集网页数据', '我的网站', '所有已启用的来源', '已找到', '可添加国家或来源，也可保留已有结果。', '详细设置', '启用高级模式？', '不限国家', '仅测试获准访问的网址。已保存的设置不会更改。', '服务不可用。请检查网址，稍后再试。', '替换未保存的更改？'],
-    ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
-  };
+  const word = name => t('quickStart.' + name);
   const modeKey = 'proxy-workbench-advanced-v1';
   const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock', 'tools']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
@@ -58,13 +43,6 @@
     if (typeof Event === 'function') document.dispatchEvent?.(new Event('pwb:mode'));
   }
 
-  function words() {
-    const [title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
-      permission, unavailable, replace] = labels[lang] || labels.en;
-    return {title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
-      permission, unavailable, replace};
-  }
-
   function target() {
     if (goal.value === 'telegram' || goal.value === 'youtube') {
       return TARGET_PRESETS.find(item => item.name.toLowerCase() === goal.value);
@@ -83,7 +61,7 @@
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
     if (custom) hint.push('HTTP 200');
     if (country.value.trim()) hint.push(t('geo.hint'));
-    hint.push(words().permission);
+    hint.push(word('permission'));
     $('quick-hint').textContent = hint.join(' · ');
   }
 
@@ -100,21 +78,20 @@
     });
 
   function translate() {
-    const text = words();
     for (const link of privacyLinks) {
       link.hreflang = lang === 'ru' ? 'ru' : 'en';
       link.href = lang === 'ru' ? '/privacy.ru.md' : '/privacy.md';
-      link.textContent = lang === 'ru' ? 'Приватность и ответственное использование'
-        : 'Privacy and responsible use' + (lang === 'en' ? '' : ' (EN)');
+      // The document has two languages, and the link says when it is not that of the page.
+      link.textContent = word('privacy') + (lang === link.hreflang ? '' : ' (EN)');
     }
-    mode.textContent = mode.title = text.advanced;  // A narrow window shows an icon only.
-    $('quick-heading').textContent = text.title;
-    $('quick-purpose').textContent = text.purpose;
-    $('quick-extract').textContent = text.extract;
-    $('quick-site').textContent = text.site;
-    $('quick-all-label').textContent = text.all;
-    $('quick-customize').textContent = text.configure;
-    country.placeholder = text.any + ' · DE, NL';
+    mode.textContent = mode.title = word('advanced');  // A narrow window shows an icon only.
+    $('quick-heading').textContent = word('title');
+    $('quick-purpose').textContent = word('purpose');
+    $('quick-extract').textContent = word('extract');
+    $('quick-site').textContent = word('site');
+    $('quick-all-label').textContent = word('all');
+    $('quick-customize').textContent = word('configure');
+    country.placeholder = word('anyCountry') + ' · DE, NL';
     describe();
     update();
   }
@@ -153,7 +130,7 @@
     if (borrow) {
       changeMode(true, false);
       borrowed = tab;
-    } else if (window.confirm(words().enable)) changeMode(true);
+    } else if (window.confirm(word('enable'))) changeMode(true);
     else event.preventDefault();
   });
   document.addEventListener('pwb:tab', () => {
@@ -242,11 +219,10 @@
     const progress = state.progress || {};
     const valid = currentPublication(job, state);
     const found = valid ? state.export.available : (progress.found ?? progress.passed ?? 0);
-    const text = words();
-    let message = text.found + ' ' + found + ' / ' + job.want;
-    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
+    let message = word('found') + ' ' + found + ' / ' + job.want;
+    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + word('unavailable');
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
-    else if (!state.running && found < job.want) message += ' · ' + text.partial;
+    else if (!state.running && found < job.want) message += ' · ' + word('partial');
     if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
     if (!valid || !found) { resetOutput(); return; }
@@ -283,7 +259,7 @@
     } finally { submitting = false; update(); }
   });
   $('quick-customize').addEventListener('click', () => {
-    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(words().replace))) return;
+    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(word('replace')))) return;
     try {
       fill(configure(), false);
       changeMode(true);

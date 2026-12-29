@@ -145,6 +145,7 @@ setupStartChoice();
 // @contacts
 
 // @include github.js
+// @include project-links.js
 
 (async () => {
   try {

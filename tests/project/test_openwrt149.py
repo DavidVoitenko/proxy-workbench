@@ -1,13 +1,16 @@
 """Model SDK and packages only. Never invoke a real SDK, apk or network namespace."""
 import hashlib
+import importlib
 import json
 import os
 from pathlib import Path
+from runpy import run_path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench import __version__
 from tests.support.offline_guard import offline_network
@@ -191,6 +194,14 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.assertEqual(path.stat().st_size, package['bytes'])
         self.assertEqual(len(list(self.out.iterdir())), 3)
         self.assertIn('new output', self.invoke(fail=True))
+
+    def test_the_application_still_fits_into_one_ipk(self):
+        """The check of the finished package refuses a larger archive, and that would show only at the SDK."""
+        with patch.object(sys, 'path', [str(BUILD.parent), str(BUILD.parents[1]), *sys.path]):
+            limit = run_path(str(BUILD))['MAX_ARCHIVE']
+            package_files = importlib.import_module('package_files')
+        blocks = sum(512 + -(-path.stat().st_size // 512) * 512 for path in package_files.files().values())
+        self.assertLess(blocks + (4 << 20), limit, 'raise MAX_ARCHIVE in packaging/openwrt/build.py')  # 4 MiB for the dependencies
 
     def test_ipk(self):
         self.success('ipk')

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="links_title">صفحاتنا</string>
+    <string name="links_site">الموقع</string>
+    <string name="links_site_hint">التنزيل والشروحات</string>
+    <string name="links_bot">الإعداد عبر البوت</string>
+    <string name="links_bot_hint">بوت تيليجرام: إعداد VPN خطوة بخطوة، ووكيل لتيليجرام</string>
+    <string name="links_channel">الأخبار في القناة</string>
+    <string name="links_channel_hint">قناة تيليجرام: الإصدارات الجديدة والأخبار</string>
+    <string name="links_youtube">YouTube</string>
+    <string name="links_tiktok">TikTok</string>
+    <string name="links_instagram">Instagram</string>
+    <string name="links_video_hint">فيديوهات</string>
+    <string name="links_short_hint">فيديوهات قصيرة</string>
+    <string name="links_github">GitHub</string>
+    <string name="links_github_hint">الشيفرة والأسئلة</string>
+    <string name="links_iphone">لجهاز iPhone</string>
+    <string name="links_iphone_page">صفحة iPhone</string>
+    <string name="links_iphone_page_hint">إعداد بلا حاجة إلى كمبيوتر</string>
+    <string name="links_closed">لا يوجد هنا تطبيق يفتح هذا الرابط. انسخ العنوان وافتحه في مكان آخر.</string>
+    <string name="links_closed_tv">لا يوجد هنا تطبيق يفتح هذا الرابط. امسح الرمز بهاتفك أو اكتب العنوان.</string>
+    <string name="links_copy">اضغط لنسخ العنوان</string>
+</resources>

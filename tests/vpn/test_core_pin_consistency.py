@@ -95,6 +95,26 @@ class CorePinConsistency(unittest.TestCase):
         for strings_path in sorted((ROOT / 'native/android-vpn/res').glob('values*/strings.xml')):
             self.assertIn(f'Mihomo {bare}', strings_path.read_text(encoding='utf-8'), str(strings_path))
 
+    def test_texts_name_enough_room_for_the_pinned_mihomo(self):
+        """The core grows with its versions. 4.6 brought one of 68 MB, and the guides still asked for 60."""
+        manifest = json.loads((ROOT / 'proxy_workbench/vpn-cores.json').read_text(encoding='utf-8'))
+        entries = [*manifest['targets'].values(), *manifest['compatible'].values()]
+        download = max(entry['archive_size'] for entry in entries) / 1e6
+        room = max(entry['archive_size'] + entry['size'] for entry in entries) / 1e6
+        for doc, before in (('docs/program/manual.en.md', r'It needs about (\d+) MB in your data folder'),
+                            ('docs/program/manual.ru.md', r'Ему нужно около (\d+) МБ в папке данных'),
+                            ('docs/development/vpn-distribution.md', r'`disk_full` \| Free about (\d+) MB')):
+            named = int(re.search(before, (ROOT / doc).read_text(encoding='utf-8'))[1])
+            self.assertTrue(room <= named <= 1.5 * room, f'{doc} names {named} MB, the core needs {room:.0f}')
+        texts = {'docs/program/manual.en.md': r'downloads it first, about (\d+) MB',
+                 'docs/program/manual.ru.md': r'сначала скачает его, около (\d+) МБ'}
+        texts |= {f'packaging/readme/{path.name}': r'(?m)^download\.component: .*\bmihomo\).*?(\d+)\D*$'
+                  for path in (ROOT / 'packaging/readme').glob('*.yml') if path.stem not in ('common', 'repository')}
+        self.assertGreater(len(texts), 20)
+        for doc, before in texts.items():
+            named = int(re.search(before, (ROOT / doc).read_text(encoding='utf-8'))[1])
+            self.assertLess(abs(named - download), 3, f'{doc} names {named} MB, the download has {download:.0f}')
+
     def test_sing_box_pins_agree_across_host_worker_guest_ci_and_docs(self):
         version = sing_box_pins.SING_VERSION
         self.assertEqual(host_worker.VERSION, version)

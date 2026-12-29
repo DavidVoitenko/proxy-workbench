@@ -6,6 +6,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Links;
 import org.proxyworkbench.vpn.state.Project;
 import org.proxyworkbench.vpn.ui.Parts;
 
@@ -23,6 +24,9 @@ final class ProjectScreen extends Screen {
         p.row(open, "share", Parts.GREEN, t("project_tell"), () -> app.open(new LinkScreen()));
         door(p, open, "update", Parts.AZURE, "project_versions", "", Project.VERSIONS);
         door(p, open, "link", Parts.BLUE, "project_code", "", Project.PAGE);
+
+        p.section(page, t("links_title"));
+        Pages.rows(p, app, p.group(page), Links.ALL);
 
         p.section(page, t("project_account"));
         p.note(page, Lang.join(t("project_public"), t("project_safer"))); // before the first tap

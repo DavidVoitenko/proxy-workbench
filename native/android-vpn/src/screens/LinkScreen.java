@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.screens;
 import android.view.Gravity;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.screens.keys.GiveScreen;
+import org.proxyworkbench.vpn.state.Links;
 import org.proxyworkbench.vpn.state.Project;
 import org.proxyworkbench.vpn.ui.Parts;
 
@@ -19,5 +20,7 @@ public final class LinkScreen extends Screen {
         needs.setGravity(Gravity.CENTER_HORIZONTAL);
         p.main(page, t("project_send"), () -> app.shareText(Project.message()));
         p.row(page, "help", Parts.AMBER, t("project_closed"), t("project_closed_hint"), "", () -> app.open(new GiveScreen(null)));
+        p.section(page, t("links_iphone"));
+        Pages.rows(p, app, p.group(page), Links.FOR_IPHONE);
     }
 }

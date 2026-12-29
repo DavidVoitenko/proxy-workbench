@@ -4,7 +4,7 @@ Khi kết nối lần đầu, Android sẽ xin phép thiết lập VPN qua VpnSe
 
 - Kết nối qua proxy riêng của bạn
 - Tìm proxy miễn phí theo quốc gia rồi kết nối qua proxy
-- Android TV và Google TV. Cùng ứng dụng đó, dùng điều khiển từ xa.
+- Android TV, Google TV và Fire TV. Cùng ứng dụng đó, dùng điều khiển từ xa. Máy tính có thể tìm TV trong mạng Wi-Fi và gửi ứng dụng sang TV.
 
 Máy chủ và proxy trong danh sách công khai do bên khác quản lý. Chúng tôi không chịu trách nhiệm về các máy chủ và proxy này. Người quản lý có thể thấy những trang web bạn truy cập và đọc dữ liệu chưa mã hoá.
 
