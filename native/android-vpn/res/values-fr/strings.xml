@@ -172,7 +172,7 @@
     <string name="own_line">Collez un lien ou une ligne</string>
     <string name="own_paste">Coller le lien</string>
     <string name="own_yours">Vos propres serveurs</string>
-    <string name="review_add">Ajouter et connecter</string>
+    <string name="review_add">Ajouter et se connecter</string>
     <string name="review_checking">Vérification en cours…</string>
     <string name="review_silent">Ne répond pas pour l’instant</string>
     <string name="review_works">Fonctionne</string>

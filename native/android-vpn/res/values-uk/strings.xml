@@ -115,7 +115,7 @@
     <string name="give_place">Код %1$s з %2$s</string>
     <string name="give_sealing">Захищаємо сервери паролем…</string>
     <string name="give_served">Завантажено файлів: %1$s. Сторінка закриється через %2$s хв.</string>
-    <string name="give_stop">Припинити роздавати</string>
+    <string name="give_stop">Припинити роздачу</string>
     <string name="health_all_closed">Поки що сайти не відкриваються.</string>
     <string name="health_allowed_only">Тут відкриваються лише деякі сайти</string>
     <string name="health_allowed_only_more">Зараз у цій мережі відкриваються лише дозволені сайти. Спробуйте іншу мережу, наприклад домашній Wi-Fi, або сервер, розрахований на такі обмеження.</string>

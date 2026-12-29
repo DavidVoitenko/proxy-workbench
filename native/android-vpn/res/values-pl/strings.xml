@@ -236,9 +236,9 @@
     <string name="help_allow_others">Użyj serwerów publicznych</string>
     <string name="help_settings">Otwórz ustawienia VPN</string>
     <string name="help_reset">Usuń i zacznij od nowa</string>
-    <string name="step_network">Sprawdzamy sieć</string>
-    <string name="step_servers">Szukamy działających serwerów</string>
-    <string name="step_sites">Otwieramy strony</string>
+    <string name="step_network">Sprawdzanie sieci</string>
+    <string name="step_servers">Szukanie działających serwerów</string>
+    <string name="step_sites">Otwieranie stron</string>
     <string name="note_visible">Strony znów widzą twój adres</string>
     <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
     <string name="note_visible_home">Serwer, który teraz działa, ma ten sam adres co ten telefon.</string>

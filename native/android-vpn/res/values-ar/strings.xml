@@ -195,7 +195,7 @@
     <string name="share_what">ما الذي تريد مشاركته؟</string>
     <string name="share_wifi_hint">لا حاجة إلى الإنترنت</string>
     <string name="site_another">تحقق من موقع آخر</string>
-    <string name="site_blocked">تحظر شبكتك هذا الموقع</string>
+    <string name="site_blocked">تحجب شبكتك هذا الموقع</string>
     <string name="site_blocked_more">يفتح عادة عبر الاتصال</string>
     <string name="site_change">اختر بلدًا آخر ثم اتصل مجددًا.</string>
     <string name="site_few">لا تفتح كل المواقع هنا</string>

@@ -148,7 +148,7 @@
     <string name="key_unverified">یہ سرور ثابت نہیں کرتا کہ اس کا مالک کون ہے۔ دوسرا سرور زیادہ محفوظ ہو گا۔</string>
     <string name="key_use">صرف یہی استعمال کریں</string>
     <string name="key_use_hint">یہ سرور جواب دینا بند کر دے تب بھی ایپ دوسرے سرور پر نہیں جائے گی۔</string>
-    <string name="keys_auto">دوبارہ خودکار منتخب کریں</string>
+    <string name="keys_auto">دوبارہ خودکار انتخاب کریں</string>
     <string name="keys_automatic">ایپ خود کام کرنے والا سرور منتخب کرتی ہے۔</string>
     <string name="keys_check">سب کی جانچ کریں</string>
     <string name="keys_delete_all">تمام سرور حذف کریں</string>
@@ -173,7 +173,7 @@
     <string name="own_line">لنک یا سطر پیسٹ کریں</string>
     <string name="own_paste">لنک پیسٹ کریں</string>
     <string name="own_yours">آپ کے اپنے سرور</string>
-    <string name="review_add">شامل کریں اور کنیکٹ ہوں</string>
+    <string name="review_add">شامل کریں اور کنیکٹ کریں</string>
     <string name="review_checking">جانچ ہو رہی ہے کہ کام کرتا ہے یا نہیں…</string>
     <string name="review_silent">ابھی جواب نہیں دے رہا</string>
     <string name="review_works">کام کرتا ہے</string>

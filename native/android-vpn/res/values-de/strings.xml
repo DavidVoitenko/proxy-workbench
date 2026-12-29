@@ -172,7 +172,7 @@
     <string name="own_line">Fügen Sie einen Link oder eine Zeile ein</string>
     <string name="own_paste">Link einfügen</string>
     <string name="own_yours">Ihre eigenen Server</string>
-    <string name="review_add">Hinzufügen &amp; verbinden</string>
+    <string name="review_add">Hinzufügen und verbinden</string>
     <string name="review_checking">Wird geprüft…</string>
     <string name="review_silent">Antwortet gerade nicht</string>
     <string name="review_works">Funktioniert</string>
@@ -395,7 +395,7 @@
     <string name="pool_unlock">Entsperren</string>
     <string name="pool_unlocked">Die geschützte Datei ist entsperrt.</string>
     <string name="pool_unreadable">Der gespeicherte Pool ist nicht lesbar. Tippen Sie auf „Pool löschen“ und öffnen Sie die Datei erneut.</string>
-    <string name="public_risk">Diese Server betreiben Fremde. Der Betreiber sieht, welche Webseiten Sie öffnen, und kann ungeschützte Seiten mitlesen. Geben Sie darüber keine Passwörter ein und öffnen Sie nicht Ihre Bank.</string>
+    <string name="public_risk">Diese Server betreiben Fremde. Der Betreiber sieht, welche Websites Sie öffnen, und kann ungeschützte Seiten mitlesen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Online-Banking.</string>
     <string name="quic">Videos starten eventuell früher, aber ohne Server öffnen sich Seiten seltener</string>
     <string name="receive_add">Server ansehen und hinzufügen</string>
     <string name="receive_check">Datei prüfen</string>
