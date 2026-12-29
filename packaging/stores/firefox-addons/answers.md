@@ -1,42 +1,66 @@
-# Firefox Add-ons (AMO): ответы для формы (сверено по коду `extensions/browser/`)
+# Firefox Add-ons (AMO): ответы для формы
 
-Пакет для загрузки: `packaging/stores/packages/proxy-workbench-extension-firefox-store.zip`
-Manifest: MV2, `browser_specific_settings.gecko.id = "browser-proxy@proxy-workbench.org"`, `strict_min_version = "109.0"`.
-В store-сборке добавлено обязательное поле `data_collection_permissions`:
+<!-- Written by packaging/stores/forms.py from forms.json. Change the texts there. -->
 
-```json
-"data_collection_permissions": {
-  "required": ["none"]
-}
+Английский текст вставляйте в форму как есть. Русский объясняет, что вы вставляете.
+
+- Архив: `packaging/stores/packages/proxy-workbench-extension-firefox-store.zip`
+- Категория: Privacy & Security
+- Сайт: https://proxyworkbench.com/
+- Поддержка: https://github.com/DavidVoitenko/proxy-workbench/issues
+- Почта, которую видят люди: contact@proxyworkbench.com
+- Политика конфиденциальности: https://proxyworkbench.com/privacy.html#browser-extension
+- Лицензия: GNU Affero General Public License v3.0 only (AGPL-3.0-only)
+
+## Зачем нужно каждое право
+
+| Право | Когда спрашивается | Зачем |
+| --- | --- | --- |
+| `proxy` | При установке | Включает и выключает прокси только в этом браузере и только по кнопке. |
+| `storage` | При установке | Хранит настройки, список прокси на полчаса и состояние подключения. Синхронизация не используется. |
+| `alarms` | При установке | Раз в минуту проверяет, отвечает ли прокси, пока он подключён. |
+| `privacy` | При установке | Ограничивает WebRTC на время подключения. В окне есть флажок, после отключения настройка возвращается. |
+| `webRequest` | По кнопке | Необязательное. Спрашивается по кнопке «Разрешить вход на прокси» и нужно только для входа на свой HTTP-прокси с паролем. |
+| `webRequestBlocking` | По кнопке | Необязательное. Без него Firefox не принимает ответ с логином и паролем прокси. |
+| `<all_urls>` | При установке | В Firefox без него прокси не работает вовсе. В Chrome и Edge это необязательное право, оно спрашивается вместе со входом на свой прокси. |
+
+## Тексты для полей
+
+### Privacy policy
+
+```text
+Proxy Workbench collects nothing about you. The project has no servers, accounts, analytics or crash reports.
+
+The extension keeps its settings in your browser: the proxy source, country, site list, exceptions, theme, language and, if you enter them, the address, login and password of your own proxy. The browser does not encrypt them separately. Removing the extension deletes them.
+
+While you are connected, your browser sends its traffic through the proxy that you chose. Strangers run the free proxies. The owner of a proxy sees your IP address and which sites you open. Through free proxies the extension sends only HTTPS and WSS.
+
+The extension reads the public proxy list from raw.githubusercontent.com or, if it does not answer, from raw.githack.com and cdn.jsdelivr.net. It opens www.gstatic.com through the proxy to check that it works. The button Check IP and WebRTC asks api64.ipify.org for your address and shows it to you. These services see the address of the request.
+
+We do not sell or transfer data to anyone and do not use it for advertising or credit decisions.
+
+Full text: https://proxyworkbench.com/privacy.html#browser-extension
+Questions: contact@proxyworkbench.com
 ```
 
-## Сбор данных (`data_collection_permissions`)
+### Notes to Reviewer
 
-**Ответ: `required: ["none"]`.**
-Разработчик не собирает и не передаёт личные данные, историю, телеметрию или отчёты об ошибках. Настройки и кэш сохраняются в `browser.storage.local`. Правила вкладок хранятся в памяти или в `browser.storage.session`, если оно доступно.
+```text
+No account is needed. Open the popup and click Connect with the source Free checked. The add-on first shows a warning that strangers run these proxies, and nothing goes through them until you click Got it, connect. It then tries up to 12 addresses. Free proxies come and go, so a search can end without a result. To test without free proxies, choose My proxy and enter any HTTP proxy of yours. Disconnect restores the browser settings.
 
-Оговорка для ревьюера:
-- Когда пользователь сам нажимает «Подключить» к бесплатному прокси, трафик браузера идёт через выбранный внешний прокси (перед первым подключением показывается экран согласия, а незашифрованный `http://` блокируется в `shared/pac.js`).
-- Кнопка «Проверить IP и WebRTC» работает только по клику и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`). Запрос может пойти напрямую, тогда ipify увидит исходный IP. Проверка WebRTC проходит локально.
+Access to all sites: proxy.onRequest is called only for addresses that the add-on has access to. There are no content scripts.
 
-## Обоснование прав (`manifest.firefox.json`)
+Data: we declare none because the add-on sends us nothing: no analytics, no crash reports, no identifiers, and the project has no servers. The browser sends its own traffic to the proxy that the person chose. The popup says so before the first free proxy, and the listing says so too. The button Check IP and WebRTC makes one request to https://api64.ipify.org/ without cookies and shows the answer in the popup. If you see this differently, tell us which data type to declare and we will add it.
 
-| Право | Где используется | Зачем нужно |
-| --- | --- | --- |
-| `proxy` | `firefox/adapter.js` (`browser.proxy.onRequest`, `browser.proxy.onError`) | Использует выбранный прокси. Для бесплатных прокси можно задать страну сайта или отдельной вкладки. |
-| `storage` | `firefox/adapter.js` (`browser.storage.local`) | Локальные настройки, кэш списка прокси и состояние подключения. |
-| `alarms` | `firefox/adapter.js` (`browser.alarms`) | Проверяет бесплатный прокси и ищет замену при сбое. |
-| `privacy` | `firefox/adapter.js` (`browser.privacy.network.webRTCIPHandlingPolicy`) | По выбору пользователя и при поддержке браузера ограничивает UDP вне прокси или выключает WebRTC на время подключения. Это может прервать звонки. |
-| `<all_urls>` | `firefox/adapter.js` (`browser.proxy.onRequest.addListener(..., { urls: ['<all_urls>'] })`) | В Firefox MV2 слушатель `proxy.onRequest` требует разрешения на все URL, чтобы применять правила маршрутизации. |
-| `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` | Список проверенных бесплатных прокси. |
-| `https://raw.githack.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` | Зеркало списка. |
-| `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*` | `shared/constants.js` | Второе зеркало списка. |
-| `https://www.gstatic.com/generate_204` | `shared/constants.js`, `shared/runtime.js` | Проверка доступности прокси (HTTP 204). |
-| `optional_permissions`: `webRequest`, `webRequestBlocking` | `firefox/adapter.js` (`onAuthRequired`) | Запрашиваются только по кнопке «Разрешить вход на прокси» для собственного HTTP-прокси с логином и паролем. |
+Code: the files are not minified or generated. The source is in extensions/browser of the public repository. The same archive can be built with: python3 packaging/build_extension.py --target firefox --store --out dist/extension-store
+```
 
-## Исходный код и проверка для ревьюера
+## Права и данные
 
-- Минификаторов, сборщиков и обфускации нет: все `.js`, `.html` и `.css` внутри архива читаются напрямую.
-- Воспроизводимая сборка из корня репозитория:
-  `python3 packaging/build_extension.py --target firefox --store --out dist/extension-store`
-- Удалённый код отсутствует: нет `eval`, `new Function`, встроенных `<script>` или загрузки внешних скриптов.
+Отдельных полей для прав у Mozilla нет. Объяснение `<all_urls>` уже стоит в заметке для проверяющего.
+
+В архиве записано `data_collection_permissions: {"required": ["none"]}`: расширение ничего не отправляет проекту. Трафик к выбранному прокси отправляет сам браузер, об этом сказано в окне расширения, в описании и в заметке. Если проверяющий попросит указать `browsingActivity`, замените значение в `packaging/build_extension.py` и соберите архив снова.
+
+На вопрос об исходном коде ответьте **No**: файлы в архиве не сжаты и не собраны программой.
+
+Если что-то не сработало, спросите ИИ или напишите проекту.

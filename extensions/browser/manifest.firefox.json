@@ -11,10 +11,6 @@
     "storage",
     "alarms",
     "privacy",
-    "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*",
-    "https://raw.githack.com/DavidVoitenko/proxy-workbench/*",
-    "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*",
-    "https://www.gstatic.com/generate_204",
     "<all_urls>"
   ],
   "optional_permissions": [

@@ -7,6 +7,7 @@ Builds:
   - packaging/stores/packages/proxy-workbench-extension-firefox-store.zip
   - packaging/stores/packages/SHA256SUMS
   - all 6 listings.json files and the 24-locale F-Droid Fastlane text tree
+  - answers.md of the three extension stores from forms.json
 Runs lint_extension.py on both archives and exits non-zero on any error or warning.
 Screenshots/graphics are captured separately by capture_assets.py using Playwright + Pillow.
 """
@@ -34,6 +35,7 @@ def _load_module(name: str, path: Path):
 build_extension = _load_module('_pwb_build_extension', ROOT / 'packaging' / 'build_extension.py')
 generate_listings = _load_module('_pwb_generate_listings', HERE / 'generate_listings.py')
 lint_extension = _load_module('_pwb_lint_extension', HERE / 'lint_extension.py')
+forms = _load_module('_pwb_store_forms', HERE / 'forms.py')
 
 PACKAGES_DIR = HERE / 'packages'
 
@@ -74,10 +76,13 @@ def build_store_packages(out_dir: Path = PACKAGES_DIR) -> list[dict]:
 def main() -> int:
     packages = build_store_packages()
     listings = generate_listings.write_all(HERE)
+    if problems := forms.check():
+        raise RuntimeError('Store forms: ' + '; '.join(problems))
     report = {
         'ok': True,
         'packages': packages,
         'listings': listings,
+        'answers': forms.write_answers(),
     }
     sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return 0

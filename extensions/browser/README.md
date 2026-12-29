@@ -24,6 +24,7 @@ Settings stay in this browser. The optional IP check contacts `api64.ipify.org` 
 - `shared/popup.html`, `shared/popup.css`, `shared/popup.js`: 360 px popup with dark and light themes, keyboard navigation, and screen reader labels.
 - `_locales/`: the texts of the popup in 24 languages. `_locales/en/messages.json` is the original.
 - `icons/`: 16, 32, 48, and 128 px application icons.
+- [`packaging/stores`](../../packaging/stores/README.ru.md): packages, texts and pictures for the browser stores.
 - `tests/extension.test.mjs`: offline JavaScript tests (`node --test`).
 
 ## Permissions
@@ -37,7 +38,7 @@ Every permission in the manifests is requested for a single job:
 | `storage` | Chrome, Firefox | Saves your settings, consent flag, state, and a 30 min cache of the proxy list locally. |
 | `alarms` | Chrome, Firefox | Runs a periodic health check while connected so a dead free proxy is replaced. |
 | `privacy` | Chrome, Firefox | Sets `network.webRTCIPHandlingPolicy` to `disable_non_proxied_udp` while connected when the browser allows it, and clears it on disconnect. Firefox can also disable peer connections while connected if requested. |
-| Site addresses in Chrome's `host_permissions` and Firefox's `permissions` | Chrome, Firefox | Reads the checked proxy list from GitHub or its mirrors and opens the small HTTPS check page through the selected proxy. |
+| `https://www.gstatic.com/generate_204` in `host_permissions` | Chrome | Opens the small HTTPS check page through the selected proxy and reads its status. In Firefox `<all_urls>` covers it. The proxy list needs no permission: GitHub and both mirrors allow any origin to read it. |
 | `<all_urls>` (optional in Chrome, required for `proxy.onRequest` in Firefox) | Chrome, Firefox | In Firefox, `proxy.onRequest` requires `<all_urls>` to route requests. In Chrome it is optional and requested only if you enable proxy login. |
 | `webRequest`, `webRequestAuthProvider` (optional) | Chrome | Optional. Used only when you connect your own proxy with a login and password. |
 | `webRequest`, `webRequestBlocking` (optional) | Firefox | Optional. Used only when you connect your own proxy with a login and password. |
