@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပြဿနာ</b></summary>
 
 - [အလုပ်မလုပ်ပါ](https://proxyworkbench.com/start/it-does-not-work.my.html)
+- [အက်ပ်၏ စာအားလုံး](https://proxyworkbench.com/start/messages.my.html)
 - [ချိတ်ဆက်ထားသော်လည်း ဘာမှမပွင့်](https://proxyworkbench.com/start/connected-but-nothing-opens.my.html)
 - [VPN ကို ပိတ်ရန်](https://proxyworkbench.com/start/turn-off-vpn.my.html)
 - [VPN စာရင်းသွင်းမှုကို ပယ်ဖျက်ရန်](https://proxyworkbench.com/start/cancel-vpn-subscription.my.html)

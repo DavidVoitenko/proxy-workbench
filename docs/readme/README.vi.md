@@ -561,6 +561,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sự cố</b></summary>
 
 - [ứng dụng không hoạt động](https://proxyworkbench.com/start/it-does-not-work.vi.html)
+- [mọi thông báo của ứng dụng](https://proxyworkbench.com/start/messages.vi.html)
 - [đã kết nối nhưng không mở được gì](https://proxyworkbench.com/start/connected-but-nothing-opens.vi.html)
 - [tắt VPN](https://proxyworkbench.com/start/turn-off-vpn.vi.html)
 - [hủy gói đăng ký VPN](https://proxyworkbench.com/start/cancel-vpn-subscription.vi.html)

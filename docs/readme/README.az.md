@@ -561,6 +561,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problem</b></summary>
 
 - [işləmir](https://proxyworkbench.com/start/it-does-not-work.az.html)
+- [tətbiqin bütün mesajları](https://proxyworkbench.com/start/messages.az.html)
 - [qoşulub, amma heç nə açılmır](https://proxyworkbench.com/start/connected-but-nothing-opens.az.html)
 - [VPN-i söndürmək](https://proxyworkbench.com/start/turn-off-vpn.az.html)
 - [VPN abunəliyini ləğv etmək](https://proxyworkbench.com/start/cancel-vpn-subscription.az.html)

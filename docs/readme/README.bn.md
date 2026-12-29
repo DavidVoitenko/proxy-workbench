@@ -561,6 +561,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>সমস্যা</b></summary>
 
 - [কাজ করছে না](https://proxyworkbench.com/start/it-does-not-work.bn.html)
+- [অ্যাপের সব বার্তা](https://proxyworkbench.com/start/messages.bn.html)
 - [সংযুক্ত, কিন্তু কিছু খোলে না](https://proxyworkbench.com/start/connected-but-nothing-opens.bn.html)
 - [VPN বন্ধ করা](https://proxyworkbench.com/start/turn-off-vpn.bn.html)
 - [VPN সাবস্ক্রিপশন বাতিল করা](https://proxyworkbench.com/start/cancel-vpn-subscription.bn.html)

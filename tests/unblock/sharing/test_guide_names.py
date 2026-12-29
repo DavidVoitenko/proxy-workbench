@@ -87,7 +87,7 @@ def stars(line):
 def plain(text):
     """One spelling of spaces and hyphens, without a full stop and without the place for a name at the end."""
     text = text.replace('\u2011', '-').replace('\xa0', ' ')
-    return re.sub(r'\s*(?:\{\w+\}|%\d\$s)$', '', text).strip().rstrip('.:')
+    return re.sub(r'\s*(?:\{\w+\}|\(\{\w+\}\)|%\d\$s)$', '', text).strip().rstrip('.:')
 
 
 def shown(code):

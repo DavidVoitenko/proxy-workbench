@@ -20,6 +20,7 @@ class HelpTreePage(unittest.TestCase):
         self.page.goto(self.url + '#help')
         tree = self.page.locator('#help-tree')
         expect(tree.locator('h2')).to_have_text('Three questions, one step')
+        expect(self.page.get_by_role('region', name='Three questions, one step')).to_have_id('help-tree')
         # Nothing but the four devices is there until somebody asks.
         self.assertEqual(tree.locator('details').count(), 4)
         self.fold('computer')

@@ -103,6 +103,7 @@
   function draw() {
     const title = make('h2', 'faq-title', own().title);
     title.id = 'help-tree-title';
+    box.setAttribute('aria-labelledby', title.id);
     box.replaceChildren(title, question('device'), make('div', 'faq-accordion', ...HELP_TREE.tree.map(device)));
   }
   draw();
