@@ -15,15 +15,15 @@ A free server can fall silent at any minute. Add our profile to let the app choo
 
 ## From a computer
 
-Open **Phone and other devices → iPhone and Apple TV → Auto-switching VPN**. Install free sing-box on the iPhone or iPad. In sing-box, choose **New Profile → Scan QR Code**. [Scan the code on iPhone or iPad](phone-iphone.md), save the profile and optionally [transfer it to Apple TV](apple-tv.md). On a Mac, press **Copy link** and paste it into a Remote profile. The computer can be off after setup.
+Open **Phone and other devices → iPhone and Apple TV → Auto-switching VPN**. Install free sing-box on the iPhone or iPad. Open it and tap **Install Network Extension** the first time. Then choose **New Profile → Scan QR Code**. [Scan the code on iPhone or iPad](phone-iphone.md), save the profile and optionally [transfer it to Apple TV](apple-tv.md). On a Mac, press **Copy link** and paste it into a Remote profile. The computer can be off after setup.
 
 ## What to do
 
 Open the [iPhone VPN page](https://proxyworkbench.com/iphone.html) in Safari.
 
 1. Tap **Install sing-box from the App Store**. If it’s already installed, continue to the next step.
-2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import.
-3. In sing-box, select the new profile, turn on VPN and tap **Allow**. On the setup page, tap **Check VPN**.
+2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import. In sing-box, tap **Import**, then **Create**.
+3. The first time, tap **Install Network Extension** in sing-box, then **Allow**, and enter your iPhone passcode. Select the new profile and tap ▶︎. On the setup page, tap **Check VPN**.
 
 Want to pick countries for individual sites or block ads? In step 2, keep **All countries** and select **Profile with controls**. This option starts off. The page checks the list on GitHub. If the profile is missing, the regular one stays selected. Clear the checkbox to choose the regular profile again.
 
@@ -43,7 +43,7 @@ After switching modes, close existing connections and reopen the site. To restor
 
 ## To have the VPN turn on by itself
 
-Open **Settings**, then **VPN**, tap the **i** next to the app and turn on **Connect On Demand**. The iPhone then brings the VPN up after sleep and after a change of network. See [a VPN that starts by itself](iphone-auto-vpn.md).
+In sing-box, open **Settings** → **On Demand Rules** and choose **Always On**. The iPhone then brings the VPN up after sleep and after a change of network. See [a VPN that starts by itself](iphone-auto-vpn.md).
 
 ## Good to know
 

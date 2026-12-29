@@ -20,8 +20,8 @@ No tenemos una aplicación propia en el App Store. Añade nuestro perfil a la ap
 Abra la [página de la VPN para iPhone](https://proxyworkbench.com/iphone.es.html) en Safari.
 
 1. Pulse **Instalar sing-box desde el App Store**. Si ya tiene la app, pase al siguiente paso.
-2. Mantenga la opción **Todos los países** o pulse **Elegir país**. Pulse **Añadir a sing-box**, luego **Abrir** y confirme la importación.
-3. En sing-box, seleccione el perfil nuevo, active la VPN y pulse **Permitir**. En la página de configuración, pulse **Comprobar VPN**.
+2. Mantenga la opción **Todos los países** o pulse **Elegir país**. Pulse **Añadir a sing-box**, luego **Abrir** y confirme la importación. En sing-box, pulse **Import** y luego **Create**.
+3. La primera vez, pulse **Install Network Extension** en sing-box, luego **Permitir**, e introduzca el código del iPhone. Seleccione el perfil nuevo y pulse ▶︎. En la página de configuración, pulse **Comprobar VPN**.
 
 Desactiva la VPN en sing-box. Si vuelve a conectarse, desactiva la conexión bajo demanda en los ajustes de VPN.
 

@@ -17,6 +17,7 @@ import zlib
 from proxy_workbench.integrations import telegram_bot as bot
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.sharing import iphone_profiles
 from tests.support import web_support
 
 
@@ -135,7 +136,9 @@ class WorkerTests(unittest.TestCase):
             rows = qr_grid(self, base64.b64decode(png))
             with patch.object(web_support, 'qr_grid', return_value=rows):
                 decoded = web_support.decode_qr('')
-            self.assertEqual(decoded, 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/' + path)
+            # The scanner of sing-box takes only its import link: a bare address gives an empty profile.
+            self.assertEqual(decoded, iphone_profiles.singbox_import_url(
+                'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/' + path, 'Workbench'))
 
 
 class FamilyTests(unittest.TestCase):

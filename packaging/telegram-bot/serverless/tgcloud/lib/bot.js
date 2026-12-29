@@ -194,7 +194,7 @@ async function screen({ui: u, action, arg, query}, base) {
   const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
   if (action === 'qr') {
     const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
-    return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: url, caution: true,
+    return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: importLink(url), caution: true,
       rows: [[add], [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
   }
   return {title: u.labels.iphone + ' · ' + selected, body: (single ? '' :
@@ -372,6 +372,9 @@ const button = (text, callback_data) => ({text, callback_data});
 function u32(n) {
   return new Uint8Array([n >>> 24, n >>> 16, n >>> 8, n]);
 }
+// Both the iPhone camera and the scanner inside sing-box take this link. A bare address opens as text.
+const importLink = url => 'sing-box://import-remote-profile?url=' + encodeURIComponent(url) + '#Workbench';
+
 function joined(parts) {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;

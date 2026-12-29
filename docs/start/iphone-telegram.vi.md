@@ -23,8 +23,8 @@ Gửi `/start` trong cuộc trò chuyện riêng với bot đáng tin cậy có 
 
 1. **1. Cài đặt ứng dụng** · [Cài sing-box từ App Store](https://apps.apple.com/app/id6785326793)
 2. **Chọn quốc gia** (`/country`) → **Thêm vào sing-box** → Safari.
-3. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
-4. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
+3. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình. Trong sing-box, chạm vào **Import**, rồi **Create**.
+4. Lần đầu, chạm vào **Install Network Extension** trong sing-box, rồi **Cho phép**, và nhập mật mã iPhone của bạn. Chọn cấu hình mới rồi chạm vào ▶︎. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
 
 Tắt VPN trong sing-box. Nếu VPN tự kết nối lại, hãy tắt kết nối theo yêu cầu trong phần cài đặt VPN.
 

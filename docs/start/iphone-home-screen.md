@@ -18,8 +18,8 @@ We find, check and update the servers. The [sing-box app by SagerNet and its con
 ## First connection
 
 1. Tap **Set up**, then [**Install sing-box from the App Store**](https://apps.apple.com/app/id6785326793). Skip installation if you already have the app.
-2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import.
-3. In sing-box, select the new profile, turn on VPN and tap **Allow**. On the setup page, tap **Check VPN**.
+2. Keep **All countries** or tap **Choose a country**. Tap **Add to sing-box**, then **Open** and confirm the import. In sing-box, tap **Import**, then **Create**.
+3. The first time, tap **Install Network Extension** in sing-box, then **Allow**, and enter your iPhone passcode. Select the new profile and tap ▶︎. On the setup page, tap **Check VPN**.
 
 Want to pick countries for individual sites or block ads? In step 2, keep **All countries** and select **Profile with controls**. This option starts off. The page checks the list on GitHub. If the profile is missing, the regular one stays selected. Clear the checkbox to choose the regular profile again. In sing-box, open [Groups](iphone-auto-switch.md). If you’ve already added both profiles, switch back to the regular one in sing-box.
 

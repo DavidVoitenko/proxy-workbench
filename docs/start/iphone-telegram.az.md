@@ -23,8 +23,8 @@ Proxy Workbench-in açıq siyahısını təqdim edən etibarlı bota şəxsi sö
 
 1. **1. Tətbiqin quraşdırılması** · [sing-box tətbiqini App Store-dan quraşdır](https://apps.apple.com/app/id6785326793)
 2. **Ölkə seçin** (`/country`) → **sing-box tətbiqinə əlavə et** → Safari.
-3. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin.
-4. sing-box-da yeni profili seçin, VPN-i yandırın və **Allow** düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
+3. “**Bütün ölkələr**” seçimini saxlayın və ya “**Ölkə seç**” düyməsinə toxunun. “**sing-box tətbiqinə əlavə et**”, sonra **Open** düyməsinə toxunub profilin əlavə edilməsini təsdiqləyin. sing-box-da **Import**, sonra **Create** düyməsinə toxunun.
+4. İlk dəfə sing-box-da **Install Network Extension**, sonra **Allow** düyməsinə toxunun və iPhone-un passcode kodunu daxil edin. Yeni profili seçin və ▶︎ düyməsinə toxunun. Quraşdırma səhifəsində “**VPN-i yoxla**” düyməsinə toxunun.
 
 VPN-i sing-box-da söndürün. Yenidən qoşularsa, VPN ayarlarında tələb üzrə qoşulmanı söndürün.
 

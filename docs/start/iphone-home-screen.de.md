@@ -18,8 +18,8 @@ Wir suchen, prüfen und aktualisieren die Server. Die [App sing-box von SagerNet
 ## Erste Verbindung
 
 1. Tippen Sie auf **Einrichten** und dann auf [**sing-box aus dem App Store installieren**](https://apps.apple.com/app/id6785326793). Überspringen Sie die Installation, wenn Sie die App schon haben.
-2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
-3. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
+2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import. Tippen Sie in sing-box auf **Import**, dann auf **Create**.
+3. Tippen Sie beim ersten Mal in sing-box auf **Install Network Extension**, dann auf **Erlauben**, und geben Sie Ihren iPhone-Code ein. Wählen Sie das neue Profil und tippen Sie auf ▶︎. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
 
 Möchten Sie für einzelne Websites ein Land wählen oder Werbung blockieren? Lassen Sie in Schritt 2 **Alle Länder** ausgewählt und setzen Sie das Häkchen bei **Profil mit zusätzlichen Optionen**. Standardmäßig ist das Kästchen nicht angekreuzt. Die Seite prüft die Liste auf GitHub. Fehlt das Profil, bleibt das Standardprofil ausgewählt. Entfernen Sie das Häkchen, um zum Standardprofil zurückzukehren. Öffnen Sie in sing-box [Groups](iphone-auto-switch.de.md). Haben Sie bereits beide Profile hinzugefügt, wechseln Sie in sing-box zurück zum Standardprofil.
 

@@ -24,8 +24,8 @@ Instal aplikasi sing-box gratis di iPhone atau iPad. Di aplikasi, pilih New Prof
 Buka [halaman VPN iPhone](https://proxyworkbench.com/iphone.id.html) di Safari.
 
 1. Ketuk **Instal sing-box dari App Store**. Jika aplikasi sudah terinstal, lanjutkan ke langkah berikutnya.
-2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
-3. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
+2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor. Di sing-box, ketuk **Import**, lalu **Create**.
+3. Saat pertama kali, ketuk **Install Network Extension** di sing-box, lalu **Izinkan**, dan masukkan kode sandi iPhone Anda. Pilih profil baru dan ketuk ▶︎. Di halaman penyiapan, ketuk **Periksa VPN**.
 
 Ingin memilih negara untuk setiap situs atau memblokir iklan? Pada langkah 2 biarkan **Semua negara** dan centang **Profil dengan kontrol**. Opsi ini awalnya mati. Halaman memeriksa daftar di GitHub. Jika profil tidak ada, profil biasa tetap terpilih. Hapus centang untuk kembali ke profil biasa.
 
@@ -45,7 +45,7 @@ Setelah mengganti mode, tutup koneksi yang ada dan buka situs kembali. Untuk mem
 
 ## Agar VPN menyala sendiri
 
-Buka **Pengaturan**, pilih **VPN**, ketuk **i** di samping aplikasi, lalu aktifkan **Sambungkan Sesuai Permintaan**. iPhone akan menyalakan VPN kembali saat bangun dari mode tidur atau saat berpindah jaringan. Lihat [VPN yang menyala sendiri](iphone-auto-vpn.id.md).
+Di sing-box, buka **Settings** → **On Demand Rules** dan pilih **Always On**. iPhone akan menyalakan VPN kembali saat bangun dari mode tidur atau saat berpindah jaringan. Lihat [VPN yang menyala sendiri](iphone-auto-vpn.id.md).
 
 ## Perlu diketahui
 

@@ -26,7 +26,7 @@ No computer? [Set up a free VPN on an iPhone without a computer](iphone-without-
 
 ## 1. With free servers
 
-Choose sing-box. Install the [free app](https://apps.apple.com/app/sing-box-mt/id6785326793), then choose New Profile → Scan QR Code in the app. Scan the code on the computer, save the profile, check Auto Update and allow VPN on first use. If the scanner is unavailable, [add the profile from the phone](iphone-auto-switch.md). The [profile switches servers automatically](iphone-auto-switch.md) and updates even away from the computer.
+Choose sing-box. Install the [free app](https://apps.apple.com/app/sing-box-mt/id6785326793), open it, tap **Install Network Extension**, then **Allow**, and enter your iPhone passcode. Then choose **New Profile** → **Scan QR Code**, scan the code on the computer and tap **Create**. Auto Update is already on. Tap ▶︎ to start the VPN. The iPhone Camera app can read this code too. If the scanner is unavailable, [add the profile from the phone](iphone-auto-switch.md). The [profile switches servers automatically](iphone-auto-switch.md) and updates even away from the computer.
 
 On a Mac running macOS 13 or later, install [sing-box for macOS](https://sing-box.sagernet.org/en/docs/clients/apple/). Press **Copy link** in Proxy Workbench. Create a Remote profile in sing-box, paste the link, save and turn on VPN. You can transfer the profile to [Apple TV](apple-tv.md) from an iPhone or iPad.
 

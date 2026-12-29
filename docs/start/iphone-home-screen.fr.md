@@ -18,8 +18,8 @@ Nous recherchons, vérifions et actualisons les serveurs. L’[app sing-box de S
 ## Première connexion
 
 1. Touchez **Configurer**, puis [**Installer sing-box depuis l’App Store**](https://apps.apple.com/app/id6785326793). Si vous avez déjà l’app, passez directement à l’étape suivante.
-2. Gardez **Tous les pays** ou touchez **Choisir un pays**. Touchez **Ajouter à sing-box**, puis **Ouvrir** et confirmez l’importation.
-3. Dans sing-box, sélectionnez le nouveau profil, activez le VPN et touchez **Autoriser**. Sur la page de configuration, touchez **Vérifier le VPN**.
+2. Gardez **Tous les pays** ou touchez **Choisir un pays**. Touchez **Ajouter à sing-box**, puis **Ouvrir** et confirmez l’importation. Dans sing-box, touchez **Import**, puis **Create**.
+3. La première fois, touchez **Install Network Extension** dans sing-box, puis **Autoriser**, et saisissez le code de votre iPhone. Sélectionnez le nouveau profil et touchez ▶︎. Sur la page de configuration, touchez **Vérifier le VPN**.
 
 Vous voulez choisir un pays pour certains sites ou bloquer la publicité ? À l’étape 2, gardez **Tous les pays** et cochez **Profil avec options**. La case est décochée par défaut. La page vérifie la liste sur GitHub. Si le profil est absent, le profil standard reste sélectionné. Décochez la case pour revenir au profil standard. Dans sing-box, ouvrez [Groups](iphone-auto-switch.fr.md). Si vous avez déjà ajouté les deux profils, revenez au profil standard dans sing-box.
 

@@ -6,7 +6,7 @@
   <div class="my-controls" hidden>
     <label><input class="smart" type="checkbox" autocomplete="off">{{ ip.smart_choose }}</label>
     <p class="hint">{{ ip.smart_hint }}</p>
-    <p class="hint smart-load" hidden>{{ ip.smart_load }}</p>
+    <p class="hint smart-load" hidden>{{ ip.smart_load }} {{ ip.smart_failed }}</p>
     <p class="smart-result" role="status" hidden></p>
   </div>
 {%- endcapture -%}
@@ -95,8 +95,9 @@
           <a id="setup-country" href="#profiles">{{ p.countries }}</a>
           {{ controls }}<p class="warning">{{ p.warning }}</p>
           <a class="action import" href="{{ profile_link }}">{{ p.add }}</a>
+          <p class="hint">{{ ip.singbox_import }}</p>
         </li>
-        <li>{{ p.start }}</li>
+        <li>{{ ip.singbox_first }} {{ p.start }}</li>
       </ol>
       <p><a href="iphone{{ suffix }}.html#builtin">{{ ip.builtin_summary }}</a></p>
     </div>
