@@ -49,8 +49,12 @@ class Pages(unittest.TestCase):
         self.assertIn('after you remove the copy', texts['en']['offline_thanks_note'].lower())
         iphone = (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')
         note = iphone.split('id="ip-mirror"', 1)[1].split('</label>', 1)[0]
-        for phrase in ('не проверяет подпись', 'does not verify the signature'):
-            self.assertIn(phrase, note)
+        self.assertIn('{{ p.mirror_note }}', note)
+        texts = loads_own_texts((DOCS / '_data/iphone.yml').read_bytes())
+        self.assertEqual([code for code, words in texts.items() if not words.get('mirror_note')], [])
+        self.assertEqual(len(texts), 24)
+        self.assertIn('не проверяет подпись', texts['ru']['mirror_note'])
+        self.assertIn('does not verify the signature', texts['en']['mirror_note'])
 
     def test_summary_bounds(self):
         helpers = web.js_slice('// -- iphone-miniapp helpers start --', '// -- iphone-miniapp helpers end --', IPHONE)
