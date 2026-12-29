@@ -18,7 +18,7 @@
 - **Расширения (Chrome, Firefox, Edge):** всё собрано и проверено. Нужны ваши учётные записи, согласие с условиями магазинов и ответ о данных, он объяснён в `chrome-web-store/answers.md`.
 - **Microsoft Store:** нужна сборка и подпись `.exe` на Windows (`python packaging/build_windows.py --dist dist --installer --sign`).
 - **Google Play:** нужна отдельная сборка без `REQUEST_INSTALL_PACKAGES` и `UPDATE_PACKAGES_WITHOUT_USER_ACTION` в формате `.aab`, а также короткое видео демонстрации `VpnService`.
-- **F-Droid:** для ARM64 есть отдельный сценарий сборки с `WITHOUT_TOR=1` и местным Android SDK. Перед подачей нужно отключить самообновление и проверить пакет.
+- **F-Droid:** рецепт готов и собирается без самообновления. До заявки нужен выпуск с этим рецептом и решение автора о логотипе и подписи, см. `fdroid/steps.ru.md`.
 
 ## Как пересобрать файлы
 

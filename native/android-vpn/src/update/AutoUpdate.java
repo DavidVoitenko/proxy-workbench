@@ -70,7 +70,7 @@ public final class AutoUpdate {
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("update", Context.MODE_PRIVATE); }
 
-    public static boolean on(Context context) { return memory(context).getBoolean("on", true); }
+    public static boolean on(Context context) { return !Delivery.STORE && memory(context).getBoolean("on", true); }
 
     public static void on(Context context, boolean on) {
         memory(context).edit().putBoolean("on", on).apply();
@@ -121,6 +121,7 @@ public final class AutoUpdate {
 
     /** The window has opened. The first seconds belong to the person, and one look in an hour is enough. */
     public static void opened(Context window) {
+        if (Delivery.STORE) return;
         Context context = window.getApplicationContext();
         plan(context);
         MAIN.removeCallbacksAndMessages(WAITS);
@@ -167,12 +168,14 @@ public final class AutoUpdate {
 
     /** A newer version that somebody has named, or null. */
     public static String known(Context context) {
+        if (Delivery.STORE) return null;
         String version = memory(context).getString("version", null);
         return newer(context, version) ? version : null;
     }
 
     /** A newer version whose checked file is on the phone, or null. */
     public static String ready(Context context) {
+        if (Delivery.STORE) return null;
         String version = memory(context).getString("ready", null);
         return newer(context, version) && file(context, version).isFile() ? version : null;
     }

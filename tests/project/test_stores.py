@@ -12,8 +12,6 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 
-from proxy_workbench.workspace.yaml import loads_yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 STORES = ROOT / 'packaging' / 'stores'
 PACKAGES = STORES / 'packages'
@@ -429,15 +427,10 @@ class StoreConfigsAndDocsTests(unittest.TestCase):
             name = el.attrib[f'{ns}name']
             self.assertIn(name, android_ans, f'Google Play answers missing {name}')
 
-    def test_fdroid_yaml_and_ms_store_config_parse(self):
-        text = (STORES / 'fdroid' / 'org.proxyworkbench.vpn.yml').read_text(encoding='utf-8')
-        # The workspace reader requires shell commands and regular expressions to be quoted.
-        text = re.sub(r'(?m)^( +\- |UpdateCheckMode: )((?:echo |export |Tags ).+)$',
-                      lambda m: m[1] + json.dumps(m[2]), text)
-        recipe = loads_yaml(text)
-        self.assertEqual(recipe['License'], 'GPL-3.0-only')
-        self.assertEqual(recipe['RepoType'], 'git')
-        self.assertIn('export WITHOUT_TOR=1', recipe['Builds'][0]['build'])
+    def test_ms_store_config_parses_and_fdroid_has_one_recipe(self):
+        # The recipe itself is checked in test_fdroid_recipe.py. A second one beside the texts would grow old.
+        self.assertEqual([path.relative_to(ROOT).as_posix() for path in (ROOT / 'packaging').rglob('org.proxyworkbench.vpn.yml')],
+                         ['packaging/fdroid/metadata/org.proxyworkbench.vpn.yml'])
 
         ms_cfg = json.loads((STORES / 'microsoft-store' / 'package-config.json').read_text(encoding='utf-8'))
         self.assertEqual(ms_cfg['installer_type'], 'exe')

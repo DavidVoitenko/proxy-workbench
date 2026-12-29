@@ -14,7 +14,7 @@ import sys
 COMMIT = '93493ee0162650a992e8d416ef940d5a3989ab1c'
 SHA256 = '28f17709a4aaa2de035dc7f8e33d7bb504c32364ef599ce0d1d2c87174571c1a'
 ENGINE = Path(__file__).resolve().parents[1] / 'engine'
-TAGS = 'with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier'
+TAGS = 'with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,no_naive'
 
 
 def main(check):
@@ -22,8 +22,10 @@ def main(check):
     hosts = subprocess.run(['curl', '-q', '--proto', '=https', '-fsSL', '--max-time', '120', '--retry', '2', address], capture_output=True, check=True).stdout
     if hashlib.sha256(hosts).hexdigest() != SHA256:
         sys.exit('SHA-256 mismatch: the list is not the reviewed one')
-    packed = subprocess.run(['go', 'run', '-mod=readonly', '-tags', TAGS, '.', '--ads'], cwd=ENGINE, input=hosts, capture_output=True, check=True).stdout
     target = ENGINE / 'ads.gz'
+    if not check and not target.exists():       # F-Droid builds without the packed file. The engine that packs it wants one, even empty.
+        target.touch()
+    packed = subprocess.run(['go', 'run', '-mod=readonly', '-tags', TAGS, '.', '--ads'], cwd=ENGINE, input=hosts, capture_output=True, check=True).stdout
     if check:
         sys.exit(0 if target.read_bytes() == packed else 'engine/ads.gz is made of another list')
     target.write_bytes(packed)
