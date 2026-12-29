@@ -45,7 +45,7 @@ def build_store_packages(out_dir: Path = PACKAGES_DIR) -> list[dict]:
 
     for target in build_extension.TARGETS:
         payloads = build_extension.collect_target_payloads(target, store=True)
-        archive_bytes = build_extension.build_zip_bytes(payloads, store=True)
+        archive_bytes = build_extension.build_zip_bytes(payloads)
         digest = hashlib.sha256(archive_bytes).hexdigest()
         zip_name = f'proxy-workbench-extension-{target}-store.zip'
         zip_path = out_dir / zip_name
