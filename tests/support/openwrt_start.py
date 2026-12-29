@@ -498,7 +498,8 @@ class Home:
         self.nothing_leaked(since)
 
         print('The core is killed and cannot start', flush=True)
-        self.router('mv /usr/bin/sing-box /usr/bin/away; killall -9 sing-box; sleep 0.3')
+        self.router('mv /usr/bin/sing-box /usr/bin/away; killall -9 sing-box')
+        time.sleep(0.3)
         assert self.state() == ('reconnecting', 'tunnel_down'), self.state()
         for _ in range(3):
             self.blocked(seconds=3)

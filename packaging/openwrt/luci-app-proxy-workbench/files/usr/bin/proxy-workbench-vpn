@@ -528,12 +528,16 @@ build_config() {
 		[ -n "$meta" ] || continue
 		tested=$((tested + 1))
 		if start_probe; then
+			tries=0
 			until_time=$(($(seconds) + PROBE_SECONDS))
 			while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
 				if probe_proxy "$probe_port"; then
 					found=1
 					break
 				fi
+				# The port is known to be open, so a third refusal comes from the server.
+				tries=$((tries + 1))
+				if [ -r "$TCP_FILE" ] && [ "$tries" -ge 3 ]; then break; fi
 				[ "$(seconds)" -lt "$until_time" ] || break
 				sleep 0.2 2>/dev/null || sleep 1
 			done
