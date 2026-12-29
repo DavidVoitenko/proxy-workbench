@@ -15,6 +15,7 @@ from leak_peer import HOST, LOCAL, SERVER, Peer
 from remote import APP, MAIN
 
 RUNNER = "org.proxyworkbench.vpn.leak"
+AWAKE = "leaktest"  # the name of our lock in the kernel of the emulator
 TICK = 0.2
 RECOVERY = 75  # Recovery.java spaces resumptions of the private pool by up to 60 s.
 # Older LeakStream clients sent just -id. New ones include a failure code above the low 16 bits.
@@ -189,10 +190,24 @@ class Device:
             stack.push_async_callback(sh, "dumpsys", "deviceidle", "disable", "deep")
             await sh("dumpsys", "deviceidle", "enable", "deep")
             print("Deep idle | enabled for this test", flush=True)
+        self.begin("keep the processor of the emulator running")
+        await self.stay_awake(stack)
         stack.push_async_callback(self.wake)
         self.begin("check emulator clock for TLS")
         async with asyncio.timeout(35):
             await self.clock(peer)
+
+    async def stay_awake(self, stack):
+        # A second after the screen goes dark Android may suspend the whole virtual phone for several seconds. Then every process
+        # stands still, the probe as well, and an adb command wakes it, so that it looks like a hanging probe. Deep idle, which this
+        # test is about, limits apps while the processor runs. The lock leaves it alone.
+        async def write(file):
+            await self.shell(*self.privileged, "sh", "-c", f"'echo {AWAKE} > /sys/power/{file}'")
+
+        await write("wake_lock")
+        stack.push_async_callback(write, "wake_unlock")
+        held = await self.shell(*self.privileged, "cat", "/sys/power/wake_lock")
+        require(AWAKE in held.split(), "Cannot keep the processor of the emulator running")
 
     async def package_uid(self, pkg):
         found = re.search(r"^package:" + re.escape(pkg) + r" uid:(\d{5,6})\b",
@@ -322,36 +337,6 @@ class Device:
         self.last = current
         return carrier, phase, code
 
-    async def collect(self):
-        # TEMPORARY: everything about a stalled probe, for the comparison of two versions.
-        import os
-        folder = Path(os.environ.get("DIAG", "/tmp/diag")) / str(int(time.time()))
-        folder.mkdir(parents=True, exist_ok=True)
-        name = "$(pidof {})"
-        jobs = {"ps.txt": "ps -AT -o PID,TID,PPID,S,WCHAN,NAME,CMD", "dmesg.txt": "dmesg | tail -n 400",
-                "net.txt": "dumpsys connectivity --diag; dumpsys deviceidle; dumpsys netpolicy | head -n 200",
-                "act.txt": "dumpsys activity processes org.proxyworkbench.vpn.leak; dumpsys activity processes org.proxyworkbench.vpn.test",
-                "ss.txt": "cat /proc/net/tcp; cat /proc/net/tcp6; cat /proc/net/udp"}
-        for label, process in (("leak", RUNNER), ("netd", "netd"), ("app", APP), ("core", "libowned.so"), ("system", "system_server")):
-            jobs[label + ".txt"] = f"debuggerd -b {name.format(process)}"
-        async def one(file, command):
-            proc = await asyncio.create_subprocess_exec("adb", "-s", self.serial, "shell", *self.privileged, "sh", "-c",
-                                                        "'" + command + "'",
-                                                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
-            try:
-                data, _ = await asyncio.wait_for(proc.communicate(), 20)
-            except TimeoutError:
-                proc.kill()
-                data = b"timed out"
-            (folder / file).write_bytes(data)
-        # Threads first: the picture changes quickly.
-        await asyncio.gather(*(one(file, jobs.pop(file)) for file in ("leak.txt", "netd.txt")))
-        await asyncio.gather(*(one(file, command) for file, command in jobs.items()))
-        proc = await asyncio.create_subprocess_exec("adb", "-s", self.serial, "logcat", "-b", "all", "-d", "-v", "threadtime",
-                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
-        data, _ = await proc.communicate()
-        (folder / "logcat.txt").write_bytes(data)
-
     async def logs(self, step, peer, error):
         print(f"Failed step | {step} | {type(error).__name__} {error}", flush=True)
         print(peer.summary() if peer else "Server / site last 20s | not started", flush=True)
@@ -361,7 +346,6 @@ class Device:
             except (OSError, RuntimeError, ValueError, EOFError) as lost:
                 print("Controller |", type(lost).__name__, str(lost), flush=True)
         print("Last app state |", self.last, flush=True)
-        await self.collect()
         if not self.emulator:
             print("Android / Mihomo logcat, dumpsys connectivity and dumpsys vpn_management skipped | "
                   "emulator not verified", flush=True)
@@ -381,6 +365,9 @@ class Device:
                    "AndroidRuntime:E", "Vpn:I", "*:S")
         await show("Mihomo", "logcat", "-d", "-v", "brief", "LeakCore:V", "Mihomo:V", "mihomo:V",
                    "libowned:V", "libowned.so:V", "libc:F", "*:S")
+        # Tells a phone that has slept from a program that hangs.
+        await show("Suspend", "logcat", "-b", "all", "-d", "-v", "time", "PM:I", "BatteryStatsService:I", "*:S",
+                   targets=("suspend",))
         for service in ("connectivity", "vpn_management"):
             await show("dumpsys " + service, "shell", "dumpsys " + service + " 2>&1 | "
                        "grep -iE 'active default|NetworkAgentInfo|tun[0-9]|vpn|proxyworkbench|permission denied' "
@@ -640,7 +627,39 @@ class Exercise:
         await self.state("wifi")
         await traffic.recovered(start)
 
+    async def slept(self):
+        text = await self.device.adb("shell", "logcat -b all -d -v time PM:I '*:S' | grep -c 'suspend entry'; true")
+        return int(text)
+
+    async def real_sleep(self):
+        # TEMPORARY: the phone really sleeps for half a minute, nobody asks it anything, and then the person wakes it.
+        traffic, device = self.traffic, self.device
+        priv = device.privileged
+        for number in range(1, 5):
+            await traffic.finish()
+            before = await self.slept()
+            await device.shell("input", "keyevent", "KEYCODE_SLEEP")
+            await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_unlock'")
+            await asyncio.sleep(30)
+            for attempt in range(6):
+                try:
+                    await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_lock'")
+                    break
+                except (OSError, RuntimeError) as error:
+                    print("Lock |", error, flush=True)
+            start = time.monotonic()
+            await device.wake()
+            await device.screen(True)
+            traffic.begin(f"{number} Real sleep")
+            traffic.stream = asyncio.create_task(traffic.pump())
+            await self.state()
+            await traffic.recovered(start)
+            print(f"REALSLEEP {number} | suspended {await self.slept() - before} times, back", flush=True)
+
     async def rounds(self):
+        import os
+        if os.environ.get("REALSLEEP"):
+            return await self.real_sleep()
         retried = False
         number = 1
         while number <= 3:
