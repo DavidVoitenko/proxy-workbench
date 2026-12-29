@@ -17,7 +17,7 @@ You need a free GitHub account and no programs.
 
 Your copy takes the code of that version from the project, builds the source archive, the Python package and both AppImages, downloads the published files and compares them. Nothing is published and no secret is needed. Open the finished run to [read the answer](#read-the-answer).
 
-If the code of a version has no file `packaging/repeat_build.py`, its files were built in an earlier way. They have the time of their build inside, so their bytes cannot match.
+If the code of a version has no file `packaging/repeat_build.py`, its files were built in an earlier way. The source archive still matches: a second build of 4.6.0 gave the published bytes. The Python package and the AppImage have the time of their build inside, so their bytes cannot match.
 
 ## Build on your computer
 

@@ -203,6 +203,10 @@ def _program(path):
 
     archive = CArchiveReader(str(path))
     for name, (*_, kind) in archive.toc.items():
+        if name == 'base_library.zip':              # The part of Python that starts first. Its order used to be random.
+            with zipfile.ZipFile(io.BytesIO(archive.extract(name))) as library:
+                yield from ((f'{name}/{item}', library.read(item)) for item in library.namelist())
+            continue
         if kind != 'z':
             yield name, archive.extract(name)
             continue
