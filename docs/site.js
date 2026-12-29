@@ -23,6 +23,7 @@
         this.canvas = document.createElement('canvas');
         this.canvas.className = 'cable';
         this.canvas.setAttribute('aria-hidden', 'true');
+        this.canvas.hidden = true;           // It appears in its place. Shown before, it would jump there.
         home.prepend(this.canvas);
         this.sparks = calm.matches ? [] : [0, 1].map(number => {
           const spark = document.createElement('i');
@@ -47,8 +48,7 @@
           const turned = getComputedStyle(item).direction === 'rtl' ? TURNED[way] || way : way;
           return { x: box.x + box.width / 2 - own.x, y: box.y + box.height / 2 - own.y, way: turned || 'down', swing: Number(swing) || 0 };
         });
-        this.canvas.hidden = places.length < 2;
-        if (places.length < 2) return;
+        if (places.length < 2) { this.canvas.hidden = true; return; }
         let line = `M${places[0].x.toFixed(1)} ${places[0].y.toFixed(1)}`, long = 0;
         const points = [[places[0].x, places[0].y]];
         for (let index = 1; index < places.length; index += 1) {
@@ -64,11 +64,12 @@
         }
         const thick = this.home.clientWidth < 768 ? 13 : 18, sharp = Math.min(devicePixelRatio || 1, 2);
         const key = `${line} ${thick} ${sharp}`;
-        if (key === this.key) return;
+        if (key === this.key) { this.canvas.hidden = false; return; }
         this.key = key;
         const room = 34, xs = points.map(point => point[0]), ys = points.map(point => point[1]);
         const left = Math.min(...xs) - room, top = Math.min(...ys) - (points[0][1] <= 1 ? 0 : room), width = Math.max(...xs) + room - left, height = Math.max(...ys) + room - top;
         Object.assign(this.canvas.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+        this.canvas.hidden = false;
         this.canvas.width = width * sharp;
         this.canvas.height = height * sharp;
         const ink = this.canvas.getContext('2d');

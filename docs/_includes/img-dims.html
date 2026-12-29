@@ -1,4 +1,7 @@
-{%- comment -%}Add exact width, height, loading="lazy", and decoding="async" to doc images to prevent layout shift.{%- endcomment -%}
+{%- comment -%}
+Add exact width, height, loading="lazy", and decoding="async" to doc images to prevent layout shift,
+and the smaller copy of a screenshot for phones and slow networks (small.html).
+{%- endcomment -%}
 {%- assign img_parts = include.html | split: "<img " -%}
 {{- img_parts[0] -}}
 {%- for part in img_parts offset: 1 -%}
@@ -59,9 +62,11 @@
       {%- assign img_w = 1280 -%}{%- assign img_h = 640 -%}
     {%- endif -%}
     {%- if img_w != "" and img_h != "" -%}
+      {%- assign img_shown = 832 -%}
       {%- if has_w -%}
         {%- assign decl_w = img_tag | split: 'width="' | last | split: '"' | first | plus: 0 -%}
         {%- if decl_w > 0 -%}
+          {%- assign img_shown = decl_w -%}
           {%- assign half_w = img_w | divided_by: 2 -%}
           {%- assign calc_h = decl_w | times: img_h | plus: half_w | divided_by: img_w -%}
           {%- capture img_extra -%}{{ img_extra }}height="{{ calc_h }}" {% endcapture -%}
@@ -69,6 +74,8 @@
       {%- else -%}
         {%- capture img_extra -%}{{ img_extra }}width="{{ img_w }}" height="{{ img_h }}" {% endcapture -%}
       {%- endif -%}
+      {%- capture img_small -%}{%- include small.html src=img_src full=img_w tall=img_h shown=img_shown -%}{%- endcapture -%}
+      {%- unless img_small == "" -%}{%- capture img_extra -%}{{ img_extra }}{{ img_small | strip }} {% endcapture -%}{%- endunless -%}
     {%- endif -%}
   {%- endunless -%}
   {{- "<img " -}}{{ img_extra }}{{ part }}

@@ -14,6 +14,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
 - Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **[Сайт](https://proxyworkbench.com/index.ru.html) расходует меньше трафика в медленной сети.** На телефоне главная страница при открытии загружает 125 КБ вместо 451 КБ. Остальные картинки загружаются по мере прокрутки. У функций для опытных пользователей теперь есть и [отдельная страница](https://proxyworkbench.com/functions-expert.ru.html).
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -25,6 +26,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
 - The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **[The website](https://proxyworkbench.com) needs less data on a slow network.** On a phone the first page loads 125 KB instead of 451 KB when it opens. Other pictures load as you scroll. Functions for experienced people also have [a page of their own](https://proxyworkbench.com/functions-expert.html).
 
 ## [4.6.0] — 2026-12-27
 

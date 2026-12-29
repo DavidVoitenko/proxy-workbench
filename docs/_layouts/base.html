@@ -114,6 +114,9 @@
   {% include schema.html %}
   {%- endif %}
   <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
+  {%- if content contains 'class="ws plate' %}
+  <link rel="stylesheet" href="{{ '/who-sees.css' | relative_url }}?v={{ version }}">
+  {%- endif %}
   {%- assign sheet = page.layout -%}
   {%- case page.layout -%}{%- when "open" or "proxies" -%}{%- assign sheet = "entry" -%}{%- when "guide" or "manual" -%}{%- assign sheet = "doc" -%}{%- when "base" or "servers" or "demo" -%}{%- assign sheet = "" -%}{%- endcase -%}
   {%- unless sheet == "" %}
