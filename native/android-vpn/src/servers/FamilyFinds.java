@@ -167,9 +167,9 @@ public final class FamilyFinds {
             } else {
                 String password = new String(data, 38, 11, StandardCharsets.US_ASCII);
                 if (!password.matches("[A-Z0-9]{5}-[A-Z0-9]{5}")) throw bad();
-                SSLContext context = SSLContext.getInstance("TLS");
-                context.init(null, new TrustManager[]{new Pinned(Arrays.copyOfRange(data, 6, 38))}, null);
-                try (SSLSocket secure = (SSLSocket) context.getSocketFactory().createSocket(socket, peer.getHostAddress(), port, true)) {
+                SSLContext tls = SSLContext.getInstance("TLS");
+                tls.init(null, new TrustManager[]{new Pinned(Arrays.copyOfRange(data, 6, 38))}, null);
+                try (SSLSocket secure = (SSLSocket) tls.getSocketFactory().createSocket(socket, peer.getHostAddress(), port, true)) {
                     secure.startHandshake(); // the password leaves only after the certificate was compared
                     byte[] retry = new byte[15];
                     new SecureRandom().nextBytes(retry);
