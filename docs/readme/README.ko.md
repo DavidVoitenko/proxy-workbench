@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>프록시</b>&nbsp;·&nbsp;8</summary>
 
-- [무료 목록](https://proxyworkbench.com/start/find-free-proxies.ko.html). <b>Find</b>를 누르면 빠른 목록 14개를 읽어요. 전체 113개를 모두 확인하려면 <b>More settings</b>에서 <b>All enabled sources</b>에 체크하세요. 내 목록도 추가할 수 있어요.
+- [무료 목록](https://proxyworkbench.com/start/find-free-proxies.ko.html). <b>Find</b>를 누르면 빠른 목록 14개를 읽어요. 전체 93개를 모두 확인하려면 <b>More settings</b>에서 <b>All enabled sources</b>에 체크하세요. 내 목록도 추가할 수 있어요.
 - [어떤 형식이든 내 프록시 추가](https://proxyworkbench.com/start/own-proxy.ko.html). 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.
 - [무료 프록시로 VPN 사용](https://proxyworkbench.com/start/free-proxies-vpn.ko.html). 내 사이트가 프록시를 통해 열릴 때만 연결해요.
 - [내 사이트에서 확인](https://proxyworkbench.com/start/check-my-list.ko.html). 원하는 만큼 실제 요청을 보내고 기대한 응답이 오는지 확인해요.

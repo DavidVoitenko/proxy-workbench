@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/layers-dark.svg"><img src="docs/assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxies</b>&nbsp;·&nbsp;8</summary>
 
-- [Free lists](https://proxyworkbench.com/start/find-free-proxies.html). **Find** checks 14 fast-start lists. Open **More settings** and tick **All enabled sources** to scan all 113. You can add your own.
+- [Free lists](https://proxyworkbench.com/start/find-free-proxies.html). **Find** checks 14 fast-start lists. Open **More settings** and tick **All enabled sources** to scan all 93. You can add your own.
 - [Your own proxies in any spelling](https://proxyworkbench.com/start/own-proxy.html). Paste a line, a table, a message from the seller or a link.
 - [A VPN through free proxies](https://proxyworkbench.com/start/free-proxies-vpn.html). The app connects only when your sites open through the proxy.
 - [Checks on your sites](https://proxyworkbench.com/start/check-my-list.html). Real requests, repeated as often as you want, with the answer you expect.

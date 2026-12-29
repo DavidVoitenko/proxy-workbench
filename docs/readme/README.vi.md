@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Danh sách miễn phí](https://proxyworkbench.com/start/find-free-proxies.vi.html). **Find** kiểm tra 14 danh sách nhanh. Mở **More settings** rồi chọn **All enabled sources** để quét cả 113 danh sách. Bạn có thể thêm danh sách riêng.
+- [Danh sách miễn phí](https://proxyworkbench.com/start/find-free-proxies.vi.html). **Find** kiểm tra 14 danh sách nhanh. Mở **More settings** rồi chọn **All enabled sources** để quét cả 93 danh sách. Bạn có thể thêm danh sách riêng.
 - [Proxy riêng ở mọi định dạng](https://proxyworkbench.com/start/own-proxy.vi.html). Dán một dòng, bảng, tin nhắn của người bán hoặc liên kết.
 - [VPN qua proxy miễn phí](https://proxyworkbench.com/start/free-proxies-vpn.vi.html). Ứng dụng chỉ kết nối nếu các trang web bạn cần mở được qua proxy.
 - [Kiểm tra trang web của bạn](https://proxyworkbench.com/start/check-my-list.vi.html). Gửi yêu cầu thật, lặp lại bao nhiêu lần tùy ý và đối chiếu với nội dung phản hồi mong đợi.

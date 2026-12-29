@@ -1,8 +1,10 @@
 import asyncio
 import contextlib
+import datetime
 import gzip
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import time
@@ -45,7 +47,7 @@ class CatalogTests(unittest.TestCase):
     def test_corrected_catalog_is_versioned_and_legacy_aliases_survive(self):
         catalog = source_catalog.load_bundled()
         self.assertEqual(catalog['schema_version'], 1)
-        self.assertEqual(len(catalog['sources']), 163)
+        self.assertEqual(len(catalog['sources']), 168)
         self.assertGreaterEqual(catalog['revision'], 2026092502)
         self.assertEqual(len(catalog['sources'][0]['legacy_specs']), 1)
         aliases = source_catalog.legacy_aliases(catalog)
@@ -843,8 +845,31 @@ class CatalogSetsTest(unittest.TestCase):
         self.assertEqual(tuple(self.sets['quick']['members']), source_catalog.DEFAULT_QUICK)
         self.assertEqual(tuple(self.sets['experimental']['members']), source_catalog.DEFAULT_LAST)
         order = self.sets['all-supported']['members']
-        self.assertEqual((len(order), tuple(order[:14]), tuple(order[-32:])),
-                         (113, source_catalog.DEFAULT_QUICK, source_catalog.DEFAULT_LAST))
+        self.assertEqual((len(order), tuple(order[:14]), tuple(order[-18:])),
+                         (93, source_catalog.DEFAULT_QUICK, source_catalog.DEFAULT_LAST))
+
+    def test_lists_whose_authors_stopped_are_off_and_say_why(self):
+        stopped = set(source_catalog.DEFAULT_STOPPED)
+        self.assertEqual(stopped, {member for member, source in self.sources.items()
+                                   if source['priority_reason'].startswith('Off: this file has not changed since')})
+        for member in stopped:
+            with self.subTest(member):
+                source = self.sources[member]
+                self.assertEqual((source['enabled_by_default'], source['sets']), (False, []))
+                self.assertTrue(source_catalog.collectable_source(source), 'whoever chose it by hand keeps it')
+                since = re.search(r'since (\d{4}-\d\d-\d\d)', source['update_claim'])[1]
+                self.assertIn(since, source['priority_reason'])
+                self.assertTrue(source['access_note'].startswith(f'Has not changed since {since}'), 'the row of the list shows this')
+                self.assertLess(datetime.date.fromisoformat(since), datetime.date(2026, 11, 29), 'four weeks without a change')
+
+    def test_the_lists_of_december_have_a_licence_a_second_address_and_a_credit_where_it_is_asked_for(self):
+        for number in range(115, 120):
+            source = self.sources[f'new-{number}']
+            with self.subTest(source['id']):
+                self.assertIn(source['rights']['data_license'], ('MIT', 'CC-BY-4.0'))
+                self.assertEqual(bool(source['rights']['attribution']), source['rights']['data_license'] == 'CC-BY-4.0')
+                self.assertTrue(source['rights']['terms_url'].endswith('/LICENSE'))
+                self.assertTrue(source['fallback_urls'], 'one blocked host must not switch the list off')
 
     def test_source_sets_field_agrees_with_set_definitions(self):
         for member, source in self.sources.items():

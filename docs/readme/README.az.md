@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy-lər</b>&nbsp;·&nbsp;8</summary>
 
-- [Pulsuz siyahılar](https://proxyworkbench.com/start/find-free-proxies.az.html). **Find** düyməsi 14 sürətli siyahını oxuyur. Hamısını (113) yoxlamaq üçün **More settings** bölməsini açıb **All enabled sources** seçimini işarələyin. Öz siyahılarınızı da əlavə edə bilərsiniz.
+- [Pulsuz siyahılar](https://proxyworkbench.com/start/find-free-proxies.az.html). **Find** düyməsi 14 sürətli siyahını oxuyur. Hamısını (93) yoxlamaq üçün **More settings** bölməsini açıb **All enabled sources** seçimini işarələyin. Öz siyahılarınızı da əlavə edə bilərsiniz.
 - [Öz proxy-ləriniz, istənilən yazılışda](https://proxyworkbench.com/start/own-proxy.az.html). Sətir, cədvəl, satıcıdan gələn mesaj və ya link yapışdırın.
 - [Pulsuz proxy-lərlə VPN](https://proxyworkbench.com/start/free-proxies-vpn.az.html). Tətbiq yalnız saytlarınız proxy üzərindən açıldıqda qoşulur.
 - [Saytlarınızda yoxlama](https://proxyworkbench.com/start/check-my-list.az.html). Həqiqi sorğular, istədiyiniz qədər təkrarlanır və gözlədiyiniz cavabla yoxlanır.

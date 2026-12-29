@@ -218,7 +218,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>پروکسی‌ها</b>&nbsp;·&nbsp;8</summary>
 
-- [فهرست‌های رایگان](https://proxyworkbench.com/start/find-free-proxies.fa.html). دکمهٔ <b>Find</b> تعداد 14 فهرست سریع را می‌خواند. برای بررسی همهٔ 113 فهرست، <b>More settings</b> را باز کنید و <b>All enabled sources</b> را تیک بزنید. می‌توانید فهرست‌های خودتان را هم اضافه کنید.
+- [فهرست‌های رایگان](https://proxyworkbench.com/start/find-free-proxies.fa.html). دکمهٔ <b>Find</b> تعداد 14 فهرست سریع را می‌خواند. برای بررسی همهٔ 93 فهرست، <b>More settings</b> را باز کنید و <b>All enabled sources</b> را تیک بزنید. می‌توانید فهرست‌های خودتان را هم اضافه کنید.
 - [پروکسی‌های خودتان با هر قالبی](https://proxyworkbench.com/start/own-proxy.fa.html). یک خط، جدول، پیام فروشنده یا پیوند وارد کنید.
 - ‏[VPN از راه پروکسی‌های رایگان](https://proxyworkbench.com/start/free-proxies-vpn.fa.html). برنامه فقط وقتی وصل می‌شود که سایت‌های شما از راه پروکسی باز شوند.
 - [بررسی در سایت‌های خودتان](https://proxyworkbench.com/start/check-my-list.fa.html). درخواست‌های واقعی را هر چند بار که بخواهید می‌فرستد و پاسخ موردانتظارتان را بررسی می‌کند.

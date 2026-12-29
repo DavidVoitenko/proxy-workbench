@@ -191,8 +191,8 @@ FRESH_LIST = 86400
 
 
 def _late_lists():
-    from ..sources.catalog import DEFAULT_LAST
-    return json.dumps(DEFAULT_LAST)
+    from ..sources.catalog import DEFAULT_LAST, DEFAULT_STOPPED
+    return json.dumps((*DEFAULT_LAST, *DEFAULT_STOPPED))
 
 
 def _has_late_lists(conn, collection_id):

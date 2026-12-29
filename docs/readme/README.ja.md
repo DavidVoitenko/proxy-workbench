@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ</b>&nbsp;·&nbsp;8</summary>
 
-- [無料リスト](https://proxyworkbench.com/start/find-free-proxies.ja.html)。 <b>検索</b>は 14 件の高速リストを読み込みます。113 件すべてを調べるには、<b>その他の設定</b>を開いて<b>有効なすべての取得元</b>にチェックを入れてください。自分のリストも追加できます。
+- [無料リスト](https://proxyworkbench.com/start/find-free-proxies.ja.html)。 <b>検索</b>は 14 件の高速リストを読み込みます。93 件すべてを調べるには、<b>その他の設定</b>を開いて<b>有効なすべての取得元</b>にチェックを入れてください。自分のリストも追加できます。
 - [さまざまな形式のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。
 - [無料プロキシ経由で VPN に接続](https://proxyworkbench.com/start/free-proxies-vpn.ja.html)。 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - [指定したサイトでチェック](https://proxyworkbench.com/start/check-my-list.ja.html)。 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。

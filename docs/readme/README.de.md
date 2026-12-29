@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxys</b>&nbsp;·&nbsp;8</summary>
 
-- [Kostenlose Listen](https://proxyworkbench.com/start/find-free-proxies.de.html). **Suchen** prüft 14 schnelle Startlisten. Öffnen Sie **Weitere Einstellungen** und aktivieren Sie **Alle aktiven Quellen**, um alle 113 zu prüfen. Eigene Listen können Sie hinzufügen.
+- [Kostenlose Listen](https://proxyworkbench.com/start/find-free-proxies.de.html). **Suchen** prüft 14 schnelle Startlisten. Öffnen Sie **Weitere Einstellungen** und aktivieren Sie **Alle aktiven Quellen**, um alle 93 zu prüfen. Eigene Listen können Sie hinzufügen.
 - [Ihre Proxys in jedem Format](https://proxyworkbench.com/start/own-proxy.de.html). Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.
 - [VPN über kostenlose Proxys](https://proxyworkbench.com/start/free-proxies-vpn.de.html). Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.
 - [Prüfungen Ihrer Webseiten](https://proxyworkbench.com/start/check-my-list.de.html). Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.

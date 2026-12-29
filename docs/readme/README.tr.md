@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy’ler</b>&nbsp;·&nbsp;8</summary>
 
-- [Ücretsiz listeler](https://proxyworkbench.com/start/find-free-proxies.tr.html). **Bulun** düğmesi 14 hızlı listeyi kontrol eder. 113 listenin tamamını taramak için **Diğer ayarlar** bölümünü açıp **Etkin tüm kaynaklar** seçeneğini işaretleyin. Kendi listenizi de ekleyebilirsiniz.
+- [Ücretsiz listeler](https://proxyworkbench.com/start/find-free-proxies.tr.html). **Bulun** düğmesi 14 hızlı listeyi kontrol eder. 93 listenin tamamını taramak için **Diğer ayarlar** bölümünü açıp **Etkin tüm kaynaklar** seçeneğini işaretleyin. Kendi listenizi de ekleyebilirsiniz.
 - [Kendi proxy’lerinizi farklı biçimlerde ekleyin](https://proxyworkbench.com/start/own-proxy.tr.html). Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
 - [Ücretsiz proxy’ler üzerinden VPN](https://proxyworkbench.com/start/free-proxies-vpn.tr.html). Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - [Sitelerinizde kontrol](https://proxyworkbench.com/start/check-my-list.tr.html). Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.

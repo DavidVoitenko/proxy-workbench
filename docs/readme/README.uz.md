@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proksilar</b>&nbsp;·&nbsp;8</summary>
 
-- [Bepul ro‘yxatlar](https://proxyworkbench.com/start/find-free-proxies.uz.html). **Find** tugmasi 14 ta tezkor ro‘yxatni o‘qiydi. Barcha 113 tasini tekshirish uchun **More settings** bo‘limini oching va **All enabled sources** bandini belgilang. O‘zingiznikini ham qo‘shishingiz mumkin.
+- [Bepul ro‘yxatlar](https://proxyworkbench.com/start/find-free-proxies.uz.html). **Find** tugmasi 14 ta tezkor ro‘yxatni o‘qiydi. Barcha 93 tasini tekshirish uchun **More settings** bo‘limini oching va **All enabled sources** bandini belgilang. O‘zingiznikini ham qo‘shishingiz mumkin.
 - [Istalgan shakldagi o‘z proksilaringiz](https://proxyworkbench.com/start/own-proxy.uz.html). Qator, jadval, sotuvchidan kelgan xabar yoki havolani kiriting.
 - [Bepul proksilar orqali VPN](https://proxyworkbench.com/start/free-proxies-vpn.uz.html). Ilova faqat proksi orqali saytlaringiz ochilsa ulanadi.
 - [Saytlaringizda tekshirish](https://proxyworkbench.com/start/check-my-list.uz.html). Haqiqiy so‘rovlarni istagancha takrorlang va javob qanday bo‘lishi kerakligini belgilang.

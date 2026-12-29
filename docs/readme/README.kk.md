@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Проксилер</b>&nbsp;·&nbsp;8</summary>
 
-- [Тегін тізімдер](https://proxyworkbench.com/start/find-free-proxies.kk.html). **Find** түймесі 14 жылдам тізімді оқиды. 113 тізімнің бәрін тексеру үшін **More settings** бөлімін ашып, **All enabled sources** құсбелгісін қойыңыз. Өз тізімдеріңізді де қоса аласыз.
+- [Тегін тізімдер](https://proxyworkbench.com/start/find-free-proxies.kk.html). **Find** түймесі 14 жылдам тізімді оқиды. 93 тізімнің бәрін тексеру үшін **More settings** бөлімін ашып, **All enabled sources** құсбелгісін қойыңыз. Өз тізімдеріңізді де қоса аласыз.
 - [Өз проксилеріңізді кез келген түрде қосу](https://proxyworkbench.com/start/own-proxy.kk.html). Жолды, кестені, сатушының хабарламасын немесе сілтемені қойыңыз.
 - [Тегін проксилер арқылы VPN](https://proxyworkbench.com/start/free-proxies-vpn.kk.html). Қолданба тек прокси арқылы сайттарыңыз ашылғанда қосылады.
 - [Өз сайттарыңызда тексеру](https://proxyworkbench.com/start/check-my-list.kk.html). Нақты сұрауларды қалағаныңызша қайталап жіберіп, күткен жауаппен салыстыру.

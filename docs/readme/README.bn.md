@@ -212,7 +212,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>প্রক্সি</b>&nbsp;·&nbsp;8</summary>
 
-- [বিনামূল্যের তালিকা](https://proxyworkbench.com/start/find-free-proxies.bn.html)। <b>Find</b> দ্রুত শুরুর 14টি তালিকা যাচাই করে। সব 113টি যাচাই করতে <b>More settings</b> খুলে <b>All enabled sources</b>-এ টিক দিন। নিজের তালিকাও যোগ করতে পারেন।
+- [বিনামূল্যের তালিকা](https://proxyworkbench.com/start/find-free-proxies.bn.html)। <b>Find</b> দ্রুত শুরুর 14টি তালিকা যাচাই করে। সব 93টি যাচাই করতে <b>More settings</b> খুলে <b>All enabled sources</b>-এ টিক দিন। নিজের তালিকাও যোগ করতে পারেন।
 - [নিজের প্রক্সি যেকোনো রূপে](https://proxyworkbench.com/start/own-proxy.bn.html)। একটি লাইন, সারণি, বিক্রেতার বার্তা বা লিংক বসান।
 - [বিনামূল্যের প্রক্সি দিয়ে VPN](https://proxyworkbench.com/start/free-proxies-vpn.bn.html)। আপনার সাইট প্রক্সি দিয়ে খুললেই অ্যাপ সংযোগ করে।
 - [নিজের সাইটে পরীক্ষা](https://proxyworkbench.com/start/check-my-list.bn.html)। সত্যিকারের অনুরোধ যতবার চান, প্রত্যাশিত উত্তরসহ।
