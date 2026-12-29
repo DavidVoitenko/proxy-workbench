@@ -25573,8 +25573,9 @@ html[data-theme="light"] .badge.warn { color: #92400e !important; }
 .ob-fix { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 details > .ob-fix { margin-top: 12px; }
 #ob-first #ob-add .ob-actions .button { flex: 1 1 200px; min-height: 52px !important; padding: 12px 20px !important; font-size: 16px !important; }
-#ob-handoff-apps { flex-flow: row wrap; gap: 0 24px; }
-#ob-handoff-apps legend { margin-bottom: 2px; }
+#ob-handoff-apps, #ob-tripkit-apps { flex-flow: row wrap; gap: 0 24px; }
+#ob-handoff-apps legend, #ob-tripkit-apps legend { margin-bottom: 2px; }
+#ob-tripkit { scroll-margin-top: 84px; }
 
 /* The entry wizard */
 #ob-entry-body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }

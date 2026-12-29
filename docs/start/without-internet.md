@@ -17,6 +17,8 @@ The other person cannot open the download page. Give them the app and working se
 
 **The button you need: Share the app**
 
+To assemble a one-click travel kit with a chosen country, installers, iPhone profiles and a memo, see [Prepare before a trip](before-a-trip.md).
+
 ## One file for four systems
 
 A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. Anyone can copy it by USB, Bluetooth or over a local network. You can check it without internet. A VPN still needs a working internet connection.

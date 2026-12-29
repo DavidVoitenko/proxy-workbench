@@ -24,6 +24,7 @@ const TOOL_TILES = {
     share: ['users', 'violet', '#ob-help > summary'],
     homeexit: ['compass', 'blue', '#ob-homeexit > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
+    tripkit: ['box', 'blue', '#ob-tripkit > summary'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],

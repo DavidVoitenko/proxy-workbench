@@ -2207,5 +2207,18 @@
   "where_en": "GitHub → servers → reliable.txt",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "system-47-trip-kit",
+  "group": "Офлайн-комплект и передача",
+  "level": "simple",
+  "ru": "Собрать набор перед поездкой в один клик",
+  "en": "Build a travel kit in one click",
+  "what_ru": "Выберите страну, формат (папка или ZIP), нужные установщики и профили для iPhone. Программа покажет размер до скачивания, проверит подписи и суммы и добавит памятку на вашем языке.",
+  "what_en": "Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language.",
+  "where": "Интернет → Все способы и настройки → Набор перед поездкой (или proxy-workbench unblock tripkit)",
+  "where_en": "Internet → All ways and settings → Travel kit before a trip (or proxy-workbench unblock tripkit)",
+  "guide": "docs/start/before-a-trip.ru.md",
+  "guide_ok": true
  }
 ]
