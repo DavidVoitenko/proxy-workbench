@@ -206,6 +206,11 @@ so the line goes when nothing but names of languages is in it.
         {%- if is_step_guide and stuck_url != "" and stem != "start/it-does-not-work" %}
         <a class="button quiet" href="{{ stuck_url }}">{{ txt_stuck }}</a>
         {%- endif %}
+        {%- comment -%} Where a phone or a connection gets stuck, the bot leads on step by step. {%- endcomment -%}
+        {%- assign bot_stems = "start/phone-iphone start/phone-android start/it-does-not-work start/connect" | split: " " -%}
+        {%- if bot_stems contains stem %}
+        <a class="button quiet" href="{{ site.telegram_bot_url }}">{% include service-sign.html id="telegram" %}<span>{{ t.links.bot_full }}</span></a>
+        {%- endif %}
       </div>
       {%- if is_step_guide %}
       <div class="caution doc-caution"><p>{{ t.open.steps.notes[0] }}</p></div>

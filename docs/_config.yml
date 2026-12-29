@@ -3,7 +3,12 @@ title: Proxy Workbench
 url: "https://proxyworkbench.com"
 baseurl: ""
 repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
+# The author himself, for the press and for questions. Not the bot and not the channel below.
 telegram_url: "https://t.me/david1799"
+# Our addresses elsewhere. Pages, the footer, the menu, press.md and schema.org take them only from here
+# (tests/delivery/test_site_links.py compares press.md with them).
+telegram_bot_url: "https://t.me/ProxyWorkbenchBot"
+telegram_channel_url: "https://t.me/ProxyWorkbench"
 youtube_url: "https://www.youtube.com/@ProxyWorkbench"
 tiktok_url: "https://www.tiktok.com/@proxyworkbench"
 instagram_url: "https://www.instagram.com/proxyworkbench/"

@@ -31,6 +31,14 @@ footer:
   code: "GitHub-da kod"
   star: "Tətbiq işinizə yaradı? [GitHub](https://github.com/DavidVoitenko/proxy-workbench)-da ulduz qoymaq başqalarının onu tapmasına kömək edir."
 
+links:
+  online: "Bizi internetdə tapın"
+  bot: "Botla quraşdırın"
+  channel: "Kanal xəbərləri"
+  bot_full: "Telegram botu ilə quraşdırın"
+  bot_help: "Çətinlik çəkirsiniz? Telegram botu iPhone, Android və ya kompüterdə VPN-i addım-addım qurmağa kömək edir və Telegram üçün proksilər təqdim edir."
+  releases: "Yeni versiyalar kanalda elan olunur"
+
 common:
   guide: "Addım-addım"
 
@@ -86,13 +94,13 @@ open:
   title: "Kompüter və telefon üçün pulsuz VPN · Proxy Workbench"
   description: "Bir düyməyə basın, tətbiq işlək yol tapsın. Hesab lazım deyil. Öz proxy-nizlə, telefonda, Telegram və süni intellekt xidmətləri üçün."
   heading: "Bir düyməli pulsuz VPN"
-  lead: "Kompüterdə **Connect** düyməsinə basın, telefonda **Qoşulun** düyməsinə basın, tətbiq saytlarınızı açan yol axtarsın. Bu yol dayananda növbəti yola keçir. Hesab və öz serveriniz lazım deyil."
+  lead: "Kompüterdə **Qoşul** düyməsinə basın, telefonda **Qoşulun** düyməsinə basın, tətbiq saytlarınızı açan yol axtarsın. Bu yol dayananda növbəti yola keçir. Hesab və öz serveriniz lazım deyil."
   download: "Tətbiqi yüklə"
   steps:
     heading: "Üç addıma necə qoşulmalı"
     notes:
       - "Pulsuz serverlər başqalarına məxsusdur və sahibi açdığınız saytları görür. Saytlar və videolar olar. Parolları və bankı onlardan uzaq saxlayın."
-      - "Xəta və ya elektrik kəsilməsindən sonra heç nə açılmır? Tətbiqi başladın, **Details**, sonra **Restore the settings** düyməsinə basın."
+      - "Xəta və ya elektrik kəsilməsindən sonra heç nə açılmır? Tətbiqi başladın, **Ətraflı**, sonra **Ayarları bərpa edin** düyməsinə basın."
     more: "Hər düymənin işi və alınmasa nə etməli"
   ways:
     heading: "Sizin vəziyyətiniz üçün"
@@ -103,7 +111,7 @@ open:
     items:
       - id: own
         title: "Proxy almısınız"
-        text: "**I have my own proxy** düyməsinə basın, satıcının verdiyi sətri yapışdırın və **Check and connect** düyməsinə basın. Tətbiq proxy-nin növünü müəyyən edib saytların onun üzərindən açıldığını yoxlayır. Eyni anda bir neçə proxy yapışdıra bilərsiniz — tətbiq ən sürətlisini seçir."
+        text: "**Öz proxy-m var** düyməsinə basın, satıcının verdiyi sətri yapışdırın və **Yoxla və qoşul** düyməsinə basın. Tətbiq proxy-nin növünü müəyyən edib saytların onun üzərindən açıldığını yoxlayır. Eyni anda bir neçə proxy yapışdıra bilərsiniz — tətbiq ən sürətlisini seçir."
         path: start/own-proxy
       - id: ai
         title: "Süni intellekt xidməti giriş vermir"
@@ -111,11 +119,11 @@ open:
         path: start/ai-services
       - id: telegram
         title: "Telegram bloklanıb"
-        text: "Tətbiq işləyərkən bu kompüterdə Telegram mesajlarını serversiz bərpa edir. Şəbəkəniz Telegram saytını da bloklayırsa, bu yol işləməyə bilər. Onda **Connect** düyməsinə basın."
+        text: "Tətbiq işləyərkən bu kompüterdə Telegram mesajlarını serversiz bərpa edir. Şəbəkəniz Telegram saytını da bloklayırsa, bu yol işləməyə bilər. Onda **Qoşul** düyməsinə basın."
         path: start/telegram
       - id: whole
         title: "Təkcə brauzer yox, bütün proqramlar"
-        text: "Bir açar: **Entire computer**. Yalnız seçilmiş saytları VPN-dən keçirə və ya bankı kənarda saxlaya bilərsiniz."
+        text: "Bir açar: **Bütün kompüter**. Yalnız seçilmiş saytları VPN-dən keçirə və ya bankı kənarda saxlaya bilərsiniz."
         path: start/whole-computer
       - id: phone
         title: "Telefonda lazımdır"
@@ -228,7 +236,7 @@ proxies:
   steps:
     - id: collect
       title: "Topla"
-      text: "14 sürətli siyahı artıq seçilib; bütün {sources} siyahını yoxlamaq üçün **More settings** bölməsində bir işarə qoymaq kifayətdir. Öz siyahınızı və ya giriş adı və parolu olan pullu proxy-ləri əlavə edə bilərsiniz. HTTP, HTTPS, SOCKS4 və SOCKS5 dəstəklənir."
+      text: "14 sürətli siyahı artıq seçilib; bütün {sources} siyahını yoxlamaq üçün **Daha çox ayar** bölməsində bir işarə qoymaq kifayətdir. Öz siyahınızı və ya giriş adı və parolu olan pullu proxy-ləri əlavə edə bilərsiniz. HTTP, HTTPS, SOCKS4 və SOCKS5 dəstəklənir."
       shot: open/sources
       alt: "Mənbələr səhifəsi: qruplara bölünmüş açıq siyahılar, hər birinin açarı"
     - id: check
@@ -294,7 +302,7 @@ features:
   none_here: "Bu bölmədə heç nə yoxdur. Bütün funksiyalar arasında tapıldı:"
   none_hint: "Başqa söz yoxlayın, bütün bölmələrdə axtarın və ya təlimatları açın."
   show_all: "Hamısını göstər"
-  map_heading: "Tam siyahı, 1 200-dən çox bənd"
+  map_heading: "Tam siyahı, 1 300-dən çox bənd"
   map_text: "Proqramın bütün ayarları, parametrləri və xırdalıqları, hər sətirdə biri. Tərtibatçılar üçün faydalıdır."
   map: "Tam siyahını aç"
 
@@ -458,7 +466,7 @@ opens:
   more_few: "və daha {n}"
   more_many: "və daha {n}"
   filter_active: "Yalnız {service} açılan ölkələr"
-  note: "Robot giriş etmədən məlumat mərkəzindən yoxlayıb. Sizdə xidmət fərqli cavab verə bilər. Tətbiqdə **For AI services** seçin, o da qoşulmazdan əvvəl xidməti yoxlayacaq."
+  note: "Robot giriş etmədən məlumat mərkəzindən yoxlayıb. Sizdə xidmət fərqli cavab verə bilər. Tətbiqdə **Süni intellekt xidmətləri üçün** seçin, o da qoşulmazdan əvvəl xidməti yoxlayacaq."
 
 who_sees:
   heading: "Kim nəyi görür"

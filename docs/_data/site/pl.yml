@@ -32,6 +32,14 @@ footer:
   code: "Kod na GitHubie"
   star: "Czy aplikacja Ci pomogła? Gwiazdka na [GitHubie](https://github.com/DavidVoitenko/proxy-workbench) pomoże innym ją znaleźć."
 
+links:
+  online: "Znajdź nas w sieci"
+  bot: "Skonfiguruj z botem"
+  channel: "Nowości na kanale"
+  bot_full: "Skonfiguruj z botem Telegram"
+  bot_help: "Masz problem? Bot Telegram krok po kroku pomoże skonfigurować VPN na iPhonie, Androidzie lub komputerze i udostępni proxy do Telegrama."
+  releases: "O nowych wersjach informujemy na kanale"
+
 common:
   guide: "Krok po kroku"
 
@@ -295,7 +303,7 @@ features:
   none_here: "W tej zakładce nic nie ma. We wszystkich funkcjach znaleziono:"
   none_hint: "Wpisz inne słowo, poszukaj we wszystkich działach albo otwórz instrukcje."
   show_all: "Pokaż wszystko"
-  map_heading: "Pełna lista, ponad 1 200 pozycji"
+  map_heading: "Pełna lista, ponad 1 300 pozycji"
   map_text: "Wszystkie ustawienia, flagi i drobne funkcje aplikacji, po jednej w wierszu. Przydatne dla programistów."
   map: "Otwórz pełną listę"
 

@@ -152,6 +152,8 @@
   .get-page .cartridge > svg { width: 1.55rem; }
   .files .actions .button { flex-direction: column; gap: .12rem; min-height: 3.2rem; padding: .55rem 1rem; font-size: .9688rem; }
   .files .actions .button small { font-size: .8125rem; }
+  /* The Telegram sign stands before the words, as on other pages. */
+  .files .actions .button.is-sign { flex-direction: row; gap: .55rem; }
   .files-origin { font-size: .875rem; }
   .check-sheet .steps > li { padding-inline-start: 2.45rem; }
   .check-sheet .steps > li::before { width: 1.9rem; height: 1.9rem; font-size: .875rem; box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 2px 4px var(--shade-soft), 0 0 0 3px var(--pw-paper); }
