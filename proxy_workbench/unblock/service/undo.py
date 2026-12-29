@@ -102,7 +102,7 @@ def _login_off(layout):
 def _login_now(service):
     layout = _layout(service)
     found = _login(layout)
-    if found.enabled:
+    if found.enabled or found.refused:
         return 'on', None
     if not found.supported and not layout.portable and found.path is not None and found.path.exists():
         return 'on', 'login_other'              # Another copy of the application starts there.

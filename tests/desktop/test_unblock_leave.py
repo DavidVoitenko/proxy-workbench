@@ -318,7 +318,7 @@ class UndoCase(Case):
         super().setUp()
         self.dns = Dns('off')
         self.service.dns_switch = lambda: self.dns
-        self.login = SimpleNamespace(enabled=False, supported=True, path=None)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=None)
 
         def off(layout):
             self.login.enabled = False
@@ -418,7 +418,7 @@ class StepTests(UndoCase):
     def test_the_login_item_of_another_copy_is_named(self):
         path = self.home / 'proxy-workbench.desktop'
         path.write_text('x')
-        self.login = SimpleNamespace(enabled=False, supported=False, path=path)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=False, path=path)
         self.assertEqual(self.steps()['login'], ('failed', 'login_other'))
         there = self.home / 'Workbench 2%.AppImage'
         there.write_text('x')

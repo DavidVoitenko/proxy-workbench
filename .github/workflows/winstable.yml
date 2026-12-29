@@ -47,3 +47,6 @@ jobs:
       - name: Restore WinINet after disconnect, crash and interrupted writes
         if: ${{ !cancelled() }}
         run: python packaging/native_checks/system_proxy_windows.py
+      - name: Start at login, the switch of Task Manager and an account without administrator rights
+        if: ${{ !cancelled() }}
+        run: python packaging/native_checks/windows_login.py

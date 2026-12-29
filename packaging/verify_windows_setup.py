@@ -191,10 +191,15 @@ def check(dist):
         require(not data.exists(), 'zip_profile_left')
         other = ci.environment(work / 'Второй пользователь')
         subprocess.run([folder / ci.kit.CLI_EXE, '--portable'], env=other, cwd=folder, check=True, timeout=90)
-        with ci.offline(folder):
-            ci.launch(folder, other, portable=True)
+        # Windows stops at 260 characters, and the files of the program lie some folders deeper.
+        deep = work / (('Папка с длинным именем ' * 9)[:170 - len(str(work))].strip() + '!')
+        folder.rename(deep)
+        with ci.offline(deep):
+            ci.launch(deep, other, portable=True)
+            ci.component(deep, other, deep / 'data', 'ok')
     return dict(ok=True, installed=True, updated=True, recovered_on_restart=True, left_at_sign_out=True,
-                recovered_on_uninstall=True, removed=True, zip_per_user=True, portable=True)
+                recovered_on_uninstall=True, removed=True, zip_per_user=True, portable=True,
+                portable_path=len(str(deep)))
 
 
 if __name__ == '__main__':

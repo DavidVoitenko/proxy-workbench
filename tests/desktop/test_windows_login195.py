@@ -14,38 +14,57 @@ from unittest.mock import patch
 
 from proxy_workbench import __main__ as launcher
 from proxy_workbench.desktop import host as desktop, platform_tray, tray_settings
+from proxy_workbench.unblock.service import undo
 from proxy_workbench.web import app as gui
 
 
 class RunKey:
     HKEY_CURRENT_USER = object()
     KEY_QUERY_VALUE, KEY_SET_VALUE = 1, 2
-    REG_SZ, REG_EXPAND_SZ = 1, 2
+    REG_SZ, REG_EXPAND_SZ, REG_BINARY = 1, 2, 3
+    APPROVED = 16
+    APPROVED_KEY = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 
     def __init__(self):
-        self.value = None
+        self.value = self.approved = None       # Our entry, and the switch of Task Manager for it.
         self.writes = []
 
     def OpenKey(self, root, name, reserved, access):
         assert root is self.HKEY_CURRENT_USER
+        if name == self.APPROVED_KEY:
+            if self.approved is None:
+                raise FileNotFoundError
+            return contextlib.nullcontext(access | self.APPROVED)
         assert name == r'Software\Microsoft\Windows\CurrentVersion\Run'
         return contextlib.nullcontext(access)
 
-    CreateKeyEx = OpenKey
+    def CreateKeyEx(self, root, name, reserved, access):
+        if name == self.APPROVED_KEY:
+            return contextlib.nullcontext(access | self.APPROVED)
+        return self.OpenKey(root, name, reserved, access)
 
     def QueryValueEx(self, key, name):
         assert key & self.KEY_QUERY_VALUE and name == 'ProxyWorkbench'
+        if key & self.APPROVED:
+            return self.approved, self.REG_BINARY
         if self.value is None:
             raise FileNotFoundError
         return self.value
 
     def SetValueEx(self, key, name, reserved, kind, value):
         assert key & self.KEY_SET_VALUE and name == 'ProxyWorkbench'
+        if key & self.APPROVED:
+            assert kind == self.REG_BINARY
+            self.approved = value
+            return
         self.value = (value, kind)
         self.writes.append(self.value)
 
     def DeleteValue(self, key, name):
         assert key & self.KEY_SET_VALUE and name == 'ProxyWorkbench'
+        if key & self.APPROVED:
+            self.approved = None
+            return
         self.value = None
         self.writes.append(None)
 
@@ -124,6 +143,26 @@ class WindowsLogin(unittest.TestCase):
         self.assertEqual(len(self.reg.writes), 1)
         self.reg.value = ('someone else', self.reg.REG_SZ)
         self.assertIn('--no-gateway', host.gui_arguments())
+
+    def test_an_entry_switched_off_in_task_manager_is_off_and_comes_back_with_the_choice_here(self):
+        desktop.enable_autostart(self.layout)
+        self.assertTrue(desktop.autostart_status(self.layout).enabled)
+        self.reg.approved = bytes([2]) + bytes(11)                  # Seen by Windows and allowed.
+        self.assertTrue(desktop.autostart_status(self.layout).enabled)
+        self.reg.approved = bytes([3, 0, 0, 0]) + bytes(range(8))   # Off, and since when.
+        status = desktop.autostart_status(self.layout)
+        self.assertEqual((status.supported, status.enabled, status.refused), (True, False, True))
+        service = SimpleNamespace(application=None, data=None)
+        with patch.object(undo, '_layout', return_value=self.layout):
+            self.assertEqual(undo._login_now(service), ('on', None))    # The removal still takes the entry out.
+        writes = len(self.reg.writes)
+        self.assertTrue(desktop.enable_autostart(self.layout).enabled)
+        self.assertIsNone(self.reg.approved)
+        self.assertEqual(len(self.reg.writes), writes)              # The entry itself was right all the time.
+        self.reg.approved = bytes([3]) + bytes(11)
+        self.assertFalse(desktop.disable_autostart(self.layout).enabled)
+        self.assertIsNone(self.reg.value)
+        self.assertFalse(desktop.autostart_status(self.layout).refused)
 
     def test_foreign_command_type_profile_or_late_replacement_is_preserved(self):
         line = subprocess.list2cmdline(desktop.autostart_command(layout=self.layout))
