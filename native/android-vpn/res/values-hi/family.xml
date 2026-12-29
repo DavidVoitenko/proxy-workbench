@@ -16,12 +16,12 @@
     <string name="family_wifi">दोनों डिवाइसों को घर के एक ही वाई-फ़ाई से जोड़ें।</string>
     <string name="family_protected">मौजूदा सुरक्षा सेटिंग्स के साथ यह ट्रांसफ़र नहीं हो सकता।</string>
     <string name="family_known">जोड़ने के लिए कुछ नहीं है। सूची नहीं बदली।</string>
-    <string name="family_move">आपके सर्वर के मालिक ने नए पते पर हस्ताक्षर किए हैं: %1$s। एक्सेस, सीमाएँ और सुरक्षा वैसी ही रहेंगी।</string>
+    <string name="family_move">आपके सर्वर के मालिक ने नए पते की पुष्टि की है: %1$s। पहुँच, सीमाएँ और सुरक्षा वैसी ही रहेंगी।</string>
     <string name="family_move_apply">पता बदलें</string>
     <string name="family_move_saved">पता बदल गया। आप 10 मिनट के अंदर पुराना पता वापस ला सकते हैं।</string>
     <string name="family_move_undo">पुराना पता वापस लाएँ</string>
     <string name="family_move_undone">पुराना पता वापस आ गया।</string>
     <string name="family_move_old">यह संदेश पुराना है। आपके पास पहले से नया पता है।</string>
-    <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपका एक्सेस ख़त्म हो गया है। मालिक से नया न्योता माँगें।</string>
+    <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपकी पहुँच ख़त्म हो गई है। मालिक से नया बुलावा माँगें।</string>
     <string name="family_need_public">मिले हुए सर्वर साझा करने के लिए दोनों डिवाइसों पर सार्वजनिक सर्वर की अनुमति दें।</string>
 </resources>

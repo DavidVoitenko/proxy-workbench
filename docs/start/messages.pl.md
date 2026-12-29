@@ -28,8 +28,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Nie udało się. Spróbuj ponownie. Jeśli błąd się powtarza, otwórz szczegóły i wyślij kod twórcom.
 - Poprzednia czynność jeszcze trwa. Poczekaj lub naciśnij „Anuluj”.
-- Od przeglądu coś się zmieniło. Przejrzyj jeszcze raz i potwierdź.
-- Aplikacja zgubiła tę czynność. Uruchom ją ponownie.
+- Coś się zmieniło od podglądu. Sprawdź ponownie i potwierdź.
+- Utracono postęp tej czynności. Uruchom ją ponownie.
 - Aplikację uruchomiono ponownie, a ta strona pochodzi z poprzedniego uruchomienia. Odśwież ją.
 - Anulowano.
 - Część aplikacji uruchamiała się zbyt długo. Być może komputer jest zajęty. Poczekaj chwilę i spróbuj ponownie.
@@ -48,7 +48,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Połączenie nie powiodło się. Sprawdź sieć i adres usługi.
 - Poczekaj co najmniej … sekund przed ponowną próbą.
 - Odmowa dostępu. Sprawdź uprawnienia i żądany adres.
-- Pakiet językowy się nie wczytał, pokazujemy angielski.
+- Nie udało się wczytać tego pakietu językowego.
 - Nie udało się połączyć. Powód znajdziesz w aplikacji.
 - Usługa sprawdzająca nie odpowiedziała. Spróbuj ponownie.
 - Trwa już inne sprawdzanie. Spróbuj ponownie za chwilę.
@@ -65,8 +65,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Sprawdzanie stanu…
 - Łączenie…
 - Sprawdzanie, czy strony się otwierają…
-- Pobieramy część aplikacji…
-- Szukamy działającego sposobu…
+- Pobieranie części aplikacji…
+- Szukanie działającego sposobu…
 - Połączenie przerwane. Ponowne łączenie…
 - Słabe połączenie
 - Nic nie trzeba robić: aplikacja wybiera inny serwer
@@ -119,7 +119,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Te strony nie otworzyły się żadnym dostępnym sposobem: …. Spróbuj innego sposobu lub sprawdź, co je blokuje.
 - Nie zezwalasz na darmowe serwery, a bez nich strony się tu nie otworzyły.
 - Internet wstrzymany
-- Żaden klucz nie odpowiada, a bez ochrony nie chcesz wychodzić do internetu. Poczekaj lub naciśnij „Rozłącz”
+- Żaden klucz nie odpowiada, a nie chcesz łączyć się bez ochrony. Poczekaj lub naciśnij „Rozłącz”
 - Programy z adresem … niczego teraz nie otworzą, pozostałe łączą się bezpośrednio
 
 <a id="server"></a>
@@ -128,16 +128,16 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Wybierz kraj](choose-country.pl.md)
 
-- Żaden serwer nie odpowiedział. Wybierz najszybszy kraj lub sprawdź, co blokuje sieć.
-- Serwer teraz nie działa. Sprawdź później lub weź inny.
+- Żaden serwer nie odpowiedział. Spróbuj innego kraju lub zmień sieć.
+- Serwer teraz nie działa. Sprawdź później lub wybierz inny.
 - Serwer nie odpowiada. Być może blokuje go ta sieć. Wybierz inny.
 - Serwer odrzucił połączenie. Pewnie jest wyłączony. Wybierz inny.
 - Chronione połączenie się zrywa. Często to oznaka blokady. Wybierz inny serwer.
-- Żaden działający serwer nie obsługuje gier i rozmów. Obecny serwer pozostaje włączony.
+- Żaden działający serwer nie obsługuje gier i rozmów. Wybierz inny kraj lub dodaj własny serwer.
 - Serwer podmieniał strony, więc zamknęliśmy połączenie. Wybierz inny serwer lub naciśnij „Rozłącz”.
-- Strony widziałyby Twój adres przez ten serwer, dlatego ruch nie jest przez niego kierowany.
+- Strony widziałyby Twój adres przez ten serwer, więc go nie użyto. Wybierz inny serwer lub kraj.
 - Nie udało się sprawdzić, jaki adres widzą strony, więc nie nawiązano połączenia. Spróbuj ponownie lub zezwól na to w sekcji „Które strony korzystają z połączenia”.
-- Nie ma już serwerów poza wybranymi przez Ciebie krajami.
+- Brak serwerów poza wykluczonymi. Zmień listę lub dodaj serwer.
 - Nie znaleziono teraz żadnego działającego bezpłatnego proxy. Spróbuj później lub wybierz inny sposób: zaproszenie, Tor albo własny klucz.
 - Zostały tylko serwery publiczne. Najpierw przeczytaj o ryzyku i je zaakceptuj.
 - W tym kraju nie działa teraz żaden darmowy serwer: ….
@@ -156,7 +156,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md)
 
-- W tej sieci otwierają się tylko zatwierdzone strony, więc potrzebny jest adres w kraju. Kroki do niego prowadzą.
+- W tej sieci otwierają się tylko zatwierdzone strony, więc potrzebny jest adres w kraju. Kolejne kroki pomogą go uzyskać.
 - Nie ma jeszcze zapasu na sieci z ograniczeniami. Odśwież go, dopóki działa zwykły internet.
 - Takie zapytania nie przechodzą przez tę sieć. Spróbuj innej sieci lub innego sposobu.
 - W tej sieci nie odpowiada żadna usługa szyfrowanego DNS. Użyj klucza lub innej sieci.
@@ -175,7 +175,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Wpisz adres strony, na przykład example.org.
 - Nie ma strony o tym adresie. Prawdopodobnie jest literówka: sprawdź każdą literę.
 - Zostaw na liście najwyżej 8 stron.
-- Ta strona odrzuca każdy serwer: …. Sieć działa poprawnie — problem leży po stronie tej strony.
+- Ta strona odrzuca każdy serwer: …. Sieć działa poprawnie — winna jest sama strona.
 - Stąd strona się otwiera. Jeśli przeglądarka pokazuje błąd, odśwież stronę lub wyłącz rozszerzenia.
 - Sieć podaje fałszywy adres tej strony. Pomogą sposoby poniżej.
 - Sieć blokuje adres tej strony. Można ją otworzyć przez serwer za granicą.
@@ -193,7 +193,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Wpisz co najmniej jedną stronę.
 - Dla tej strony żaden sposób nie zadziałał. Potrzebny jest serwer.
 - Strona prosi, aby poczekać. Spróbuj później.
-- Stronie nie podoba się adres, z którego przychodzisz. Weź inny.
+- Strona odrzuca adres, z którego się łączysz. Wybierz inny.
 - Strona nie akceptuje Twojego adresu. Bezpłatny serwer pozwoli użyć innego.
 - Strona przestała się otwierać
 
@@ -221,11 +221,11 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Subskrypcja się nie wczytała. Poprzednie klucze zostały zachowane. Sprawdź adres lub spróbuj z innej sieci.
 - Adres subskrypcji musi zaczynać się od https://. Sprawdź go i wklej ponownie.
 - Najpierw dodaj serwer lub wybierz sposób bez niego.
-- Serwer nie przyjął logowania. Być może wygasło. Poproś o nowy link.
+- Serwer odrzucił dane logowania. Mogły wygasnąć. Poproś o nowy link.
 - Nie znaleziono serwera tego klucza po nazwie. Klucz może być nieaktualny. Poproś o nowy.
 - Aplikacja nie może użyć tego klucza: jest uszkodzony lub nieznanego rodzaju. Poproś o nowy albo wybierz inny.
 - Ten klucz nie chroni ruchu, więc dostawca mógłby odczytywać przesyłane dane. Użyj innego klucza.
-- Ten klucz prowadzi przez jeszcze jeden serwer i tu się nie nadaje. Weź inny klucz do serwera za granicą.
+- Ten klucz prowadzi przez jeszcze jeden serwer i tu się nie nadaje. Wybierz inny klucz do serwera za granicą.
 - Ta aplikacja nie przyjmuje takich kluczy. Wybierz inną z listy powyżej.
 - Ten sposób wymaga klucza działającego przez UDP, na przykład Hysteria 2 lub TUIC. Wybierz inny.
 - Wybierz inny klucz: ten nie przejdzie przez tunel.
@@ -257,7 +257,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Zbyt wiele połączeń naraz. Poczekaj lub zamknij inne programy z tym proxy.
 - Proxy otwiera tylko strony bez HTTPS. Do dzisiejszych stron się nie nadaje.
 - Proxy zabrania otwierania tej strony.
-- Proxy odpowiada, ale samo nie wychodzi do internetu. Weź inne.
+- Proxy odpowiada, ale samo nie ma dostępu do internetu. Wybierz inne.
 - Proxy jest innego rodzaju, niż podano. Usuń je i wklej wiersz bez http:// lub socks5://.
 - Certyfikat samego proxy jest niewłaściwy. Poproś sprzedawcę o adres bez szyfrowania.
 - To SOCKS4, tutaj nie działa. Poproś sprzedawcę o SOCKS5 lub HTTP.
@@ -417,10 +417,10 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Otwórz zablokowane strony jednym przyciskiem](connect.pl.md)
 
 - Tor się nie uruchomił. Zainstaluj Tor Browser i spróbuj ponownie.
-- Te mosty nie działają. Zdobądź nowe i wklej je w całości.
+- Te mostki nie działają. Zdobądź nowe i wklej je w całości.
 - Najpierw zaakceptuj warunki usługi.
 - Cloudflare odmówił wydania klucza. Spróbuj później lub najpierw połącz się innym kluczem.
-- Plik ustawień nie pasuje. Weź ten, który należy do Twojej kopii Psiphon.
+- Plik ustawień nie pasuje. Wybierz plik należący do Twojej kopii Psiphon.
 - Nie znaleziono programu albo to nie ten program. Sprawdź pełną ścieżkę do pliku.
 - Plik programu się zmienił. Ustal dlaczego, potem zacznij od nowa i ponownie porównaj sumę.
 - Program się nie uruchomił lub nie połączył. Sprawdź jego ustawienia lub spróbuj z innej sieci.
@@ -438,15 +438,15 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Ta strona maskująca się nie nadaje. Wybierz inną dużą stronę.
 - Ten użytkownik nie może skonfigurować serwera bez podawania hasła. Zaloguj się jako root albo zezwól temu użytkownikowi na używanie sudo bez hasła.
 - Na serwerze nie ma Pythona 3. Zainstaluj go tam poleceniem „apt install python3” i spróbuj ponownie.
-- Ten serwer się nie nadaje. Weź zwykły serwer wirtualny z Debianem lub Ubuntu.
-- Program nie działa na procesorze tego serwera. Weź serwer ze zwykłym procesorem Intel, AMD lub ARM64.
+- Ten serwer się nie nadaje. Wybierz zwykły serwer wirtualny z Debianem lub Ubuntu.
+- Program nie działa na procesorze tego serwera. Wybierz serwer ze zwykłym procesorem Intel, AMD lub ARM64.
 - Serwer nie mógł pobrać programu. Sprawdź, czy sam serwer ma internet, i spróbuj ponownie.
 - Program na serwerze się nie uruchomił. Uruchom serwer ponownie w panelu hostingu i spróbuj jeszcze raz.
 - Odcisk jest inny. Nie kontynuuj: to może być cudzy serwer.
 - Ten krok już się zmienił. Spójrz jeszcze raz na stronę i kontynuuj od tego miejsca.
 - Sprawdź wpisane dane: adres musi być publiczny, a cena liczbą.
 - Serwer nie pozwolił aplikacji się połączyć. Sprawdź nazwę użytkownika: niektórzy sprzedawcy zamiast root używają ubuntu, debian lub admin. Sprawdź też, czy klucz z aplikacji jest na serwerze.
-- Inny program na serwerze używa już portu potrzebnego VPN, najczęściej serwer WWW. Zainstaluj ponownie czysty Ubuntu lub Debian w panelu hostingu (spowoduje to wymazanie danych), a potem skonfiguruj serwer jeszcze raz.
+- Inny program na serwerze zajmuje już port potrzebny VPN — najczęściej serwer WWW. Zainstaluj ponownie czysty system Ubuntu lub Debian w panelu hostingu (wymaże to dane), a potem skonfiguruj serwer jeszcze raz.
 - Serwer jest skonfigurowany, ale stąd nie odpowiada. Otwórz te porty w zaporze panelu hostingu, a potem naciśnij „Połącz”: ….
 - Najpierw utwórz klucz w kroku 1 i umieść go na serwerze. Bez niego aplikacja nie może się połączyć.
 - Magazyn zablokowany. Odblokuj … i spróbuj ponownie. Twoje serwery nie zostały usunięte.
@@ -494,17 +494,17 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Skonfiguruj własny serwer](own-server.pl.md)
 
 - Najpierw wklej link od dostawcy.
-- Ten link nie jest szyfrowany i ktoś w sieci mógłby go użyć. Poproś o link https lub zezwól na ten w dodatkowych ustawieniach.
+- Ten link nie jest szyfrowany i ktoś w sieci mógłby go użyć. Poproś o link https lub zezwól na niego w „Więcej ustawień”.
 - Urządzenie nie odpowiada. Sprawdź kabel i adres. W telefonie: debugowanie USB i program adb.
-- Urządzenie nie wpuściło aplikacji. Sprawdź użytkownika i hasło. W telefonie odblokuj ekran i zezwól na ten komputer.
+- Urządzenie nie wpuściło aplikacji. Sprawdź użytkownika i hasło. W telefonie odblokuj ekran i zaufaj temu komputerowi.
 - Tego urządzenia nie da się tak połączyć ponownie. Wybierz inny rodzaj lub uruchom je ręcznie od nowa.
-- Urządzenie nie wróciło do internetu. Wyłącz je i włącz ponownie.
+- Urządzenie nie odzyskało internetu. Wyłącz je i włącz ponownie.
 - To może być jedyne połączenie komputera. Obejrzyj zmiany jeszcze raz i zezwól na krótką przerwę.
 - Dostawca nie przyjął klucza dostępu. Utwórz w jego panelu klucz z prawem zmiany serwerów i wklej go.
 - System nie ma dostępnego magazynu haseł, więc klucza nie zapisano.
 - Nie znaleziono działającego serwera o tej nazwie. Sprawdź nazwę, region i czy serwer jest włączony.
 - Serwer ma kilka adresów. Wpisz ten zablokowany.
-- Nie można teraz wziąć więcej adresów: osiągnięto limit dnia lub konta. Spróbuj jutro lub sprawdź panel dostawcy.
+- Nie można teraz pobrać więcej adresów: osiągnięto limit dzienny lub konta. Spróbuj jutro lub sprawdź panel dostawcy.
 - Dostawca jest zajęty albo poprzednia zmiana się nie skończyła. Poczekaj kilka minut i spróbuj ponownie.
 - Zmiana adresu nie została ukończona. Sprawdź w panelu dostawcy, jakie adresy ma serwer, aby nie płacić za zbędny adres.
 - Żądanie przeszło, ale adres jest ten sam. Spróbuj później.
@@ -579,7 +579,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Pobrany plik nie zgadza się z sumą kontrolną wydania.
 - Nie znaleziono zaufanej sumy kontrolnej wydania dla tego pliku.
 - Nie udało się pobrać pliku aplikacji. Sprawdź połączenie z internetem.
-- Telefon lub adb nie odpowiada zbyt długo.
+- Telefon lub adb zbyt długo nie odpowiada.
 - Sprawdzanie wygasło. Naciśnij „Sprawdź ponownie”.
 - Instalacja anulowana.
 - Nieoczekiwany błąd. Podłącz kabel ponownie i sprawdź jeszcze raz.
@@ -599,10 +599,10 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Plik jest uszkodzony lub zmieniono go po drodze. Poproś o niego ponownie.
 - Najpierw wybierz plik.
 - Plik nie został odczytany do końca. Wybierz go ponownie.
-- W tym pliku nie ma składnika dla tego komputera. Poproś o archiwum dla swojego systemu lub plik .pwopen z aplikacją.
+- W tym pliku nie ma składnika dla tego komputera. Poproś o archiwum składnika dla swojego systemu.
 - Hasło nie pasuje. Sprawdź je i spróbuj ponownie.
 - Ten plik jest chroniony. Wpisz hasło, które Ci podano.
-- Wybierz, co przekazać: klucze czy aplikację.
+- Wybierz, co przekazać: klucze lub aplikację.
 - Za dużo na kody. Wybierz mniej kluczy lub utwórz plik.
 - Na dysku brakuje miejsca. Zwolnij je i spróbuj ponownie.
 - Nie udało się zapisać. Sprawdź wolne miejsce i dostęp do folderu aplikacji.
@@ -613,7 +613,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Inna kopia aplikacji korzysta z ustawień. Zamknij ją i spróbuj ponownie.
 - Nie udało się. Spróbuj ponownie.
 - Plik nie jest jeszcze gotowy.
-- Maksymalnie 20 MB na plik.
+- Plik jest większy niż 32 MB.
 - Brak dostępu do danych lokalnych. Sprawdź uprawnienia folderu i wolne miejsce.
 - Nierozpoznany wpis dziennika ukryto w celu ochrony danych prywatnych.
 
@@ -626,7 +626,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - To nie jest odpowiedź na bieżące zadanie. Poproś o wykonanie go ponownie i wklej całą odpowiedź.
 - To nie jest zadanie. Wklej cały link, który Ci przysłano.
 - Zadanie straciło ważność. Utwórz nowe.
-- Nie ma jeszcze o czym opowiadać. Najpierw sprawdź klucze.
+- Nie ma jeszcze czego zgłaszać. Najpierw sprawdź klucze.
 - Sprawdź sieć i kod. Jeśli kod wygasł lub został już użyty, poproś o nowy.
 - Obecne ustawienia ochrony nie pozwalają na ten transfer.
 - Nie udało się otworzyć stron.
@@ -642,7 +642,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Sprawdź własną listę proxy](check-my-list.pl.md)
 
-- Wypełnij obie godziny albo zostaw obie puste.
+- Podaj obie godziny albo zostaw oba pola puste.
 - Sprawdź liczby w formularzu.
 - Sprawdź dane wejściowe i spróbuj ponownie.
 - Osiągnięto limit. Zmniejsz obciążenie lub sprawdź limity.

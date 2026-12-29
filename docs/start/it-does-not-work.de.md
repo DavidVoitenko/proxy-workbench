@@ -115,7 +115,7 @@ Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie ei
 <details markdown="1">
 <summary>Ihr Server antwortet nicht.</summary>
 
-Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Verkäufer.<br>[Über meinen eigenen Proxy verbinden](own-proxy.de.md)
+Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Anbieter.<br>[Über meinen eigenen Proxy verbinden](own-proxy.de.md)
 
 </details>
 
@@ -124,7 +124,7 @@ Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den V
 <details markdown="1">
 <summary>Internet nach einem VPN reparieren</summary>
 
-VPN ausgeschaltet und kein Zugriff mehr? Die Untersuchung prüft die Einstellungen dieses Computers, ohne etwas zu ändern oder Websites zu öffnen. Programmnamen sind Hinweise, die Ursache kann eine andere sein.<br>[Internet nach einem VPN reparieren](fix-internet.de.md)<br>[Das Internet ist ganz weg](#gone)
+VPN ausgeschaltet und kein Zugriff mehr? Dabei werden die Einstellungen dieses Computers geprüft, ohne etwas zu ändern oder Websites zu öffnen. Programmnamen sind Hinweise, die Ursache kann eine andere sein.<br>[Internet nach einem VPN reparieren](fix-internet.de.md)<br>[Das Internet ist ganz weg](#gone)
 
 </details>
 
@@ -144,7 +144,7 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 <a id="android"></a>
 
 <details markdown="1">
-<summary>Android-Telefon</summary>
+<summary>Android-Handy</summary>
 
 **Was sehen Sie?**
 

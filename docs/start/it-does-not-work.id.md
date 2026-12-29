@@ -124,7 +124,7 @@ Tidak ada respons dari proxy ini. Periksa alamat dan port, atau tanyakan kepada 
 <details markdown="1">
 <summary>Perbaiki internet setelah VPN</summary>
 
-Mematikan VPN lalu kehilangan akses? Pemeriksaan meninjau setelan komputer ini tanpa mengubah apa pun atau membuka situs. Nama aplikasi hanya petunjuk, penyebabnya bisa berbeda.<br>[Perbaiki internet setelah VPN](fix-internet.id.md)<br>[Koneksi internet benar-benar terputus](#gone)
+Mematikan VPN lalu kehilangan akses? Fitur ini memeriksa setelan komputer tanpa mengubah apa pun atau membuka situs. Nama aplikasi hanya petunjuk, penyebabnya bisa berbeda.<br>[Perbaiki internet setelah VPN](fix-internet.id.md)<br>[Koneksi internet benar-benar terputus](#gone)
 
 </details>
 

@@ -225,7 +225,7 @@ Android에서 VPN 권한을 받지 못했어요. 버튼을 다시 누르고 Andr
 <a id="tv"></a>
 
 <details markdown="1">
-<summary>TV 및 게임기</summary>
+<summary>TV 및 콘솔</summary>
 
 - [TV, 콘솔 또는 공유기](tv-console-router.ko.md)
 - [Android TV, Google TV, TV 박스, Apple TV, Samsung, LG](android-tv.ko.md)

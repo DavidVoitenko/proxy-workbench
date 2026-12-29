@@ -124,7 +124,7 @@ Proxy này không phản hồi. Hãy kiểm tra địa chỉ và cổng, hoặc 
 <details markdown="1">
 <summary>Sửa Internet sau khi dùng VPN</summary>
 
-Đã tắt VPN nhưng mất truy cập? Kiểm tra cài đặt trên máy tính này mà không thay đổi gì hay mở trang web. Tên ứng dụng chỉ là gợi ý, nguyên nhân có thể khác.<br>[Sửa Internet sau khi dùng VPN](fix-internet.vi.md)<br>[Internet mất hoàn toàn](#gone)
+Đã tắt VPN nhưng mất mạng? Kiểm tra cài đặt trên máy tính này mà không thay đổi gì hay mở trang web. Tên ứng dụng chỉ là gợi ý, nguyên nhân có thể khác.<br>[Sửa Internet sau khi dùng VPN](fix-internet.vi.md)<br>[Internet mất hoàn toàn](#gone)
 
 </details>
 

@@ -34,7 +34,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Annullato.
 - Una parte dell’app si è avviata troppo lentamente. Forse il computer è occupato. Aspetta un po’ e riprova.
 - Le impostazioni del computer non sono cambiate. Imposta l’indirizzo a mano o riprova.
-- Non disponibile in questa modalità dell’app. Avviala come al solito su questo computer.
+- Non disponibile in questa modalità dell’app. Riavviala come al solito su questo computer.
 - Impossibile leggere lo stato
 - L’app non risponde, quindi non si sa se la connessione funziona
 - Impossibile copiare. Consenti l’accesso agli appunti e riprova.
@@ -48,7 +48,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Connessione non riuscita. Controlla la rete e l'indirizzo del servizio.
 - Attendi almeno … secondi prima di riprovare.
 - Accesso negato. Controlla i permessi e l'indirizzo richiesto.
-- Pacchetto linguistico non caricato, viene mostrato l’inglese.
+- Impossibile caricare questo pacchetto linguistico.
 - Connessione non riuscita. L'app spiega il motivo.
 - Il servizio di verifica non ha risposto. Riprova.
 - È già in corso un’altra verifica. Riprova tra poco.
@@ -64,7 +64,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Un attimo
 - Lettura dello stato…
 - Connessione in corso…
-- Verifica che i siti si aprano…
+- Verifica dell’apertura dei siti…
 - Scaricamento di una parte dell’app…
 - Ricerca di un modo che funzioni…
 - Connessione persa. Nuovo tentativo…
@@ -116,7 +116,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
 - Non ancora
-- Internet c’è, ma questa rete ha chiuso tutti i server trovati.
+- Internet c’è, ma questa rete ha bloccato tutti i server trovati.
 - Questi siti non si sono aperti con nessun modo disponibile: …. Prova un altro modo o scopri che cosa li blocca.
 - Non hai consentito i server gratuiti: senza di essi i siti non si sono aperti.
 - Internet in pausa
@@ -129,16 +129,16 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Scegli un paese](choose-country.it.md)
 
-- Nessun server ha risposto. Usa il paese più veloce o scopri che cosa blocca la rete.
+- Nessun server ha risposto. Prova un altro paese o cambia rete.
 - Il server ora non funziona. Controllalo più tardi o usane un altro.
 - Il server non risponde. Forse questa rete lo blocca. Scegline un altro.
 - Il server ha rifiutato la connessione. Probabilmente è spento. Scegline un altro.
 - La connessione protetta si interrompe. Spesso è segno di un blocco. Scegli un altro server.
-- Nessuno dei server funzionanti consente giochi e chiamate. Il server resta lo stesso.
+- Nessun server attivo supporta giochi e chiamate. Prova un altro paese o aggiungi un tuo server.
 - Il server falsificava i siti, quindi abbiamo chiuso la connessione. Scegli un altro server o premi «Disconnetti».
-- I siti vedrebbero il tuo indirizzo tramite questo server, quindi non ci passa nulla.
+- Con questo server i siti vedrebbero il tuo indirizzo: escluso. Prova un altro server o paese.
 - Impossibile verificare quale indirizzo vedono i siti, quindi non è stato connesso nulla. Riprova o consenti l'accesso in «Quali siti passano dalla connessione».
-- Non ci sono più server fuori dai paesi che hai escluso.
+- Solo server nei paesi esclusi: togli un paese o usane uno tuo.
 - Ora non è stato trovato alcun proxy gratuito funzionante. Riprova più tardi o usa un altro modo: un invito, Tor o una tua chiave.
 - Restano solo server pubblici. Prima leggi il rischio e accettalo.
 - Ora nessun server gratuito funziona in questo paese: ….
@@ -157,15 +157,15 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Si aprono solo i siti consentiti](allowed-sites-only.it.md)
 
-- In questa rete si aprono solo i siti approvati, quindi serve un indirizzo nel paese. I passaggi portano lì.
+- In questa rete si aprono solo i siti approvati, quindi serve un indirizzo nel paese. I passaggi mostrano come ottenerlo.
 - Non è ancora salvato nulla per le reti limitate. Aggiorna la riserva finché internet funziona normalmente.
-- Questo tipo di ricerca non passa da questa rete. Prova un’altra rete o un altro modo.
+- Questo tipo di ricerca DNS non passa in questa rete. Prova un’altra rete o un altro modo.
 - In questa rete non risponde alcun servizio di DNS cifrato. Usa una chiave o prova un’altra rete.
 - In questa rete ora si aprono solo i siti consentiti. Prova un’altra rete, come il Wi-Fi di casa, o una chiave adatta a queste restrizioni.
 - In questa rete ora si aprono solo i siti consentiti. Le chiavi normali potrebbero non funzionare. Prova i modi qui sotto o un’altra rete.
 - Non è stato possibile capire se qui si aprono solo i siti consentiti. Controlla la connessione e riprova.
 - Non è ancora stato salvato nulla per le reti limitate.
-- Qui non passa quasi nulla. Chiedi a chi ti ha dato la chiave una di tipo «tunnel DNS». È lenta, ma può funzionare.
+- Qui non passa quasi nulla. Chiedi a chi ti ha dato la chiave una chiave «tunnel DNS». È lenta, ma può funzionare.
 
 <a id="site"></a>
 
@@ -176,7 +176,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Scrivi l’indirizzo di un sito, per esempio example.org.
 - Non esiste un sito con questo indirizzo. Probabilmente è scritto male: controlla ogni lettera.
 - Lascia al massimo 8 siti nell’elenco.
-- Questo sito rifiuta tutti i server: …. La rete funziona, è il sito che ha un problema.
+- Questo sito rifiuta tutti i server: …. La rete funziona, il blocco dipende dal sito stesso.
 - Da qui il sito si apre. Se il browser mostra un errore, ricarica la pagina o disattiva le estensioni.
 - La rete fornisce un indirizzo falso di questo sito. I modi qui sotto aiutano.
 - La rete blocca l’indirizzo di questo sito. Si può aprire tramite un server all’estero.
@@ -194,7 +194,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Scrivi almeno un sito.
 - Nessun modo ha funzionato per questo sito. Serve un server.
 - Il sito ha chiesto di attendere. Riprova più tardi.
-- Al sito non piace l’indirizzo da cui arrivi. Prendine un altro.
+- Al sito non piace l’indirizzo da cui arrivi. Usane un altro.
 - Il sito non accetta il tuo indirizzo. Con un server gratuito ne avrai un altro.
 - Un sito non si apre più
 
@@ -204,7 +204,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Errore di certificato: manomissione o rete normale?](certificate-error.it.md)
 
-- Qualcuno apre le connessioni protette lungo il percorso. Non inserire password qui.
+- Qualcuno intercetta le connessioni protette lungo il percorso. Non inserire password qui.
 - Qualcuno in questa rete apre le connessioni protette al posto del sito. Non inserire password qui. Passa da un server o cambia rete.
 - Il tuo server o la sua rete falsifica i siti. Non inserire password
 - Pagina bloccata: …
@@ -223,10 +223,10 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - L’indirizzo dell’abbonamento deve iniziare con https://. Controllalo e incollalo di nuovo.
 - Prima aggiungi un server o scegli un modo senza server.
 - Il server non ha accettato l’accesso. Forse è scaduto. Chiedi un nuovo link.
-- Il server di questa chiave non è stato trovato per nome. Forse è superata. Chiedine una nuova.
+- Il server di questa chiave non è stato trovato per nome. Forse non è più valida. Chiedine una nuova.
 - L’app non può usare questa chiave: è danneggiata o di un tipo sconosciuto. Chiedine una nuova o scegline un’altra.
 - Questa chiave non protegge il traffico e il provider potrebbe leggerlo. Usa un’altra chiave.
-- Questa chiave passa per un altro server e qui non va bene. Prendi un’altra chiave di un server all’estero.
+- Questa chiave passa per un altro server e qui non va bene. Usa un’altra chiave di un server all’estero.
 - Questa app non accetta questo tipo di chiave. Scegline un’altra nell’elenco sopra.
 - Questo modo richiede una chiave che usi UDP, come Hysteria 2 o TUIC. Scegline un’altra.
 - Scegli un’altra chiave: questa non passa dal tunnel.
@@ -236,7 +236,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Non funziona
 - Il tuo server ha smesso di rispondere
 - Il file delle chiavi era danneggiato. Tutto ciò che era leggibile è ancora qui. Controlla l’elenco.
-- Questo server non può portare tutto il computer ed è stato saltato
+- Questo server non può coprire tutto il computer ed è stato escluso
 - Il tuo server non risponde e il tuo indirizzo deve restare nascosto. Appena risponde, i siti si aprono di nuovo.
 - Il tuo server non risponde
 - Un sito che ti serve non si apre tramite il tuo server
@@ -250,21 +250,21 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Connettiti tramite il tuo proxy](own-proxy.it.md)
 
 - Questo proxy non risponde. Controlla indirizzo e porta o chiedi al venditore.
-- Il proxy chiude subito. Di solito è scaduto o il tuo indirizzo non è nell’elenco del venditore.
-- Il proxy chiede login e password. Incolla la riga insieme a essi.
+- Il proxy chiude subito la connessione. Di solito è scaduto o il tuo indirizzo non è ammesso dal venditore.
+- Il proxy chiede login e password. Incolla la riga che li include.
 - Il proxy non ha accettato login o password. Copiali di nuovo dal venditore.
 - Il proxy non fa entrare questo computer. Aggiungi il tuo indirizzo nell’area cliente del venditore.
 - Il proxy è scaduto o ha esaurito il traffico. Rinnovalo presso il venditore.
 - Troppe connessioni insieme. Aspetta o chiudi gli altri programmi che usano questo proxy.
 - Il proxy apre solo pagine senza HTTPS. Non è adatto ai siti attuali.
 - Il proxy vieta questo sito.
-- Il proxy risponde, ma lui stesso non arriva a internet. Prendine un altro.
+- Il proxy risponde, ma non raggiunge internet. Scegline un altro.
 - Il proxy è di un tipo diverso da quello indicato. Eliminalo e incolla la riga senza http:// o socks5://.
 - Il certificato del proxy stesso non è valido. Chiedi al venditore un indirizzo senza cifratura.
 - È SOCKS4 e qui non funziona. Chiedi al venditore SOCKS5 o HTTP.
 - Metti l’indirizzo IPv6 tra parentesi quadre: \[2001:db8::1\]:1080.
 - Non è chiaro dove sia il login in questa riga. Scrivila così: login:password@indirizzo:porta.
-- «I miei proxy» non si può leggere ora. Sblocca lì l’archivio password e riprova.
+- Impossibile leggere «I miei proxy» ora. Sblocca lì l’archivio password e riprova.
 - Il tuo proxy non è cifrato, quindi può essere usato solo come primo server. Altrimenti il primo server vedrebbe i siti.
 - Il proxy non funziona, quindi non è stato attivato nulla.
 
@@ -284,7 +284,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 - Su questo computer è attiva un’altra VPN. Disattivala e riprova.
 - È già attiva un'altra VPN. Se è quella del lavoro, lasciala attiva e connetti solo il browser. Altrimenti disattivala e riprova.
-- È attiva una VPN e la verifica sarebbe sbagliata. Spegnila e riprova.
+- È attiva una VPN e la verifica sarebbe sbagliata. Disattivala e riprova.
 - Un’altra parte dell’app usa già le impostazioni proxy del computer. Prima disattivala lì.
 - Windows usa uno script di configurazione del proxy. Disattiva «Usa script di installazione» nelle impostazioni proxy di Windows e riprova.
 - Connessione per i torrent non attivata: è già attiva un'altra VPN. Disattivala e riprova.
@@ -297,16 +297,16 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Scegli cosa passa dalla VPN](whole-computer.it.md)
 
-- Servono i diritti di amministratore. Avvia l’app come amministratore o scegli un altro modo.
+- Servono i privilegi di amministratore. Avvia l’app come amministratore o scegli un altro modo.
 - Controlli questo computer via SSH e una VPN per tutto il computer interromperebbe la connessione. Collegati dal terminale: «proxy-workbench unblock up --device» spiega come mantenerla.
-- Questo server è un programma sul tuo computer e non può portare tutto il computer. Va bene per il browser.
+- Questo server è un programma sul tuo computer e non può coprire tutto il computer. Va bene per il browser.
 - La VPN di tutto il computer si è fermata. Connetti di nuovo: il sistema chiederà ancora il permesso.
 - Il sistema ha atteso il permesso troppo a lungo. Connetti di nuovo e rispondi nella sua finestra.
 - Un’altra copia dell’app usa già la VPN. Disconnettila da lì.
 - Per chiedere il permesso il sistema ha bisogno di pkexec. Installa il pacchetto pkexec o polkit e connetti di nuovo.
 - Qui non si può attivare la VPN per tutto il computer. Il browser funziona anche senza.
 - Prima connetti questo computer.
-- Il permesso non è stato dato, quindi nulla è cambiato. È di nuovo scelto «Browser e la maggior parte dei programmi»: non serve la password.
+- Permesso non concesso, quindi nulla è cambiato. È di nuovo attivo «Browser e la maggior parte dei programmi»: non serve la password.
 - «Tutto il computer» funziona solo attraverso un server.
 - Hai scelto di restare offline quando non c’è un server funzionante, quindi senza server i siti non si apriranno.
 - Senza un server i siti vedrebbero il tuo indirizzo, e hai scelto di nasconderlo sempre.
@@ -318,7 +318,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Puoi aggiungere fino a 50 programmi. Rimuovine uno prima.
 - Questo file serve solo ad avviare il programma. Scegli il programma vero e proprio, di solito in /usr/lib o /opt.
 - Connessione non attivata: senza l'autorizzazione del sistema, i torrent mostrerebbero il tuo indirizzo.
-- Ti serve un server o un link VPN di tua proprietà.
+- Ti serve un server o un link VPN personale.
 - La VPN di tutto il computer si è fermata
 - Dopo il riavvio è protetto solo il browser
 - Questa porta resta aperta per permetterti di accedere. Le risposte passano al di fuori della VPN.
@@ -355,7 +355,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Impossibile connettersi. Un server necessario per la doppia protezione non è disponibile.
 - Per usare due server servono paesi diversi.
 - È selezionata una protezione più avanzata. Per usare un solo server, scegli prima quella normale.
-- Non abbiamo trovato due server funzionanti insieme. Non è stata attivata una protezione più debole.
+- Non ci sono due server compatibili. Nulla di meno sicuro è stato attivato. Riprova o aggiungi un tuo server.
 - Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova o usa un solo server.
 - Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova.
 - Tor al momento non funziona qui e non è stato attivato nient'altro.
@@ -395,8 +395,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Rilevate impostazioni Docker personalizzate. Controllale in Docker.
 - Il server ha interrotto la connessione. Apri Impostazioni → Rete e internet → VPN. Seleziona la connessione, verifica indirizzo e tipo di VPN con il provider e riprova.
 - Accesso rifiutato. In VPN seleziona la connessione → Opzioni avanzate → Cancella info di accesso. Inserisci di nuovo i dati. Se l’errore resta, verifica i permessi con l’amministratore.
-- Negoziazione del protocollo di rete non riuscita. Premi Win+R, digita ncpa.cpl e apri proprietà della VPN → Rete. Controlla che IPv4 o IPv6 richiesto dal servizio sia attivo.
-- Verifica di sicurezza L2TP/IPsec non riuscita. Apri proprietà della VPN → Sicurezza → Impostazioni avanzate. Verifica metodo di autenticazione, certificato o chiave condivisa con l’amministratore.
+- Negoziazione del protocollo di rete non riuscita. Premi Win+R, digita ncpa.cpl e apri le proprietà della VPN → Rete. Controlla che IPv4 o IPv6 richiesto dal servizio sia attivo.
+- Verifica di sicurezza L2TP/IPsec non riuscita. Apri le proprietà della VPN → Sicurezza → Impostazioni avanzate. Verifica metodo di autenticazione, certificato o chiave condivisa con l’amministratore.
 - Il server ha risposto ma il tunnel non si è aperto. Per PPTP chiedi all’amministratore di controllare GRE (protocollo 47). Nelle impostazioni VPN scegli un altro tipo, se supportato.
 - Il server VPN non ha risposto in tempo. Apri VPN → Opzioni avanzate → Modifica e controlla l’indirizzo. Per IPsec chiedi all’amministratore di verificare le porte UDP 500 e 4500.
 - Il DNS non ha trovato il nome del server. Apri VPN → Opzioni avanzate → Modifica e controlla il nome. Se è corretto, premi Esamina e controlla il DNS.
@@ -418,12 +418,12 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Apri i siti bloccati con un pulsante](connect.it.md)
 
 - Tor non si è avviato. Installa Tor Browser e riprova.
-- Questi ponti non funzionano. Procurane altri e incollali per intero.
+- Questi bridge non funzionano. Procurane altri e incollali per intero.
 - Prima accetta le condizioni del servizio.
 - Cloudflare ha rifiutato di dare una chiave. Riprova più tardi o connettiti prima con un’altra chiave.
 - Il file di impostazioni non va bene. Usa quello della tua copia di Psiphon.
 - Il programma non è stato trovato o non è quello giusto. Controlla il percorso completo del file.
-- Il file del programma è cambiato. Scopri perché, poi ricomincia e confronta di nuovo la somma.
+- Il file del programma è cambiato. Scopri perché, poi ricomincia e confronta di nuovo l’hash.
 - Il programma non si è avviato o non si è connesso. Controlla le impostazioni o prova da un’altra rete.
 - Controlla il dominio e la chiave pubblica: vengono entrambi dal tuo server.
 - Il server per le chiamate non ha accettato la richiesta. Controlla il suo indirizzo, il nome utente e la password.
@@ -440,11 +440,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Questo utente non può configurare il server senza password. Entra come root o consentigli sudo senza password.
 - Sul server manca Python 3. Installalo lì con «apt install python3» e riprova.
 - Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu.
-- Il programma non funziona sul processore di questo server. Prendine uno con un normale processore Intel, AMD o ARM64.
+- Il programma non funziona sul processore di questo server. Scegline uno con un normale processore Intel, AMD o ARM64.
 - Il server non è riuscito a scaricare il programma. Controlla che il server stesso abbia internet e riprova.
 - Il programma sul server non si è avviato. Riavvia il server dal pannello dell’hosting e riprova.
-- L’impronta è diversa. Non continuare: potrebbe essere un server altrui.
-- Questo passo è già cambiato. Guarda di nuovo la pagina e continua da lì.
+- L’impronta è diversa. Non continuare: potrebbe essere un altro server.
+- Questo passaggio è già cambiato. Guarda di nuovo la pagina e continua da lì.
 - Controlla i dati: l’indirizzo deve essere pubblico e il prezzo un numero.
 - Il server non ha permesso l’accesso all’app. Controlla il nome utente: alcuni venditori usano ubuntu, debian o admin invece di root. Controlla anche che la chiave dell’app sia sul server.
 - Un altro programma sul server, spesso un server web, occupa già una porta necessaria alla VPN. Reinstalla Ubuntu o Debian senza modifiche dal pannello di hosting (il server verrà cancellato), poi configurala di nuovo.
@@ -495,9 +495,9 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Configura un tuo server](own-server.it.md)
 
 - Prima incolla il link del fornitore.
-- Questo link non è cifrato e altri nella rete potrebbero usarlo. Chiedi un link https o consenti questo nelle altre impostazioni.
+- Questo link non è cifrato e altri nella rete potrebbero usarlo. Chiedi un link https o consenti questo in «Altre impostazioni».
 - Il dispositivo non risponde. Controlla il cavo e il suo indirizzo. Per un telefono, verifica che il debug USB sia attivo e che adb sia installato.
-- Il dispositivo non ha fatto entrare l’app. Controlla utente e password. Su un telefono sblocca lo schermo e consenti questo computer.
+- Il dispositivo non ha permesso l’accesso all’app. Controlla utente e password. Su un telefono sblocca lo schermo e autorizza questo computer.
 - Questo dispositivo non si può ricollegare così. Scegli un altro tipo o riavvialo a mano.
 - Il dispositivo non è tornato online. Spegnilo e riaccendilo.
 - Potrebbe essere l’unica connessione del computer. Guarda di nuovo le modifiche e consenti la breve interruzione.
@@ -505,7 +505,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il sistema non ha un archivio password utilizzabile, quindi la chiave non è stata salvata.
 - Non è stato trovato alcun server attivo con questo nome. Controlla il nome, la regione e che il server sia acceso.
 - Il server ha più indirizzi. Scrivi nel modulo quello bloccato.
-- Ora non si possono prendere altri indirizzi: raggiunto il limite del giorno o dell’account. Riprova domani o guarda nel pannello del provider.
+- Ora non si possono ottenere altri indirizzi: raggiunto il limite del giorno o dell’account. Riprova domani o guarda nel pannello del provider.
 - Il provider è occupato o un cambio precedente non è finito. Aspetta qualche minuto e riprova.
 - Il cambio non è stato completato. Guarda nel pannello del provider quali indirizzi ha il server, per non pagarne uno in più.
 - La richiesta è riuscita, ma l’indirizzo è lo stesso. Riprova più tardi.
@@ -533,8 +533,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Hai già autorizzato otto dispositivi. Rimuovine uno dall'elenco.
 - Questo dispositivo non è più nell'elenco. Avvia di nuovo la verifica di internet.
 - Questo computer non è in una rete domestica. Collegalo al Wi‑Fi o via cavo e riprova.
-- Il router richiede un server di tua proprietà. I server gratuiti spesso smettono di funzionare e tutta la casa resterebbe senza internet.
-- Serve un server WireGuard di tua proprietà. Non ce n'è ancora uno nel tuo elenco.
+- Il router richiede un tuo server. I server gratuiti spesso smettono di funzionare e tutta la casa resterebbe senza internet.
+- Serve un tuo server WireGuard. Non ce n'è ancora uno nel tuo elenco.
 - Questo server usa una versione mascherata di WireGuard, incompatibile con i router normali. Scegli un altro server o OpenClash.
 - Questo codice non funziona più. Premi «Un altro telefono» per generarne uno nuovo.
 - La TV non ha confermato l’accesso. Controlla la richiesta sullo schermo o ottieni un nuovo codice di accoppiamento e ripeti la ricerca.
@@ -577,10 +577,10 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Android conserva ancora i dati di una vecchia copia rimossa su questo telefono.
 - Il file scaricato non ha il certificato di firma del progetto.
 - Verifica della firma dell’app non riuscita.
-- Il file scaricato non corrisponde alla somma di controllo del rilascio.
-- Nessuna somma di controllo affidabile trovata per questo file.
+- Il file scaricato non corrisponde al codice di controllo del rilascio.
+- Nessun codice di controllo affidabile trovato per questo file.
 - Impossibile scaricare il file dell’app. Controlla la connessione internet.
-- Il telefono o adb stanno impiegando troppo tempo a rispondere.
+- Il telefono o adb hanno impiegato troppo tempo a rispondere.
 - Il controllo è scaduto. Premi «Ricontrolla».
 - Installazione annullata.
 - Errore imprevisto. Ricollega il cavo e ricontrolla.
@@ -597,24 +597,24 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Impossibile caricare una lista firmata di server recenti. Controlla la connessione e riprova.
 - Una parte dell’app non è stata scaricata o non si avvia. Controlla internet e riprova.
 - Non è stato possibile scaricare l’app da nessuna parte. Prima connettiti o riprova più tardi.
-- Il file è danneggiato o è stato modificato lungo la strada. Fattelo dare di nuovo.
+- Il file è danneggiato o modificato durante l’invio. Chiedilo di nuovo.
 - Prima scegli un file.
-- Il file non è stato letto fino in fondo. Sceglilo di nuovo.
-- Nel file non c’è un componente per questo computer. Chiedi l’archivio per il tuo sistema o un file .pwopen con l’app.
-- La password non va bene. Controllala e riprova.
-- Questo file è protetto. Inserisci la password che ti hanno detto.
+- Il file non è stato letto completamente. Sceglilo di nuovo.
+- Nel file non c’è un componente per questo computer. Chiedi l’archivio del componente per il tuo sistema.
+- La password non è corretta. Controllala e riprova.
+- Questo file è protetto. Inserisci la password che hai ricevuto.
 - Scegli cosa passare: chiavi o un’app.
 - Troppo per i codici. Scegli meno chiavi o crea un file.
 - Non c’è abbastanza spazio sul disco. Liberane un po’ e riprova.
 - Impossibile salvare. Controlla lo spazio libero e l’accesso alla cartella dell’app.
-- La cartella non si è aperta. Copia il percorso e cerca il file da te.
+- La cartella non si è aperta. Copia il percorso e cerca il file da solo.
 - Qui non si può aprire la finestra dei file. Scrivi il percorso completo nel campo.
 - Chrome, Chromium o Edge non sono installati su questo computer. Copia l'indirizzo nel tuo browser.
 - Il router non ha confermato. Riprova dalla rete domestica.
 - Un'altra copia dell'app sta usando le impostazioni. Chiudila e riprova.
 - Non ha funzionato. Riprova.
 - Il file non è ancora pronto.
-- Massimo 20 MB per file.
+- Il file supera i 32 MB.
 - Impossibile accedere ai dati locali. Controlla i permessi della cartella e lo spazio libero.
 - Una voce di registro non riconosciuta è stata nascosta per proteggere i dati privati.
 

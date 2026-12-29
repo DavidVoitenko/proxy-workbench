@@ -77,7 +77,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Şəbəkə dəyişdi
 - Bağlantı yenidən başladı
 - Tətbiq başqa üsul axtarırdı
-- Axtarış gedənə qədər saytlar hələ açılmır
+- Axtarış gedərkən saytlar hələ açılmır
 - Qapalı yol kəsildi, ona görə trafik dayandırıldı. Tətbiq başqa birinci server axtarır.
 - Hələ işlək server yoxdur və ünvanınız gizli qalmalıdır. Axtarış özü davam edir.
 - Bağlantı kəsildi. Başqa server axtarılır.
@@ -144,7 +144,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu ölkədə indi işlək pulsuz server yoxdur: ….
 - İstisna etdiyiniz ölkələrdən kənarda işlək server tapılmadı.
 - İctimai server tapılmadı. Sonra və ya başqa şəbəkədən cəhd edin.
-- Sayt açılmağı dayandırdı
+- Sayt artıq açılmır
 - Yoxlanmış proxy-lər az qalıb
 - Server saytları saxtalaşdırdı. Ondan ayrıldıq
 - Server əlçatan deyil
@@ -196,7 +196,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Sayt gözləməyinizi istədi. Sonra yenidən yoxlayın.
 - Sayt gəldiyiniz ünvanı bəyənmir. Başqa ünvan seçin.
 - Sayt ünvanınızı bəyənmir. Pulsuz server başqa ünvan verəcək.
-- Sayt açılmağı dayandırdı
+- Sayt artıq açılmır
 
 <a id="forged"></a>
 
@@ -204,7 +204,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Sertifikat xətası: müdaxilə, yoxsa adi şəbəkə?](certificate-error.az.md)
 
-- Yolda kimsə qorunan bağlantıları açır. Burada parol daxil etməyin.
+- Kimsə qorunan bağlantıları kənardan açır. Burada parol daxil etməyin.
 - Bu şəbəkədə kimsə saytın yerinə qorunan bağlantıları açır. Burada parol daxil etməyin. Serverlə qoşulun və ya başqa şəbəkədən istifadə edin.
 - Öz serveriniz və ya onun şəbəkəsi saytları saxtalaşdırır. Parol daxil etməyin
 - Səhifə dayandırıldı: …
@@ -236,7 +236,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - İşləmir
 - Serveriniz cavab verməyi dayandırdı
 - Açar faylı zədələnmişdi. Oxunan hər şey yerindədir. Açar siyahısını yoxlayın.
-- Bu server bütün kompüteri daşıya bilmir və ötürüldü
+- Bu server bütün kompüter üçün işləmir, kənarda qaldı
 - Serveriniz cavab vermir və ünvanınız gizli qalmalıdır. Cavab verən kimi saytlar yenidən açılacaq.
 - Serveriniz cavab vermir
 - Lazım olan sayt serveriniz üzərindən açılmır
@@ -254,11 +254,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Proxy giriş adı və parol istəyir. Sətri onlarla birlikdə yapışdırın.
 - Proxy giriş adını və ya parolu qəbul etmədi. Satıcıdan yenidən kopyalayın.
 - Proxy bu kompüteri buraxmır. Ünvanınızı satıcının hesabına əlavə edin.
-- Proxy-nin müddəti və ya trafiki bitib. Satıcıda uzadın.
+- Proxy-nin müddəti və ya trafiki bitib. Satıcıdan yeniləyin.
 - Eyni anda çox bağlantı var. Gözləyin və ya bu proxy-dən istifadə edən digər proqramları bağlayın.
 - Proxy yalnız HTTPS olmayan səhifələri açır. Müasir saytlar üçün yaramır.
 - Proxy bu saytı qadağan edir.
-- Proxy cavab verir, amma özünün internetə çıxışı yoxdur. Başqasını götürün.
+- Proxy cavab verir, amma özünün internetə çıxışı yoxdur. Başqasını seçin.
 - Proxy göstəriləndən başqa növdür. Onu silib sətri http:// və ya socks5:// olmadan yapışdırın.
 - Proxy-nin öz sertifikatı yanlışdır. Satıcıdan şifrələməsiz ünvan istəyin.
 - Bu SOCKS4-dür, burada işləmir. Satıcıdan SOCKS5 və ya HTTP istəyin.
@@ -293,13 +293,13 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 <a id="whole"></a>
 
-### Bağlantı nə üçün işləyir
+### Bağlantı harada işləyir
 
 [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)
 
 - Administrator hüququ lazımdır. Tətbiqi administrator kimi başladın və ya başqa üsul seçin.
 - Bu kompüteri SSH ilə idarə edirsiniz, bütün kompüter üçün VPN isə bağlantınızı kəsəcək. Terminalda qoşulun: “proxy-workbench unblock up --device” necə saxlayacağınızı izah edir.
-- Bu server kompüterinizdə proqram kimi işləyir, ona görə bütün kompüteri daşıya bilmir. Brauzer üçün işləyir.
+- Bu server kompüterinizdəki proqramdır, ona görə bütün kompüter üçün işləmir. Brauzer üçün işləyir.
 - Bütün kompüter üçün VPN dayandı. Yenidən qoşulun: sistem yenidən icazə istəyəcək.
 - Sistem icazə üçün çox gözlədi. Yenidən qoşulub pəncərəsində cavab verin.
 - Bütün kompüter üçün VPN tətbiqin başqa nüsxəsində artıq aktivdir. Orada söndürün.
@@ -341,7 +341,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Saytlar indi həqiqi ünvanınızı görür
 - Serversiz yan keçmə dayandırıldı: ünvanınızı gizlətməyi seçmisiniz
 - Saytların ünvanınızı görüb-görmədiyini müəyyən etmək olmadı
-- Bu, serversiz çıxacaq. Provayderiniz və saytlar ünvanınızı görəcək. Davam edilsin?
+- İnternetə serversiz çıxacaq. Provayderiniz və saytlar ünvanınızı görəcək. Davam edilsin?
 - Bağlantı kəsildi. Saytlar ünvanınızı görür.
 - Saytlar ünvanınızı görür. Tətbiqi açın.
 
@@ -386,20 +386,20 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Əvvəlki ayarları təhlükəsiz oxumaq olmadı. Dəyişikliklər söndürülüb.
 - Sistem məhdudiyyətlərini yoxlamaq olmadı. Yalnız yoxlama mümkündür.
 - Bəzi ayarlar dəyişib və ya əlçatan deyil. Tətbiq onlara və ehtiyat nüsxəsinə toxunmadı.
-- Bu portda heç bir proqram dinləmir. Sorğular uğursuz ola bilər.
-- Defolt yol tapılmadı. Şəbəkə bağlantısını yoxlayın.
+- Bu portda heç bir proqram işləmir. Sorğular uğursuz ola bilər.
+- Əsas yol tapılmadı. Şəbəkə bağlantısını yoxlayın.
 - DNS ünvanları yoxdur və ya yararsızdır, yaxud yerli DNS xidməti işləmir. Saytlar açılmaya bilər.
 - Bu kompüterə işarə edir. Lazımi proqramın işlədiyini yoxlayın.
-- Əmr proxy təyin edir kimi görünür. Bu adı avtobaşlatma və ya tapşırıq planlayıcısında yoxlayın və proqramda avtomatik proxy quraşdırmasını söndürün.
-- Proxy-ni yenidən yandıra bilər. Proqramı avtobaşlatma və ya tapşırıq planlayıcısında və onun proxy ayarını yoxlayın.
+- Görünür, əmr proxy təyin edir. Bu adı avtobaşlatmada və ya tapşırıq planlayıcısında yoxlayın və proqramda avtomatik proxy ayarını söndürün.
+- Proxy-ni yenidən yandıra bilər. Proqramı avtobaşlatmada və ya tapşırıq planlayıcısında yoxlayın və proxy ayarına baxın.
 - Xüsusi Docker ayarları aşkarlandı. Onları Docker-də yoxlayın.
-- Server bağlantını bitirdi. Ayarlar → Şəbəkə və internet → VPN bölməsini açın. Bağlantını seçin, provayderinizlə ünvanı və VPN növünü yoxlayıb yenidən cəhd edin.
+- Server bağlantını kəsdi. Ayarlar → Şəbəkə və internet → VPN bölməsini açın. Bağlantını seçin, provayderinizlə ünvanı və VPN növünü yoxlayıb yenidən cəhd edin.
 - Giriş rədd edildi. VPN-də bağlantını seçin → Əlavə seçimlər → Giriş məlumatlarını təmizlə. Məlumatlarınızı yenidən daxil edin. Problem davam edirsə, administratorunuzla giriş icazəsini yoxlayın.
-- Şəbəkə protokolu razılaşdırması alınmadı. Win+R basın, ncpa.cpl yazın və VPN xüsusiyyətlərini açın → Şəbəkə. Provayderinizin tələb etdiyi IPv4 və ya IPv6 protokolunun aktiv olduğunu yoxlayın.
-- L2TP/IPsec təhlükəsizlik razılaşdırması alınmadı. VPN xüsusiyyətlərini açın → Təhlükəsizlik → Əlavə ayarlar. Administratorunuzla doğrulama üsulunu, sertifikatı və ya paylaşılan açarı yoxlayın.
-- Server cavab verdi, amma tunel alınmadı. PPTP üçün administratordan GRE-ni (protokol 47) yoxlamasını istəyin. Provayderiniz dəstəkləyirsə, VPN ayarlarında başqa növ seçin.
+- Şəbəkə protokolu razılaşdırılmadı. Win+R basın, ncpa.cpl yazın və VPN xüsusiyyətləri → Şəbəkə bölməsini açın. Provayderinizin tələb etdiyi IPv4 və ya IPv6 protokolunun aktiv olduğunu yoxlayın.
+- L2TP/IPsec təhlükəsizlik razılaşdırılmadı. VPN xüsusiyyətləri → Təhlükəsizlik → Əlavə ayarlar bölməsini açın. Administratorunuzla doğrulama üsulunu, sertifikatı və ya paylaşılan açarı yoxlayın.
+- Server cavab verdi, amma tunel qurulmadı. PPTP üçün administratordan GRE-ni (protokol 47) yoxlamasını istəyin. Provayderiniz dəstəkləyirsə, VPN ayarlarında başqa növ seçin.
 - VPN serveri vaxtında cavab vermədi. VPN → Əlavə seçimlər → Redaktə et bölməsini açın və ünvanı yoxlayın. IPsec üçün administratordan 500 və 4500 UDP portlarını yoxlamasını istəyin.
-- DNS server adını ünvana çevirə bilmədi. VPN → Əlavə seçimlər → Redaktə et bölməsini açın və adı yoxlayın. Düzgündürsə, təmir kartında “Yoxla” basın və DNS-i yoxlayın.
+- DNS server adını ünvana çevirə bilmədi. VPN → Əlavə seçimlər → Redaktə et bölməsini açın və adı yoxlayın. Düzgündürsə, bərpa bölməsində “Yoxla” basın və DNS-i yoxlayın.
 
 <a id="dns"></a>
 
@@ -423,7 +423,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Cloudflare açar verməkdən imtina etdi. Sonra cəhd edin və ya əvvəlcə başqa açarla qoşulun.
 - Ayar faylı uyğun deyil. Öz Psiphon nüsxənizə aid olanı götürün.
 - Proqram tapılmadı və ya uyğun deyil. Fayla tam yolu yoxlayın.
-- Proqram faylı dəyişib. Səbəbini öyrənin, sonra yenidən başladıb cəmi bir daha müqayisə edin.
+- Proqram faylı dəyişib. Səbəbini öyrənin, sonra yenidən başladıb yoxlama cəmini bir daha müqayisə edin.
 - Proqram başlamadı və ya qoşulmadı. Ayarlarını yoxlayın və ya başqa şəbəkədən cəhd edin.
 - Domeni və açıq açarı yoxlayın: ikisi də serverinizdən götürülür.
 - Zəng serveri bunu qəbul etmədi. Ünvanı, istifadəçi adını və parolu yoxlayın.
@@ -448,7 +448,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Daxil etdiyinizi yoxlayın: ünvan ictimai, qiymət isə rəqəm olmalıdır.
 - Server tətbiqi buraxmadı. İstifadəçini yoxlayın: bəzi satıcılar root əvəzinə ubuntu, debian və ya admin istifadə edir. Həmçinin tətbiqin açarının serverdə olduğunu yoxlayın.
 - Serverdəki başqa proqram VPN-ə lazım olan portu artıq tutur, çox vaxt veb-server olur. Hostinq panelində serverə yenidən təmiz Ubuntu və ya Debian quraşdırın (bu, hər şeyi silir), sonra yenidən qurun.
-- Server qurulub, amma buradan cavab vermir. Hostinq panelinin fayrvolunda bu portları açıb sonra “Qoşul” basın: ….
+- Server qurulub, amma buradan cavab vermir. Hostinq panelinin təhlükəsizlik divarında bu portları açıb sonra “Qoşul” basın: ….
 - Əvvəlcə 1-ci addımda açar yaradıb serverə əlavə edin. Onsuz tətbiq daxil ola bilmir.
 - Kilidlidir. … anbarının kilidini açıb yenidən cəhd edin. Serverləriniz silinməyib.
 - … anbarında açar tapılmadı. Ehtiyat nüsxədən bərpa edin və ya şifrələnmiş faylları ayrıca saxlayın.
@@ -496,7 +496,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 - Əvvəlcə provayderdən aldığınız keçidi yapışdırın.
 - Bu keçid şifrələnməyib və şəbəkədəki başqaları ondan istifadə edə bilər. https keçidi istəyin və ya buna “Daha çox ayar” bölməsində icazə verin.
-- Cihaz cavab vermir. Kabeli və ünvanı yoxlayın. Telefon üçün USB ayıklamasını və adb proqramının quraşdırıldığını yoxlayın.
+- Cihaz cavab vermir. Kabeli və ünvanı yoxlayın. Telefon üçün USB sazlamanı və adb proqramının quraşdırıldığını yoxlayın.
 - Cihaz tətbiqi buraxmadı. İstifadəçi adını və parolu yoxlayın. Telefonda ekranı açıb bu kompüterə icazə verin.
 - Bu cihazı bu yolla yenidən qoşmaq olmur. Başqa cihaz növü seçin və ya əl ilə yenidən başladın.
 - Cihaz internetə qayıtmadı. Onu söndürüb yenidən yandırın.
@@ -536,12 +536,12 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yönləndirici üçün öz serveriniz lazımdır. Pulsuz serverlər tez-tez dayanır və bütün ev internetsiz qalar.
 - Bunun üçün öz WireGuard serveriniz lazımdır. Siyahınızda hələ yoxdur.
 - Bu server gizlədilmiş WireGuard növündən istifadə edir. Adi yönləndirici bunu dəstəkləmir. Başqa server və ya OpenClash seçin.
-- Bu kod artıq işləmir. Yenisi üçün “Daha bir telefon” basın.
+- Bu kod artıq işləmir. Yenisi üçün “Daha bir telefon” seçin.
 - Televizordan təsdiq gəlmədi. Ekrandakı sorğunu yoxlayın və ya yeni cütləşdirmə kodu alıb yenidən axtarın.
 - Tətbiqi endirmək və ya yoxlamaq mümkün olmadı. Televizora fayl göndərilmədi.
 - Nəticəni təsdiqləmək mümkün olmadı. Yenidən cəhd etməzdən əvvəl televizordakı tətbiqlərin siyahısını yoxlayın.
 - Profili hazırlamaq mümkün olmadı. Qoşulmanı yoxlayın və yenidən sınayın.
-- Qoruma birbaşa qoşulmağa imkan vermir. Birbaşa qoşulma işarəsini silib yenidən sınayın.
+- Qoruma birbaşa qoşulmağa imkan vermir. Birbaşa qoşulma işarəsini götürüb yenidən sınayın.
 - Keçid bağlandı. Profili endirə bilmədinizsə, yeni kod yaradın.
 - Endirməni ləğv etmək mümkün olmadı. Kodu başqalarına göstərməyin və yenidən cəhd edin.
 - Paylaşım üçün administrator hüquqları lazımdır. Proxy Workbench-i bağlayıb administrator kimi yenidən başladın.
@@ -567,7 +567,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Telefon ayrıldı və ya dəyişdi. Yenidən yoxlayın.
 - Telefon USB ilə cavab verməyi dayandırdı. Kabeli yenidən qoşun.
 - Telefonu əsas istifadəçi profilinə keçirib yenidən cəhd edin.
-- Bu telefonun prosessoru buraxılış APK faylı ilə dəstəklənmir.
+- Bu APK faylı telefonun prosessorunu dəstəkləmir.
 - Quraşdırılmış adb çox köhnədir. Google-dan Android Platform Tools-u yeniləyin.
 - Bu kompüterdə artıq başqa adb versiyası işləyir. Onu bağlayın və ya Android Platform Tools-u yeniləyin.
 - Bu kompüterdə yerli adb serverini başlatmaq olmadı.
@@ -584,7 +584,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yoxlamanın vaxtı bitdi. Yenidən yoxla basın.
 - Quraşdırma ləğv edildi.
 - Gözlənilməz xəta. Kabeli yenidən qoşub yoxlayın.
-- USB ilə quraşdırmaq üçün bu kompüterə Android Platform Tools (adb) lazımdır. Google-dan ZIP yükləyin, Yükləmələr qovluğuna çıxarın və Yenidən yoxla basın.
+- USB ilə quraşdırmaq üçün bu kompüterə Android Platform Tools (adb) lazımdır. Google-dan ZIP yükləyin, Yükləmələr qovluğuna çıxarın və “Yenidən yoxla” düyməsini basın.
 - Bu telefonda Android … var, tətbiqə isə Android 10 və ya daha yenisi lazımdır.
 
 <a id="files"></a>
@@ -593,7 +593,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Tətbiqi internetsiz paylaşın](without-internet.az.md)
 
-- İki hərfdən ibarət etibarlı ölkə kodu seçin.
+- İki hərfdən ibarət düzgün ölkə kodu seçin.
 - İmzalanmış yeni server siyahısı yüklənə bilmədi. Bağlantını yoxlayıb yenidən cəhd edin.
 - Tətbiqin hissəsi endirilmədi və ya işə düşmür. İnterneti yoxlayıb yenidən cəhd edin.
 - Tətbiqi heç yerdən endirmək olmadı. Əvvəlcə qoşulun və ya sonra cəhd edin.
@@ -610,7 +610,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Qovluq açılmadı. Yolu kopyalayıb faylı özünüz tapın.
 - Fayl seçmə pəncərəsi burada açılmır. Tam yolu sahəyə yazın.
 - Bu kompüterdə Chrome, Chromium və ya Edge tapılmadı. Ünvanı öz brauzerinizə kopyalayın.
-- Yönləndirici təsdiqləmədi. Ev şəbəkənizdə yenidən yoxlayın.
+- Router təsdiqləmədi. Ev şəbəkənizdə yenidən yoxlayın.
 - Ayarları tətbiqin başqa nüsxəsi tutur. Onu bağlayıb yenidən cəhd edin.
 - Alınmadı. Yenidən cəhd edin.
 - Fayl hələ hazır deyil.
@@ -654,7 +654,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Xidmət başlıqları düzgün JSON olmalıdır.
 - Hər bir xidmət üçün URL daxil edin.
 - Mənbəni oxumaq olmadı. Siyahı ünvanını və formatını yoxlayın.
-- Clash yalnız HTTP və SOCKS5 anlayır, tapılanlar arasında isə belə proxy yoxdur. HTTP və ya SOCKS5 seçib yenidən axtarın.
+- Clash yalnız HTTP və SOCKS5 dəstəkləyir, tapılanlar arasında isə belə proxy yoxdur. HTTP və ya SOCKS5 seçib yenidən axtarın.
 
 <a id="checks"></a>
 
@@ -1019,7 +1019,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 <a id="android-whole"></a>
 
-### Bağlantı nə üçün işləyir
+### Bağlantı harada işləyir
 
 [VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)
 

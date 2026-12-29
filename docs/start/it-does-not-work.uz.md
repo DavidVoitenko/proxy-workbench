@@ -106,7 +106,7 @@ Ulanish allaqachon yoqilgan. Sayt sahifasini yangilang.<br>[Sayt yoki messenjer 
 <details markdown="1">
 <summary>Ulangan, lekin hech narsa ochilmayapti</summary>
 
-Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini oling.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
+Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini tanlang.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
 </details>
 

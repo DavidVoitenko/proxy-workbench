@@ -80,10 +80,10 @@ These are the advanced tools of version 4.6.0: 708 functions. The everyday ones 
 
 **Access for others**
 
-- [Preview ports opened for sharing](../vpn/access-for-others.md). Review the ports needed on the computer and router before starting.
-- [Help others reach Tor](../vpn/access-for-others.md). Snowflake on your computer acts as a relay for people with restricted access.
-- [Limit Snowflake relay usage](../vpn/access-for-others.md). Set a maximum user count, a daily data allowance and operating hours.
-- [Pause relaying on battery or metered connections](../vpn/access-for-others.md). Prevent Snowflake from running on battery power or metered connections.
+- [Preview ports opened for sharing](../vpn/access-for-others.md). Review the ports needed on the computer and router before starting. · `Internet → All ways and settings → With other people → Share internet with someone close → See what will change`
+- [Help others reach Tor](../vpn/access-for-others.md). Snowflake on your computer acts as a relay for people with restricted access. · `Internet → All ways and settings → With other people → Help people you do not know → See what will change → Start helping`
+- [Limit Snowflake relay usage](../vpn/access-for-others.md). Set a maximum user count, a daily data allowance and operating hours. · `Internet → All ways and settings → With other people → Help people you do not know → People at the same time`
+- [Pause relaying on battery or metered connections](../vpn/access-for-others.md). Prevent Snowflake from running on battery power or metered connections. · `Internet → All ways and settings → With other people → Help people you do not know → Also on battery`
 
 **Protected DNS**
 
@@ -912,7 +912,7 @@ These are the advanced tools of version 4.6.0: 708 functions. The everyday ones 
 - [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
 - [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
 - [Verify a Desktop update key transition](../development/spare-key.md). The previous signer authorizes a change for one release. Verifying the catalog leaves the pinned key in place.
-- [Hand the running VPN engine to an update](auto-update.md). On Mac and Linux you can enable handover during an update for compatible connections. It is off by default. · `Update action self-keep-connection`
+- [Build a release file yourself and compare it](../development/repeat-build.md). The command builds the source archive, Python package, extension or AppImage from the public code and compares it with the published file. If something differs, it names the files inside. GitHub can do the same in your copy of the project. · `python packaging/repeat_build.py build wheel --into mine, then compare; on GitHub: Actions → Repeat the build`
 
 **Finding a fault**
 

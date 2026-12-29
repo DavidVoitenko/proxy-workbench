@@ -29,7 +29,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das hat nicht geklappt. Versuchen Sie es erneut. Bleibt der Fehler, öffnen Sie die Details und senden Sie den Code an die Entwickler.
 - Die vorige Aktion läuft noch. Warten Sie oder klicken Sie auf „Abbrechen“.
 - Seit der Durchsicht hat sich etwas geändert. Sehen Sie es noch einmal durch und bestätigen Sie.
-- Die App hat diese Aktion aus den Augen verloren. Starten Sie sie erneut.
+- Die App hat den Status dieser Aktion verloren. Starten Sie sie erneut.
 - Die App wurde neu gestartet, und diese Seite gehört noch zum früheren Start. Laden Sie sie neu.
 - Abgebrochen.
 - Ein Teil der App ist zu langsam gestartet. Vielleicht ist der Computer ausgelastet. Warten Sie kurz und versuchen Sie es noch einmal.
@@ -48,7 +48,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die Verbindung ist fehlgeschlagen. Prüfen Sie Ihr Netzwerk und die Dienstadresse.
 - Warten Sie mindestens … Sekunden, bevor Sie es erneut versuchen.
 - Zugriff verweigert. Prüfen Sie Ihre Berechtigungen und die angeforderte Adresse.
-- Sprachpaket nicht geladen, es wird Englisch gezeigt.
+- Dieses Sprachpaket konnte nicht geladen werden.
 - Verbindung fehlgeschlagen. Den Grund finden Sie in der App.
 - Der Prüfdienst hat nicht geantwortet. Versuchen Sie es noch einmal.
 - Eine andere Prüfung läuft noch. Versuchen Sie es gleich noch einmal.
@@ -120,7 +120,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Sie haben kostenlose Server nicht zugelassen. Ohne sie ließen sich die Websites hier nicht öffnen.
 - Internet ist angehalten
 - Kein Schlüssel antwortet, und ohne Schutz soll nichts ins Internet gehen. Warten Sie oder klicken Sie auf „Trennen“
-- Programme mit der Adresse … öffnen gerade nichts, alle anderen gehen direkt
+- Programme mit der Adresse … öffnen gerade nichts, alle anderen gehen direkt ins Netz
 
 <a id="server"></a>
 
@@ -128,16 +128,16 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Ein Land auswählen](choose-country.de.md)
 
-- Kein Server hat geantwortet. Wählen Sie ein Land mit einer schnellen Verbindung oder finden Sie heraus, was das Netz sperrt.
+- Kein Server hat geantwortet. Versuchen Sie ein anderes Land oder wechseln Sie das Netz.
 - Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie einen anderen.
 - Der Server antwortet nicht. Vielleicht sperrt ihn dieses Netz. Wählen Sie einen anderen.
-- Der Server hat abgelehnt. Wahrscheinlich ist er aus. Wählen Sie einen anderen.
+- Der Server hat die Verbindung abgelehnt. Er ist wohl aus. Wählen Sie einen anderen.
 - Die geschützte Verbindung bricht ab. Oft ist das ein Zeichen für eine Sperre. Wählen Sie einen anderen Server.
-- Keiner der funktionierenden Server lässt Spiele und Anrufe durch. Der Server bleibt unverändert.
+- Kein funktionierender Server erlaubt Spiele und Anrufe. Wählen Sie ein anderes Land oder einen eigenen Server.
 - Der Server hat Websites gefälscht. Deshalb haben wir die Verbindung getrennt. Wählen Sie einen anderen Server oder drücken Sie „Trennen“.
 - Websites würden über diesen Server Ihre Adresse sehen. Daher wird nichts darüber geleitet.
 - Es konnte nicht geprüft werden, welche Adresse Websites sehen. Daher wurde nichts verbunden. Versuchen Sie es erneut oder erlauben Sie es unter „Welche Websites laufen über die Verbindung“.
-- Außerhalb der Länder, die Sie ausschließen möchten, sind keine Server mehr verfügbar.
+- Keine Server außerhalb ausgeschlossener Länder. Land entfernen oder eigenen Server hinzufügen.
 - Gerade wurde kein funktionierender kostenloser Proxy gefunden. Versuchen Sie es später oder nehmen Sie einen anderen Weg: eine Einladung, Tor oder einen eigenen Schlüssel.
 - Es sind nur öffentliche Server übrig. Lesen Sie zuerst die Hinweise zum Risiko und stimmen Sie zu.
 - In diesem Land funktioniert gerade kein Server: ….
@@ -191,7 +191,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die Website führt zu …, daher gilt das Ergebnis für diese Adresse.
 - Das ist eine Vermutung: Einige Prüfungen blieben ohne Antwort.
 - Tragen Sie mindestens eine Website ein.
-- Für diese Webseite hat kein Weg funktioniert. Sie braucht einen Server.
+- Für diese Website hat kein Weg funktioniert. Dafür wird ein Server benötigt.
 - Die Website bittet um etwas Geduld. Versuchen Sie es später erneut.
 - Der Website gefällt Ihre Adresse nicht. Nehmen Sie eine andere.
 - Die Website akzeptiert Ihre Adresse nicht. Über einen kostenlosen Server erhalten Sie eine andere Adresse.
@@ -203,7 +203,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Zertifikatsfehler: Manipulation oder normales Netz?](certificate-error.de.md)
 
-- Jemand öffnet unterwegs geschützte Verbindungen. Geben Sie hier keine Passwörter ein.
+- Jemand liest unterwegs geschützte Verbindungen mit. Geben Sie hier keine Passwörter ein.
 - In diesem Netz öffnet jemand geschützte Verbindungen anstelle der Website. Geben Sie hier keine Passwörter ein. Verbinden Sie sich über einen Server oder wechseln Sie das Netz.
 - Ihr eigener Server oder sein Netzwerk fälscht Websites. Geben Sie keine Passwörter ein
 - Seite blockiert: …
@@ -215,17 +215,17 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Eigenen Server verbinden](i-have-a-key.de.md)
 
-- Das sieht nicht nach einem Link oder Proxy aus. Kopieren Sie es noch einmal, vom ersten bis zum letzten Zeichen.
+- Das sieht nicht nach einem Link oder Proxy aus. Kopieren Sie ihn noch einmal, vom ersten bis zum letzten Zeichen.
 - Die App unterstützt diese Art von Server nicht. Bitten Sie dort, wo Sie ihn bekommen haben, um einen anderen.
 - Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.
 - Das Abo wurde nicht geladen. Die bisherigen Schlüssel bleiben erhalten. Prüfen Sie die Adresse oder versuchen Sie ein anderes Netz.
 - Die Abo-Adresse muss mit https:// beginnen. Prüfen Sie sie und fügen Sie sie erneut ein.
-- Fügen Sie zuerst einen Server hinzu oder wählen Sie eine Möglichkeit ohne Server.
+- Fügen Sie einen Link ein, scannen Sie einen QR-Code oder wählen Sie einen Weg ohne Server.
 - Der Server hat die Anmeldung nicht angenommen. Vielleicht ist sie abgelaufen. Bitten Sie um einen neuen Link.
 - Der Server dieses Schlüssels wurde unter seinem Namen nicht gefunden. Vielleicht ist er veraltet. Bitten Sie um einen neuen.
 - Die App kann diesen Schlüssel nicht verwenden: Er ist beschädigt oder unbekannter Art. Bitten Sie um einen neuen oder wählen Sie einen anderen.
 - Dieser Schlüssel schützt den Datenverkehr nicht; der Anbieter könnte ihn mitlesen. Nehmen Sie einen anderen.
-- Dieser Schlüssel führt über einen weiteren Server und passt hier nicht. Nehmen Sie einen anderen Schlüssel für einen Server im Ausland.
+- Dieser Schlüssel führt über einen weiteren Server und eignet sich hier nicht. Nehmen Sie einen anderen Schlüssel für einen Server im Ausland.
 - Diese App nimmt solche Schlüssel nicht an. Wählen Sie oben in der Liste eine andere.
 - Dieser Weg braucht einen Schlüssel über UDP, etwa Hysteria 2 oder TUIC. Wählen Sie einen anderen.
 - Wählen Sie einen anderen Schlüssel: Dieser geht nicht durch den Tunnel.
@@ -248,21 +248,21 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Über meinen eigenen Proxy verbinden](own-proxy.de.md)
 
-- Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Verkäufer.
-- Der Proxy legt sofort auf. Meist ist er abgelaufen, oder Ihre Adresse fehlt in der Liste des Verkäufers.
-- Der Proxy verlangt Login und Passwort. Fügen Sie die Zeile zusammen mit ihnen ein.
-- Der Proxy hat Login oder Passwort nicht angenommen. Kopieren Sie beides erneut vom Verkäufer.
-- Der Proxy lässt diesen Computer nicht zu. Tragen Sie Ihre Adresse im Konto beim Verkäufer ein.
-- Laufzeit oder Datenvolumen des Proxys sind verbraucht. Verlängern Sie beim Verkäufer.
+- Dieser Proxy antwortet nicht. Prüfen Sie Adresse und Port oder fragen Sie den Anbieter.
+- Der Proxy trennt sofort. Meist ist er abgelaufen, oder Ihre Adresse fehlt in der Liste des Anbieters.
+- Der Proxy verlangt Login und Passwort. Fügen Sie die Zeile samt Zugangsdaten ein.
+- Der Proxy hat Login oder Passwort nicht angenommen. Kopieren Sie beides erneut vom Anbieter.
+- Der Proxy lässt diesen Computer nicht zu. Tragen Sie Ihre Adresse im Konto beim Anbieter ein.
+- Laufzeit abgelaufen oder Datenvolumen aufgebraucht. Verlängern Sie beim Anbieter.
 - Zu viele Verbindungen auf einmal. Warten Sie oder schließen Sie andere Programme mit diesem Proxy.
 - Der Proxy öffnet nur Seiten ohne HTTPS. Für heutige Webseiten taugt er nicht.
 - Der Proxy verbietet diese Webseite.
 - Der Proxy antwortet, kommt aber selbst nicht ins Internet. Nehmen Sie einen anderen.
-- Der Proxy ist von anderer Art als angegeben. Löschen Sie ihn und fügen Sie die Zeile ohne http:// oder socks5:// ein.
-- Das Zertifikat des Proxys selbst stimmt nicht. Fragen Sie den Verkäufer nach einer Adresse ohne Verschlüsselung.
-- Das ist SOCKS4, es funktioniert hier nicht. Fragen Sie den Verkäufer nach SOCKS5 oder HTTP.
+- Der Proxy hat einen anderen Typ als angegeben. Löschen Sie ihn und fügen Sie die Zeile ohne http:// oder socks5:// ein.
+- Das Zertifikat des Proxys selbst stimmt nicht. Fragen Sie den Anbieter nach einer Adresse ohne Verschlüsselung.
+- Das ist SOCKS4, das funktioniert hier nicht. Fragen Sie den Anbieter nach SOCKS5 oder HTTP.
 - Setzen Sie die IPv6-Adresse in Klammern: \[2001:db8::1\]:1080.
-- Es ist unklar, wo in dieser Zeile der Login steht. Schreiben Sie so: Login:Passwort@Adresse:Port.
+- Es ist unklar, wo in dieser Zeile der Login steht. Schreiben Sie es so: Login:Passwort@Adresse:Port.
 - „Meine Proxys“ lassen sich gerade nicht lesen. Entsperren Sie dort den Passwortspeicher und versuchen Sie es erneut.
 - Ihr Proxy ist nicht verschlüsselt und kann daher nur der erste Server sein. Sonst würde der erste Server die Websites sehen.
 - Der Proxy funktioniert nicht, daher wurde nichts eingeschaltet.
@@ -298,21 +298,21 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Administratorrechte sind nötig. Starten Sie die App als Administrator oder wählen Sie einen anderen Weg.
 - Sie verwalten diesen Computer per SSH. Ein VPN für den ganzen Computer würde Ihre Verbindung unterbrechen. Verbinden Sie sich im Terminal: „proxy-workbench unblock up --device“ erklärt, wie Sie sie aufrechterhalten.
-- Dieser Server ist ein Programm auf Ihrem Computer und kann nicht den ganzen Computer versorgen. Für den Browser geht er.
+- Dieser Server ist ein Programm auf Ihrem Computer und kann nicht den ganzen Computer versorgen. Für den Browser funktioniert er.
 - Das VPN für den ganzen Computer wurde beendet. Verbinden Sie erneut: Das System fragt noch einmal um Erlaubnis.
-- Das System hat zu lange auf die Erlaubnis gewartet. Verbinden Sie erneut und antworten Sie in seinem Fenster.
+- Das System hat zu lange auf die Erlaubnis gewartet. Verbinden Sie erneut und bestätigen Sie im Systemfenster.
 - Eine andere Kopie der App betreibt das VPN schon. Trennen Sie es dort.
 - Für die Erlaubnis braucht das System das Programm pkexec. Installieren Sie das Paket pkexec oder polkit und verbinden Sie erneut.
 - Das VPN für den ganzen Computer lässt sich hier nicht einschalten. Der Browser funktioniert auch ohne.
 - Verbinden Sie zuerst diesen Computer.
 - Die Erlaubnis wurde nicht erteilt, daher hat sich nichts geändert. Wieder gewählt ist „Browser und die meisten Programme“: Das geht ohne Passwort.
 - „Ganzer Computer“ funktioniert nur über einen Server.
-- Sie haben gewählt, ohne funktionierenden Server keine Internetverbindung zu haben. Ohne Server öffnen sich daher keine Websites.
+- Sie haben gewählt, ohne funktionierenden Server offline zu bleiben. Ohne Server öffnen sich daher keine Websites.
 - Ohne Server würden Websites Ihre Adresse sehen. Sie haben festgelegt, sie immer zu verbergen.
 - Fügen Sie mindestens ein Programm hinzu, sonst startet das VPN nicht.
 - Erfordert „Ganzer Computer, alle Programme (VPN)“: Ein Systemproxy kann Programme nicht unterscheiden.
 - Erfordert „Ganzer Computer, alle Programme (VPN)“, das auf diesem Computer nicht verfügbar ist.
-- Dieser Mac kann Programme nicht unterscheiden. Geben Sie stattdessen Websites an: Wählen Sie oben „Alles außer“.
+- Dieser Mac kann Programme nicht unterscheiden. Geben Sie stattdessen Websites an: Wählen Sie oben „Alle außer“.
 - Dieses Programm kann nicht hinzugefügt werden. Wählen Sie eine andere Datei.
 - Es können höchstens 50 Programme angegeben werden. Entfernen Sie zuerst eines.
 - Diese Datei startet nur das Programm. Wählen Sie das Programm selbst aus, meist unter /usr/lib oder /opt.
@@ -320,7 +320,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Sie brauchen einen eigenen Server oder VPN-Link.
 - Das VPN für den ganzen Computer wurde beendet
 - Nach dem Neustart ist nur der Browser geschützt
-- Der Zugang zu diesem Computer bleibt offen, seine Antworten laufen am VPN vorbei. Port
+- Dieser Port bleibt für Ihren Zugang offen. Seine Antworten laufen am VPN vorbei.
 - Verbunden, aber nur für Programme, die Sie selbst einstellen
 - Verbunden, aber nur für die gewählten Webseiten
 - Aktivieren Sie „Ganzer Computer“. Dann läuft nichts an der Verbindung vorbei.
@@ -354,7 +354,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Verbindung nicht möglich. Ein für den doppelten Schutz benötigter Server ist nicht verfügbar.
 - Für zwei Server sind zwei verschiedene Länder erforderlich.
 - Ein stärkerer Schutz ist ausgewählt. Wählen Sie zuerst den normalen Schutz, wenn Sie einen Server verwenden möchten.
-- Es wurden keine zwei zusammen funktionierenden Server gefunden. Es wurde kein schwächerer Schutz eingeschaltet.
+- Keine zwei passenden Server gefunden. Kein schwächerer Schutz aktiv. Versuchen Sie es später erneut oder mit eigenem Server.
 - Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut oder verwenden Sie einen Server.
 - Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut.
 - Tor funktioniert hier gerade nicht. Es wurde nichts anderes eingeschaltet.
@@ -363,7 +363,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Noch kein abgeschirmter Schutz: Es wurde kein funktionierender UDP-Server mit Verbindung über Cloudflare gefunden. Versuchen Sie es erneut oder wählen Sie einen Server.
 - Noch kein abgeschirmter Schutz: Es wurde kein funktionierender UDP-Server mit Verbindung über Cloudflare gefunden. Versuchen Sie es erneut.
 - Für den abgeschirmten Schutz wird vor Cloudflare ein Server mit UDP benötigt. Erlauben Sie kostenlose Server oder fügen Sie Ihren eigenen hinzu.
-- Die abgeschirmte Verbindung wurde unterbrochen. Der Datenverkehr ist deshalb gesperrt. Tippen Sie auf „Trennen“ und dann auf „Verbinden“, um erneut zu suchen. In der Zwischenzeit sehen Websites Ihre Adresse.
+- Die abgeschirmte Verbindung wurde unterbrochen. Der Datenverkehr ist deshalb gesperrt. Drücken Sie „Trennen“ und dann „Verbinden“, um erneut zu suchen. In der Zwischenzeit sehen Websites Ihre Adresse.
 
 <a id="clock"></a>
 
@@ -398,7 +398,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die L2TP/IPsec-Sicherheitsprüfung ist fehlgeschlagen. Öffnen Sie die VPN-Eigenschaften → Sicherheit → Erweiterte Einstellungen. Prüfen Sie Anmeldemethode, Zertifikat oder vorinstallierten Schlüssel mit Ihrem Administrator.
 - Der Server hat geantwortet, aber der Tunnel wurde nicht aufgebaut. Bei PPTP bitten Sie den Administrator, GRE (Protokoll 47) zu prüfen. Wählen Sie in den VPN-Einstellungen einen anderen Typ, falls Ihr Anbieter ihn unterstützt.
 - Der VPN-Server hat nicht rechtzeitig geantwortet. Öffnen Sie VPN → Erweiterte Optionen → Bearbeiten und prüfen Sie die Adresse. Bei IPsec bitten Sie den Administrator, die UDP-Ports 500 und 4500 zu prüfen.
-- DNS konnte den Servernamen nicht auflösen. Öffnen Sie VPN → Erweiterte Optionen → Bearbeiten und prüfen Sie den Namen. Wenn er stimmt, drücken Sie in der Reparaturkarte auf „Untersuchen“ und prüfen Sie DNS.
+- DNS konnte den Servernamen nicht auflösen. Öffnen Sie VPN → Erweiterte Optionen → Bearbeiten und prüfen Sie den Namen. Wenn er stimmt, klicken Sie im Reparaturbereich auf „Untersuchen“ und prüfen Sie DNS.
 
 <a id="dns"></a>
 
@@ -438,17 +438,17 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Diese Website eignet sich nicht zur Tarnung. Wählen Sie eine andere große Website.
 - Dieser Benutzer darf den Server nicht ohne Passwort einrichten. Melden Sie sich als root an oder erlauben Sie ihm, sudo ohne Passwort zu verwenden.
 - Auf dem Server fehlt Python 3. Installieren Sie es dort mit „apt install python3“ und versuchen Sie es erneut.
-- Dieser Server passt nicht. Nehmen Sie einen gewöhnlichen virtuellen Server mit Debian oder Ubuntu.
+- Dieser Server ist ungeeignet. Nehmen Sie einen normalen virtuellen Server mit Debian oder Ubuntu.
 - Das Programm läuft nicht auf dem Prozessor dieses Servers. Nehmen Sie einen Server mit einem üblichen Intel-, AMD- oder ARM64-Prozessor.
 - Der Server konnte das Programm nicht herunterladen. Prüfen Sie, ob der Server selbst Internetzugang hat, und versuchen Sie es erneut.
 - Das Programm auf dem Server wurde nicht gestartet. Starten Sie den Server in der Verwaltung des Hosters neu und versuchen Sie es erneut.
-- Der Fingerabdruck ist anders. Fahren Sie nicht fort: Das könnte ein fremder Server sein.
-- Dieser Schritt hat sich inzwischen geändert. Sehen Sie noch einmal auf die Seite und machen Sie dort weiter.
+- Der Fingerabdruck stimmt nicht überein. Fahren Sie nicht fort: Das könnte ein fremder Server sein.
+- Dieser Schritt hat sich inzwischen geändert. Prüfen Sie die Seite erneut und machen Sie dort weiter.
 - Prüfen Sie Ihre Eingaben: Die Adresse muss öffentlich und der Preis eine Zahl sein.
 - Der Server hat der App keinen Zugang gewährt. Prüfen Sie den Benutzernamen: Manche Anbieter verwenden ubuntu, debian oder admin statt root. Prüfen Sie auch, ob der Schlüssel aus der App auf dem Server liegt.
-- Ein anderes Programm auf dem Server belegt bereits einen vom VPN benötigten Port, meistens ein Webserver. Installieren Sie im Hosting-Bedienfeld erneut ein unverändertes Ubuntu oder Debian auf dem Server (dabei wird alles gelöscht) und richten Sie ihn noch einmal ein.
-- Der Server ist eingerichtet, antwortet aber von hier aus nicht. Öffnen Sie diese Anschlüsse in der Firewall im Hosting-Bedienfeld und tippen Sie dann auf „Verbinden“: ….
-- Erstellen Sie zuerst in Schritt 1 einen Schlüssel und fügen Sie ihn dem Server hinzu. Ohne ihn kommt die App nicht hinein.
+- Ein anderes Programm auf dem Server belegt bereits einen vom VPN benötigten Port, meistens ein Webserver. Installieren Sie in der Hosting-Verwaltung erneut ein unverändertes Ubuntu oder Debian auf dem Server (dabei wird alles gelöscht) und richten Sie ihn noch einmal ein.
+- Der Server ist eingerichtet, antwortet aber von hier aus nicht. Öffnen Sie diese Ports in der Firewall der Hosting-Verwaltung und klicken Sie dann auf „Verbinden“: ….
+- Erstellen Sie zuerst in Schritt 1 einen Schlüssel und hinterlegen Sie ihn auf dem Server. Ohne ihn erhält die App keinen Zugriff.
 - Gesperrt. Entsperren Sie … und versuchen Sie es erneut. Ihre Server wurden nicht gelöscht.
 - Kein Schlüssel in … gefunden. Stellen Sie eine Sicherung wieder her oder legen Sie die verschlüsselten Dateien beiseite.
 
@@ -496,16 +496,16 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Fügen Sie zuerst den Link des Anbieters ein.
 - Dieser Link ist nicht verschlüsselt; andere im Netz könnten ihn verwenden. Bitten Sie um einen HTTPS-Link oder erlauben Sie diesen Link unter „Weitere Einstellungen“.
 - Das Gerät antwortet nicht. Prüfen Sie Kabel und Adresse. Beim Handy: USB-Debugging und das Programm adb.
-- Das Gerät hat die App nicht zugelassen. Prüfen Sie Benutzer und Passwort. Entsperren Sie das Handy und erlauben Sie diesen Computer.
+- Das Gerät hat die App nicht zugelassen. Prüfen Sie Benutzer und Passwort. Entsperren Sie das Handy und lassen Sie diesen Computer zu.
 - Dieses Gerät lässt sich so nicht neu verbinden. Wählen Sie eine andere Geräteart oder starten Sie es von Hand neu.
 - Das Gerät ist nicht wieder online. Schalten Sie es aus und wieder ein.
 - Das ist vielleicht die einzige Verbindung des Computers. Sehen Sie die Änderungen erneut an und erlauben Sie die kurze Unterbrechung.
-- Der Anbieter hat den Zugriffsschlüssel nicht angenommen. Erstellen Sie dort einen mit dem Recht, Server zu ändern, und fügen Sie ihn ein.
+- Der Anbieter hat den Zugriffsschlüssel nicht angenommen. Erstellen Sie beim Anbieter einen mit dem Recht, Server zu ändern, und fügen Sie ihn erneut ein.
 - Das System hat keinen nutzbaren Passwortspeicher, daher wurde der Zugriffsschlüssel nicht gespeichert.
 - Es wurde kein laufender Server mit diesem Namen gefunden. Prüfen Sie den Namen und die Region sowie, ob der Server eingeschaltet ist.
 - Der Server hat mehrere Adressen. Tragen Sie die gesperrte ein.
-- Mehr Adressen gehen gerade nicht: Die Grenze für heute oder für Ihr Konto ist erreicht. Versuchen Sie es morgen oder sehen Sie beim Anbieter nach.
-- Der Anbieter ist beschäftigt oder ein früherer Wechsel läuft noch. Warten Sie ein paar Minuten und versuchen Sie es erneut.
+- Weitere Adressen sind derzeit nicht möglich: Das Tages- oder Kontolimit ist erreicht. Versuchen Sie es morgen oder sehen Sie beim Anbieter nach.
+- Der Anbieter ist ausgelastet oder ein früherer Wechsel läuft noch. Warten Sie ein paar Minuten und versuchen Sie es erneut.
 - Der Wechsel wurde nicht abgeschlossen. Sehen Sie beim Anbieter nach, welche Adressen der Server hat, damit Sie keine überzählige bezahlen.
 - Die Anfrage kam an, aber die Adresse ist dieselbe. Versuchen Sie es später erneut.
 - Die Anfrage kam an, aber die Adresse ließ sich nicht prüfen.
@@ -535,7 +535,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Ein Router braucht einen eigenen Server. Kostenlose Server fallen oft aus, dann hätte der ganze Haushalt kein Internet.
 - Dafür brauchen Sie einen eigenen WireGuard-Server. In Ihrer Liste ist noch keiner.
 - Dieser Server verwendet eine getarnte WireGuard-Variante. Ein gewöhnlicher Router kann das nicht. Wählen Sie einen anderen Server oder OpenClash.
-- Dieser Code funktioniert nicht mehr. Drücken Sie „Noch ein Telefon“ für einen neuen.
+- Dieser Code funktioniert nicht mehr. Drücken Sie „Noch ein Handy“ für einen neuen.
 - Der Fernseher hat den Zugriff nicht bestätigt. Prüfen Sie die Abfrage auf dem Bildschirm oder holen Sie einen neuen Kopplungscode und suchen Sie erneut.
 - Download oder Prüfung fehlgeschlagen. Es wurde keine Datei an den Fernseher gesendet.
 - Das Ergebnis konnte nicht bestätigt werden. Prüfen Sie vor einem erneuten Versuch die App-Liste auf dem Fernseher.
@@ -573,13 +573,13 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - adb hat einen Fehler gemeldet. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
 - Die adb-Datei hat sich während der Prüfung geändert. Prüfen Sie erneut.
 - Die installierte App-Version auf dem Handy ließ sich nicht lesen.
-- Auf diesem Handy liegen noch Daten einer früher entfernten Kopie in Android.
+- Android speichert auf diesem Handy noch Daten einer früher entfernten Kopie.
 - Die heruntergeladene Datei trägt nicht das Signaturzertifikat des Projekts.
 - Die Signaturprüfung der App ist fehlgeschlagen.
 - Die heruntergeladene Datei passt nicht zur Prüfsumme des Releases.
 - Für diese Datei wurde keine vertrauenswürdige Prüfsumme des Releases gefunden.
 - Die App-Datei ließ sich nicht herunterladen. Prüfen Sie Ihre Internetverbindung.
-- Handy oder adb brauchen zu lange für eine Antwort.
+- Handy oder adb haben zu lange nicht geantwortet.
 - Die Prüfung ist abgelaufen. Drücken Sie „Neu prüfen“.
 - Installation abgebrochen.
 - Unerwarteter Fehler. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
@@ -593,14 +593,14 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Die App ohne Internet weitergeben](without-internet.de.md)
 
 - Wählen Sie einen gültigen Ländercode aus zwei Buchstaben.
-- Eine frische signierte Serverliste konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
+- Eine aktuelle signierte Serverliste konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
 - Ein Teil der App wurde nicht geladen oder startet nicht. Prüfen Sie das Internet und versuchen Sie es noch einmal.
-- Die App ließ sich von keinem der verfügbaren Orte herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
-- Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut geben.
+- Die App ließ sich von keiner Quelle herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
+- Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut senden.
 - Wählen Sie zuerst eine Datei.
 - Die Datei wurde nicht vollständig gelesen. Wählen Sie sie erneut.
-- Die Datei enthält keine Komponente für diesen Computer. Bitten Sie um das Archiv für Ihr System oder eine .pwopen-Datei mit der App.
-- Das Passwort passt nicht. Prüfen Sie es und versuchen Sie es erneut.
+- Die Datei enthält keine Komponente für diesen Computer. Bitten Sie um das Archiv der Komponente für Ihr System.
+- Das Passwort stimmt nicht. Prüfen Sie es und versuchen Sie es erneut.
 - Diese Datei ist geschützt. Geben Sie das Passwort ein, das Sie bekommen haben.
 - Wählen Sie Schlüssel oder eine App zum Weitergeben.
 - Zu viel für Codes. Wählen Sie weniger Schlüssel oder erstellen Sie eine Datei.
@@ -613,7 +613,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Eine andere Kopie der App verwendet die Einstellungen. Schließen Sie sie und versuchen Sie es erneut.
 - Das hat nicht geklappt. Versuchen Sie es erneut.
 - Die Datei ist noch nicht bereit.
-- Maximal 20 MB pro Datei.
+- Maximal 32 MB pro Datei.
 - Kein Zugriff auf lokale Daten. Prüfen Sie die Ordnerberechtigungen und den freien Speicherplatz.
 - Unbekannter Protokolleintrag zum Schutz privater Daten ausgeblendet.
 
@@ -653,7 +653,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Dienst-Header müssen gültiges JSON sein.
 - Geben Sie für jeden Dienst eine URL ein.
 - Die Quelle konnte nicht gelesen werden. Prüfen Sie die Listenadresse und das Format.
-- Clash unterstützt nur HTTP und SOCKS5. Keine der gefundenen Proxys nutzt eines dieser Protokolle. Wählen Sie HTTP oder SOCKS5 und suchen Sie erneut.
+- Clash unterstützt nur HTTP und SOCKS5. Keiner der gefundenen Proxys nutzt eines dieser Protokolle. Wählen Sie HTTP oder SOCKS5 und suchen Sie erneut.
 
 <a id="checks"></a>
 
@@ -767,7 +767,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 <a id="android"></a>
 
-## Android-Telefon
+## Android-Handy
 
 <a id="android-again"></a>
 

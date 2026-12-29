@@ -200,7 +200,7 @@ WORDS = {
         'undone': "Önceki sınırlar geri geldi.",
         'failed': "Ağı ve kodu kontrol edin. Kodun süresi dolduysa veya kod kullanıldıysa yeni bir kod alın.",
         'guest': "Misafir {number}",
-        'empty': "Henüz uygun sunucular veya misafirler yok",
+        'empty': "Henüz uygun sunucu veya misafir yok",
     },
     'zh': {
         'title': "亲友",
@@ -412,7 +412,7 @@ WORDS = {
         'days': "Necha kunga",
         'devices': "Bir vaqtda ishlatiladigan manzillar soni",
         'until': "{date} gacha foydalanish mumkin.",
-        'paused': "Kirish vaqtincha to‘xtatildi. Mehmonning foydalanish muddati va sarflagan trafikini tekshiring.",
+        'paused': "Kirish vaqtincha to‘xtatildi. Mehmonning foydalanish muddati va sarflagan trafigini tekshiring.",
         'change': "Mehmon limitlarini o‘zgartirish",
         'confirm': "“{name}” uchun limitlar o‘zgartirilib, muddat qayta hisoblansinmi?",
         'changed': "Limitlar o‘zgardi. Mehmon avvalgi kalitdan foydalanishda davom etadi.",

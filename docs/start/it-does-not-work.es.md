@@ -32,7 +32,7 @@ En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ah�
 <a id="off"></a>
 
 <details markdown="1">
-<summary>Sin conexión</summary>
+<summary>No conectado</summary>
 
 Pulse el botón redondo grande.<br>[Abra sitios bloqueados con un botón](connect.es.md)
 

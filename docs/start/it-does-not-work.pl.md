@@ -106,7 +106,7 @@ Połączenie już działa. Odśwież stronę.<br>[Nie otwiera się strona ani ko
 <details markdown="1">
 <summary>Połączono, ale nic się nie otwiera</summary>
 
-Serwer teraz nie działa. Sprawdź później lub weź inny.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
+Serwer teraz nie działa. Sprawdź później lub wybierz inny.<br>[Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
 </details>
 
@@ -124,7 +124,7 @@ To proxy nie odpowiada. Sprawdź adres i port lub zapytaj sprzedawcę.<br>[Poł�
 <details markdown="1">
 <summary>Napraw internet po VPN</summary>
 
-Wyłączyłeś VPN i strony się nie otwierają? Sprawdzenie obejrzy ustawienia tego komputera bez ich zmieniania i bez otwierania stron. Nazwy aplikacji to tylko wskazówki, przyczyna może być inna.<br>[Napraw internet po VPN](fix-internet.pl.md)<br>[Internet całkiem zniknął](#gone)
+Brak dostępu po wyłączeniu VPN? Aplikacja sprawdzi ustawienia tego komputera bez ich zmieniania i bez otwierania stron. Nazwy aplikacji to tylko wskazówki, przyczyna może być inna.<br>[Napraw internet po VPN](fix-internet.pl.md)<br>[Internet całkiem zniknął](#gone)
 
 </details>
 

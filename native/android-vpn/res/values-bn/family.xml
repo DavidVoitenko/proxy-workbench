@@ -16,7 +16,7 @@
     <string name="family_wifi">দুই ডিভাইসই বাড়ির একই Wi-Fi-তে সংযুক্ত করুন।</string>
     <string name="family_protected">বর্তমান সুরক্ষা সেটিংসে এভাবে তথ্য পাঠানো যায় না।</string>
     <string name="family_known">যোগ করার কিছু নেই। তালিকাটি অপরিবর্তিত।</string>
-    <string name="family_move">আপনার সার্ভারের মালিক নতুন ঠিকানায় স্বাক্ষর করেছেন: %1$s। অ্যাক্সেস, সীমা ও সুরক্ষা একই থাকবে।</string>
+    <string name="family_move">আপনার সার্ভারের মালিক নতুন ঠিকানা নিশ্চিত করেছেন: %1$s। অ্যাক্সেস, সীমা ও সুরক্ষা একই থাকবে।</string>
     <string name="family_move_apply">ঠিকানা বদলান</string>
     <string name="family_move_saved">ঠিকানা বদলেছে। ১০ মিনিটের মধ্যে আগের ঠিকানা ফিরিয়ে আনতে পারবেন।</string>
     <string name="family_move_undo">আগের ঠিকানা ফিরিয়ে আনুন</string>

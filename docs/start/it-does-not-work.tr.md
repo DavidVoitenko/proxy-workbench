@@ -106,7 +106,7 @@ Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajl
 <details markdown="1">
 <summary>Bağlandı ama hiçbir şey açılmıyor</summary>
 
-Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını alın.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
+Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
 
 </details>
 

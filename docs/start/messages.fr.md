@@ -48,7 +48,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - La connexion a échoué. Vérifiez votre réseau et l’adresse du service.
 - Attendez au moins … secondes avant de réessayer.
 - Accès refusé. Vérifiez vos autorisations et l’adresse demandée.
-- Paquet de langue non chargé, l’anglais est affiché.
+- Impossible de charger ce module de langue.
 - Connexion impossible. Consultez l’application pour en savoir plus.
 - Le service de vérification n’a pas répondu. Réessayez.
 - Une autre vérification est en cours. Réessayez dans un instant.
@@ -119,7 +119,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Ces sites ne se sont ouverts par aucune solution disponible : …. Essayez autre chose ou cherchez ce qui les bloque.
 - Vous n’avez pas autorisé les serveurs gratuits. Sans eux, les sites ne s’ouvrent pas ici.
 - Internet est en pause
-- Aucune clé ne répond et vous avez demandé de ne pas aller en ligne sans protection. Attendez ou appuyez sur « Se déconnecter »
+- Aucune clé ne répond et vous avez demandé de ne pas accéder à internet sans protection. Attendez ou appuyez sur « Se déconnecter »
 - Les programmes réglés sur … n’ouvrent rien pour l’instant, les autres passent directement
 
 <a id="server"></a>
@@ -128,23 +128,23 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Choisir un pays](choose-country.fr.md)
 
-- Aucun serveur n’a répondu. Prenez le pays le plus rapide ou cherchez ce que le réseau bloque.
+- Aucun serveur n’a répondu. Essayez un autre pays ou changez de réseau.
 - Le serveur ne fonctionne pas pour l’instant. Vérifiez plus tard ou prenez-en un autre.
 - Le serveur ne répond pas. Ce réseau le bloque peut-être. Choisissez-en un autre.
 - Le serveur a refusé la connexion. Il est sans doute éteint. Choisissez-en un autre.
 - La connexion protégée se coupe. C’est souvent le signe d’un blocage. Choisissez un autre serveur.
-- Aucun serveur opérationnel ne laisse passer les jeux et les appels. Le serveur actuel reste actif.
+- Aucun serveur actif ne laisse passer les jeux et les appels. Essayez un autre pays ou ajoutez votre serveur.
 - Le serveur falsifiait des sites, nous avons donc fermé la connexion. Choisissez un autre serveur ou appuyez sur « Déconnecter ».
-- Les sites verraient votre adresse via ce serveur, la connexion ne passe donc pas par lui.
+- Les sites verraient votre adresse : ce serveur n’a pas été utilisé. Essayez un autre serveur ou pays.
 - Impossible de vérifier quelle adresse les sites voient, la connexion n’a donc pas été établie. Réessayez ou autorisez-la dans « Quels sites passent par la connexion ».
-- Aucun serveur ne reste en dehors des pays que vous avez exclus.
+- Aucun serveur hors des pays exclus. Retirez-en un ou ajoutez le vôtre.
 - Aucun proxy gratuit qui fonctionne n’a été trouvé. Réessayez plus tard ou choisissez autre chose : une invitation, Tor ou votre propre clé.
 - Il ne reste que des serveurs publics. Lisez d’abord le risque et acceptez-le.
 - Aucun serveur gratuit ne fonctionne en ce moment dans ce pays : ….
 - Aucun serveur fonctionnel n’a été trouvé en dehors des pays que vous avez exclus.
 - Aucun serveur public trouvé. Réessayez plus tard ou depuis un autre réseau.
 - Un site ne s’ouvre plus
-- Il restait peu de proxies vérifiés
+- Il restait peu de proxys vérifiés
 - Un serveur falsifiait des sites. Nous l’avons quitté
 - Serveur indisponible
 - Jeux et appels : ne passent pas
@@ -193,7 +193,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Indiquez au moins un site.
 - Aucune solution n’a fonctionné pour ce site. Il faut un serveur.
 - Le site demande d’attendre. Réessayez plus tard.
-- Le site n’aime pas l’adresse d’où vous venez. Prenez-en une autre.
+- Le site refuse votre adresse actuelle. Prenez-en une autre.
 - Le site n’accepte pas votre adresse. Un serveur gratuit vous en attribue une autre.
 - Un site ne s’ouvre plus
 
@@ -250,7 +250,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Ce proxy ne répond pas. Vérifiez l’adresse et le port ou demandez au vendeur.
 - La connexion au proxy est immédiatement interrompue. En général, il a expiré ou votre adresse ne figure pas sur la liste du vendeur.
-- Le proxy demande un identifiant et un mot de passe. Collez la ligne avec eux.
+- Le proxy demande un identifiant et un mot de passe. Collez la ligne qui les inclut.
 - Le proxy a refusé l’identifiant ou le mot de passe. Recopiez-les chez le vendeur.
 - Le proxy refuse cet ordinateur. Ajoutez votre adresse dans l’espace client du vendeur.
 - La durée ou le trafic du proxy est épuisé. Renouvelez-le chez le vendeur.
@@ -263,7 +263,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - C’est du SOCKS4, qui ne fonctionne pas ici. Demandez au vendeur du SOCKS5 ou du HTTP.
 - Mettez l’adresse IPv6 entre crochets : \[2001:db8::1\]:1080.
 - On ne sait pas où est l’identifiant dans cette ligne. Écrivez-la ainsi : identifiant:mot de passe@adresse:port.
-- « Mes proxies » est illisible pour l’instant. Déverrouillez-y le coffre de mots de passe et réessayez.
+- « Mes proxys » est illisible pour l’instant. Déverrouillez-y le coffre de mots de passe et réessayez.
 - Votre proxy n’est pas chiffré. Il ne peut donc servir que de premier serveur ; sinon, le premier serveur verrait les sites.
 - Le proxy ne fonctionne pas, rien n’a donc été activé.
 
@@ -273,7 +273,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Retrouver Telegram](telegram.fr.md)
 
-- Ce proxy fonctionne uniquement dans Telegram. Ouvrez le lien là-bas.
+- Ce proxy fonctionne uniquement dans Telegram. Ouvrez-y le lien.
 
 <a id="other-vpn"></a>
 
@@ -286,7 +286,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Un VPN est actif, la vérification serait fausse. Coupez-le et réessayez.
 - Une autre partie de l’application utilise déjà les réglages de proxy de l’ordinateur. Désactivez-la d’abord à cet endroit.
 - Windows utilise un script de configuration de proxy. Désactivez « Utiliser un script d’installation » dans les paramètres de proxy de Windows et réessayez.
-- Connexion pour les torrents désactivée : un autre VPN est actif. Désactivez-le et réessayez.
+- Pas connecté pour les torrents : un autre VPN est actif. Désactivez-le et réessayez.
 - Restaurez les réglages du proxy système dans l’interface.
 - Erreur du proxy système. Ouvrez l’interface.
 
@@ -301,7 +301,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Ce serveur est un programme installé sur votre ordinateur ; il ne peut donc pas acheminer le trafic de tout l’ordinateur. Il fonctionne avec le navigateur.
 - Le VPN de tout l’ordinateur s’est arrêté. Reconnectez-vous : le système redemandera l’autorisation.
 - Le système a attendu l’autorisation trop longtemps. Reconnectez-vous et répondez dans sa fenêtre.
-- Une autre copie de l’application utilise déjà le VPN. Déconnectez-le là-bas.
+- Une autre copie de l’application utilise déjà le VPN. Déconnectez-la d’abord.
 - Pour demander l’autorisation, le système a besoin de pkexec. Installez le paquet pkexec ou polkit et reconnectez-vous.
 - Le VPN de tout l’ordinateur ne peut pas être activé ici. Le navigateur fonctionne sans lui.
 - Connectez d’abord cet ordinateur.
@@ -354,7 +354,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Connexion impossible. Un serveur nécessaire à la double protection est indisponible.
 - Les deux serveurs doivent se trouver dans des pays différents.
 - Une protection renforcée est sélectionnée. Pour utiliser un seul serveur, choisissez d’abord la protection normale.
-- Aucune paire de serveurs compatibles trouvée. Une protection plus faible n’a pas été activée.
+- Aucune paire compatible trouvée. Rien de plus faible n’a été activé. Réessayez ou ajoutez votre serveur.
 - Pas encore de protection double : aucune paire de serveurs compatibles trouvée. Réessayez ou choisissez un seul serveur.
 - Pas encore de protection double : aucune paire de serveurs compatibles trouvée. Réessayez.
 - Tor ne fonctionne pas ici pour l’instant et rien d’autre n’a été activé à la place.
@@ -382,7 +382,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - La vérification ou la modification n’a pas pu se terminer. Examinez à nouveau pour annuler les étapes déjà effectuées.
 - Des réglages d’organisation ou des règles DNS sont présents. Demandez à votre administrateur. Examen uniquement.
 - Une protection, une connexion ou une récupération est active. Vérifiez les commandes VPN, proxy et DNS de l’application. Examen uniquement.
-- Les réglages précédents n’ont pas pu être lus en toute sécurité. Les modifications sont désactivées.
+- Les réglages précédents n’ont pas pu être lus de façon fiable. Les modifications sont désactivées.
 - Impossible de vérifier les restrictions du système. Examen uniquement.
 - Certains réglages ont changé ou sont indisponibles. L’application les a laissés intacts ainsi que leur sauvegarde.
 - Aucun programme n’écoute sur ce port. Les requêtes peuvent échouer.
@@ -422,7 +422,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Cloudflare a refusé de donner une clé. Réessayez plus tard ou connectez-vous d’abord avec une autre clé.
 - Le fichier de réglages ne convient pas. Prenez celui de votre copie de Psiphon.
 - Programme introuvable ou incorrect. Vérifiez le chemin complet du fichier.
-- Le fichier du programme a changé. Cherchez pourquoi, puis recommencez et comparez de nouveau la somme.
+- Le fichier du programme a changé. Cherchez pourquoi, puis recommencez et comparez de nouveau la somme de contrôle.
 - Le programme n’a pas démarré ou ne s’est pas connecté. Vérifiez ses réglages ou essayez un autre réseau.
 - Vérifiez le domaine et la clé publique : les deux viennent de votre serveur.
 - Le serveur d’appels a refusé. Vérifiez son adresse, l’utilisateur et le mot de passe.
@@ -531,7 +531,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 - Huit appareils sont déjà autorisés. Retirez-en un de la liste.
 - Cet appareil ne figure plus dans la liste. Relancez la vérification d’internet dessus.
-- Cet ordinateur n’est pas dans un réseau domestique. Connectez-le au Wi‑Fi ou par câble et réessayez.
+- Cet ordinateur n’est pas sur un réseau domestique. Connectez-le au Wi‑Fi ou par câble et réessayez.
 - Le routeur a besoin de votre propre serveur. Les serveurs gratuits s’arrêtent souvent ; toute la maison serait alors privée d’internet.
 - Il vous faut votre propre serveur WireGuard. Il n’y en a pas encore dans votre liste.
 - Ce serveur utilise une variante masquée de WireGuard, incompatible avec un routeur ordinaire. Choisissez un autre serveur ou OpenClash.
@@ -566,8 +566,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le téléphone a été débranché ou changé. Appuyez sur « Revérifier ».
 - Le téléphone ne répond plus via USB. Rebranchez le câble.
 - Passez le téléphone sur son profil principal et réessayez.
-- Le processeur de ce téléphone n’est pas pris en charge par l’APK publié.
-- La version d’adb installée est trop ancienne. Mettez à jour Android Platform Tools chez Google.
+- Le processeur de ce téléphone n’est pas pris en charge par l’APK de cette version.
+- La version d’adb installée est trop ancienne. Mettez à jour Android Platform Tools depuis Google.
 - Une autre version d’adb tourne déjà sur cet ordinateur. Fermez-la ou mettez à jour Android Platform Tools.
 - Impossible de démarrer le serveur adb local sur cet ordinateur.
 - adb a renvoyé une erreur. Rebranchez le câble et revérifiez.
@@ -579,11 +579,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le fichier téléchargé ne correspond pas à la somme de contrôle de la version.
 - Aucune somme de contrôle fiable n’a été trouvée pour ce fichier.
 - Impossible de télécharger le fichier de l’application. Vérifiez votre connexion internet.
-- Le téléphone ou adb ont mis trop de temps à répondre.
+- Le téléphone ou adb a mis trop de temps à répondre.
 - La vérification a expiré. Appuyez sur « Revérifier ».
 - Installation annulée.
 - Erreur inattendue. Rebranchez le câble et revérifiez.
-- Cet ordinateur a besoin d’Android Platform Tools (adb) pour installer via USB. Téléchargez l’archive chez Google, décompressez-la dans Téléchargements (Downloads) puis appuyez sur « Revérifier ».
+- Cet ordinateur a besoin d’Android Platform Tools (adb) pour installer via USB. Téléchargez l’archive depuis Google, décompressez-la dans Téléchargements (Downloads) puis appuyez sur « Revérifier ».
 - Ce téléphone utilise Android …, mais l’application nécessite Android 10 ou plus récent.
 
 <a id="files"></a>
@@ -595,12 +595,12 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Choisissez un code pays valide à deux lettres.
 - Impossible de charger une liste signée de serveurs récents. Vérifiez votre connexion et réessayez.
 - Un élément de l’application n’a pas été téléchargé ou ne démarre pas. Vérifiez internet et réessayez.
-- L’application n’a pu être téléchargée nulle part. Connectez-vous d’abord ou réessayez plus tard.
+- L’application n’a pu être téléchargée d’aucune source. Connectez-vous d’abord ou réessayez plus tard.
 - Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.
 - Choisissez d’abord un fichier.
 - Le fichier n’a pas été lu jusqu’au bout. Choisissez-le de nouveau.
-- Ce fichier ne contient pas de composant pour cet ordinateur. Demandez l’archive de votre système ou un fichier .pwopen avec l’application.
-- Le mot de passe ne convient pas. Vérifiez-le et réessayez.
+- Ce fichier ne contient pas de composant pour cet ordinateur. Demandez l’archive du composant prévue pour votre système.
+- Le mot de passe est incorrect. Vérifiez-le et réessayez.
 - Ce fichier est protégé. Saisissez le mot de passe qu’on vous a donné.
 - Choisissez quoi donner : des clés ou une application.
 - C’est trop pour des codes. Choisissez moins de clés ou créez un fichier.
@@ -613,7 +613,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Une autre copie de l’application utilise les réglages. Fermez-la et réessayez.
 - Échec. Réessayez.
 - Le fichier n'est pas encore prêt.
-- 20 Mo maximum par fichier.
+- Le fichier dépasse 32 Mo.
 - Accès impossible aux données locales. Vérifiez les autorisations du dossier et l’espace libre.
 - Entrée de journal inconnue masquée pour protéger les données privées.
 

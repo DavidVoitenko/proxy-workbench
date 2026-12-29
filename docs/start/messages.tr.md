@@ -34,7 +34,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - İptal edildi.
 - Uygulamanın bir parçası çok yavaş başladı. Bilgisayar meşgul olabilir. Biraz bekleyip yeniden deneyin.
 - Bilgisayar ayarları değişmedi. Adresi kendiniz girin veya yeniden deneyin.
-- Uygulamanın bu kipinde kullanılamaz. Uygulamayı bu bilgisayarda her zamanki gibi başlatın.
+- Uygulamanın bu modunda kullanılamaz. Uygulamayı bu bilgisayarda her zamanki gibi başlatın.
 - Durum öğrenilemedi
 - Uygulama yanıt vermiyor, bağlantının çalışıp çalışmadığı bilinmiyor
 - Kopyalanamadı. Panoya erişime izin verip yeniden deneyin.
@@ -48,7 +48,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bağlantı başarısız oldu. Ağınızı ve hizmet adresini kontrol edin.
 - Tekrar denemeden önce en az … saniye bekleyin.
 - Erişim reddedildi. İzinlerinizi ve istenen adresi kontrol edin.
-- Dil paketi yüklenemedi, İngilizce gösteriliyor.
+- Bu dil paketi yüklenemedi.
 - Bağlanılamadı. Nedeni uygulamada gösteriliyor.
 - Kontrol hizmeti yanıt vermedi. Tekrar deneyin.
 - Başka bir kontrol hâlâ sürüyor. Biraz sonra tekrar deneyin.
@@ -129,16 +129,16 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Ülke seçin](choose-country.tr.md)
 
-- Hiçbir sunucu yanıt vermedi. En hızlı ülkeyi seçin veya ağın neyi engellediğini öğrenin.
-- Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını alın.
+- Hiçbir sunucu yanıt vermedi. Başka bir ülke deneyin veya ağı değiştirin.
+- Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.
 - Sunucu yanıt vermiyor. Bu ağ onu engelliyor olabilir. Başkasını seçin.
 - Sunucu bağlantıyı reddetti. Büyük olasılıkla kapalı. Başkasını seçin.
 - Korumalı bağlantı kopuyor. Çoğu zaman engelleme belirtisidir. Başka bir sunucu seçin.
-- Çalışan sunucuların hiçbiri oyunlara ve aramalara izin vermiyor. Mevcut sunucu değişmedi.
+- Çalışan sunucular oyun ve aramaları desteklemiyor. Başka ülke deneyin veya kendi sunucunuzu ekleyin.
 - Sunucu sahte siteler sunduğu için bağlantıyı kapattık. Başka bir sunucu seçin veya “Bağlantıyı kes”e basın.
-- Siteler bu sunucu üzerinden adresinizi görebilirdi; bu nedenle trafik buradan geçmiyor.
+- Bu sunucuda siteler adresinizi görebilirdi, kullanılmadı. Başka sunucu veya ülke deneyin.
 - Sitelerin hangi adresi gördüğü denetlenemedi, bu yüzden bağlantı kurulmadı. Yeniden deneyin veya “Hangi siteler bağlantı üzerinden geçsin” bölümünden izin verin.
-- Kaçınmayı seçtiğiniz ülkelerin dışında sunucu kalmadı.
+- Kalan ülkelerde sunucu yok. Ülke çıkarın veya sunucu ekleyin.
 - Şu anda çalışan ücretsiz proxy bulunamadı. Daha sonra deneyin veya başka bir yol seçin: davet, Tor veya kendi anahtarınız.
 - Yalnızca herkese açık sunucular kaldı. Önce riski okuyup kabul edin.
 - Bu ülkede şu anda çalışan sunucu yok: ….
@@ -194,7 +194,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - En az bir site yazın.
 - Bu site için hiçbir yol işe yaramadı. Sunucu gerekiyor.
 - Site beklemenizi istedi. Daha sonra yeniden deneyin.
-- Site, geldiğiniz adresi beğenmiyor. Başka bir adres kullanın.
+- Site geldiğiniz adresi kabul etmiyor. Başka bir adres kullanın.
 - Site adresinizi kabul etmiyor. Ücretsiz bir sunucu size başka bir adres sağlar.
 - Bir site artık açılmıyor
 
@@ -204,7 +204,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Sertifika hatası: müdahale mi, normal ağ mı?](certificate-error.tr.md)
 
-- Biri yolda korumalı bağlantıları açıyor. Burada parola girmeyin.
+- Korumalı bağlantıları arada biri açıp okuyor. Burada parola girmeyin.
 - Bu ağda biri korumalı bağlantıları sitenin yerine açıyor. Burada parola girmeyin. Bir sunucu üzerinden bağlanın veya ağı değiştirin.
 - Kendi sunucunuz veya ağı sitelerin sahtesini gösteriyor. Parola girmeyin.
 - Sayfa engellendi: …
@@ -226,7 +226,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Bu anahtarın sunucusu adıyla bulunamadı. Anahtar eski olabilir. Yenisini isteyin.
 - Uygulama bu anahtarı kullanamıyor: bozuk veya bilinmeyen türde. Yenisini isteyin veya başka birini seçin.
 - Bu anahtar trafiği korumuyor, sağlayıcı okuyabilir. Başka bir anahtar kullanın.
-- Bu anahtar bir sunucudan daha geçiyor ve burada uymaz. Yurt dışındaki bir sunucunun başka bir anahtarını alın.
+- Bu anahtar bir sunucudan daha geçiyor, burada kullanılamaz. Yurt dışındaki bir sunucunun başka bir anahtarını alın.
 - Bu uygulama bu tür anahtarı kabul etmiyor. Yukarıdaki listeden başkasını seçin.
 - Bu yol Hysteria 2 veya TUIC gibi UDP kullanan bir anahtar ister. Başkasını seçin.
 - Başka anahtar seçin: bu, tünelden geçemez.
@@ -236,7 +236,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Çalışmıyor
 - Sunucunuz yanıt vermeyi kesti
 - Anahtar dosyası hasarlıydı. Okunabilen her şey duruyor. Anahtar listesini denetleyin.
-- Bu sunucu tüm bilgisayarı taşıyamaz ve atlandı
+- Bu sunucu tüm bilgisayarı bağlayamadığı için atlandı
 - Sunucunuz yanıt vermiyor ve adresiniz gizli kalmalı. Yanıt verir vermez siteler yeniden açılır.
 - Sunucunuz yanıt vermiyor
 - İhtiyacınız olan bir site sunucunuz üzerinden açılmıyor
@@ -250,7 +250,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md)
 
 - Bu proxy yanıt vermiyor. Adresi ve bağlantı noktasını denetleyin veya satıcıya sorun.
-- Proxy hemen kapatıyor. Genellikle süresi dolmuştur veya adresiniz satıcının listesinde yoktur.
+- Proxy bağlantıyı hemen kesiyor. Genellikle süresi dolmuştur veya adresiniz satıcının listesinde yoktur.
 - Proxy kullanıcı adı ve parola istiyor. Satırı bunlarla birlikte yapıştırın.
 - Proxy kullanıcı adını veya parolayı kabul etmedi. Satıcıdan yeniden kopyalayın.
 - Proxy bu bilgisayarı kabul etmiyor. Adresinizi satıcının hesabına ekleyin.
@@ -258,7 +258,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Aynı anda çok fazla bağlantı var. Bekleyin veya bu proxy’yi kullanan diğer programları kapatın.
 - Proxy yalnızca HTTPS olmayan sayfaları açıyor. Günümüz siteleri için uygun değil.
 - Proxy bu siteyi yasaklıyor.
-- Proxy yanıt veriyor ama kendisi internete çıkamıyor. Başkasını alın.
+- Proxy yanıt veriyor ama kendisi internete çıkamıyor. Başka birini seçin.
 - Proxy yazılandan farklı türde. Silin ve satırı http:// veya socks5:// olmadan yapıştırın.
 - Proxy’nin kendi sertifikası yanlış. Satıcıdan şifrelemesiz bir adres isteyin.
 - Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.
@@ -299,7 +299,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 - Yönetici hakları gerekir. Uygulamayı yönetici olarak başlatın veya başka bir yol seçin.
 - Bu bilgisayarı SSH üzerinden yönetiyorsunuz; tüm bilgisayar için VPN bağlantınızı keser. Terminalden bağlanın: “proxy-workbench unblock up --device” komutu bağlantıyı korumayı açıklar.
-- Bu sunucu bilgisayarınızdaki bir programdır ve tüm bilgisayarı taşıyamaz. Tarayıcı için uygundur.
+- Bu sunucu bilgisayarınızdaki bir program olduğundan tüm bilgisayarı bağlayamaz. Tarayıcı için uygundur.
 - Tüm bilgisayar için VPN durdu. Yeniden bağlanın: sistem bir kez daha izin isteyecek.
 - Sistem izin için çok uzun bekledi. Yeniden bağlanın ve penceresinde yanıtlayın.
 - Uygulamanın başka bir kopyası VPN’i zaten çalıştırıyor. Bağlantıyı oradan kesin.
@@ -313,11 +313,11 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - En az bir program ekleyin, yoksa VPN başlamaz.
 - “Tüm bilgisayar, tüm programlar (VPN)” gerekir: sistem proxy’si programları ayırt edemez.
 - “Tüm bilgisayar, tüm programlar (VPN)” gerekir, ancak bu bilgisayarda kullanılamıyor.
-- Bu Mac programları ayırt edemiyor. Bunun yerine siteleri listeleyin: yukarıdan “Şunlar hariç her şey” seçeneğini belirleyin.
+- Bu Mac programları ayırt edemiyor. Bunun yerine siteleri listeleyin: yukarıdan “Şunlar dışında hepsi” seçeneğini seçin.
 - Bu program eklenemiyor. Başka bir dosya seçin.
 - En fazla 50 program ekleyebilirsiniz. Önce birini kaldırın.
 - Bu dosya yalnızca programı başlatır. Programın kendisini seçin; genellikle /usr/lib veya /opt içindedir.
-- Bağlanmadı: sistem izin vermese torrentler adresinizi gösterebilirdi.
+- Torrent için bağlanılmadı: sistem izni olmadan adresiniz görünürdü.
 - Kendi sunucunuza veya VPN bağlantınıza ihtiyacınız var.
 - Tüm bilgisayar için VPN durdu
 - Yeniden başlatınca yalnızca tarayıcı korunur
@@ -394,9 +394,9 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Proxy’yi yeniden açabilir. Başlangıç veya Görev Zamanlayıcısı’nda uygulamayı ve proxy ayarını kontrol edin.
 - Özel Docker ayarları algılandı. Bunları Docker’da inceleyin.
 - Sunucu bağlantıyı sonlandırdı. Ayarlar → Ağ ve internet → VPN bölümünü açın. Bağlantıyı seçin, adresi ve VPN türünü sağlayıcınızla kontrol edip yeniden deneyin.
-- Oturum açma reddedildi. VPN bölümünde bağlantıyı → Gelişmiş seçenekler → Oturum açma bilgilerini temizle yolunu izleyin. Bilgilerinizi yeniden girin. Sorun sürerse yöneticinizden erişimi kontrol etmesini isteyin.
-- Ağ protokolü anlaşması başarısız oldu. Win+R tuşlarına basın, ncpa.cpl yazın ve VPN özellikleri → Ağ sekmesini açın. Sağlayıcınızın istediği IPv4 veya IPv6 protokolünün etkin olduğunu kontrol edin.
-- L2TP/IPsec güvenlik anlaşması başarısız oldu. VPN özellikleri → Güvenlik → Gelişmiş ayarlar bölümünü açın. Kimlik doğrulama yöntemini, sertifikayı veya ortak anahtarı yöneticinizle doğrulayın.
+- Oturum açma reddedildi. VPN bölümünde bağlantıyı seçin → Gelişmiş seçenekler → Oturum açma bilgilerini temizle. Bilgilerinizi yeniden girin. Sorun sürerse yöneticinizden erişimi kontrol etmesini isteyin.
+- Ağ protokolü uzlaşması başarısız oldu. Win+R tuşlarına basın, ncpa.cpl yazın ve VPN özellikleri → Ağ sekmesini açın. Sağlayıcınızın istediği IPv4 veya IPv6 protokolünün etkin olduğunu kontrol edin.
+- L2TP/IPsec güvenlik uzlaşması başarısız oldu. VPN özellikleri → Güvenlik → Gelişmiş ayarlar bölümünü açın. Kimlik doğrulama yöntemini, sertifikayı veya ortak anahtarı yöneticinizle doğrulayın.
 - Sunucu yanıt verdi ama tünel kurulamadı. PPTP için yöneticiden GRE’yi (protokol 47) kontrol etmesini isteyin. Sağlayıcınız destekliyorsa VPN ayarlarında başka bir tür seçin.
 - VPN sunucusu zamanında yanıt vermedi. VPN → Gelişmiş seçenekler → Düzenle bölümünü açın ve adresi kontrol edin. IPsec için yöneticiden UDP 500 ve 4500 bağlantı noktalarını kontrol etmesini isteyin.
 - DNS sunucu adını çözümleyemedi. VPN → Gelişmiş seçenekler → Düzenle bölümünü açın ve adı kontrol edin. Ad doğruysa onarım kartında İncele düğmesine basıp DNS’i kontrol edin.
@@ -423,7 +423,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Cloudflare anahtar vermeyi reddetti. Daha sonra deneyin veya önce başka bir anahtarla bağlanın.
 - Ayar dosyası uymuyor. Kendi Psiphon kopyanıza ait olanı kullanın.
 - Program bulunamadı veya doğru program değil. Dosyanın tam yolunu denetleyin.
-- Program dosyası değişmiş. Nedenini öğrenin, sonra yeniden başlatıp toplamı tekrar karşılaştırın.
+- Program dosyası değişmiş. Nedenini öğrenin, sonra yeniden başlatıp doğrulama kodunu tekrar karşılaştırın.
 - Program başlamadı veya bağlanamadı. Ayarlarını denetleyin veya başka ağdan deneyin.
 - Alan adını ve açık anahtarı denetleyin: ikisi de sunucunuzdan gelir.
 - Arama sunucusu bunu kabul etmedi. Adresini, kullanıcıyı ve parolayı denetleyin.
@@ -436,8 +436,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 [Kendi sunucunuzu kurun](own-server.tr.md)
 
 - Sunucuyla çalışılamadı. Adresi, kullanıcıyı, anahtar dosyasını ve parmak izini denetleyin.
-- Bu örtü sitesi uygun değil. Başka büyük bir site seçin.
-- Bu kullanıcı sunucuyu parolasız ayarlayamaz. root olarak girin veya ona parolasız sudo izni verin.
+- Bu paravan site uygun değil. Başka büyük bir site seçin.
+- Bu kullanıcı sunucuyu parolasız kuramaz. root olarak girin veya ona parolasız sudo izni verin.
 - Sunucuda Python 3 yok. Orada “apt install python3” ile kurup yeniden deneyin.
 - Bu sunucu uygun değil. Debian veya Ubuntu kurulu sıradan bir sanal sunucu alın.
 - Program bu sunucunun işlemcisinde çalışmıyor. Sıradan bir Intel, AMD veya ARM64 işlemcili sunucu alın.
@@ -490,7 +490,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 <a id="new-address"></a>
 
-### IP adresimi değiştirin
+### IP adresinizi değiştirin
 
 [Kendi sunucunuzu kurun](own-server.tr.md)
 
@@ -510,16 +510,16 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Değişim tamamlanmadı. Fazladan adres için ödeme yapmamak üzere sağlayıcının panelinden sunucunun adreslerine bakın.
 - İstek iletildi ama adres aynı kaldı. Daha sonra yeniden deneyin.
 - İstek iletildi ama adres denetlenemedi.
-- Değişim reddedildi. Bağlantıyı ve hizmetin ödendiğini denetleyin.
+- Değişim reddedildi. Bağlantıyı ve ödemenin yapıldığını denetleyin.
 - Yanıt gelmedi, adres büyük olasılıkla değişmedi. İnterneti denetleyip yeniden deneyin.
 
 <a id="share"></a>
 
-### İnternetimi paylaşın
+### İnternetinizi paylaşın
 
 [İnternetinizi yakınınızla paylaşın](help-relatives.tr.md)
 
-- Sağlayıcınız bu bilgisayara dışarıdan bağlanılmasına izin vermiyor. Başka bir sağlayıcı deneyin veya kendi sunucunuzu ayarlayın.
+- Sağlayıcınız bu bilgisayara dışarıdan bağlanılmasına izin vermiyor. Başka bir sağlayıcı deneyin veya kendi sunucunuzu kurun.
 - Bu bilgisayardaki bağlantı noktası dolu. Onu kullanan programı kapatıp yeniden deneyin.
 - Önceki davet artık çalışmıyor. Yeniden kopyalayıp yenisini gönderin.
 - Daha az kişi için onay verdiniz. Daha fazlasını davet etmek için paylaşımı durdurup değişikliklere yeniden bakın: şu anda bağlı olanların bağlantısı bir süre kesilir.
@@ -555,7 +555,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Engelli siteleri Android telefonda açın](phone-android.tr.md)
 
-- Telefonda farklı imzalı başka bir Workbench VPN kopyası var. Bunu kendiliğimizden kaldırmıyoruz.
+- Telefonda farklı imzalı başka bir Workbench VPN kopyası var. Otomatik olarak kaldırmıyoruz.
 - Telefonda yeterli boş yer yok. En az 200 MB yer açıp yeniden deneyin.
 - Telefonda daha yeni bir sürüm zaten yüklü.
 - Telefon USB ile yüklemeyi reddetti. Geliştirici seçenekleri bölümünde USB üzerinden yükle’ye izin verin (Samsung’da Otomatik Engelleyici’yi kapatın).
@@ -564,17 +564,17 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - İndirilen dosya bozuk veya bu telefona uymuyor.
 - Android yüklemeyi reddetti.
 - Sonuç doğrulanamadı. Yeniden denemeden önce telefonu kontrol edin.
-- Telefon ayrıldı veya değişti. “Tekrar denetle”ye basın.
+- Telefon çıkarıldı veya değişti. “Tekrar denetle”ye basın.
 - Telefon USB üzerinden yanıt vermeyi durdurdu. Kabloyu yeniden takın.
 - Telefonu ana kullanıcı profiline geçirip yeniden deneyin.
-- Bu telefonun işlemcisi sürüm APK’sı tarafından desteklenmiyor.
+- Bu sürümdeki APK, telefonun işlemcisini desteklemiyor.
 - Yüklü adb çok eski. Google’dan Android Platform Tools’u güncelleyin.
 - Bu bilgisayarda başka bir adb sürümü zaten çalışıyor. Kapatın veya Android Platform Tools’u güncelleyin.
 - Bu bilgisayarda yerel adb sunucusu başlatılamadı.
-- adb hata döndürdü. Kabloyu yeniden takıp “Tekrar denetle”ye basın.
+- adb hata verdi. Kabloyu yeniden takıp “Tekrar denetle”ye basın.
 - Kontrol sırasında adb dosyası değişti. “Tekrar denetle”ye basın.
 - Telefondaki yüklü uygulama sürümü okunamadı.
-- Android bu telefonda eski bir kaldırılmış kopyanın verilerini hâlâ tutuyor.
+- Android bu telefonda kaldırılmış eski bir kopyanın verilerini hâlâ tutuyor.
 - İndirilen dosyada projenin imza sertifikası yok.
 - Uygulama imza kontrolü başarısız oldu.
 - İndirilen dosya sürümün sağlama toplamıyla eşleşmiyor.
@@ -600,10 +600,10 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.
 - Önce bir dosya seçin.
 - Dosya sonuna kadar okunamadı. Yeniden seçin.
-- Dosyada bu bilgisayar için bileşen yok. Sisteminize uygun arşivi veya uygulamayı içeren bir .pwopen dosyası isteyin.
-- Parola uymuyor. Denetleyip yeniden deneyin.
+- Dosyada bu bilgisayar için bileşen yok. Sisteminize uygun bileşen arşivini isteyin.
+- Parola yanlış. Denetleyip yeniden deneyin.
 - Bu dosya korumalı. Size söylenen parolayı girin.
-- Ne vereceğinizi seçin: anahtarlar veya uygulama.
+- Paylaşmak için anahtar veya uygulama seçin.
 - Kodlar için çok fazla. Daha az anahtar seçin veya dosya oluşturun.
 - Diskte yeterli yer yok. Yer açıp yeniden deneyin.
 - Kaydedilemedi. Boş alanı ve uygulama klasörüne erişimi denetleyin.
@@ -1082,7 +1082,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 <a id="android-new-address"></a>
 
-### IP adresimi değiştirin
+### IP adresinizi değiştirin
 
 [Kendi sunucunuzu kurun](own-server.tr.md)
 
