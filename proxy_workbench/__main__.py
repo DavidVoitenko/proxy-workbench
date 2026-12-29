@@ -44,6 +44,7 @@ NO_DESKTOP = '--no-desktop'
 
 _CLI_COMMANDS = None
 _CLI_VALUE_OPTIONS = frozenset()
+_HOST_VALUE_OPTIONS = frozenset({'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'})
 
 
 def cli_commands():
@@ -68,13 +69,25 @@ def cli_commands():
     return _CLI_COMMANDS
 
 
+def _only_options(argv, values):
+    """Whether nothing stands here except options and the values of these ones."""
+    tokens = iter(argv)
+    for token in tokens:
+        if token in values:
+            next(tokens, None)
+        elif not token.startswith('-'):
+            return False
+    return True
+
+
 def _has_cli_command(argv):
     """Find the verb without mistaking an option's value for a command."""
-    # Double-clicks and flag-only launches cannot contain a CLI verb.
-    if all(token.startswith('-') for token in argv):
+    # Double-clicks and flag-only launches cannot contain a CLI verb. Neither can a start at login or after an update,
+    # which only names its folder. The parser of the command line loads half of the program, so it is not asked then.
+    if _only_options(argv, _HOST_VALUE_OPTIONS | {'--data'}):
         return False
     commands = cli_commands()
-    values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'}
+    values = _CLI_VALUE_OPTIONS | _HOST_VALUE_OPTIONS
     index = 0
     while index < len(argv):
         token = argv[index]

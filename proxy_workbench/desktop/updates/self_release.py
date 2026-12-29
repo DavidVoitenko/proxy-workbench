@@ -16,8 +16,6 @@ import shutil
 import time
 from urllib.parse import urljoin, urlsplit
 
-import httpx
-
 from .. import host as desktop
 from . import version_notice
 from proxy_workbench.base import local_files, paths
@@ -66,6 +64,7 @@ class Release:
         self.data, self.current, self.port = None, PRODUCT_VERSION, None
 
     def _client(self, proxy):
+        import httpx
         def check_route(request):
             # A redirect, fallback or download can outlive the route chosen at lookup.
             if self.port is not None:
@@ -112,6 +111,7 @@ class Release:
 
     def latest(self, proxy=None):
         """The version and the notes of the newest stable release."""
+        import httpx
         try:
             with self._client(proxy) as client:
                 try:
@@ -156,6 +156,7 @@ class Release:
 
     def digests(self, version, proxy=None):
         """`SHA256SUMS` of this release as a dictionary. It is published last, so before that nothing is ready."""
+        import httpx
         try:
             with self._client(proxy) as client:
                 text = self._text(client, self._url(version, INDEX), MAX_INDEX)
@@ -171,6 +172,7 @@ class Release:
 
     def signed(self, version, name, digest, proxy=None):
         """A build with a built-in publisher key wants the signature of that key as well."""
+        import httpx
         from proxy_workbench.delivery import update_preflight as check
         if check._BUILTIN_PUBLISHER is None:
             return
@@ -188,6 +190,7 @@ class Release:
 
     def fetch(self, version, name, digest, folder, *, proxy=None, active=lambda: None, progress=lambda share: None):
         """The checked file in `folder`. `active` raises to stop the download, `progress` gets 0..1."""
+        import httpx
         folder = Path(folder)
         target, part = folder / name, folder / (name + '.part')
         try:
