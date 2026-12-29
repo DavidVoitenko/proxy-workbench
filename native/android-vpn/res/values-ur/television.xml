@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">فون پر ٹائپ کریں</string>
+    <string name="tv_phone_hint">ریموٹ سے حروف چننے کی ضرورت نہیں</string>
+    <string name="tv_phone_wifi">فون کو اسی Wi-Fi سے کنیکٹ کریں جس سے یہ ٹی وی جڑا ہے</string>
+    <string name="tv_phone_paste">صفحے پر اپنا سرور پیسٹ کریں اور بھیج دیں</string>
+    <string name="tv_phone_safe">متن Wi-Fi پر بغیر انکرپشن کے جاتا ہے۔ یہ صرف اپنے گھر کے نیٹ ورک میں کریں۔</string>
+    <string name="tv_phone_send">ٹی وی پر بھیجیں</string>
+    <string name="tv_phone_sent">بھیج دیا گیا۔ ٹی وی دیکھیں۔</string>
+</resources>

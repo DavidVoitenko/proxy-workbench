@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Ketik di ponsel</string>
+    <string name="tv_phone_hint">Tanpa memilih huruf dengan remote</string>
+    <string name="tv_phone_wifi">Hubungkan ponsel ke Wi-Fi yang sama dengan TV ini</string>
+    <string name="tv_phone_paste">Tempel server Anda di halaman itu lalu kirim</string>
+    <string name="tv_phone_safe">Teks dikirim lewat Wi-Fi tanpa enkripsi. Lakukan ini hanya di jaringan rumah Anda.</string>
+    <string name="tv_phone_send">Kirim ke TV</string>
+    <string name="tv_phone_sent">Terkirim. Lihat TV.</string>
+</resources>

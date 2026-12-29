@@ -64,7 +64,7 @@ public final class WhyScreen extends Screen {
         p.head(title(), false, true);
         field = p.new Field(page, "globe", t("why_host"), "example.org", false);
         field.edit.setText(typed);
-        field.edit.setImeOptions(field.edit.getImeOptions() | EditorInfo.IME_ACTION_GO);
+        field.edit.setImeOptions(field.edit.getImeOptions() & ~EditorInfo.IME_MASK_ACTION | EditorInfo.IME_ACTION_GO);
         field.edit.setOnEditorActionListener((view, action, event) -> {
             check();
             return true;

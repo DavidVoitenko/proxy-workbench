@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Nhập trên điện thoại</string>
+    <string name="tv_phone_hint">Không phải chọn từng chữ bằng điều khiển</string>
+    <string name="tv_phone_wifi">Kết nối điện thoại với cùng Wi-Fi như TV này</string>
+    <string name="tv_phone_paste">Dán máy chủ của bạn vào trang rồi gửi</string>
+    <string name="tv_phone_safe">Văn bản đi qua Wi-Fi mà không được mã hóa. Chỉ làm việc này trong mạng gia đình.</string>
+    <string name="tv_phone_send">Gửi đến TV</string>
+    <string name="tv_phone_sent">Đã gửi. Hãy nhìn vào TV.</string>
+</resources>

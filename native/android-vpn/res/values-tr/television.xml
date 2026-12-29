@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Telefonda yazın</string>
+    <string name="tv_phone_hint">Kumandayla harf seçmek gerekmez</string>
+    <string name="tv_phone_wifi">Telefonu bu televizyonla aynı Wi-Fi ağına bağlayın</string>
+    <string name="tv_phone_paste">Sunucunuzu sayfaya yapıştırıp gönderin</string>
+    <string name="tv_phone_safe">Metin Wi-Fi üzerinden şifrelenmeden gider. Bunu yalnızca ev ağınızda yapın.</string>
+    <string name="tv_phone_send">Televizyona gönder</string>
+    <string name="tv_phone_sent">Gönderildi. Televizyona bakın.</string>
+</resources>

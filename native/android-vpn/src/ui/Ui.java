@@ -34,6 +34,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.qr.Qr;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Television;
 
 /**
  * Colours and controls that every screen shares. One column, sizes of text in sp and heights that grow,
@@ -44,16 +45,20 @@ public final class Ui {
     public static final int IDLE = 0, GOOD = 1, WAIT = 2, BAD = 3;
     public static final int RADIUS_CARD = 20, RADIUS_BUTTON = 24, RADIUS_SMALL = 14, RADIUS_TILE = 12;
     public final Activity activity;
-    public final boolean dark;
+    public final boolean dark, tv;
 
     public Ui(Activity activity) {
         this.activity = activity;
         dark = Theme.dark(activity);
+        tv = Remote.tv(activity);
     }
 
     public int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
 
-    public int edge() { return edge(activity.getResources().getDisplayMetrics().widthPixels); }
+    /** The width that a page has. A television gets a margin, see MainActivity. */
+    public int room() { return activity.getResources().getDisplayMetrics().widthPixels - (tv ? 2 * dp(Television.SAFE_X) : 0); }
+
+    public int edge() { return edge(room()); }
 
     public int edge(int widthPx) {
         int widthDp = Math.round(widthPx / activity.getResources().getDisplayMetrics().density);
@@ -249,7 +254,7 @@ public final class Ui {
 
     TextView label(LinearLayout parent, String text, int size) {
         TextView view = new TextView(activity);
-        view.setTextSize(Math.max(size, 15));
+        view.setTextSize(Television.letters(Math.max(size, 15), tv));
         view.setText(tidy(text));
         view.setTextColor(text());
         view.setLineSpacing(0f, 1.25f);
@@ -645,7 +650,7 @@ public final class Ui {
         box.setMinHeight(dp(48));
         box.setMinimumHeight(dp(48));
         box.setPadding(dp(8), dp(10), dp(8), dp(10));
-        box.setTextSize(15);
+        box.setTextSize(Television.letters(15, tv));
         box.setLineSpacing(0f, 1.25f);
         box.setTextColor(text());
         box.setSaveEnabled(false);
@@ -697,6 +702,7 @@ public final class Ui {
             field.setSingleLine(true);
         }
         guard(field);
+        if (lines == 1) done(field);
         style(field);
         parent.addView(field, wide(dp(4)));
         return field;
@@ -713,6 +719,14 @@ public final class Ui {
         Haptics.error(field);
         field.setError(Lang.t("field_empty"));
         field.requestFocus();
+    }
+
+    /**
+     * Without this the keyboard of a television offers "Next". That leads to the cross beside the field, where the next press of OK
+     * deletes what somebody has just typed with the arrows.
+     */
+    void done(EditText field) {
+        if (tv) field.setImeOptions(field.getImeOptions() & ~EditorInfo.IME_MASK_ACTION | EditorInfo.IME_ACTION_DONE);
     }
 
     static void guard(EditText field) {

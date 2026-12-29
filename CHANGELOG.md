@@ -22,6 +22,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
+- **[Телевизор и пульт](docs/start/android-tv.ru.md#разрешить-установку-и-подключиться-с-пульта).** Свой сервер можно вставить с телефона по коду на экране, без набора с пульта. Стрелки достают до кнопок внутри строк, длинный текст больше не прыгает к началу, с длинной страницы одна стрелка ведёт к вкладкам. На широких экранах вопрос перед подключением и первая страница больше не сжаты в узкую полосу.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -40,6 +41,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[The bot: language, fastest countries and help step by step](docs/start/iphone-telegram.md).** In the bot you can choose one of 24 languages (`/language`), see the countries that answer the fastest with one tap (`/fast`) and open the guide for a TV, a console or a router (`/tv`). When the VPN does not connect, the bot asks short questions that you answer with Yes or No.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
+- **[TV and remote control](docs/start/android-tv.md#allow-installation-and-connect-with-the-remote).** You can paste your own server on a phone with a code from the screen instead of typing it with the remote. The arrows reach the buttons inside rows, a long text no longer jumps back to its beginning, and one arrow leads from a long page to the tabs. On wide screens the question before connecting and the first page are no longer squeezed into a narrow strip.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
 
 ## [4.6.0] — 2026-12-27

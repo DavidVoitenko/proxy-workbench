@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Scrivi dal telefono</string>
+    <string name="tv_phone_hint">Senza scegliere le lettere con il telecomando</string>
+    <string name="tv_phone_wifi">Collega il telefono allo stesso Wi-Fi di questo televisore</string>
+    <string name="tv_phone_paste">Incolla il tuo server nella pagina e invialo</string>
+    <string name="tv_phone_safe">Il testo passa sul Wi-Fi senza cifratura. Fallo solo nella rete di casa.</string>
+    <string name="tv_phone_send">Invia al televisore</string>
+    <string name="tv_phone_sent">Inviato. Guarda il televisore.</string>
+</resources>

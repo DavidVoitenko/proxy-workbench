@@ -38,7 +38,9 @@ The app is for televisions and boxes with Android TV or Google TV too. It stands
 3. Agree to the shared servers or not, and allow the VPN when Android asks.
 
 The arrows reach every control, and **Back** returns to the row from which you came. Below the last row the arrow down leads to
-**Home**, **Countries** and **More**. A television has no camera: open a picture of a code or a file instead. Some boxes
+**Home**, **Countries** and **More**, and on a long page the arrow left leads there at once. The arrow right reaches the buttons inside
+a row, such as the star of a server. A television has no camera. To enter your own server, open **More → My own server or proxy →
+Type on a phone** and [paste it on your phone](../start/android-tv.md#allow-installation-and-connect-with-the-remote). Some boxes
 come without the window in which Android asks about a VPN. The app then says so. Other VPN apps usually do not work there either.
 
 ## Open blocked sites

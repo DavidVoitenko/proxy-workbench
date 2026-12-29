@@ -65,7 +65,11 @@ public final class KeysScreen extends Screen {
             if (end == order.size()) more.setVisibility(View.GONE);
         };
         shown = 0;
-        more.setOnClickListener(v -> next.run());
+        more.setOnClickListener(v -> {
+            int from = list.getChildCount();
+            next.run();
+            app.more(list, from);
+        });
         next.run();
 
         LinearLayout tools = p.details(page, false);
