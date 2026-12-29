@@ -593,6 +593,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Passa l’app senza internet](without-internet.it.md)
 
+- Scegli un codice paese valido di due lettere.
+- Impossibile caricare una lista firmata di server recenti. Controlla la connessione e riprova.
 - Una parte dell’app non è stata scaricata o non si avvia. Controlla internet e riprova.
 - Non è stato possibile scaricare l’app da nessuna parte. Prima connettiti o riprova più tardi.
 - Il file è danneggiato o è stato modificato lungo la strada. Fattelo dare di nuovo.

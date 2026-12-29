@@ -592,6 +592,8 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 
 [Passe o aplicativo adiante sem internet](without-internet.pt.md)
 
+- Escolha um código de país válido com duas letras.
+- Não foi possível carregar uma lista assinada de servidores recentes. Verifique sua conexão e tente novamente.
 - Uma parte do app não foi baixada ou não inicia. Verifique a internet e tente de novo.
 - Não foi possível baixar o aplicativo de nenhum lugar. Conecte-se primeiro ou tente mais tarde.
 - O arquivo está danificado ou foi mudado no caminho. Peça que enviem de novo.

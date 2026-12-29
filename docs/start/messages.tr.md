@@ -593,6 +593,8 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [Uygulamayı internet olmadan paylaşın](without-internet.tr.md)
 
+- Geçerli iki harfli bir ülke kodu seçin.
+- Güncel imzalı sunucu listesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.
 - Uygulamanın bir parçası inmedi veya başlamıyor. İnterneti denetleyip yeniden deneyin.
 - Uygulama hiçbir yerden indirilemedi. Önce bağlanın veya daha sonra deneyin.
 - Dosya bozuk veya yolda değiştirilmiş. Yeniden isteyin.

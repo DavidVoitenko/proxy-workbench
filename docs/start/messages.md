@@ -593,6 +593,8 @@ Find the words that you see. Next to them is what to do.
 
 [Pass the app on without internet](without-internet.md)
 
+- Choose a valid two-letter country code.
+- Could not load a fresh signed server list. Check your connection and try again.
 - A part of the app did not download or does not start. Check the internet and try again.
 - The app could not be downloaded from any place. Connect first or try later.
 - The file is damaged or was changed on the way. Ask for it again.

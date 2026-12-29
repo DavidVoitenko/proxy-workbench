@@ -592,6 +592,8 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Transmettre l’application sans internet](without-internet.fr.md)
 
+- Choisissez un code pays valide à deux lettres.
+- Impossible de charger une liste signée de serveurs récents. Vérifiez votre connexion et réessayez.
 - Un élément de l’application n’a pas été téléchargé ou ne démarre pas. Vérifiez internet et réessayez.
 - L’application n’a pu être téléchargée nulle part. Connectez-vous d’abord ou réessayez plus tard.
 - Le fichier est abîmé ou a été modifié en route. Demandez qu’on vous le redonne.

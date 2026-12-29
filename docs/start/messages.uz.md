@@ -593,6 +593,8 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 
 [Ilovani internetsiz uzating](without-internet.uz.md)
 
+- Ikki harfli toʻgʻri mamlakat kodini tanlang.
+- Imzolangan yangi serverlar roʻyxatini yuklab boʻlmadi. Aloqani tekshirib qayta urinib koʻring.
 - Ilovaning bir qismi yuklanmadi yoki ishga tushmayapti. Internetni tekshirib, qayta urinib ko‘ring.
 - Ilovani hech qayerdan yuklab bo‘lmadi. Avval ulaning yoki keyinroq urinib ko‘ring.
 - Fayl shikastlangan yoki yo‘lda o‘zgartirilgan. Uni qayta so‘rang.

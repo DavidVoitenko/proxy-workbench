@@ -592,6 +592,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Die App ohne Internet weitergeben](without-internet.de.md)
 
+- Wählen Sie einen gültigen Ländercode aus zwei Buchstaben.
+- Eine frische signierte Serverliste konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.
 - Ein Teil der App wurde nicht geladen oder startet nicht. Prüfen Sie das Internet und versuchen Sie es noch einmal.
 - Die App ließ sich von keinem der verfügbaren Orte herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
 - Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut geben.

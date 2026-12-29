@@ -593,6 +593,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Berikan aplikasi tanpa internet](without-internet.id.md)
 
+- Pilih kode negara dua huruf yang valid.
+- Gagal memuat daftar server terbaru bertanda tangan. Periksa koneksi lalu coba lagi.
 - Bagian aplikasi gagal diunduh atau dijalankan. Periksa internet lalu coba lagi.
 - Aplikasi tidak dapat diunduh dari mana pun. Hubungkan dulu atau coba lagi nanti.
 - File rusak atau berubah saat dikirim. Minta dikirim ulang.

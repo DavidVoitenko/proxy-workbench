@@ -593,6 +593,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Pase la aplicación sin internet](without-internet.es.md)
 
+- Elija un código de país válido de dos letras.
+- No se pudo cargar una lista firmada de servidores recientes. Compruebe la conexión e inténtelo de nuevo.
 - Una parte de la aplicación no se descargó o no se inicia. Compruebe la conexión a internet e inténtelo de nuevo.
 - No se pudo descargar la aplicación desde ningún sitio. Conéctese primero o pruebe más tarde.
 - El archivo está dañado o se cambió por el camino. Pida que se lo den otra vez.

@@ -593,6 +593,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chuyển ứng dụng khi không có Internet](without-internet.vi.md)
 
+- Chọn mã quốc gia hợp lệ gồm hai chữ cái.
+- Không thể tải danh sách máy chủ mới đã ký. Kiểm tra kết nối rồi thử lại.
 - Một phần của ứng dụng không tải được hoặc không khởi động. Hãy kiểm tra internet rồi thử lại.
 - Không thể tải ứng dụng từ nguồn nào. Hãy kết nối trước hoặc thử lại sau.
 - Tệp bị hỏng hoặc đã bị thay đổi khi truyền. Hãy xin gửi lại.

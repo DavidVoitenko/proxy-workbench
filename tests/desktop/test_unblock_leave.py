@@ -433,7 +433,7 @@ class StepTests(UndoCase):
         """macOS blocked it, or its copy of the application is gone. Without a second look at the file it would stay."""
         path = self.home / 'com.proxy-workbench.desktop.plist'
         path.write_text('x')
-        self.login = SimpleNamespace(enabled=False, supported=True, path=path)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=path)
         self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'on')
         self.assertTrue(path.exists())
         with mock.patch.object(service_undo, '_login_off', lambda layout: path.unlink()):

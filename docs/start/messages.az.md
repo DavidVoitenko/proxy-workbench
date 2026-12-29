@@ -593,6 +593,8 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Tətbiqi internetsiz paylaşın](without-internet.az.md)
 
+- İki hərfdən ibarət etibarlı ölkə kodu seçin.
+- İmzalanmış yeni server siyahısı yüklənə bilmədi. Bağlantını yoxlayıb yenidən cəhd edin.
 - Tətbiqin hissəsi endirilmədi və ya işə düşmür. İnterneti yoxlayıb yenidən cəhd edin.
 - Tətbiqi heç yerdən endirmək olmadı. Əvvəlcə qoşulun və ya sonra cəhd edin.
 - Fayl zədələnib və ya yolda dəyişdirilib. Yenidən istəyin.
@@ -844,7 +846,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Bu Wi-Fi əvvəlcə öz səhifəsində daxil olmağınızı istəyir.
 - Bu Wi-Fi əvvəlcə daxil olma səhifəsi açır.
 - İndi: giriş gözləyən Wi-Fi
-- Android VPN-in arxa planda başlamasına mane oldu. Yandırmaq üçün Qoşulun düyməsinə toxunun.
+- Android VPN-in arxa planda başlamasına mane oldu. Yandırmaq üçün Qoşul düyməsinə toxunun.
 
 <a id="android-not-yet"></a>
 

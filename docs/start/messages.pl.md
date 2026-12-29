@@ -592,6 +592,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Przekaż aplikację bez internetu](without-internet.pl.md)
 
+- Wybierz poprawny dwuliterowy kod kraju.
+- Nie udało się pobrać świeżej podpisanej listy serwerów. Sprawdź połączenie i spróbuj ponownie.
 - Część aplikacji nie pobrała się lub się nie uruchamia. Sprawdź internet i spróbuj ponownie.
 - Nie udało się pobrać aplikacji z żadnego źródła. Najpierw się połącz lub spróbuj później.
 - Plik jest uszkodzony lub zmieniono go po drodze. Poproś o niego ponownie.
