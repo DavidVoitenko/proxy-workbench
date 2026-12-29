@@ -11,22 +11,231 @@ order: 1
 
 [Русский](it-does-not-work.ru.md)
 
-**iPhone / iPad.** Check the selected profile and the VPN switch in sing-box. If the shortcut fails, start VPN there. Refresh the server list, try another country and check again. [How the controls work](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md)
-
 On a computer, choose **Internet** on the left and look at the big line: it says what is going on. On an Android phone, begin with [Is everything all right](#is-everything-all-right). There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://proxyworkbench.com/download.html).
 
 **The button you need: Try again**
 
-## What the line says
+<!-- help-tree: written by packaging/help_tree.py -->
+<a id="tree"></a>
 
-| You see | What to do |
-| --- | --- |
-| **Not connected** | Press the large round button. |
-| **Looking for a server** for more than three minutes | Press the button to stop, then press it again. |
-| **You are connected** or **On, without a server**, but a site stays closed | Reload the page. Still closed? Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md). |
-| **Weak connection** | Wait a minute. The app is choosing another server. |
-| **Not yet** | Press **Try again**, then try another Wi-Fi or the hotspot of a phone. |
-| **No internet** | Check the Wi-Fi or the cable. The app cannot help without any internet. |
+## Three questions, one step
+
+**Which device?**
+
+<details markdown="1">
+<summary>Computer</summary>
+
+<a id="computer"></a>
+
+**What do you see?**
+
+<details markdown="1">
+<summary>Not connected</summary>
+
+<a id="off"></a>
+
+Press the large round button.<br>[Open blocked sites with one button](connect.md)
+
+</details>
+
+<details markdown="1">
+<summary>Looking for a server for more than three minutes</summary>
+
+<a id="search"></a>
+
+Press the button to stop, then press it again.<br>[Open blocked sites with one button](connect.md)
+
+</details>
+
+<details markdown="1">
+<summary>Not yet</summary>
+
+<a id="not-yet"></a>
+
+**Which network?**
+
+- **At home or on mobile internet**<br>Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.<br>[Open blocked sites with one button](connect.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
+- **Only a few sites open here**<br>Only sites from an allowed list open on this network now. Try another network, such as home Wi-Fi, or a key made for such restrictions.<br>[Only approved sites open](allowed-sites-only.md)
+
+</details>
+
+<details markdown="1">
+<summary>No internet</summary>
+
+<a id="offline"></a>
+
+**Which network?**
+
+- **At home or on mobile internet**<br>There is no internet. Check Wi-Fi or the cable and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
+
+</details>
+
+<details markdown="1">
+<summary>Weak connection</summary>
+
+<a id="weak"></a>
+
+Nothing has to be done: the app is choosing another server<br>[Check the speed and the address](check-connection.md)
+
+</details>
+
+<details markdown="1">
+<summary>On, without a server</summary>
+
+<a id="bare"></a>
+
+Connect through a server<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+
+</details>
+
+<details markdown="1">
+<summary>A site does not open?</summary>
+
+<a id="site"></a>
+
+The connection is already on. Reload the page of the site.<br>[A site or messenger does not open](site-does-not-open.md)
+
+</details>
+
+<details markdown="1">
+<summary>Connected, but nothing opens</summary>
+
+<a id="nothing"></a>
+
+The server does not work now. Check it later or take another one.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+
+</details>
+
+<details markdown="1">
+<summary>Your server does not answer.</summary>
+
+<a id="proxy"></a>
+
+There is no answer from this proxy. Check the address and the port, or ask the seller.<br>[Connect through my own proxy](own-proxy.md)
+
+</details>
+
+<details markdown="1">
+<summary>Fix internet after a VPN</summary>
+
+<a id="after-vpn"></a>
+
+Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.<br>[Fix internet after a VPN](fix-internet.md)<br>[The internet is gone completely](#gone)
+
+</details>
+
+<details markdown="1">
+<summary>The system does not let you open the app.</summary>
+
+<a id="start"></a>
+
+See [how to open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+
+</details>
+
+[Every message of the app](messages.md#computer)
+
+</details>
+
+<details markdown="1">
+<summary>Android phone</summary>
+
+<a id="android"></a>
+
+**What do you see?**
+
+[Is everything all right](#health)
+
+<details markdown="1">
+<summary>The internet works, but this network blocks everything we tried.</summary>
+
+<a id="android-blocked"></a>
+
+**Which network?**
+
+- **At home or on mobile internet**<br>Choose another network<br>[Open blocked sites on an Android phone](phone-android.md)
+- **In a hotel, café or airport**<br>This network wants you to sign in on its own page first. After that the search starts by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
+- **Only a few sites open here**<br>Only approved sites open in this network now. With mobile data it may help to switch airplane mode on and off once.<br>[Only approved sites open](allowed-sites-only.md)
+
+</details>
+
+<details markdown="1">
+<summary>The network is on, but the internet does not answer.</summary>
+
+<a id="android-offline"></a>
+
+There is no internet. Check Wi-Fi, mobile data or your balance and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+
+</details>
+
+<details markdown="1">
+<summary>No server in this country answers now.</summary>
+
+<a id="android-country"></a>
+
+Take the fastest country<br>[Choose a country](choose-country.md)
+
+</details>
+
+<details markdown="1">
+<summary>Another VPN is on and blocks this app.</summary>
+
+<a id="android-vpn"></a>
+
+Open VPN settings<br>[How to turn off or remove any VPN](turn-off-vpn.md)
+
+</details>
+
+<details markdown="1">
+<summary>Android needs your permission to connect.</summary>
+
+<a id="android-permission"></a>
+
+Android did not get your permission for the VPN. Tap the button again and agree in the window of Android.<br>[What permissions does Workbench VPN need on Android?](android-permissions.md)
+
+</details>
+
+<details markdown="1">
+<summary>A site does not open?</summary>
+
+<a id="android-site"></a>
+
+The connection is already on. Reload the page of the site.<br>[A site or messenger does not open](site-does-not-open.md)
+
+</details>
+
+[Every message of the app](messages.md#android)
+
+</details>
+
+<details markdown="1">
+<summary>iPhone and Apple TV</summary>
+
+<a id="iphone"></a>
+
+**iPhone / iPad.** Check the selected profile and the VPN switch in sing-box. If the shortcut fails, start VPN there. Refresh the server list, try another country and check again. [How the controls work](iphone-auto-switch.md) · [Without apps or the App Store](iphone-built-in-vpn.md)
+
+</details>
+
+<details markdown="1">
+<summary>TV and console</summary>
+
+<a id="tv"></a>
+
+- [A TV, a console or a router](tv-console-router.md)
+- [Android TV, Google TV, TV boxes, Apple TV, Samsung and LG](android-tv.md)
+- [Fire TV Stick: install our VPN app](fire-tv.md)
+- [PlayStation: PS5 and PS4 through a VPN](playstation.md)
+- [Xbox through a VPN: hotspot, cable or router](xbox.md)
+- [Nintendo Switch and Switch 2 through a VPN](nintendo-switch.md)
+
+</details>
+<!-- /help-tree -->
 
 ## Your own proxy does not answer
 
@@ -36,6 +245,8 @@ On a computer, choose **Internet** on the left and look at the big line: it says
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: The list of servers after a check, with times and the mark Does not work -->
 
+<a id="gone"></a>
+
 ## The internet is gone completely
 
 Take a photo of this part now: without the internet you cannot open it.
@@ -44,6 +255,8 @@ Take a photo of this part now: without the internet you cannot open it.
 2. The app does not start? Turn the proxy off by hand.
    - **Windows:** open **Settings → Network & internet → Proxy** and find **Manual proxy setup**. On Windows 11, press the button beside **Use a proxy server**, turn the switch off and press **Save**. On Windows 10, turn off **Use a proxy server**.
    - **Mac:** open **System Settings → Network**, choose your connection, then **Details → Proxies**. Turn off **Web proxy (HTTP)** and **Secure web proxy (HTTPS)** and press **OK**.
+
+<a id="health"></a>
 
 ## Is everything all right
 

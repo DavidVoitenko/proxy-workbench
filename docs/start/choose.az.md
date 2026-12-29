@@ -61,7 +61,7 @@ Sizə uyğun gələn sətri seçin. Hər səhifədə bir neçə qısa addım var
 
 - **Yalnız banklar kimi bir neçə sayt işləyir:** [yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md).
 - **Bir sayt açılmır:** [səbəbini tapın](site-does-not-open.az.md).
-- **Tətbiq işləmir:** [ekrandakı mesajı tapın](it-does-not-work.az.md).
+- **Tətbiq işləmir:** [ekrandakı mesajı tapın](messages.az.md) · [Üç sual, bir addım](it-does-not-work.az.md#tree)
 - **Qoşulub, amma heç nə açılmır:** [beş səbəb](connected-but-nothing-opens.az.md).
 
 ## Başqa VPN

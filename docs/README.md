@@ -29,6 +29,7 @@ Native clients, optional dependencies and system services have separate installa
 - [VPN на iPhone через Telegram](start/iphone-telegram.ru.md) · [VPN on iPhone through Telegram](start/iphone-telegram.md)
 - [Рабочий бесплатный прокси для Telegram](start/free-telegram-proxy.ru.md) · [Working free proxy for Telegram](start/free-telegram-proxy.md)
 - [Если VPN не включается](start/it-does-not-work.ru.md) · [If the VPN won’t connect](start/it-does-not-work.md)
+- [Все сообщения программы](start/messages.ru.md) · [Every message of the app](start/messages.md)
 
 ### Проверенное соединение · Check your connection
 
