@@ -310,14 +310,16 @@ fn process_tree_cleanup_is_scoped_to_one_worker() {
     if !ordinary_user() {
         return;
     }
-    let mut sibling = ProcessRuntime::new(Duration::from_secs(3)).unwrap();
+    // Time for a busy machine, and less than the twelve seconds after which the descendants end by themselves.
+    let patience = Duration::from_secs(8);
+    let mut sibling = ProcessRuntime::new(patience).unwrap();
     sibling.start(b"unrelated").unwrap();
     for mode in ["stop", "owner", "drop", "crash"] {
         let (mut probe, endpoint) = local_pair().unwrap();
         probe
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();
-        let mut runtime = ProcessRuntime::new(Duration::from_secs(3)).unwrap();
+        let mut runtime = ProcessRuntime::new(patience).unwrap();
         runtime.witness = Some(endpoint.into());
         if mode == "crash" {
             assert_eq!(runtime.start(b"tree-crash"), Err(Denied));

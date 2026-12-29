@@ -301,19 +301,21 @@ class Flapping(Case):
         self.active, waited = True, []
 
         def tor_start(found, **options):
+            begun = time.monotonic()
+
             async def close():
                 waited.append(time.monotonic() - begun)
             found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
         with mock.patch.object(self.service, 'tor_available', return_value=True), \
                 mock.patch.object(service_programs, 'tor_start', tor_start), \
-                mock.patch.object(service_ways, 'LIMITED', .05), mock.patch.dict(service_auto.BUDGET, tor=0.25):
+                mock.patch.object(service_ways, 'LIMITED', .05), mock.patch.dict(service_auto.BUDGET, tor=1.5):
             for bridges in (None, ['bridge']):
                 self.service.private.set(bridges=bridges)
-                begun = time.monotonic()
                 self.assertEqual(self.start()['code'], 'entry_needed')
-        self.assertLess(waited[0], .20)
+        # A tenth of a second against one and a half: a busy machine that stops for a whole second changes nothing.
+        self.assertLess(waited[0], 1.2)
         # The clock of Windows goes on in steps of 16 ms, and a timer may ring up to one step early.
-        self.assertGreaterEqual(waited[1], .22)
+        self.assertGreaterEqual(waited[1], 1.45)
 
 
 class Hiding(Case):

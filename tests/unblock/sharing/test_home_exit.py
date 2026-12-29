@@ -93,7 +93,9 @@ class Look(Case):
         for current, expected in (('192.168.7.5', False), ('198.18.0.1', True), (None, False)):
             with patch.object(portmap, 'local_address', lambda target, current=current: current):
                 self.assertIs(self._tunnelled('192.168.7.5'), expected)
-        self.assertFalse(self._tunnelled(None))
+        with patch.object(portmap, 'local_address', side_effect=AssertionError('there is nothing to compare')):
+            self.assertFalse(self._tunnelled(None))
+            self.assertFalse(self._tunnelled('fe80::1'))
 
     _tunnelled = staticmethod(portmap.tunnelled)
 
