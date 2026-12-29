@@ -32,3 +32,12 @@
 #ob-networks .hint { margin: 12px 0 10px; }
 #ob-networks .ob-actions { margin: 0 0 12px; }
 #ob-networks-more > label { margin-top: 14px; }
+
+/* The better way for each new site: keep LTR domain names anchored to the reading start edge. */
+#ob-first-way-list b { justify-self: start; max-width: 100%; }
+#ob-first-way-list small { justify-self: start; max-width: 100%; }
+#ob-first-way .ob-actions { margin-top: 8px; }
+@media (max-width: 520px) {
+  #ob-first-way-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #ob-first-way-list button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; }
+}
