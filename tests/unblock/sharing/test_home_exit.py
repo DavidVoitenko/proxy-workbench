@@ -2,6 +2,7 @@
 import ipaddress
 import json
 from pathlib import Path
+import secrets
 import shutil
 import unittest
 from unittest.mock import patch
@@ -251,7 +252,9 @@ class Home(Case):
 
 
 def free_port():
-    return next(n for n in range(18443, 18600) if portmap.is_free('tcp', n) and portmap.is_free('udp', n))
+    # Not always the same first one: several copies of the tests may run on one machine.
+    numbers = (18443 + secrets.randbelow(12000) for _ in range(200))
+    return next(n for n in numbers if portmap.is_free('tcp', n) and portmap.is_free('udp', n))
 
 
 class Actions(fixture.Case):
