@@ -23,18 +23,18 @@ RepoType: git
 Repo: https://github.com/DavidVoitenko/proxy-workbench.git
 
 Builds:
-  - versionName: 4.6.0
-    versionCode: 4006000
-    commit: v4.6.0
+  - versionName: 4.6.1
+    versionCode: 4006001
+    commit: v4.6.1
     output: build/fdroid/workbench-vpn-arm64-unsigned.apk
     prebuild: |
       cd native/android-vpn/engine
       go mod download
       go mod verify
     build: |
-      WITHOUT_TOR=1 OUT_DIR="$PWD/build/fdroid" bash packaging/fdroid/build.sh v4.6.0
+      WITHOUT_TOR=1 OUT_DIR="$PWD/build/fdroid" bash packaging/fdroid/build.sh v4.6.1
 
 AutoUpdateMode: None
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 4.6.0
-CurrentVersionCode: 4006000
+CurrentVersion: 4.6.1
+CurrentVersionCode: 4006001
