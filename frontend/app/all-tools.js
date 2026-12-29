@@ -46,6 +46,7 @@ const TOOL_TILES = {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
+    homepc: ['link', 'blue', '#ob-homepc > summary'],
     backup: ['save', 'blue', '#backup-create'],
     undo: ['trash', 'rose', '#ob-undo > summary'],
   },

@@ -105,6 +105,9 @@ class Promise:
                 if (tool := service.tools.get(name)) is not None and not getattr(tool, 'agreed', False):
                     service.event('past_stopped', name)
                     service.loop.submit(service.drop(name))
+        if 'homepc' in service.tools:
+            from . import homepc as service_homepc
+            service_homepc.enforce_protection(service)
         connection = service.connection
         connection.look()
         if connection.session is not None or connection.starting or not self.disconnected:

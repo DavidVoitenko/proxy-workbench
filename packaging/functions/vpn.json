@@ -5334,6 +5334,19 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-47-home-pc-window",
+  "group": "Домашние устройства",
+  "level": "expert",
+  "ru": "Управлять удалённым доступом к домашнему компьютеру из окна",
+  "en": "Manage remote home computer access from the window",
+  "what_ru": "По умолчанию доступ закрыт. В окне можно открыть рабочий стол, файлы или игры с обязательным сроком, выдать одноразовое приглашение, увидеть подключённые устройства и выключить доступ.",
+  "what_en": "Access starts closed. In the window you can open desktop, files or games with a required expiry, issue a one-time invitation, see connected devices and turn access off.",
+  "where": "Интернет → Все способы и настройки → Домашний компьютер из другого города",
+  "where_en": "Internet → All ways and settings → Home computer from another city",
+  "guide": "docs/start/home-pc-remote.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-46-peer-minecraft",
   "group": "Домашние устройства",
   "level": "expert",

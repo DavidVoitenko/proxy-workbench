@@ -4269,7 +4269,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {
@@ -6675,9 +6675,12 @@
     notice, copy, saveFile, openSection, day});
   const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
     notice, copy, openSection, moment, size});
+  const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
+    notice, copy, saveFile, openSection, day});
   function renderTools() {
     family.render();
     homeExit.render();
+    homepc.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -8900,6 +8903,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     hideCode();
     forgetHandoff();
     forgetReport();
+    homepc.clear();
   });
   document.addEventListener('visibilitychange', () => {
     syncLens();

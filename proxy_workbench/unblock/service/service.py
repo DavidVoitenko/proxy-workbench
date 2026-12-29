@@ -47,7 +47,9 @@ from .truth import Truth
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
               tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0),
-              homeexit=dict(running=False, waiting=False))
+              homeexit=dict(running=False, waiting=False),
+              homepc=dict(enabled=False, running=False, stopped_by_protection=False,
+                          counts=dict(pending=0, active=0, revoked=0, expired=0, connected=0), peers=[]))
 _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
@@ -1212,6 +1214,8 @@ class Service:
             tools['proxies'] = {}
         # A computer that has just started waits for its network and its router.
         tools['homeexit']['waiting'] = 'homeexit' not in self.tools and self._home_exit is not None and self._home_exit.wanted
+        from . import homepc as service_homepc
+        tools['homepc'] = service_homepc.view(self, safe=True)
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}

@@ -148,6 +148,44 @@ class PortGate:
         # key = (peer_id, client_addr, target_port) -> [transport, last_seen, peer_id, client_addr]
         self._udp_assocs: dict[tuple, list] = {}
         self._udp_transport: asyncio.DatagramTransport | None = None
+        self._stats_lock = threading.Lock()
+        # peer_id -> {'tcp': int, 'udp': int, 'last_seen': float | None}
+        self._peer_stats: dict[str, dict] = {}
+
+    def _stats_touch(self, peer_id: str, *, tcp_delta: int = 0, udp_delta: int = 0, seen: bool = False) -> None:
+        with self._stats_lock:
+            entry = self._peer_stats.get(peer_id)
+            if entry is None:
+                entry = {'tcp': 0, 'udp': 0, 'last_seen': None}
+                self._peer_stats[peer_id] = entry
+            if tcp_delta:
+                entry['tcp'] = max(0, entry['tcp'] + tcp_delta)
+            if udp_delta:
+                entry['udp'] = max(0, entry['udp'] + udp_delta)
+            if seen:
+                entry['last_seen'] = time.time()
+            if entry['tcp'] == 0 and entry['udp'] == 0 and entry['last_seen'] is None:
+                self._peer_stats.pop(peer_id, None)
+
+    def _stats_clear(self, peer_id: str | None = None) -> None:
+        with self._stats_lock:
+            if peer_id is None:
+                self._peer_stats.clear()
+            else:
+                self._peer_stats.pop(peer_id, None)
+
+    def active_connections(self) -> dict[str, dict]:
+        """Return live per-peer TCP/UDP counts and last-seen time without secrets."""
+        with self._stats_lock:
+            return {
+                pid: {
+                    'tcp': int(entry['tcp']),
+                    'udp': int(entry['udp']),
+                    'connected': (entry['tcp'] > 0 or entry['udp'] > 0),
+                    'last_seen': entry['last_seen'],
+                }
+                for pid, entry in self._peer_stats.items()
+            }
 
     def start(self) -> PortGate:
         if self._thread is not None and self._thread.is_alive():
@@ -226,6 +264,7 @@ class PortGate:
         self._stop_event = None
         self.tcp_port = None
         self.udp_port = None
+        self._stats_clear()
 
     def drop_peer(self, peer_id: str) -> None:
         """Immediately cancel and abort every TCP stream and UDP association of a peer."""
@@ -250,6 +289,7 @@ class PortGate:
             if entry is not None and entry[0] is not None:
                 with suppress(Exception):
                     entry[0].close()
+        self._stats_clear(peer_id)
 
     def _cancel_all_tcp(self) -> None:
         for peer_id in list(self._tcp_streams):
@@ -261,6 +301,7 @@ class PortGate:
             if entry is not None and entry[0] is not None:
                 with suppress(Exception):
                     entry[0].close()
+        self._stats_clear()
 
     async def _reap_udp(self) -> None:
         while True:
@@ -269,6 +310,7 @@ class PortGate:
             for key, entry in list(self._udp_assocs.items()):
                 if now - entry[1] >= _UDP_IDLE:
                     self._udp_assocs.pop(key, None)
+                    self._stats_touch(entry[2], udp_delta=-1)
                     with suppress(Exception):
                         entry[0].close()
 
@@ -277,6 +319,7 @@ class PortGate:
         entry = self._udp_assocs.get(key)
         if entry is not None:
             entry[1] = time.monotonic()
+            self._stats_touch(peer_id, seen=True)
             transport = entry[0]
             if transport is not None and not transport.is_closing():
                 with suppress(OSError):
@@ -288,6 +331,7 @@ class PortGate:
         task = asyncio.create_task(self._open_udp_assoc(key, peer_id, client_addr, port, payload))
         # Hold placeholder slot to enforce cap under concurrent bursts.
         self._udp_assocs[key] = [None, time.monotonic(), peer_id, client_addr, task]
+        self._stats_touch(peer_id, udp_delta=1, seen=True)
 
     async def _open_udp_assoc(self, key: tuple, peer_id: str, client_addr, port: int, payload: bytes) -> None:
         try:
@@ -304,13 +348,15 @@ class PortGate:
             with suppress(OSError):
                 transport.sendto(payload, (_LOOPBACK, port))
         except Exception:
-            self._udp_assocs.pop(key, None)
+            if self._udp_assocs.pop(key, None) is not None:
+                self._stats_touch(peer_id, udp_delta=-1)
 
     def _handle_udp_reply(self, key: tuple, port: int, payload: bytes) -> None:
         entry = self._udp_assocs.get(key)
         if entry is None or self._udp_transport is None or self._udp_transport.is_closing():
             return
         entry[1] = time.monotonic()
+        self._stats_touch(entry[2], seen=True)
         frame = _MAGIC + _PROTO_UDP + struct.pack('!H', port) + payload
         if len(frame) <= _MAX_UDP_PAYLOAD:
             with suppress(OSError):
@@ -337,6 +383,7 @@ class PortGate:
         remote_writer: asyncio.StreamWriter | None = None
         record = None
         registered = False
+        stats_counted = False
         try:
             async with asyncio.timeout(_HANDSHAKE_TIMEOUT):
                 parsed = await self._read_handshake(reader)
@@ -384,6 +431,8 @@ class PortGate:
                     await writer.drain()
                 return
 
+            self._stats_touch(peer_id, tcp_delta=1, seen=True)
+            stats_counted = True
             writer.write(b'OK')
             await writer.drain()
 
@@ -395,6 +444,8 @@ class PortGate:
         finally:
             if registered and peer_id is not None:
                 self._tcp_total = max(0, self._tcp_total - 1)
+                if stats_counted:
+                    self._stats_touch(peer_id, tcp_delta=-1)
                 peer_set = self._tcp_streams.get(peer_id)
                 if peer_set is not None:
                     peer_set.discard(record)
@@ -706,6 +757,13 @@ class PeerSession:
     def stop(self) -> None:
         with self._lock:
             self._stop_locked()
+
+    def connected_peers(self) -> dict[str, dict]:
+        """Return live per-peer TCP/UDP connection info for this running session."""
+        with self._lock:
+            if not self.running or self.gate is None:
+                return {}
+            return self.gate.active_connections()
 
     def state(self) -> dict:
         with self._lock:
