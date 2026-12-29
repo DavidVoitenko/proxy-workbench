@@ -598,6 +598,7 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [tim kecil](https://proxyworkbench.com/start/small-team.id.html)
 - [kontrol dari terminal](https://proxyworkbench.com/start/terminal-control.id.html)
 - [seluruh Linux](https://proxyworkbench.com/start/linux-whole-system.id.html)
+- [distribusi Linux](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard di Linux](https://proxyworkbench.com/start/wireguard-linux-window.id.html)
 
 </details>
