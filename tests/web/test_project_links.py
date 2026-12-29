@@ -15,6 +15,7 @@ ROOT = web_support.ROOT
 LINKS = (ROOT / 'frontend' / 'app' / 'project-links.js').read_text(encoding='utf-8')
 HELP = (ROOT / 'frontend' / 'index' / 'help.html').read_text(encoding='utf-8')
 APPLE = (ROOT / 'frontend' / 'index' / 'apple-home.html').read_text(encoding='utf-8')
+UNBLOCK = (ROOT / 'frontend' / 'index' / 'unblock.html').read_text(encoding='utf-8')
 GITHUB = (ROOT / 'frontend' / 'app' / 'github.js').read_text(encoding='utf-8')
 NOTICE = (ROOT / 'proxy_workbench' / 'ui' / 'version-notice.js').read_text(encoding='utf-8')
 UI = ROOT / 'proxy_workbench' / 'ui'
@@ -92,7 +93,13 @@ class OneTable(unittest.TestCase):
         found = anchors(APPLE, 'ob-apple-alone')
         self.assertEqual([name for _, name, _ in found.found], ['bot', 'iphone'])
         self.assertEqual(found.qr, ['iphone'])
-        self.assertIn('id="ob-apple-alone"', (UI / 'index.html').read_text(encoding='utf-8'))
+        built = (UI / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('id="ob-apple-alone"', built)
+        for page in (UNBLOCK, built):
+            step = anchors(page, 'ob-ios-alone')
+            self.assertEqual(step.found, [('a', 'bot', None), ('a', 'iphone', None)])
+        block = HELP[HELP.index('id="help-online"'):HELP.index('</section>', HELP.index('id="help-online"'))]
+        self.assertNotIn('<b dir="ltr"', block)
 
     def test_the_iphone_page_exists_in_every_language_of_the_program(self):
         pages = set(re.findall(r'"(https://proxyworkbench\.com/iphone(?:\.[\w-]+)?\.html)"',
@@ -150,7 +157,7 @@ class OnTheScreen(unittest.TestCase):
 
     def test_the_help_screen_shows_every_address_and_opens_none(self):
         from playwright.sync_api import expect
-        for code in ('en', 'ru', 'zh'):
+        for code in ('en', 'ru', 'zh', 'ar'):
             self.page.add_init_script(f"try {{ localStorage.setItem('proxy-workbench-lang', '{code}') }} catch {{}}")
             self.page.goto('about:blank')       # Otherwise only the hash changes and the page keeps its language.
             self.page.goto(self.url + '#help')
@@ -161,6 +168,13 @@ class OnTheScreen(unittest.TestCase):
                 [link.dataset.projectLink, link.href, link.target, link.rel, link.textContent.trim().length > 0])""")
             self.assertEqual({row[0]: row[1] for row in found}, TABLE | {'iphone': iphone_page(code)})
             self.assertEqual({tuple(row[2:]) for row in found}, {('_blank', 'noopener noreferrer', True)})
+            if code == 'ar':
+                aligned = box.evaluate("""node => [...node.querySelectorAll('.gh-door')].every(card => {
+                    const b = card.querySelector('b').getBoundingClientRect();
+                    const s = card.querySelector('small').getBoundingClientRect();
+                    return Math.abs(b.right - s.right) <= 2;
+                })""")
+                self.assertTrue(aligned, 'Arabic RTL brand headings should align flush right with descriptions')
         self.assertEqual(self.outside, [])
 
     def test_the_iphone_road_has_the_bot_and_a_code_of_the_page(self):
@@ -176,6 +190,33 @@ class OnTheScreen(unittest.TestCase):
         code = alone.locator('[data-project-qr] img')
         expect(code).to_be_visible()
         self.assertTrue(code.evaluate('image => image.complete && image.naturalWidth > 0'))
+        self.page.locator('#ob-ios-free').click()
+        step_alone = self.page.locator('#ob-ios-alone')
+        expect(step_alone).to_be_visible()
+        expect(step_alone.locator('a[data-project-link="bot"]')).to_have_attribute('href', TABLE['bot'])
+        expect(step_alone.locator('a[data-project-link="iphone"]')).to_have_attribute('href', TABLE['iphone'])
+        self.assertEqual(self.outside, [])
+
+    def test_version_notice_and_settings_link_to_the_channel(self):
+        import json
+        from playwright.sync_api import expect
+        payload = {
+            'enabled': True,
+            'available': True,
+            'version': '9.9.9',
+            'current_version': '4.6.0',
+            'url': f"{TABLE['github']}/releases/tag/v9.9.9",
+            'notes': 'Release notes.',
+        }
+        self.page.route('**/api/version-notice', lambda route: route.fulfill(
+            status=200, content_type='application/json', body=json.dumps(payload)))
+        self.page.goto('about:blank')
+        self.page.goto(self.url + '#help')
+        settings_link = self.page.locator(f'#version-settings a[href="{TABLE["channel"]}"]')
+        expect(settings_link).to_be_visible()
+        self.page.locator('#version-settings').get_by_role('button', name=re.compile(r'9\.9\.9')).click()
+        dialog_link = self.page.locator(f'#version-details a[href="{TABLE["channel"]}"]')
+        expect(dialog_link).to_be_visible()
         self.assertEqual(self.outside, [])
 
 
