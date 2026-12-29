@@ -28965,13 +28965,18 @@ function setupFirstWay(refresh) {
     for (const tick of Object.values(ticks)) tick.disabled = busy;
     el('more').hidden = !on;
     el('blocked-box').hidden = shown.usual === 'direct';        // There they open directly anyway.
-    write(el('message'), failed ? label('failed') : '');
+    const failedText = failed ? label('failed') : '';
+    write(el('message'), failedText);
+    el('message').hidden = !failedText;
     if (!on) return;
     const items = Array.isArray(shown.items) ? shown.items.filter(item => typeof item?.site === 'string') : [];
     const kept = names(shown.kept), wait = waits[shown.paused], count = Number(shown.waiting) || 0;
-    write(el('state'), wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty'));
+    const stateText = wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty');
+    write(el('state'), stateText);
+    el('state').hidden = !stateText;
     el('forget').hidden = !items.length;
     el('forget').disabled = busy;
+    el('forget').parentElement.hidden = !items.length;
     const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;

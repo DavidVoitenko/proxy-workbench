@@ -1380,7 +1380,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # the name in the connection itself counts.
         'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices
                                                                   or options.site_paths or country_sites(options)
-                                                                  or pinned_sites(options)),
+                                                                  or pinned_sites(options) or options.first_login
+                                                                  or options.first_direct or options.first_vpn),
                     'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},

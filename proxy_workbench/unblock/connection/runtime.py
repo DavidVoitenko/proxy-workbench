@@ -1123,7 +1123,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
-        before_sites, before_first = site_rules(self._loaded), {*getattr(self._loaded, 'first_direct', ())}
+        before_sites = site_rules(self._loaded)
+        before_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
         old_groups = self._groups
         some = before_mode in ('blocked', 'except')
         with self._lock:
@@ -1167,7 +1168,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         changed = {site for site, route in after_sites.items() if before_sites.get(site) != route}
         if changed:
             core.controller.close_sites(changed)
-        if back := before_first - {*getattr(self._loaded, 'first_direct', ())}:
+        after_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
+        if back := before_first - after_first:
             core.controller.close_sites(back, exact=True)   # They belong to the server again, also the pages that are open.
         for name, group in old_groups.items():
             if name.startswith(('From-', 'Pin-')) and (
