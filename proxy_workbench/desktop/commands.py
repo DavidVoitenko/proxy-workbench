@@ -92,11 +92,13 @@ def main(argv=None):
             host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()
-        broken = False
+        broken, result = False, 0
         try:
-            with host.gui_handle():
-                from proxy_workbench.web import app as gui
-                result = gui.main(['--data', str(layout.data), *passed])
+            if not host._quitting:
+                with host.gui_handle():
+                    from proxy_workbench.web import app as gui
+                    if not host._quitting:
+                        result = gui.main(['--data', str(layout.data), *passed])
         except Exception as exc:
             if not (broken := updater.broken(exc)):
                 raise

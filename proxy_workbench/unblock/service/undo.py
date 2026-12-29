@@ -103,7 +103,7 @@ def _login_now(service):
     layout = _layout(service)
     found = _login(layout)
     # The system can hold our item back, or its program is gone: it starts nothing, and the file is still ours.
-    if found.enabled or found.supported and found.path is not None and os.path.lexists(found.path):
+    if found.enabled or found.supported and found.path is not None and not found.path.is_symlink() and found.path.is_file():
         return 'on', None
     if not found.supported and not layout.portable and found.path is not None and found.path.exists():
         return 'on', 'login_other'              # Another copy of the application starts there.

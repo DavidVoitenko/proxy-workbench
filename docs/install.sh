@@ -174,7 +174,7 @@ install_proxy_workbench() (
 
     # A copy that somebody has dragged out of a DMG. Two copies share one icon and one name, and any of them may open.
     system_copy='/Applications/Proxy Workbench.app'
-    other_copy() { [ "$system" = Darwin ] && [ -d "$system_copy" ] && is_bundle "$system_copy"; }
+    other_copy() { [ "$system" = Darwin ] && [ -d "$system_copy" ] && [ ! -L "$system_copy" ] && [ "$target" != "$system_copy" ] && is_bundle "$system_copy"; }
     not_ours() {
         if other_copy; then
             say 'The copy in /Applications did not come from this command and stays. Before you delete it, open it, choose Internet, All ways and settings, Remove everything from this computer, and press Put everything back. More: https://proxyworkbench.com/remove-the-app.html' \

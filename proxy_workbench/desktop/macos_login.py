@@ -57,11 +57,14 @@ def _gone(found):
     Nobody else can take such an item out, and it starts nothing. A disk that is not connected now proves nothing.
     """
     program = found.get('ProgramArguments')
-    if (found.get('Label') != login.AUTOSTART_ID or 'Program' in found or type(program) is not list
-            or '--background' not in program or not all(type(part) is str for part in program)):
+    if (found.get('Label') != login.AUTOSTART_ID or 'Program' in found
+            or found.get('RunAtLoad') is not True or found.get('KeepAlive') is not False
+            or type(program) is not list or '--background' not in program
+            or not all(type(part) is str for part in program)):
         return False
     path = Path(program[0])
-    return path.is_absolute() and path.parts[1:2] != ('Volumes',) and not os.path.lexists(path)
+    return (path.is_absolute() and tuple(part.lower() for part in path.parts[1:2]) != ('volumes',)
+            and not os.path.lexists(path))
 
 
 def status(path, command):
