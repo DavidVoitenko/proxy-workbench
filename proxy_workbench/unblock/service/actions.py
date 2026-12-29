@@ -19,7 +19,8 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, fit as service_fit, fit_more as service_fit_more, game as service_game,
+    files as service_files, first_way as service_first_way, fit as service_fit, fit_more as service_fit_more,
+    game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
@@ -269,7 +270,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None),
                  strange_on=(bool, None), home_off=(bool, None), weak_link=(bool, None),
                  strict_network=(bool, None), two_paths=(bool, None), site_countries=(dict, None),
-                 game_mode=(bool, None))
+                 game_mode=(bool, None), first_way=(bool, None), first_way_blocked=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),

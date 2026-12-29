@@ -29,7 +29,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
                own_place='', checked_only=False, strange_on=False, home_off=False,
                weak_link=False, strict_network=False, two_paths=False, site_countries={},
-                game_mode=False, minecraft_direct=False, minecraft_servers=[])
+                game_mode=False, minecraft_direct=False, minecraft_servers=[],
+               first_way=False, first_way_blocked=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -199,6 +200,7 @@ class Connection:
             extras['game_mode'] = True
         if pin_opts := self._service.pins.options(settings, nodes, main=main):
             extras.update(pin_opts)
+        extras.update(self._service.first_way.options(settings, mode))
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',

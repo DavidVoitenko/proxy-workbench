@@ -1257,6 +1257,17 @@
               </div>
               <div id="ob-site-countries-message" role="status"></div>
             </fieldset>
+            <fieldset class="ob-choices" id="ob-first-way" hidden>
+              <legend data-i18n="workspace.firstWay.title">The better way for each new site</legend>
+              <label><input type="checkbox" id="ob-first-way-on" autocomplete="off"><span><b data-i18n="workspace.firstWay.on">Compare the direct way and the VPN</b><small data-i18n="workspace.firstWay.onHint">When you first open a site, the app asks its front page both ways and remembers the better one for 6 hours. What you send goes out once.</small><small data-i18n="workspace.firstWay.risk">A site that opens directly sees your address, and your provider sees its name.</small></span></label>
+              <div id="ob-first-way-more" hidden>
+                <label id="ob-first-way-blocked-box"><input type="checkbox" id="ob-first-way-blocked" autocomplete="off"><span><b data-i18n="workspace.firstWay.blocked">Also compare sites that are often blocked</b><small data-i18n="workspace.firstWay.blockedHint">Your provider will see their names. Without this tick the app never asks them directly.</small></span></label>
+                <p class="hint" id="ob-first-way-state"></p>
+                <ul id="ob-first-way-list" class="ob-programs" data-i18n-aria-label="workspace.firstWay.list" aria-label="List of ways" hidden></ul>
+                <div class="ob-actions"><button type="button" class="button light compact" id="ob-first-way-forget" data-i18n="workspace.firstWay.forget" hidden>Forget everything found</button></div>
+              </div>
+              <div id="ob-first-way-message" class="ob-programs-wait" role="alert"></div>
+            </fieldset>
             <fieldset class="ob-choices" id="ob-programs" hidden>
               <legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
               <div id="ob-programs-mode" class="ob-programs-mode">

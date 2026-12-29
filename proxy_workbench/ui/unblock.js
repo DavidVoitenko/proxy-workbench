@@ -8475,7 +8475,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries')) return;     // Saved at once.
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries') ||
+        event.target?.closest('#ob-first-way')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     if (event.target !== el('set-agree')) el('set-agree').checked = false;

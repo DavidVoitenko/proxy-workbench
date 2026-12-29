@@ -33,6 +33,7 @@ function setupNetworkUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
   const hasModes = view => Boolean(view?.options && NET_MODE_KEYS.some(key => key in view.options));
 
+  const firstWay = setupFirstWay(refresh);
   let netView = null;
   let heroPlaced = false;
   let modesDirty = false;
@@ -774,6 +775,7 @@ function setupNetworkUi(refresh) {
   }
 
   function applyState(reply) {
+    firstWay(reply);
     if (!reply) return checkJobs([]);
     netView = reply;
     appleHomeState(reply.tools || {});
