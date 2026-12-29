@@ -30,7 +30,7 @@ import time
 
 # Keep the original desktop names available to callers and packaging tools.
 from . import control as desktop_control, profile as desktop_profile
-from proxy_workbench.base import i18n
+from proxy_workbench.base import i18n, startup_help
 from .control import (
     CONTROL_MAX_LINE as CONTROL_MAX_LINE,
     CONTROL_SOCKET_NAME as CONTROL_SOCKET_NAME,
@@ -332,10 +332,10 @@ def published_url(layout):
 
 
 def unverified_gui():
-    return tr('Папка данных занята, но открытый интерфейс подтвердить не удалось. Повторите после запуска '
-              'приложения. Когда папка освободится, --port 0 выберет свободный порт.',
-              'The data folder is in use but the running interface could not be verified. Retry after startup. '
-              'Once the folder is free, --port 0 selects an available port.')
+    return tr('Proxy Workbench уже запущен, но не отвечает.\nПодождите минуту и откройте программу снова. '
+              'Если не помогло, перезагрузите компьютер.',
+              'Proxy Workbench is already running but does not answer.\nWait a minute and open it again. '
+              'If that does not help, restart the computer.')
 
 
 # --------------------------------------------------------------------------
@@ -396,6 +396,7 @@ class DesktopHost:
         self._wake_lock = threading.Lock()
         self.tray_lock = threading.RLock()
         self._defer_gateway = False
+        self._released = threading.Event()
 
     def gui_arguments(self):
         """A silent Windows/Linux login has no API or shared listener."""
@@ -473,7 +474,7 @@ class DesktopHost:
             if self.claim():
                 return -1
         if not url:
-            print(unverified_gui(), file=sys.stderr, flush=True)
+            startup_help.tell(unverified_gui(), quiet=self.background)
             return 2
         if not self.background and '--no-browser' not in self.argv:
             self.open_interface(url)
@@ -494,7 +495,7 @@ class DesktopHost:
             return -1
         url = published_url(self.layout)
         if not url:
-            print(unverified_gui(), file=sys.stderr, flush=True)
+            startup_help.tell(unverified_gui(), quiet=self.background)
             return 2
         if not self.background and '--no-browser' not in self.argv:
             self.open_interface(url)
@@ -516,6 +517,7 @@ class DesktopHost:
             self.control.stop()
         self.lock.release()
         journal(self.layout, 'instance.released', pid=os.getpid())
+        self._released.set()
 
     def keep_updated(self):
         """The part that keeps this application up to date. It asks nothing before the page is up."""
@@ -1052,6 +1054,11 @@ class DesktopHost:
         threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
         return True
 
+    def session_over(self, seconds):
+        """Windows signs the person out or turns off: the ordinary exit, as far as it gets in this time."""
+        threading.Thread(target=self.quit, args=('session',), name='desktop-session-over', daemon=True).start()
+        self._released.wait(seconds)
+
     def connected_clients(self):
         """Who is talking to the application right now, before it goes away.
 
@@ -1077,6 +1084,9 @@ class DesktopHost:
         self.observer = PlatformObserver(self.on_sleep, self.on_wake, self.on_network,
                                          platform=self.platform, initial_network=self.platform_state['network'])
         self.observer.start()
+        if self.platform == sys.platform == 'win32':
+            from proxy_workbench.network.session_end_windows import SESSION
+            SESSION.watch(self.session_over)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

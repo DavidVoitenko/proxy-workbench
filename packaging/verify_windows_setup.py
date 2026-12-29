@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent / 'native_checks'))
 
 from split_tun import Machine, disposable, finish, require, run_tests, wait
 from system_proxy_macos import Gateway
-from system_proxy_windows import Windows
+from system_proxy_windows import Windows, end_session
 from windows_setup import SILENT, stored, write, write_command
 import ci_windows as ci
 from build_windows import _portable_workspace
@@ -42,6 +42,12 @@ def interrupted_connection(home, data):
         wait(lambda: not switch.journal.exists() and not Private(marks).get('system_proxy'),
              'recovery_pending', 60)
         require(system.saved() == before and not system.active(), 'recovery_incomplete')
+
+
+def family(pid):
+    """A packed program is two processes: the launcher and the application."""
+    from proxy_workbench.unblock.connection.elevated_windows import _parents
+    return [pid, *(child for child, parent in _parents().items() if parent == pid)]
 
 
 def unpack(archive, folder, expected):
@@ -102,7 +108,8 @@ def check_path(app, install, uninstall, run):
 def check(dist):
     disposable(('win32',))
     run_tests(('tests.base.test_download_guidance.DownloadGuidance.test_windows_checks_just_the_file_copied_from_explorer',
-               'tests.desktop.test_windows_login195.WindowsLogin.test_windows_runs_the_exact_generated_line_with_a_local_argv_probe'))
+               'tests.desktop.test_windows_login195.WindowsLogin.test_windows_runs_the_exact_generated_line_with_a_local_argv_probe',
+               'tests.desktop.test_windows_session_end'))
     setup, = dist.glob('*-setup.exe')
     archive, = dist.glob('*-portable.zip')
     before = stored()
@@ -150,8 +157,9 @@ def check(dist):
                 with interrupted_connection(home, data):
                     process, _ = launch(gui, env, data=data, extra=['--no-tray'])
                     cleanup.callback(stop, process)
-                run(cli, '--quit')
-                require(process.wait(timeout=45) == 0, 'restart_exit_failed')
+                # Windows signs the person out while the installed program is open.
+                end_session(*family(process.pid), leaves=True)
+                require(process.wait(timeout=45) == 0, 'sign_out_exit_failed')
             with ci.offline(app):
                 ci.component(app, env, data, 'ok')
             # A silent uninstall must restore the proxy but keep the profile.
@@ -185,8 +193,8 @@ def check(dist):
         subprocess.run([folder / ci.kit.CLI_EXE, '--portable'], env=other, cwd=folder, check=True, timeout=90)
         with ci.offline(folder):
             ci.launch(folder, other, portable=True)
-    return dict(ok=True, installed=True, updated=True, recovered_on_restart=True, recovered_on_uninstall=True,
-                removed=True, zip_per_user=True, portable=True)
+    return dict(ok=True, installed=True, updated=True, recovered_on_restart=True, left_at_sign_out=True,
+                recovered_on_uninstall=True, removed=True, zip_per_user=True, portable=True)
 
 
 if __name__ == '__main__':

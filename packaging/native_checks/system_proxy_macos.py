@@ -184,7 +184,7 @@ def session(system, folder, gateway, mode):
     with tempfile.TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as home:
         owner = Owner(system, home, gateway.port, mode)
         try:
-            if mode in ('stop', 'kill'):
+            if mode in ('stop', 'kill', *system.farewells):
                 owner.reaches('active')
                 wait(lambda: system.active() == dict.fromkeys(('HTTP', 'HTTPS'), (LOCAL, gateway.port)),
                      'route_not_active')
@@ -195,6 +195,10 @@ def session(system, folder, gateway, mode):
                     owner.stop()
                     owner.reaches('off')
                 else:
+                    if mode != 'kill':
+                        # The system ends the process right after its answer, and its watcher a moment later.
+                        system.say_goodbye(owner.child.pid)
+                        require(not owner.journal.exists(), 'answered_before_the_settings_were_back')
                     owner.child.kill()
             else:
                 wait(lambda: owner.child.poll() is not None, 'owner_did_not_die', 30)
@@ -238,7 +242,7 @@ def run(system):
         for name, state in system.variants(original, other.port):
             system.put(state)
             wait(lambda: system.saved() == state, 'preparation_failed')
-            for mode in ('stop', 'kill', *system.interruptions):
+            for mode in ('stop', 'kill', *system.farewells, *system.interruptions):
                 session(system, folder, gateway, mode)
                 sessions.append(f'{name}: {mode}')
                 print('ok: ' + sessions[-1], file=sys.stderr, flush=True)
@@ -300,6 +304,7 @@ class MacOS:
     title = 'System proxy on macOS'
     platform = 'darwin'
     interruptions = ('between', 'during')
+    farewells = ()
     command = [sys.executable, '-B', str(Path(__file__).resolve())]
 
     def __init__(self):

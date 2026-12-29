@@ -80,6 +80,12 @@ def _code(exc):
 _working = {}
 
 
+def leave():
+    """The session of the person ends: give the settings back now and take none again. Blocks for some seconds at most."""
+    for manager in tuple(_working.values()):
+        manager.close()
+
+
 class Manager:
     #: Who works with the settings of the computer, for the interface of the other manager.
     owner = 'gateway'
@@ -232,6 +238,9 @@ class Manager:
         self._stop = threading.Event()
         self._state, self._code = ('starting' if choice else 'stopping'), ''
         self._choice = choice
+        if choice and sys.platform == 'win32':
+            from .session_end_windows import SESSION
+            SESSION.watch()
         self._thread = threading.Thread(target=self._work, args=(choice, reviewed), name='system-proxy', daemon=True)
         try:
             self._thread.start()

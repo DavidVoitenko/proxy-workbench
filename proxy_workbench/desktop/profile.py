@@ -193,13 +193,16 @@ def ensure_layout(layout):
             os_vault.ensure_private_dir(folder, 0o700)
         except OSError as exc:
             raise LayoutError(tr(
-                f'Не удалось создать папку {folder}: {exc}. Укажите writable-путь через {DATA_ENV}.',
-                f'Cannot create {folder}: {exc}. Point {DATA_ENV} at a writable folder.')) from exc
+                f'Программа не может создать папку {folder}: {exc}.\nПроверьте свободное место на диске и свой доступ '
+                f'к этой папке. Другую папку для данных задаёт переменная {DATA_ENV}.',
+                f'The application cannot create the folder {folder}: {exc}.\nCheck the free disk space and your access '
+                f'to this folder. The variable {DATA_ENV} sets another folder for the data.')) from exc
         if not os.access(folder, os.W_OK | os.X_OK):
             raise LayoutError(tr(
-                f'Папка {folder} доступна только для чтения. Укажите writable-путь через {DATA_ENV} '
-                f'или включите portable mode.',
-                f'{folder} is read-only. Point {DATA_ENV} at a writable folder or use portable mode.'))
+                f'Программа не может записывать в папку {folder}.\nРазрешите запись в неё. Другую папку для данных '
+                f'задаёт переменная {DATA_ENV}.',
+                f'The application cannot write to the folder {folder}.\nAllow writing to it. The variable {DATA_ENV} '
+                f'sets another folder for the data.'))
     return layout
 
 
