@@ -104,9 +104,9 @@ def servers(index):
 
 
 @contextmanager
-def desktop(home):
-    """Only for a fresh temporary profile inside offline_network()."""
-    clock, pulse = FakeClock(), Pulse()
+def desktop(home, ahead=0):
+    """Only for a temporary profile inside offline_network(). An earlier one goes on `ahead` virtual seconds later."""
+    clock, pulse = FakeClock(wall=1_700_000_000.0 + ahead), Pulse()
     routes = ['192.0.2.10']
     layout = profile.Layout(home, home / 'cache', home / 'logs', 'environment', home, 'soak')
     opened = 0
