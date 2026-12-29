@@ -28758,7 +28758,9 @@ const appleHomeState = (() => {
     const turn = revision;
     poll = setTimeout(async () => {
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        const result = await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        if (turn !== revision) return;
+        if (result?.tools) apply(result.tools);
       } catch { /* The local service may come back before the link expires. */ }
       if (turn === revision) watch();
     }, 2000);
@@ -28851,13 +28853,15 @@ const appleHomeState = (() => {
       finish(result.ok ? 'stopped' : 'failed');
     } catch { if (turn === revision) say('failed'); }
   };
-  return tools => {
+  function apply(tools) {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
+      delivery = '';
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
     } else watch();
-  };
+  }
+  return apply;
 })();
 
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
