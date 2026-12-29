@@ -55,7 +55,7 @@ python packaging/repeat_build.py build appimage --into mine
 python packaging/repeat_build.py compare mine/FILE.AppImage ~/Downloads/FILE.AppImage
 ```
 
-В `versions.txt` записаны также версии Python и системных библиотек. Для полного совпадения возьмите тот же Python. При сборке скачиваются загрузчик AppImage и компонент VPN Mihomo. Если контрольная сумма не сойдётся, сборка остановится. Сравнение только читает скачанный файл и не запускает его.
+В `versions.txt` записаны также версии Python и системных библиотек. Для выпуска берётся [Python, который GitHub собирает для своих машин](https://github.com/actions/python-versions/releases). С Python из другого места сравнение назовёт файлы самого Python. Нужны одинаковые байты без лишней работы? [Поручите сборку GitHub](#пусть-всё-сделает-github). При сборке скачиваются загрузчик AppImage и компонент VPN Mihomo. Если контрольная сумма не сойдётся, сборка остановится. Сравнение только читает скачанный файл и не запускает его.
 
 ## Как читать ответ
 

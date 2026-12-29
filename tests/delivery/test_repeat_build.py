@@ -1,6 +1,8 @@
 """Everybody gets the published file: nothing of the computer goes into a build, and the comparison names what differs."""
+import base64
 from contextlib import redirect_stderr, redirect_stdout
 import gzip
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -57,6 +59,15 @@ class Repeat(unittest.TestCase):
             self.assertEqual(archive.namelist(), list(files))       # The metadata of a wheel stays at the end.
             self.assertEqual({item.date_time for item in archive.infolist()}, {repeat.EPOCH})
         self.assertEqual([path.name for path in self.home.iterdir() if path.is_dir()], [])
+
+    def test_a_wheel_from_windows_becomes_the_one_from_linux(self):
+        def wheel(name, metadata):
+            digest = base64.urlsafe_b64encode(hashlib.sha256(metadata).digest()).decode().rstrip('=')
+            return pack(self.home / name, {'a.py': b'1', 'a.dist-info/METADATA': metadata,
+                                           'a.dist-info/RECORD': f'a.py,,\na.dist-info/METADATA,sha256={digest},{len(metadata)}\n'.encode()})
+
+        linux, windows = wheel('linux.whl', b'Name: a\n\nText\n'), wheel('windows.whl', b'Name: a\r\n\r\nText\r\n')
+        self.assertEqual(repeat.level_zip(windows).read_bytes(), repeat.level_zip(linux).read_bytes())
 
     @unittest.skipUnless((ROOT / '.git').exists(), 'needs the Git checkout')
     def test_settings_of_git_do_not_change_the_source(self):
@@ -212,12 +223,19 @@ class Repeat(unittest.TestCase):
             (folder / 'AppRun').write_bytes(b'')
             return {}
 
+        def tool(command, **_):
+            if command[0] != 'mksquashfs':
+                raise Stop
+            Path(command[2]).write_bytes(b'hsqs')
+
         with (mock.patch.object(appimage, 'runtime_bytes', return_value=(b'', 'x86_64')), mock.patch.object(appimage, 'missing_build_tools', return_value=[]),
               mock.patch.object(appimage, 'tools', return_value={'mksquashfs': 'mksquashfs', 'unsquashfs': 'unsquashfs'}),
               mock.patch.object(appimage, 'frozen_appdir', side_effect=frozen), mock.patch.dict(os.environ, SOURCE_DATE_EPOCH='1'),
-              mock.patch.object(appimage.subprocess, 'run', side_effect=Stop) as run, self.assertRaises(Stop)):
+              mock.patch.object(appimage.subprocess, 'run', side_effect=tool) as run, self.assertRaises(Stop)):
             appimage.build_image(self.home / 'a.AppImage', None, None)
-        command, env = run.call_args.args[0], run.call_args.kwargs['env']
+        pack, unpack = run.call_args_list
+        self.assertEqual(unpack.kwargs['umask'], 0o022)     # Else nobody with a strict umask can build it.
+        command, env = pack.args[0], pack.kwargs['env']
         for option in ('-mkfs-time', '-all-time'):
             self.assertEqual(command[command.index(option) + 1], '315532800')
         self.assertIn('-no-xattrs', command)

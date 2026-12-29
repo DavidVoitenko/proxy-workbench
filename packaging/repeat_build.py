@@ -14,6 +14,7 @@ docs/development/repeat-build.md is the guide.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import importlib.metadata
 import io
@@ -79,18 +80,32 @@ def snapshot(folder, names):
             shutil.copyfile(ROOT / name, target)
 
 
+def _unix_lines(files):
+    """On Windows setuptools ends the lines of METADATA in the way of Windows. RECORD holds the checksum of that file."""
+    for name in [name for name, data in files.items() if name.endswith('.dist-info/METADATA') and b'\r\n' in data]:
+        old, new = files[name], files[name].replace(b'\r\n', b'\n')
+        rows = [f'{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).decode().rstrip("=")},{len(raw)}'.encode() for raw in (old, new)]
+        record = name.removesuffix('METADATA') + 'RECORD'
+        if files[record].count(rows[0]) != 1:
+            raise BuildError('The list of files in the wheel does not name its METADATA')
+        files[name], files[record] = new, files[record].replace(*rows)
+
+
 def level_zip(path):
     """Write the files again in the same order, without the date, the rights and the system of this computer."""
     path = Path(path)
+    with zipfile.ZipFile(path) as source:
+        files = {item.filename: source.read(item) for item in source.infolist()}
+    _unix_lines(files)
     with tempfile.TemporaryDirectory(dir=path.parent) as temporary:
         target = Path(temporary) / path.name
-        with zipfile.ZipFile(path) as source, zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED) as output:
-            for old in source.infolist():
-                item = zipfile.ZipInfo(old.filename, EPOCH)
+        with zipfile.ZipFile(target, 'x') as output:
+            for name, data in files.items():
+                item = zipfile.ZipInfo(name, EPOCH)
                 item.create_system = 3
                 item.external_attr = (stat.S_IFREG | 0o644) << 16
                 item.compress_type = zipfile.ZIP_DEFLATED
-                output.writestr(item, source.read(old))
+                output.writestr(item, data)
         os.replace(target, path)
     return path
 

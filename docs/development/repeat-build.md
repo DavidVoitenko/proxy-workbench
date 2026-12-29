@@ -55,7 +55,7 @@ python packaging/repeat_build.py build appimage --into mine
 python packaging/repeat_build.py compare mine/FILE.AppImage ~/Downloads/FILE.AppImage
 ```
 
-`versions.txt` also names the version of Python and of the system libraries. Take the same Python for a full match. The build downloads the start program of the AppImage and the VPN core Mihomo and stops if their checksums are wrong. The comparison only reads the downloaded file and never starts it.
+`versions.txt` also names the version of Python and of the system libraries. The release uses the [Python that GitHub builds for its machines](https://github.com/actions/python-versions/releases). With Python from another place, the comparison names the files of Python itself. If you want equal bytes with little work, [let GitHub do it](#let-github-do-it). The build downloads the start program of the AppImage and the VPN core Mihomo and stops if their checksums are wrong. The comparison only reads the downloaded file and never starts it.
 
 ## Read the answer
 

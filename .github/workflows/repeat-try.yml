@@ -1,0 +1,71 @@
+name: Repeat 4.6.0, a trial
+
+on:
+  push:
+    branches: [new/repro]
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: Published ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, name: source and wheel, kinds: source wheel, files: '*.tar.gz *.whl'}
+          - {os: ubuntu-22.04, name: AppImage x86_64, kinds: appimage, files: '*-linux-x86_64.AppImage'}
+          - {os: ubuntu-22.04-arm, name: AppImage arm64, kinds: appimage, files: '*-linux-arm64.AppImage'}
+    env:
+      TAG: v4.6.0
+      HOME_REPOSITORY: DavidVoitenko/proxy-workbench
+    steps:
+      # The own copy of somebody else may lack the tags, so the source comes from the project.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: DavidVoitenko/proxy-workbench
+          ref: refs/tags/v4.6.0
+          persist-credentials: false
+      - name: The new commands on the old code
+        run: |
+          git fetch --depth 1 origin new/repro
+          git checkout FETCH_HEAD -- packaging/repeat_build.py packaging/build_linux_appimage.py packaging/build_asset_wheel.py packaging/build_extension.py
+      - name: Download the published files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ matrix.files }}
+        run: |
+          set -euf
+          for pattern in $FILES; do
+            gh release download "$TAG" --repo "$HOME_REPOSITORY" --pattern "$pattern" --dir published
+          done
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the versions of Python packages that the published file names
+        run: |
+          set -eu
+          python -m pip install --requirement requirements.txt setuptools==84.0.0 pyinstaller==6.22.3
+          for image in published/*.AppImage; do
+            [ -f "$image" ] || continue
+            python packaging/repeat_build.py versions "$image" | tee versions.txt
+            python -m pip install --requirement versions.txt
+          done
+      - name: Build this version and compare it
+        env:
+          KINDS: ${{ matrix.kinds }}
+        run: |
+          set -eu
+          python packaging/repeat_build.py build $KINDS --into mine
+          result=0
+          for file in published/*; do
+            python packaging/repeat_build.py compare "mine/${file##*/}" "$file" || result=1
+          done
+          exit $result
