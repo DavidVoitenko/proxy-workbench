@@ -43880,7 +43880,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
 
-const PROJECT_CONTACTS = Object.freeze({"mail": "", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
+const PROJECT_CONTACTS = Object.freeze({"mail": "contact@proxyworkbench.com", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
 
 // The project behind the program: one invitation after real help, a page "About the project", the report of a
 // failure and one line after an update. Everything opens GitHub in the browser. Nothing is sent from here, and
