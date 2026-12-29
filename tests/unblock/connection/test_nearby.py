@@ -281,6 +281,16 @@ class Actions(base.Case):
     def change(self, choice, **more):
         return self.ok('nearby.change', choice=choice, agree=True, **more)
 
+    def during(self, ask, **state):
+        """The answer in a state that nobody has asked the service for. A tick would act on it and could end the session.
+
+        A refusal waits for nothing, so inside the loop of the service no tick comes between the state and the answer.
+        """
+        async def run():
+            with mock.patch.multiple(self.service.connection, **state):
+                return (await ask(mock.Mock()))['reason']
+        return self.service.loop.run(run())
+
     def test_check_is_explicit_device_only_and_does_not_change_the_rules(self):
         self.assertEqual(self.ok('nearby.status')['mode'], 'normal')
         self.assertEqual(self.act('nearby.check', agree=False)['code'], 'confirm_required')
@@ -338,18 +348,13 @@ class Actions(base.Case):
 
     def test_protection_outage_and_disabled_discovery(self):
         self.connect(device=True)
-        connection = self.service.connection
-        base.until(connection.steady)
+        settings = self.service.connection.settings
         for wishes in (dict(hide_address=True), dict(shield='two'), dict(only='tor'), dict(shield='sealed'),
                        dict(chain=['first', 'second']), dict(strict_network=True)):
-            # patch.dict clears the live settings while restoring them, even between service ticks.
-            with mock.patch.object(connection, 'settings', {**connection.settings, **wishes}):
-                self.assertEqual(self.check()['reason'], 'protected')
-        with mock.patch.object(connection, 'holding', True):
-            def offline():
-                connection.holding = True       # A tick of the running service clears it.
-                return self.check()['reason'] == 'offline'
-            base.until(offline)
+            with self.subTest(wishes):
+                self.assertEqual(self.during(lambda job: nearby.check(self.service, job, True),
+                                             settings={**settings, **wishes}), 'protected')
+        self.assertEqual(self.during(lambda job: nearby.check(self.service, job, True), holding=True), 'offline')
         self.search.assert_not_called()
         self.link.assert_not_called()
 
@@ -402,6 +407,5 @@ class Actions(base.Case):
     def test_change_normal_returns_offline_when_holding(self):
         self.connect(device=True)
         self.change('closed')
-        with mock.patch.object(self.service.connection, 'holding', True):
-            self.assertEqual(self.change('normal')['reason'], 'offline')
+        self.assertEqual(self.during(lambda job: nearby.change(self.service, 'normal', True, None), holding=True), 'offline')
         self.assertEqual(self.ok('nearby.status')['mode'], 'closed')

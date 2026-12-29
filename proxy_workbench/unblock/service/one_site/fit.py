@@ -8,14 +8,14 @@ import re
 import threading
 import time
 
-from ..connection import controller
-from ..nodes import public_nodes
-from ..nodes.model import UnblockError
-from ..nodes.profile import _under, encrypted, proven
-from . import sites
-from .jobs import blocking, job
-from .rules import avoided
-from .steps import _surely
+from proxy_workbench.unblock.connection import controller
+from proxy_workbench.unblock.nodes import public_nodes
+from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.nodes.profile import _under, encrypted, proven
+from .. import sites
+from ..jobs import blocking, job
+from ..rules import avoided
+from ..steps import _surely
 
 
 HOUR_EACH = 16
@@ -345,7 +345,7 @@ async def retry(service, job, site):
         session, generation, here = connection.session, connection.generation, service.exits.here()
         settings = dict(connection.settings)
         saved = service.options()
-        from ..nodes.profile import site_rules
+        from proxy_workbench.unblock.nodes.profile import site_rules
         reserved = site_rules(getattr(session, 'loaded', None))
         if _under(site, reserved):
             raise UnblockError('shield_on')

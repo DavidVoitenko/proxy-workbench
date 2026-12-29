@@ -691,6 +691,11 @@
      "unblock/service_ways": "ways"
     }
    },
+   "unblock/service/one_site": {
+    "en": "One site: which server opens it, and whether it needs the VPN at all",
+    "ru": "Один сайт: какой сервер его открывает и нужен ли ему VPN",
+    "modules": {}
+   },
    "unblock/connection": {
     "en": "The running core, the whole-computer mode, local ports",
     "ru": "Работающее ядро, режим всего компьютера, локальные порты",

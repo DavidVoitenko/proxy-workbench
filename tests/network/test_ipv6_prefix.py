@@ -581,10 +581,19 @@ class WireTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_site_that_stopped_reading_does_not_keep_its_socket(self):
         await self.start(idle_timeout=1)
-        with mock.patch.object(server, 'CLOSE_TIMEOUT', 3):         # A slow computer needs a moment for the look below.
+        close, looked = self.proxy._close, asyncio.Event()
+
+        async def held(writer):                             # However slow the computer is, the look below comes first.
+            if writer.get_extra_info('peername')[1] == self.echo:
+                await looked.wait()
+            await close(writer)
+
+        self.proxy._close = held
+        with mock.patch.object(server, 'CLOSE_TIMEOUT', .5):
             reader = await self.stuck()
             await self.assert_closed(reader)                # The client does not wait for the site.
-            self.assertEqual(self.proxy.active, 1)
+            self.assertEqual((self.proxy.active, self.sockets[0].fileno() >= 0), (1, True))
+            looked.set()
             await self.until(lambda: not self.proxy.active)
             await self.until(lambda: self.sockets[0].fileno() < 0)
 

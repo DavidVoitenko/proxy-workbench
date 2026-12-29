@@ -35,7 +35,7 @@ def main(argv=None):
     try:
         with Client(args) as client:
             if args.command in ('calls', 'media', 'pin'):
-                from .fit_more import cli_run
+                from .one_site.fit_more import cli_run
                 return cli_run(args, client)
             result = client.job('sites.' + args.command, site=args.site)
             if args.command == 'slow':

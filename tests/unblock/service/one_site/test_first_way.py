@@ -13,7 +13,8 @@ from proxy_workbench.unblock.connection.controller import Controller
 from proxy_workbench.unblock.diagnosis.diagnose_net import HTTP, Visit
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import first_way, sites
+from proxy_workbench.unblock.service.one_site import first_way
+from proxy_workbench.unblock.service import sites
 from tests.unblock.connection import test_unblock_runtime as fake
 from tests.unblock.nodes import test_unblock_profile as model
 from tests.unblock.service.test_unblock_service import Case, link, until

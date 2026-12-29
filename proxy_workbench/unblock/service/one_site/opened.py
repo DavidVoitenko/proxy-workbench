@@ -14,9 +14,9 @@ import re
 import threading
 import time
 
-from ..diagnosis.blocked_sites import REFUSALS
-from ..nodes.model import UnblockError
-from .jobs import blocking
+from proxy_workbench.unblock.diagnosis.blocked_sites import REFUSALS
+from proxy_workbench.unblock.nodes.model import UnblockError
+from ..jobs import blocking
 
 
 #: Servers for one site, and how long an opened site says anything about a server.

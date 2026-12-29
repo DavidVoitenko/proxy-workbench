@@ -307,8 +307,10 @@ def ipv6_address():
 
 def tunnelled(local):
     """Whether this computer reaches the internet past its router, `local` being our address towards the router."""
+    if not local or ':' in local:
+        return False
     current = local_address('192.0.2.1')
-    return bool(local and current and ':' not in local and current != local)
+    return bool(current and current != local)
 
 
 def own_networks(outside=None):

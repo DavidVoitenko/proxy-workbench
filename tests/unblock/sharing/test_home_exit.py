@@ -2,6 +2,7 @@
 import ipaddress
 import json
 from pathlib import Path
+import secrets
 import shutil
 import unittest
 from unittest.mock import patch
@@ -30,7 +31,7 @@ class Look(Case):
         self.patch(portmap, 'stun_address', lambda server: self.seen)
         self.patch(home_exit, 'by_hand_port', lambda known=None: known or 8443)
 
-    def look(self, router=None, igd=None, gateways=None):
+    def look(self, router=None, igd=None, gateways=None, **known):
         for thing in filter(None, (router, igd)):
             self.addCleanup(thing.close)
         with friend.socket.socket(type=friend.socket.SOCK_DGRAM) as sock:
@@ -38,7 +39,7 @@ class Look(Case):
             closed = sock.getsockname()[1]
         ports = portmap.PortMap(gateways={4: LOCAL} if gateways is None else gateways, timeout=.4, stun=('stun', 1),
                                 pmp_port=router.port if router else closed, ssdp=igd.ssdp if igd else (LOCAL, 9))
-        found = home_exit.look(ports)
+        found = home_exit.look(ports, **known)
         self.assertEqual(ports.mappings, [])
         return found
 
@@ -93,7 +94,9 @@ class Look(Case):
         for current, expected in (('192.168.7.5', False), ('198.18.0.1', True), (None, False)):
             with patch.object(portmap, 'local_address', lambda target, current=current: current):
                 self.assertIs(self._tunnelled('192.168.7.5'), expected)
-        self.assertFalse(self._tunnelled(None))
+        with patch.object(portmap, 'local_address', side_effect=AssertionError('there is nothing to compare')):
+            self.assertFalse(self._tunnelled(None))
+            self.assertFalse(self._tunnelled('fe80::1'))
 
     def test_no_router_never_reports_by_hand_or_ready_and_vpn_without_gateway_is_caught(self):
         found = dict(router=False, local=None, method=None, kind=None, address=None, seen=PUBLIC, tunnel=False, ipv6=False)
@@ -107,7 +110,7 @@ class Look(Case):
     def test_look_prefers_the_known_manual_port(self):
         seen_known = []
         with patch.object(home_exit, 'by_hand_port', lambda known=None: (seen_known.append(known), known or 8443)[1]):
-            found = home_exit.look(portmap.PortMap(gateways={4: LOCAL}, timeout=.1, stun=('stun', 1)), known=2053)
+            found = self.look(known=2053)
         self.assertEqual((seen_known, found['port']), ([2053], 2053))
 
     _tunnelled = staticmethod(portmap.tunnelled)
@@ -249,7 +252,9 @@ class Home(Case):
 
 
 def free_port():
-    return next(n for n in range(18443, 18600) if portmap.is_free('tcp', n) and portmap.is_free('udp', n))
+    # Not always the same first one: several copies of the tests may run on one machine.
+    numbers = (18443 + secrets.randbelow(12000) for _ in range(200))
+    return next(n for n in numbers if portmap.is_free('tcp', n) and portmap.is_free('udp', n))
 
 
 class Actions(fixture.Case):

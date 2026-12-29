@@ -9,7 +9,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import Node
-from proxy_workbench.unblock.service import opened as service_opened, sites as service_sites
+from proxy_workbench.unblock.service.one_site import opened as service_opened
+from proxy_workbench.unblock.service import sites as service_sites
 from tests.unblock.service import test_unblock_auto as auto
 from tests.unblock.service.test_unblock_service import link, until
 

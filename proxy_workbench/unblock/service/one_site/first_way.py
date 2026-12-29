@@ -24,11 +24,11 @@ import time
 from urllib.parse import urlsplit
 
 from proxy_workbench.proxies.checks import ai_services
-from ..diagnosis import blocked_sites
-from ..nodes.model import UnblockError
-from ..nodes.profile import MAX_FIRST, _only_apps, _page_name, country_names, targets
-from ..nodes.public_nodes import public_host
-from .jobs import action, blocking, report
+from proxy_workbench.unblock.diagnosis import blocked_sites
+from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.nodes.profile import MAX_FIRST, _only_apps, _page_name, country_names, targets
+from proxy_workbench.unblock.nodes.public_nodes import public_host
+from ..jobs import action, blocking, report
 
 
 #: How long a result counts, when a site that is in use is asked again, and the same after no answer on either way.
@@ -49,7 +49,7 @@ BLOCKED = frozenset(blocked_sites.BLOCKED)
 @lru_cache(maxsize=1)
 def _ours():
     """What our own checks ask through the connection. Past the server their answers would say nothing about it."""
-    from .guard import KNOWN
+    from ..guard import KNOWN
     return frozenset((*KNOWN, *blocked_sites.SITES, *blocked_sites.SPARE))
 
 
@@ -298,7 +298,7 @@ class FirstWay:
             self._running.pop(name, None)
 
     async def _compare(self, name, session, allowed):
-        from .sites import judge
+        from ..sites import judge
         service, count, server, port = self._service, self._count, self._server(), session.port
 
         async def ask(way):
