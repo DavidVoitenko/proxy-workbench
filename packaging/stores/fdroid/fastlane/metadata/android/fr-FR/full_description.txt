@@ -4,7 +4,7 @@ Utilisez votre serveur ou autorisez l’application à tester les serveurs de li
 
 - Se connecter avec votre propre proxy
 - Trouver des proxys gratuits et les vérifier sur vos sites
-- Android TV et Google TV. La même application, avec la télécommande.
+- Android TV, Google TV et Fire TV. La même application, avec la télécommande. L’ordinateur peut trouver le téléviseur sur votre Wi-Fi et lui envoyer l’application.
 
 Des tiers gèrent les serveurs et les proxys des listes publiques. Nous n’en sommes pas responsables. Leurs opérateurs peuvent voir les sites consultés et lire les données non chiffrées.
 

@@ -445,7 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[ہر سہولت، ایک ایک سطر میں ·‏ 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[ہر سہولت، ایک ایک سطر میں ·‏ 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

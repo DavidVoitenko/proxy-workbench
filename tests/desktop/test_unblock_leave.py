@@ -443,7 +443,7 @@ class StepTests(UndoCase):
     def test_a_dangling_login_symlink_is_not_treated_as_ours(self):
         path = self.home / 'proxy-workbench.desktop'
         path.symlink_to(self.home / 'missing')
-        self.login = SimpleNamespace(enabled=False, supported=True, path=path)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=path)
         self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'off')
         with mock.patch.object(service_undo, '_login_off') as off:
             self.assertEqual(self.steps()['login'], ('done', None))

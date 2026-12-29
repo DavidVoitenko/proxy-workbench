@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기 · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기 · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

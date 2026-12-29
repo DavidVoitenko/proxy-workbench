@@ -4,7 +4,7 @@ Alla prima connessione Android chiede il permesso di creare una VPN tramite VpnS
 
 - Connettersi con un proxy tuo
 - Trova proxy gratuiti per paese e connettiti tramite uno
-- Android TV e Google TV. La stessa app, con il telecomando.
+- Android TV, Google TV e Fire TV. La stessa app, con il telecomando. Il computer può trovare la TV sulla rete Wi-Fi e inviarle l’app.
 
 I server e i proxy degli elenchi pubblici sono gestiti da terzi. Non ne siamo responsabili. I gestori possono vedere quali siti visiti e leggere i dati non cifrati.
 

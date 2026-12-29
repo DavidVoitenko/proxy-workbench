@@ -43,7 +43,8 @@ class Gate:
 def load_first_screen():
     """Load what the answers of `FIRST_SCREEN` need, in one thread and before any of them runs."""
     from proxy_workbench.base.storage import db
+    from proxy_workbench.delivery import fallback_sources
     from proxy_workbench.proxies.checks import anonymity, candidate_selection, probe_config
     from proxy_workbench.proxies.export import selection
     from proxy_workbench.proxies.sources import catalog, catalog_settings, collection_inputs, http
-    return db, anonymity, candidate_selection, probe_config, selection, catalog, catalog_settings, collection_inputs, http
+    return db, fallback_sources, anonymity, candidate_selection, probe_config, selection, catalog, catalog_settings, collection_inputs, http

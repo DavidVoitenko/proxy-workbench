@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[လုပ်ဆောင်ချက်တစ်ခုချင်းစီကို တစ်ကြောင်းစီ · 1393](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[လုပ်ဆောင်ချက်တစ်ခုချင်းစီကို တစ်ကြောင်းစီ · 1400](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

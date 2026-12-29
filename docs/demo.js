@@ -1,4 +1,4 @@
-const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。","ar":"هذا عرض تجريبي ببيانات وهمية. لن يتصل البرنامج بالشبكة.","fa":"این یک نمایش آزمایشی است. داده‌ها ساختگی‌اند و اتصالی برقرار نمی‌شود.","hi":"यह डेमो है। कनेक्शन नहीं बनता और सभी आँकड़े काल्पनिक हैं।","id":"Ini demo. Tidak ada koneksi sungguhan dan semua data hanya contoh.","vi":"Đây là bản minh họa. Không có kết nối thật và mọi dữ liệu đều là ví dụ.","ko":"체험판입니다. 실제로 연결되지 않으며 표시되는 데이터는 예시입니다.","ur":"یہ صرف ایک نمونہ ہے۔ اصل رابطہ قائم نہیں ہوتا اور تمام اعداد و شمار فرضی ہیں۔","bn":"এটি একটি ডেমো। আসলে কোনো সংযোগ তৈরি হয় না। সব তথ্যই উদাহরণ।","uz":"Bu namoyish. Haqiqiy ulanish o‘rnatilmaydi, barcha ma’lumotlar misol uchun berilgan.","kk":"Бұл таныстыру нұсқасы. Нақты байланыс орнатылмайды, барлық дерек мысал ретінде берілген.","az":"Bu, nümayiş versiyasıdır. Həqiqi bağlantı qurulmur, bütün məlumatlar nümunədir.","my":"ဤသည်မှာ သရုပ်ပြမှုသာ ဖြစ်သည်။ အမှန်တကယ် ချိတ်ဆက်မည် မဟုတ်ပါ။ အချက်အလက်များသည် နမူနာများသာ ဖြစ်သည်။"},"download":{"ar":"تنزيل","az":"Yüklə","bn":"ডাউনলোড","de":"Herunterladen","en":"Download","es":"Descargar","fa":"دانلود","fr":"Télécharger","hi":"डाउनलोड","id":"Unduh","it":"Scarica","ja":"ダウンロード","kk":"Жүктеп алу","ko":"다운로드","my":"ဒေါင်းလုဒ်","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","ur":"ڈاؤن لوڈ","uz":"Yuklab olish","vi":"Tải xuống","zh":"下载"},"site":{"en":"To the website","ru":"На сайт","uk":"На сайт","pl":"Na stronę","de":"Zur Website","fr":"Vers le site","es":"Al sitio web","pt":"Ao site","it":"Al sito","tr":"Web sitesine","ja":"サイトへ","zh":"访问网站","ar":"إلى الموقع","fa":"رفتن به سایت","hi":"वेबसाइट पर जाएँ","id":"Ke situs web","vi":"Đến trang web","ko":"웹사이트로 이동","ur":"ویب سائٹ پر جائیں","bn":"ওয়েবসাইটে যান","uz":"Saytga o‘tish","kk":"Сайтқа өту","az":"Sayta keç","my":"ဝဘ်ဆိုက်သို့ သွားရန်"},"siteUrl":"https://proxyworkbench.com/","places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["auto https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","text https://marcosbl.com/lab/proxies/","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","json-records https://justfreeproxies.com/socks5-proxy-list.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://api.openproxylist.xyz/http.txt","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","text https://www.sslproxies.org/","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://api.proxynova.com/proxylist","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","json-records https://raw.githubusercontent.com/relayglass/free-proxy-list/main/all.json","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt","https://raw.githubusercontent.com/casals-ar/proxy-list/main/http","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","fields https://www.kaggle.com/api/v1/datasets/download/charles1995/free-public-proxies-2026/proxies.csv","auto https://gitlab.com/dp0148475/ProxyList2/-/raw/main/all.txt","auto https://gitlab.com/selfinvestwarehouse/PROXY-List/-/raw/master/http.txt","json-records https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/json/proxies.json","https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","socks5 https://codeberg.org/SirHowitzer/howitzer-socks5-proxies/raw/branch/main/data.txt","https://gitlab.com/dp0148475/ProxyList4/-/raw/main/all.txt","auto https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","text https://free-proxy-list.net/","text https://www.us-proxy.org/","html-table https://advanced.name/freeproxy?country=us","html-table https://www.kuaidaili.com/free/inha/1/","text https://free-proxy-list.net/en/us-proxy.html","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc"],"source_selection":{"schema_version":1,"catalog_revision":2026122401,"selected_ids":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"],"download_disabled_ids":[],"sets":[{"id":"default","members":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"check_certificates":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}],"opens":null},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
+const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。","ar":"هذا عرض تجريبي ببيانات وهمية. لن يتصل البرنامج بالشبكة.","fa":"این یک نمایش آزمایشی است. داده‌ها ساختگی‌اند و اتصالی برقرار نمی‌شود.","hi":"यह डेमो है। कनेक्शन नहीं बनता और सभी आँकड़े काल्पनिक हैं।","id":"Ini demo. Tidak ada koneksi sungguhan dan semua data hanya contoh.","vi":"Đây là bản minh họa. Không có kết nối thật và mọi dữ liệu đều là ví dụ.","ko":"체험판입니다. 실제로 연결되지 않으며 표시되는 데이터는 예시입니다.","ur":"یہ صرف ایک نمونہ ہے۔ اصل رابطہ قائم نہیں ہوتا اور تمام اعداد و شمار فرضی ہیں۔","bn":"এটি একটি ডেমো। আসলে কোনো সংযোগ তৈরি হয় না। সব তথ্যই উদাহরণ।","uz":"Bu namoyish. Haqiqiy ulanish o‘rnatilmaydi, barcha ma’lumotlar misol uchun berilgan.","kk":"Бұл таныстыру нұсқасы. Нақты байланыс орнатылмайды, барлық дерек мысал ретінде берілген.","az":"Bu, nümayiş versiyasıdır. Həqiqi bağlantı qurulmur, bütün məlumatlar nümunədir.","my":"ဤသည်မှာ သရုပ်ပြမှုသာ ဖြစ်သည်။ အမှန်တကယ် ချိတ်ဆက်မည် မဟုတ်ပါ။ အချက်အလက်များသည် နမူနာများသာ ဖြစ်သည်။"},"download":{"ar":"تنزيل","az":"Yüklə","bn":"ডাউনলোড","de":"Herunterladen","en":"Download","es":"Descargar","fa":"دانلود","fr":"Télécharger","hi":"डाउनलोड","id":"Unduh","it":"Scarica","ja":"ダウンロード","kk":"Жүктеп алу","ko":"다운로드","my":"ဒေါင်းလုဒ်","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","ur":"ڈاؤن لوڈ","uz":"Yuklab olish","vi":"Tải xuống","zh":"下载"},"site":{"en":"To the website","ru":"На сайт","uk":"На сайт","pl":"Na stronę","de":"Zur Website","fr":"Vers le site","es":"Al sitio web","pt":"Ao site","it":"Al sito","tr":"Web sitesine","ja":"サイトへ","zh":"访问网站","ar":"إلى الموقع","fa":"رفتن به سایت","hi":"वेबसाइट पर जाएँ","id":"Ke situs web","vi":"Đến trang web","ko":"웹사이트로 이동","ur":"ویب سائٹ پر جائیں","bn":"ওয়েবসাইটে যান","uz":"Saytga o‘tish","kk":"Сайтқа өту","az":"Sayta keç","my":"ဝဘ်ဆိုက်သို့ သွားရန်"},"siteUrl":"https://proxyworkbench.com/","places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["auto https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","text https://marcosbl.com/lab/proxies/","auto https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/all.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","json-records https://justfreeproxies.com/socks5-proxy-list.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","auto https://raw.githubusercontent.com/proxy-monster/free-proxy-list/main/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/free-proxy-list-protocol.txt","auto https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/socks-proxy-protocol.txt","json-records https://raw.githubusercontent.com/Dahono-com/free-proxy-list/main/proxies/proxies.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://api.openproxylist.xyz/http.txt","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","text https://www.sslproxies.org/","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","json-records https://api.proxynova.com/proxylist","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","text https://free-proxy-list.net/","text https://www.us-proxy.org/","html-table https://advanced.name/freeproxy?country=us","html-table https://www.kuaidaili.com/free/inha/1/","text https://free-proxy-list.net/en/us-proxy.html","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc"],"source_selection":{"schema_version":1,"catalog_revision":2026122901,"selected_ids":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","new-115","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-116","new-107","new-108","new-114","new-105","new-117","new-118","new-119","new-077","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-27","cur-53","new-011","new-016","new-029","new-033","new-042","new-051","new-052","new-057","new-024","cur-42","cur-16","cur-21","cur-41","cur-47","cur-33","cur-55","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"],"download_disabled_ids":[],"sets":[{"id":"default","members":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","new-115","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-116","new-107","new-108","new-114","new-105","new-117","new-118","new-119","new-077","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-27","cur-53","new-011","new-016","new-029","new-033","new-042","new-051","new-052","new-057","new-024","cur-42","cur-16","cur-21","cur-41","cur-47","cur-33","cur-55","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"check_certificates":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}],"opens":null},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
 'use strict';
 // The demo shows the real pages of the app. This file stands in for the program behind them:
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
@@ -1320,6 +1320,10 @@ async function loadExportReports() {
 
 function flattenLangPack(raw, format) {
   const dict = Object.create(null);
+  if (format === 'joined') {        // The two columns, each as one string.
+    if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(part => typeof part === 'string')) return null;
+    return flattenLangPack(raw.map(part => part.split('\x7f')), 'columns');
+  }
   if (format === 'columns') {
     if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(Array.isArray)) return null;
     const [groups, texts] = raw;
@@ -1356,6 +1360,81 @@ function flattenLangPack(raw, format) {
   return null;
 }
 
+function inflateLangData(data, asJson) {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const reply = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  return asJson ? reply.json() : reply.text();
+}
+
+// These packs carry their own keys. All others are compressed and share one column of keys, ui/i18n/keys.js,
+// which loads once, with the first of them. A wrong name here costs one request, nothing else.
+const PLAIN_LANG_PACKS = ['uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh', 'ja'];
+const sharedLangKeys = Object.create(null);
+let sharedLangKeysScript = null;
+
+// With an id it asks past the cache for the keys of exactly that version.
+function loadSharedLangKeys(id) {
+  if (!id && sharedLangKeysScript) return sharedLangKeysScript;
+  const loading = new Promise(resolve => {
+    const el = document.createElement('script');
+    el.src = 'i18n/keys.js' + (id ? '?' + id : '');
+    el.dataset.langKeys = id || 'shared';
+    el.addEventListener('load', () => resolve(), {once: true});
+    el.addEventListener('error', () => { el.remove(); if (!id) sharedLangKeysScript = null; resolve(); }, {once: true});
+    document.head.appendChild(el);
+  });
+  if (!id) sharedLangKeysScript = loading;
+  return loading;
+}
+
+async function langKeyList(id) {
+  if (!/^[0-9a-f]{16}$/.test(id)) return null;
+  if (sharedLangKeys[id]) return sharedLangKeys[id];
+  const registered = () => window.__PW_LANG_KEYS && window.__PW_LANG_KEYS[id];
+  if (!registered() && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    await loadSharedLangKeys();
+    // The page stayed open during an update, or a cache kept the older file: ask once more, for these keys.
+    if (!registered()) await loadSharedLangKeys(id);
+  }
+  const packed = registered();
+  if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || packed.id !== id || typeof packed.data !== 'string') {
+    return null;
+  }
+  const keys = [];
+  const seen = new Set();
+  for (const group of (await inflateLangData(packed.data, false)).split('\x7f')) {
+    if (group.length > 65536 || !group.includes(' ')) return null;
+    const [prefix, ...leaves] = group.split(' ');
+    for (const leaf of leaves) {
+      const key = prefix ? prefix + '.' + leaf : leaf;
+      if (!leaf || prefix.length + leaf.length > 256 || seen.has(key)) return null;
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  if (keys.length > 65536) return null;
+  sharedLangKeys[id] = keys;
+  delete window.__PW_LANG_KEYS[id];
+  return keys;
+}
+
+// Translations in the order of the shared keys, '' for a missing one, then the pack's own keys and texts.
+function unshareLangPack(raw, keys) {
+  if (!Array.isArray(keys) || !Array.isArray(raw) || raw.length !== 3 || !raw.every(part => typeof part === 'string')) return null;
+  const texts = raw[0].split('\x7f');
+  if (texts.length !== keys.length) return null;
+  const dict = raw[1] ? flattenLangPack([raw[1], raw[2]], 'joined') : (raw[2] ? null : Object.create(null));
+  if (!dict) return null;
+  for (let i = 0; i < keys.length; i++) {
+    if (!texts[i]) continue;
+    if (keys[i] in dict) return null;
+    dict[keys[i]] = texts[i];
+  }
+  return dict;
+}
+
 async function decodeLangPack(code) {
   const packed = window.__PW_LANGS_PACKED && window.__PW_LANGS_PACKED[code];
   if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || typeof packed.data !== 'string') {
@@ -1365,12 +1444,9 @@ async function decodeLangPack(code) {
     return false;
   }
   try {
-    const binary = atob(packed.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    const raw = await new Response(stream).json();
-    const dict = flattenLangPack(raw, packed.format || 'grouped');
+    const shared = packed.format === 'shared';
+    const [raw, keys] = await Promise.all([inflateLangData(packed.data, true), shared ? langKeyList(packed.keys) : null]);
+    const dict = shared ? unshareLangPack(raw, keys) : flattenLangPack(raw, packed.format || 'grouped');
     if (!dict) return false;
     (window.__PW_LANGS = window.__PW_LANGS || {})[code] = dict;
     delete window.__PW_LANGS_PACKED[code];
@@ -1389,6 +1465,8 @@ function ensureLangPack(code) {
     }
     let el = document.querySelector('script[data-lang="' + code + '"]');
     if (!el) {
+      // A compressed pack needs the shared keys too: ask for both at once instead of one after the other.
+      if (!PLAIN_LANG_PACKS.includes(code)) loadSharedLangKeys();
       el = document.createElement('script');
       el.src = 'i18n/' + encodeURIComponent(code) + '.js';
       el.dataset.lang = code;
@@ -3727,6 +3805,9 @@ const messages = {
     'alltools.changeip.title': "Change my IP address",
     'alltools.changeip.line': "Another server, another address",
     'alltools.changeip.words': "ip new address hide",
+    'alltools.homeexit.title': "Exit through my home",
+    'alltools.homeexit.line': "Go online from a trip with your home address",
+    'alltools.homeexit.words': "travel trip hotel home address remote router",
     'alltools.share.title': "Share my internet",
     'alltools.share.line': "Somebody close goes online through you",
     'alltools.share.words': "friend family help invitation",
@@ -3855,6 +3936,9 @@ const messages = {
     'alltools.move.title': "Move to another computer",
     'alltools.move.line': "One file with a password: servers and settings",
     'alltools.move.words': "transfer new computer migrate copy",
+    'alltools.homepc.title': "Home computer",
+    'alltools.homepc.line': "Remote access to desktop, files or games with expiry",
+    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb",
     'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
     'alltools.undo.words': "uninstall remove delete app reset clean",
@@ -5806,6 +5890,11 @@ const messages = {
     'diag.loading': 'Reading the last run…',
     'diag.lossesTitle': 'Where addresses are lost, with an action for each reason',
     'diag.healthTitle': 'Health of this installation',
+    'diag.sourcesLists': 'Server lists source',
+    'diag.sourcesUpdates': 'Updates source',
+    'diag.sourceNone': 'Not loaded yet',
+    'diag.sourceCustom': 'Your own address',
+    'diag.sourceMirror': 'Mirror',
     'diag.ok': 'ok',
     'diag.failing': 'problem',
     'diag.noRun': 'Nothing has been measured yet, so there is no funnel to show. Start a check first.',
@@ -6381,6 +6470,23 @@ const messages = {
     'workspace.github.pasteGithub': "Copied. Paste it into a new discussion on GitHub.",
     'workspace.github.copiedLater': "Copied. You can paste and send it whenever you have access.",
     'workspace.github.problemBlocked': "If Telegram and GitHub are blocked in this network, press Only copy and keep the text to send later.",
+    'workspace.links.title': "Proxy Workbench online",
+    'workspace.links.lead': "Downloads, guides, news and videos. Each link opens in the browser.",
+    'workspace.links.site': "Website",
+    'workspace.links.siteText': "Downloads and guides",
+    'workspace.links.iphone': "VPN on iPhone",
+    'workspace.links.iphoneText': "Set it up without a computer",
+    'workspace.links.bot': "Set up via the bot",
+    'workspace.links.botText': "Step by step for iPhone, Android and a computer. Also a proxy for Telegram.",
+    'workspace.links.channel': "News in the channel",
+    'workspace.links.channelText': "New versions and news in Telegram",
+    'workspace.links.youtubeText': "Videos",
+    'workspace.links.shortText': "Short videos",
+    'workspace.links.githubText': "Code, questions and a star",
+    'workspace.links.noComputer': "Without this computer: set up via the bot",
+    'workspace.links.iphonePage': "The “VPN on iPhone” page",
+    'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
+    'workspace.links.qrAlt': "QR code with the link to the iPhone page",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -6464,6 +6570,7 @@ const messages = {
     'workspace.comparison.dominant_access': "Most checks used one access",
     'workspace.comparison.short_span': "Short observation period",
     'workspace.comparison.pooled_profiles': "Mixed check profiles",
+    'workspace.vpn.deviceName': "Device name",
     'workspace.devExport.personal': "Personal gateway",
     'workspace.runForecast.compare': "Compare forecasts",
     'workspace.runForecast.pick': "Compare",
@@ -7279,11 +7386,11 @@ const messages = {
     'workspace.unblock.family.changedLimits': "Limits changed. The guest keeps the same key.",
     'workspace.unblock.family.until': "Access until {date}.",
     'workspace.unblock.family.lan': "Share finds on home Wi-Fi",
-    'workspace.unblock.family.local': "Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
-    'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.",
+    'workspace.unblock.family.local': "Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.",
+    'workspace.unblock.family.how': "Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.",
     'workspace.unblock.family.offer': "Share once",
     'workspace.unblock.family.copyCode': "Copy pairing code",
-    'workspace.unblock.family.code': "Code from your other computer",
+    'workspace.unblock.family.code': "Code from your other device",
     'workspace.unblock.family.receive': "Receive once and review",
     'workspace.unblock.family.left': "Sharing {count} servers. {seconds} seconds left. Closing this panel ends the transfer.",
     'workspace.unblock.family.request': "I need help with the VPN in Proxy Workbench. If I need a different server, please send me a new link.",
@@ -7299,8 +7406,75 @@ const messages = {
     'workspace.unblock.family.manual': "Review the text and send it yourself. It contains no addresses or keys. Open the reply link below.",
     'workspace.unblock.family.copyReport': "Copy report",
     'workspace.unblock.family.cancel': "Cancel",
+    'workspace.unblock.homepc.title': "Home computer from another city",
+    'workspace.unblock.homepc.hint': "Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.",
+    'workspace.unblock.homepc.statusClosed': "Access is closed.",
+    'workspace.unblock.homepc.statusOpen': "Open · active: {active}, connected now: {connected}, waiting: {pending}.",
+    'workspace.unblock.homepc.devicesSummary': "Devices with access: {count} · connected now: {connected}.",
+    'workspace.unblock.homepc.stoppedByProtection': "Remote access stopped because protection is active.",
+    'workspace.unblock.homepc.hostProfile': "Profile for this computer",
+    'workspace.unblock.homepc.hostHint': "Keep this profile on the home computer and apply it in WireGuard. Limit access with your firewall before connecting.",
+    'workspace.unblock.homepc.turnOff': "Turn off access",
+    'workspace.unblock.homepc.what': "What to open",
+    'workspace.unblock.homepc.s.desktop': "Desktop (RDP)",
+    'workspace.unblock.homepc.s.vnc': "Screen sharing (VNC)",
+    'workspace.unblock.homepc.s.files': "Files (SFTP / SSH)",
+    'workspace.unblock.homepc.s.smb': "Shared folders (SMB)",
+    'workspace.unblock.homepc.s.custom': "Custom port",
+    'workspace.unblock.homepc.s.customHint': "One port of your choice",
+    'workspace.unblock.homepc.port': "Port",
+    'workspace.unblock.homepc.protocol': "Protocol",
+    'workspace.unblock.homepc.label': "Device name",
+    'workspace.unblock.homepc.labelDefault': "My laptop",
+    'workspace.unblock.homepc.hours': "Access lifetime, hours",
+    'workspace.unblock.homepc.h1': "1 hour",
+    'workspace.unblock.homepc.h6': "6 hours",
+    'workspace.unblock.homepc.ends': "Expiry is required. Access ends automatically.",
+    'workspace.unblock.homepc.address': "Reachable address (optional)",
+    'workspace.unblock.homepc.endpoint': "Home address (HOST:51820)",
+    'workspace.unblock.homepc.relay': "Own relay (optional)",
+    'workspace.unblock.homepc.natNote': "Behind provider NAT direct incoming connections may fail. Use your own reachable relay if needed.",
+    'workspace.unblock.homepc.reviewPorts': "Will open: {ports}.",
+    'workspace.unblock.homepc.reviewClosed': "Everything else stays closed: other ports, home network and internet.",
+    'workspace.unblock.homepc.reviewTtl': "Access ends automatically after {hours} h.",
+    'workspace.unblock.homepc.reviewRisk': "Direct access goes outside the current VPN: your provider sees the home address and the connection, while traffic inside WireGuard stays encrypted. Anyone with the code or profile can reach only the chosen ports.",
+    'workspace.unblock.homepc.nat.direct': "Direct connection looks possible.",
+    'workspace.unblock.homepc.nat.relay': "Your own relay will be used.",
+    'workspace.unblock.homepc.nat.needed': "No reachable public port was confirmed. Behind provider NAT you may need your own relay.",
+    'workspace.unblock.homepc.enable': "Enable access and get code",
+    'workspace.unblock.homepc.cancel': "Cancel",
+    'workspace.unblock.homepc.inviteReady': "One-time code created. Send it privately to your second device or prepare the WireGuard profile now.",
+    'workspace.unblock.homepc.secret': "This code and profile give access to the chosen ports. Do not share them with strangers.",
+    'workspace.unblock.homepc.copyCode': "Copy one-time code",
+    'workspace.unblock.homepc.makeProfile': "Prepare WireGuard profile",
+    'workspace.unblock.homepc.clientReady': "Import this profile in WireGuard on your second device.",
+    'workspace.unblock.homepc.copyProfile': "Copy profile",
+    'workspace.unblock.homepc.qrAlt': "WireGuard QR code for the second device",
+    'workspace.unblock.homepc.noQr': "This profile is too large for a QR code. Copy it or save the file.",
+    'workspace.unblock.homepc.activate': "Activate an existing one-time code",
+    'workspace.unblock.homepc.codeInput': "One-time code",
+    'workspace.unblock.homepc.stateConnected': "Connected now ({count})",
+    'workspace.unblock.homepc.stateActive': "Active",
+    'workspace.unblock.homepc.statePending': "Waiting for activation",
+    'workspace.unblock.homepc.until': "until {date}",
+    'workspace.unblock.homepc.disconnect': "Disconnect",
+    'workspace.unblock.homepc.disconnected': "Device disconnected.",
+    'workspace.unblock.homepc.stopped': "Access turned off for all devices.",
+    'workspace.unblock.homepc.err.protected': "Blocked by active protection (kill switch, Always hide, double protection or Tor). Turn it off first if you need direct access.",
+    'workspace.unblock.homepc.err.ports': "Choose at least one item to open (up to 12 ports).",
+    'workspace.unblock.homepc.err.port': "Enter a valid port from 1 to 65535.",
+    'workspace.unblock.homepc.err.ttl': "Enter an expiry time from 1 to 720 hours.",
+    'workspace.unblock.homepc.err.label': "Enter a short device name (up to 40 characters) without secrets.",
+    'workspace.unblock.homepc.err.address': "Enter a valid HOST:PORT or [IPv6]:PORT address.",
+    'workspace.unblock.homepc.err.expiredPreview': "This preview expired. Check the settings again.",
+    'workspace.unblock.homepc.err.badCode': "This one-time code is invalid.",
+    'workspace.unblock.homepc.err.codeExpired': "This one-time code has expired.",
+    'workspace.unblock.homepc.err.codeUsed': "This one-time code was already used.",
+    'workspace.unblock.homepc.err.full': "Maximum number of active and pending devices reached.",
+    'workspace.unblock.homepc.err.notFound': "This device was not found.",
+    'workspace.unblock.homepc.err.storage': "Could not read or save remote access data.",
     'workspace.unblock.family.apply': "Add to my list",
-    'workspace.unblock.family.newPublic': "These public servers passed a check on the other computer. Protection stays the same. You decide when to connect.",
+    'workspace.unblock.family.newPublic': "These public servers passed a check on the other device. Protection stays the same. You decide when to connect.",
     'workspace.unblock.family.newOwn': "One personal server will be added. Your other servers and protection stay the same. The app will not connect automatically. Check the address with the sender.",
     'workspace.unblock.family.known': "Nothing to add. The list is unchanged.",
     'workspace.unblock.family.skipped': "Already saved or excluded earlier {count}.",
@@ -7309,14 +7483,68 @@ const messages = {
     'workspace.unblock.family.pick': "Choose from the list",
     'workspace.unblock.family.empty': "No suitable servers or guests yet",
     'workspace.unblock.family.badCode': "Check your network and code. Get a fresh code if this one expired or was used.",
-    'workspace.unblock.family.badWifi': "Use the same home Wi-Fi on both computers.",
+    'workspace.unblock.family.badWifi': "Use the same home Wi-Fi on both devices.",
     'workspace.unblock.family.noneFound': "No eligible public servers passed a check in the last day.",
-    'workspace.unblock.family.needPublic': "Allow public servers on both computers to share finds.",
+    'workspace.unblock.family.needPublic': "Allow public servers on both devices to share finds.",
     'workspace.unblock.family.protected': "This transfer is unavailable with your current protection.",
     'workspace.unblock.family.stopFirst': "Disconnect the VPN before undoing the addition.",
     'workspace.unblock.family.changed': "The list changed. Check My servers.",
     'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
     'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
+    'workspace.unblock.homeexit.title': "Exit through your home while travelling",
+    'workspace.unblock.homeexit.hint': "Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.",
+    'workspace.unblock.homeexit.check': "Check my home network",
+    'workspace.unblock.homeexit.checkHint': "The app asks your router and the server stun.cloudflare.com for the address of your home. The check opens nothing.",
+    'workspace.unblock.homeexit.s.ready': "This home can be reached from outside. The router opens the port by itself.",
+    'workspace.unblock.homeexit.s.by_hand': "The router does not open ports by itself. You can do it on its settings page.",
+    'workspace.unblock.homeexit.s.ipv6': "This home can be reached only from networks with IPv6. Mobile internet often has it, hotel Wi-Fi often does not.",
+    'workspace.unblock.homeexit.s.no': "This home network does not let anyone in from outside.",
+    'workspace.unblock.homeexit.s.vpn': "A VPN is on, so the answer would be about the VPN and not about your home. Turn it off and check again.",
+    'workspace.unblock.homeexit.s.offline': "Neither the router nor the internet has answered. Check the network and try again.",
+    'workspace.unblock.homeexit.why.shared': "Your provider keeps many homes behind one address (CGNAT). A connection from outside cannot find yours.",
+    'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
+    'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
+    'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
+    'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
+    'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
+    'workspace.unblock.homeexit.do.bridge': "Switch the outer device to bridge mode, or open the port on both devices.",
+    'workspace.unblock.homeexit.do.provider': "Ask your provider for a public IPv4 address of your own.",
+    'workspace.unblock.homeexit.do.other': "What works without that: Tailscale, which gets through such networks by itself, or a server of your own. The guide below shows both.",
+    'workspace.unblock.homeexit.myself': "I have opened the port on the router myself",
+    'workspace.unblock.homeexit.auto': "Turn on by itself when the app starts",
+    'workspace.unblock.homeexit.host': "Internet name of your home (DDNS), if you have one",
+    'workspace.unblock.homeexit.hostHint': "Your provider may change the address of your home, and then every device needs a new code. A name follows the address.",
+    'workspace.unblock.homeexit.devices': "These devices keep their codes: {names}.",
+    'workspace.unblock.homeexit.terms': "Everything your devices do online will look as if it was done from home. They do not get into the home network itself. Their traffic passes your provider twice, in and out.",
+    'workspace.unblock.homeexit.on': "On. Devices online: {count}.",
+    'workspace.unblock.homeexit.waiting': "Waiting for the network and the router. It will turn on by itself.",
+    'workspace.unblock.homeexit.restoring': "The way in from outside is being restored.",
+    'workspace.unblock.homeexit.notAway': "No device has come from outside yet. Before you leave, turn off Wi-Fi on the phone and connect over mobile internet: this line will change.",
+    'workspace.unblock.homeexit.away': "Checked from outside: a device has connected from another network.",
+    'workspace.unblock.homeexit.vpnOn': "A VPN for the whole computer is on. Sites see its address instead of your home, and devices may not get in. Turn it off.",
+    'workspace.unblock.homeexit.online': "online",
+    'workspace.unblock.homeexit.seen': "last online {time}",
+    'workspace.unblock.homeexit.never': "not connected yet",
+    'workspace.unblock.homeexit.add': "Add a device",
+    'workspace.unblock.homeexit.confirmRemove': "Remove “{name}”? Its code stops working at once.",
+    'workspace.unblock.homeexit.codeHow': "On the phone, scan the code in Workbench VPN or another VPN app that knows VLESS. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Whoever has the code can use your home internet, so show it to nobody.",
+    'workspace.unblock.homeexit.place': "Home",
+    'workspace.unblock.homeexit.guide': "How it works, step by step",
+    'workspace.unblock.family.moveHint': "If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.",
+    'workspace.unblock.family.moveMake': "Make a message with the new address",
+    'workspace.unblock.family.moveCount': "Guests who can use this message: {guests}. Need a new invitation: {left}.",
+    'workspace.unblock.family.moveReview': "The owner of your server has signed a new address: {new}. Your access, limits and protection stay the same.",
+    'workspace.unblock.family.moveApply': "Change the address",
+    'workspace.unblock.family.moveSaved': "The address has changed. You can bring the old one back for 10 minutes.",
+    'workspace.unblock.family.moveUndo': "Bring back the old address",
+    'workspace.unblock.family.moveUndone': "The old address is back.",
+    'workspace.unblock.family.moveOld': "This message is out of date. You already have a newer address.",
+    'workspace.unblock.family.moveForeign': "This message is not about your servers, or your access has ended. Ask the owner for a new invitation.",
+    'workspace.unblock.family.limitsUndo': "Bring back the previous limits",
+    'workspace.unblock.family.limitsUndone': "The previous limits are back.",
+    'workspace.unblock.family.onPhone': "Show the guests on a phone or tablet",
+    'workspace.unblock.family.onPhoneHint': "Scan the code with the camera. For 15 minutes one device on this Wi-Fi can see the guests, their traffic and limits, and change them. The browser will warn about the certificate of this computer. That is expected.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
     'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
@@ -7503,6 +7731,29 @@ const messages = {
     'workspace.networkChoice.copy': "Copy three keys",
     'workspace.networkChoice.folder': "Key files saved in {folder}",
     'workspace.networkChoice.hide': "Hide keys",
+    'workspace.firstWay.title': "The better way for each new site",
+    'workspace.firstWay.on': "Compare the direct way and the VPN",
+    'workspace.firstWay.onHint': "When you first open a site, the app asks for its front page both ways and remembers the better one for 6 hours. What you send goes out once.",
+    'workspace.firstWay.risk': "A site that opens directly sees your address, and your provider sees its name.",
+    'workspace.firstWay.blocked': "Also compare sites that are often blocked",
+    'workspace.firstWay.blockedHint': "Your provider will see their names. Without this tick they stay in the VPN.",
+    'workspace.firstWay.list': "List of ways",
+    'workspace.firstWay.forget': "Forget what was found",
+    'workspace.firstWay.waitCountry': "Paused: you have chosen a country, so every site stays in the VPN.",
+    'workspace.firstWay.waitProtected': "Paused: sites stay in the VPN while your address is hidden, the computer goes offline without it, or double protection or Tor is on.",
+    'workspace.firstWay.waitWithout': "Paused: this needs a connection through a server.",
+    'workspace.firstWay.waitOthers': "Paused: other devices use this connection too.",
+    'workspace.firstWay.waitPrograms': "Paused: only chosen programs use the VPN.",
+    'workspace.firstWay.waitWeak': "Paused while “Weak connection” is on, to save traffic.",
+    'workspace.firstWay.empty': "Nothing compared yet. Turn on the VPN and open any site.",
+    'workspace.firstWay.asking': "Comparing sites: {count}",
+    'workspace.firstWay.goesDirect': "Opens directly. Directly: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.goesVpn': "Goes through the VPN. Directly: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.closed': "does not open",
+    'workspace.firstWay.keep': "Do not compare",
+    'workspace.firstWay.kept': "Not compared. Follows your usual rules.",
+    'workspace.firstWay.again': "Compare again",
+    'workspace.firstWay.failed': "Could not save. Try again.",
     'workspace.netUi.modes.title': "Network modes",
     'workspace.netUi.modes.weakTitle': "Weak connection",
     'workspace.netUi.modes.weakHint': "Checks servers less often and waits longer for replies to save traffic on a slow link.",
@@ -7947,6 +8198,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Full path to its settings file",
     'workspace.unblock.volunteer.title': "Help people you do not know",
     'workspace.unblock.volunteer.hint': "Your computer becomes a small bridge to Tor for people whose internet is blocked. It is off until you turn it on and needs the program snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "No snowflake-proxy yet? Download it from the Tor Project or help in your browser without installing it.",
+    'workspace.unblock.volunteer.openSite': "Open the Snowflake site",
     'workspace.unblock.volunteer.program': "The file snowflake-proxy of the Tor Project. Next time leave the field empty.",
     'workspace.unblock.volunteer.capacity': "People at the same time",
     'workspace.unblock.volunteer.dailyHint': "Empty: no limit.",
@@ -8305,6 +8558,9 @@ const messages = {
     'shell.groupSummary': "{on} of {total} on",
     'shell.emptyTitle': "No proxies yet",
     'shell.emptyDesc': "Run a check to find working addresses.",
+    'shell.countryEmptyTitle': "No proxies yet ({country})",
+    'shell.countryEmptyDesc': "Start a search to find working proxies ({country}).",
+    'shell.countrySearchStart': "Start search ({country})",
     'shell.errorTitle': "Could not load results",
     'shell.modeSimple': "Simple",
     'shell.modeAdvanced': "Advanced",
@@ -8331,6 +8587,7 @@ const messages = {
     'workspace.unblock.move.stays': "Stays here",
     'workspace.unblock.move.left.results': "Results of checks",
     'workspace.unblock.move.left.access_keys': "Access keys to cloud providers",
+    'workspace.unblock.move.left.home_exit': "Codes of your own devices for the exit through your home: they lead to this computer",
     'workspace.unblock.move.left.guests': "Invitations for people close to you: they lead to this computer",
     'workspace.unblock.move.left.programs': "Tor and other additional programs",
     'workspace.unblock.move.left.ssh_key': "The SSH key file of your server: copy it yourself",
@@ -9116,6 +9373,8 @@ const messages = {
     'workspace.unblock.places.region.africa': "Africa",
     'workspace.unblock.places.found': "Servers found: {count}",
     'workspace.unblock.places.openCountry': "Servers of {country}",
+    'workspace.unblock.places.proxiesOfCountry': "Proxies of this country",
+    'workspace.unblock.places.countryProxies': "Proxies: {country}",
     'workspace.unblock.places.more': "Find more servers here",
     'workspace.unblock.places.moreDone': "Found more servers: {count}.",
     'workspace.unblock.places.moreNone': "No more working servers were found here now.",
@@ -9256,13 +9515,51 @@ const messages = {
     'workspace.unblock.own.check': "Check and connect",
     'workspace.unblock.own.else': "What else fits",
     'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
+    'workspace.unblock.wgConf.link': "I have a .conf file",
+    'workspace.unblock.wgConf.title': "WireGuard file (.conf)",
+    'workspace.unblock.wgConf.hint': "Choose a WireGuard or AmneziaWG .conf file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
+    'workspace.unblock.wgConf.drop': "Drop a .conf file here or choose one on this computer",
+    'workspace.unblock.wgConf.choose': "Choose .conf file",
+    'workspace.unblock.wgConf.otherFile': "Choose another file",
+    'workspace.unblock.wgConf.countryUnknown': "Not detected offline",
+    'workspace.unblock.wgConf.alreadyAdded': "This server is already in your list.",
+    'workspace.unblock.wgConf.serverCount': "Servers in file: {count}",
+    'workspace.unblock.wgConf.err.ext': "Choose a file whose name ends in .conf.",
+    'workspace.unblock.wgConf.err.empty': "The selected file is empty.",
+    'workspace.unblock.wgConf.err.large': "The file is too large for a WireGuard configuration (limit 256 KB).",
+    'workspace.unblock.wgConf.err.manyFiles': "Choose or drop only one .conf file at a time.",
+    'workspace.unblock.wgConf.err.notConf': "This does not look like a WireGuard .conf file. Make sure it contains the [Interface] and [Peer] sections.",
+    'workspace.unblock.wgConf.err.noInterface': "The file is missing the [Interface] section.",
+    'workspace.unblock.wgConf.err.noPeer': "The file is missing the [Peer] section.",
+    'workspace.unblock.wgConf.err.privateKey': "The PrivateKey field in [Interface] is missing or invalid.",
+    'workspace.unblock.wgConf.err.publicKey': "The PublicKey field in [Peer] is missing or invalid.",
+    'workspace.unblock.wgConf.err.presharedKey': "The PresharedKey field in [Peer] is invalid.",
+    'workspace.unblock.wgConf.err.address': "The Address or AllowedIPs field contains an invalid address.",
+    'workspace.unblock.wgConf.err.endpoint': "The Endpoint field in [Peer] is missing or has an invalid server address or port.",
+    'workspace.unblock.wgConf.err.settings': "Some WireGuard settings in this file could not be read. Check DNS, MTU and extra parameters.",
     'workspace.unblock.ways.w.own': "Set up my own server",
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
+    'workspace.unblock.ways.w.shareClose': "Share internet with someone close",
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
+    'workspace.unblock.firstrun.goConnect': "Connect without your own server",
+    'workspace.unblock.firstrun.openConnect': "Go to Connect",
+    'workspace.unblock.firstrun.clearSearch': "Show all countries",
+    'workspace.unblock.firstrun.allowFree': "Connect for free",
+    'workspace.unblock.firstrun.familyEmpty': "No server to share yet. Share your own internet or add a server first.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Connect on the main page first, then you can take another address.",
+    'workspace.unblock.firstrun.openGateway': "Open Gateway",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
     'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
+    'tray.internetFailed': "Could not connect. The app tells why.",
+    'tray.noticeClosed': "Connection lost. The internet is closed while we look for another server.",
+    'tray.noticeOpen': "Connection lost. Sites can see your address.",
+    'tray.noticeLost': "Connection lost. Looking for another server.",
+    'tray.noticeSeen': "Sites can see your address. Open the app.",
+    'tray.noticeBack': "Connected again.",
+    'tray.systemProxyRecovery': "Restore system proxy settings in the interface.",
+    'tray.systemProxyError': "System proxy error. Open the interface.",
     'projectSign.label': "Show the address of the project on pages and in files for others",
     'projectSign.hint': "One short line: what the app is and where it lives on GitHub. It says nothing about you. Turn it off if such a line could harm somebody.",
     'projectSign.fixed': "Chosen for this launch by PROXY_WORKBENCH_SIGN.",
@@ -9413,6 +9710,12 @@ const messages = {
     'card.open': "Open source on GitHub",
     'card.mine': "My VPN right now: {facts}",
     'card.about': "Proxy Workbench: free open source VPN and proxies",
+    'tray.noticePartly': "Only the browser is protected. For all programs, open the app and turn on “Entire computer”.",
+    'tray.noticeStrange': "Unfamiliar network. The VPN has turned itself on.",
+    'tray.noticeStrangePartly': "Unfamiliar network. The VPN has turned itself on, for the browser only. For all programs, open the app.",
+    'tray.noticeStrangeAsk': "Unfamiliar network. Open the app and turn the VPN on.",
+    'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
+    'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
     'workspace.gameUi.title': "Games",
     'workspace.gameUi.lead': "Check UDP and NAT, compare ping before and after, and keep one server steady while you play.",
@@ -9488,7 +9791,138 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Check the server domain format.",
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
+    'workspace.gameUi.invite.title': "Invite a friend to Minecraft",
+    'workspace.gameUi.invite.hint': "Creates a one-port invitation for Minecraft Java or Bedrock. Only the chosen game port is open; other ports, your home network and the internet stay closed.",
+    'workspace.gameUi.invite.preset': "Game edition",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Game port (optional)",
+    'workspace.gameUi.invite.endpoint': "WireGuard address host:port (optional)",
+    'workspace.gameUi.invite.agree': "I understand the direct game connection runs outside the current VPN, my friend will see my computer’s address, and only this game port is open",
+    'workspace.gameUi.invite.create': "Create invitation",
+    'workspace.gameUi.invite.creating': "Creating…",
+    'workspace.gameUi.invite.close': "Close access",
+    'workspace.gameUi.invite.revoke': "Revoke",
+    'workspace.gameUi.invite.copyLink': "Copy link",
+    'workspace.gameUi.invite.copyWg': "Copy WireGuard config",
+    'workspace.gameUi.invite.copyHost': "Copy host config",
+    'workspace.gameUi.invite.copied': "Copied.",
+    'workspace.gameUi.invite.copyFailed': "Could not copy. Allow access to the clipboard and try again.",
+    'workspace.gameUi.invite.secret': "This link, config and QR code contain a private key for your friend. Anyone who gets them can join this game port and see your computer’s address. Do not post them in public chats.",
+    'workspace.gameUi.invite.openGuard': "Open protection settings",
+    'workspace.gameUi.invite.hide': "Hide",
+    'workspace.gameUi.invite.qrAlt': "WireGuard QR code for the friend invitation",
+    'workspace.gameUi.invite.hostTitle': "Host WireGuard config",
+    'workspace.gameUi.invite.hostHint': "Keep this profile only on this computer and apply it in WireGuard together with your firewall rule. Do not send it to your friend.",
+    'workspace.gameUi.invite.factAddress': "Address in game",
+    'workspace.gameUi.invite.factPort': "Open port",
+    'workspace.gameUi.invite.factScope': "Closed",
+    'workspace.gameUi.invite.scopeValue': "Other ports, home network and internet",
+    'workspace.gameUi.invite.factNat': "Reachability",
+    'workspace.gameUi.invite.natDirect': "Direct public port",
+    'workspace.gameUi.invite.natRelay': "Using configured relay",
+    'workspace.gameUi.invite.natNeeded': "Needs a reachable WireGuard address or relay",
+    'workspace.gameUi.invite.created': "Invitation created. Send the link or QR code to your friend privately.",
+    'workspace.gameUi.invite.closed': "Access closed. All Minecraft invitations were revoked.",
+    'workspace.gameUi.invite.revoked': "Invitation revoked.",
+    'workspace.gameUi.invite.blocked': "Invitations are blocked while kill switch, Always hide my address, extra protection or Tor is turned on.",
+    'workspace.gameUi.invite.stoppedByProtection': "Access stopped because protection was turned on.",
+    'workspace.gameUi.invite.failed': "Could not update the invitation.",
+    'workspace.gameUi.invite.peerConnected': "Friend connected",
+    'workspace.gameUi.invite.peerSeen': "Connected earlier ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Waiting for friend to connect",
+    'workspace.gameUi.invite.peerPending': "Waiting for invite activation",
+    'workspace.gameUi.invite.peerStopped': "Access paused. Close access or create a new invitation to reopen.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Blocked by active protection mode.",
+    'workspace.gameUi.err.invalidPort': "Enter a port number from 1 to 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Enter a valid WireGuard address as host:port.",
+    'workspace.gameUi.err.invalidRelay': "Enter a valid relay address as host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Too many active invitations. Close access to free a slot.",
+    'workspace.gameUi.err.peerNotFound': "Invitation not found.",
+    'workspace.gameUi.err.invalidLabel': "Use a short name without secrets.",
     'uxaudit.keysBootstrapNotice': 'No administrator key yet. Issue the first one; its secret is shown once.',
+    'gateway.qrCaption': 'Scan in Telegram Mobile',
+    'connect.available': '{count} available',
+    'desk.autostartStateOff': 'Start at login is off.',
+    'desk.autostartStateOn': 'Start at login is on.',
+    'desk.modeSourceCheckout': 'Source checkout: data/ next to the project',
+    'guide.title': "Getting started",
+    'guide.goal': "What would you like to do?",
+    'guide.demo': "Interactive demo ↗",
+    'guide.newTab': "Opens in a new tab",
+    'guide.hide': "Hide",
+    'guide.resume': "Resume guide",
+    'guide.change': "Change task",
+    'guide.back': "Back",
+    'guide.next': "Next",
+    'guide.finish': "Finish",
+    'guide.show': "Show here",
+    'guide.open': "Go to {page}",
+    'guide.results': "Compare saved results",
+    'guide.errors': "Errors and export",
+    'guide.list': "Import a list",
+    'guide.settings': "Import settings",
+    'guide.quality': "Expand the quality summary and choose a period. If you have no saved results, try the demo with sample data.",
+    'guide.select': "Tick 2 to 5 rows in the table. If rows are missing, check the selected view and filters.",
+    'guide.compare': "Use the comparison button in the selection bar to compare the rows side by side.",
+    'guide.failed': "Select “{failed}” and open “{details}” on a row to see what went wrong.",
+    'guide.diagnose': "Check the last run by stage. Expand the list of losses to see the reasons.",
+    'guide.export': "Check the view and filters before clicking “{export}”. Changing filters alone leaves the files intact.",
+    'guide.choose': "Choose a TXT, CSV or JSON file. The preview opens automatically and leaves the list unchanged.",
+    'guide.mode': "Check the destination list. Merge keeps existing entries. Replace overwrites the list.",
+    'guide.preview': "Check duplicates and rejected rows in the preview. Only “{apply}” changes the list.",
+    'guide.backup': "To keep a copy of your current settings, save them to a JSON file first.",
+    'guide.review': "Choose a settings JSON file, review the changes and confirm or cancel. Import replaces unsaved edits.",
+    'quickStart.title': "Quick start",
+    'quickStart.advanced': "Advanced mode",
+    'quickStart.purpose': "What do you need?",
+    'quickStart.extract': "Web scraping",
+    'quickStart.site': "My website",
+    'quickStart.all': "All enabled sources",
+    'quickStart.found': "Found",
+    'quickStart.partial': "Try more countries or sources, or keep these results.",
+    'quickStart.configure': "Configure in Scan",
+    'quickStart.enable': "Enable advanced mode?",
+    'quickStart.anyCountry': "Any country",
+    'quickStart.permission': "Use only URLs you may test. Saved settings stay unchanged.",
+    'quickStart.unavailable': "Service unavailable. Check the URL and try again later.",
+    'quickStart.replace': "Replace unsaved form edits?",
+    'quickStart.privacy': "Privacy and responsible use",
+    'quickStart.tryAnyCountry': "Try any country",
+    'quickStart.openSources': "Check sources",
+    'alltools.tripkit.title': "Travel kit",
+    'alltools.tripkit.line': "Fresh servers, installers, iPhone profile and memo",
+    'alltools.tripkit.words': "trip travel kit offline pack usb zip country",
+    'workspace.unblock.tripkit.title': "Travel kit before a trip",
+    'workspace.unblock.tripkit.hint': "Choose a country to pack fresh signed servers, optional installers, iPhone profiles and a short memo into a folder or ZIP. Size is shown before downloading.",
+    'workspace.unblock.tripkit.country': "Destination country",
+    'workspace.unblock.tripkit.chooseCountry': "Choose a country",
+    'workspace.unblock.tripkit.format': "Save as",
+    'workspace.unblock.tripkit.zip': "ZIP archive",
+    'workspace.unblock.tripkit.folder': "Folder",
+    'workspace.unblock.tripkit.apps': "Installers to include",
+    'workspace.unblock.tripkit.iphone': "Add iPhone setup files",
+    'workspace.unblock.tripkit.preview': "Show size and contents",
+    'workspace.unblock.tripkit.build': "Build travel kit",
+    'workspace.unblock.tripkit.summary': "Total size: {total} · to download: {download} ({kind})",
+    'workspace.unblock.tripkit.exact': "exact",
+    'workspace.unblock.tripkit.estimate': "estimate",
+    'workspace.unblock.tripkit.cached': "already checked on this computer",
+    'workspace.unblock.tripkit.checks': "Verification: {checks}",
+    'workspace.unblock.tripkit.checksOnline': "Digital signatures and checksums",
+    'workspace.unblock.tripkit.checksPack': "Offline pack signature, server signatures and checksums",
+    'workspace.unblock.tripkit.item.servers': "Fresh signed server list and encrypted backup file",
+    'workspace.unblock.tripkit.item.iphone': "iPhone setup files",
+    'workspace.unblock.tripkit.item.memo': "Short memo in your language and checksum list",
+    'workspace.unblock.tripkit.iphoneSkipped': "iPhone setup files could not be created for these servers and were skipped.",
+    'workspace.unblock.tripkit.publicRisk': "The kit includes public servers run by strangers. They may see which sites you visit. Do not use them for passwords or banking. Check local rules before turning VPN on.",
+    'workspace.unblock.tripkit.ready': "Kit verified and saved ({size}, {servers} servers, {countryCount} for {country}).",
+    'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
+    'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
+    'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
   },
   ru: {
     // The page with all tools
@@ -9563,6 +9997,9 @@ const messages = {
     'alltools.changeip.title': "Сменить IP-адрес",
     'alltools.changeip.line': "Другой сервер, другой адрес",
     'alltools.changeip.words': "айпи ip новый поменять адрес",
+    'alltools.homeexit.title': "Выход через свой дом",
+    'alltools.homeexit.line': "В поездке выходить в сеть с домашним адресом",
+    'alltools.homeexit.words': "поездка отпуск отель домашний адрес роутер командировка",
     'alltools.share.title': "Поделиться интернетом",
     'alltools.share.line': "Близкий человек выйдет в сеть через вас",
     'alltools.share.words': "друг родные семья помочь приглашение",
@@ -9691,6 +10128,9 @@ const messages = {
     'alltools.move.title': "Перенести на другой компьютер",
     'alltools.move.line': "Один файл с паролем: серверы и настройки",
     'alltools.move.words': "перенос новый компьютер переезд скопировать",
+    'alltools.homepc.title': "Домашний компьютер",
+    'alltools.homepc.line': "Доступ к рабочему столу, файлам или играм со сроком",
+    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb",
     'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
     'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
@@ -9931,7 +10371,7 @@ const messages = {
     'results.copyProxy': 'Скопировать адрес прокси',
     'gateway.title': 'Шлюз с ротацией прокси',
     'gateway.online': 'В сети',
-    'gateway.offline': 'Отключен',
+    'gateway.offline': 'Отключён',
     'recovery.skippedInvalid': 'До фильтрации пропущено повреждённых замеров — {count}. Они не вошли в итоги таблицы. Записи в базе не изменены.',
     'recovery.unreadable': 'Не удалось прочитать ни одного замера в выбранной области.',
     'results.noneYet': 'Ещё нет результатов. Запустите проверку на первой вкладке.',
@@ -11642,6 +12082,11 @@ const messages = {
     'diag.loading': 'Читаем последний прогон…',
     'diag.lossesTitle': 'Где теряются адреса, с действием по каждой причине',
     'diag.healthTitle': 'Состояние этой установки',
+    'diag.sourcesLists': 'Откуда взят список серверов',
+    'diag.sourcesUpdates': 'Откуда взято обновление',
+    'diag.sourceNone': 'Ещё не загружалось',
+    'diag.sourceCustom': 'Свой адрес',
+    'diag.sourceMirror': 'Зеркало',
     'diag.ok': 'в порядке',
     'diag.failing': 'проблема',
     'diag.noRun': 'Ещё ничего не измерено, поэтому воронки нет. Сначала запустите проверку.',
@@ -12217,6 +12662,23 @@ const messages = {
     'workspace.github.pasteGithub': "Скопировано. Вставьте текст в новое обсуждение на GitHub.",
     'workspace.github.copiedLater': "Скопировано. Можно вставить и отправить позже, когда появится доступ.",
     'workspace.github.problemBlocked': "Если Telegram и GitHub заблокированы в этой сети, нажмите «Только скопировать» и сохраните текст на потом.",
+    'workspace.links.title': "Proxy Workbench в сети",
+    'workspace.links.lead': "Загрузки, инструкции, новости и видео. Ссылки открываются в браузере.",
+    'workspace.links.site': "Сайт",
+    'workspace.links.siteText': "Загрузки и инструкции",
+    'workspace.links.iphone': "VPN на iPhone",
+    'workspace.links.iphoneText': "Настройка без компьютера",
+    'workspace.links.bot': "Настроить через бота",
+    'workspace.links.botText': "По шагам для iPhone, Android и компьютера. А ещё прокси для Telegram.",
+    'workspace.links.channel': "Новости в канале",
+    'workspace.links.channelText': "Новые версии и новости в Telegram",
+    'workspace.links.youtubeText': "Видео",
+    'workspace.links.shortText': "Короткие видео",
+    'workspace.links.githubText': "Код, вопросы и звезда",
+    'workspace.links.noComputer': "Без этого компьютера: настроить через бота",
+    'workspace.links.iphonePage': "Страница «VPN на iPhone»",
+    'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
+    'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -12300,6 +12762,7 @@ const messages = {
     'workspace.comparison.dominant_access': "Большинство проверок одного доступа",
     'workspace.comparison.short_span': "Короткий период наблюдений",
     'workspace.comparison.pooled_profiles': "Объединены разные профили",
+    'workspace.vpn.deviceName': "Имя устройства",
     'workspace.devExport.personal': "Личный шлюз",
     'workspace.runForecast.compare': "Сравнить прогнозы",
     'workspace.runForecast.pick': "Сравнить",
@@ -13115,11 +13578,11 @@ const messages = {
     'workspace.unblock.family.changedLimits': "Лимиты изменены. Прежний ключ остаётся у гостя.",
     'workspace.unblock.family.until': "Доступ до {date}.",
     'workspace.unblock.family.lan': "Поделиться находками по домашнему Wi-Fi",
-    'workspace.unblock.family.local': "Только в своей сети. На обоих компьютерах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
-    'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на свой второй компьютер.",
+    'workspace.unblock.family.local': "Только в своей сети. На обоих устройствах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.",
+    'workspace.unblock.family.how': "На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на своё второе устройство.",
     'workspace.unblock.family.offer': "Поделиться один раз",
     'workspace.unblock.family.copyCode': "Копировать код связи",
-    'workspace.unblock.family.code': "Код со второго компьютера",
+    'workspace.unblock.family.code': "Код со второго устройства",
     'workspace.unblock.family.receive': "Получить один раз и посмотреть",
     'workspace.unblock.family.left': "Серверов в списке {count}. Осталось {seconds} с. Если закрыть окно, передача прекратится.",
     'workspace.unblock.family.request': "Нужна помощь с VPN в Proxy Workbench. Если нужен другой сервер, пришлите мне новую ссылку.",
@@ -13135,8 +13598,75 @@ const messages = {
     'workspace.unblock.family.manual': "Проверьте текст и отправьте его близкому сами. Здесь нет адресов и ключей. Ответную ссылку откройте ниже.",
     'workspace.unblock.family.copyReport': "Копировать отчёт",
     'workspace.unblock.family.cancel': "Отказаться",
+    'workspace.unblock.homepc.title': "Домашний компьютер из другого города",
+    'workspace.unblock.homepc.hint': "По умолчанию закрыто. Выберите, что открыть, и задайте срок действия. Доступ получит только ваше второе устройство через WireGuard.",
+    'workspace.unblock.homepc.statusClosed': "Доступ закрыт.",
+    'workspace.unblock.homepc.statusOpen': "Открыто · активно: {active}, подключено сейчас: {connected}, ждёт активации: {pending}.",
+    'workspace.unblock.homepc.devicesSummary': "Устройств с доступом: {count} · подключено сейчас: {connected}.",
+    'workspace.unblock.homepc.stoppedByProtection': "Удалённый доступ остановлен, потому что включена защита.",
+    'workspace.unblock.homepc.hostProfile': "Профиль для этого компьютера",
+    'workspace.unblock.homepc.hostHint': "Оставьте этот профиль на домашнем компьютере и примените его в WireGuard. До подключения ограничьте доступ в сетевом экране.",
+    'workspace.unblock.homepc.turnOff': "Выключить доступ",
+    'workspace.unblock.homepc.what': "Что открыть",
+    'workspace.unblock.homepc.s.desktop': "Рабочий стол (RDP)",
+    'workspace.unblock.homepc.s.vnc': "Экран (VNC)",
+    'workspace.unblock.homepc.s.files': "Файлы (SFTP / SSH)",
+    'workspace.unblock.homepc.s.smb': "Общие папки (SMB)",
+    'workspace.unblock.homepc.s.custom': "Свой порт",
+    'workspace.unblock.homepc.s.customHint': "Один порт на выбор",
+    'workspace.unblock.homepc.port': "Порт",
+    'workspace.unblock.homepc.protocol': "Протокол",
+    'workspace.unblock.homepc.label': "Имя устройства",
+    'workspace.unblock.homepc.labelDefault': "Мой ноутбук",
+    'workspace.unblock.homepc.hours': "Срок действия, часов",
+    'workspace.unblock.homepc.h1': "1 час",
+    'workspace.unblock.homepc.h6': "6 часов",
+    'workspace.unblock.homepc.ends': "Срок обязателен. Доступ закроется сам.",
+    'workspace.unblock.homepc.address': "Доступный адрес (необязательно)",
+    'workspace.unblock.homepc.endpoint': "Домашний адрес (HOST:51820)",
+    'workspace.unblock.homepc.relay': "Свой посредник (необязательно)",
+    'workspace.unblock.homepc.natNote': "За NAT провайдера прямое входящее подключение может не пройти. При необходимости укажите своего доступного посредника.",
+    'workspace.unblock.homepc.reviewPorts': "Будут открыты: {ports}.",
+    'workspace.unblock.homepc.reviewClosed': "Остальное останется закрыто: другие порты, домашняя сеть и интернет.",
+    'workspace.unblock.homepc.reviewTtl': "Доступ закроется сам через {hours} ч.",
+    'workspace.unblock.homepc.reviewRisk': "Прямой доступ идёт мимо текущего VPN: провайдер видит домашний адрес и факт подключения, а трафик внутри WireGuard зашифрован. Тот, кто получит код или профиль, сможет зайти только на выбранные порты.",
+    'workspace.unblock.homepc.nat.direct': "Прямое подключение, похоже, возможно.",
+    'workspace.unblock.homepc.nat.relay': "Будет использован ваш посредник.",
+    'workspace.unblock.homepc.nat.needed': "Доступный внешний порт не подтверждён. За NAT провайдера может понадобиться свой посредник.",
+    'workspace.unblock.homepc.enable': "Включить доступ и получить код",
+    'workspace.unblock.homepc.cancel': "Отменить",
+    'workspace.unblock.homepc.inviteReady': "Одноразовый код создан. Передайте его по закрытому каналу на второе устройство или подготовьте профиль WireGuard сейчас.",
+    'workspace.unblock.homepc.secret': "Этот код и профиль дают доступ к выбранным портам. Не передавайте их посторонним.",
+    'workspace.unblock.homepc.copyCode': "Скопировать одноразовый код",
+    'workspace.unblock.homepc.makeProfile': "Подготовить профиль WireGuard",
+    'workspace.unblock.homepc.clientReady': "Добавьте этот профиль в WireGuard на втором устройстве.",
+    'workspace.unblock.homepc.copyProfile': "Скопировать профиль",
+    'workspace.unblock.homepc.qrAlt': "QR-код WireGuard для второго устройства",
+    'workspace.unblock.homepc.noQr': "Профиль слишком большой для QR-кода. Скопируйте его или сохраните файл.",
+    'workspace.unblock.homepc.activate': "Активировать готовый одноразовый код",
+    'workspace.unblock.homepc.codeInput': "Одноразовый код",
+    'workspace.unblock.homepc.stateConnected': "Подключено сейчас ({count})",
+    'workspace.unblock.homepc.stateActive': "Активно",
+    'workspace.unblock.homepc.statePending': "Ждёт активации",
+    'workspace.unblock.homepc.until': "до {date}",
+    'workspace.unblock.homepc.disconnect': "Отключить",
+    'workspace.unblock.homepc.disconnected': "Устройство отключено.",
+    'workspace.unblock.homepc.stopped': "Доступ выключен для всех устройств.",
+    'workspace.unblock.homepc.err.protected': "Заблокировано активной защитой (отключение сети при обрыве, «Всегда скрывать адрес», двойная защита или Tor). Сначала выключите её, если нужен прямой доступ.",
+    'workspace.unblock.homepc.err.ports': "Выберите хотя бы один пункт (до 12 портов).",
+    'workspace.unblock.homepc.err.port': "Введите порт от 1 до 65535.",
+    'workspace.unblock.homepc.err.ttl': "Введите срок действия от 1 до 720 часов.",
+    'workspace.unblock.homepc.err.label': "Введите короткое имя устройства (до 40 знаков) без секретов.",
+    'workspace.unblock.homepc.err.address': "Введите правильный адрес HOST:PORT или [IPv6]:PORT.",
+    'workspace.unblock.homepc.err.expiredPreview': "Предпросмотр устарел. Проверьте настройки ещё раз.",
+    'workspace.unblock.homepc.err.badCode': "Этот одноразовый код не подходит.",
+    'workspace.unblock.homepc.err.codeExpired': "Срок действия этого кода истёк.",
+    'workspace.unblock.homepc.err.codeUsed': "Этот одноразовый код уже использован.",
+    'workspace.unblock.homepc.err.full': "Достигнуто максимальное число активных и ожидающих устройств.",
+    'workspace.unblock.homepc.err.notFound': "Устройство не найдено.",
+    'workspace.unblock.homepc.err.storage': "Не удалось прочитать или сохранить данные удалённого доступа.",
     'workspace.unblock.family.apply': "Добавить в список",
-    'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверил другой компьютер. Настройки защиты сохранятся. Подключение выбираете вы.",
+    'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверило другое устройство. Настройки защиты сохранятся. Подключение выбираете вы.",
     'workspace.unblock.family.newOwn': "Добавится один личный сервер. Прежние серверы и защита сохранятся. Программа не подключится сама. Сверьте адрес с близким.",
     'workspace.unblock.family.known': "Нечего добавлять. Список не изменился.",
     'workspace.unblock.family.skipped': "Уже есть в списке или исключены ранее {count}.",
@@ -13145,14 +13675,68 @@ const messages = {
     'workspace.unblock.family.pick': "Выберите из списка",
     'workspace.unblock.family.empty': "Пока нет подходящих серверов или гостей",
     'workspace.unblock.family.badCode': "Проверьте сеть и код. Если код уже использован или истёк, получите новый.",
-    'workspace.unblock.family.badWifi': "Нужна одна домашняя сеть Wi-Fi на обоих компьютерах.",
+    'workspace.unblock.family.badWifi': "Нужна одна домашняя сеть Wi-Fi на обоих устройствах.",
     'workspace.unblock.family.noneFound': "Нет подходящих общедоступных серверов с успешной проверкой за последние сутки.",
-    'workspace.unblock.family.needPublic': "Для обмена находками разрешите общедоступные серверы на обоих компьютерах.",
+    'workspace.unblock.family.needPublic': "Для обмена находками разрешите общедоступные серверы на обоих устройствах.",
     'workspace.unblock.family.protected': "При выбранной защите передача недоступна.",
     'workspace.unblock.family.stopFirst': "Сначала отключите VPN, затем отмените добавление.",
     'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
     'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
     'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
+    'workspace.unblock.homeexit.title': "Выход через свой дом в поездке",
+    'workspace.unblock.homeexit.hint': "В поездке телефон или ноутбук выходит в интернет через этот компьютер, и сайты видят ваш домашний адрес. Оставьте компьютер включённым и не давайте ему уснуть.",
+    'workspace.unblock.homeexit.check': "Проверить домашнюю сеть",
+    'workspace.unblock.homeexit.checkHint': "Программа спросит адрес вашего дома у роутера и у сервера stun.cloudflare.com. Проверка ничего не открывает.",
+    'workspace.unblock.homeexit.s.ready': "До этого дома можно достучаться снаружи. Роутер сам откроет порт.",
+    'workspace.unblock.homeexit.s.by_hand': "Роутер не открывает порты сам. Это можно сделать в его настройках.",
+    'workspace.unblock.homeexit.s.ipv6': "До этого дома можно достучаться только из сетей с IPv6. В мобильном интернете он часто есть, а в Wi-Fi отелей его часто нет.",
+    'workspace.unblock.homeexit.s.no': "Эта домашняя сеть никого не пускает снаружи.",
+    'workspace.unblock.homeexit.s.vpn': "Включён VPN, поэтому ответ был бы о нём, а не о вашем доме. Выключите его и проверьте ещё раз.",
+    'workspace.unblock.homeexit.s.offline': "Ни роутер, ни интернет не ответили. Проверьте сеть и попробуйте ещё раз.",
+    'workspace.unblock.homeexit.why.shared': "Провайдер держит много домов за одним адресом (CGNAT). Соединение снаружи не найдёт именно ваш.",
+    'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
+    'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
+    'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
+    'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
+    'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
+    'workspace.unblock.homeexit.do.bridge': "Переведите внешнее устройство в режим моста или откройте порт на обоих.",
+    'workspace.unblock.homeexit.do.provider': "Попросите у провайдера собственный публичный адрес IPv4.",
+    'workspace.unblock.homeexit.do.other': "Что работает и без этого: Tailscale, он сам проходит через такие сети, или свой сервер. Оба пути описаны в инструкции ниже.",
+    'workspace.unblock.homeexit.myself': "Порт на роутере открыт вручную",
+    'workspace.unblock.homeexit.auto': "Включать само при запуске программы",
+    'workspace.unblock.homeexit.host': "Имя дома в интернете (DDNS), если есть",
+    'workspace.unblock.homeexit.hostHint': "Провайдер может сменить адрес дома, и тогда каждому устройству понадобится новый код. Имя следует за адресом.",
+    'workspace.unblock.homeexit.devices': "Коды этих устройств сохранились: {names}.",
+    'workspace.unblock.homeexit.terms': "Всё, что ваши устройства делают в интернете, будет выглядеть так, будто это делают из дома. В саму домашнюю сеть они не попадут. Их трафик пройдёт через провайдера дважды, туда и обратно.",
+    'workspace.unblock.homeexit.on': "Включено. Устройств на связи: {count}.",
+    'workspace.unblock.homeexit.waiting': "Ждёт сеть и роутер. Включится само.",
+    'workspace.unblock.homeexit.restoring': "Вход снаружи восстанавливается.",
+    'workspace.unblock.homeexit.notAway': "Снаружи ещё никто не подключался. До отъезда выключите Wi-Fi на телефоне и подключитесь через мобильный интернет: эта строка изменится.",
+    'workspace.unblock.homeexit.away': "Проверено снаружи: устройство подключилось из другой сети.",
+    'workspace.unblock.homeexit.vpnOn': "Включён VPN для всего компьютера. Сайты видят его адрес вместо домашнего, а устройства могут не подключиться. Выключите его.",
+    'workspace.unblock.homeexit.online': "на связи",
+    'workspace.unblock.homeexit.seen': "последний раз {time}",
+    'workspace.unblock.homeexit.never': "ещё не подключалось",
+    'workspace.unblock.homeexit.add': "Добавить устройство",
+    'workspace.unblock.homeexit.confirmRemove': "Убрать «{name}»? Код этого устройства сразу перестанет работать.",
+    'workspace.unblock.homeexit.codeHow': "На телефоне отсканируйте код в Workbench VPN или другом VPN-приложении с поддержкой VLESS. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
+    'workspace.unblock.homeexit.place': "Дом",
+    'workspace.unblock.homeexit.guide': "Как это работает, по шагам",
+    'workspace.unblock.family.moveHint': "Если адрес общего сервера сменился, хватит одного сообщения для всех. В нём нет ключей, и открыть его смогут только нынешние гости. Его можно отправить в общий чат.",
+    'workspace.unblock.family.moveMake': "Создать сообщение с новым адресом",
+    'workspace.unblock.family.moveCount': "Гостей, которым подойдёт это сообщение: {guests}. Новое приглашение нужно: {left}.",
+    'workspace.unblock.family.moveReview': "Владелец вашего сервера подписал новый адрес: {new}. Доступ, лимиты и защита останутся прежними.",
+    'workspace.unblock.family.moveApply': "Сменить адрес",
+    'workspace.unblock.family.moveSaved': "Адрес сменён. Прежний можно вернуть в течение 10 минут.",
+    'workspace.unblock.family.moveUndo': "Вернуть прежний адрес",
+    'workspace.unblock.family.moveUndone': "Прежний адрес возвращён.",
+    'workspace.unblock.family.moveOld': "Это сообщение устарело. У вас уже есть адрес новее.",
+    'workspace.unblock.family.moveForeign': "Это сообщение не о ваших серверах, или ваш доступ закончился. Попросите у владельца новое приглашение.",
+    'workspace.unblock.family.limitsUndo': "Вернуть прежние лимиты",
+    'workspace.unblock.family.limitsUndone': "Прежние лимиты возвращены.",
+    'workspace.unblock.family.onPhone': "Показать гостей на телефоне или планшете",
+    'workspace.unblock.family.onPhoneHint': "Наведите камеру на код. Одно устройство в этой сети Wi-Fi в течение 15 минут увидит гостей, их трафик и лимиты и сможет их изменить. Браузер предупредит о сертификате этого компьютера. Так и должно быть.",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
     'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
@@ -13339,6 +13923,29 @@ const messages = {
     'workspace.networkChoice.copy': "Копировать три ключа",
     'workspace.networkChoice.folder': "Файлы с ключами сохранены в папке {folder}",
     'workspace.networkChoice.hide': "Скрыть ключи",
+    'workspace.firstWay.title': "Лучший путь для каждого нового сайта",
+    'workspace.firstWay.on': "Сравнивать прямой путь и VPN",
+    'workspace.firstWay.onHint': "Когда вы впервые открываете сайт, программа запрашивает его главную страницу двумя путями и помнит лучший 6 часов. То, что отправляете вы, уходит один раз.",
+    'workspace.firstWay.risk': "Сайт, который открывается напрямую, видит ваш адрес, а провайдер видит имя сайта.",
+    'workspace.firstWay.blocked': "Сравнивать и сайты, которые часто блокируют",
+    'workspace.firstWay.blockedHint': "Провайдер увидит их имена. Без этой галочки они остаются в VPN.",
+    'workspace.firstWay.list': "Список путей",
+    'workspace.firstWay.forget': "Забыть найденное",
+    'workspace.firstWay.waitCountry': "Пауза: вы выбрали страну, поэтому все сайты остаются в VPN.",
+    'workspace.firstWay.waitProtected': "Пауза: сайты остаются в VPN, пока вы скрываете адрес, отключаете интернет без VPN или включили двойную защиту или Tor.",
+    'workspace.firstWay.waitWithout': "Пауза: нужно подключение через сервер.",
+    'workspace.firstWay.waitOthers': "Пауза: этим подключением пользуются и другие устройства.",
+    'workspace.firstWay.waitPrograms': "Пауза: через VPN идут только выбранные программы.",
+    'workspace.firstWay.waitWeak': "Пауза, пока включена «Слабая связь»: так экономится трафик.",
+    'workspace.firstWay.empty': "Пока ничего не сравнивалось. Включите VPN и откройте любой сайт.",
+    'workspace.firstWay.asking': "Сравниваем сайты: {count}",
+    'workspace.firstWay.goesDirect': "Открывается напрямую. Напрямую: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.goesVpn': "Идёт через VPN. Напрямую: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.closed': "не открывается",
+    'workspace.firstWay.keep': "Не сравнивать",
+    'workspace.firstWay.kept': "Не сравнивается. Идёт по вашим обычным правилам.",
+    'workspace.firstWay.again': "Сравнивать снова",
+    'workspace.firstWay.failed': "Не удалось сохранить. Попробуйте ещё раз.",
     'workspace.netUi.modes.title': "Режимы сети",
     'workspace.netUi.modes.weakTitle': "Слабая связь",
     'workspace.netUi.modes.weakHint': "Реже проверяет серверы и дольше ждёт ответа, чтобы меньше тратить трафик при медленной связи.",
@@ -13783,6 +14390,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Полный путь к файлу настроек",
     'workspace.unblock.volunteer.title': "Помочь незнакомым людям",
     'workspace.unblock.volunteer.hint': "Ваш компьютер станет небольшим мостом в Tor для тех, у кого интернет заблокирован. Выключено, пока вы сами не включите. Нужна программа snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "Нет программы snowflake-proxy? Скачайте её у Tor Project или помогайте прямо в браузере без установки.",
+    'workspace.unblock.volunteer.openSite': "Открыть сайт Snowflake",
     'workspace.unblock.volunteer.program': "Файл snowflake-proxy от Tor Project. В следующий раз оставьте поле пустым.",
     'workspace.unblock.volunteer.capacity': "Сколько человек одновременно",
     'workspace.unblock.volunteer.dailyHint': "Пусто: без ограничения.",
@@ -14141,6 +14750,9 @@ const messages = {
     'shell.groupSummary': "Включено {on} из {total}",
     'shell.emptyTitle': "Пока нет прокси",
     'shell.emptyDesc': "Запустите проверку, чтобы найти рабочие адреса.",
+    'shell.countryEmptyTitle': "Прокси пока нет ({country})",
+    'shell.countryEmptyDesc': "Начните поиск, чтобы найти рабочие прокси ({country}).",
+    'shell.countrySearchStart': "Начать поиск ({country})",
     'shell.errorTitle': "Не удалось загрузить результаты",
     'shell.modeSimple': "Простой",
     'shell.modeAdvanced': "Расширенный",
@@ -14167,6 +14779,7 @@ const messages = {
     'workspace.unblock.move.stays': "Останется здесь",
     'workspace.unblock.move.left.results': "Результаты проверок",
     'workspace.unblock.move.left.access_keys': "Ключи доступа к облачным хостерам",
+    'workspace.unblock.move.left.home_exit': "Коды своих устройств для выхода через дом: они ведут на этот компьютер",
     'workspace.unblock.move.left.guests': "Приглашения для близких: они ведут на этот компьютер",
     'workspace.unblock.move.left.programs': "Tor и другие дополнительные программы",
     'workspace.unblock.move.left.ssh_key': "Файл SSH-ключа вашего сервера: скопируйте его сами",
@@ -14952,6 +15565,8 @@ const messages = {
     'workspace.unblock.places.region.africa': "Африка",
     'workspace.unblock.places.found': "Найдено серверов: {count}",
     'workspace.unblock.places.openCountry': "Серверы: {country}",
+    'workspace.unblock.places.proxiesOfCountry': "Прокси этой страны",
+    'workspace.unblock.places.countryProxies': "Прокси: {country}",
     'workspace.unblock.places.more': "Найти здесь ещё серверы",
     'workspace.unblock.places.moreDone': "Найдено ещё серверов: {count}.",
     'workspace.unblock.places.moreNone': "Новых рабочих серверов здесь сейчас не нашлось.",
@@ -15092,13 +15707,51 @@ const messages = {
     'workspace.unblock.own.check': "Проверить и подключить",
     'workspace.unblock.own.else': "Что ещё подойдёт",
     'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
+    'workspace.unblock.wgConf.link': "Есть файл .conf",
+    'workspace.unblock.wgConf.title': "Файл WireGuard (.conf)",
+    'workspace.unblock.wgConf.hint': "Выберите файл WireGuard или AmneziaWG (.conf) или перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
+    'workspace.unblock.wgConf.drop': "Перетащите файл .conf сюда или выберите его на компьютере",
+    'workspace.unblock.wgConf.choose': "Выбрать файл .conf",
+    'workspace.unblock.wgConf.otherFile': "Выбрать другой файл",
+    'workspace.unblock.wgConf.countryUnknown': "Не определена без сети",
+    'workspace.unblock.wgConf.alreadyAdded': "Этот сервер уже есть в списке.",
+    'workspace.unblock.wgConf.serverCount': "Серверов в файле: {count}",
+    'workspace.unblock.wgConf.err.ext': "Выберите файл с расширением .conf.",
+    'workspace.unblock.wgConf.err.empty': "Выбранный файл пуст.",
+    'workspace.unblock.wgConf.err.large': "Файл слишком большой для настроек WireGuard (не больше 256 КБ).",
+    'workspace.unblock.wgConf.err.manyFiles': "Выберите или перетащите только один файл .conf.",
+    'workspace.unblock.wgConf.err.notConf': "Файл не похож на настройки WireGuard .conf. Проверьте, что в нём есть секции [Interface] и [Peer].",
+    'workspace.unblock.wgConf.err.noInterface': "В файле нет секции [Interface].",
+    'workspace.unblock.wgConf.err.noPeer': "В файле нет секции [Peer].",
+    'workspace.unblock.wgConf.err.privateKey': "В секции [Interface] отсутствует или повреждено поле PrivateKey.",
+    'workspace.unblock.wgConf.err.publicKey': "В секции [Peer] отсутствует или повреждено поле PublicKey.",
+    'workspace.unblock.wgConf.err.presharedKey': "В секции [Peer] повреждено поле PresharedKey.",
+    'workspace.unblock.wgConf.err.address': "В поле Address или AllowedIPs указан неверный адрес.",
+    'workspace.unblock.wgConf.err.endpoint': "В секции [Peer] нет поля Endpoint или в нём указан неверный адрес сервера или порт.",
+    'workspace.unblock.wgConf.err.settings': "Не удалось прочитать часть параметров WireGuard. Проверьте DNS, MTU и дополнительные поля.",
     'workspace.unblock.ways.w.own': "Поднять свой сервер",
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
+    'workspace.unblock.ways.w.shareClose': "Поделиться интернетом с близким",
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
+    'workspace.unblock.firstrun.goConnect': "Подключиться без своего сервера",
+    'workspace.unblock.firstrun.openConnect': "Перейти к подключению",
+    'workspace.unblock.firstrun.clearSearch': "Показать все страны",
+    'workspace.unblock.firstrun.allowFree': "Подключить бесплатно",
+    'workspace.unblock.firstrun.familyEmpty': "Пока нет сервера для передачи. Сначала поделитесь своим интернетом или добавьте сервер.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Сначала подключитесь на главной странице, потом можно взять другой адрес.",
+    'workspace.unblock.firstrun.openGateway': "Открыть шлюз",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
     'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
+    'tray.internetFailed': "Не удалось подключиться. Причина указана в приложении.",
+    'tray.noticeClosed': "Подключение пропало. Интернет закрыт, ищем другой сервер.",
+    'tray.noticeOpen': "Подключение пропало. Сайты видят ваш адрес.",
+    'tray.noticeLost': "Подключение пропало. Ищем другой сервер.",
+    'tray.noticeSeen': "Сайты видят ваш адрес. Откройте приложение.",
+    'tray.noticeBack': "Снова подключено.",
+    'tray.systemProxyRecovery': "Восстановите настройки системного прокси в интерфейсе.",
+    'tray.systemProxyError': "Ошибка системного прокси. Откройте интерфейс.",
     'projectSign.label': "Показывать адрес проекта на страницах и в файлах для других",
     'projectSign.hint': "Одна короткая строка: что это за программа и где она живёт на GitHub. О вас в ней ничего нет. Выключите, если такая строка может кому-то навредить.",
     'projectSign.fixed': "Для этого запуска выбрано переменной PROXY_WORKBENCH_SIGN.",
@@ -15249,6 +15902,12 @@ const messages = {
     'card.open': "Открытый код на GitHub",
     'card.mine': "Мой VPN сейчас: {facts}",
     'card.about': "Proxy Workbench: бесплатный VPN и прокси с открытым кодом",
+    'tray.noticePartly': "Защищён только браузер. Для всех программ откройте приложение и включите «Весь компьютер».",
+    'tray.noticeStrange': "Незнакомая сеть. VPN включился сам.",
+    'tray.noticeStrangePartly': "Незнакомая сеть. VPN включился сам, но только для браузера. Для всех программ откройте приложение.",
+    'tray.noticeStrangeAsk': "Незнакомая сеть. Откройте приложение и включите VPN.",
+    'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
+    'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
     'workspace.gameUi.title': "Игры",
     'workspace.gameUi.lead': "Проверьте UDP и NAT, сравните пинг до и после и удерживайте один сервер во время игры.",
@@ -15324,7 +15983,138 @@ const messages = {
     'workspace.gameUi.err.invalidDomain': "Проверьте домен сервера.",
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
+    'workspace.gameUi.invite.title': "Пригласить друга в Minecraft",
+    'workspace.gameUi.invite.hint': "Создаёт приглашение на один порт для Minecraft Java или Bedrock. Открыт только выбранный порт игры; остальные порты, домашняя сеть и интернет остаются закрыты.",
+    'workspace.gameUi.invite.preset': "Издание игры",
+    'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
+    'workspace.gameUi.invite.bedrock': "Minecraft Bedrock (UDP 19132)",
+    'workspace.gameUi.invite.port': "Порт игры (по желанию)",
+    'workspace.gameUi.invite.endpoint': "Адрес WireGuard host:port (по желанию)",
+    'workspace.gameUi.invite.agree': "Понимаю, что прямое подключение к игре идёт мимо текущего VPN, друг увидит адрес этого компьютера и открыт только этот порт игры",
+    'workspace.gameUi.invite.create': "Создать приглашение",
+    'workspace.gameUi.invite.creating': "Создаётся…",
+    'workspace.gameUi.invite.close': "Закрыть доступ",
+    'workspace.gameUi.invite.revoke': "Отозвать",
+    'workspace.gameUi.invite.copyLink': "Копировать ссылку",
+    'workspace.gameUi.invite.copyWg': "Копировать профиль WireGuard",
+    'workspace.gameUi.invite.copyHost': "Копировать профиль для этого компьютера",
+    'workspace.gameUi.invite.copied': "Скопировано.",
+    'workspace.gameUi.invite.copyFailed': "Не удалось скопировать. Разрешите доступ к буферу обмена и попробуйте снова.",
+    'workspace.gameUi.invite.secret': "В этой ссылке, профиле и QR-коде есть личный ключ для друга. Любой, кто их получит, сможет подключиться к этому порту игры и увидеть адрес компьютера. Не публикуйте их в общих чатах.",
+    'workspace.gameUi.invite.openGuard': "Открыть настройки защиты",
+    'workspace.gameUi.invite.hide': "Скрыть",
+    'workspace.gameUi.invite.qrAlt': "QR-код WireGuard с приглашением для друга",
+    'workspace.gameUi.invite.hostTitle': "Профиль WireGuard для этого компьютера",
+    'workspace.gameUi.invite.hostHint': "Оставьте этот профиль только на этом компьютере и примените в WireGuard вместе с ограничением портов. Другу его не отправляйте.",
+    'workspace.gameUi.invite.factAddress': "Адрес в игре",
+    'workspace.gameUi.invite.factPort': "Открыт порт",
+    'workspace.gameUi.invite.factScope': "Закрыто",
+    'workspace.gameUi.invite.scopeValue': "Остальные порты, домашняя сеть и интернет",
+    'workspace.gameUi.invite.factNat': "Доступность",
+    'workspace.gameUi.invite.natDirect': "Прямой внешний порт",
+    'workspace.gameUi.invite.natRelay': "Через указанный посредник",
+    'workspace.gameUi.invite.natNeeded': "Нужен доступный адрес WireGuard или посредник",
+    'workspace.gameUi.invite.created': "Приглашение готово. Передайте ссылку или QR-код другу по закрытому каналу.",
+    'workspace.gameUi.invite.closed': "Доступ закрыт. Все приглашения Minecraft отозваны.",
+    'workspace.gameUi.invite.revoked': "Приглашение отозвано.",
+    'workspace.gameUi.invite.blocked': "Приглашения заблокированы, пока включены аварийное отключение, «Всегда скрывать мой адрес», усиленная защита или Tor.",
+    'workspace.gameUi.invite.stoppedByProtection': "Доступ остановлен, потому что включилась защита.",
+    'workspace.gameUi.invite.failed': "Не удалось обновить приглашение.",
+    'workspace.gameUi.invite.peerConnected': "Друг подключился",
+    'workspace.gameUi.invite.peerSeen': "Подключался ранее ({count})",
+    'workspace.gameUi.invite.peerWaiting': "Ждём подключения друга",
+    'workspace.gameUi.invite.peerPending': "Ждём активации приглашения",
+    'workspace.gameUi.invite.peerStopped': "Доступ остановлен. Закройте доступ или создайте новое приглашение.",
+    'workspace.gameUi.invite.peerTitle': "{edition} · {address}",
+    'workspace.gameUi.invite.editionJava': "Minecraft Java",
+    'workspace.gameUi.invite.editionBedrock': "Minecraft Bedrock",
+    'workspace.gameUi.err.blockedByProtection': "Заблокировано действующим режимом защиты.",
+    'workspace.gameUi.err.invalidPort': "Укажите номер порта от 1 до 65535.",
+    'workspace.gameUi.err.invalidEndpoint': "Укажите адрес WireGuard в виде host:port.",
+    'workspace.gameUi.err.invalidRelay': "Укажите адрес посредника в виде host:port.",
+    'workspace.gameUi.err.tooManyPeers': "Слишком много активных приглашений. Закройте доступ, чтобы освободить место.",
+    'workspace.gameUi.err.peerNotFound': "Приглашение не найдено.",
+    'workspace.gameUi.err.invalidLabel': "Укажите короткое имя без секретных данных.",
     'uxaudit.keysBootstrapNotice': 'Административного ключа пока нет. Выпустите первый ключ: его секрет покажется один раз.',
+    'gateway.qrCaption': 'Отсканируйте в Telegram на телефоне',
+    'connect.available': 'доступно {count}',
+    'desk.autostartStateOff': 'Запуск при входе выключен.',
+    'desk.autostartStateOn': 'Запуск при входе включён.',
+    'desk.modeSourceCheckout': 'Исходники проекта: data/ рядом с проектом',
+    'guide.title': "Первые шаги",
+    'guide.goal': "С чего начать?",
+    'guide.demo': "Интерактивное демо ↗",
+    'guide.newTab': "Откроется в новой вкладке",
+    'guide.hide': "Скрыть",
+    'guide.resume': "Продолжить подсказки",
+    'guide.change': "Сменить задачу",
+    'guide.back': "Назад",
+    'guide.next': "Дальше",
+    'guide.finish': "Завершить",
+    'guide.show': "Показать здесь",
+    'guide.open': "Перейти в {page}",
+    'guide.results': "Сравнить результаты",
+    'guide.errors': "Ошибки и экспорт",
+    'guide.list': "Импорт списка",
+    'guide.settings': "Импорт настроек",
+    'guide.quality': "Раскройте «Динамика качества проверок» и выберите период. Если сохранённых результатов ещё нет, в демо есть примеры.",
+    'guide.select': "Отметьте в таблице от 2 до 5 строк. Если строк мало, проверьте фильтры и выбранное представление.",
+    'guide.compare': "На панели выделенных строк нажмите кнопку сравнения, чтобы увидеть показатели рядом.",
+    'guide.failed': "Выберите «{failed}» и откройте «{details}» в строке, чтобы узнать причину сбоя.",
+    'guide.diagnose': "Посмотрите, на каком этапе последней проверки выбыли адреса. Раскройте список потерь с причинами.",
+    'guide.export': "Проверьте фильтры и представление перед нажатием «{export}». Смена фильтров сама по себе не обновляет файлы.",
+    'guide.choose': "Выберите файл TXT, CSV или JSON. Предпросмотр откроется автоматически, список останется без изменений.",
+    'guide.mode': "Проверьте, в какой список попадут данные. «Дополнить» сохраняет прежние записи, «Заменить» перезаписывает список.",
+    'guide.preview': "Проверьте дубликаты и отклонённые строки в предпросмотре. Список изменится только после нажатия «{apply}».",
+    'guide.backup': "Чтобы сохранить копию текущих настроек, сначала выгрузите их в файл JSON.",
+    'guide.review': "Выберите JSON с настройками, проверьте изменения и подтвердите или отмените импорт. При импорте несохранённые правки пропадут.",
+    'quickStart.title': "Быстрый старт",
+    'quickStart.advanced': "Расширенный режим",
+    'quickStart.purpose': "Для чего нужен прокси?",
+    'quickStart.extract': "Сбор данных с сайта",
+    'quickStart.site': "Мой сайт",
+    'quickStart.all': "Все включённые источники",
+    'quickStart.found': "Найдено",
+    'quickStart.partial': "Расширьте список стран или источников либо оставьте найденное.",
+    'quickStart.configure': "Настроить подробнее",
+    'quickStart.enable': "Включить расширенный режим?",
+    'quickStart.anyCountry': "Любая страна",
+    'quickStart.permission': "Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.",
+    'quickStart.unavailable': "Сервис недоступен. Проверьте адрес и повторите попытку позже.",
+    'quickStart.replace': "Заменить несохранённые изменения формы?",
+    'quickStart.privacy': "Приватность и ответственное использование",
+    'quickStart.tryAnyCountry': "Попробовать любую страну",
+    'quickStart.openSources': "Проверить источники",
+    'alltools.tripkit.title': "Набор перед поездкой",
+    'alltools.tripkit.line': "Серверы, установщики, профиль для iPhone и памятка",
+    'alltools.tripkit.words': "поездка набор офлайн архив zip папка страна",
+    'workspace.unblock.tripkit.title': "Набор перед поездкой",
+    'workspace.unblock.tripkit.hint': "Выберите страну, чтобы собрать в папку или архив свежие подписанные серверы, нужные установщики, профили для iPhone и памятку. Размер виден до скачивания.",
+    'workspace.unblock.tripkit.country': "Страна поездки",
+    'workspace.unblock.tripkit.chooseCountry': "Выберите страну",
+    'workspace.unblock.tripkit.format': "Сохранить как",
+    'workspace.unblock.tripkit.zip': "Архив ZIP",
+    'workspace.unblock.tripkit.folder': "Папка",
+    'workspace.unblock.tripkit.apps': "Какие установщики добавить",
+    'workspace.unblock.tripkit.iphone': "Добавить файлы настройки для iPhone",
+    'workspace.unblock.tripkit.preview': "Показать размер и состав",
+    'workspace.unblock.tripkit.build': "Собрать набор",
+    'workspace.unblock.tripkit.summary': "Общий размер: {total} · скачать: {download} ({kind})",
+    'workspace.unblock.tripkit.exact': "точно",
+    'workspace.unblock.tripkit.estimate': "оценка",
+    'workspace.unblock.tripkit.cached': "уже проверен на этом компьютере",
+    'workspace.unblock.tripkit.checks': "Проверка: {checks}",
+    'workspace.unblock.tripkit.checksOnline': "Цифровые подписи и контрольные суммы",
+    'workspace.unblock.tripkit.checksPack': "Подпись офлайн-пакета, подписи серверов и контрольные суммы",
+    'workspace.unblock.tripkit.item.servers': "Свежие подписанные серверы и зашифрованный файл",
+    'workspace.unblock.tripkit.item.iphone': "Файлы настройки для iPhone",
+    'workspace.unblock.tripkit.item.memo': "Краткая памятка на вашем языке и список сумм",
+    'workspace.unblock.tripkit.iphoneSkipped': "Файлы настройки для iPhone не удалось собрать для этих серверов — они пропущены.",
+    'workspace.unblock.tripkit.publicRisk': "В набор входят общедоступные серверы, принадлежащие незнакомцам. Они могут видеть, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк. Перед включением VPN проверьте местные правила.",
+    'workspace.unblock.tripkit.ready': "Набор проверен и сохранён ({size}, серверов: {servers}, для {country}: {countryCount}).",
+    'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
+    'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
+    'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
   }
 };
 
@@ -15397,17 +16187,6 @@ function repaintLanguage() {
   }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
-  // Quick start and the guide have shorter language lists. Keep their own
-  // translations where available and use the shared labels for English fallbacks.
-  if (lang === 'en') return;
-  const mode = $('workspace-mode');
-  if (mode?.textContent === 'Advanced mode') {
-    mode.textContent = mode.title = t('shell.modeAdvanced');
-  }
-  const goal = $('start-guide')?.querySelector(':scope > strong');
-  if (goal?.textContent === messages.en['workspace.unblock.first.title']) {
-    goal.textContent = t('workspace.unblock.first.title');
-  }
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has
@@ -15685,6 +16464,12 @@ const legacyServerKeys = {
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
+  'Start at login is off.': 'desk.autostartStateOff',
+  'Запуск при входе выключен.': 'desk.autostartStateOff',
+  'Start at login is on.': 'desk.autostartStateOn',
+  'Запуск при входе включён.': 'desk.autostartStateOn',
+  'source checkout: data/ next to the project': 'desk.modeSourceCheckout',
+  'исходники проекта: data/ рядом с проектом': 'desk.modeSourceCheckout',
 };
 
 const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));
@@ -18779,7 +19564,7 @@ return {
   createStateText, createRollingNumber, createTimer, createSearchSteps,
   createSheet, createChoiceCards, createSwitch, createCheckbox,
   createSegmentedControl, createTabBar, createTile, createCopyButton,
-  createProxyList, createQRCode, createStateCard, createToaster,
+  createProxyList, createQRCode, encodeQrMatrix, createStateCard, createToaster,
   createSkeleton, createFocusRing,
 };
 })();
@@ -19308,7 +20093,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
     nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
     stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
-    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    plan_outdated: 'moveOld', server_not_found: 'moveForeign', link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
     not_encrypted: 'badLink', invalid_reply: 'badCode'
   };
   const run = fn => work('family', async () => {
@@ -19319,7 +20104,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
   });
-  let undo = '', pairing = '', choices = '', revision = 0, preview = 0;
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false, noteKind = '';
   const forget = () => {
     revision++;
     clear(part('output'));
@@ -19335,6 +20120,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
     part('until').hidden = !info.expires;
     part('limits').hidden = false;
+    part('restore').hidden = !info.undo;
   }
   function loadGuest() {
     const selected = guest();
@@ -19352,6 +20138,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -19368,16 +20155,17 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     if (!panel.open || current !== preview) return;
     const box = part('review'), rows = node('ul');
     rows.append(...answer.servers.map(row => node('li', '', destination(row))));
-    const actions = line(button('family.cancel', cancel));
-    if (answer.confirm) actions.prepend(button('family.apply', () => run(async () => {
+    const actions = line(button('family.cancel', cancel)), move = answer.move;
+    if (answer.confirm) actions.prepend(button(move ? 'family.moveApply' : 'family.apply', () => run(async () => {
       if (current !== preview || !panel.open) return;
       const result = await task('family.apply', {confirm: answer.confirm});
       cancel();
       undo = result.undo;
-      part('saved').hidden = false;
-      part('saved').scrollIntoView({block: 'nearest'});
+      part('saved').hidden = Boolean(move);
+      part('moved').hidden = !move;
+      part(move ? 'moved' : 'saved').scrollIntoView({block: 'nearest'});
     }), 'button primary'));
-    show(box, node('p', '', text(!answer.confirm ? 'known' : answer.public ? 'newPublic' : 'newOwn')),
+    show(box, node('p', '', text(!answer.confirm ? 'known' : move ? 'moveReview' : answer.public ? 'newPublic' : 'newOwn', move)),
       rows, node('p', 'hint', answer.skipped ? text('skipped', {count: answer.skipped}) : ''), actions);
     box.scrollIntoView({block: 'nearest'});
   }
@@ -19402,10 +20190,32 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
   click('undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('saved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('saved').hidden = true;
     notice('family', {key: 'family.undone', tone: 'good'});
+  }));
+  click('move-undo', () => run(async () => {
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('moved').hidden = true;
+      }
+      throw error;
+    }
+    undo = '';
+    part('moved').hidden = true;
+    notice('family', {key: 'family.moveUndone', tone: 'good'});
   }));
 
   source.addEventListener('change', () => { forget(); render(); loadGuest(); });
@@ -19440,11 +20250,69 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
 
+  click('restore', () => {
+    const selected = guest(), current = revision;
+    if (!selected) return;
+    run(async () => {
+      try {
+        await task('family.restore', {guest: selected.id});
+      } catch (error) {
+        if (error.code === 'nothing_to_restore') {
+          part('restore').hidden = true;
+          throw Object.assign(error, {code: 'confirm_expired'});
+        }
+        throw error;
+      }
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && part('send').open) showLimits(info);
+      notice('family', {key: 'family.limitsUndone', tone: 'good'});
+    });
+  });
+  const note = part('note'), hide = () => { noteKind = ''; clear(note); };
+  click('move', () => run(async () => {
+    let made;
+    try {
+      made = await task('family.address', {consent: true});
+    } catch (error) {
+      if (error.code === 'nothing_to_share') {
+        notice('family', {key: 'family.moveCount', values: {guests: 0, left: (tools().sharing?.list || []).length}, tone: 'bad'});
+        return;
+      }
+      if (error.code === 'not_started_yet') throw Object.assign(error, {code: 'not_running'});
+      throw error;
+    }
+    if (!panel.open || !part('send').open) return;
+    noteKind = 'move';
+    show(note, node('p', '', text('moveCount', made)), line(button('copy', () => copy('family', made.text)),
+      button('phone.file', () => saveFile({name: 'new-address.txt', content: made.text})), button('phone.hide', hide)));
+    if (made.qr_svg) note.append(picture(made.qr_svg, text('moveMake')));
+  }));
+  click('members', () => run(async () => {
+    const page = await task('family.members', {consent: true});
+    if (!panel.open || !part('send').open) return task('family.members_stop');
+    onPhone = true;
+    noteKind = 'members';
+    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')),
+      Object.assign(node('p', 'hint', page.address + ' · ' + page.code), {dir: 'ltr'}));
+    render();
+  }));
+  function closeMembers() {
+    if (onPhone) run(() => task('family.members_stop'));
+    onPhone = false;
+    if (noteKind === 'members') hide();
+  }
+  click('members-stop', () => {
+    onPhone = false;
+    if (noteKind === 'members') hide();
+    run(() => task('family.members_stop'));
+  });
+
   click('offer', () => run(async () => {
     if (!panel.open || !part('lan').open) return;
     const result = await task('family.offer', {consent: true});
     if (!panel.open || !part('lan').open) return task('family.stop');
     pairing = result.pairing;
+    part('code-qr').replaceChildren(picture(result.qr_svg, text('copyCode')));
     render();
   }));
   click('copy-code', () => { if (pairing) copy('family', pairing); });
@@ -19466,10 +20334,15 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
   }
   part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
-  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
+  part('send').addEventListener('toggle', () => {
+    if (part('send').open) return loadGuest();
+    forget();
+    closeMembers();
+  });
   panel.addEventListener('toggle', () => {
     if (panel.open) return render();
     closeLan();
+    closeMembers();
     forget();
     cancel();
     clear(part('report'));
@@ -19493,16 +20366,590 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
+    part('guests').hidden = !guests.length;
+    const page = tools().members;
+    if (!page?.running && onPhone) {
+      onPhone = false;
+      if (noteKind === 'members') hide();
+    }
+    part('members').hidden = Boolean(page?.running);
+    part('members-stop').hidden = !page?.running;
     const active = tools().family;
-    if (!active?.running) pairing = '';
+    if (!active?.running) {
+      pairing = '';
+      part('code-qr').replaceChildren();
+    }
     part('wait').hidden = !pairing;
     part('offer').hidden = part('receive').hidden = Boolean(active?.running);
     part('stop').hidden = !active?.running;
     if (pairing) part('left').textContent = text('left', active);
   }
   return {render};
+}
+// The way out through one's own home. The code of a device lives only in this window, never in the shared state.
+function createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work, notice, copy, openSection, moment, size}) {
+  const part = id => el('homeexit-' + id), panel = el('homeexit');
+  el('help').before(panel);
+  const text = (key, values) => label('homeexit.' + key, values);
+  const submit = (id, run) => part(id).addEventListener('submit', event => { event.preventDefault(); run(); });
+  const click = (id, run) => part(id).addEventListener('click', run);
+  // The switch itself found out what the check would have said, so the check explains it.
+  const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
+
+  function forgetReview() {
+    confirm = '';
+    part('review').hidden = true;
+  }
+  function hideCode() {
+    code = null;
+    codeLang = '';
+    codeFresh = false;
+    part('code').replaceChildren();
+    part('code').hidden = true;
+  }
+  function showCode(made, {scroll = true, fresh = true} = {}) {
+    code = made;
+    codeLang = lang;
+    codeFresh = fresh;
+    part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
+      node('p', 'hint', text('codeHow'))].filter(Boolean));
+    const actions = node('div', 'ob-actions');
+    actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
+    part('code').append(actions);
+    part('code').hidden = false;
+    if (scroll) part('code').scrollIntoView({block: 'nearest'});
+  }
+
+  /** What to do about the answer of the check, the most promising first. */
+  function advice({state, why, port, computer, address}) {
+    if (['ready', 'vpn', 'offline'].includes(state)) return [];
+    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.provider'), text('do.other')];
+  }
+  const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
+  function drawVerdict() {
+    const signature = lang + JSON.stringify([found, saved]);
+    if (signature === drawn) return;
+    drawn = signature;
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    box.hidden = !found;
+    if (found) {
+      const rows = node('ul');
+      rows.append(...[found.why && text('why.' + found.why), ...advice(found)].filter(Boolean).map(line => node('li', '', line)));
+      box.replaceChildren(node('strong', '', text('s.' + found.state)), rows);
+      if (['by_hand', 'ipv6', 'no'].includes(found.state)) {
+        const actions = node('div', 'ob-actions');
+        actions.append(button('ways.w.own', () => openSection('buy')));
+        box.append(actions);
+      }
+    }
+    part('form').hidden = found ? !usable : !known.length;
+    part('name-box').hidden = known.length > 0;
+    part('name').required = !known.length;
+    part('known').hidden = !known.length;
+    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    part('myself-box').hidden = !byHand();
+    // Without this the switch would only fail: the router has just said that it does not open the port.
+    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+  }
+  const check = async () => {
+    found = await task('homeexit.check');
+    drawVerdict();
+  };
+
+  click('check', () => {
+    forgetReview();
+    return work('homeexit', check);
+  });
+  submit('form', () => {
+    forgetReview();
+    return work('homeexit', async () => {
+      const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
+        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
+      confirm = shown.confirm;
+      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+        shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
+      part('review').hidden = false;
+      part('start').focus({preventScroll: true});
+    });
+  });
+  part('form').addEventListener('input', forgetReview);
+  click('start', () => work('homeexit', async () => {
+    const offer = confirm;
+    forgetReview();
+    try {
+      const reply = await task('homeexit.start', {confirm: offer});
+      if (reply.code) showCode(reply.code);
+    } catch (error) {
+      if (closed.has(error.code)) await check();
+      throw error;
+    }
+  }));
+  click('stop', () => work('homeexit', async () => {
+    hideCode();
+    await task('homeexit.stop');
+    await remember();
+  }));
+  submit('add', () => work('homeexit', async () => {
+    const name = part('more').value.trim();
+    if (!name) return;
+    const made = await task('homeexit.add', {name});
+    part('more').value = '';
+    showCode(made);
+  }));
+
+  async function remember() {
+    saved = await task('homeexit.saved');
+    part('auto').checked = saved.autostart;
+    part('myself').checked = saved.forwarded;
+    part('host').value = saved.host || '';
+    drawVerdict();
+  }
+  panel.addEventListener('toggle', () => {
+    if (panel.open) {
+      part('name').value ||= label('devices.aPhone');
+      render();
+      return look('homeexit', remember);
+    }
+    hideCode();
+    forgetReview();
+    found = null;
+    drawVerdict();
+    notice('homeexit');
+  });
+
+  function drawDevices(devices) {
+    const signature = lang + JSON.stringify(devices);
+    if (signature === listed) return;
+    listed = signature;
+    part('list').replaceChildren(...devices.map(device => {
+      const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
+      const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
+      const remove = button('devices.remove', () => {
+        if (!window.confirm(text('confirmRemove', {name: device.name}))) return;
+        return work('homeexit', async () => {
+          await task('homeexit.remove', {device: device.id});
+          if (code?.device === device.id) hideCode();
+        });
+      }, 'button light compact');
+      for (const item of [show, remove]) item.setAttribute('aria-label', item.textContent + ' · ' + device.name);
+      const last = device.online ? text('online') : device.seen ? text('seen', {time: moment(device.seen)}) : text('never');
+      const actions = node('span', 'ob-actions');
+      actions.append(show, remove);
+      line.append(name, node('span', 'hint', [last, device.used && size(device.used)].filter(Boolean).join(' · ')), actions);
+      if (device.outdated) line.append(node('p', 'hint', label('help.outdated')));
+      return line;
+    }));
+  }
+  function render() {
+    if (!panel.open) return;
+    const home = tools().homeexit || {}, on = home.running === true, devices = on ? home.devices || [] : [];
+    part('setup').hidden = on || home.waiting === true;
+    part('live').hidden = !part('setup').hidden;
+    part('add').hidden = !on;
+    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting ? text('waiting') : '');
+    const notes = !on ? [] : [home.vpn && text('vpnOn'), home.only_ipv6 && text('s.ipv6'), text(home.away ? 'away' : 'notAway')].filter(Boolean);
+    if (noted !== notes.join('\n')) {
+      noted = notes.join('\n');
+      part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
+    }
+    drawDevices(devices);
+    if (code && codeLang !== lang) showCode(code, {scroll: false, fresh: codeFresh});
+    const shown = code && devices.find(device => device.id === code.device);
+    if (codeFresh && shown && !shown.outdated) codeFresh = false;
+    // A code that no longer opens anything must not be scanned. Right after the start or showing a fresh code the state may still be an old one.
+    if (code && (wasOn && !on || shown && shown.outdated && !codeFresh)) hideCode();
+    wasOn = on;
+    drawVerdict();
+    part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+  }
+  return {render};
+}
+// Remote home computer access: closed by default, explicit expiry required, secrets stay only in memory.
+function createHomePcPage({el, label, node, button, picture, tools, task, work, notice, copy, saveFile, openSection, day}) {
+  const part = id => el('homepc-' + id), panel = el('homepc');
+  const nearby = el('ways')?.querySelector('[data-ob-open="nearby"]');
+  if (nearby) nearby.after(part('open'));
+  const nearbySection = el('nearby');
+  if (nearbySection) nearbySection.after(panel);
+  else el('help').before(panel);
+
+  const text = (key, values) => label('homepc.' + key, values);
+  const clearBox = box => { box.replaceChildren(); box.hidden = true; };
+  const hide = box => { box.hidden = true; };
+  const line = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items);
+    return row;
+  };
+  const scopeIds = ['desktop', 'vnc', 'files', 'smb', 'moonlight', 'steam', 'custom'];
+  const scopeBoxes = () => scopeIds.map(id => part('s-' + id));
+  const localErrors = {
+    blocked_by_protection: 'err.protected',
+    invalid_ports: 'err.ports',
+    invalid_port: 'err.port',
+    invalid_protocol: 'err.ports',
+    invalid_preset: 'err.ports',
+    invalid_ttl: 'err.ttl',
+    invalid_invite_ttl: 'err.ttl',
+    invalid_label: 'err.label',
+    invalid_endpoint: 'err.address',
+    invalid_relay: 'err.address',
+    confirmation_required: 'err.expiredPreview',
+    invalid_invite: 'err.badCode',
+    invite_expired: 'err.codeExpired',
+    invite_already_used: 'err.codeUsed',
+    revoked: 'err.badCode',
+    too_many_peers: 'err.full',
+    no_address: 'err.full',
+    peer_not_found: 'err.notFound',
+    invalid_peer_id: 'err.notFound',
+    storage_failed: 'err.storage',
+    clock_unavailable: 'err.storage',
+    invalid_wg_config: 'err.storage',
+  };
+
+  let previewConfirm = '', previewToken = 0, lastPreviewAnswer = null, lastPreviewLang = '';
+  let issuedTicket = '', clientWg = '', hostWg = '';
+  let cachedStatus = null, lastToolSig = '', listSignature = '';
+
+  const statusOf = () => {
+    const polled = tools().homepc;
+    if (polled) {
+      const sig = JSON.stringify(polled);
+      if (sig !== lastToolSig) {
+        lastToolSig = sig;
+        cachedStatus = polled;
+      }
+    }
+    return cachedStatus || {
+      enabled: false,
+      running: false,
+      stopped_by_protection: false,
+      counts: {pending: 0, active: 0, revoked: 0, expired: 0, connected: 0},
+      peers: [],
+      protection_conflicts: [],
+    };
+  };
+
+  const run = fn => work('homepc', async () => {
+    try { await fn(); }
+    catch (error) {
+      if (!Object.hasOwn(localErrors, error.code)) throw error;
+      notice('homepc', {key: 'homepc.' + localErrors[error.code], tone: 'bad'});
+    }
+    if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
+  });
+
+  const clearHostProfile = () => {
+    hostWg = '';
+    part('host-code').textContent = '';
+    hide(part('host-box'));
+  };
+
+  const wipeSecrets = () => {
+    issuedTicket = '';
+    clientWg = '';
+    part('ticket-code').textContent = '';
+    part('client-code').textContent = '';
+    part('qr').replaceChildren();
+    hide(part('no-qr'));
+    part('claim-input').value = '';
+    hide(part('invite'));
+    hide(part('client'));
+    clearHostProfile();
+  };
+
+  const cancelPreview = () => {
+    previewToken++;
+    previewConfirm = '';
+    lastPreviewAnswer = null;
+    lastPreviewLang = '';
+    clearBox(part('review'));
+  };
+
+  const clear = () => {
+    cancelPreview();
+    wipeSecrets();
+    notice('homepc');
+  };
+
+  const syncCustom = () => {
+    const customOn = part('s-custom').checked;
+    part('custom-fields').hidden = !customOn;
+    part('port').disabled = !customOn;
+    part('protocol').disabled = !customOn;
+  };
+
+  const selectedScope = () => scopeBoxes().filter(box => box.checked).map(box => box.value);
+
+  const formatPorts = ports => {
+    if (!Array.isArray(ports) || !ports.length) return '—';
+    return ports.map(item => item.protocol.toUpperCase() + ' ' + item.port).join(', ');
+  };
+
+  const renderPreview = answer => {
+    const box = part('review');
+    const items = [];
+    items.push(node('p', '', text('reviewPorts', {ports: formatPorts(answer.ports)})));
+    items.push(node('p', 'hint', text('reviewClosed')));
+    const hours = Math.round((Number(answer.ttl_seconds) || 0) / 3600);
+    items.push(node('p', 'hint', text('reviewTtl', {hours})));
+    const natKey = answer.nat?.mode === 'direct' ? 'nat.direct'
+      : answer.nat?.mode === 'own_relay' ? 'nat.relay' : 'nat.needed';
+    items.push(node('p', 'hint', text(natKey)));
+    items.push(node('div', 'ob-risk', text('reviewRisk')));
+    const conflicts = Array.isArray(answer.protection_conflicts) ? answer.protection_conflicts : [];
+    const enableBtn = button('homepc.enable', () => {
+      if (!previewConfirm || conflicts.length) return;
+      const confirm = previewConfirm;
+      cancelPreview();
+      run(async () => {
+        const result = await task('homepc.enable', {confirm});
+        if (!panel.open) return;
+        cachedStatus = result.status || cachedStatus;
+        issuedTicket = result.ticket || '';
+        part('ticket-code').textContent = issuedTicket;
+        part('invite').hidden = !issuedTicket;
+        hide(part('client'));
+        render();
+        part('invite').scrollIntoView({block: 'nearest'});
+      });
+    }, 'button primary');
+    enableBtn.disabled = !previewConfirm || conflicts.length > 0;
+    enableBtn.id = 'ob-homepc-enable';
+    const cancelBtn = button('homepc.cancel', cancelPreview, 'button light');
+    cancelBtn.id = 'ob-homepc-cancel';
+    if (conflicts.length) items.push(node('div', 'ob-risk', text('err.protected')));
+    items.push(line(enableBtn, cancelBtn));
+    box.replaceChildren(...items);
+    box.hidden = false;
+    lastPreviewAnswer = answer;
+    lastPreviewLang = lang;
+  };
+
+  const showPreview = (answer, current) => {
+    if (!panel.open || current !== previewToken) return;
+    previewConfirm = answer.confirm || '';
+    renderPreview(answer);
+    part('review').scrollIntoView({block: 'nearest'});
+  };
+
+  const showClient = result => {
+    if (!panel.open) return;
+    clientWg = result.client_wg || '';
+    if (result.status) cachedStatus = result.status;
+    clearHostProfile();
+    part('client-code').textContent = clientWg;
+    if (result.qr_svg) {
+      part('qr').replaceChildren(picture(result.qr_svg, text('qrAlt')));
+      part('qr').hidden = false;
+      hide(part('no-qr'));
+    } else {
+      part('qr').replaceChildren();
+      part('qr').hidden = true;
+      part('no-qr').hidden = false;
+    }
+    issuedTicket = '';
+    part('ticket-code').textContent = '';
+    hide(part('invite'));
+    part('client').hidden = !clientWg;
+    render();
+    part('client').scrollIntoView({block: 'nearest'});
+  };
+
+  for (const box of scopeBoxes()) {
+    box.addEventListener('change', () => {
+      syncCustom();
+      cancelPreview();
+    });
+  }
+  for (const btn of panel.querySelectorAll('[data-homepc-hours]')) {
+    btn.addEventListener('click', () => {
+      part('hours').value = btn.dataset.homepcHours;
+      cancelPreview();
+    });
+  }
+  for (const id of ['port', 'protocol', 'label', 'hours', 'endpoint', 'relay']) {
+    part(id).addEventListener('input', cancelPreview);
+  }
+
+  part('guard-btn')?.addEventListener('click', () => {
+    openSection?.('guard');
+  });
+
+  part('form').addEventListener('submit', event => {
+    event.preventDefault();
+    cancelPreview();
+    notice('homepc');
+    const scope = selectedScope();
+    if (!scope.length) return notice('homepc', {key: 'homepc.err.ports', tone: 'bad'});
+    const hours = Number(part('hours').value);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+      return notice('homepc', {key: 'homepc.err.ttl', tone: 'bad'});
+    }
+    const payload = {
+      scope,
+      label: part('label').value.trim() || text('labelDefault'),
+      ttl_seconds: hours * 3600,
+    };
+    if (scope.includes('custom')) {
+      const port = Number(part('port').value);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        return notice('homepc', {key: 'homepc.err.port', tone: 'bad'});
+      }
+      payload.port = port;
+      payload.protocol = part('protocol').value;
+    }
+    const ep = part('endpoint').value.trim();
+    const relay = part('relay').value.trim();
+    if (ep) payload.endpoint = ep;
+    if (relay) payload.relay = relay;
+    const current = previewToken;
+    run(async () => showPreview(await task('homepc.preview', payload), current));
+  });
+
+  part('ticket-copy').addEventListener('click', () => {
+    if (issuedTicket) copy('homepc', issuedTicket);
+  });
+  part('claim-now').addEventListener('click', () => {
+    if (!issuedTicket) return;
+    const ticket = issuedTicket;
+    run(async () => showClient(await task('homepc.claim', {ticket})));
+  });
+  part('hide').addEventListener('click', () => {
+    issuedTicket = '';
+    part('ticket-code').textContent = '';
+    hide(part('invite'));
+  });
+  part('client-copy').addEventListener('click', () => {
+    if (clientWg) copy('homepc', clientWg);
+  });
+  part('client-save').addEventListener('click', () => {
+    if (clientWg) saveFile({name: 'home-pc-client.conf', content: clientWg});
+  });
+  part('client-hide').addEventListener('click', () => {
+    clientWg = '';
+    part('client-code').textContent = '';
+    part('qr').replaceChildren();
+    hide(part('no-qr'));
+    hide(part('client'));
+  });
+  part('claim-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const ticket = part('claim-input').value.trim();
+    part('claim-input').value = '';
+    if (!ticket) return;
+    run(async () => showClient(await task('homepc.claim', {ticket})));
+  });
+
+  part('host-btn').addEventListener('click', () => run(async () => {
+    const result = await task('homepc.wg_host');
+    if (!panel.open) return;
+    hostWg = result.config || '';
+    part('host-code').textContent = hostWg;
+    part('host-box').hidden = !hostWg;
+  }));
+  part('host-copy').addEventListener('click', () => {
+    if (hostWg) copy('homepc', hostWg);
+  });
+  part('host-save').addEventListener('click', () => {
+    if (hostWg) saveFile({name: 'home-pc-host.conf', content: hostWg});
+  });
+  part('host-hide').addEventListener('click', clearHostProfile);
+  part('stop').addEventListener('click', () => run(async () => {
+    const result = await task('homepc.stop');
+    cachedStatus = result.status || null;
+    wipeSecrets();
+    cancelPreview();
+    render();
+    notice('homepc', {key: 'homepc.stopped', tone: 'good'});
+  }));
+
+  panel.addEventListener('toggle', () => {
+    if (!panel.open) return clear();
+    syncCustom();
+    render();
+    run(async () => {
+      const result = await task('homepc.status');
+      if (!panel.open) return;
+      cachedStatus = result;
+      render();
+    });
+  });
+
+  const peerRow = item => {
+    const row = node('li', 'ob-guest');
+    const title = node('strong', 'ob-name', item.label || item.peer_id);
+    const stateText = item.connected
+      ? text('stateConnected', {count: item.live_connections || 1})
+      : item.state === 'active' ? text('stateActive') : text('statePending');
+    const details = [stateText, formatPorts(item.ports), item.peer_ip, text('until', {date: day(item.expires_at)})].join(' · ');
+    const revokeBtn = button('homepc.disconnect', () => run(async () => {
+      const result = await task('homepc.revoke', {peer_id: item.peer_id});
+      cachedStatus = result.status || cachedStatus;
+      clearHostProfile();
+      render();
+      notice('homepc', {key: 'homepc.disconnected', tone: 'good'});
+    }), 'button light compact');
+    revokeBtn.setAttribute('aria-label', revokeBtn.textContent + ' · ' + title.textContent);
+    row.append(title, node('span', 'hint', details), revokeBtn);
+    return row;
+  };
+
+  function render() {
+    if (!panel.open) return;
+    const state = statusOf();
+    const livePeers = Array.isArray(state.peers)
+      ? state.peers.filter(item => item.state === 'pending' || item.state === 'active')
+      : [];
+    const conflicts = Array.isArray(state.protection_conflicts) ? state.protection_conflicts : [];
+    const showProtected = conflicts.length > 0 || Boolean(state.stopped_by_protection);
+    part('protected').hidden = !showProtected;
+    const protectedMsg = state.stopped_by_protection
+      ? text('stoppedByProtection')
+      : conflicts.length ? text('err.protected') : '';
+    const protectedText = part('protected-text');
+    if (protectedText) protectedText.textContent = protectedMsg;
+    else part('protected').textContent = protectedMsg;
+    if (part('guard-btn')) part('guard-btn').hidden = !showProtected || !openSection;
+
+    if (state.storage_error) {
+      notice('homepc', {key: 'homepc.err.storage', tone: 'bad'});
+    }
+
+    const counts = state.counts || {};
+    part('status').hidden = showProtected;
+    part('status').textContent = showProtected
+      ? ''
+      : state.running && livePeers.length
+        ? text('statusOpen', {active: counts.active || 0, connected: counts.connected || 0, pending: counts.pending || 0})
+        : text('statusClosed');
+    part('label').placeholder = text('labelDefault');
+
+    const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
+    part('active').hidden = !hasActiveSection;
+    if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
+    part('summary').textContent = livePeers.length
+      ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
+      : '';
+    if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
+      renderPreview(lastPreviewAnswer);
+    }
+    const sig = JSON.stringify([lang, livePeers]);
+    if (sig !== listSignature) {
+      listSignature = sig;
+      part('list').replaceChildren(...livePeers.map(peerRow));
+    }
+    syncCustom();
+  }
+
+  return {render, clear};
 }
 
 // The first launch asks once what the person came for. The answer chooses the page
@@ -20180,6 +21627,100 @@ const appleHomeState = (() => {
   };
 })();
 
+// The better way of each newly opened site: two ticks that are saved at once, and the list of ways.
+// The service compares and forgets. This page only shows what it has found out.
+function setupFirstWay(refresh) {
+  const box = $('ob-first-way');
+  if (!box) return () => {};
+  const el = id => $('ob-first-way-' + id);
+  const label = (key, values) => uiLabel('firstWay.' + key, values);
+  const ticks = {first_way: el('on'), first_way_blocked: el('blocked')};
+  const waits = {country: 'waitCountry', protected: 'waitProtected', without_server: 'waitWithout', others: 'waitOthers',
+    programs: 'waitPrograms', weak: 'waitWeak'};
+  let shown = null, asked = {}, busy = false, failed = false;
+  const write = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  const names = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+  const time = found => found?.ok === true
+    ? uiLabel('netUi.video.ms', {value: new Intl.NumberFormat(lang).format(Math.max(0, Number(found.ms) || 0))}) : label('closed');
+
+  async function send(fields) {
+    if (busy) return;
+    busy = true;
+    render();
+    try {
+      failed = (await api('/api/unblock', fields, {timeoutMs: 15000}))?.ok !== true;
+      await refresh();
+    } catch {
+      failed = true;
+    } finally {
+      busy = false;
+      asked = {};
+      render();
+    }
+  }
+
+  function row(site, text, action, keep) {
+    const item = document.createElement('li'), name = document.createElement('b'), more = document.createElement('small');
+    const button = document.createElement('button');
+    name.textContent = site;
+    name.dir = 'ltr';
+    more.textContent = text;
+    button.type = 'button';
+    button.className = 'button light compact';
+    button.textContent = label(action);
+    button.setAttribute('aria-label', label(action) + ': ' + site);
+    button.disabled = busy;
+    button.addEventListener('click', () => send({action: 'first_way.keep', site, keep}));
+    item.append(name, more, button);
+    return item;
+  }
+
+  function render() {
+    box.hidden = !shown;
+    if (!shown) return;
+    const on = asked.first_way ?? shown.enabled === true;
+    ticks.first_way.checked = on;
+    ticks.first_way_blocked.checked = asked.first_way_blocked ?? shown.blocked === true;
+    for (const tick of Object.values(ticks)) tick.disabled = busy;
+    el('more').hidden = !on;
+    el('blocked-box').hidden = shown.usual === 'direct';        // There they open directly anyway.
+    const failedText = failed ? label('failed') : '';
+    write(el('message'), failedText);
+    el('message').hidden = !failedText;
+    if (!on) return;
+    const items = Array.isArray(shown.items) ? shown.items.filter(item => typeof item?.site === 'string') : [];
+    const kept = names(shown.kept), wait = waits[shown.paused], count = Number(shown.waiting) || 0;
+    const stateText = wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty');
+    write(el('state'), stateText);
+    el('state').hidden = !stateText;
+    el('forget').hidden = !items.length;
+    el('forget').disabled = busy;
+    el('forget').parentElement.hidden = !items.length;
+    const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
+    if (list.dataset.signature === signature) return;
+    list.dataset.signature = signature;
+    list.hidden = !items.length && !kept.length;
+    list.replaceChildren(
+      ...items.map(item => row(item.site, label(item.way === 'direct' ? 'goesDirect' : 'goesVpn',
+        {direct: time(item.direct), vpn: time(item.vpn)}), 'keep', true)),
+      ...kept.map(site => row(site, label('kept'), 'again', false)));
+  }
+
+  for (const [name, tick] of Object.entries(ticks)) {
+    tick.addEventListener('change', () => {
+      asked = {[name]: tick.checked};
+      send({action: 'save_options', [name]: tick.checked});
+    });
+  }
+  el('forget').addEventListener('click', () => send({action: 'first_way.forget'}));
+  document.addEventListener('pwb:language', render);
+  return reply => {
+    shown = reply?.first_way && typeof reply.first_way === 'object' ? reply.first_way : null;
+    render();
+  };
+}
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
 // click-only OONI links and antivirus inspection guidance.
 const NET_MODE_KEYS = ['weak_link', 'strict_network', 'two_paths'];
@@ -20215,6 +21756,7 @@ function setupNetworkUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
   const hasModes = view => Boolean(view?.options && NET_MODE_KEYS.some(key => key in view.options));
 
+  const firstWay = setupFirstWay(refresh);
   let netView = null;
   let heroPlaced = false;
   let modesDirty = false;
@@ -20956,6 +22498,7 @@ function setupNetworkUi(refresh) {
   }
 
   function applyState(reply) {
+    firstWay(reply);
     if (!reply) return checkJobs([]);
     netView = reply;
     appleHomeState(reply.tools || {});
@@ -21289,9 +22832,18 @@ function setupGameUi(refresh) {
   let mcMsg = null; // {tone, key}
   let mcLoadedServers = false;
 
+  let inviteBusy = false;
+  let inviteMsg = null; // {tone, key}
+  let createdInvite = null; // kept in memory only
+  let factsSig = '';
+  let peersSig = '';
+
   let pollTimer = null;
   let pollBusy = false;
 
+  function hasActivePeers() {
+    return list(gameView?.invite?.peers).length > 0;
+  }
   function clearPoll() {
     if (pollTimer !== null) {
       clearTimeout(pollTimer);
@@ -21299,7 +22851,9 @@ function setupGameUi(refresh) {
     }
   }
   function schedulePoll() {
-    if (!isTabVisible() || !(natJob || pingJob || serverJob)) return clearPoll();
+    const fast = Boolean(natJob || pingJob || serverJob);
+    const live = hasActivePeers();
+    if (!isTabVisible() || (!fast && !live)) return clearPoll();
     if (pollTimer !== null) return;
     pollTimer = setTimeout(async () => {
       pollTimer = null;
@@ -21312,7 +22866,7 @@ function setupGameUi(refresh) {
         pollBusy = false;
         schedulePoll();
       }
-    }, 400);
+    }, fast ? 400 : 2000);
   }
 
   function addFactsRows(target, rows) {
@@ -21552,6 +23106,176 @@ function setupGameUi(refresh) {
     return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
   }
 
+  function syncInvitePortPlaceholder() {
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const port = el('invite-port');
+    if (port) port.placeholder = preset === 'minecraft_bedrock' ? '19132' : '25565';
+  }
+
+  function clearCreatedInvite() {
+    createdInvite = null;
+    factsSig = '';
+    const box = el('invite-box'), qr = el('invite-qr');
+    const facts = el('invite-facts'), hostWrap = el('invite-host-wrap');
+    if (box) box.hidden = true;
+    if (qr) {
+      qr.hidden = true;
+      qr.removeAttribute('src');
+      qr.alt = '';
+    }
+    if (facts) facts.replaceChildren();
+    if (hostWrap) hostWrap.open = false;
+  }
+
+  function formatPortList(ports) {
+    return list(ports).map(rule => `${String(rule.protocol || '').toUpperCase()} ${rule.port}`).join(', ');
+  }
+
+  function inviteNatLabel(nat) {
+    if (!nat || typeof nat !== 'object') return label('invite.natNeeded');
+    if (nat.mode === 'direct') return label('invite.natDirect');
+    if (nat.mode === 'own_relay') return label('invite.natRelay');
+    return label('invite.natNeeded');
+  }
+
+  function renderInvite() {
+    const card = el('invite-card');
+    if (!card) return;
+    syncInvitePortPlaceholder();
+    const view = gameView?.invite || null;
+    const blockedList = list(view?.blocked_by_protection);
+    const blocked = blockedList.length > 0;
+    const peers = list(view?.peers);
+    const create = el('invite-create'), closeBtn = el('invite-close');
+    const agree = el('invite-agree'), blockedNote = el('invite-blocked');
+    const blockedWrap = el('invite-blocked-wrap'), openGuard = el('invite-open-guard');
+    const status = el('invite-status'), peersBox = el('invite-peers');
+    const box = el('invite-box'), facts = el('invite-facts');
+    const qrImg = el('invite-qr');
+    const copyHost = el('invite-copy-host');
+
+    if (create) {
+      create.disabled = inviteBusy || blocked;
+      write(create, label(inviteBusy ? 'invite.creating' : 'invite.create'));
+    }
+    if (agree) agree.disabled = inviteBusy || blocked;
+    if (closeBtn) {
+      closeBtn.hidden = peers.length === 0 && !view?.running;
+      closeBtn.disabled = inviteBusy;
+    }
+    const showBlockedNote = blocked || Boolean(view?.stopped_by_protection);
+    if (blockedWrap) blockedWrap.hidden = !showBlockedNote;
+    if (openGuard) openGuard.hidden = !blocked;
+    if (blockedNote) {
+      if (blocked) {
+        write(blockedNote, label('invite.blocked'));
+        blockedNote.hidden = false;
+      } else if (view?.stopped_by_protection) {
+        write(blockedNote, label('invite.stoppedByProtection'));
+        blockedNote.hidden = false;
+      } else {
+        blockedNote.hidden = true;
+        write(blockedNote, '');
+      }
+    }
+    if (createdInvite && view && (blocked || !peers.some(item => item.peer_id === createdInvite.peer_id))) {
+      clearCreatedInvite();
+    }
+    if (status) {
+      if (inviteMsg) {
+        status.dataset.tone = inviteMsg.tone || '';
+        write(status, label(inviteMsg.key));
+        status.hidden = false;
+      } else {
+        status.dataset.tone = '';
+        write(status, '');
+        status.hidden = true;
+      }
+    }
+    if (box && facts && qrImg) {
+      if (createdInvite) {
+        const rows = [];
+        if (createdInvite.game_address) rows.push([label('invite.factAddress'), createdInvite.game_address]);
+        if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
+        rows.push([label('invite.factScope'), label('invite.scopeValue')]);
+        rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
+        const nextFactsSig = JSON.stringify([lang, rows]);
+        if (nextFactsSig !== factsSig) {
+          addFactsRows(facts, rows);
+          factsSig = nextFactsSig;
+        }
+        if (createdInvite.qr_svg) {
+          const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(createdInvite.qr_svg);
+          if (qrImg.src !== src) qrImg.src = src;
+          qrImg.alt = label('invite.qrAlt');
+          qrImg.hidden = false;
+        } else {
+          qrImg.hidden = true;
+          qrImg.removeAttribute('src');
+        }
+        if (copyHost) copyHost.disabled = !createdInvite.host_wg;
+        box.hidden = false;
+      } else {
+        factsSig = '';
+        box.hidden = true;
+      }
+    }
+    if (peersBox) {
+      if (!peers.length) {
+        if (peersSig !== '') {
+          peersBox.replaceChildren();
+          peersSig = '';
+        }
+        peersBox.hidden = true;
+      } else {
+        const running = Boolean(view?.running);
+        const nextPeersSig = JSON.stringify([
+          lang,
+          running,
+          inviteBusy,
+          peers.map(item => [item.peer_id, item.preset, item.state, item.game_address, item.ports, Boolean(item.connected), Number(item.connections) || 0]),
+        ]);
+        if (nextPeersSig !== peersSig) {
+          peersBox.replaceChildren(...peers.map(item => {
+            const li = make('li');
+            const info = make('div', 'ob-game-peer-info');
+            const edition = label(item.preset === 'minecraft_bedrock' ? 'invite.editionBedrock' : 'invite.editionJava');
+            const address = item.game_address || formatPortList(item.ports);
+            info.append(make('b', '', label('invite.peerTitle', {edition, address})));
+            const stateText = item.connected
+              ? label('invite.peerConnected')
+              : !running && item.state === 'active'
+                ? label('invite.peerStopped')
+                : item.connections > 0
+                  ? label('invite.peerSeen', {count: fmtInt(item.connections)})
+                  : item.state === 'active'
+                    ? label('invite.peerWaiting')
+                    : label('invite.peerPending');
+            const stateNode = make('span', 'ob-game-peer-state', stateText);
+            stateNode.dataset.tone = item.connected
+              ? 'good'
+              : (!running && item.state === 'active')
+                ? 'warn'
+                : item.connections > 0
+                  ? ''
+                  : 'warn';
+            info.append(stateNode);
+            const actions = make('div', 'ob-game-peer-actions');
+            const revokeBtn = make('button', 'button light compact', label('invite.revoke'));
+            revokeBtn.type = 'button';
+            revokeBtn.disabled = inviteBusy;
+            revokeBtn.addEventListener('click', () => revokeInvite(item.peer_id));
+            actions.append(revokeBtn);
+            li.append(info, actions);
+            return li;
+          }));
+          peersSig = nextPeersSig;
+        }
+        peersBox.hidden = false;
+      }
+    }
+  }
+
   function errorKey(code, fallback) {
     const map = {
       consent_required: 'err.consent',
@@ -21561,6 +23285,13 @@ function setupGameUi(refresh) {
       shield_on: 'err.shieldOn',
       invalid_domain: 'err.invalidDomain',
       too_many_domains: 'err.tooManyDomains',
+      blocked_by_protection: 'err.blockedByProtection',
+      invalid_port: 'err.invalidPort',
+      invalid_endpoint: 'err.invalidEndpoint',
+      invalid_relay: 'err.invalidRelay',
+      too_many_peers: 'err.tooManyPeers',
+      peer_not_found: 'err.peerNotFound',
+      invalid_label: 'err.invalidLabel',
       cancelled: 'cancelled',
       busy: 'err.busy',
       job_running: 'err.busy',
@@ -21766,6 +23497,120 @@ function setupGameUi(refresh) {
     }
   }
 
+  async function copyInviteText(text) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      inviteMsg = {tone: 'good', key: 'invite.copied'};
+    } catch {
+      inviteMsg = {tone: 'warn', key: 'invite.copyFailed'};
+    }
+    renderInvite();
+  }
+
+  async function createInvite() {
+    if (inviteBusy) return;
+    const agree = Boolean(el('invite-agree')?.checked);
+    inviteMsg = null;
+    if (!agree) {
+      inviteMsg = {tone: 'warn', key: 'err.consent'};
+      renderInvite();
+      el('invite-agree')?.focus();
+      return;
+    }
+    const preset = el('invite-preset')?.value || 'minecraft_java';
+    const portEl = el('invite-port');
+    const rawPort = (portEl?.value || '').trim();
+    if (portEl?.validity?.badInput || (rawPort && !/^\d+$/.test(rawPort))) {
+      inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+      renderInvite();
+      portEl?.focus();
+      return;
+    }
+    let port = null;
+    if (rawPort) {
+      const parsed = Number(rawPort);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+        inviteMsg = {tone: 'warn', key: 'err.invalidPort'};
+        renderInvite();
+        portEl?.focus();
+        return;
+      }
+      port = parsed;
+    }
+    const endpoint = (el('invite-endpoint')?.value || '').trim() || null;
+    inviteBusy = true;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {
+        action: 'game.invite.create',
+        preset,
+        port,
+        endpoint,
+        agree: true,
+      }, {timeoutMs: 20000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      createdInvite = reply;
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: 'good', key: 'invite.created'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function revokeInvite(peerId) {
+    if (inviteBusy || !peerId) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.revoke', peer_id: peerId}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      if (createdInvite?.peer_id === peerId) clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.revoked'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
+  async function closeInviteAccess() {
+    if (inviteBusy) return;
+    inviteBusy = true;
+    inviteMsg = null;
+    renderInvite();
+    try {
+      const reply = await api('/api/unblock', {action: 'game.invite.close'}, {timeoutMs: 12000});
+      if (reply?.ok !== true) {
+        inviteMsg = {tone: 'warn', key: errorKey(reply?.code, 'invite.failed')};
+        return;
+      }
+      clearCreatedInvite();
+      if (gameView && reply.invite) gameView = {...gameView, invite: reply.invite};
+      inviteMsg = {tone: '', key: 'invite.closed'};
+    } catch (error) {
+      inviteMsg = {tone: 'warn', key: errorKey(error?.code, 'invite.failed')};
+    } finally {
+      inviteBusy = false;
+      renderInvite();
+      schedulePoll();
+    }
+  }
+
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
@@ -21776,6 +23621,7 @@ function setupGameUi(refresh) {
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
     schedulePoll();
   }
 
@@ -21798,16 +23644,39 @@ function setupGameUi(refresh) {
   });
   el('mc-enable')?.addEventListener('click', () => setMinecraft(true));
   el('mc-disable')?.addEventListener('click', () => setMinecraft(false));
+  el('invite-preset')?.addEventListener('change', syncInvitePortPlaceholder);
+  el('invite-create')?.addEventListener('click', createInvite);
+  el('invite-close')?.addEventListener('click', closeInviteAccess);
+  el('invite-copy-link')?.addEventListener('click', () => copyInviteText(createdInvite?.link || ''));
+  el('invite-copy-wg')?.addEventListener('click', () => copyInviteText(createdInvite?.client_wg || ''));
+  el('invite-copy-host')?.addEventListener('click', () => copyInviteText(createdInvite?.host_wg || ''));
+  el('invite-hide')?.addEventListener('click', () => {
+    clearCreatedInvite();
+    inviteMsg = null;
+    renderInvite();
+  });
 
   document.addEventListener('pwb:language', () => {
     renderModeAndSilent();
     renderNat();
     renderPing();
     renderMinecraft();
+    renderInvite();
+  });
+  section.addEventListener?.('toggle', () => {
+    if (!section.open && createdInvite) {
+      clearCreatedInvite();
+      renderInvite();
+    }
   });
   document.addEventListener('pwb:tab', () => {
-    if (!isTabVisible()) clearPoll();
-    else schedulePoll();
+    if (!isTabVisible()) {
+      clearPoll();
+      if (createdInvite) {
+        clearCreatedInvite();
+        renderInvite();
+      }
+    } else schedulePoll();
   });
   window.addEventListener('pagehide', clearPoll);
   return {applyState};
@@ -22694,7 +24563,10 @@ const TOOL_TILES = {
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
+    homeexit: ['compass', 'blue', '#ob-homeexit > summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
+    tripkit: ['box', 'blue', '#ob-tripkit > summary'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],
@@ -22716,6 +24588,7 @@ const TOOL_TILES = {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
+    homepc: ['link', 'blue', '#ob-homepc > summary'],
     backup: ['save', 'blue', '#backup-create'],
     undo: ['trash', 'rose', '#ob-undo > summary'],
   },
@@ -22750,7 +24623,6 @@ const TOOL_TILES = {
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
-    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
   },
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
@@ -23114,6 +24986,212 @@ if ($('page-tools')) {
     $('tools-query').focus();
   };
 }
+
+// The help tree: which device, what do you see, which network, and one step at the end. The page "How it works" draws it, and
+// packaging/help_tree.py writes the same tree into docs/start/it-does-not-work.*.md and every message into docs/start/messages.*.md.
+// The messages themselves are the words of the program: "~" stands for "workspace.unblock.", "%" for a string of the phone app,
+// "@" for a word of this file and "#" for the title of a guide. A new message of the program needs a place in "messages" or "fine".
+// The words are here and not in the language packs: only the few of this tree are needed twice, by the program and by the guides.
+// The object is plain JSON, because Python reads it too.
+const HELP_TREE = {
+"tree": [
+{"id": "computer", "name": "~phone.computer", "see": [
+  {"id": "off", "say": "~phase.stopped", "step": {"do": "@press", "guide": "connect", "tool": "computer"}},
+  {"id": "search", "say": "@long", "said": "~home.search", "step": {"do": "@restart", "guide": "connect", "tool": "computer"}},
+  {"id": "not-yet", "say": "~home.trouble", "net": {"home": {"do": "~help.networkHow", "guide": "connect", "tool": "computer"}, "cafe": {"do": "~home.signIn", "guide": "hotel-wifi"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}, "few": {"do": "~why.whitelistYes", "guide": "allowed-sites-only", "tool": "site"}}},
+  {"id": "offline", "say": "~home.offline", "net": {"home": {"do": "~err.offline", "guide": "connected-but-nothing-opens"}, "cafe": {"do": "~home.signInClosed", "guide": "hotel-wifi", "tool": "computer"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}}},
+  {"id": "weak", "say": "~home.pillWeak", "step": {"do": "~note.reconnecting", "guide": "check-connection", "tool": "check"}},
+  {"id": "bare", "say": "~phase.bypass", "step": {"do": "~auto.hide", "guide": "connected-but-nothing-opens", "tool": "computer"}},
+  {"id": "site", "say": "~home.site", "step": {"do": "~why.already", "guide": "site-does-not-open", "tool": "site"}},
+  {"id": "nothing", "say": "#connected-but-nothing-opens", "step": {"do": "~err.keyFailed", "guide": "connected-but-nothing-opens", "tool": "country"}},
+  {"id": "proxy", "say": "~err.ownSilent", "step": {"do": "~err.proxySilent", "guide": "own-proxy", "tool": "one"}},
+  {"id": "after-vpn", "say": "~repair.title", "step": {"do": "~repair.lead", "guide": "fix-internet", "at": "#ob-repair > summary"}},
+  {"id": "start", "say": "start", "site": true}
+]},
+{"id": "android", "name": "~devices.android", "see": [
+  {"id": "android-check", "say": "%health_title", "here": "health", "step": {"do": "", "guide": ""}},
+  {"id": "android-blocked", "say": "%trouble_blocked", "net": {"home": {"do": "%help_other_network", "guide": "phone-android"}, "cafe": {"do": "%trouble_sign_in", "guide": "hotel-wifi"}, "work": {"do": "@workdo", "guide": "school-or-university-block"}, "few": {"do": "%trouble_only_approved", "guide": "allowed-sites-only"}}},
+  {"id": "android-offline", "say": "%trouble_no_internet", "step": {"do": "%why_offline", "guide": "connected-but-nothing-opens"}},
+  {"id": "android-country", "say": "%trouble_country_silent", "step": {"do": "%help_fastest", "guide": "choose-country"}},
+  {"id": "android-vpn", "say": "%health_msg_other_vpn_active", "step": {"do": "%help_settings", "guide": "turn-off-vpn"}},
+  {"id": "android-permission", "say": "%trouble_not_allowed", "step": {"do": "%vpn_refused", "guide": "android-permissions"}},
+  {"id": "android-site", "say": "%site_title", "step": {"do": "%why_already", "guide": "site-does-not-open"}}
+]},
+{"id": "iphone", "name": "~apple.title"},
+{"id": "tv", "name": "alltools.devices.title", "guides": ["tv-console-router", "android-tv", "fire-tv", "playstation", "xbox", "nintendo-switch"]}
+],
+"nets": {"home": "@home", "cafe": "@cafe", "work": "@work", "few": "~help.list"},
+"messages": [
+{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed ~check.failedHint ~check.busy ~check.nextFailed"},
+{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
+{"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
+{"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
+{"id": "not-yet", "name": "~home.trouble", "guide": "connect", "tool": "computer", "keys": "~home.trouble ~err.nothingWorked ~err.sitesNotOpen ~home.strangersOff ~phase.blocked ~note.blocked ~now.apps"},
+{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
+{"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
+{"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
+{"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
+{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired"},
+{"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none"},
+{"id": "telegram", "name": "alltools.telegram.title", "guide": "telegram", "tool": "telegram", "keys": "~err.telegramProxy"},
+{"id": "other-vpn", "name": "#turn-off-vpn", "guide": "turn-off-vpn", "tool": "computer", "keys": "~err.otherVpn ~err.otherVpnOn ~err.vpnOn ~err.systemBusy ~err.pac ~torrents.otherVpn tray.systemProxyRecovery tray.systemProxyError"},
+{"id": "whole", "name": "~reach.title", "guide": "whole-computer", "keys": "~err.admin ~err.wayIn ~err.localHelper ~err.deviceLost ~err.deviceTimeout ~err.deviceBusy ~err.devicePkexec ~err.deviceUnavailable ~err.notRunning ~reach.refused ~bare.device ~bare.kill ~bare.hide ~programs.needOne ~programs.needDevice ~programs.needDeviceUnavailable ~programs.system ~programs.wrong ~programs.tooMany ~programs.starter ~torrents.refused ~torrents.need ~ev.deviceLost ~ev.onlyBrowser ~ev.wayIn ~phase.apps ~phase.limited ~check.leaks.wholeHint ~check.leaks.pastHint tray.noticePartly tray.noticeStrangePartly"},
+{"id": "address", "name": "alltools.check.title", "guide": "check-connection", "tool": "check", "keys": "~phase.bypass ~auto.ownAddress ~home.openAnyway ~ev.addressOpen ~ev.pastStopped ~home.addressUnknown ~err.showsAddress tray.noticeOpen tray.noticeSeen"},
+{"id": "two", "name": "~shield.title", "guide": "is-it-safe", "tool": "chain", "keys": "~err.chain ~err.chainMissing ~err.sameCountry ~err.shieldOn ~err.noPair ~shield.none ~shield.noneKept ~shield.noTor ~shield.closedWhole ~shield.consent ~seal.none ~seal.noneKept ~seal.consent ~seal.closedWhole"},
+{"id": "clock", "name": "~home.clockOpen", "guide": "connected-but-nothing-opens", "keys": "~home.clock"},
+{"id": "after-vpn", "name": "~repair.title", "guide": "fix-internet", "at": "#ob-repair > summary", "keys": "~repair.retry ~repair.managed ~repair.protected ~repair.storage ~repair.unknown ~repair.conflict ~repair.state.missing ~repair.state.routeMissing ~repair.state.dnsMissing ~repair.state.local ~repair.state.writer ~repair.state.suspect ~repair.state.custom ~repair.628 ~repair.691 ~repair.720 ~repair.789 ~repair.806 ~repair.809 ~repair.868"},
+{"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn ~ads.failed"},
+{"id": "tor", "name": "~ways.g.more", "guide": "connect", "tool": "tor", "keys": "~err.tor ~err.bridges ~err.terms ~err.warp ~err.psiphonConfig ~err.program ~err.programChanged ~err.programFailed ~err.tunnelData ~err.turnServer ~tor.bridges"},
+{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~vault.s.locked ~vault.s.keyLost"},
+{"id": "entry", "name": "#own-entry-server", "guide": "own-entry-server", "at": "#ob-entry > summary", "keys": "~entry.c.network_not_checked ~entry.c.entry_not_needed ~entry.c.whitelist_off ~entry.c.network_unclear ~entry.c.exit_needed ~entry.c.owner_identified ~entry.c.choose_hosting ~entry.c.address_not_checked ~entry.c.whitelist_off_now ~entry.c.server_silent ~entry.c.greeting_lost ~entry.c.address_silent ~entry.c.entry_blocked ~entry.c.compare_fingerprint ~entry.c.review_needed ~entry.c.review_changes ~entry.c.chain_not_checked ~entry.c.check_from_limited_network ~entry.c.entry_passes ~entry.c.chain_works ~entry.c.entry_down ~entry.c.name_rejected ~entry.c.waiting_for_phone ~entry.c.address_unsure ~entry.c.exit_down ~entry.w.clock_skew ~entry.w.firewall_failed ~entry.w.exit_not_verified"},
+{"id": "new-address", "name": "alltools.changeip.title", "guide": "own-server", "tool": "changeip", "keys": "~err.link ~err.linkHttp ~err.modemReach ~err.modemLogin ~err.modemKind ~err.modemLost ~err.modemOnly ~err.cloudToken ~err.keychain ~err.cloudServer ~err.cloudAddress ~err.cloudLimit ~err.cloudBusy ~err.cloudFailed ~renew.unchanged ~renew.unverified ~renew.refused ~renew.unreachable"},
+{"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
+{"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
+{"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
+{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
+{"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error"},
+{"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
+],
+"pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
+"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome",
+"words": {
+"en": {"title": "Three questions, one step", "device": "Which device?", "see": "What do you see?", "net": "Which network?", "home": "At home or on mobile internet", "cafe": "In a hotel, café or airport", "work": "At work or school", "workdo": "On a work or school computer, ask the administrator. On your own device, switch to mobile internet.", "all": "Every message of the app", "find": "Find the words that you see. Next to them is what to do.", "guide": "Open the guide", "#connected-but-nothing-opens": "Connected, but nothing opens", "#hotel-wifi": "Hotel, café or airport Wi-Fi", "#certificate-error": "Certificate error: tampering or a normal network?", "#turn-off-vpn": "How to turn off or remove any VPN", "#own-entry-server": "Your own entry server for a network with approved sites", "#help-others-connect": "Help others reach the internet", "press": "Press the large round button.", "long": "{said} for more than three minutes", "restart": "Press the button to stop, then press it again."},
+"ru": {"title": "Три вопроса и один шаг", "device": "Какое устройство?", "see": "Что вы видите?", "net": "Какая сеть?", "home": "Дома или через мобильный интернет", "cafe": "В гостинице, кафе или аэропорту", "work": "На работе или в школе", "workdo": "На рабочем или школьном компьютере спросите администратора. На своём устройстве перейдите на мобильный интернет.", "all": "Все сообщения программы", "find": "Найдите слова, которые видите. Рядом написано, что делать.", "guide": "Открыть инструкцию", "#connected-but-nothing-opens": "Подключено, а ничего не открывается", "#hotel-wifi": "Wi-Fi в отеле, кафе или аэропорту", "#certificate-error": "Ошибка сертификата: подмена или обычная сеть?", "#turn-off-vpn": "Как выключить или удалить любой VPN", "#own-entry-server": "Свой сервер входа для сети с разрешёнными сайтами", "#help-others-connect": "Помочь другим выйти в сеть", "press": "Нажмите большую круглую кнопку.", "long": "{said} дольше трёх минут", "restart": "Нажмите кнопку, чтобы остановить, и нажмите ещё раз."},
+"uk": {"title": "Три запитання й один крок", "device": "Який пристрій?", "see": "Що ви бачите?", "net": "Яка мережа?", "home": "Удома або через мобільний інтернет", "cafe": "У готелі, кафе чи аеропорту", "work": "На роботі або в школі", "workdo": "На робочому чи шкільному комп’ютері запитайте адміністратора. На своєму пристрої перейдіть на мобільний інтернет.", "all": "Усі повідомлення програми", "find": "Знайдіть слова, які бачите. Поруч написано, що робити.", "guide": "Відкрити інструкцію", "#connected-but-nothing-opens": "Підключено, але нічого не відкривається", "#hotel-wifi": "Wi-Fi в готелі, кафе чи аеропорту", "#certificate-error": "Помилка сертифіката: підміна чи звичайна мережа?", "#turn-off-vpn": "Як вимкнути або видалити будь-який VPN", "#own-entry-server": "Власний сервер входу для мережі з дозволеними сайтами", "#help-others-connect": "Допомогти іншим вийти в інтернет", "press": "Натисніть велику круглу кнопку.", "long": "{said} понад три хвилини", "restart": "Натисніть кнопку, щоб зупинити пошук, а потім натисніть її ще раз."},
+"pl": {"title": "Trzy pytania i jeden krok", "device": "Jakie urządzenie?", "see": "Co widzisz?", "net": "Jaka sieć?", "home": "W domu lub przez internet mobilny", "cafe": "W hotelu, kawiarni lub na lotnisku", "work": "W pracy lub w szkole", "workdo": "Na komputerze służbowym lub szkolnym zapytaj administratora. Na własnym urządzeniu przełącz się na internet mobilny.", "all": "Wszystkie komunikaty aplikacji", "find": "Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.", "guide": "Otwórz poradnik", "#connected-but-nothing-opens": "Połączono, ale nic się nie otwiera", "#hotel-wifi": "Wi-Fi w hotelu, kawiarni lub na lotnisku", "#certificate-error": "Błąd certyfikatu: podmiana czy zwykła sieć?", "#turn-off-vpn": "Jak wyłączyć lub usunąć dowolny VPN", "#own-entry-server": "Własny serwer wejściowy w sieci z dozwolonymi stronami", "#help-others-connect": "Pomóż innym połączyć się z internetem", "press": "Naciśnij duży okrągły przycisk.", "long": "{said} trwa ponad trzy minuty", "restart": "Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie."},
+"de": {"title": "Drei Fragen, ein Schritt", "device": "Welches Gerät?", "see": "Was sehen Sie?", "net": "Welches Netz?", "home": "Zu Hause oder im mobilen Internet", "cafe": "Im Hotel, Café oder am Flughafen", "work": "Bei der Arbeit oder in der Schule", "workdo": "Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.", "all": "Alle Meldungen der App", "find": "Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.", "guide": "Anleitung öffnen", "#connected-but-nothing-opens": "Verbunden, aber nichts öffnet sich", "#hotel-wifi": "WLAN im Hotel, Café oder am Flughafen", "#certificate-error": "Zertifikatsfehler: Manipulation oder normales Netz?", "#turn-off-vpn": "Beliebiges VPN ausschalten oder entfernen", "#own-entry-server": "Ein eigener Eingangsserver für Netze mit erlaubten Webseiten", "#help-others-connect": "Anderen den Zugang ins Internet ermöglichen", "press": "Drücken Sie die große runde Taste.", "long": "{said} seit mehr als drei Minuten", "restart": "Drücken Sie die Taste zum Anhalten und dann noch einmal."},
+"fr": {"title": "Trois questions, une étape", "device": "Quel appareil ?", "see": "Que voyez-vous ?", "net": "Quel réseau ?", "home": "À la maison ou en internet mobile", "cafe": "À l’hôtel, au café ou à l’aéroport", "work": "Au travail ou à l’école", "workdo": "Sur un ordinateur du travail ou de l’école, demandez à l’administrateur. Sur votre propre appareil, passez à l’internet mobile.", "all": "Tous les messages de l’application", "find": "Cherchez les mots que vous voyez. La marche à suivre est juste à côté.", "guide": "Ouvrir le guide", "#connected-but-nothing-opens": "Connecté, mais rien ne s’ouvre", "#hotel-wifi": "Wi-Fi d’hôtel, de café ou d’aéroport", "#certificate-error": "Erreur de certificat : interception ou réseau normal ?", "#turn-off-vpn": "Comment désactiver ou supprimer n’importe quel VPN", "#own-entry-server": "Votre propre serveur d’entrée pour un réseau limité aux sites autorisés", "#help-others-connect": "Aider les autres à accéder à Internet", "press": "Appuyez sur le gros bouton rond.", "long": "{said} depuis plus de trois minutes", "restart": "Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus."},
+"es": {"title": "Tres preguntas, un paso", "device": "¿Qué dispositivo?", "see": "¿Qué ve?", "net": "¿Qué red?", "home": "En casa o con internet móvil", "cafe": "En un hotel, una cafetería o un aeropuerto", "work": "En el trabajo o en la escuela", "workdo": "En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.", "all": "Todos los mensajes de la aplicación", "find": "Busque las palabras que ve. Al lado se explica qué hacer.", "guide": "Abrir la guía", "#connected-but-nothing-opens": "Conectado, pero no se abre nada", "#hotel-wifi": "Wi-Fi de hotel, cafetería o aeropuerto", "#certificate-error": "Error de certificado: ¿suplantación o red normal?", "#turn-off-vpn": "Cómo desactivar o eliminar cualquier VPN", "#own-entry-server": "Su propio servidor de entrada para una red con sitios aprobados", "#help-others-connect": "Ayude a otros a llegar a internet", "press": "Pulse el botón redondo grande.", "long": "{said} durante más de tres minutos", "restart": "Pulse el botón para detener la búsqueda y vuelva a pulsarlo."},
+"pt": {"title": "Três perguntas, um passo", "device": "Qual dispositivo?", "see": "O que você vê?", "net": "Qual rede?", "home": "Em casa ou na internet móvel", "cafe": "Em hotel, café ou aeroporto", "work": "No trabalho ou na escola", "workdo": "Em um computador do trabalho ou da escola, pergunte ao administrador. No seu próprio dispositivo, mude para a internet móvel.", "all": "Todas as mensagens do aplicativo", "find": "Encontre as palavras que você vê. Ao lado está o que fazer.", "guide": "Abrir o guia", "#connected-but-nothing-opens": "Conectado, mas nada abre", "#hotel-wifi": "Wi-Fi de hotel, café ou aeroporto", "#certificate-error": "Erro de certificado: interceptação ou rede normal?", "#turn-off-vpn": "Como desativar ou remover qualquer VPN", "#own-entry-server": "Seu servidor de entrada para uma rede com sites permitidos", "#help-others-connect": "Ajude outras pessoas a se conectar à internet", "press": "Toque no botão redondo grande.", "long": "{said} há mais de três minutos", "restart": "Toque no botão para parar e depois toque nele de novo."},
+"it": {"title": "Tre domande, un passo", "device": "Quale dispositivo?", "see": "Che cosa vedi?", "net": "Quale rete?", "home": "A casa o con internet mobile", "cafe": "In hotel, al bar o in aeroporto", "work": "Al lavoro o a scuola", "workdo": "Su un computer del lavoro o della scuola, chiedi all’amministratore. Sul tuo dispositivo, passa a internet mobile.", "all": "Tutti i messaggi dell’app", "find": "Cerca le parole che vedi. Accanto è scritto che cosa fare.", "guide": "Apri la guida", "#connected-but-nothing-opens": "Connesso, ma non si apre nulla", "#hotel-wifi": "Wi-Fi in hotel, bar o aeroporto", "#certificate-error": "Errore di certificato: manomissione o rete normale?", "#turn-off-vpn": "Come disattivare o rimuovere qualsiasi VPN", "#own-entry-server": "Un tuo server d’ingresso per le reti con siti consentiti", "#help-others-connect": "Aiuta altri a raggiungere internet", "press": "Premi il grande pulsante rotondo.", "long": "{said} da più di tre minuti", "restart": "Premi il pulsante per fermare la ricerca, poi premilo di nuovo."},
+"tr": {"title": "Üç soru, tek adım", "device": "Hangi cihaz?", "see": "Ne görüyorsunuz?", "net": "Hangi ağ?", "home": "Evde veya mobil internette", "cafe": "Otelde, kafede veya havalimanında", "work": "İşte veya okulda", "workdo": "İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.", "all": "Uygulamanın tüm mesajları", "find": "Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.", "guide": "Rehberi aç", "#connected-but-nothing-opens": "Bağlandı ama hiçbir şey açılmıyor", "#hotel-wifi": "Otel, kafe veya havalimanı Wi-Fi ağı", "#certificate-error": "Sertifika hatası: müdahale mi, normal ağ mı?", "#turn-off-vpn": "Herhangi bir VPN nasıl kapatılır veya kaldırılır", "#own-entry-server": "İzinli sitelerin olduğu bir ağ için kendi giriş sunucunuz", "#help-others-connect": "Başkalarının internete ulaşmasına yardım edin", "press": "Büyük yuvarlak düğmeye basın.", "long": "Üç dakikadan uzun süredir {said}", "restart": "Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın."},
+"ja": {"title": "3つの質問で、やることは1つ", "device": "どの端末ですか？", "see": "何が表示されていますか？", "net": "どのネットワークですか？", "home": "自宅またはモバイル回線", "cafe": "ホテル、カフェ、空港", "work": "職場または学校", "workdo": "職場や学校のパソコンでは管理者に確認してください。自分の端末ではモバイル回線に切り替えてください。", "all": "アプリの全メッセージ", "find": "表示されている言葉を探してください。すぐ近くに、するべきことが書いてあります。", "guide": "ガイドを開く", "#connected-but-nothing-opens": "接続済みなのに何も開かない", "#hotel-wifi": "ホテル、カフェ、空港の Wi-Fi", "#certificate-error": "証明書エラー：改ざんか、普通のネットワークか？", "#turn-off-vpn": "VPN をオフにする・削除する方法", "#own-entry-server": "許可サイトのあるネットワーク用に自分の入口サーバーを用意する", "#help-others-connect": "ほかの人がネットにつなぐのを手伝う", "press": "大きな丸いボタンを押します。", "long": "{said}が3分以上続く", "restart": "ボタンを押していったん止め、もう一度押します。"},
+"zh-CN": {"title": "三个问题，一个步骤", "device": "哪种设备？", "see": "您看到了什么？", "net": "哪种网络？", "home": "在家或使用移动网络", "cafe": "在酒店、咖啡馆或机场", "work": "在公司或学校", "workdo": "如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。", "all": "应用的全部提示", "find": "找到您看到的文字，旁边就写着该怎么做。", "guide": "打开指南", "#connected-but-nothing-opens": "已连接，但什么都打不开", "#hotel-wifi": "酒店、咖啡馆或机场 Wi-Fi", "#certificate-error": "证书错误：被篡改还是正常网络问题？", "#turn-off-vpn": "如何关闭或移除任意 VPN", "#own-entry-server": "为只能访问获准网站的网络设置自己的入口服务器", "#help-others-connect": "帮助他人连接互联网", "press": "点击中间的大圆按钮。", "long": "{said}，持续超过三分钟", "restart": "点击按钮停止，再点击一次重新开始。"},
+"fa": {"title": "سه پرسش، یک گام", "device": "کدام دستگاه؟", "see": "چه می‌بینید؟", "net": "کدام شبکه؟", "home": "در خانه یا با اینترنت همراه", "cafe": "در هتل، کافه یا فرودگاه", "work": "در محل کار یا مدرسه", "workdo": "در رایانهٔ محل کار یا مدرسه از مدیر شبکه بپرسید. در دستگاه خودتان به اینترنت همراه بروید.", "all": "همهٔ پیام‌های برنامه", "find": "واژه‌هایی را که می‌بینید پیدا کنید. کنار آن‌ها نوشته شده چه کار کنید.", "guide": "باز کردن راهنما", "#connected-but-nothing-opens": "وصل است، اما هیچ‌چیز باز نمی‌شود", "#hotel-wifi": "Wi-Fi هتل، کافه یا فرودگاه", "#certificate-error": "خطای گواهی: دست‌کاری یا یک شبکهٔ عادی؟", "#turn-off-vpn": "چگونه هر VPN را خاموش یا حذف کنیم", "#own-entry-server": "سرور ورودی خودتان برای شبکه‌ای با سایت‌های تأییدشده", "#help-others-connect": "به دیگران کمک کنید به اینترنت وصل شوند", "press": "دکمهٔ گرد بزرگ را بزنید.", "long": "{said} بیش از سه دقیقه", "restart": "دکمه را بزنید تا جست‌وجو متوقف شود، سپس دوباره آن را بزنید."},
+"ar": {"title": "ثلاثة أسئلة وخطوة واحدة", "device": "أي جهاز؟", "see": "ماذا ترى؟", "net": "أي شبكة؟", "home": "في المنزل أو عبر إنترنت الهاتف", "cafe": "في فندق أو مقهى أو مطار", "work": "في العمل أو المدرسة", "workdo": "على حاسوب العمل أو المدرسة، اسأل المسؤول. وعلى جهازك الخاص، انتقل إلى إنترنت الهاتف.", "all": "كل رسائل التطبيق", "find": "ابحث عن الكلمات التي تراها. وبجانبها ما عليك فعله.", "guide": "فتح الدليل", "#connected-but-nothing-opens": "متصل، لكن لا شيء يفتح", "#hotel-wifi": "Wi-Fi في الفندق أو المقهى أو المطار", "#certificate-error": "خطأ في الشهادة: تلاعب أم شبكة عادية؟", "#turn-off-vpn": "كيفية إيقاف أو إزالة أي VPN", "#own-entry-server": "خادم دخول خاص بك لشبكة فيها مواقع مسموح بها", "#help-others-connect": "ساعد الآخرين على الوصول إلى الإنترنت", "press": "اضغط الزر الدائري الكبير.", "long": "{said} لأكثر من ثلاث دقائق", "restart": "اضغط الزر لإيقاف البحث، ثم اضغطه مرة أخرى."},
+"hi": {"title": "तीन सवाल, एक कदम", "device": "कौन-सा डिवाइस?", "see": "आपको क्या दिख रहा है?", "net": "कौन-सा नेटवर्क?", "home": "घर पर या मोबाइल इंटरनेट पर", "cafe": "होटल, कैफ़े या हवाई अड्डे पर", "work": "दफ़्तर या स्कूल में", "workdo": "दफ़्तर या स्कूल के कंप्यूटर पर एडमिनिस्ट्रेटर से पूछें। अपने डिवाइस पर मोबाइल इंटरनेट चालू करें।", "all": "ऐप के सभी संदेश", "find": "जो शब्द दिख रहे हैं, उन्हें ढूँढें। उनके पास लिखा है कि क्या करना है।", "guide": "गाइड खोलें", "#connected-but-nothing-opens": "कनेक्ट है, लेकिन कुछ नहीं खुल रहा", "#hotel-wifi": "होटल, कैफ़े या एयरपोर्ट का Wi-Fi", "#certificate-error": "सर्टिफ़िकेट गड़बड़ी: छेड़छाड़ या सामान्य नेटवर्क?", "#turn-off-vpn": "किसी भी VPN को कैसे बंद करें या हटाएँ", "#own-entry-server": "सिर्फ़ मंज़ूर साइटों वाले नेटवर्क के लिए आपका अपना प्रवेश सर्वर", "#help-others-connect": "दूसरों को इंटरनेट तक पहुँचने में मदद करें", "press": "बड़ा गोल बटन दबाएँ।", "long": "{said} तीन मिनट से ज़्यादा समय से", "restart": "रोकने के लिए बटन दबाएँ, फिर उसे दोबारा दबाएँ।"},
+"id": {"title": "Tiga pertanyaan, satu langkah", "device": "Perangkat apa?", "see": "Apa yang Anda lihat?", "net": "Jaringan apa?", "home": "Di rumah atau dengan internet seluler", "cafe": "Di hotel, kafe, atau bandara", "work": "Di kantor atau sekolah", "workdo": "Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.", "all": "Semua pesan aplikasi", "find": "Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan.", "guide": "Buka panduan", "#connected-but-nothing-opens": "Terhubung, tetapi tidak ada yang terbuka", "#hotel-wifi": "Wi-Fi hotel, kafe, atau bandara", "#certificate-error": "Error sertifikat: gangguan atau jaringan normal?", "#turn-off-vpn": "Cara mematikan atau menghapus VPN apa pun", "#own-entry-server": "Server masuk sendiri untuk jaringan dengan situs yang disetujui", "#help-others-connect": "Bantu orang lain terhubung ke internet", "press": "Tekan tombol bulat besar.", "long": "{said} selama lebih dari tiga menit", "restart": "Tekan tombol untuk berhenti, lalu tekan lagi."},
+"vi": {"title": "Ba câu hỏi, một bước", "device": "Thiết bị nào?", "see": "Bạn thấy gì?", "net": "Mạng nào?", "home": "Ở nhà hoặc dùng internet di động", "cafe": "Ở khách sạn, quán cà phê hoặc sân bay", "work": "Ở nơi làm việc hoặc trường học", "workdo": "Trên máy tính của cơ quan hoặc trường học, hãy hỏi quản trị viên. Trên thiết bị của bạn, hãy chuyển sang internet di động.", "all": "Mọi thông báo của ứng dụng", "find": "Tìm những từ bạn thấy. Bên cạnh là việc cần làm.", "guide": "Mở hướng dẫn", "#connected-but-nothing-opens": "Đã kết nối nhưng không mở được gì", "#hotel-wifi": "Wi-Fi khách sạn, quán cà phê hoặc sân bay", "#certificate-error": "Lỗi chứng chỉ: bị giả mạo hay mạng bình thường?", "#turn-off-vpn": "Cách tắt hoặc gỡ bất kỳ VPN nào", "#own-entry-server": "Máy chủ đầu vào của riêng bạn cho mạng chỉ mở trang web được duyệt", "#help-others-connect": "Giúp người khác truy cập Internet", "press": "Nhấn nút tròn lớn.", "long": "{said} hơn ba phút", "restart": "Nhấn nút để dừng, rồi nhấn lại."},
+"ko": {"title": "질문 세 개, 할 일 하나", "device": "어떤 기기인가요?", "see": "무엇이 보이나요?", "net": "어떤 네트워크인가요?", "home": "집 또는 모바일 인터넷", "cafe": "호텔, 카페 또는 공항", "work": "직장 또는 학교", "workdo": "직장이나 학교 컴퓨터라면 관리자에게 문의하세요. 본인 기기라면 모바일 인터넷으로 바꾸세요.", "all": "앱의 모든 메시지", "find": "화면에 보이는 문구를 찾으세요. 바로 옆에 할 일이 적혀 있어요.", "guide": "안내서 열기", "#connected-but-nothing-opens": "연결됐는데 아무것도 열리지 않을 때", "#hotel-wifi": "호텔, 카페 또는 공항 Wi-Fi", "#certificate-error": "인증서 오류: 변조일까요, 일반 네트워크 문제일까요?", "#turn-off-vpn": "모든 VPN 끄기 또는 삭제하기", "#own-entry-server": "허용된 사이트만 열리는 네트워크용 내 진입 서버", "#help-others-connect": "다른 사람이 인터넷에 접속하도록 돕기", "press": "큰 원형 버튼을 누르세요.", "long": "{said} 상태가 3분 넘게 계속됨", "restart": "버튼을 눌러 중지한 다음 다시 누르세요."},
+"ur": {"title": "تین سوال، ایک قدم", "device": "کون سا آلہ؟", "see": "آپ کو کیا نظر آ رہا ہے؟", "net": "کون سا نیٹ ورک؟", "home": "گھر پر یا موبائل انٹرنیٹ پر", "cafe": "ہوٹل، کیفے یا ہوائی اڈے پر", "work": "دفتر یا اسکول میں", "workdo": "دفتر یا اسکول کے کمپیوٹر پر منتظم سے پوچھیں۔ اپنے آلے پر موبائل انٹرنیٹ استعمال کریں۔", "all": "ایپ کے تمام پیغامات", "find": "جو الفاظ نظر آ رہے ہیں انہیں تلاش کریں۔ ان کے ساتھ لکھا ہے کہ کیا کرنا ہے۔", "guide": "رہنما کھولیں", "#connected-but-nothing-opens": "کنیکٹ ہے، مگر کچھ نہیں کھلتا", "#hotel-wifi": "ہوٹل، کیفے یا ایئرپورٹ Wi-Fi", "#certificate-error": "سرٹیفکیٹ کی خرابی: چھیڑ چھاڑ یا عام نیٹ ورک؟", "#turn-off-vpn": "کوئی بھی VPN بند یا حذف کرنے کا طریقہ", "#own-entry-server": "منظور شدہ ویب سائٹس والے نیٹ ورک کے لیے آپ کا اپنا داخلی سرور", "#help-others-connect": "دوسروں کو انٹرنیٹ تک پہنچنے میں مدد کریں", "press": "بڑا گول بٹن دبائیں۔", "long": "{said}، اور تین منٹ سے زیادہ ہو گئے ہیں", "restart": "روکنے کے لیے بٹن دبائیں، پھر اسے دوبارہ دبائیں۔"},
+"bn": {"title": "তিনটি প্রশ্ন, একটি ধাপ", "device": "কোন ডিভাইস?", "see": "আপনি কী দেখছেন?", "net": "কোন নেটওয়ার্ক?", "home": "বাড়িতে বা মোবাইল ইন্টারনেটে", "cafe": "হোটেল, ক্যাফে বা বিমানবন্দরে", "work": "অফিসে বা স্কুলে", "workdo": "অফিস বা স্কুলের কম্পিউটারে প্রশাসককে জিজ্ঞাসা করুন। নিজের ডিভাইসে মোবাইল ইন্টারনেট ব্যবহার করুন।", "all": "অ্যাপের সব বার্তা", "find": "যে শব্দগুলো দেখছেন সেগুলো খুঁজুন। পাশেই লেখা আছে কী করতে হবে।", "guide": "নির্দেশিকা খুলুন", "#connected-but-nothing-opens": "সংযুক্ত, কিন্তু কিছুই খোলে না", "#hotel-wifi": "হোটেল, ক্যাফে বা বিমানবন্দরের Wi-Fi", "#certificate-error": "সনদের ত্রুটি: কারসাজি নাকি সাধারণ নেটওয়ার্ক?", "#turn-off-vpn": "যেকোনো VPN বন্ধ করবেন বা মুছে ফেলবেন কীভাবে", "#own-entry-server": "অনুমোদিত সাইটের নেটওয়ার্কের জন্য নিজের প্রবেশ সার্ভার", "#help-others-connect": "অন্যদের ইন্টারনেটে যুক্ত হতে সাহায্য করুন", "press": "বড় গোল বোতামটি চাপুন।", "long": "তিন মিনিটের বেশি ধরে {said}", "restart": "থামানোর বোতামটি চাপুন, তারপর আবার চাপুন।"},
+"uz": {"title": "Uchta savol, bitta qadam", "device": "Qaysi qurilma?", "see": "Nimani ko‘ryapsiz?", "net": "Qaysi tarmoq?", "home": "Uyda yoki mobil internetda", "cafe": "Mehmonxona, kafe yoki aeroportda", "work": "Ishda yoki maktabda", "workdo": "Ish yoki maktab kompyuterida administratordan so‘rang. O‘z qurilmangizda mobil internetga o‘ting.", "all": "Ilovaning barcha xabarlari", "find": "Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.", "guide": "Qo‘llanmani ochish", "#connected-but-nothing-opens": "Ulangan, lekin hech narsa ochilmayapti", "#hotel-wifi": "Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i", "#certificate-error": "Sertifikat xatosi: soxtalashtirishmi yoki oddiy tarmoqmi?", "#turn-off-vpn": "Istalgan VPNni qanday o‘chirish yoki olib tashlash mumkin", "#own-entry-server": "Faqat ruxsat berilgan saytlar ochiladigan tarmoq uchun o‘z kirish serveringiz", "#help-others-connect": "Boshqalarga internetga chiqishda yordam berish", "press": "Katta dumaloq tugmani bosing.", "long": "{said} degan yozuv uch daqiqadan ko‘p turibdi", "restart": "To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing."},
+"kk": {"title": "Үш сұрақ, бір қадам", "device": "Қандай құрылғы?", "see": "Не көріп тұрсыз?", "net": "Қандай желі?", "home": "Үйде немесе мобильді интернетте", "cafe": "Қонақүйде, кафеде немесе әуежайда", "work": "Жұмыста немесе мектепте", "workdo": "Жұмыс немесе мектеп компьютерінде әкімшіден сұраңыз. Өз құрылғыңызда мобильді интернетке ауысыңыз.", "all": "Қолданбаның барлық хабарлары", "find": "Көріп тұрған сөздерді табыңыз. Қасында не істеу керегі жазылған.", "guide": "Нұсқаулықты ашу", "#connected-but-nothing-opens": "Қосылған, бірақ ештеңе ашылмайды", "#hotel-wifi": "Қонақүй, кафе не әуежай Wi-Fi желісі", "#certificate-error": "Сертификат қатесі: қолдан жасау ма, әлде қалыпты желі ме?", "#turn-off-vpn": "Кез келген VPN-ді қалай өшіруге не жоюға болады", "#own-entry-server": "Рұқсат етілген сайттары бар желіге өз кіру серверіңіз", "#help-others-connect": "Басқаларға интернетке шығуға көмектесу", "press": "Үлкен дөңгелек түймені басыңыз.", "long": "Үш минуттан ұзақ {said}", "restart": "Тоқтату үшін түймені басыңыз, содан соң қайта басыңыз."},
+"az": {"title": "Üç sual, bir addım", "device": "Hansı cihaz?", "see": "Nə görürsünüz?", "net": "Hansı şəbəkə?", "home": "Evdə və ya mobil internetdə", "cafe": "Oteldə, kafedə və ya hava limanında", "work": "İşdə və ya məktəbdə", "workdo": "İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.", "all": "Tətbiqin bütün mesajları", "find": "Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.", "guide": "Bələdçini aç", "#connected-but-nothing-opens": "Qoşulub, amma heç nə açılmır", "#hotel-wifi": "Otel, kafe və ya hava limanı Wi-Fi-si", "#certificate-error": "Sertifikat xətası: müdaxilə, yoxsa adi şəbəkə?", "#turn-off-vpn": "İstənilən VPN-i necə söndürmək və ya silmək olar", "#own-entry-server": "İcazə verilən saytlar olan şəbəkə üçün öz giriş serveriniz", "#help-others-connect": "Başqalarının internetə çıxmasına kömək edin", "press": "Böyük dairəvi düyməyə basın.", "long": "Üç dəqiqədən çoxdur {said} yazılıb", "restart": "Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də basın."},
+"my": {"title": "မေးခွန်းသုံးခု၊ အဆင့်တစ်ဆင့်", "device": "ဘယ်စက်ပစ္စည်းလဲ။", "see": "ဘာကို မြင်ရသလဲ။", "net": "ဘယ်ကွန်ရက်လဲ။", "home": "အိမ်တွင် သို့မဟုတ် မိုဘိုင်းအင်တာနက်ဖြင့်", "cafe": "ဟိုတယ်၊ ကော်ဖီဆိုင် သို့မဟုတ် လေဆိပ်တွင်", "work": "အလုပ် သို့မဟုတ် ကျောင်းတွင်", "workdo": "အလုပ် သို့မဟုတ် ကျောင်းကွန်ပျူတာတွင် စီမံခန့်ခွဲသူကို မေးပါ။ ကိုယ်ပိုင်စက်တွင် မိုဘိုင်းအင်တာနက်သို့ ပြောင်းပါ။", "all": "အက်ပ်၏ စာအားလုံး", "find": "မြင်ရသည့်စာကို ရှာပါ။ ဘေးတွင် ဘာလုပ်ရမည်ကို ရေးထားသည်။", "guide": "လမ်းညွှန်ကို ဖွင့်ရန်", "#connected-but-nothing-opens": "ချိတ်ဆက်ပြီးသော်လည်း ဘာမှမဖွင့်ပါ", "#hotel-wifi": "ဟိုတယ်၊ ကဖေး သို့မဟုတ် လေဆိပ် Wi-Fi", "#certificate-error": "Certificate အမှား: ကြားဖြတ်ခိုးယူမှုလား၊ ပုံမှန်ကွန်ရက်လား", "#turn-off-vpn": "မည်သည့် VPN ကိုမဆို ပိတ်နည်း သို့မဟုတ် ဖျက်နည်း", "#own-entry-server": "ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့် ကွန်ရက်အတွက် ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ", "#help-others-connect": "အခြားသူများ အင်တာနက်ရောက်အောင် ကူညီပါ", "press": "စက်ဝိုင်းပုံခလုတ်ကြီးကို နှိပ်ပါ။", "long": "{said} ဟုပြပြီး သုံးမိနစ်ကျော်သွားသည်", "restart": "ရပ်ရန်ခလုတ်ကို နှိပ်ပြီးနောက် ပြန်စရန် ထပ်နှိပ်ပါ။"}
+}
+};
+
+// "Three questions, one step" on the page "How it works". The tree itself is in help-tree-data.js. The words of every
+// message come from the language packs, so a person finds exactly what the screen says. Nothing is sent or changed here.
+(() => {
+  const box = $('help-tree');
+  if (!box) return;
+  const site = 'https://proxyworkbench.com/start/';
+  const siteCode = () => {
+    const code = lang === 'zh' ? 'zh-CN' : lang;
+    return HELP_TREE.words[code] ? code : 'en';
+  };
+  const own = () => HELP_TREE.words[siteCode()];
+  const say = (key, said) => {
+    if (key[0] === '#') return own()[key];
+    if (key[0] === '@') return own()[key.slice(1)].replace('{said}', () => said ? say(said) : '');
+    return t(key[0] === '~' ? 'workspace.unblock.' + key.slice(1) : key).replace(/\{\w+\}/g, '…');
+  };
+  const make = (tag, className, ...inside) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...inside);
+    return node;
+  };
+
+  /** The button that opens the right place of the program, and the guide for those who want to read. */
+  function ways({tool, at, guide}, anchor = '') {
+    const row = make('div', 'button-row'), tile = tool && toolTiles().find(one => one.name === tool);
+    const target = at && [...document.querySelectorAll(at)].find(toolPageHere);
+    const entry = tile || target && {name: '', target, title: target.textContent.trim(), line: ''};
+    if (entry) {
+      const button = make('button', 'button light', entry.title);
+      button.type = 'button';
+      button.onclick = () => openTool(entry);
+      row.append(button);
+    }
+    const link = make('a', 'help-card-link', own().guide);
+    const code = siteCode();
+    link.href = site + guide + (code === 'en' ? '' : '.' + code) + '.html' + anchor;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    row.append(link);
+    return row;
+  }
+  const step = found => [make('p', '', say(found.do)), ways(found)];
+  const question = word => make('p', '', make('b', '', own()[word]));
+
+  /** One answer. What is inside is made when somebody opens it. */
+  function fold(title, fill, id = '') {
+    const node = make('details', 'faq-item', make('summary', 'faq-question', make('span', 'faq-q-text', title)));
+    if (id) node.dataset.help = id;
+    node.addEventListener('toggle', () => {
+      if (node.open && node.children.length === 1) node.append(make('div', 'faq-answer', ...fill()));
+    });
+    return node;
+  }
+  const seen = one => fold(say(one.say, one.said), () => one.net
+    ? [question('net'), ...Object.entries(one.net).map(([net, found]) => fold(say(HELP_TREE.nets[net]), () => step(found), one.id + '-' + net))]
+    : step(one.step), one.id);
+
+  // Every message: the group says what to do, the list under it holds the words of the screen.
+  function groups() {
+    const list = HELP_TREE.messages.map(one => ({
+      ...one,
+      title: say(one.name),
+      rows: [...new Set(one.keys.split(' ').map(key => say(key)))].map(text => [text]),
+    }));
+    list.push({id: 'checks', title: t('alltools.list.title'), tool: 'nothing', guide: 'check-my-list',
+      rows: Object.keys(messages.en).map(key => /^workspace\.failure\.\w+\.title$/.test(key) && [t(key), t(key.slice(0, -5) + 'action')]).filter(Boolean)});
+    list.push({id: 'window', title: uiLabel('helpErrors.title'), guide: 'it-does-not-work', rows: HELP_TREE.pairs.map(pair => pair.map(say))});
+    return list;
+  }
+  function everything() {
+    const field = make('input'), found = make('div', 'faq-accordion'), all = groups();
+    field.type = 'search';
+    field.maxLength = 200;
+    field.autocomplete = 'off';
+    field.placeholder = own().see;
+    field.setAttribute('aria-label', own().see);
+    const show = () => {
+      const terms = toolSearchText(field.value).match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+      const shown = all.map(one => ({...one, rows: one.rows.filter(row => {
+        const text = toolSearchText(row.join(' '));
+        return terms.every(term => text.includes(term));
+      })})).filter(one => one.rows.length);
+      if (!shown.length) {
+        found.replaceChildren(make('p', 'hint', t('alltools.none')));
+        return;
+      }
+      found.replaceChildren(...shown.map(one => fold(one.title, () => [ways(one),
+        make('ul', '', ...one.rows.map(([title, next]) => make('li', '', ...(next ? [make('b', '', title), make('br'), next] : [title]))))], 'm-' + one.id)));
+      if (terms.length) for (const node of [...found.children].slice(0, 3)) node.open = true;
+    };
+    field.oninput = show;
+    show();
+    return [make('p', '', own().find), field, found];
+  }
+
+  function device(one) {
+    // A phone has its own words. They are on the page of the site that this part of the tree leads to.
+    if (one.id !== 'computer') return fold(say(one.name), () => one.guides ? [ways({guide: one.guides[0], tool: 'devices'})]
+      : [ways({guide: 'it-does-not-work', tool: 'phone'}, '#' + one.id)], one.id);
+    return fold(say(one.name), () => [question('see'), ...one.see.filter(answer => !answer.site).map(seen), fold(own().all, everything, 'all')], one.id);
+  }
+  function draw() {
+    const title = make('h2', 'faq-title', own().title);
+    title.id = 'help-tree-title';
+    box.replaceChildren(title, question('device'), make('div', 'faq-accordion', ...HELP_TREE.tree.map(device)));
+  }
+  draw();
+  document.addEventListener('pwb:language', draw);
+})();
 
 function statuses(raw, onRepeat) {
   const values = new Set();
@@ -25056,6 +27134,69 @@ function filterContext(data) {
   return JSON.stringify([data?.generation, data?.profile, data?.collection, resultQuery(), activeResultChip()]);
 }
 
+const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+
+function singleCountryCode(value) {
+  const clean = String(value || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+}
+
+function openProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  for (const [key, id] of Object.entries(resultFilterFields)) {
+    if (key === 'min_success' || !$(id)) continue;
+    if (key === 'country') $(id).value = country;
+    else if (key === 'hosting') $(id).value = 'keep';
+    else $(id).value = resultFilterDefaults[key] ?? '';
+  }
+  if ($('result-collection')) $('result-collection').value = '';
+  resultCountryComboboxInstance?.syncFromInput();
+  if (globalThis.pwbCheck?.narrowed?.()) globalThis.pwbCheck.reset();
+  document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
+    button.classList.toggle('active', button.dataset.filter === 'all');
+  });
+  setCountryRules('endpoint', 'exclude');
+  resultState.view = 'fresh';
+  document.querySelectorAll('#results-view-tabs .view-tab').forEach(button => {
+    const active = button.dataset.view === 'fresh';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  offset = 0;
+  previousResultFilters = null;
+  clearTimeout(searchTimer);
+  if (currentTab === 'results') loadResults();
+  else showTab('results');
+}
+
+function searchProxiesForCountry(code) {
+  const country = singleCountryCode(code);
+  if (!country) return;
+  const quickField = $('quick-countries');
+  if (quickField) {
+    quickField.value = country;
+    quickField.dispatchEvent(new Event('change'));
+  }
+  const scanField = $('countries');
+  if (scanField) {
+    scanField.value = country;
+    if (typeof countriesComboboxInstance !== 'undefined' && countriesComboboxInstance) {
+      countriesComboboxInstance.syncFromInput();
+    }
+  }
+  showTab('scan');
+  const layout = document.documentElement?.dataset?.shellLayout;
+  const useAdvanced = layout ? layout === 'advanced' : document.documentElement?.dataset?.shellMode === 'advanced';
+  const btn = $(useAdvanced ? 'start' : 'quick-run');
+  if (btn && !btn.disabled && !state.running) btn.click();
+  else if (!useAdvanced && state.running && $('stop')) $('stop').focus({preventScroll: true});
+  else btn?.focus({preventScroll: true});
+}
+
+window.openProxiesForCountry = openProxiesForCountry;
+window.searchProxiesForCountry = searchProxiesForCountry;
+
 function changeResultFilter(action) {
   if (resultState.loading || !resultData) return;
   const before = resultQuery();
@@ -25166,6 +27307,8 @@ function renderResultFilters(data) {
       heading.scrollIntoView({block:'center'});
     } else if (target?.dataset.resultFilter === 'reference-issues') {
       $('open-local-failures')?.dispatchEvent(new CustomEvent('pwb:reference-issues', {detail:query.quick}));
+    } else if (target?.dataset.resultFilter === 'search_country') {
+      searchProxiesForCountry(query.country);
     } else if (target) changeResultFilter(target.dataset.resultFilter);
   };
   summary.onclick = help.onclick = handle;
@@ -25210,6 +27353,14 @@ function renderResultFilters(data) {
         }
         if (data.view !== 'all') messages.push(button('all_rows', t('recovery.showAll', {count:fmt(counts.all)})));
       }
+    }
+    const countryCode = data.snapshot_state !== 'broken' ? singleCountryCode(query.country) : '';
+    if (countryCode && data.view !== 'rejected' && !counts.fresh) {
+      const countryLabel = getCountryName(countryCode) || countryCode;
+      messages.push(
+        esc(t('shell.countryEmptyDesc', {country: countryLabel})) + ' ' +
+        button('search_country', t('shell.countrySearchStart', {country: countryLabel}))
+      );
     }
   }
   if (usable && !byAttempt && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
@@ -30261,7 +32412,7 @@ function renderConnectPath(value) {
       const label = binding.state_detail_label;
       shown.push(label ? `${label} (${binding.state_detail})` : binding.state_detail);
     }
-    if (binding.available !== undefined) shown.push(lang === 'ru' ? `доступно ${binding.available}` : `${binding.available} available`);
+    if (binding.available !== undefined) shown.push(t('connect.available', {count: fmt(binding.available)}));
     generation.textContent = shown.length ? shown.join(' · ') : '—';
   }
   const lan = $('connect-lan');
@@ -33467,13 +35618,47 @@ function renderFunnel(view) {
         return check.detail;
       return t('diag.ok');
     };
-    health.innerHTML = checks.length ? checks.map(check => `
+    const sourceLabel = entry => {
+      if (!entry || !entry.source) return t('diag.sourceNone');
+      const names = {
+        github: 'GitHub',
+        github_raw: 'GitHub raw',
+        jsdelivr: entry.host || 'jsDelivr',
+        proxyworkbench: 'proxyworkbench.com',
+        custom: t('diag.sourceCustom'),
+        mirror: t('diag.sourceMirror'),
+      };
+      const base = names[entry.source] || t('diag.sourceMirror');
+      const extra = [];
+      if (entry.version) extra.push('v' + entry.version);
+      if (entry.verified) extra.push(entry.verified);
+      return extra.length ? base + ' · ' + extra.join(' · ') : base;
+    };
+    const sourceRows = [];
+    if (view.download_sources) {
+      const ds = view.download_sources;
+      sourceRows.push(
+        {label: t('diag.sourcesLists'), entry: ds.lists},
+        {label: t('diag.sourcesUpdates'), entry: ds.updates},
+      );
+    }
+    const healthHtml = checks.map(check => `
       <div class="diag-health-row">
         <span class="badge ${check.ok ? 'pass' : 'fail'}">${esc(check.ok ? t('diag.ok') : t('diag.failing'))}</span>
         <div><strong>${esc(healthLabel(check.name))}</strong>
           <div class="text-muted">${esc(healthDetail(check))}</div>
           ${check.ok ? '' : `<div class="diag-action">${esc(failureDescription(check.code, true))}</div>`}</div>
-      </div>`).join('') : `<p class="hint">${esc(t('diag.noRun'))}</p>`;
+      </div>`).join('');
+    const sourcesHtml = sourceRows.map(item => {
+      const hasSource = Boolean(item.entry && item.entry.source);
+      return `
+      <div class="diag-health-row" data-download-source="${esc(hasSource ? item.entry.source : 'none')}">
+        <span class="badge ${hasSource ? 'pass' : 'subtle'}">${esc(hasSource ? t('diag.ok') : '—')}</span>
+        <div><strong>${esc(item.label)}</strong>
+          <div class="text-muted">${esc(sourceLabel(item.entry))}</div></div>
+      </div>`;
+    }).join('');
+    health.innerHTML = (checks.length ? healthHtml : `<p class="hint">${esc(t('diag.noRun'))}</p>`) + sourcesHtml;
   }
 }
 
@@ -34055,7 +36240,8 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
+    ['', ['help-tree']],
+    ['tools.help.app', ['version-settings', 'help-online', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],
@@ -34977,30 +37163,50 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       displayedOffset = 0;
       const retry = $('results-retry');
       const errText = $('result-rows').querySelector('.empty-table-title')?.textContent;
+      const broken = data?.snapshot_state === 'broken';
+      const countryCode = !retry && !broken && typeof singleCountryCode === 'function' ? singleCountryCode(query.country) : '';
+      const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
+        key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
+      );
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
+      const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {
         const cardHost = document.createElement('div');
         cardHost.className = 'shell-state-slot';
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
-          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          title: retry ? t('shell.errorTitle') : countryEmpty ? t('shell.countryEmptyTitle', {country: countryLabel}) : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
+          description: retry ? (errText || t('error.app')) : countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : fallbackDesc,
+          actionLabel: retry ? t('results.retry') : countryEmpty ? t('shell.countrySearchStart', {country: countryLabel}) : t(filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();
+            if (countryEmpty) return searchProxiesForCountry(countryCode);
             if (!filtered) return showTab('scan');
             changeResultFilter('reset');
             (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
           },
         });
+        if (countryEmpty) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'pw-btn shell-country-reset';
+          resetBtn.textContent = t('shell.resetFilters');
+          resetBtn.onclick = () => {
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          };
+          cardHost.append(resetBtn);
+        }
       } else {
         const empty = document.createElement('p');
-        empty.textContent = errText || t('results.empty');
+        empty.textContent = countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : (errText || t('results.empty'));
         const action = document.createElement('button');
         action.type = 'button';
         action.className = 'pw-btn pw-btn-primary';
-        action.textContent = t(retry ? 'results.retry' : 'shell.title');
-        action.onclick = () => retry ? loadResults() : showTab('scan');
+        action.textContent = t(retry ? 'results.retry' : countryEmpty ? 'shell.countrySearchStart' : 'shell.title', countryEmpty ? {country: countryLabel} : undefined);
+        action.onclick = () => retry ? loadResults() : countryEmpty ? searchProxiesForCountry(countryCode) : showTab('scan');
         list.replaceChildren(empty, action);
       }
       return;
@@ -35200,7 +37406,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
 
-const PROJECT_CONTACTS = Object.freeze({"mail": "", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
+const PROJECT_CONTACTS = Object.freeze({"mail": "contact@proxyworkbench.com", "telegram": "https://t.me/david1799", "telegram_handle": "@david1799", "github_discussions": "https://github.com/DavidVoitenko/proxy-workbench/discussions"});
 
 // The project behind the program: one invitation after real help, a page "About the project", the report of a
 // failure and one line after an update. Everything opens GitHub in the browser. Nothing is sent from here, and
@@ -35257,6 +37463,7 @@ const aboutProject = (() => {
     // Where the tab of the connection is off, its two sections are not there either.
     const unblock = document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])');
     $('gh-works').hidden = $('gh-closed').hidden = !unblock;
+    if ($('gh-share-close-box')) $('gh-share-close-box').hidden = !unblock;
     if (!facts) return;
     $('gh-qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(facts.qr_svg);
     $('gh-qr').alt = projectWords('qrAlt');
@@ -35313,6 +37520,7 @@ const aboutProject = (() => {
   $('gh-lists').onclick = () => open('lists');
   $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
   $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
+  if ($('gh-share-internet')) $('gh-share-internet').onclick = () => openSection('unblock', $('ob-help').querySelector('summary'));
   $('gh-proxies').onclick = () => {
     if ($('catalog-add-form').hidden) $('catalog-add-toggle').click();
     openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));
@@ -35616,11 +37824,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       end.onclick = told;
       const news = projectLink(releasePage(PRODUCT_VERSION), '', projectWords('updatedNews'));
       news.addEventListener('click', told);
+      // The next versions are told in the channel. It is not the bot and not the author: project-links.js holds all three apart.
+      const channel = projectLink(PROJECT_LINKS.channel, '', uiLabel('links.channel'));
+      channel.addEventListener('click', told);
       const thanks = projectNode('button', 'gh-thanks', here.length && here.length < 4 ? projectWords('thanks', {names: here.join(', ')}) : projectWords('thanksAll'));
       thanks.onclick = () => { told(); aboutProject.open(); };
       const words = projectNode('span');
       words.append(projectWords('updated', {version: PRODUCT_VERSION}) + ' ', news);
-      line.replaceChildren(words, thanks, end);
+      line.replaceChildren(words, channel, thanks, end);
     };
     draw();
     line.hidden = false;
@@ -35635,6 +37846,61 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (reply.updated) tell(Array.isArray(reply.here) ? reply.here : []);
   }).catch(() => {});
 })();
+// Our addresses outside the program, in one place: the Help screen, the iPhone road and the news of a version
+// take them from here. The browser opens an address only when a person presses it. The program itself never
+// asks any of these places for anything, and the QR code is drawn here, without the network.
+const PROJECT_LINKS = Object.freeze({
+  site: 'https://proxyworkbench.com/',
+  iphone: 'https://proxyworkbench.com/iphone.html',
+  bot: 'https://t.me/ProxyWorkbenchBot',
+  channel: 'https://t.me/ProxyWorkbench',
+  github: GITHUB_PROJECT,
+  youtube: 'https://www.youtube.com/@ProxyWorkbench',
+  tiktok: 'https://www.tiktok.com/@proxyworkbench',
+  instagram: 'https://www.instagram.com/proxyworkbench/',
+});
+// The site has the iPhone page in every language of the program. Its Chinese page is called zh-CN.
+const IPHONE_PAGES = new Set('ru uk de es fr it ja ko pl pt tr zh ar fa ur hi bn id vi kk uz az my'.split(' '));
+
+function projectAddress(name, code = lang) {
+  const address = PROJECT_LINKS[name];
+  if (name !== 'iphone' || !IPHONE_PAGES.has(code)) return address;
+  return address.replace(/\.html$/, `.${code === 'zh' ? 'zh-CN' : code}.html`);
+}
+
+function projectQrSvg(text) {
+  // The small encoder of the kit holds 62 bytes. A longer address gets no code rather than a cut one.
+  if (new TextEncoder().encode(text).length > 62) return '';
+  const {size, grid} = PWKit.encodeQrMatrix(text);
+  const side = size + 4;
+  let dark = '';
+  grid.forEach((row, y) => row.forEach((cell, x) => { if (cell === 1) dark += `M${x + 2} ${y + 2}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" shape-rendering="crispEdges">` +
+    `<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="${dark}"/></svg>`;
+}
+
+function fillProjectLinks(root = document) {
+  for (const link of root.querySelectorAll('a[data-project-link]')) {
+    link.href = projectAddress(link.dataset.projectLink);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  for (const box of root.querySelectorAll('[data-project-qr]')) {
+    const address = projectAddress(box.dataset.projectQr), svg = projectQrSvg(address);
+    if (box.dataset.address === address) continue;
+    box.dataset.address = address;
+    if (!svg) { box.replaceChildren(); continue; }
+    const image = new Image();
+    image.alt = uiLabel('links.qrAlt');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    box.replaceChildren(image);
+  }
+}
+fillProjectLinks();
+document.addEventListener('pwb:language', () => {
+  for (const image of document.querySelectorAll('[data-project-qr] img')) image.alt = uiLabel('links.qrAlt');
+  fillProjectLinks();
+});
 
 (async () => {
   try {
@@ -36056,320 +38322,13 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       ['help', 'open-settings-import', 'review'],
     ],
   };
-  const labels = {
-    en: {
-      guide: 'Getting started', goal: 'What would you like to do?', demo: 'Interactive demo ↗',
-      newTab: 'Opens in a new tab', hide: 'Hide', resume: 'Resume guide', change: 'Change task',
-      back: 'Back', next: 'Next', finish: 'Finish', show: 'Show here', open: 'Go to',
-      results: 'Compare saved results', errors: 'Errors and export', list: 'Import a list', settings: 'Import settings',
-      quality: 'Expand the quality summary and choose a period. If you have no saved results, try the demo with sample data.',
-      select: 'Tick 2 to 5 rows in the table. If rows are missing, check the selected view and filters.',
-      compare: 'Use the comparison button in the selection bar to compare the rows side by side.',
-      failed: 'Select “{view.failed}” and open “{results.details}” on a row to see what went wrong.',
-      diagnose: 'Check the last run by stage. Expand the list of losses to see the reasons.',
-      export: 'Check the view and filters before clicking “{results.export}”. Changing filters alone leaves the files intact.',
-      choose: 'Choose a TXT, CSV or JSON file. The preview opens automatically and leaves the list unchanged.',
-      mode: 'Check the destination list. Merge keeps existing entries. Replace overwrites the list.',
-      preview: 'Check duplicates and rejected rows in the preview. Only “{imp.apply}” changes the list.',
-      backup: 'To keep a copy of your current settings, save them to a JSON file first.',
-      review: 'Choose a settings JSON file, review the changes and confirm or cancel. Import replaces unsaved edits.',
-    },
-    ru: {
-      guide: 'Первые шаги', goal: 'С чего начать?', demo: 'Интерактивное демо ↗',
-      newTab: 'Откроется в новой вкладке', hide: 'Скрыть', resume: 'Продолжить подсказки', change: 'Сменить задачу',
-      back: 'Назад', next: 'Дальше', finish: 'Завершить', show: 'Показать здесь', open: 'Перейти в',
-      results: 'Сравнить результаты', errors: 'Ошибки и экспорт', list: 'Импорт списка', settings: 'Импорт настроек',
-      quality: 'Раскройте «Динамика качества проверок» и выберите период. Если сохранённых результатов ещё нет, в демо есть примеры.',
-      select: 'Отметьте в таблице от 2 до 5 строк. Если строк мало, проверьте фильтры и выбранное представление.',
-      compare: 'На панели выделенных строк нажмите кнопку сравнения, чтобы увидеть показатели рядом.',
-      failed: 'Выберите «{view.failed}» и откройте «{results.details}» в строке, чтобы узнать причину сбоя.',
-      diagnose: 'Посмотрите, на каком этапе последней проверки выбыли адреса. Раскройте список потерь с причинами.',
-      export: 'Проверьте фильтры и представление перед нажатием «{results.export}». Смена фильтров сама по себе не обновляет файлы.',
-      choose: 'Выберите файл TXT, CSV или JSON. Предпросмотр откроется автоматически, список останется без изменений.',
-      mode: 'Проверьте, в какой список попадут данные. «Дополнить» сохраняет прежние записи, «Заменить» перезаписывает список.',
-      preview: 'Проверьте дубликаты и отклонённые строки в предпросмотре. Список изменится только после нажатия «{imp.apply}».',
-      backup: 'Чтобы сохранить копию текущих настроек, сначала выгрузите их в файл JSON.',
-      review: 'Выберите JSON с настройками, проверьте изменения и подтвердите или отмените импорт. При импорте несохранённые правки пропадут.',
-    },
-    uk: {
-      guide: 'Перші кроки', goal: 'З чого почати?', demo: 'Інтерактивне демо ↗',
-      newTab: 'Відкриється в новій вкладці', hide: 'Сховати', resume: 'Продовжити підказки', change: 'Змінити завдання',
-      back: 'Назад', next: 'Далі', finish: 'Завершити', show: 'Показати тут', open: 'Перейти до',
-      results: 'Порівняти результати', errors: 'Помилки й експорт', list: 'Імпорт списку', settings: 'Імпорт налаштувань',
-      quality: 'Розгорніть «Динаміка якості перевірок» і виберіть період. Якщо збережених результатів ще немає, у демо є приклади.',
-      select: 'Позначте в таблиці від 2 до 5 рядків. Якщо рядків мало, перевірте фільтри й вибране подання.',
-      compare: 'На панелі вибраних рядків натисніть кнопку порівняння, щоб побачити показники поруч.',
-      failed: 'Виберіть «{view.failed}» і відкрийте «{results.details}» у рядку, щоб дізнатися причину збою.',
-      diagnose: 'Перегляньте етапи останньої перевірки. Розгорніть перелік втрат із причинами.',
-      export: 'Перевірте фільтри й подання перед натисканням «{results.export}». Зміна фільтрів сама по собі не оновлює файли.',
-      choose: 'Виберіть файл TXT, CSV або JSON. Попередній перегляд відкриється автоматично, список не зміниться.',
-      mode: 'Перевірте цільовий список. Об’єднання зберігає наявні записи, заміна перезаписує список.',
-      preview: 'Перевірте дублікати й відхилені рядки у попередньому перегляді. Список зміниться лише після натискання «{imp.apply}».',
-      backup: 'Щоб зберегти копію поточних налаштувань, спершу вивантажте їх у файл JSON.',
-      review: 'Виберіть JSON із налаштуваннями, перевірте зміни та підтвердьте або скасуйте імпорт. Під час імпорту незбережені зміни буде втрачено.',
-    },
-    de: {
-      guide: 'Erste Schritte',
-      goal: 'Was möchten Sie tun?',
-      demo: 'Interaktive Demo ↗',
-      newTab: 'Öffnet sich in einem neuen Tab',
-      hide: 'Ausblenden',
-      resume: 'Hinweise fortsetzen',
-      change: 'Andere Aufgabe',
-      back: 'Zurück',
-      next: 'Weiter',
-      finish: 'Fertig',
-      show: 'Hier zeigen',
-      open: 'Gehe zu',
-      results: 'Ergebnisse vergleichen',
-      errors: 'Fehler und Export',
-      list: 'Liste importieren',
-      settings: 'Einstellungen importieren',
-      quality: 'Klappen Sie die Übersicht zur Qualität der Prüfungen auf und wählen Sie einen Zeitraum. Ohne gespeicherte Ergebnisse hilft die Demo mit Beispieldaten.',
-      select: 'Markieren Sie 2 bis 5 Zeilen in der Tabelle. Fehlen Zeilen, prüfen Sie die Ansicht und die Filter.',
-      compare: 'Klicken Sie in der Leiste der ausgewählten Zeilen auf die Vergleichsschaltfläche, um die Werte nebeneinander zu sehen.',
-      failed: 'Wählen Sie „{view.failed}“ und öffnen Sie in einer Zeile „{results.details}“, um den Grund des Fehlers zu sehen.',
-      diagnose: 'Sehen Sie, in welchem Schritt der letzten Prüfung Adressen ausgeschieden sind. Klappen Sie die Liste mit den Gründen auf.',
-      export: 'Prüfen Sie Ansicht und Filter, bevor Sie auf „{results.export}“ klicken. Andere Filter allein ändern die Dateien nicht.',
-      choose: 'Wählen Sie eine TXT-, CSV- oder JSON-Datei. Die Vorschau öffnet sich von selbst, die Liste bleibt unverändert.',
-      mode: 'Prüfen Sie, in welche Liste die Adressen kommen. „{imp.modeMerge}“ behält die vorhandenen Einträge, „{imp.modeReplace}“ überschreibt die Liste.',
-      preview: 'Prüfen Sie Duplikate und abgelehnte Zeilen in der Vorschau. Die Liste ändert sich erst nach „{imp.apply}“.',
-      backup: 'Speichern Sie Ihre jetzigen Einstellungen zuerst als JSON-Datei, damit Sie eine Kopie haben.',
-      review: 'Wählen Sie eine JSON-Datei mit Einstellungen, prüfen Sie die Änderungen und bestätigen Sie sie oder brechen Sie ab. Der Import ersetzt nicht gespeicherte Änderungen.',
-    },
-    es: {
-      guide: 'Primeros pasos',
-      goal: '¿Qué quieres hacer?',
-      demo: 'Demo interactiva ↗',
-      newTab: 'Se abre en una pestaña nueva',
-      hide: 'Ocultar',
-      resume: 'Seguir con la guía',
-      change: 'Cambiar de tarea',
-      back: 'Atrás',
-      next: 'Siguiente',
-      finish: 'Terminar',
-      show: 'Mostrar aquí',
-      open: 'Ir a',
-      results: 'Comparar resultados',
-      errors: 'Errores y exportación',
-      list: 'Importar una lista',
-      settings: 'Importar ajustes',
-      quality: 'Despliega el resumen de calidad de las comprobaciones y elige un periodo. Si aún no hay resultados guardados, la demo tiene datos de ejemplo.',
-      select: 'Marca de 2 a 5 filas en la tabla. Si faltan filas, revisa la vista elegida y los filtros.',
-      compare: 'En la barra de filas seleccionadas, pulsa el botón de comparación para ver los datos uno al lado del otro.',
-      failed: 'Elige «{view.failed}» y abre «{results.details}» en una fila para ver la causa del fallo.',
-      diagnose: 'Mira en qué etapa de la última comprobación se perdieron direcciones. Despliega la lista con los motivos.',
-      export: 'Revisa la vista y los filtros antes de pulsar «{results.export}». Cambiar los filtros no modifica los archivos.',
-      choose: 'Elige un archivo TXT, CSV o JSON. La vista previa se abre sola y la lista no cambia.',
-      mode: 'Comprueba a qué lista irán los datos. «{imp.modeMerge}» conserva las entradas anteriores y «{imp.modeReplace}» sobrescribe la lista.',
-      preview: 'Revisa los duplicados y las filas rechazadas en la vista previa. La lista solo cambia al pulsar «{imp.apply}».',
-      backup: 'Para conservar una copia de los ajustes actuales, guárdalos antes en un archivo JSON.',
-      review: 'Elige un archivo JSON de ajustes, revisa los cambios y confirma o cancela. La importación sustituye los cambios sin guardar.',
-    },
-    fr: {
-      guide: 'Premiers pas',
-      goal: 'Que voulez-vous faire ?',
-      demo: 'Démo interactive ↗',
-      newTab: 'S’ouvre dans un nouvel onglet',
-      hide: 'Masquer',
-      resume: 'Reprendre le guide',
-      change: 'Changer de tâche',
-      back: 'Retour',
-      next: 'Suivant',
-      finish: 'Terminer',
-      show: 'Montrer ici',
-      open: 'Aller à',
-      results: 'Comparer les résultats',
-      errors: 'Erreurs et export',
-      list: 'Importer une liste',
-      settings: 'Importer les réglages',
-      quality: 'Dépliez le résumé de la qualité des vérifications et choisissez une période. Sans résultats enregistrés, la démo contient des exemples.',
-      select: 'Cochez de 2 à 5 lignes du tableau. S’il manque des lignes, vérifiez la vue choisie et les filtres.',
-      compare: 'Dans la barre des lignes sélectionnées, cliquez sur le bouton de comparaison pour voir les valeurs côte à côte.',
-      failed: 'Choisissez « {view.failed} » et ouvrez « {results.details} » sur une ligne pour connaître la cause de l’échec.',
-      diagnose: 'Regardez à quelle étape de la dernière vérification les adresses ont été écartées. Dépliez la liste des raisons.',
-      export: 'Vérifiez la vue et les filtres avant de cliquer sur « {results.export} ». Changer les filtres ne modifie pas les fichiers.',
-      choose: 'Choisissez un fichier TXT, CSV ou JSON. L’aperçu s’ouvre tout seul et la liste reste inchangée.',
-      mode: 'Vérifiez la liste de destination. « {imp.modeMerge} » garde les entrées existantes, « {imp.modeReplace} » écrase la liste.',
-      preview: 'Vérifiez les doublons et les lignes refusées dans l’aperçu. La liste ne change qu’après « {imp.apply} ».',
-      backup: 'Pour garder une copie des réglages actuels, enregistrez-les d’abord dans un fichier JSON.',
-      review: 'Choisissez un fichier JSON de réglages, vérifiez les changements, puis confirmez ou annulez. L’import remplace les modifications non enregistrées.',
-    },
-    pt: {
-      guide: 'Primeiros passos',
-      goal: 'O que quer fazer?',
-      demo: 'Demonstração interativa ↗',
-      newTab: 'Abre num novo separador',
-      hide: 'Ocultar',
-      resume: 'Continuar o guia',
-      change: 'Mudar de tarefa',
-      back: 'Voltar',
-      next: 'Seguinte',
-      finish: 'Concluir',
-      show: 'Mostrar aqui',
-      open: 'Ir para',
-      results: 'Comparar resultados',
-      errors: 'Erros e exportação',
-      list: 'Importar uma lista',
-      settings: 'Importar definições',
-      quality: 'Abra o resumo da qualidade das verificações e escolha um período. Se ainda não há resultados guardados, a demonstração tem dados de exemplo.',
-      select: 'Marque 2 a 5 linhas na tabela. Se faltarem linhas, verifique a vista escolhida e os filtros.',
-      compare: 'Na barra das linhas selecionadas, clique no botão de comparação para ver os valores lado a lado.',
-      failed: 'Escolha «{view.failed}» e abra «{results.details}» numa linha para ver a causa da falha.',
-      diagnose: 'Veja em que etapa da última verificação se perderam endereços. Abra a lista com os motivos.',
-      export: 'Verifique a vista e os filtros antes de clicar em «{results.export}». Mudar os filtros não altera os ficheiros.',
-      choose: 'Escolha um ficheiro TXT, CSV ou JSON. A pré-visualização abre sozinha e a lista não muda.',
-      mode: 'Verifique a lista de destino. «{imp.modeMerge}» mantém as entradas existentes e «{imp.modeReplace}» substitui a lista.',
-      preview: 'Verifique os duplicados e as linhas rejeitadas na pré-visualização. A lista só muda depois de «{imp.apply}».',
-      backup: 'Para ter uma cópia das definições atuais, guarde-as primeiro num ficheiro JSON.',
-      review: 'Escolha um ficheiro JSON de definições, reveja as mudanças e confirme ou cancele. A importação substitui as alterações não guardadas.',
-    },
-    it: {
-      guide: 'Primi passi',
-      goal: 'Che cosa vuoi fare?',
-      demo: 'Demo interattiva ↗',
-      newTab: 'Si apre in una nuova scheda',
-      hide: 'Nascondi',
-      resume: 'Riprendi la guida',
-      change: 'Cambia attività',
-      back: 'Indietro',
-      next: 'Avanti',
-      finish: 'Fine',
-      show: 'Mostra qui',
-      open: 'Vai a',
-      results: 'Confronta i risultati',
-      errors: 'Errori ed esportazione',
-      list: 'Importa un elenco',
-      settings: 'Importa le impostazioni',
-      quality: 'Apri il riepilogo della qualità dei controlli e scegli un periodo. Se non ci sono ancora risultati salvati, la demo contiene dati di esempio.',
-      select: 'Seleziona da 2 a 5 righe nella tabella. Se mancano righe, controlla la vista scelta e i filtri.',
-      compare: 'Nella barra delle righe selezionate premi il pulsante di confronto per vedere i valori affiancati.',
-      failed: 'Scegli «{view.failed}» e apri «{results.details}» su una riga per vedere la causa dell’errore.',
-      diagnose: 'Guarda in quale fase dell’ultimo controllo sono stati scartati gli indirizzi. Apri l’elenco con i motivi.',
-      export: 'Controlla la vista e i filtri prima di premere «{results.export}». Cambiare i filtri non modifica i file.',
-      choose: 'Scegli un file TXT, CSV o JSON. L’anteprima si apre da sola e l’elenco non cambia.',
-      mode: 'Controlla l’elenco di destinazione. «{imp.modeMerge}» conserva le voci esistenti, «{imp.modeReplace}» sovrascrive l’elenco.',
-      preview: 'Controlla i duplicati e le righe rifiutate nell’anteprima. L’elenco cambia solo dopo «{imp.apply}».',
-      backup: 'Per tenere una copia delle impostazioni attuali, salvale prima in un file JSON.',
-      review: 'Scegli un file JSON di impostazioni, controlla le modifiche e conferma o annulla. L’importazione sostituisce le modifiche non salvate.',
-    },
-    pl: {
-      guide: 'Pierwsze kroki',
-      goal: 'Co chcesz zrobić?',
-      demo: 'Interaktywne demo ↗',
-      newTab: 'Otwiera się w nowej karcie',
-      hide: 'Ukryj',
-      resume: 'Wznów wskazówki',
-      change: 'Zmień zadanie',
-      back: 'Wstecz',
-      next: 'Dalej',
-      finish: 'Zakończ',
-      show: 'Pokaż tutaj',
-      open: 'Przejdź do',
-      results: 'Porównaj wyniki',
-      errors: 'Błędy i eksport',
-      list: 'Importuj listę',
-      settings: 'Importuj ustawienia',
-      quality: 'Rozwiń podsumowanie jakości sprawdzeń i wybierz okres. Jeśli nie ma jeszcze zapisanych wyników, demo zawiera przykładowe dane.',
-      select: 'Zaznacz w tabeli od 2 do 5 wierszy. Jeśli brakuje wierszy, sprawdź wybrany widok i filtry.',
-      compare: 'Na pasku zaznaczonych wierszy kliknij przycisk porównania, aby zobaczyć wartości obok siebie.',
-      failed: 'Wybierz „{view.failed}” i otwórz „{results.details}” w wierszu, aby poznać przyczynę błędu.',
-      diagnose: 'Zobacz, na którym etapie ostatniego sprawdzenia odpadły adresy. Rozwiń listę z przyczynami.',
-      export: 'Sprawdź widok i filtry, zanim klikniesz „{results.export}”. Sama zmiana filtrów nie zmienia plików.',
-      choose: 'Wybierz plik TXT, CSV lub JSON. Podgląd otworzy się sam, a lista się nie zmieni.',
-      mode: 'Sprawdź listę docelową. „{imp.modeMerge}” zachowuje dotychczasowe wpisy, „{imp.modeReplace}” nadpisuje listę.',
-      preview: 'Sprawdź w podglądzie duplikaty i odrzucone wiersze. Lista zmieni się dopiero po kliknięciu „{imp.apply}”.',
-      backup: 'Aby mieć kopię obecnych ustawień, najpierw zapisz je do pliku JSON.',
-      review: 'Wybierz plik JSON z ustawieniami, sprawdź zmiany i potwierdź je lub anuluj. Import zastąpi niezapisane zmiany.',
-    },
-    tr: {
-      guide: 'İlk adımlar',
-      goal: 'Ne yapmak istiyorsunuz?',
-      demo: 'Etkileşimli demo ↗',
-      newTab: 'Yeni sekmede açılır',
-      hide: 'Gizle',
-      resume: 'Rehbere devam et',
-      change: 'Görevi değiştir',
-      back: 'Geri',
-      next: 'İleri',
-      finish: 'Bitir',
-      show: 'Burada göster',
-      open: 'Şuraya git:',
-      results: 'Sonuçları karşılaştır',
-      errors: 'Hatalar ve dışa aktarma',
-      list: 'Liste içe aktar',
-      settings: 'Ayarları içe aktar',
-      quality: 'Denetim kalitesi özetini açın ve bir dönem seçin. Henüz kayıtlı sonuç yoksa demoda örnek veriler var.',
-      select: 'Tabloda 2 ile 5 arasında satır işaretleyin. Satır eksikse seçili görünümü ve filtreleri denetleyin.',
-      compare: 'Değerleri yan yana görmek için seçili satırlar çubuğundaki karşılaştırma düğmesine basın.',
-      failed: '“{view.failed}” görünümünü seçin ve hatanın nedenini görmek için satırda “{results.details}” açın.',
-      diagnose: 'Son denetimin hangi aşamasında adreslerin elendiğine bakın. Nedenlerin listesini açın.',
-      export: '“{results.export}” düğmesine basmadan önce görünümü ve filtreleri denetleyin. Yalnızca filtreleri değiştirmek dosyaları değiştirmez.',
-      choose: 'Bir TXT, CSV veya JSON dosyası seçin. Önizleme kendiliğinden açılır, liste değişmez.',
-      mode: 'Hedef listeyi denetleyin. “{imp.modeMerge}” var olan kayıtları korur, “{imp.modeReplace}” listenin üzerine yazar.',
-      preview: 'Önizlemede yinelenen ve reddedilen satırları denetleyin. Liste yalnızca “{imp.apply}” ile değişir.',
-      backup: 'Geçerli ayarların bir kopyası kalsın diye önce onları JSON dosyasına kaydedin.',
-      review: 'Ayar içeren bir JSON dosyası seçin, değişiklikleri inceleyin, onaylayın veya iptal edin. İçe aktarma, kaydedilmemiş değişikliklerin yerine geçer.',
-    },
-    zh: {
-      guide: '入门指南',
-      goal: '您想做什么？',
-      demo: '互动演示 ↗',
-      newTab: '在新标签页中打开',
-      hide: '隐藏',
-      resume: '继续指南',
-      change: '更换任务',
-      back: '上一步',
-      next: '下一步',
-      finish: '完成',
-      show: '在此显示',
-      open: '前往',
-      results: '比较结果',
-      errors: '错误与导出',
-      list: '导入列表',
-      settings: '导入设置',
-      quality: '展开检查质量摘要并选择时间段。如果还没有保存的结果，演示中有示例数据。',
-      select: '在表格中勾选 2 到 5 行。如果行数不够，请检查所选视图和筛选条件。',
-      compare: '在已选行的工具栏中点击比较按钮，并排查看数据。',
-      failed: '选择“{view.failed}”，并在某一行打开“{results.details}”，查看失败原因。',
-      diagnose: '查看上次检查中地址在哪个阶段被淘汰。展开列表查看原因。',
-      export: '点击“{results.export}”之前，请检查视图和筛选条件。只更改筛选条件不会改动文件。',
-      choose: '选择 TXT、CSV 或 JSON 文件。预览会自动打开，列表不会改变。',
-      mode: '检查目标列表。“{imp.modeMerge}”会保留现有条目，“{imp.modeReplace}”会覆盖列表。',
-      preview: '在预览中检查重复项和被拒绝的行。只有点击“{imp.apply}”后列表才会改变。',
-      backup: '如需保留当前设置的副本，请先将其保存为 JSON 文件。',
-      review: '选择包含设置的 JSON 文件，检查更改，然后确认或取消。导入会替换未保存的更改。',
-    },
-    ja: {
-      guide: 'はじめに',
-      goal: '何をしますか？',
-      demo: 'インタラクティブデモ ↗',
-      newTab: '新しいタブで開きます',
-      hide: '隠す',
-      resume: 'ガイドを再開',
-      change: '別の作業を選ぶ',
-      back: '戻る',
-      next: '次へ',
-      finish: '完了',
-      show: 'ここに表示',
-      open: '移動先:',
-      results: '結果を比較',
-      errors: 'エラーとエクスポート',
-      list: 'リストをインポート',
-      settings: '設定をインポート',
-      quality: '確認品質の概要を開き、期間を選んでください。保存した結果がまだない場合は、デモにサンプルデータがあります。',
-      select: '表で2～5行にチェックを入れてください。行が足りない場合は、表示とフィルターを確認してください。',
-      compare: '選択した行のバーにある比較ボタンを押すと、値を並べて見られます。',
-      failed: '「{view.failed}」を選び、行の「{results.details}」を開くと失敗の理由がわかります。',
-      diagnose: '前回の確認のどの段階でアドレスが除外されたかを確認してください。一覧を開くと理由が表示されます。',
-      export: '「{results.export}」を押す前に、表示とフィルターを確認してください。フィルターを変えただけではファイルは変わりません。',
-      choose: 'TXT、CSV、JSONのいずれかのファイルを選んでください。プレビューは自動で開き、リストは変わりません。',
-      mode: '追加先のリストを確認してください。「{imp.modeMerge}」は既存の項目を残し、「{imp.modeReplace}」はリストを上書きします。',
-      preview: 'プレビューで重複と拒否された行を確認してください。「{imp.apply}」を押すまでリストは変わりません。',
-      backup: '現在の設定のコピーを残すには、先にJSONファイルに保存してください。',
-      review: '設定のJSONファイルを選び、変更を確認して、確定またはキャンセルしてください。インポートすると未保存の変更は置き換えられます。',
-    },
+  // The buttons that a step names have the words of the page.
+  const named = {
+    failed: {failed: 'view.failed', details: 'results.details'},
+    export: {export: 'results.export'},
+    preview: {apply: 'imp.apply'},
   };
+  const word = (name, values) => t('guide.' + name, values);
 
   let route = '', step = 0, hidden = false;
   try {
@@ -36387,35 +38346,35 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   }
 
   function render() {
-    const copy = labels[lang] || labels.en;
     const demo = `<a class="button compact light" href="/demo.html?lang=${lang === 'ru' ? 'ru' : 'en'}"
-      target="_blank" rel="noopener noreferrer" title="${esc(copy.newTab)}">${esc(copy.demo)}</a>`;
+      target="_blank" rel="noopener noreferrer" title="${esc(word('newTab'))}">${esc(word('demo'))}</a>`;
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', copy.guide);
+    root.setAttribute('aria-label', word('title'));
     if (hidden) {
-      root.innerHTML = button('resume', route ? copy.resume : copy.guide, 'text');
+      root.innerHTML = button('resume', word(route ? 'resume' : 'title'), 'text');
       return;
     }
-    const hide = button('hide', copy.hide, 'text');
+    const hide = button('hide', word('hide'), 'text');
     if (!route) {
-      root.innerHTML = `<strong>${esc(copy.goal)}</strong>${demo}
-        ${Object.keys(routes).map(name => button(name, copy[name])).join('')}${hide}`;
+      root.innerHTML = `<strong>${esc(word('goal'))}</strong>${demo}
+        ${Object.keys(routes).map(name => button(name, word(name))).join('')}${hide}`;
       return;
     }
 
     const [page, , hint] = routes[route][step];
     const total = routes[route].length;
-    const jump = currentTab === page ? copy.show : `${copy.open} ${t('nav.' + page)}`;
-    const instruction = copy[hint].replace(/\{([\w.]+)\}/g, (_, name) => t(name));
+    const jump = currentTab === page ? word('show') : word('open', {page: t('nav.' + page)});
+    const names = Object.entries(named[hint] || {}).map(([name, key]) => [name, t(key)]);
+    const instruction = word(hint, Object.fromEntries(names));
     root.innerHTML = `<div class="guide-step" aria-live="polite">
-        <strong>${esc(copy[route])} · ${step + 1}/${total}</strong>
+        <strong>${esc(word(route))} · ${step + 1}/${total}</strong>
         <span>${esc(instruction)}</span>
         ${hint === 'export' ? '<span id="guide-busy"></span>' : ''}
       </div>
       ${button('jump', jump)}${hint === 'quality' ? demo : ''}
-      ${step ? button('back', copy.back) : ''}
-      ${button('next', step + 1 === total ? copy.finish : copy.next, 'primary')}
-      ${button('change', copy.change, 'text')}${hide}`;
+      ${step ? button('back', word('back')) : ''}
+      ${button('next', word(step + 1 === total ? 'finish' : 'next'), 'primary')}
+      ${button('change', word('change'), 'text')}${hide}`;
     updateBusy();
   }
 
@@ -36485,22 +38444,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   const panel = $('quick-start');
   if (!panel) return;
 
-  // Short, local labels follow the same language event as the first-run guide.
-  // Shared labels (including service descriptions) use the existing packs.
-  const labels = {
-    en: ['Quick start', 'Advanced mode', 'What do you need?', 'Web scraping', 'My website', 'All enabled sources', 'Found', 'Try more countries or sources, or keep these results.', 'Configure in Scan', 'Enable advanced mode?', 'Any country', 'Use only URLs you may test. Saved settings stay unchanged.', 'Service unavailable. Check the URL and try again later.', 'Replace unsaved form edits?'],
-    ru: ['Быстрый старт', 'Расширенный режим', 'Для чего нужен прокси?', 'Сбор данных с сайта', 'Мой сайт', 'Все включённые источники', 'Найдено', 'Расширьте список стран или источников либо оставьте найденное.', 'Настроить подробнее', 'Включить расширенный режим?', 'Любая страна', 'Проверяйте только разрешённые URL. Сохранённые настройки не изменятся.', 'Сервис недоступен. Проверьте адрес и повторите попытку позже.', 'Заменить несохранённые изменения формы?'],
-    uk: ['Швидкий старт', 'Розширений режим', 'Для чого потрібен проксі?', 'Збір даних із сайту', 'Мій сайт', 'Усі ввімкнені джерела', 'Знайдено', 'Додайте країни чи джерела або залиште знайдене.', 'Налаштувати докладніше', 'Увімкнути розширений режим?', 'Будь-яка країна', 'Перевіряйте лише дозволені URL. Збережені налаштування не зміняться.', 'Сервіс недоступний. Перевірте адресу й повторіть спробу пізніше.', 'Замінити незбережені зміни форми?'],
-    de: ['Schnellstart', 'Erweiterter Modus', 'Wofür brauchen Sie den Proxy?', 'Webdaten erfassen', 'Meine Website', 'Alle aktiven Quellen', 'Gefunden', 'Länder oder Quellen hinzufügen oder Ergebnisse behalten.', 'Details einstellen', 'Erweiterten Modus aktivieren?', 'Alle Länder', 'Nur erlaubte URLs prüfen. Gespeicherte Einstellungen bleiben erhalten.', 'Dienst nicht verfügbar. Prüfen Sie die URL und versuchen Sie es später erneut.', 'Ungespeicherte Änderungen ersetzen?'],
-    es: ['Inicio rápido', 'Modo avanzado', '¿Para qué necesitas el proxy?', 'Extracción de datos', 'Mi sitio web', 'Todas las fuentes activas', 'Encontrados', 'Añade países o fuentes, o conserva estos resultados.', 'Configurar detalles', '¿Activar el modo avanzado?', 'Cualquier país', 'Comprueba solo URL autorizadas. Se mantienen los ajustes guardados.', 'Servicio no disponible. Comprueba la URL y vuelve a intentarlo más tarde.', '¿Reemplazar los cambios sin guardar?'],
-    fr: ['Démarrage rapide', 'Mode avancé', 'Quel usage du proxy ?', 'Extraction de données', 'Mon site web', 'Toutes les sources actives', 'Trouvés', 'Ajoutez des pays ou des sources, ou gardez ces résultats.', 'Régler les options', 'Activer le mode avancé ?', 'Tous les pays', 'Testez uniquement les URL autorisées. Les réglages enregistrés restent inchangés.', 'Service indisponible. Vérifiez l’URL et réessayez plus tard.', 'Remplacer les modifications non enregistrées ?'],
-    pt: ['Início rápido', 'Modo avançado', 'Para que precisa do proxy?', 'Extração de dados', 'Meu site', 'Todas as fontes ativas', 'Encontrados', 'Adicione países ou fontes ou mantenha os resultados.', 'Configurar detalhes', 'Ativar modo avançado?', 'Qualquer país', 'Teste apenas URLs permitidos. Os ajustes salvos não mudam.', 'Serviço indisponível. Verifique a URL e tente novamente mais tarde.', 'Substituir alterações não salvas?'],
-    it: ['Avvio rapido', 'Modalità avanzata', 'A cosa serve il proxy?', 'Estrazione di dati', 'Il mio sito', 'Tutte le fonti attive', 'Trovati', 'Aggiungi paesi o fonti oppure conserva i risultati.', 'Configura i dettagli', 'Attivare la modalità avanzata?', 'Qualsiasi paese', 'Verifica solo URL autorizzati. Le impostazioni salvate restano invariate.', 'Servizio non disponibile. Controlla l’URL e riprova più tardi.', 'Sostituire le modifiche non salvate?'],
-    pl: ['Szybki start', 'Tryb zaawansowany', 'Do czego potrzebujesz proxy?', 'Pobieranie danych', 'Moja witryna', 'Wszystkie aktywne źródła', 'Znaleziono', 'Dodaj kraje lub źródła albo zachowaj wyniki.', 'Dostosuj ustawienia', 'Włączyć tryb zaawansowany?', 'Dowolny kraj', 'Sprawdzaj tylko dozwolone adresy URL. Zapisane ustawienia nie zmienią się.', 'Usługa niedostępna. Sprawdź adres i spróbuj ponownie później.', 'Zastąpić niezapisane zmiany?'],
-    tr: ['Hızlı başlangıç', 'Gelişmiş mod', 'Proxy ne için gerekli?', 'Web verisi toplama', 'Web sitem', 'Etkin tüm kaynaklar', 'Bulunan', 'Daha fazla ülke veya kaynak ekleyin ya da sonuçları koruyun.', 'Ayrıntıları ayarla', 'Gelişmiş mod açılsın mı?', 'Herhangi bir ülke', 'Yalnızca izinli adresleri test edin. Kayıtlı ayarlar değişmez.', 'Hizmet kullanılamıyor. Adresi kontrol edip daha sonra tekrar deneyin.', 'Kaydedilmemiş değişiklikler silinsin mi?'],
-    zh: ['快速开始', '高级模式', '代理用途', '采集网页数据', '我的网站', '所有已启用的来源', '已找到', '可添加国家或来源，也可保留已有结果。', '详细设置', '启用高级模式？', '不限国家', '仅测试获准访问的网址。已保存的设置不会更改。', '服务不可用。请检查网址，稍后再试。', '替换未保存的更改？'],
-    ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
-  };
+  const word = name => t('quickStart.' + name);
   const modeKey = 'proxy-workbench-advanced-v1';
   const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock', 'tools']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
@@ -36508,7 +38452,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
     'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
-  let preference = null, known = false, initialized = false, submitting = false, job = null;
+  let preference = null, known = false, initialized = false, submitting = false, job = null, nextAction = null;
   let borrowed = '';     // The advanced page that a tool has opened from the simple view.
   try {
     preference = localStorage.getItem(modeKey);
@@ -36540,13 +38484,6 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (typeof Event === 'function') document.dispatchEvent?.(new Event('pwb:mode'));
   }
 
-  function words() {
-    const [title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
-      permission, unavailable, replace] = labels[lang] || labels.en;
-    return {title, advanced, purpose, extract, site, all, found, partial, configure, enable, any,
-      permission, unavailable, replace};
-  }
-
   function target() {
     if (goal.value === 'telegram' || goal.value === 'youtube') {
       return TARGET_PRESETS.find(item => item.name.toLowerCase() === goal.value);
@@ -36554,19 +38491,30 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     return null;
   }
 
+  const isSimpleLayout = () => {
+    const layout = document.documentElement?.dataset?.shellLayout;
+    return layout ? layout !== 'advanced' : document.documentElement?.dataset?.shellMode === 'simple';
+  };
+
+  function syncNextAction() {
+    if (nextAction && !nextAction.hidden) {
+      nextAction.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+    }
+  }
+
   function describe() {
     const preset = target();
     const custom = Boolean(goal.value && !preset);
     $('quick-address').hidden = !custom;
-    const isSimple = document.documentElement?.dataset?.shellMode === 'simple';
-    address.required = custom && !isSimple;
+    address.required = custom && !isSimpleLayout();
     address.disabled = !custom;
     const hint = preset ? [preset.url, 'HTTP ' + preset.statuses.join(', ')] : [];
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
     if (custom) hint.push('HTTP 200');
     if (country.value.trim()) hint.push(t('geo.hint'));
-    hint.push(words().permission);
+    hint.push(word('permission'));
     $('quick-hint').textContent = hint.join(' · ');
+    syncNextAction();
   }
 
   // Both documents ship with the application. A link never preloads a
@@ -36582,21 +38530,20 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     });
 
   function translate() {
-    const text = words();
     for (const link of privacyLinks) {
       link.hreflang = lang === 'ru' ? 'ru' : 'en';
       link.href = lang === 'ru' ? '/privacy.ru.md' : '/privacy.md';
-      link.textContent = lang === 'ru' ? 'Приватность и ответственное использование'
-        : 'Privacy and responsible use' + (lang === 'en' ? '' : ' (EN)');
+      // The document has two languages, and the link says when it is not that of the page.
+      link.textContent = word('privacy') + (lang === link.hreflang ? '' : ' (EN)');
     }
-    mode.textContent = mode.title = text.advanced;  // A narrow window shows an icon only.
-    $('quick-heading').textContent = text.title;
-    $('quick-purpose').textContent = text.purpose;
-    $('quick-extract').textContent = text.extract;
-    $('quick-site').textContent = text.site;
-    $('quick-all-label').textContent = text.all;
-    $('quick-customize').textContent = text.configure;
-    country.placeholder = text.any + ' · DE, NL';
+    mode.textContent = mode.title = word('advanced');  // A narrow window shows an icon only.
+    $('quick-heading').textContent = word('title');
+    $('quick-purpose').textContent = word('purpose');
+    $('quick-extract').textContent = word('extract');
+    $('quick-site').textContent = word('site');
+    $('quick-all-label').textContent = word('all');
+    $('quick-customize').textContent = word('configure');
+    country.placeholder = word('anyCountry') + ' · DE, NL';
     describe();
     update();
   }
@@ -36635,7 +38582,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (borrow) {
       changeMode(true, false);
       borrowed = tab;
-    } else if (window.confirm(words().enable)) changeMode(true);
+    } else if (window.confirm(word('enable'))) changeMode(true);
     else event.preventDefault();
   });
   document.addEventListener('pwb:tab', () => {
@@ -36653,7 +38600,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     let service = target();
     if (!service) {
       const raw = address.value.trim();
-      if (!raw && document.documentElement?.dataset?.shellMode === 'simple' && TARGET_PRESETS.length) {
+      if (!raw && isSimpleLayout() && TARGET_PRESETS.length) {
         service = TARGET_PRESETS[0];
       } else {
         let url;
@@ -36673,6 +38620,29 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     if (output.contains?.(document.activeElement)) status.focus();
     output.hidden = true;
     list.value = '';
+    if (nextAction) nextAction.hidden = true;
+  }
+
+  function ensureNextAction() {
+    if (nextAction) return nextAction;
+    if (typeof document.createElement !== 'function' || !status.after) return null;
+    nextAction = document.createElement('button');
+    nextAction.type = 'button';
+    nextAction.id = 'quick-next-action';
+    nextAction.className = 'button light compact';
+    nextAction.hidden = true;
+    nextAction.addEventListener('click', () => {
+      if (country.value.trim()) {
+        country.value = '';
+        nextAction.hidden = true;
+        country.dispatchEvent(new Event('change'));
+        $('quick-run')?.focus?.();
+      } else {
+        showTab('sources');
+      }
+    });
+    status.after(nextAction);
+    return nextAction;
   }
 
   function currentPublication(task, snapshot) {
@@ -36724,14 +38694,24 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     const progress = state.progress || {};
     const valid = currentPublication(job, state);
     const found = valid ? state.export.available : (progress.found ?? progress.passed ?? 0);
-    const text = words();
-    let message = text.found + ' ' + found + ' / ' + job.want;
-    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
+    let message = word('found') + ' ' + found + ' / ' + job.want;
+    if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + word('unavailable');
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
-    else if (!state.running && found < job.want) message += ' · ' + text.partial;
+    else if (!state.running && found < job.want) message += ' · ' + word('partial');
     if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
-    if (!valid || !found) { resetOutput(); return; }
+    if (!valid || !found) {
+      resetOutput();
+      if (!state.running && job.seen) {
+        const btn = ensureNextAction();
+        if (btn) {
+          btn.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+          btn.hidden = false;
+        }
+      }
+      return;
+    }
+    if (nextAction) nextAction.hidden = true;
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
     if (!job.generation && state.downloads?.includes('proxies.txt')) {
       job.generation = state.export.generation;
@@ -36741,6 +38721,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
 
   goal.addEventListener('change', describe);
   country.addEventListener('change', describe);
+  country.addEventListener('input', syncNextAction);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || state.running || !form.reportValidity()) return;
@@ -36765,7 +38746,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     } finally { submitting = false; update(); }
   });
   $('quick-customize').addEventListener('click', () => {
-    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(words().replace))) return;
+    if (!form.reportValidity() || (settingsFormIsDirty() && !window.confirm(word('replace')))) return;
     try {
       fill(configure(), false);
       changeMode(true);
@@ -38670,7 +40651,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       showLeft(found);
     });
   }
-  const leftNames = new Set(['results', 'access_keys', 'guests', 'programs', 'ssh_key']);
+  const leftNames = new Set(['results', 'access_keys', 'guests', 'home_exit', 'programs', 'ssh_key']);
   function showLeft(found) {
     lines(el('move-stays'), [found.proxies_locked && text('move.left.locked'),
       ...list(found.left).filter(name => leftNames.has(name)).map(name => text('move.left.' + name))]);
@@ -39597,7 +41578,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
   let bypassed = '', telegramLink = '', invitation = '', invited = [], helpConfirm = '', ownConfirm = '';
   let everConnected = false, desktopInfo = null, desktopLoading = false, desktopBusy = false;
-  let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false;
+  let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false, wgConfPreview = null, wgConfGen = 0;
   const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
 
   // ---- Small DOM helpers ------------------------------------------------------
@@ -39735,7 +41716,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
     browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
-    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
+    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable destination_exists destination_unavailable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
     exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
@@ -39752,7 +41733,9 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent',
     unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked', otherVpnOn: 'other_vpn', noCalls: 'no_calls_server',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
+      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series conf_extension_required ' +
+      'wg_not_conf wg_missing_interface wg_missing_peer wg_missing_endpoint wg_invalid_preshared_key ' +
+      'invalid_kit file_mismatch unexpected_file invalid_list_signature invalid_pack invalid_pack_signature invalid_pack_size incomplete_pack unexpected_container',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
@@ -39797,10 +41780,13 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
     'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
+  for (const name of 'ext empty large manyFiles notConf noInterface noPeer privateKey publicKey presharedKey address endpoint settings'.split(' ')) theirs.add('wgConf.err.' + name);
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
-    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
+    ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
   const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
@@ -39861,7 +41847,28 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
     ads: () => adsAsked ? 'ads.failed' : '',
-    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
+    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : '',
+    'wg-conf': (key, code) => ({
+      conf_extension_required: 'wgConf.err.ext',
+      empty_file: 'wgConf.err.empty',
+      file_too_large: 'wgConf.err.large',
+      too_many_files: 'wgConf.err.manyFiles',
+      wg_not_conf: 'wgConf.err.notConf',
+      wg_missing_interface: 'wgConf.err.noInterface',
+      wg_missing_peer: 'wgConf.err.noPeer',
+      invalid_private_key: 'wgConf.err.privateKey',
+      invalid_public_key: 'wgConf.err.publicKey',
+      wg_invalid_preshared_key: 'wgConf.err.presharedKey',
+      invalid_address: 'wgConf.err.address',
+      wg_missing_endpoint: 'wgConf.err.endpoint',
+      invalid_server: 'wgConf.err.endpoint',
+      invalid_port: 'wgConf.err.endpoint',
+      invalid_dns: 'wgConf.err.settings',
+      invalid_mtu: 'wgConf.err.settings',
+      invalid_field: 'wgConf.err.settings',
+      unsupported_amnezia: 'wgConf.err.settings',
+      invalid_credentials: 'wgConf.err.settings'
+    }[code] || '')
   };
   const broken = {address_visible: ['bare.hide', 'hide'], kill_switch_needs_server: ['bare.kill', 'kill'], device_needs_server: ['bare.device', 'hide']};
   let bareWish = false;                         // Sites are to be opened without a server.
@@ -39894,16 +41901,33 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     const own = areaErrors[area]?.(errorKeys.get(code), code, error.reason), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
+    const hasGateway = Boolean(document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])'));
     const buttons = {
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
-      'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.nothingWorked': [['addKey', openAdd]],
+      'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
+      'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
+      'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
+      'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
+      'err.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'tor.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'err.system': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.pac': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.noResolver': [['addKey', openAdd]],
+      'err.systemBusy': hasGateway ? [['firstrun.openGateway', () => { if (homeReady && (sheet || inWays)) goTo('', false, true); showTab('gateway'); }]] : [],
+      'err.noProxies': [['addKey', openAdd]],
+      'err.noReserve': area === 'entry' ? [] : [['entry.title', () => openSection('entry')]],
+      'err.program': area === 'volunteer' && remembers() ? [['program.choose', () => el('volunteer-program-choose')?.click()]] : [],
       'programs.needOne': [['programs.add', () => openSection('routes', 'programs-add')]],
-      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]]
+      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]],
+      'wgConf.err.notConf': [['own.link', () => goTo('more-keys')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
   }
@@ -42941,7 +44965,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     delete el('add').querySelector('label').dataset.i18n;
     delete el('text-hint').dataset.i18n;
     // These belong to experienced people, so they stand with the server and the log.
-    el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
+    el('more').append(el('invite'), el('tor'), el('help'), el('homeexit'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
     el('since').append(el('public-mark'));       // How long and through whose server, in one line.
@@ -42975,7 +44999,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'wg-conf']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -43046,6 +45070,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
     const previous = sheet, switched = inWays !== ways;
     if (previous === 'more-keys' && previous !== id) stopQr();
+    if (previous === 'wg-conf' && previous !== id) clearWgConf(true);
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
@@ -43088,6 +45113,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
         if (!focus) el('text').focus({preventScroll: true});
         loadOwnProxies();
       }
+      if (id === 'wg-conf') renderWgConf();
     } else {
       if (panel.open) panel.close();
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
@@ -43575,6 +45601,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
+    // Without an answer of the application itself nothing here can help. Its message has the button that asks it again.
+    const gone = failed && news?.state === true;
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
     const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
@@ -43624,7 +45652,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     else if (!searching && !reconnecting && !problem && appsMissing()) text = label('programs.emptyHome');
     else if (!searching && !reconnecting && !problem && appsNeedDevice()) text = label(view?.capabilities?.device === false ? 'programs.needDeviceUnavailable' : 'programs.needDevice');
     else text = label('home.helloHint');
-    if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
+    if (gone || pictured && news?.key === 'err.chainMissing') text = '';  // Keep the button with its message.
     else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
@@ -43632,8 +45660,9 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
-    el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
+    el('helps').hidden = !pictured || gone || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
+    el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
+    el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-more').hidden = limitedHere || !untried().length;
@@ -43709,7 +45738,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('connect').disabled = !running() && !busy && appsMissing();
-    el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
+    el('again').hidden = !pictured || gone || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;
@@ -43846,7 +45875,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {
@@ -44663,6 +46692,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     'strong.install': 'server', 'strong.preview': 'server', 'stealth.find': 'test',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
+  // Place home exit inside the page before wiring [data-ob-job] slots.
+  el('help').before(el('homeexit'));
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
     const text = node('span'), bar = node('progress'), stop = button('', () => {
       if (stop.dataset.job) act('cancel', {job: stop.dataset.job}).catch(error => report('main', error));
@@ -44760,6 +46791,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     goTo('country');
     loadCountryServers(code);
   }
+  const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+  const validProxyCountry = code => {
+    const clean = String(code || '').trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+  };
+  function openCountryProxies(code) {
+    if (typeof window.openProxiesForCountry === 'function') window.openProxiesForCountry(code);
+  }
   function checkedAgo(at) {
     if (!Number.isFinite(at) || at <= 0) return '';
     const minutes = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
@@ -44798,16 +46837,33 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   }
   function countryRow(item) {
     const row = placeRow(item);
-    if (!item.open) return row;
-    const box = node('div', 'ob-country-row'), open = node('button', 'ob-country-open');
-    open.type = 'button';
-    open.title = label('places.openCountry', {country: item.title});
-    open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
-    const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
-    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
-    open.append(icon);
-    open.addEventListener('click', item.open);
-    box.append(row, open);
+    if (!item.open && !item.proxies) return row;
+    const box = node('div', 'ob-country-row' + (item.open && item.proxies ? ' ob-has-two' : ''));
+    box.append(row);
+    if (item.proxies) {
+      const proxiesBtn = node('button', 'ob-country-proxies');
+      proxiesBtn.type = 'button';
+      proxiesBtn.dataset.countryProxies = item.code || '';
+      const proxiesLabel = label('places.countryProxies', {country: item.title});
+      proxiesBtn.title = proxiesLabel;
+      proxiesBtn.setAttribute('aria-label', proxiesLabel);
+      const layersIcon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      layersIcon.append(elSvg('path', {d: 'm12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'}));
+      proxiesBtn.append(layersIcon);
+      proxiesBtn.addEventListener('click', item.proxies);
+      box.append(proxiesBtn);
+    }
+    if (item.open) {
+      const open = node('button', 'ob-country-open');
+      open.type = 'button';
+      open.title = label('places.openCountry', {country: item.title});
+      open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
+      const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
+      open.append(icon);
+      open.addEventListener('click', item.open);
+      box.append(open);
+    }
     return box;
   }
   /** One checked server. The star and ban are buttons beside the row, so none hides another. */
@@ -44978,7 +47034,8 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
     const usualRows = list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null}));
     const toRow = item => ({code: item.code, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.code,
-      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null});
+      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null,
+      proxies: validProxyCountry(item.code) ? () => openCountryProxies(item.code) : null});
     const allMerged = [...rows, ...usualRows];
     if (countryOrder === 'name') {
       allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
@@ -44999,12 +47056,22 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       block('countries.checked', checked.map(toRow));
       block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
     }
-    if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    if (places && !allMerged.length && !groups.length) {
+      groups.push(node('p', 'hint', label('countries.none')));
+      if (typed) groups.push(button('firstrun.clearSearch', () => {
+        el('country-find').value = '';
+        renderCountries();
+        el('country-find').focus({preventScroll: true});
+      }, 'button light'));
+    }
     const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
     if (hintBox.dataset.signature !== hintSig) {
       hintBox.dataset.signature = hintSig;
       if (readingLists) write(hintBox, label('countries.reading'));
-      else if (places && !allowPublic) write(hintBox, label('countries.ask'));
+      else if (places && !allowPublic) hintBox.replaceChildren(label('countries.ask'), ' ', button('firstrun.allowFree', () => {
+        goTo('', false, true);
+        openAuto(true);
+      }, 'ob-link'));
       else if (places?.read_asks) hintBox.replaceChildren(label('countries.hidden'), ' ', button('countries.readNow', () => readCountryLists(true), 'ob-link'));
       else write(hintBox, '');
     }
@@ -45056,6 +47123,11 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     const stopMoreId = (moreJobId && moreCountry === activeCountry ? moreJobId : null) || runningMore?.id || null;
     if (stopMoreId || (morePending && moreCountry === activeCountry)) actions.push(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountrySheet(); renderNowLines(); } }, 'ob-quiet'));
     else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
+    if (validProxyCountry(activeCountry)) {
+      const proxiesBtn = button('places.proxiesOfCountry', () => openCountryProxies(activeCountry), 'ob-quiet');
+      proxiesBtn.dataset.countryProxies = activeCountry;
+      actions.push(proxiesBtn);
+    }
     el('country-actions').replaceChildren(...actions);
     const listBox = el('country-servers'), rows = list(data?.servers);
     if (rows.length) {
@@ -45245,6 +47317,154 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     show('own-art', 'server', sheet === 'more-keys');
     write(el('add').querySelector('label'), label('own.paste'));
     write(el('text-hint'), label('own.example', {line: quoted('203.0.113.5:8080:login:password')}));
+  }
+
+  // ---- WireGuard .conf file preview and import ----------------------------------
+
+  const WG_CONF_LIMIT = 256 * 1024;
+  async function readConfText(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!bytes.byteLength) throw fault('empty_file');
+    if (bytes.byteLength > WG_CONF_LIMIT) throw fault('file_too_large');
+    if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes);
+    }
+    if (bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be').decode(bytes);
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  function clearWgConf(discardOnServer = false) {
+    wgConfGen += 1;
+    const token = wgConfPreview?.confirm || '';
+    wgConfPreview = null;
+    el('wg-conf-drop').hidden = false;
+    el('wg-conf-preview').hidden = true;
+    el('wg-conf-servers').replaceChildren();
+    el('wg-conf-file').value = '';
+    el('wg-conf-drop').classList.remove('ob-wg-drop-over');
+    el('wg-conf-preview').classList.remove('ob-wg-drop-over');
+    if (discardOnServer && token) act('wireguard.cancel', {confirm: token}).catch(() => {});
+  }
+  function renderWgConf() {
+    const preview = wgConfPreview;
+    el('wg-conf-preview').hidden = !preview;
+    el('wg-conf-drop').hidden = Boolean(preview);
+    if (!preview) {
+      el('wg-conf-servers').replaceChildren();
+      return;
+    }
+    const items = list(preview.servers), children = [];
+    if (items.length > 1) children.push(node('p', 'hint', label('wgConf.serverCount', {count: items.length})));
+    for (const server of items) {
+      const card = node('div', 'ob-wg-server');
+      const code = typeof server.country === 'string' && /^[A-Z]{2}$/.test(server.country) ? server.country : '';
+      const place = code ? countryName(code) : label('wgConf.countryUnknown');
+      const countryWrap = node('span', 'ob-wg-country');
+      const flag = node('span', 'ob-flag');
+      putFlag(flag, code);
+      flag.classList.toggle('ob-globe', !code);
+      countryWrap.append(flag, node('span', '', place));
+      if (server.name && server.name !== server.address) {
+        const head = node('div', 'ob-wg-server-head');
+        const title = node('strong', '', server.name);
+        title.dir = 'auto';
+        head.append(title);
+        card.append(head);
+      }
+      const listEl = node('dl', 'ob-facts');
+      const addrVal = node('dd');
+      const addrText = node('span', 'ob-wg-addr', String(server.address || ''));
+      addrText.dir = 'ltr';
+      addrVal.append(addrText);
+      const countryVal = node('dd');
+      countryVal.append(countryWrap);
+      const kindVal = node('dd', '', server.amnezia ? 'AmneziaWG' : 'WireGuard');
+      listEl.append(
+        node('dt', '', label('home.country')), countryVal,
+        node('dt', '', label('d.server')), addrVal,
+        node('dt', '', label('d.kind')), kindVal
+      );
+      card.append(listEl);
+      if (server.duplicate) card.append(node('p', 'hint', label('wgConf.alreadyAdded')));
+      children.push(card);
+    }
+    const skipped = list(preview.skipped).filter(item => item && item.code !== 'duplicate');
+    if (skipped.length) {
+      children.push(node('p', 'hint', label('wgConf.err.settings') + ' (' + skipped.length + ')'));
+    }
+    el('wg-conf-servers').replaceChildren(...children);
+    write(el('wg-conf-connect'), withSize('connect')());
+  }
+  async function inspectWgFile(fileList) {
+    notice('wg-conf');
+    if (!fileList || !fileList.length) { clearWgConf(true); return report('wg-conf', fault('no_file')); }
+    if (fileList.length > 1) { clearWgConf(true); return report('wg-conf', fault('too_many_files')); }
+    const file = fileList[0];
+    if (!/\.conf$/i.test(file.name || '')) { clearWgConf(true); return report('wg-conf', fault('conf_extension_required')); }
+    if (!file.size) { clearWgConf(true); return report('wg-conf', fault('empty_file')); }
+    if (file.size > WG_CONF_LIMIT) { clearWgConf(true); return report('wg-conf', fault('file_too_large')); }
+    clearWgConf(false);
+    const gen = wgConfGen;
+    let text;
+    try {
+      text = await readConfText(file);
+    } catch (error) {
+      if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+      return report('wg-conf', error?.code ? error : fault('file_unreadable'));
+    }
+    if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+    return work('wg-conf', async () => {
+      if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+      const reply = await act('wireguard.preview', {text, name: file.name || ''});
+      if (gen !== wgConfGen || sheet !== 'wg-conf') {
+        if (reply?.confirm) act('wireguard.cancel', {confirm: reply.confirm}).catch(() => {});
+        return;
+      }
+      wgConfPreview = reply;
+      renderWgConf();
+    });
+  }
+  async function connectAddedWg(ids, shieldOn) {
+    if (!shieldOn && ids.length >= 1) {
+      await act('select', {id: ids[0]});
+      goTo('', false, true);
+      await connect({country: '', strategy: 'manual', chain: []}, true);
+    } else if (running()) {
+      return;
+    } else {
+      goTo('', false, true);
+      await connect({country: ''}, true);
+    }
+  }
+  function saveWgConf(shouldConnect) {
+    const current = wgConfPreview;
+    if (!current?.confirm) return;
+    return work('wg-conf', async () => {
+      let reply;
+      try {
+        reply = await act('wireguard.add', {confirm: current.confirm});
+      } catch (error) {
+        if (error?.code === 'confirm_expired' || error?.code === 'confirm_required') clearWgConf(false);
+        throw error;
+      }
+      clearWgConf(false);
+      const ids = list(reply.ids);
+      const shieldOn = (view?.options?.shield && view.options.shield !== 'one') || (view?.shield?.level && view.shield.level !== 'one');
+      if (!shouldConnect) {
+        notice('wg-conf', reply.added
+          ? {key: 'added', values: {count: reply.added}, tone: 'good', buttons: running() ? [] : [[withSize('connect'), () => work('wg-conf', () => connectAddedWg(ids, shieldOn))]]}
+          : {key: 'addedDuplicate', buttons: running() ? [] : [[withSize('connect'), () => work('wg-conf', () => connectAddedWg(ids, shieldOn))]]});
+        return;
+      }
+      if (shieldOn && running()) {
+        notice('wg-conf', reply.added
+          ? {key: 'added', values: {count: reply.added}, tone: 'good'}
+          : {key: 'addedDuplicate'});
+        return;
+      }
+      await connectAddedWg(ids, shieldOn);
+    });
   }
 
   // ---- Which sites ------------------------------------------------------------
@@ -45826,6 +48046,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
       if (focused?.isConnected) focused.focus({preventScroll: true});
     }
     el('keys-empty').hidden = items.length > 0;
+    if (el('keys-empty-actions')) el('keys-empty-actions').hidden = items.length > 0;
     el('search').hidden = items.length < 10 && !query;
     el('test-all').hidden = !items.length;
     el('show-more').hidden = matching.length <= limit;
@@ -46250,8 +48471,14 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
   }
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
+  const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
+    notice, copy, openSection, moment, size});
+  const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
+    notice, copy, saveFile, openSection, day});
   function renderTools() {
     family.render();
+    homeExit.render();
+    homepc.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -47257,11 +49484,117 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     return paths;
   }
-  function secretLine(password) {
+  function secretLine(password, area = 'handoff') {
     const box = node('div', 'ob-copy');
-    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy('handoff', password), 'button light compact'));
+    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy(area, password), 'button light compact'));
     return [box, node('div', 'ob-risk', label('handoff.passwordHint'))];
   }
+  // ---- One-click travel kit before a trip ----------------------------------------
+
+  let tripkitPlan = null, tripkitSeq = 0;
+  function fillTripkitCountries() {
+    const select = el('tripkit-country');
+    if (!select) return;
+    const chosen = select.value;
+    const sorted = [...COUNTRIES_LIST].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
+    const empty = node('option', '', label('tripkit.chooseCountry'));
+    empty.value = '';
+    select.replaceChildren(empty, ...sorted.map(item => {
+      const option = node('option', '', getCountryName(item.code));
+      option.value = item.code;
+      return option;
+    }));
+    if (chosen && sorted.some(item => item.code === chosen)) select.value = chosen;
+  }
+  function tripkitSelection() {
+    const apps = el('tripkit-apps');
+    return {
+      country: el('tripkit-country').value,
+      format: el('tripkit-format').value || 'zip',
+      platforms: apps ? [...apps.querySelectorAll('input:checked')].map(box => box.value) : [],
+      iphone: Boolean(el('tripkit-iphone')?.checked),
+      language: lang,
+    };
+  }
+  function tripkitPlatformName(id) {
+    const box = el('tripkit-apps')?.querySelector(`input[value="${id}"]`);
+    return box?.parentElement?.querySelector('span')?.textContent || id;
+  }
+  function tripkitItemName(item) {
+    if (item.kind === 'servers') return label('tripkit.item.servers');
+    if (item.kind === 'iphone') return label('tripkit.item.iphone');
+    if (item.kind === 'memo') return label('tripkit.item.memo');
+    if (item.kind === 'installer') return tripkitPlatformName(item.platform || item.name);
+    return item.name;
+  }
+  function forgetTripkit() {
+    tripkitSeq += 1;
+    tripkitPlan = null;
+    if (!el('tripkit-review')) return;
+    el('tripkit-review').hidden = true;
+    el('tripkit-build').disabled = true;
+    el('tripkit-items').replaceChildren();
+    el('tripkit-result').hidden = true;
+    el('tripkit-result').replaceChildren();
+  }
+  function previewTripkit() {
+    forgetTripkit();
+    const params = tripkitSelection();
+    if (!params.country) {
+      notice('tripkit', {key: 'tripkit.err.invalidCountry', tone: 'bad'});
+      el('tripkit-country').focus();
+      return;
+    }
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const plan = await task('tripkit.plan', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = params;
+      write(el('tripkit-summary'), label('tripkit.summary', {
+        total: size(plan.total_bytes),
+        download: size(plan.download_bytes),
+        kind: label(plan.exact ? 'tripkit.exact' : 'tripkit.estimate'),
+      }));
+      el('tripkit-items').replaceChildren(...list(plan.items).map(item => {
+        const row = node('li', '');
+        row.append(node('bdi', '', tripkitItemName(item)), ' · ', node('bdi', '', size(item.bytes)));
+        if (item.cached) row.append(' · ', node('bdi', '', label('tripkit.cached')));
+        return row;
+      }));
+      const checksText = String(plan.verification || '').startsWith('pwpack')
+        ? label('tripkit.checksPack') : label('tripkit.checksOnline');
+      write(el('tripkit-checks'), label('tripkit.checks', {checks: checksText}));
+      el('tripkit-review').hidden = false;
+      el('tripkit-build').disabled = false;
+      el('tripkit-build').focus({preventScroll: true});
+    });
+  }
+  function buildTripkit() {
+    if (!tripkitPlan) return;
+    const params = {...tripkitPlan, consent: true};
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const made = await task('tripkit.build', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = null;
+      el('tripkit-review').hidden = true;
+      el('tripkit-build').disabled = true;
+      el('tripkit-result').replaceChildren(
+        node('p', '', label('tripkit.ready', {
+          size: size(made.size),
+          servers: made.servers || 0,
+          countryCount: made.country_servers || 0,
+          country: made.country || params.country,
+        })),
+        copyPath(made.path, true, 'tripkit'),
+        ...(params.iphone && made.has_iphone === false ? [node('p', 'hint', label('tripkit.iphoneSkipped'))] : []),
+        ...(made.memo ? [node('p', 'hint', label('tripkit.memoHint', {memo: made.memo}))] : []),
+        ...(made.password ? secretLine(made.password, 'tripkit') : []),
+      );
+      el('tripkit-result').hidden = false;
+    });
+  }
+
   function showHandoff(...parts) {
     el('handoff-result').replaceChildren(...parts);
     el('handoff-result').hidden = false;
@@ -47280,11 +49613,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         ...(made.password ? secretLine(made.password) : []));
     });
   }
-  function copyPath(path, onDisk = false) {
+  function copyPath(path, onDisk = false, area = 'handoff') {
     const box = node('div', 'ob-copy'), text = node('code', '', path);
     text.dir = 'ltr';
-    box.append(text, button('copy', () => copy('handoff', path), 'button light compact'));
-    if (onDisk) box.append(button('reveal', () => work('handoff', () => reveal(path)), 'button light compact'));
+    box.append(text, button('copy', () => copy(area, path), 'button light compact'));
+    if (onDisk) box.append(button('reveal', () => work(area, () => reveal(path)), 'button light compact'));
     return box;
   }
   function giveWifi(accept = false) {
@@ -47739,6 +50072,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
     el('volunteer-form').hidden = on;
     el('volunteer-stop').hidden = !on;
+    if (el('volunteer-get')) el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
     if (!on) return write(el('volunteer-now'), '');
     const limit = bridge.settings?.daily_mb, today = size((bridge.today_mb || 0) * 1e6);
     write(el('volunteer-now'), [label(bridgePhases.has(bridge.phase) ? 'volunteer.p.' + bridge.phase : errorKeys.get(bridge.phase) || 'volunteer.p.waiting'),
@@ -47809,6 +50143,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (!opened('log')) return;
     const events = list(view?.events).slice(-30).reverse(), area = el('log-list'), signature = lang + JSON.stringify(events);
     el('log-empty').hidden = events.length > 0;
+    if (el('log-empty-actions')) el('log-empty-actions').hidden = events.length > 0;
     if (area.dataset.signature === signature) return;
     area.dataset.signature = signature;
     area.replaceChildren(...events.map(event => {
@@ -47845,6 +50180,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    if (sheet === 'wg-conf') renderWgConf();
     renderBuy();
     homeDevices.renderTile();
     if (opened('phone')) {
@@ -47858,11 +50194,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPageState();
     renderDns();
     const current = session().current;
-    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
+    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : running() ? '' : label('firstrun.ipNeedConnect'));
+    if (el('ip-connect')) el('ip-connect').hidden = running() || bypassing();
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     window.pwbVault?.sync(view, leaveBridge);
-    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+    for (const name of ['main', 'wg-conf', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'homeexit', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
@@ -47914,6 +50251,33 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
+  click('wg-conf-pick', () => el('wg-conf-file').click());
+  el('wg-conf-file').addEventListener('change', () => {
+    const files = el('wg-conf-file').files;
+    inspectWgFile(files ? [...files] : []);
+  });
+  for (const zoneId of ['wg-conf-drop', 'wg-conf-preview']) {
+    const zone = el(zoneId);
+    for (const kind of ['dragenter', 'dragover']) {
+      zone.addEventListener(kind, event => {
+        event.preventDefault();
+        zone.classList.add('ob-wg-drop-over');
+      });
+    }
+    zone.addEventListener('dragleave', event => {
+      if (!zone.contains(event.relatedTarget)) zone.classList.remove('ob-wg-drop-over');
+    });
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      zone.classList.remove('ob-wg-drop-over');
+      const files = event.dataTransfer?.files;
+      if (!files || !files.length) return;
+      inspectWgFile([...files]);
+    });
+  }
+  click('wg-conf-connect', () => saveWgConf(true));
+  click('wg-conf-add-only', () => saveWgConf(false));
+  click('wg-conf-other', () => { clearWgConf(true); notice('wg-conf'); el('wg-conf-file').click(); });
   for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', () => mainButton());
   const alsoWarp = () => withWarp ? {use_warp: el('find-warp').checked} : {};
@@ -48055,7 +50419,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries')) return;     // Saved at once.
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries') ||
+        event.target?.closest('#ob-first-way')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     if (event.target !== el('set-agree')) el('set-agree').checked = false;
@@ -48279,10 +50644,19 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const name of ['tunnel', 'psiphon']) click(name + '-run', () => runProgram(name));
   for (const name of ['tunnel', 'turn', 'psiphon']) click(name + '-stop', () => work(name, () => act(name + '.stop')));
   submit('volunteer-form', previewBridge);
-  el('volunteer-form').addEventListener('input', forgetBridge);
+  el('volunteer-form').addEventListener('input', () => {
+    forgetBridge();
+    if (el('volunteer-get')) {
+      const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
+      el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
+    }
+  });
   el('volunteer-agree').addEventListener('change', () => { el('volunteer-run').disabled = !el('volunteer-agree').checked; });
   click('volunteer-run', startBridge);
   click('volunteer-stop', () => work('volunteer', () => task('volunteer.stop')));
+  if (el('keys-empty-connect')) click('keys-empty-connect', () => { showState(); });
+  if (el('log-empty-connect')) click('log-empty-connect', () => { showState(); });
+  if (el('ip-connect')) click('ip-connect', () => { showState(); });
   modemChanged();
   cloudChanged();
   el('dns-switch').addEventListener('change', switchDns);
@@ -48309,6 +50683,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
   el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  if (el('tripkit-form')) {
+    submit('tripkit-form', previewTripkit);
+    el('tripkit-form').addEventListener('change', forgetTripkit);
+    click('tripkit-build', buildTripkit);
+    fillTripkitCountries();
+  }
   for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
     el('help-days').value = choice.dataset.obDays;
     forgetHelp();
@@ -48361,6 +50741,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     hideCode();
     forgetHandoff();
     forgetReport();
+    homepc.clear();
   });
   document.addEventListener('visibilitychange', () => {
     syncLens();
@@ -48380,10 +50761,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderEntry();
     fillReport();
     forgetHandoff();
+    fillTripkitCountries();
+    forgetTripkit();
     closeDnsReview();
     render();
     if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
+    if (sheet === 'wg-conf') renderWgConf();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();
   });
