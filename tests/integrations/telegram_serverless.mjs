@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {createContext, SourceTextModule, SyntheticModule} from 'node:vm';
 import {inflateSync} from 'node:zlib';
 
@@ -54,7 +54,7 @@ const sdk = {
       failures.delete(method);
       throw error;
     }
-    if (method === 'getChatMenuButton') return menus.get(input.chat_id);
+    if (method === 'getChatMenuButton') return menus.get(input.chat_id) || {type: 'default'};
     if (method === 'setChatMenuButton') menus.set(input.chat_id, input.menu_button);
     if (method === 'savePreparedInlineMessage') return {id: 'prepared'};
     return {message_id: input.message_id || 37};
@@ -87,7 +87,8 @@ const share = (await load('endpoints/share.js')).default;
 const introduce = (await load('tasks/introduce.js')).default;
 const {DIALOG, ranked, proxyList} = await load('lib/dialog.js');
 const rootUrl = 'https://app123.tgcloud.ai/';
-const same = (actual, expected, note) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), note);
+const same = (actual, expected, note) => assert.equal(JSON.stringify(actual), JSON.stringify(expected),
+  ...(note ? [note] : []));
 const WEB = {github: 'https://github.com/DavidVoitenko/proxy-workbench', youtube: 'https://www.youtube.com/@ProxyWorkbench',
   tiktok: 'https://www.tiktok.com/@proxyworkbench', instagram: 'https://www.instagram.com/proxyworkbench/'};
 assert.equal(Object.keys(DIALOG).length, 24);
@@ -136,6 +137,9 @@ assert(withChannel >= 12, 'the channel fits in the short description of ' + with
 const actor = (lang, id) => ({is_bot: false, language_code: lang, id});
 const payload = (lang, id) => ({from: actor(lang, id), chat: {id, type: 'private'}, message_id: 37, photo: [{}]});
 const buttons = m => m.reply_markup.inline_keyboard.flat();
+const plain = text => text.replace(/[\u200e\u200f]/g, '');
+// Reading the menu button is silent. A tap gets its answer before anything that the person sees.
+const answered = () => calls.find(c => c.method !== 'getChatMenuButton');
 const hasStar = m => m.caption_entities?.some(e => e.type === 'text_link');
 async function send(value, lang = 'en', id = ++counter, caption = '') {
   calls.length = 0;
@@ -143,7 +147,7 @@ async function send(value, lang = 'en', id = ++counter, caption = '') {
   const cb = !value.startsWith('/') && !value.startsWith('>');
   await invoke(() => cb ? callback({id:'cb', from: msg.from, message: {...msg, caption}, data: value}) :
     message({...msg, text: value.replace(/^>/, '')}));
-  if (cb) assert.equal(calls[0]?.method, 'answerCallbackQuery', value);
+  if (cb) assert.equal(answered()?.method, 'answerCallbackQuery', value);
   const answer = calls.at(-1), m = answer?.media ? {...answer, ...answer.media} : answer;
   if (!m?.reply_markup) return m;
   const text = m.caption || m.text;
@@ -163,7 +167,9 @@ for (const [lang, u] of Object.entries(DIALOG)) {
   assert.equal(home.method, 'sendPhoto');
   assert.equal(home.photo, rootUrl + 'card.jpg');
   assert.equal(home.caption, home.caption.split('\n\n')[0] + '\n\n' + (['ar','fa','ur'].includes(lang) ? '\u200f' : '') + u.intro);
-  assert.equal(buttons(home).length, 6);
+  same(home.reply_markup.inline_keyboard.map(row => row.map(b => b.callback_data || 'link')),
+    [['link'], ['iphone', 'android', 'desktop'], ['tv'], ['fast', 'language'], ['link', 'link']]);
+  assert.equal(plain(buttons(home)[6].text), '🌐 ' + u.name);
   // One row under the choice of a device: the channel and the website, never the author or the bot itself.
   same(home.reply_markup.inline_keyboard.at(-1).map(b => [b.text.replace(/[\u200e\u200f]/g, ''), b.url]),
     [[u.news, channel], [u.site, site]]);
@@ -171,7 +177,8 @@ for (const [lang, u] of Object.entries(DIALOG)) {
   assert.equal(buttons(home)[0].web_app.url, rootUrl + '?view=connect');
   assert.equal(menus.get(counter).text, u.setup);
   for (const action of ['iphone','desktop','android','country','country:1','country:DE','proxy','proxy:1',
-                         'check','devices','share','help','fix:1','fix:2','qr','qr:DE','links']) {
+                         'check','devices','share','help','fix:1','fix:2','fix:3','fix:4','fix:5','fix:6','help:4','fix:47',
+                         'fast','tv','language','qr','qr:DE','links']) {
     const m = await send(action, lang);
     assert(m.caption && !hasStar(m), lang + ' ' + action);
     assert(buttons(m).at(-1).text.includes(u.back));
@@ -198,6 +205,36 @@ for (const [lang, u] of Object.entries(DIALOG)) {
       assert.equal(m.caption.split('\n')[0].replace(/[\u200e\u200f]/g, ''), u.links);
       same(m.reply_markup.inline_keyboard.slice(0, 3).map(r => r.length), [2, 2, 2]);
     }
+    if (action === 'fast') {
+      // The three measured countries, the quickest first, each one tap from the profile.
+      same(buttons(m).slice(0, 3).map(b => b.callback_data), ['country:DE', 'country:NL', 'country:JP']);
+      assert(buttons(m)[0].text.includes(new Intl.NumberFormat(lang).format(23)), lang);
+      assert(m.caption.includes(u.fastHint) && m.caption.includes('840') && m.caption.includes(u.checked), lang);
+    }
+    if (action === 'tv') {
+      const urls = buttons(m).filter(b => b.url).map(b => b.url);
+      assert.equal(urls.length, ['en', 'ru'].includes(lang) ? 12 : 11);
+      for (const url of urls) {
+        const guide = url.replace('https://proxyworkbench.com/start/', '').replace(/\.html$/, '.md');
+        assert(existsSync(new URL('../../docs/start/' + guide, import.meta.url)), url);
+        assert.equal(guide.split('.').length, lang === 'en' ? 2 : 3, url);
+      }
+    }
+    if (action === 'language') {
+      const all = buttons(m).slice(0, -1);
+      assert.equal(all.length, 24);
+      same(all.map(b => b.callback_data).sort(), Object.keys(DIALOG).map(l => 'language:' + l.toUpperCase()).sort());
+      same(all.filter(b => plain(b.text).startsWith('✓')).map(b => b.callback_data), ['language:' + lang.toUpperCase()]);
+      assert(m.caption.split('\n')[0].includes('Language'));
+    }
+    if (action.startsWith('fix') && action !== 'fix:6' || action.startsWith('help')) {
+      assert(buttons(m).some(b => plain(b.text) === u.yes) && buttons(m).some(b => plain(b.text) === u.no), lang + action);
+      assert.match(plain(m.caption).split('\n\n')[1], /[?？؟]$|လား။$/, lang + action);
+    }
+    if (action === 'fix:6') {
+      const at = m.caption_entities.find(e => e.type === 'email');
+      assert.equal(m.caption.substr(at.offset, at.length), 'contact@proxyworkbench.com');
+    }
     if (action === 'android' || action === 'desktop') assert(!m.caption.includes('sing-box'));
     if (action === 'proxy') assert.match(buttons(m)[0].url, /^https:\/\/t.me\/socks\?/);
     if (action === 'proxy:1') assert.match(buttons(m)[0].url, /^https:\/\/t.me\/proxy\?/);
@@ -219,8 +256,124 @@ assert(buttons(await send('share'))[0].url.startsWith('https://t.me/share/url'))
 assert.equal(buttons(await send('help:2')).at(-1).callback_data, 'android');
 assert.equal(buttons(await send('fix:22')).at(-1).callback_data, 'fix:21');
 assert.equal(buttons(await send('help:3')).at(-1).callback_data, 'desktop');
+
+// Every question leads somewhere, and nobody is left on it: "yes" ends with success, "no" with people to ask.
+const tap = (m, text) => buttons(m).find(b => plain(b.text) === text).callback_data;
+async function walk(from, answers) {
+  const seen = [from];
+  for (const word of answers) seen.push(tap(await send(seen.at(-1)), DIALOG.en[word]));
+  return seen;
+}
+same(await walk('help:1', ['yes', 'yes', 'yes']), ['help:1', 'fix:11', 'fix:12', 'success']);
+same(await walk('help:2', ['no', 'yes', 'no', 'no', 'no']), ['help:2', 'fix:23', 'fix:21', 'fix:24', 'fix:25', 'fix:26']);
+same(await walk('help:3', ['no', 'no']), ['help:3', 'fix:33', 'fix:36']);
+same(await walk('fix:15', ['yes']), ['fix:15', 'success']);
+// A proxy for Telegram has no switch of a VPN: the next address comes at once.
+same(await walk('help:4', ['yes', 'no']), ['help:4', 'fix:41', 'fix:46']);
+same(await walk('help:4', ['no', 'yes', 'yes']), ['help:4', 'fix:43', 'fix:41', 'success']);
+// So do the buttons of messages that the bot sent before the dialogue.
+for (const old of ['fix:41', 'fix:42', 'fix:47']) assert((await send(old)).caption.includes(DIALOG.en.tryProxy), old);
+assert(buttons(await send('fix:47')).some(b => b.callback_data === 'proxy:1' && b.style === 'success'));
+assert(buttons(await send('fix:15')).some(b => b.callback_data === 'country' && b.style === 'success'));
+assert(buttons(await send('fix:25'))[0].url.endsWith('/start/choose-country.html'));
+assert(buttons(await send('fix:12')).some(b => b.web_app?.url === rootUrl + '?view=check'));
+assert.equal(tap(await send('fix:36'), DIALOG.en.reset), 'fix:30');
+for (const odd of ['fix:9', 'fix:99', 'fix:0']) assert((await send(odd)).caption.includes(DIALOG.en.askNet), odd);
+
+// The chosen language lives in the address of the menu button: the cache may be emptied at any moment.
+{
+  const id = ++counter, said = method => calls.filter(c => c.method === method);
+  await send('/start', 'ru', id);
+  assert.equal(menus.get(id).web_app.url, rootUrl);
+  const home = await send('language:DE', 'ru', id);
+  assert(home.caption.includes(DIALOG.de.intro));
+  assert.equal(home.method, 'editMessageCaption');
+  assert.equal(buttons(home)[0].web_app.url, rootUrl + '?view=connect&lang=de');
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?lang=de');
+  assert.equal(menus.get(id).text, DIALOG.de.setup);
+  same(said('setMyCommands').map(c => c.scope), [{type: 'chat', chat_id: id}]);
+  assert(said('setMyCommands')[0].commands.some(c => c.command === 'language' && c.description === 'Sprache · Language'));
+  for (const text of ['/help', 'fast', '>Italien', '/country de']) {
+    sdk.cache.clear();
+    const m = await send(text, 'ru', id);
+    assert.equal(plain(buttons(m).at(-1).text), '‹ ' + DIALOG.de.back, text);
+  }
+  sdk.cache.clear();
+  assert(hasStar(await send('success', 'ru', id)));
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?view=connect&lang=de');
+  sdk.cache.clear();
+  assert(!hasStar(await send('success', 'ru', id)), 'the star and the language share one address');
+  await inline({id: 'inline', from: actor('ru', id)});
+  assert(calls.at(-1).results[0].caption.includes(DIALOG.de.intro));
+  await share({}, {initData: {user: actor('ru', id)}});
+  assert(calls.at(-1).result.caption.includes(DIALOG.de.intro));
+  // The card of success was written in German. Its picture still goes away after the change to Arabic.
+  await send('language:AR', 'ru', id);
+  assert.equal((await send('home', 'ru', id, DIALOG.de.openSource)).media, rootUrl + 'card.jpg');
+  // The language of Telegram again: no mark, and the star is not asked for twice.
+  await send('/language ru', 'ru', id);
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?view=connect');
+  same(said('deleteMyCommands').map(c => c.scope), [{type: 'chat', chat_id: id}]);
+  sdk.cache.clear();
+  assert((await send('/start', 'ru', id)).caption.includes(DIALOG.ru.intro));
+  // Within a minute the menu is read once, not at every tap.
+  sdk.cache.clear();
+  await send('help', 'ru', id);
+  assert.equal(said('getChatMenuButton').length, 1);
+  await send('help', 'ru', id);
+  assert.equal(said('getChatMenuButton').length, 0);
+  // A person with too many taps reads the answer in the chosen language too, and the choice waits.
+  await send('language:FR', 'ru', id);
+  for (let i = 0; i < 12; i++) await send('help', 'ru', id);
+  assert.equal((await send('language:DE', 'ru', id)).text, DIALOG.fr.wait);
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?view=connect&lang=fr');
+  // A choice that Telegram did not keep is never shown as kept.
+  const other = ++counter;
+  failures.set('setChatMenuButton', {code: 500});
+  await assert.rejects(send('language:DE', 'ru', other));
+  sdk.cache.clear();
+  assert((await send('help', 'ru', other)).caption.includes(DIALOG.ru.askNet));
+  // One failed reading of the menu may cost a card in the language of Telegram, never the choice itself.
+  sdk.cache.clear();
+  failures.set('getChatMenuButton', {code: 500});
+  await send('/start', 'ru', id);
+  assert.equal(menus.get(id).web_app.url, rootUrl + '?view=connect&lang=fr');
+  assert.equal(menus.get(id).text, DIALOG.fr.setup);
+  // No menu to read: the language of Telegram, not silence.
+  failures.set('getChatMenuButton', {code: 500});
+  assert((await send('/help', 'uk', ++counter)).caption.includes(DIALOG.uk.askNet));
+  for (const odd of ['language:XX', 'language:5', '/language xx', '/start language']) {
+    assert.equal(buttons(await send(odd, 'ru', ++counter)).length, 25, odd);
+  }
+  // Telegram in a language that the bot does not speak, then English by choice: nothing to keep.
+  const third = ++counter;
+  await send('language:EN', 'sv', third);
+  assert(!/lang=/.test(menus.get(third)?.web_app?.url || ''));
+  // Without the address of the app, the link carries the screen and the language in one word.
+  const app = await sdk.kv.get('app'), fourth = ++counter;
+  sdk.kv.clear();
+  const linked = await send('language:DE', 'ru', fourth);
+  assert.equal(buttons(linked)[0].url, 'https://t.me/ProxyWorkbenchBot?startapp=connect-de');
+  assert.equal(menus.get(fourth).web_app.url, 'https://t.me/ProxyWorkbenchBot?startapp=de');
+  sdk.cache.clear();
+  assert((await send('/help', 'ru', fourth)).caption.includes(DIALOG.de.askNet));
+  await sdk.kv.set('app', app);
+}
+for (const text of ['/fast', '/start fast', '/tv', '/start tv']) {
+  const m = await send(text, 'ru');
+  assert(m.caption.includes(text.includes('fast') ? DIALOG.ru.fastHint : DIALOG.ru.tvHint), text);
+}
+sdk.cache.clear();
+source = {...fresh, checked_at: '2020-01-01T00:00:00Z'};
+assert((await send('fast', 'ru')).caption.includes(DIALOG.ru.stale));
+sdk.cache.clear();
+source = {...fresh, median_ms: {}};
+assert((await send('fast', 'ru')).caption.includes(DIALOG.ru.countryHint), 'without measurements the plain list opens');
+sdk.cache.clear();
+source = fresh;
+
 assert.equal((await send('obsolete')).caption.includes(DIALOG.en.intro), true);
-assert.equal(calls[0].text.includes('/start'), true);
+assert.equal(answered().text.includes('/start'), true);
 assert((await send('/country zz')).caption.includes(DIALOG.en.missing));
 assert.equal((await send('/start android')).caption.includes('Android'), true);
 assert.equal((await send('/start', 'ru-RU')).caption.includes(DIALOG.ru.intro), true);
@@ -254,7 +407,7 @@ for (const value of ['offline', 'missing', 'x'.repeat(262145), '{', {}, null]) {
   source = proxySource = value;
   const fallback = await send('iphone');
   assert(buttons(fallback)[0].url.startsWith('https://apps.apple.com/'));
-  for (const cmd of ['country','proxy','country:DE','qr:DE']) {
+  for (const cmd of ['country','proxy','country:DE','qr:DE','fast']) {
     const m = await send(cmd);
     assert(m.caption.includes(DIALOG.en.unavailable) && buttons(m).some(b => b.callback_data === 'home'));
   }
@@ -309,7 +462,7 @@ for (const msgPatch of [
 for (const legacy of ['old_btn', 'old:1', 'thanks!', 'country:999']) {
   const res = await send(legacy, 'en');
   assert.equal(res.caption.includes(DIALOG.en.intro), true, legacy);
-  assert.equal(calls[0].text.includes('/start'), true, legacy);
+  assert.equal(answered().text.includes('/start'), true, legacy);
 }
 assert(buttons(await send('country:DE', 'en')).some(b => b.callback_data === 'help:1'));
 assert((await send('qr:DE', 'ru')).caption.startsWith('QR · '));

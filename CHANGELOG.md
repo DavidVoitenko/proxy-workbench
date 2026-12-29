@@ -18,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN на iPhone](https://proxyworkbench.com/iphone.ru.html).** Страница и инструкции называют каждую кнопку sing-box: «Импорт», «Создать», «Установить сетевое расширение», ▶︎. Автозапуск теперь включается в самом sing-box: переключатель в настройках iPhone приложение сбрасывало при каждом запуске.
 - QR-код из бота в Telegram добавляет профиль и через камеру iPhone, и через сканер sing-box. Раньше открывался текст файла.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **[Бот: язык, быстрые страны и помощь по шагам](docs/start/iphone-telegram.ru.md).** В боте можно выбрать один из 24 языков (`/language`), одним нажатием увидеть страны с самым быстрым ответом (`/fast`) и открыть инструкцию для телевизора, приставки или роутера (`/tv`). Если VPN не подключается, бот задаёт короткие вопросы, на которые можно ответить «Да» или «Нет».
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
@@ -36,6 +37,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN on iPhone](https://proxyworkbench.com/iphone.html).** The page and the guides name every button of sing-box: Import, Create, Install Network Extension, ▶︎. Automatic start is now turned on inside sing-box, because the app dropped the switch in the iPhone settings at every start.
 - The QR code from the Telegram bot now adds the profile through both the iPhone camera and the scanner in sing-box. Before, it opened the text of the file.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **[The bot: language, fastest countries and help step by step](docs/start/iphone-telegram.md).** In the bot you can choose one of 24 languages (`/language`), see the countries that answer the fastest with one tap (`/fast`) and open the guide for a TV, a console or a router (`/tv`). When the VPN does not connect, the bot asks short questions that you answer with Yes or No.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.

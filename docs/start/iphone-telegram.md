@@ -27,13 +27,19 @@ In the Mini App, tap the step numbers to mark them as done. The green button ope
 
 The bot shows how many servers responded and how long ago they were checked. It uses the UTC time of the check. The [profile](iphone-auto-switch.md) contains a selection of servers. If the list is over a day old, refresh it. If a country disappears, choose another or try again later.
 
+**No country in mind?** Tap **Fastest countries** on the first card or send `/fast`. You see the five countries whose servers answered our last check the fastest, with the time in milliseconds. Tap one and add its profile. On another network the order may differ.
+
 **Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code with the Camera app, or in sing-box choose **New Profile** → **Scan QR Code**. You can also add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
-**Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
+**Can’t connect?** Tap **Can’t connect?** or send `/help`. The bot asks one short question at a time. Answer **Yes** or **No**, and it says what to try next. If the VPN or the proxy keeps Telegram working for you, turn it back on after the first question. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
 
 Use `/check` to compare addresses. Tap the first row before connecting, turn on VPN in sing-box and check the second row. A change of address alone does not prove a VPN is on. The command `/proxy` offers a proxy for Telegram only. Confirm in Telegram. To turn it off, open Telegram’s proxy settings.
 
 **Tell a friend** opens the chat picker. The card contains just a public link to the bot. You choose the recipient and confirm before sending. For other devices use `/android` and `/desktop`.
+
+**A TV, a console or a router?** Tap the button of the same name on the first card or send `/tv`. Choose your device, and its guide opens: Android TV, Fire TV, Apple TV, Samsung and LG, PlayStation, Xbox, Nintendo Switch, Steam Deck, a router or the whole home. Not sure about your TV? Tap **Another TV**.
+
+**Another language?** The bot starts in the language of your Telegram. To change it, tap the button with the globe on the first card or send `/language` and choose one of 24. The cards, the menu button and the Mini App opened from this chat switch together. Choose the language of your Telegram to follow it again.
 
 **Where is the channel?** News and new versions are in the Telegram channel [@ProxyWorkbench](https://t.me/ProxyWorkbench). It is not the bot: the bot sets things up, the channel only posts news. Tap **Channel news** on the first screen of the bot (next to **Website**) or beside **Tell a friend** after **It works**. In the Mini App, open **Help** and find **Find us online**. The command `/links` shows the channel, the [website](https://proxyworkbench.com/), GitHub, YouTube, TikTok and Instagram. A link opens only when you tap it.
 
@@ -46,7 +52,7 @@ The bot runs while the owner's computer is on, for up to eight hours. Send `/sto
 ## Privacy and help
 
 - Strangers run the free servers. They can see which sites you open. Avoid passwords and banking through them.
-- This bot runs on Telegram’s servers. It uses your chat number and language to reply and keeps a request counter for one minute. After you tap **It works**, the chat menu remembers that so it does not ask for a star again. The bot keeps no chat log.
+- This bot runs on Telegram’s servers. It uses your chat number and language to reply and keeps a request counter for one minute. After you tap **It works**, the chat menu remembers that so it does not ask for a star again. If you choose a language, the menu button of your chat remembers it too. The bot keeps no chat log and no list of users.
 - The Mini App loads the Telegram Web App script from `telegram.org` and reads server lists from GitHub, which sees your IP address. Cloudflare sees it only when you tap **Check**. Results stay only in the open window’s memory. The bot never asks for your phone number, password or sign-in code.
 - If Telegram does not open, use [Safari](https://proxyworkbench.com/iphone.html) or the [free Telegram proxy guide](free-telegram-proxy.md).
 
