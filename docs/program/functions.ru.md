@@ -1040,7 +1040,7 @@ title: "Все функции (1390)"
 - [Предпочесть для дома серверы, которые пропускают игры и голос](../start/home-gateway.ru.md). Шлюз первыми берёт серверы, через которые проходит UDP.
 - [Выбрать для игр самый быстрый сервер](../start/home-gateway.ru.md). Из серверов, которые пропускают UDP, шлюз оставляет тот, у которого самая маленькая задержка.
 - [Подготовить офлайн-файл для роутера со своим сервером](../start/home-router.ru.md). Проверяет личный профиль WireGuard (или ссылку VLESS для OpenClash) без сети и сохраняет файл с шагами и отменой для шести семейств роутеров.
-- [Собрать локальное приложение Home Assistant (прокси через VPN)](../start/home-assistant-vpn.ru.md). Готовит папку локального дополнения Home Assistant с ручным запуском и прокси HTTP/SOCKS5 с паролем поверх вашего ключа VLESS.
+- [Собрать локальное приложение Home Assistant (прокси через VPN)](../start/home-assistant-vpn.ru.md). Готовит папку локального дополнения Home Assistant для /local_apps с ручным запуском, переводами настроек и порта на 24 языка (и zh-Hant) и прокси HTTP/SOCKS5 с паролем поверх вашего ключа VLESS.
 - [Запустить домашний веб-шлюз на Mac или Windows](../start/home-gateway.ru.md). Шлюз IPv4 обслуживает выбранные устройства. Он поддерживает HTTP и HTTPS с видимым именем сайта. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only`
 - [Указать на телевизоре только DNS](../start/home-gateway.ru.md). Для выбранных сайтов нужно открытое имя сайта в начале соединения HTTPS. Режим требует согласия на прямой выход. Остальные сайты и запросы DNS к ним идут через роутер мимо VPN. · `python -m proxy_workbench.vpn.home.desktop tv --host HOST --device IP --port PORT --site SITE --router-dns DNS --allow-direct`
 - [Посчитать ночной трафик по устройствам](../start/home-gateway.ru.md). По вашему выбору шлюз считает принятые и отправленные данные с полуночи до шести утра. Счётчики хранятся только в памяти. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
@@ -1730,7 +1730,7 @@ title: "Все функции (1390)"
 - [Примеры клиентов шлюза на Java, C#, PHP и Puppeteer](../gateway/gateway-clients.ru.md). Короткие примеры подключения к местному шлюзу 127.0.0.1:8899 через переменные окружения.
 - [Запустить свой прокси для WhatsApp или Signal](../gateway/whatsapp-proxy.ru.md). На своём сервере Linux можно посмотреть план, запустить прокси в Docker и остановить его. · `proxy-workbench chat-proxy --help`
 - [Собирать данные через местный шлюз](../automation/data-collection-tools.ru.md). Пять примеров показывают, как направить запросы из Python, Node.js, Go и R через шлюз. · `Инструкции → Ещё пять открытых инструментов сбора данных через локальный шлюз`
-- [Импортировать пример для n8n](../automation/n8n-proxy-workflow.ru.md). Скачайте файл JSON из инструкции, импортируйте его в n8n и проверьте адрес шлюза перед запуском. · `docs/automation/n8n-proxy-workflow.json`
+- [Импортировать пример для n8n](../automation/n8n-proxy-workflow.ru.md). Скачайте файл JSON из инструкции, импортируйте его в n8n за три шага, задайте адрес страницы и порт в узле Settings; при пустом пуле или отказе схема остановится с явной ошибкой. · `docs/automation/n8n-proxy-workflow.json`
 
 **Шлюз API**
 

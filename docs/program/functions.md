@@ -1040,7 +1040,7 @@ Version 4.6.0 includes 1,390 functions. Everyday tasks come first, followed by a
 - [Prefer servers that carry games and voice for the home](../start/home-gateway.md). The gateway first takes servers that carry UDP.
 - [Take the quickest server for games](../start/home-gateway.md). Of the servers that carry UDP the gateway keeps the one with the lowest delay.
 - [Prepare an offline router file for your own server](../start/home-router.md). Checks a personal WireGuard file (or a VLESS link for OpenClash) offline and saves the file with steps and undo instructions for six router families.
-- [Build a local Home Assistant VPN proxy app](../start/home-assistant-vpn.md). Prepares a local Home Assistant add-on folder with manual boot and a password-protected HTTP/SOCKS5 proxy over your VLESS key.
+- [Build a local Home Assistant VPN proxy app](../start/home-assistant-vpn.md). Prepares a local Home Assistant add-on folder for /local_apps with manual boot, 24-language (plus zh-Hant) option and port translations, and a password-protected HTTP/SOCKS5 proxy over your VLESS key.
 - [Run a home web gateway on Mac or Windows](../start/home-gateway.md). The IPv4 gateway handles HTTP and HTTPS with a visible site name for devices you select. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only`
 - [Set just the DNS address on a TV](../start/home-gateway.md). Selected sites need a visible host name at the start of the HTTPS connection. This mode requires your permission to send all other sites and their DNS requests through the router outside the VPN. · `python -m proxy_workbench.vpn.home.desktop tv --host HOST --device IP --port PORT --site SITE --router-dns DNS --allow-direct`
 - [Measure overnight traffic by device](../start/home-gateway.md). Opt in to count data sent and received between midnight and 6 am. The gateway keeps the totals in memory only. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
@@ -1730,7 +1730,7 @@ Version 4.6.0 includes 1,390 functions. Everyday tasks come first, followed by a
 - [Gateway client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md). Minimal Java, C#, PHP and Puppeteer examples connecting to 127.0.0.1:8899 via environment variables.
 - [Run your own WhatsApp or Signal proxy](../gateway/whatsapp-proxy.md). Review the plan, start a proxy in Docker and stop it on your own Linux server. · `proxy-workbench chat-proxy --help`
 - [Collect data through the local gateway](../automation/data-collection-tools.md). Five examples show how to route requests from Python, Node.js, Go and R through the gateway. · `Guides → Five more open-source data collection tools via the local gateway`
-- [Import an example workflow into n8n](../automation/n8n-proxy-workflow.md). Download the JSON file from the guide, import it into n8n and check the gateway address before running it. · `docs/automation/n8n-proxy-workflow.json`
+- [Import an example workflow into n8n](../automation/n8n-proxy-workflow.md). Download the JSON file from the guide, import it into n8n in three steps, set the page URL and port in the Settings node; an empty pool or refusal stops the run with a visible error. · `docs/automation/n8n-proxy-workflow.json`
 
 **Gateway over the API**
 

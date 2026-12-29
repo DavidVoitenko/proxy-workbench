@@ -9,6 +9,7 @@ class ProxyWorkbenchGatewayApi {
 	constructor() {
 		this.name = 'proxyWorkbenchGatewayApi';
 		this.displayName = 'Proxy Workbench Gateway API';
+		this.documentationUrl = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/n8n.md';
 		this.properties = [
 			{
 				displayName: 'Gateway Password',

@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench အတွင်းပိုင်း IPv4
+    description: HTTPS လက်မှတ်တွင် ပါဝင်သော သီးသန့် IPv4 လိပ်စာ။ လိပ်စာကိုသာ ထည့်ပါ။
+  port:
+    name: HTTPS ပို့တ်
+    description: လက်ရှိ Workbench HTTPS ဝန်ဆောင်မှု၏ ပို့တ်။
+  minimum:
+    name: အနည်းဆုံး ရရှိနိုင်မှု
+    description: လတ်ဆတ်သော ရလဒ်များ ပိုနည်းနေပါက လိုအပ်ချက်ကို ပြသသည်။

@@ -223,6 +223,9 @@ const messages = {
     'alltools.move.title': "Move to another computer",
     'alltools.move.line': "One file with a password: servers and settings",
     'alltools.move.words': "transfer new computer migrate copy",
+    'alltools.homepc.title': "Home computer",
+    'alltools.homepc.line': "Remote access to desktop, files or games with expiry",
+    'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb",
     'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
     'alltools.undo.words': "uninstall remove delete app reset clean",
@@ -9570,6 +9573,73 @@ const messages = {
     'workspace.unblock.family.manual': "Review the text and send it yourself. It contains no addresses or keys. Open the reply link below.",
     'workspace.unblock.family.copyReport': "Copy report",
     'workspace.unblock.family.cancel': "Cancel",
+    'workspace.unblock.homepc.title': "Home computer from another city",
+    'workspace.unblock.homepc.hint': "Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.",
+    'workspace.unblock.homepc.statusClosed': "Access is closed.",
+    'workspace.unblock.homepc.statusOpen': "Open · active: {active}, connected now: {connected}, waiting: {pending}.",
+    'workspace.unblock.homepc.devicesSummary': "Devices with access: {count} · connected now: {connected}.",
+    'workspace.unblock.homepc.stoppedByProtection': "Remote access stopped because protection is active.",
+    'workspace.unblock.homepc.hostProfile': "Profile for this computer",
+    'workspace.unblock.homepc.hostHint': "Keep this profile on the home computer and apply it in WireGuard. Limit access with your firewall before connecting.",
+    'workspace.unblock.homepc.turnOff': "Turn off access",
+    'workspace.unblock.homepc.what': "What to open",
+    'workspace.unblock.homepc.s.desktop': "Desktop (RDP)",
+    'workspace.unblock.homepc.s.vnc': "Screen sharing (VNC)",
+    'workspace.unblock.homepc.s.files': "Files (SFTP / SSH)",
+    'workspace.unblock.homepc.s.smb': "Shared folders (SMB)",
+    'workspace.unblock.homepc.s.custom': "Custom port",
+    'workspace.unblock.homepc.s.customHint': "One port of your choice",
+    'workspace.unblock.homepc.port': "Port",
+    'workspace.unblock.homepc.protocol': "Protocol",
+    'workspace.unblock.homepc.label': "Device name",
+    'workspace.unblock.homepc.labelDefault': "My laptop",
+    'workspace.unblock.homepc.hours': "Access lifetime, hours",
+    'workspace.unblock.homepc.h1': "1 hour",
+    'workspace.unblock.homepc.h6': "6 hours",
+    'workspace.unblock.homepc.ends': "Expiry is required. Access ends automatically.",
+    'workspace.unblock.homepc.address': "Reachable address (optional)",
+    'workspace.unblock.homepc.endpoint': "Home address (HOST:51820)",
+    'workspace.unblock.homepc.relay': "Own relay (optional)",
+    'workspace.unblock.homepc.natNote': "Behind provider NAT direct incoming connections may fail. Use your own reachable relay if needed.",
+    'workspace.unblock.homepc.reviewPorts': "Will open: {ports}.",
+    'workspace.unblock.homepc.reviewClosed': "Everything else stays closed: other ports, home network and internet.",
+    'workspace.unblock.homepc.reviewTtl': "Access ends automatically after {hours} h.",
+    'workspace.unblock.homepc.reviewRisk': "Direct access goes outside the current VPN: your provider sees the home address and the connection, while traffic inside WireGuard stays encrypted. Anyone with the code or profile can reach only the chosen ports.",
+    'workspace.unblock.homepc.nat.direct': "Direct connection looks possible.",
+    'workspace.unblock.homepc.nat.relay': "Your own relay will be used.",
+    'workspace.unblock.homepc.nat.needed': "No reachable public port was confirmed. Behind provider NAT you may need your own relay.",
+    'workspace.unblock.homepc.enable': "Enable access and get code",
+    'workspace.unblock.homepc.cancel': "Cancel",
+    'workspace.unblock.homepc.inviteReady': "One-time code created. Send it privately to your second device or prepare the WireGuard profile now.",
+    'workspace.unblock.homepc.secret': "This code and profile give access to the chosen ports. Do not share them with strangers.",
+    'workspace.unblock.homepc.copyCode': "Copy one-time code",
+    'workspace.unblock.homepc.makeProfile': "Prepare WireGuard profile",
+    'workspace.unblock.homepc.clientReady': "Import this profile in WireGuard on your second device.",
+    'workspace.unblock.homepc.copyProfile': "Copy profile",
+    'workspace.unblock.homepc.qrAlt': "WireGuard QR code for the second device",
+    'workspace.unblock.homepc.noQr': "This profile is too large for a QR code. Copy it or save the file.",
+    'workspace.unblock.homepc.activate': "Activate an existing one-time code",
+    'workspace.unblock.homepc.codeInput': "One-time code",
+    'workspace.unblock.homepc.stateConnected': "Connected now ({count})",
+    'workspace.unblock.homepc.stateActive': "Active",
+    'workspace.unblock.homepc.statePending': "Waiting for activation",
+    'workspace.unblock.homepc.until': "until {date}",
+    'workspace.unblock.homepc.disconnect': "Disconnect",
+    'workspace.unblock.homepc.disconnected': "Device disconnected.",
+    'workspace.unblock.homepc.stopped': "Access turned off for all devices.",
+    'workspace.unblock.homepc.err.protected': "Blocked by active protection (kill switch, Always hide, double protection or Tor). Turn it off first if you need direct access.",
+    'workspace.unblock.homepc.err.ports': "Choose at least one item to open (up to 12 ports).",
+    'workspace.unblock.homepc.err.port': "Enter a valid port from 1 to 65535.",
+    'workspace.unblock.homepc.err.ttl': "Enter an expiry time from 1 to 720 hours.",
+    'workspace.unblock.homepc.err.label': "Enter a short device name (up to 40 characters) without secrets.",
+    'workspace.unblock.homepc.err.address': "Enter a valid HOST:PORT or [IPv6]:PORT address.",
+    'workspace.unblock.homepc.err.expiredPreview': "This preview expired. Check the settings again.",
+    'workspace.unblock.homepc.err.badCode': "This one-time code is invalid.",
+    'workspace.unblock.homepc.err.codeExpired': "This one-time code has expired.",
+    'workspace.unblock.homepc.err.codeUsed': "This one-time code was already used.",
+    'workspace.unblock.homepc.err.full': "Maximum number of active and pending devices reached.",
+    'workspace.unblock.homepc.err.notFound': "This device was not found.",
+    'workspace.unblock.homepc.err.storage': "Could not read or save remote access data.",
     'workspace.unblock.family.apply': "Add to my list",
     'workspace.unblock.family.newPublic': "These public servers passed a check on the other device. Protection stays the same. You decide when to connect.",
     'workspace.unblock.family.newOwn': "One personal server will be added. Your other servers and protection stay the same. The app will not connect automatically. Check the address with the sender.",
@@ -12347,6 +12417,9 @@ const messages = {
     'alltools.move.title': "Перенести на другой компьютер",
     'alltools.move.line': "Один файл с паролем: серверы и настройки",
     'alltools.move.words': "перенос новый компьютер переезд скопировать",
+    'alltools.homepc.title': "Домашний компьютер",
+    'alltools.homepc.line': "Доступ к рабочему столу, файлам или играм со сроком",
+    'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb",
     'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
     'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
@@ -21694,6 +21767,73 @@ const messages = {
     'workspace.unblock.family.manual': "Проверьте текст и отправьте его близкому сами. Здесь нет адресов и ключей. Ответную ссылку откройте ниже.",
     'workspace.unblock.family.copyReport': "Копировать отчёт",
     'workspace.unblock.family.cancel': "Отказаться",
+    'workspace.unblock.homepc.title': "Домашний компьютер из другого города",
+    'workspace.unblock.homepc.hint': "По умолчанию закрыто. Выберите, что открыть, и задайте срок действия. Доступ получит только ваше второе устройство через WireGuard.",
+    'workspace.unblock.homepc.statusClosed': "Доступ закрыт.",
+    'workspace.unblock.homepc.statusOpen': "Открыто · активно: {active}, подключено сейчас: {connected}, ждёт активации: {pending}.",
+    'workspace.unblock.homepc.devicesSummary': "Устройств с доступом: {count} · подключено сейчас: {connected}.",
+    'workspace.unblock.homepc.stoppedByProtection': "Удалённый доступ остановлен, потому что включена защита.",
+    'workspace.unblock.homepc.hostProfile': "Профиль для этого компьютера",
+    'workspace.unblock.homepc.hostHint': "Оставьте этот профиль на домашнем компьютере и примените его в WireGuard. До подключения ограничьте доступ в сетевом экране.",
+    'workspace.unblock.homepc.turnOff': "Выключить доступ",
+    'workspace.unblock.homepc.what': "Что открыть",
+    'workspace.unblock.homepc.s.desktop': "Рабочий стол (RDP)",
+    'workspace.unblock.homepc.s.vnc': "Экран (VNC)",
+    'workspace.unblock.homepc.s.files': "Файлы (SFTP / SSH)",
+    'workspace.unblock.homepc.s.smb': "Общие папки (SMB)",
+    'workspace.unblock.homepc.s.custom': "Свой порт",
+    'workspace.unblock.homepc.s.customHint': "Один порт на выбор",
+    'workspace.unblock.homepc.port': "Порт",
+    'workspace.unblock.homepc.protocol': "Протокол",
+    'workspace.unblock.homepc.label': "Имя устройства",
+    'workspace.unblock.homepc.labelDefault': "Мой ноутбук",
+    'workspace.unblock.homepc.hours': "Срок действия, часов",
+    'workspace.unblock.homepc.h1': "1 час",
+    'workspace.unblock.homepc.h6': "6 часов",
+    'workspace.unblock.homepc.ends': "Срок обязателен. Доступ закроется сам.",
+    'workspace.unblock.homepc.address': "Доступный адрес (необязательно)",
+    'workspace.unblock.homepc.endpoint': "Домашний адрес (HOST:51820)",
+    'workspace.unblock.homepc.relay': "Свой посредник (необязательно)",
+    'workspace.unblock.homepc.natNote': "За NAT провайдера прямое входящее подключение может не пройти. При необходимости укажите своего доступного посредника.",
+    'workspace.unblock.homepc.reviewPorts': "Будут открыты: {ports}.",
+    'workspace.unblock.homepc.reviewClosed': "Остальное останется закрыто: другие порты, домашняя сеть и интернет.",
+    'workspace.unblock.homepc.reviewTtl': "Доступ закроется сам через {hours} ч.",
+    'workspace.unblock.homepc.reviewRisk': "Прямой доступ идёт мимо текущего VPN: провайдер видит домашний адрес и факт подключения, а трафик внутри WireGuard зашифрован. Тот, кто получит код или профиль, сможет зайти только на выбранные порты.",
+    'workspace.unblock.homepc.nat.direct': "Прямое подключение, похоже, возможно.",
+    'workspace.unblock.homepc.nat.relay': "Будет использован ваш посредник.",
+    'workspace.unblock.homepc.nat.needed': "Доступный внешний порт не подтверждён. За NAT провайдера может понадобиться свой посредник.",
+    'workspace.unblock.homepc.enable': "Включить доступ и получить код",
+    'workspace.unblock.homepc.cancel': "Отменить",
+    'workspace.unblock.homepc.inviteReady': "Одноразовый код создан. Передайте его по закрытому каналу на второе устройство или подготовьте профиль WireGuard сейчас.",
+    'workspace.unblock.homepc.secret': "Этот код и профиль дают доступ к выбранным портам. Не передавайте их посторонним.",
+    'workspace.unblock.homepc.copyCode': "Скопировать одноразовый код",
+    'workspace.unblock.homepc.makeProfile': "Подготовить профиль WireGuard",
+    'workspace.unblock.homepc.clientReady': "Добавьте этот профиль в WireGuard на втором устройстве.",
+    'workspace.unblock.homepc.copyProfile': "Скопировать профиль",
+    'workspace.unblock.homepc.qrAlt': "QR-код WireGuard для второго устройства",
+    'workspace.unblock.homepc.noQr': "Профиль слишком большой для QR-кода. Скопируйте его или сохраните файл.",
+    'workspace.unblock.homepc.activate': "Активировать готовый одноразовый код",
+    'workspace.unblock.homepc.codeInput': "Одноразовый код",
+    'workspace.unblock.homepc.stateConnected': "Подключено сейчас ({count})",
+    'workspace.unblock.homepc.stateActive': "Активно",
+    'workspace.unblock.homepc.statePending': "Ждёт активации",
+    'workspace.unblock.homepc.until': "до {date}",
+    'workspace.unblock.homepc.disconnect': "Отключить",
+    'workspace.unblock.homepc.disconnected': "Устройство отключено.",
+    'workspace.unblock.homepc.stopped': "Доступ выключен для всех устройств.",
+    'workspace.unblock.homepc.err.protected': "Заблокировано активной защитой (отключение сети при обрыве, «Всегда скрывать адрес», двойная защита или Tor). Сначала выключите её, если нужен прямой доступ.",
+    'workspace.unblock.homepc.err.ports': "Выберите хотя бы один пункт (до 12 портов).",
+    'workspace.unblock.homepc.err.port': "Введите порт от 1 до 65535.",
+    'workspace.unblock.homepc.err.ttl': "Введите срок действия от 1 до 720 часов.",
+    'workspace.unblock.homepc.err.label': "Введите короткое имя устройства (до 40 знаков) без секретов.",
+    'workspace.unblock.homepc.err.address': "Введите правильный адрес HOST:PORT или [IPv6]:PORT.",
+    'workspace.unblock.homepc.err.expiredPreview': "Предпросмотр устарел. Проверьте настройки ещё раз.",
+    'workspace.unblock.homepc.err.badCode': "Этот одноразовый код не подходит.",
+    'workspace.unblock.homepc.err.codeExpired': "Срок действия этого кода истёк.",
+    'workspace.unblock.homepc.err.codeUsed': "Этот одноразовый код уже использован.",
+    'workspace.unblock.homepc.err.full': "Достигнуто максимальное число активных и ожидающих устройств.",
+    'workspace.unblock.homepc.err.notFound': "Устройство не найдено.",
+    'workspace.unblock.homepc.err.storage': "Не удалось прочитать или сохранить данные удалённого доступа.",
     'workspace.unblock.family.apply': "Добавить в список",
     'workspace.unblock.family.newPublic': "Добавятся общедоступные серверы. Их проверило другое устройство. Настройки защиты сохранятся. Подключение выбираете вы.",
     'workspace.unblock.family.newOwn': "Добавится один личный сервер. Прежние серверы и защита сохранятся. Программа не подключится сама. Сверьте адрес с близким.",
@@ -28668,6 +28808,387 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   }
   return {render};
 }
+// Remote home computer access: closed by default, explicit expiry required, secrets stay only in memory.
+function createHomePcPage({el, label, node, button, picture, tools, task, work, notice, copy, saveFile, openSection, day}) {
+  const part = id => el('homepc-' + id), panel = el('homepc');
+  const nearby = el('ways')?.querySelector('[data-ob-open="nearby"]');
+  if (nearby) nearby.after(part('open'));
+  const nearbySection = el('nearby');
+  if (nearbySection) nearbySection.after(panel);
+  else el('help').before(panel);
+
+  const text = (key, values) => label('homepc.' + key, values);
+  const clearBox = box => { box.replaceChildren(); box.hidden = true; };
+  const hide = box => { box.hidden = true; };
+  const line = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items);
+    return row;
+  };
+  const scopeIds = ['desktop', 'vnc', 'files', 'smb', 'moonlight', 'steam', 'custom'];
+  const scopeBoxes = () => scopeIds.map(id => part('s-' + id));
+  const localErrors = {
+    blocked_by_protection: 'err.protected',
+    invalid_ports: 'err.ports',
+    invalid_port: 'err.port',
+    invalid_protocol: 'err.ports',
+    invalid_preset: 'err.ports',
+    invalid_ttl: 'err.ttl',
+    invalid_invite_ttl: 'err.ttl',
+    invalid_label: 'err.label',
+    invalid_endpoint: 'err.address',
+    invalid_relay: 'err.address',
+    confirmation_required: 'err.expiredPreview',
+    invalid_invite: 'err.badCode',
+    invite_expired: 'err.codeExpired',
+    invite_already_used: 'err.codeUsed',
+    revoked: 'err.badCode',
+    too_many_peers: 'err.full',
+    no_address: 'err.full',
+    peer_not_found: 'err.notFound',
+    invalid_peer_id: 'err.notFound',
+    storage_failed: 'err.storage',
+    clock_unavailable: 'err.storage',
+    invalid_wg_config: 'err.storage',
+  };
+
+  let previewConfirm = '', previewToken = 0, lastPreviewAnswer = null, lastPreviewLang = '';
+  let issuedTicket = '', clientWg = '', hostWg = '';
+  let cachedStatus = null, lastToolSig = '', listSignature = '';
+
+  const statusOf = () => {
+    const polled = tools().homepc;
+    if (polled) {
+      const sig = JSON.stringify(polled);
+      if (sig !== lastToolSig) {
+        lastToolSig = sig;
+        cachedStatus = polled;
+      }
+    }
+    return cachedStatus || {
+      enabled: false,
+      running: false,
+      stopped_by_protection: false,
+      counts: {pending: 0, active: 0, revoked: 0, expired: 0, connected: 0},
+      peers: [],
+      protection_conflicts: [],
+    };
+  };
+
+  const run = fn => work('homepc', async () => {
+    try { await fn(); }
+    catch (error) {
+      if (!Object.hasOwn(localErrors, error.code)) throw error;
+      notice('homepc', {key: 'homepc.' + localErrors[error.code], tone: 'bad'});
+    }
+    if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
+  });
+
+  const clearHostProfile = () => {
+    hostWg = '';
+    part('host-code').textContent = '';
+    hide(part('host-box'));
+  };
+
+  const wipeSecrets = () => {
+    issuedTicket = '';
+    clientWg = '';
+    part('ticket-code').textContent = '';
+    part('client-code').textContent = '';
+    part('qr').replaceChildren();
+    hide(part('no-qr'));
+    part('claim-input').value = '';
+    hide(part('invite'));
+    hide(part('client'));
+    clearHostProfile();
+  };
+
+  const cancelPreview = () => {
+    previewToken++;
+    previewConfirm = '';
+    lastPreviewAnswer = null;
+    lastPreviewLang = '';
+    clearBox(part('review'));
+  };
+
+  const clear = () => {
+    cancelPreview();
+    wipeSecrets();
+    notice('homepc');
+  };
+
+  const syncCustom = () => {
+    const customOn = part('s-custom').checked;
+    part('custom-fields').hidden = !customOn;
+    part('port').disabled = !customOn;
+    part('protocol').disabled = !customOn;
+  };
+
+  const selectedScope = () => scopeBoxes().filter(box => box.checked).map(box => box.value);
+
+  const formatPorts = ports => {
+    if (!Array.isArray(ports) || !ports.length) return '—';
+    return ports.map(item => item.protocol.toUpperCase() + ' ' + item.port).join(', ');
+  };
+
+  const renderPreview = answer => {
+    const box = part('review');
+    const items = [];
+    items.push(node('p', '', text('reviewPorts', {ports: formatPorts(answer.ports)})));
+    items.push(node('p', 'hint', text('reviewClosed')));
+    const hours = Math.round((Number(answer.ttl_seconds) || 0) / 3600);
+    items.push(node('p', 'hint', text('reviewTtl', {hours})));
+    const natKey = answer.nat?.mode === 'direct' ? 'nat.direct'
+      : answer.nat?.mode === 'own_relay' ? 'nat.relay' : 'nat.needed';
+    items.push(node('p', 'hint', text(natKey)));
+    items.push(node('div', 'ob-risk', text('reviewRisk')));
+    const conflicts = Array.isArray(answer.protection_conflicts) ? answer.protection_conflicts : [];
+    const enableBtn = button('homepc.enable', () => {
+      if (!previewConfirm || conflicts.length) return;
+      const confirm = previewConfirm;
+      cancelPreview();
+      run(async () => {
+        const result = await task('homepc.enable', {confirm});
+        if (!panel.open) return;
+        cachedStatus = result.status || cachedStatus;
+        issuedTicket = result.ticket || '';
+        part('ticket-code').textContent = issuedTicket;
+        part('invite').hidden = !issuedTicket;
+        hide(part('client'));
+        render();
+        part('invite').scrollIntoView({block: 'nearest'});
+      });
+    }, 'button primary');
+    enableBtn.disabled = !previewConfirm || conflicts.length > 0;
+    enableBtn.id = 'ob-homepc-enable';
+    const cancelBtn = button('homepc.cancel', cancelPreview, 'button light');
+    cancelBtn.id = 'ob-homepc-cancel';
+    if (conflicts.length) items.push(node('div', 'ob-risk', text('err.protected')));
+    items.push(line(enableBtn, cancelBtn));
+    box.replaceChildren(...items);
+    box.hidden = false;
+    lastPreviewAnswer = answer;
+    lastPreviewLang = lang;
+  };
+
+  const showPreview = (answer, current) => {
+    if (!panel.open || current !== previewToken) return;
+    previewConfirm = answer.confirm || '';
+    renderPreview(answer);
+    part('review').scrollIntoView({block: 'nearest'});
+  };
+
+  const showClient = result => {
+    if (!panel.open) return;
+    clientWg = result.client_wg || '';
+    if (result.status) cachedStatus = result.status;
+    clearHostProfile();
+    part('client-code').textContent = clientWg;
+    if (result.qr_svg) {
+      part('qr').replaceChildren(picture(result.qr_svg, text('qrAlt')));
+      part('qr').hidden = false;
+      hide(part('no-qr'));
+    } else {
+      part('qr').replaceChildren();
+      part('qr').hidden = true;
+      part('no-qr').hidden = false;
+    }
+    issuedTicket = '';
+    part('ticket-code').textContent = '';
+    hide(part('invite'));
+    part('client').hidden = !clientWg;
+    render();
+    part('client').scrollIntoView({block: 'nearest'});
+  };
+
+  for (const box of scopeBoxes()) {
+    box.addEventListener('change', () => {
+      syncCustom();
+      cancelPreview();
+    });
+  }
+  for (const btn of panel.querySelectorAll('[data-homepc-hours]')) {
+    btn.addEventListener('click', () => {
+      part('hours').value = btn.dataset.homepcHours;
+      cancelPreview();
+    });
+  }
+  for (const id of ['port', 'protocol', 'label', 'hours', 'endpoint', 'relay']) {
+    part(id).addEventListener('input', cancelPreview);
+  }
+
+  part('guard-btn')?.addEventListener('click', () => {
+    openSection?.('guard');
+  });
+
+  part('form').addEventListener('submit', event => {
+    event.preventDefault();
+    cancelPreview();
+    notice('homepc');
+    const scope = selectedScope();
+    if (!scope.length) return notice('homepc', {key: 'homepc.err.ports', tone: 'bad'});
+    const hours = Number(part('hours').value);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+      return notice('homepc', {key: 'homepc.err.ttl', tone: 'bad'});
+    }
+    const payload = {
+      scope,
+      label: part('label').value.trim() || text('labelDefault'),
+      ttl_seconds: hours * 3600,
+    };
+    if (scope.includes('custom')) {
+      const port = Number(part('port').value);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        return notice('homepc', {key: 'homepc.err.port', tone: 'bad'});
+      }
+      payload.port = port;
+      payload.protocol = part('protocol').value;
+    }
+    const ep = part('endpoint').value.trim();
+    const relay = part('relay').value.trim();
+    if (ep) payload.endpoint = ep;
+    if (relay) payload.relay = relay;
+    const current = previewToken;
+    run(async () => showPreview(await task('homepc.preview', payload), current));
+  });
+
+  part('ticket-copy').addEventListener('click', () => {
+    if (issuedTicket) copy('homepc', issuedTicket);
+  });
+  part('claim-now').addEventListener('click', () => {
+    if (!issuedTicket) return;
+    const ticket = issuedTicket;
+    run(async () => showClient(await task('homepc.claim', {ticket})));
+  });
+  part('hide').addEventListener('click', () => {
+    issuedTicket = '';
+    part('ticket-code').textContent = '';
+    hide(part('invite'));
+  });
+  part('client-copy').addEventListener('click', () => {
+    if (clientWg) copy('homepc', clientWg);
+  });
+  part('client-save').addEventListener('click', () => {
+    if (clientWg) saveFile({name: 'home-pc-client.conf', content: clientWg});
+  });
+  part('client-hide').addEventListener('click', () => {
+    clientWg = '';
+    part('client-code').textContent = '';
+    part('qr').replaceChildren();
+    hide(part('no-qr'));
+    hide(part('client'));
+  });
+  part('claim-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const ticket = part('claim-input').value.trim();
+    part('claim-input').value = '';
+    if (!ticket) return;
+    run(async () => showClient(await task('homepc.claim', {ticket})));
+  });
+
+  part('host-btn').addEventListener('click', () => run(async () => {
+    const result = await task('homepc.wg_host');
+    if (!panel.open) return;
+    hostWg = result.config || '';
+    part('host-code').textContent = hostWg;
+    part('host-box').hidden = !hostWg;
+  }));
+  part('host-copy').addEventListener('click', () => {
+    if (hostWg) copy('homepc', hostWg);
+  });
+  part('host-save').addEventListener('click', () => {
+    if (hostWg) saveFile({name: 'home-pc-host.conf', content: hostWg});
+  });
+  part('host-hide').addEventListener('click', clearHostProfile);
+  part('stop').addEventListener('click', () => run(async () => {
+    const result = await task('homepc.stop');
+    cachedStatus = result.status || null;
+    wipeSecrets();
+    cancelPreview();
+    render();
+    notice('homepc', {key: 'homepc.stopped', tone: 'good'});
+  }));
+
+  panel.addEventListener('toggle', () => {
+    if (!panel.open) return clear();
+    syncCustom();
+    render();
+    run(async () => {
+      const result = await task('homepc.status');
+      if (!panel.open) return;
+      cachedStatus = result;
+      render();
+    });
+  });
+
+  const peerRow = item => {
+    const row = node('li', 'ob-guest');
+    const title = node('strong', 'ob-name', item.label || item.peer_id);
+    const stateText = item.connected
+      ? text('stateConnected', {count: item.live_connections || 1})
+      : item.state === 'active' ? text('stateActive') : text('statePending');
+    const details = [stateText, formatPorts(item.ports), item.peer_ip, text('until', {date: day(item.expires_at)})].join(' · ');
+    const revokeBtn = button('homepc.disconnect', () => run(async () => {
+      const result = await task('homepc.revoke', {peer_id: item.peer_id});
+      cachedStatus = result.status || cachedStatus;
+      clearHostProfile();
+      render();
+      notice('homepc', {key: 'homepc.disconnected', tone: 'good'});
+    }), 'button light compact');
+    revokeBtn.setAttribute('aria-label', revokeBtn.textContent + ' · ' + title.textContent);
+    row.append(title, node('span', 'hint', details), revokeBtn);
+    return row;
+  };
+
+  function render() {
+    if (!panel.open) return;
+    const state = statusOf();
+    const livePeers = Array.isArray(state.peers)
+      ? state.peers.filter(item => item.state === 'pending' || item.state === 'active')
+      : [];
+    const conflicts = Array.isArray(state.protection_conflicts) ? state.protection_conflicts : [];
+    const showProtected = conflicts.length > 0 || Boolean(state.stopped_by_protection);
+    part('protected').hidden = !showProtected;
+    const protectedMsg = state.stopped_by_protection
+      ? text('stoppedByProtection')
+      : conflicts.length ? text('err.protected') : '';
+    const protectedText = part('protected-text');
+    if (protectedText) protectedText.textContent = protectedMsg;
+    else part('protected').textContent = protectedMsg;
+    if (part('guard-btn')) part('guard-btn').hidden = !showProtected || !openSection;
+
+    if (state.storage_error) {
+      notice('homepc', {key: 'homepc.err.storage', tone: 'bad'});
+    }
+
+    const counts = state.counts || {};
+    part('status').hidden = showProtected;
+    part('status').textContent = showProtected
+      ? ''
+      : state.running && livePeers.length
+        ? text('statusOpen', {active: counts.active || 0, connected: counts.connected || 0, pending: counts.pending || 0})
+        : text('statusClosed');
+    part('label').placeholder = text('labelDefault');
+
+    const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
+    part('active').hidden = !hasActiveSection;
+    if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
+    part('summary').textContent = livePeers.length
+      ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
+      : '';
+    if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
+      renderPreview(lastPreviewAnswer);
+    }
+    const sig = JSON.stringify([lang, livePeers]);
+    if (sig !== listSignature) {
+      listSignature = sig;
+      part('list').replaceChildren(...livePeers.map(peerRow));
+    }
+    syncCustom();
+  }
+
+  return {render, clear};
+}
 
 // The first launch asks once what the person came for. The answer chooses the page
 // that opens at start and can be changed at the bottom of the window.
@@ -31973,6 +32494,7 @@ const TOOL_TILES = {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
+    homepc: ['link', 'blue', '#ob-homepc > summary'],
     backup: ['save', 'blue', '#backup-create'],
     undo: ['trash', 'rose', '#ob-undo > summary'],
   },

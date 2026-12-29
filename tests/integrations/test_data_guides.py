@@ -74,14 +74,23 @@ class DataGuidesTests(unittest.TestCase):
             self.assertTrue(node['type'].startswith('n8n-nodes-base.'))
             self.assertFalse(node.get('retryOnFail'))
 
+        # The port and the page live in one place: the Settings node.
+        settings = {a['name']: a for a in by_name['Settings']['parameters']['assignments']['assignments']}
+        self.assertEqual(set(settings), {'pageUrl', 'gatewayPort'})
+        self.assertEqual(settings['gatewayPort']['value'], 8899)
+        self.assertEqual(settings['pageUrl']['value'], 'https://example.org/')
+
         status_node = by_name['Check gateway status']
-        self.assertEqual(status_node['parameters']['url'], 'http://127.0.0.1:8899/status')
+        self.assertEqual(status_node['parameters']['url'],
+                         "={{ 'http://127.0.0.1:' + $json.gatewayPort + '/status' }}")
         self.assertEqual(status_node['parameters']['authentication'], 'none')
         self.assertIs(status_node['parameters']['options']['allowUnauthorizedCerts'], False)
         self.assertIs(status_node['parameters']['options']['redirect']['redirect']['followRedirects'], False)
 
         fetch_node = by_name['Fetch page via proxy']
-        self.assertEqual(fetch_node['parameters']['options']['proxy'], 'http://127.0.0.1:8899')
+        self.assertEqual(fetch_node['parameters']['url'], "={{ $('Settings').first().json.pageUrl }}")
+        self.assertEqual(fetch_node['parameters']['options']['proxy'],
+                         "={{ 'http://127.0.0.1:' + $('Settings').first().json.gatewayPort }}")
         self.assertIs(fetch_node['parameters']['options']['allowUnauthorizedCerts'], False)
         self.assertIs(fetch_node['parameters']['options']['redirect']['redirect']['followRedirects'], False)
         self.assertIs(fetch_node['parameters']['options']['response']['response']['fullResponse'], True)
@@ -105,7 +114,14 @@ class DataGuidesTests(unittest.TestCase):
             for branch in conns.get(current, {}).get('main', []):
                 for target in branch:
                     stack.append(target['node'])
-        self.assertEqual(visited, {'Manual start', 'Check gateway status', 'Gateway has proxies', 'Fetch page via proxy', 'Response is 2xx'})
+        self.assertEqual(visited, {'Manual start', 'Settings', 'Check gateway status', 'Gateway has proxies',
+                                   'Stop: no proxies', 'Fetch page via proxy', 'Response is 2xx',
+                                   'Page fetched', 'Stop: refused or failed'})
+        # Both refusals end the run with a visible error instead of a silent stop.
+        for name in ('Stop: no proxies', 'Stop: refused or failed'):
+            self.assertEqual(by_name[name]['type'], 'n8n-nodes-base.stopAndError')
+        self.assertEqual(conns['Gateway has proxies']['main'][1][0]['node'], 'Stop: no proxies')
+        self.assertEqual(conns['Response is 2xx']['main'][1][0]['node'], 'Stop: refused or failed')
 
     def test_new_guides_front_matter_style_and_unique_orders(self):
         for stem, order in GUIDE_PAIRS:

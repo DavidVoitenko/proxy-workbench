@@ -2,6 +2,7 @@ name: Proxy Workbench
 slug: proxy_workbench
 description: Private queue and pool monitoring with optional Home Assistant events
 version: "0.5.3"
+url: https://github.com/DavidVoitenko/proxy-workbench
 arch:
   - amd64
   - aarch64
