@@ -8,6 +8,7 @@ import java.util.Locale;
 import org.proxyworkbench.vpn.search.NetState;
 import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.update.Delivery;
 
 /** Pure decisions and safe plain-text report for the self-check screen. No Android here. */
 public final class SelfCheck {
@@ -148,7 +149,9 @@ public final class SelfCheck {
 
     public static Report evaluate(Input in) {
         List<Row> rows = new ArrayList<Row>(Item.values().length);
-        for (Item item : Item.values()) rows.add(row(item, in));
+        for (Item item : Item.values()) {
+            if (item != Item.UPDATE || !Delivery.STORE) rows.add(row(item, in)); // a store looks for updates itself
+        }
 
         Row firstProblem = null;
         Row firstAttention = null;
