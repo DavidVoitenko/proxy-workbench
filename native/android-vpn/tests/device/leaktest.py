@@ -15,6 +15,7 @@ from leak_peer import HOST, LOCAL, SERVER, Peer
 from remote import APP, MAIN
 
 RUNNER = "org.proxyworkbench.vpn.leak"
+AWAKE = "leaktest"  # the name of our lock in the kernel of the emulator
 TICK = 0.2
 RECOVERY = 75  # Recovery.java spaces resumptions of the private pool by up to 60 s.
 # Older LeakStream clients sent just -id. New ones include a failure code above the low 16 bits.
@@ -189,10 +190,24 @@ class Device:
             stack.push_async_callback(sh, "dumpsys", "deviceidle", "disable", "deep")
             await sh("dumpsys", "deviceidle", "enable", "deep")
             print("Deep idle | enabled for this test", flush=True)
+        self.begin("keep the processor of the emulator running")
+        await self.stay_awake(stack)
         stack.push_async_callback(self.wake)
         self.begin("check emulator clock for TLS")
         async with asyncio.timeout(35):
             await self.clock(peer)
+
+    async def stay_awake(self, stack):
+        # A second after the screen goes dark Android may suspend the whole virtual phone for several seconds. Then every process
+        # stands still, the probe as well, and an adb command wakes it, so that it looks like a hanging probe. Deep idle, which this
+        # test is about, limits apps while the processor runs. The lock leaves it alone.
+        async def write(file):
+            await self.shell(*self.privileged, "sh", "-c", f"'echo {AWAKE} > /sys/power/{file}'")
+
+        await write("wake_lock")
+        stack.push_async_callback(write, "wake_unlock")
+        held = await self.shell(*self.privileged, "cat", "/sys/power/wake_lock")
+        require(AWAKE in held.split(), "Cannot keep the processor of the emulator running")
 
     async def package_uid(self, pkg):
         found = re.search(r"^package:" + re.escape(pkg) + r" uid:(\d{5,6})\b",
@@ -350,6 +365,9 @@ class Device:
                    "AndroidRuntime:E", "Vpn:I", "*:S")
         await show("Mihomo", "logcat", "-d", "-v", "brief", "LeakCore:V", "Mihomo:V", "mihomo:V",
                    "libowned:V", "libowned.so:V", "libc:F", "*:S")
+        # Tells a phone that has slept from a program that hangs.
+        await show("Suspend", "logcat", "-b", "all", "-d", "-v", "time", "PM:I", "BatteryStatsService:I", "*:S",
+                   targets=("suspend",))
         for service in ("connectivity", "vpn_management"):
             await show("dumpsys " + service, "shell", "dumpsys " + service + " 2>&1 | "
                        "grep -iE 'active default|NetworkAgentInfo|tun[0-9]|vpn|proxyworkbench|permission denied' "
