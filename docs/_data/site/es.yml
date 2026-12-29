@@ -388,7 +388,7 @@ download:
     open:
       title: "Ábralo"
       windows: "Abra el archivo. En la ventana azul elija **Más información** y después **Ejecutar de todas formas**. El instalador está en inglés: pulse **Next**, **Install** y **Finish**. La aplicación se abre como una página en su navegador. Más adelante la encontrará en el menú Inicio. ¿No aparece el botón **Ejecutar de todas formas** por el Control inteligente de aplicaciones? Consulte el enlace de abajo."
-      mac: "Abra la imagen descargada y arrastre Proxy Workbench a **Aplicaciones**. Ábrala desde allí. En el aviso pulse **Aceptar**, no **Trasladar a la Papelera**. Después abra **Ajustes del Sistema → Privacidad y seguridad**, baje y pulse **Abrir igualmente**. Es el propio Mac el que le pide la contraseña; la aplicación no la ve."
+      mac: "Abra la imagen descargada y arrastre Proxy Workbench a **Aplicaciones**. Ábrala desde allí. En el aviso pulse **Aceptar**, no **Trasladar a la Papelera**. Después abra **Ajustes del Sistema → Privacidad y seguridad**, baje y pulse **Abrir igualmente**. En macOS 14 o anterior pulse **Cancelar**, haga clic en la aplicación con la tecla Control pulsada y elija **Abrir**. Es el propio Mac el que le pide la contraseña; la aplicación no la ve."
       android: "Abra el archivo .apk descargado. Cuando se lo pida, permita que el navegador instale aplicaciones, instale Workbench VPN y vuelva a desactivar ese permiso. Si el teléfono dice que el archivo es un virus, deténgase."
       linux: "En las propiedades del archivo AppImage, permita que se ejecute y ábralo. La aplicación se abre como una página en su navegador."
       more: "Todos los pasos con detalle, y qué hacer si el sistema sigue sin dejarle"

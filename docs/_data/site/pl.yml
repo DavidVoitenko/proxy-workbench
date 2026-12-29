@@ -387,7 +387,7 @@ download:
     open:
       title: "Otwórz plik"
       windows: "Uruchom plik. W niebieskim oknie wybierz **Więcej informacji**, a potem **Uruchom mimo to**. Instalator jest po angielsku: naciskaj **Next**, **Install** i **Finish**. Aplikacja otworzy się jako strona w przeglądarce. Później znajdziesz ją w menu Start. Brak przycisku **Uruchom mimo to** przez Inteligentną kontrolę aplikacji? Zajrzyj do linku poniżej."
-      mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Uruchom ją stamtąd. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Następnie otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**. O hasło prosi sam Mac — aplikacja go nie widzi."
+      mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Uruchom ją stamtąd. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Następnie otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**. W macOS 14 i starszych kliknij zamiast tego **Anuluj**, potem kliknij aplikację, trzymając klawisz Control, i wybierz **Otwórz**. O hasło prosi sam Mac — aplikacja go nie widzi."
       android: "Otwórz pobrany plik .apk. Gdy telefon zapyta, zezwól przeglądarce na instalowanie aplikacji, zainstaluj Workbench VPN, a potem cofnij to zezwolenie. Jeśli telefon uzna plik za wirusa, przerwij."
       linux: "We właściwościach pliku AppImage zezwól na jego uruchamianie, a potem go otwórz. Aplikacja uruchomi się jako strona w przeglądarce."
       more: "Każdy krok dokładnie i co zrobić, jeśli system nadal na to nie pozwala"

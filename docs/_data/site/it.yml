@@ -387,7 +387,7 @@ download:
     open:
       title: "Aprilo"
       windows: "Avvia il file. Nella finestra blu premi **Ulteriori informazioni**, poi **Esegui comunque**. L’installer è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. Poi la trovi nel menu Start. Non compare il pulsante **Esegui comunque** per via del Controllo app intelligente? Apri il link qui sotto."
-      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avviala da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. La password te la chiede il Mac: l’app non la vede."
+      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Avviala da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e premi **Apri comunque**. Con macOS 14 o una versione precedente premi invece **Annulla**, poi fai clic sull’app tenendo premuto Ctrl e scegli **Apri**. La password te la chiede il Mac: l’app non la vede."
       android: "Apri il file .apk scaricato. Quando te lo chiede, consenti al browser di installare app, installa Workbench VPN e poi togli di nuovo quel permesso. Se il telefono segnala il file come virus, fermati."
       linux: "Nelle proprietà del file AppImage consenti l’esecuzione, poi aprilo. L’app si apre come una pagina nel browser."
       more: "Ogni passaggio in dettaglio, e cosa fare se il sistema ancora non te lo lascia aprire"

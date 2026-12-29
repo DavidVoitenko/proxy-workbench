@@ -122,6 +122,9 @@ app = BUNDLE(
         'LSMinimumSystemVersion': tray_helper.MIN_MACOS_VERSION,
         'LSApplicationCategoryType': 'public.app-category.developer-tools',
         'NSHighResolutionCapable': True,
+        # macOS 15 and later ask before a program may reach a device at home, such as the router. The person reads this.
+        'NSLocalNetworkUsageDescription':
+            'Lets the app reach your router and share the connection with your own devices.',
         # The app is a launcher for a loopback page: a dock icon points at the
         # only window the user has (their browser), so it stays a normal app.
         # The menu bar is a separate helper process with its own accessory

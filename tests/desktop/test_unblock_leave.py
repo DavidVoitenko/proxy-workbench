@@ -429,6 +429,17 @@ class StepTests(UndoCase):
         path.write_text('[Desktop Entry]\nExec="/gone/\\\\$x" "--background"\n')
         self.assertFalse(service_undo._orphan(path))        # A path that could be read wrongly is not judged.
 
+    def test_a_login_item_that_starts_nothing_is_taken_out_too(self):
+        """macOS blocked it, or its copy of the application is gone. Without a second look at the file it would stay."""
+        path = self.home / 'com.proxy-workbench.desktop.plist'
+        path.write_text('x')
+        self.login = SimpleNamespace(enabled=False, supported=True, path=path)
+        self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'on')
+        self.assertTrue(path.exists())
+        with mock.patch.object(service_undo, '_login_off', lambda layout: path.unlink()):
+            self.assertEqual(self.steps()['login'], ('done', None))
+        self.assertFalse(path.exists())
+
     @unittest.skipIf(os.name == 'nt', 'paths of Linux')
     def test_an_appimage_starts_by_its_own_file(self):
         """Its program lies in a folder that is another one after every start."""
@@ -488,6 +499,14 @@ class PlaceTests(unittest.TestCase):
             for path in (data, cache, logs, self.home / '.proxy-workbench'):
                 self.assertFalse(path.exists(), path)
             self.assertTrue((self.home / 'Documents/letter.txt').exists() and (data.parent / 'other-program/file').exists())
+
+    def test_what_macos_keeps_about_the_window_and_the_icon_goes_too(self):
+        library = self.home / 'Library'
+        ours = ('Preferences/org.proxyworkbench.app.plist', 'Preferences/proxy-workbench-tray.plist',
+                'Saved Application State/org.proxyworkbench.app.savedState/data')
+        self.fill(library, *ours, 'Preferences/org.example.other.plist')
+        self.assertEqual(removal.wipe(removal.places(layout(self.home), home=self.home, environ={}, platform='darwin')), [])
+        self.assertEqual([path.name for path in library.rglob('*') if path.is_file()], ['org.example.other.plist'])
 
     def test_a_folder_of_the_persons_choice_keeps_his_files(self):
         found = layout(self.home, 'environment', 'Documents')

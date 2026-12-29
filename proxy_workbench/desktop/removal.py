@@ -23,6 +23,7 @@ import sys
 import time
 
 from . import profile as desktop_profile
+from .tray import TRAY_HELPER_NAME
 from proxy_workbench.base import maintenance
 
 
@@ -126,7 +127,8 @@ def places(layout, *, home=None, environ=None, platform=None, waiting=()):
     if platform == 'darwin' and not layout.portable:
         library = home / 'Library'
         for path in (library / 'Saved Application State' / f'{_BUNDLE}.savedState', library / 'Caches' / _BUNDLE,
-                     library / 'HTTPStorages' / _BUNDLE, library / 'Preferences' / f'{_BUNDLE}.plist'):
+                     library / 'HTTPStorages' / _BUNDLE, library / 'Preferences' / f'{_BUNDLE}.plist',
+                     library / 'Preferences' / f'{TRAY_HELPER_NAME}.plist'):     # The place of the icon in the menu bar.
             add(path, True)
     return result
 

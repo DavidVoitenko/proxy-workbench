@@ -935,6 +935,29 @@ class DesktopHost:
                 self.open_interface(self.url + '#unblock')
         return self.status()
 
+    def reopened(self):
+        """Somebody opened the running application once more: in the Dock, the Finder, Launchpad or Spotlight."""
+        journal(self.layout, 'instance.reopened', quitting=self._quitting)
+        if not self._quitting:
+            return self.open_interface()        # Without an address the page is about to open by itself.
+        if self.quit_reason not in ('menu', 'command', 'system') or not (bundle := macos_bundle()):
+            return None                         # After an update the page returns, after a removal nothing should.
+        # The system told a process that is about to end. A new one waits for that end, see `forward`.
+        from .updates.self_install import clean_environment
+        environment = clean_environment()
+        if self.layout.mode != 'environment':   # `main` has set these for its own child processes.
+            for name in (DATA_ENV, CACHE_ENV, LOGS_ENV):
+                environment.pop(name, None)
+        return subprocess.Popen(['/usr/bin/open', '-n', str(bundle)], stdin=subprocess.DEVNULL, env=environment,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def quit_by_system(self):
+        """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
+        if self.server is None:                 # Still starting: `gui.main` ends at the next safe moment.
+            os.kill(os.getpid(), signal.SIGTERM)
+        else:
+            self.quit('system')
+
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""
         app = self.app
@@ -1077,6 +1100,9 @@ class DesktopHost:
         self.observer = PlatformObserver(self.on_sleep, self.on_wake, self.on_network,
                                          platform=self.platform, initial_network=self.platform_state['network'])
         self.observer.start()
+        if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
+            from .macos_events import listen
+            listen(dict(reopen=self.reopened, quit=self.quit_by_system))
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

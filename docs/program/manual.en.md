@@ -341,7 +341,7 @@ Install on [Android TV, Google TV or Fire TV](../start/android-tv.md) from a com
 
 The `peers` command prepares WireGuard profiles for [remote access](../start/home-pc-remote.md), [Minecraft](../start/minecraft-with-friend.md) or a [home exit](../start/home-exit.md). You need a reachable endpoint. Apply WireGuard settings on both sides. Update the host configuration again after revocation.
 
-[Mac installation](../start/mac.md) includes an archive check. For offline transfers, [verify the .pwpack file](../start/without-internet.md) before unpacking. A fallback source and server tests need permission. After sleep, [check the connection](../vpn/internet-connection.md). You can turn off [app updates](auto-update.md).
+[Mac installation](../start/mac.md) includes an archive check, the steps for each macOS version and [the questions that a Mac may ask](../start/mac.md#what-the-mac-may-ask). A click on the app in the Dock brings a closed page back. For offline transfers, [verify the .pwpack file](../start/without-internet.md) before unpacking. A fallback source and server tests need permission. After sleep, [check the connection](../vpn/internet-connection.md). You can turn off [app updates](auto-update.md).
 
 <a id="check"></a>
 
