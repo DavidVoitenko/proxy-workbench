@@ -20,7 +20,7 @@ Proxy Workbench brauzer genişlənməsi yalnız bu brauzeri yoxlanmış pulsuz p
 1. [Genişlənmə təlimatından](extension.az.md#arxivi-yükləyin) brauzeriniz üçün ZIP arxivini yükləyin (Chrome/Edge/Brave/Opera/Vivaldi/Yandex və ya Firefox 109+) və yerində saxlayacağınız bir qovluğa çıxarın.
 2. **Chrome, Edge, Brave, Opera:** `chrome://extensions` (yaxud `edge://extensions`, `brave://extensions`, `opera://extensions`) ünvanını açın, **Developer mode** seçimini yandırın, **Load unpacked** düyməsinə klikləyin və `manifest.json` olan qovluğu seçin.
 3. **Firefox:** `about:debugging#/runtime/this-firefox` ünvanını açın, **Load Temporary Add-on** düyməsinə klikləyin və `manifest.json` faylını seçin (Firefox bağlananda müvəqqəti əlavələri silir, ona görə yenidən açdıqda təkrar yükləyin).
-4. Genişlənmə işarəsinə klikləyin, **Yoxlanmış pulsuz** (yaxud **Öz proksim** / **Şlüz**) seçin, **Ölkə** göstərin və **Qoşulun** düyməsinə basın.
+4. Genişlənmə işarəsinə klikləyin, **Yoxlanmış pulsuz** (yaxud **Öz proksim** / **Şlüz**) seçin, **Ölkə** göstərin və **Qoşul** düyməsinə basın.
 5. Pulsuz proksi xəbərdarlığını bir dəfə oxuyun, nişanda **ON** yazısını gözləyin, işiniz bitəndə **Bağlantını kəsin** düyməsinə basın.
 
 Pulsuz proksilər tanımadığınız şəxslərə məxsusdur və yalnız `https://` və `wss://` ötürür (seçilmiş saytlarda adi `http://` bloklanır). Onlardan heç vaxt parol daxil etməyin və bankı açmayın ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)). Həmçinin **Yalnız bu sayt**, **Yalnız bu vərəq** (Firefox), **Yalnız siyahıdakı saytlar**, **Proksidən yan keç** və **Qoşulduqda WebRTC-ni məhdudlaşdır** seçimlərindən istifadə edə bilərsiniz ([tam təlimat](extension.az.md)).

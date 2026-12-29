@@ -22,14 +22,14 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 1. Proxy Workbench-i açın və **Internet** (İnternet) bölməsini seçin. **All ways and settings** (Bütün yollar və ayarlar), sonra **Choose which sites go through the connection** (Bağlantıdan hansı saytların keçəcəyini seçin) basın.
 2. Yalnız digər proqramların əsl ünvanınızdan istifadə etməsinə razısınızsa davam edin. **Programs** (Proqramlar) altında **Only these programs through the VPN** (VPN-dən yalnız bu proqramlar) seçin, **Choose a program** (Proqram seçin) basın və Discord-u seçin (yeniləmələr onu versiya qovluğuna qoyursa, içindəki Discord faylını seçin).
 3. Tətbiqin proqram üzrə yönləndirmə aparması və UDP ötürməsi üçün **Whole computer, every program (VPN)** (Bütün kompüter, bütün proqramlar (VPN)) seçimini yandırın.
-4. **Save** (Saxlayın), sonra **Connect** (Qoşulun) basın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
+4. **Save** (Saxlayın), sonra **Connect** (Qoşul) basın ([VPN-dən nəyin keçəcəyini seçin](whole-computer.az.md)).
 
 Mac-inizdə proqram seçicisi yoxdursa, səsli zənglər üçün **Entire computer** (Bütün kompüter), veb çat üçün isə **Only sites from my list** (Yalnız siyahımdakı saytlar) istifadə edin.
 
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** bölməsinə toxunun və **Zənglər** seçin (ya da **Daha çox** → **Oyunlar və zənglər** bölməsini açın).
-2. **Qoşulun** düyməsinə toxunun. Digər tətbiqlərin ünvanınızı görməsinə razısınızsa, **Daha çox** → **VPN-dən istifadə edən tətbiqlər** bölməsində digər tətbiqləri söndürün.
+2. **Qoşul** düyməsinə toxunun. Digər tətbiqlərin ünvanınızı görməsinə razısınızsa, **Daha çox** → **VPN-dən istifadə edən tətbiqlər** bölməsində digər tətbiqləri söndürün.
 3. Geri qayıdın və soruşularsa **İndi yenidən qoşulun** düyməsinə toxunun. Android VPN olmadan bağlantıları bloklayırsa, digər tətbiqlərin internetə çıxışı olmayacaq.
 
 Pulsuz serverlər tez-tez UDP-ni kəsir və ya zəngin ortasında ayrılır; uzun səsli söhbətlər və ekran paylaşımı üçün [öz serveriniz](own-server.az.md) daha sabitdir. Pulsuz açıq serverlərdə Discord parolunuzu daxil etməyin ([Təhlükəsizdirmi?](is-it-safe.az.md)).

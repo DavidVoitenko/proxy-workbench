@@ -33,7 +33,7 @@ Telegram-dan istifadə etdiyiniz müddətdə tətbiqi açıq saxlayın. Onun bra
 
 ## Android telefonda
 
-1. [Workbench VPN](phone-android.az.md)-i açın və **Qoşulun** düyməsinə toxunun.
+1. [Workbench VPN](phone-android.az.md)-i açın və **Qoşul** düyməsinə toxunun.
 2. **Qoşulub** yazısını gözləyin və aşağıdakı sətrə baxın. Orada ölkə adı yazılıb? Onda Telegram server üzərindən işləyir. Onu açın.
 3. Sətirdə **Serversiz** yazılıb? Digər saytlar açıla bilər, amma Telegram bağlı qala bilər. **Ölkələr** düyməsinə toxunun, bir ölkə seçin və yenidən qoşulun: indi tətbiq yalnız serverləri götürür.
 

@@ -20,13 +20,13 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 1. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Choose which sites go through the connection** (Hansı saytların bağlantıdan keçəcəyini seçin) düyməsinə basın.
 3. **Only programs that I set up myself** (Yalnız özüm quraşdırdığım proqramlar) seçimini edin və **Save** (Yadda saxla) düyməsinə basın (digər tətbiqlərə də lazımdırsa, adi VPN rejimini saxlayın; bax: [Bir proqramı VPN-dən keçirmək](one-program.az.md)).
-4. Lazımdırsa **Country** (Ölkə) seçin. **Connect** (Qoşulun) düyməsinə basın. Digər tətbiqlər adi bağlantıda qalır və ünvanınızı göstərə bilər.
+4. Lazımdırsa **Country** (Ölkə) seçin. **Connect** (Qoşul) düyməsinə basın. Digər tətbiqlər adi bağlantıda qalır və ünvanınızı göstərə bilər.
 5. **Details** (Ətraflı) bölməsini açın və **Local address** (Yerli ünvan) dəyərini (`127.0.0.1` və port nömrəsi) kopyalayın.
 6. Spotify kompüter tətbiqində profil menyusu → Settings bölməsini açın, Proxy settings hissəsinə enin, HTTP və ya SOCKS5 seçin, `127.0.0.1` və həmin portu daxil edin, sonra Spotify-ı yenidən başladın.
 
 ## Android telefonda
 
-Android-də Spotify-da proksi sahəsi yoxdur. [Workbench VPN](phone-android.az.md)-i açın, **Ölkələr** bölməsindən dəstəklənən ölkə seçin və **Qoşulun** düyməsinə toxunun.
+Android-də Spotify-da proksi sahəsi yoxdur. [Workbench VPN](phone-android.az.md)-i açın, **Ölkələr** bölməsindən dəstəklənən ölkə seçin və **Qoşul** düyməsinə toxunun.
 
 ## Spotify qaydaları nə deyir
 

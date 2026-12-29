@@ -16,7 +16,7 @@ Zoom görüşləri donur, səs kəsilir və ya şəbəkənizdə qoşulmur.
 ## Nə etməli
 
 1. [Zoom-un şəbəkə təlimatı](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) real vaxt rejimində səs və video üçün veb proxy-lərdən yan keçməyi tövsiyə edir, çünki proxy-lər gecikmə əlavə edir. Zoom-un IP ünvanınızı görməsinə razısınızsa, onu [VPN-dən bir proqram](one-program.az.md) ilə istisna edə bilərsiniz.
-2. Şəbəkəniz Zoom-u bloklayırsa, Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşulun) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)) ki, Zoom-un UDP media axınları ([Zoom Dəstək](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) məlumatına görə 3478, 3479 və 8801-dən 8810-dək portlar) VPN-dən keçsin.
+2. Şəbəkəniz Zoom-u bloklayırsa, Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşul) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)) ki, Zoom-un UDP media axınları ([Zoom Dəstək](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548) məlumatına görə 3478, 3479 və 8801-dən 8810-dək portlar) VPN-dən keçsin.
 3. **Country** (Ölkə) altında yaxın bir ölkə seçin ([Ölkə seçin](choose-country.az.md)).
 4. Sürəti və sabitliyi yoxlamaq üçün görüşdən əvvəl **Speed and cleanliness** (Sürət və təmizlik) düyməsinə basın ([Sürəti və ünvanı yoxlayın](check-connection.az.md)).
 5. Mikrofon və kameranızı yoxlamaq üçün qısa sınaq zənginə qoşulun.
@@ -24,7 +24,7 @@ Zoom görüşləri donur, səs kəsilir və ya şəbəkənizdə qoşulmur.
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** bölməsinə toxunun və **Zənglər** seçin.
-2. **Qoşulun** düyməsinə toxunun, sonra səs gecikirsə **Daha çox** → **Oyunlar və zənglər** altında UDP gecikməsini yoxlayın.
+2. **Qoşul** düyməsinə toxunun, sonra səs gecikirsə **Daha çox** → **Oyunlar və zənglər** altında UDP gecikməsini yoxlayın.
 
 Pulsuz ictimai serverlər zəng zamanı yavaşlaya və ya kəsilə bilər. İş zəngləri və ya uzun görüşlər üçün [öz serveriniz](own-server.az.md) daha sabitdir.
 

@@ -23,7 +23,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 2. Jurnallar və elmi məqalələr üçün əvvəlcə rəsmi girişi sınayın: kitabxana proksiniz, [eduroam](https://eduroam.org/), [OpenAthens](https://www.openathens.net/) və ya [Unpaywall](https://unpaywall.org/) vasitəsilə qanuni açıq nüsxələr.
 3. Şəxsi cihazınızda [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) Proxy Workbench-i yükləyin (yalnız brauzer lazımdırsa, [brauzer genişlənməsini](extension.az.md) yükləyin).
 4. Universitet VPN-indən də istifadə edirsinizsə, **Entire computer** (Bütün kompüter) seçimini sönülü saxlayın və universitet portalları ilə kitabxana domenlərini **Everything except** (Hər şey, bunlardan başqa) bölməsinə əlavə edin ([Universitet VPN təlimatı](university-vpn.az.md)).
-5. Açıq məlumat səhifələri üçün **Connect** (Qoşulun) düyməsinə basın, imtahanlara, universitet portallarına, e-poçta və ya banka daxil olmazdan əvvəl isə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
+5. Açıq məlumat səhifələri üçün **Connect** (Qoşul) düyməsinə basın, imtahanlara, universitet portallarına, e-poçta və ya banka daxil olmazdan əvvəl isə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
 
 Tanımadığınız şəxslərin pulsuz serverlərindən heç vaxt parol, imtahan girişi və ya şəxsi sənəd göndərməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)). Hesablar və gündəlik dərslər üçün [öz serveriniz](own-server.az.md) daha sabit və yalnız sizə məxsusdur.
 

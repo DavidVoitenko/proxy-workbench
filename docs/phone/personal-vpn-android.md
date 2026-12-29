@@ -18,9 +18,9 @@ Kazakh, Burmese, Urdu and Uzbek.
 
 | Your device | File |
 | --- | --- |
-| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) |
-| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) |
-| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) |
+| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) |
+| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-armv7.apk) |
+| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-x86_64.apk) |
 
 Not sure? Take the first one. If it is the wrong one, Android says that the app is not compatible or was not
 installed, and nothing happens to the device. Then take the second one. All three are the same app with the same signature. Later the app
@@ -530,6 +530,14 @@ The app comes from an open project, and **More → About the project** has all o
 GitHub, and nothing is given in return for taking part.
 
 * **Without an account:** tell a friend, look at the new versions and at the source code.
+* **Our pages:** a group of rows opens the website, the Telegram bot (**Set up with the bot**: VPN step by step for iPhone,
+  Android and computer, and a proxy for Telegram), the Telegram channel (**News in the channel**: new versions and news),
+  YouTube, TikTok, Instagram and GitHub. Each opens with an ordinary link, only after your tap, in the app that handles it. If nothing on
+  the device can open it, the page shows the address to copy, and on a television also a code to scan with a phone. The
+  page about a new version in **Settings → Updates** has the same channel row. The bot and the channel are two different things.
+  The address of the author in Telegram stays where it was, as a contact.
+* **For iPhone:** **Share the app** and **Share the VPN** end with the bot and with the page of the website for an iPhone in the
+  language of the app.
 * **With a GitHub account:** give a star, tell the project what works here, suggest an idea or vote for one, improve a phrase of a
   translation, send a list of open proxies or servers, or report a problem.
 
@@ -797,7 +805,7 @@ Hysteria2, TUIC и WireGuard здесь не проходят через дру�
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
   прочитайте его сами. Если вы подключены, он готов сразу: выберите оператора и нажмите **Показать текст**. На GitHub
   его отправляете вы сами, а **Поделиться** передаёт его в любое другое приложение без аккаунта.
-* **О проекте** — звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Всё открывается в браузере, само
+* **О проекте** — сайт, бот и канал в Telegram, YouTube, TikTok, Instagram и GitHub («Настроить через бота», «Новости в канале»); звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Если ссылку нечем открыть, страница покажет адрес, а на телевизоре ещё и код для телефона. «Поделиться приложением» и «Раздать VPN» заканчиваются строками «Для iPhone»: бот и страница сайта. У страницы о новой версии есть ссылка на канал. Всё открывается в браузере, само
   приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
   вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
 * Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту. Она не
@@ -839,8 +847,8 @@ repository owner; see
    (reachable from your servers over TCP and UDP port 53), and an
    arm64-v8a phone running Android 10 or newer. On the computer, install
    the [pinned desktop Mihomo](../development/vpn-distribution.md) before checking nodes.
-2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk)
-   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk.sha256).
+2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk)
+   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk.sha256).
    Verify the checksum and build attestation, then check the v2/v3 signature against
    `native/android-vpn/release/certificate.sha256` (see
    [Android APK signing and verification](../development/signing.md#sign-and-verify-the-android-apk)).
