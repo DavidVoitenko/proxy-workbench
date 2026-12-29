@@ -18,6 +18,11 @@ file_size() {
 	wc -c < "$1" | tr -d ' \t\r\n'
 }
 
+# The BusyBox of OpenWrt has no od, so count the newlines in the last byte.
+ends_with_newline() {
+	[ "$(tail -c 1 "$1" | wc -l | tr -d ' \t\r\n')" = 1 ]
+}
+
 sha256_hex() {
 	if command -v sha256sum >/dev/null 2>&1; then
 		sha256sum "$1" | awk '{print tolower($1)}'
@@ -213,10 +218,7 @@ cmd_verify_list() {
 
 	# Pure POSIX byte-faithful line splitter: preserve trailing newline status.
 	has_trailing_nl=0
-	if [ -s "$work/body" ]; then
-		last_byte=$(tail -c 1 "$work/body" | od -An -tx1 | tr -d ' \t\r\n')
-		[ "$last_byte" = "0a" ] && has_trailing_nl=1
-	fi
+	if ends_with_newline "$work/body"; then has_trailing_nl=1; fi
 
 	block_count=$(awk -v bl="$block_lines" -v dir="$work/blocks" -v tnl="$has_trailing_nl" '
 	{
@@ -288,8 +290,7 @@ cmd_verify_manifest() {
 	verify_ed25519_sig "$manifest_file" "$work/sig.bin"
 
 	# Ensure manifest uses LF only and ends with LF.
-	last_byte=$(tail -c 1 "$manifest_file" | od -An -tx1 | tr -d ' \t\r\n')
-	[ "$last_byte" = "0a" ] || die "manifest missing trailing newline"
+	ends_with_newline "$manifest_file" || die "manifest missing trailing newline"
 	awk '{ if (index($0, "\r") > 0) exit 1 }' "$manifest_file" || die "manifest contains CR"
 
 	# Validate structure, timestamp, sorting, uniqueness, and extract target entry.

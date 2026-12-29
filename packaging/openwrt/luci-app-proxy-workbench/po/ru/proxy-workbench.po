@@ -60,6 +60,9 @@ msgstr "Сначала установите sing-box или mihomo."
 msgid "Last error"
 msgstr "Последняя ошибка"
 
+msgid "No page opens through the VPN server."
+msgstr "Через сервер VPN не открывается ни одна страница."
+
 msgid "No working server responded."
 msgstr "Ни один рабочий сервер не ответил."
 
@@ -72,6 +75,9 @@ msgstr "Не проверено"
 msgid "One-button VPN using verified server lists. Traffic stops if the tunnel drops while protection is on."
 msgstr "VPN одной кнопкой по проверенному списку серверов. Когда защита включена, трафик останавливается при обрыве туннеля."
 
+msgid "Reconnecting"
+msgstr "Подключаемся заново"
+
 msgid "Server"
 msgstr "Сервер"
 
@@ -83,6 +89,9 @@ msgstr "Проверка подписи списка серверов не пр�
 
 msgid "Status"
 msgstr "Состояние"
+
+msgid "The VPN core stopped and is starting again."
+msgstr "Ядро VPN остановилось и запускается снова."
 
 msgid "Verified signature"
 msgstr "Подпись проверена"

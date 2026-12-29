@@ -42,6 +42,8 @@ function stateLabel(state) {
 		return _('Connected');
 	case 'connecting':
 		return _('Connecting');
+	case 'reconnecting':
+		return _('Reconnecting');
 	case 'error':
 		return _('Error');
 	default:
@@ -61,9 +63,19 @@ function errorLabel(code) {
 		return _('Could not apply firewall protection.');
 	case 'core_start_failed':
 		return _('Could not start the VPN core.');
+	case 'tunnel_down':
+		return _('The VPN core stopped and is starting again.');
+	case 'no_traffic':
+		return _('No page opens through the VPN server.');
 	default:
 		return code || _('None');
 	}
+}
+
+// A VPN that looks for a server is on too: the protection may hold the traffic, so the button has to switch it off.
+function isOn(st) {
+	var state = (st && st.runtime) ? st.runtime.state : '';
+	return !!(st && st.enabled) || state === 'connected' || state === 'connecting' || state === 'reconnecting';
 }
 
 function countryLabel(code) {
@@ -117,8 +129,7 @@ return view.extend({
 	},
 
 	updateView: function(st) {
-		var rt = (st && st.runtime) ? st.runtime : {};
-		var connected = (rt.state === 'connected' || rt.state === 'connecting');
+		var connected = isOn(st);
 
 		if (this.statusTable)
 			this.renderStateRows(this.statusTable, st);
@@ -143,8 +154,7 @@ return view.extend({
 		var self = this;
 		var st = data[0] || {};
 		var countries = Array.isArray(data[1]) ? data[1] : [ 'auto' ];
-		var rt = st.runtime || {};
-		var connected = (rt.state === 'connected' || rt.state === 'connecting');
+		var connected = isOn(st);
 
 		this.statusTable = E('div', { 'class': 'table cbi-section-table' });
 		this.renderStateRows(this.statusTable, st);
@@ -201,9 +211,7 @@ return view.extend({
 				self.busy = true;
 				self.mainBtn.disabled = true;
 				callStatus().then(function(cur) {
-					var curRt = (cur && cur.runtime) ? cur.runtime : {};
-					var isOn = (curRt.state === 'connected' || curRt.state === 'connecting');
-					if (isOn) {
+					if (isOn(cur)) {
 						return callDisconnect();
 					}
 					return callConnect(self.countrySelect.value, self.killCheck.checked, self.coreSelect.value);

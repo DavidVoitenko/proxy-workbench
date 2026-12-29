@@ -2,9 +2,12 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-proxy-workbench
 PKG_VERSION?=4.6.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=AGPL-3.0-only
 PKG_MAINTAINER:=Proxy Workbench
+
+# The feed of LuCI brings po2lmo, the tool for the translations.
+PKG_BUILD_DEPENDS:=luci-base/host
 
 PKGARCH:=all
 LUCI_TITLE:=LuCI support for Proxy Workbench one-button VPN
@@ -32,9 +35,29 @@ define Package/luci-app-proxy-workbench/conffiles
 /etc/config/proxy_workbench_vpn
 endef
 
+# rpcd reads the methods of the page only at its start.
+define Package/luci-app-proxy-workbench/postinst
+#!/bin/sh
+[ -z "$$IPKG_INSTROOT" ] || exit 0
+rm -f /tmp/luci-indexcache*
+if [ -x /etc/init.d/rpcd ]; then
+	/etc/init.d/rpcd reload >/dev/null 2>&1 || true
+fi
+# An update keeps the old place in the start order. 4.6.0-r1 started after the network.
+if [ -e /etc/rc.d/S96proxy-workbench-vpn ]; then
+	/etc/init.d/proxy-workbench-vpn enable
+fi
+exit 0
+endef
+
 define Package/luci-app-proxy-workbench/prerm
 #!/bin/sh
 [ -z "$$IPKG_INSTROOT" ] || exit 0
+# opkg keeps changed settings. A VPN that was on must not start by itself after a later installation.
+if [ "$$PKG_UPGRADE" != "1" ] && [ "$$(uci -q get proxy_workbench_vpn.main.enabled)" = "1" ]; then
+	uci set proxy_workbench_vpn.main.enabled=0
+	uci commit proxy_workbench_vpn
+fi
 # default_prerm disables and stops the init script after this hook.
 if [ "$$PKG_UPGRADE" != "1" ] && [ -x /etc/init.d/proxy-workbench-vpn ]; then
 	exit 0
@@ -61,7 +84,8 @@ else
 fi
 rm -f /var/lock/procd_proxy-workbench-vpn.lock
 rmdir /usr/share/proxy-workbench-vpn/keys /usr/share/proxy-workbench-vpn \
-	/usr/libexec/proxy-workbench-vpn /www/luci-static/resources/view/proxy-workbench 2>/dev/null || true
+	/usr/libexec/proxy-workbench-vpn /www/luci-static/resources/view/proxy-workbench \
+	/usr/share/nftables.d/ruleset-post /usr/share/nftables.d/chain-pre/input /usr/share/nftables.d/chain-pre 2>/dev/null || true
 exit 0
 endef
 
@@ -108,10 +132,13 @@ define Package/luci-app-proxy-workbench/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/proxy-workbench
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/htdocs/luci-static/resources/view/proxy-workbench/vpn.js $(1)/www/luci-static/resources/view/proxy-workbench/vpn.js
 
-	if [ -x "$(STAGING_DIR_HOST)/bin/po2lmo" ]; then \
-		$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n; \
-		$(STAGING_DIR_HOST)/bin/po2lmo $(PKG_BUILD_DIR)/po/ru/proxy-workbench.po $(1)/usr/lib/lua/luci/i18n/proxy-workbench.ru.lmo; \
-	fi
+	$(INSTALL_DIR) $(1)/usr/share/nftables.d/ruleset-post $(1)/usr/share/nftables.d/chain-pre/input
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/files/usr/share/nftables.d/ruleset-post/30-proxy-workbench-vpn.nft $(1)/usr/share/nftables.d/ruleset-post/30-proxy-workbench-vpn.nft
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/files/usr/share/nftables.d/chain-pre/input/30-proxy-workbench-vpn.nft $(1)/usr/share/nftables.d/chain-pre/input/30-proxy-workbench-vpn.nft
+
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n
+	po2lmo $(PKG_BUILD_DIR)/po/ru/proxy-workbench.po $(1)/usr/lib/lua/luci/i18n/proxy-workbench.ru.lmo
+	test -s $(1)/usr/lib/lua/luci/i18n/proxy-workbench.ru.lmo
 endef
 
 $(eval $(call BuildPackage,luci-app-proxy-workbench))

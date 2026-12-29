@@ -1,22 +1,34 @@
 #!/bin/sh
 # Generate sing-box JSON or mihomo YAML config from a single validated proxy URI.
 # Never prints passwords, UUIDs, or keys. Always enforces TLS certificate verification.
+#
+# With the word "direct" instead of a URI the core gets no tunnel and no server. It only opens the local port and sends
+# what comes there straight out, with the mark that the drop protection lets through. The router fetches the server list
+# that way while everything else is blocked.
+#
+# The last argument is a name server for the names of the servers themselves. Without it 1.1.1.1 is asked over HTTPS.
 set -eu
 
 MAX_URI_LEN=4096
+# The addresses of the tunnel, the same as in firewall.sh.
+TUN_ADDR4="198.19.0.1"
+TUN_ADDR6="fdfe:dcba:9876::1/126"
 
 die() {
 	printf '%s\n' "config-gen: $1" >&2
 	exit 1
 }
 
-[ "$#" -eq 6 ] || die "usage: config-gen.sh <sing-box|mihomo> <uri> <probe_port> <tun_name> <fwmark> <out_file>"
+[ "$#" -eq 6 ] || [ "$#" -eq 7 ] ||
+	die "usage: config-gen.sh <sing-box|mihomo> <uri|direct> <probe_port> <tun_name> <fwmark> <out_file> [resolver]"
 engine="$1"
 uri="$2"
 probe_port="$3"
 tun_name="$4"
 fwmark_raw="$5"
 out_file="$6"
+resolver="${7:-}"
+ntp_server="${PWB_NTP_SERVER:-}"
 
 case "$engine" in
 	sing-box|mihomo) ;;
@@ -45,6 +57,93 @@ case "$fwmark_dec" in
 	''|*[!0-9]*) die "invalid numeric fwmark" ;;
 esac
 [ "$fwmark_dec" -ge 1 ] && [ "$fwmark_dec" -le 2147483647 ] || die "fwmark out of range"
+
+if [ -n "$resolver" ]; then
+	printf '%s' "$resolver" | awk '/^[0-9a-fA-F:.]+$/ && length($0) <= 45 { ok=1 } END { exit (ok ? 0 : 1) }' \
+		|| die "invalid name server"
+fi
+if [ -n "$ntp_server" ]; then
+	printf '%s' "$ntp_server" | awk '/^[A-Za-z0-9.:-]+$/ && length($0) <= 253 { ok=1 } END { exit (ok ? 0 : 1) }' \
+		|| die "invalid time server"
+fi
+
+# A tunnel with an IPv6 address does not start on a router without IPv6.
+tun6=""
+if [ "$(cat "${PWB_IPV6_OFF_FILE:-/proc/sys/net/ipv6/conf/default/disable_ipv6}" 2>/dev/null || echo 1)" = "0" ]; then
+	tun6="$TUN_ADDR6"
+fi
+
+write_out() {
+	out_dir=$(dirname "$out_file")
+	mkdir -p "$out_dir"
+	umask 077
+	tmp_out=$(mktemp "$out_dir/.pwb-cfg.XXXXXX")
+	trap 'rm -f "$tmp_out"' EXIT HUP INT TERM
+	cat > "$tmp_out"
+	chmod 0600 "$tmp_out"
+	mv -f "$tmp_out" "$out_file"
+	trap - EXIT HUP INT TERM
+}
+
+if [ -n "$resolver" ]; then
+	boot_json="{ \"type\": \"udp\", \"tag\": \"boot-dns\", \"server\": \"$resolver\" }"
+	boot_yaml="$resolver"
+	case "$resolver" in *:*) boot_yaml="[$resolver]" ;; esac
+else
+	boot_json='{ "type": "https", "tag": "boot-dns", "server": "1.1.1.1" }'
+	boot_yaml="https://1.1.1.1/dns-query"
+fi
+
+if [ "$uri" = "direct" ]; then
+	if [ "$engine" = "sing-box" ]; then
+		ntp_json=""
+		if [ -n "$ntp_server" ]; then
+			ntp_json="
+  \"ntp\": { \"enabled\": true, \"server\": \"$ntp_server\", \"interval\": \"30m\", \"write_to_system\": true },"
+		fi
+		write_out <<EOF
+{
+  "log": { "level": "fatal", "timestamp": false },
+  "dns": { "servers": [ $boot_json ], "final": "boot-dns", "strategy": "prefer_ipv4" },$ntp_json
+  "inbounds": [ { "type": "mixed", "tag": "probe-in", "listen": "127.0.0.1", "listen_port": $probe_port } ],
+  "outbounds": [ { "type": "direct", "tag": "direct" } ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_mark": $fwmark_dec,
+    "default_domain_resolver": "boot-dns",
+    "final": "direct"
+  }
+}
+EOF
+	else
+		ntp_yaml=""
+		if [ -n "$ntp_server" ]; then
+			ntp_yaml="
+ntp:
+  enable: true
+  server: \"$ntp_server\"
+  port: 123
+  interval: 30
+  write-to-system: true"
+		fi
+		write_out <<EOF
+mixed-port: $probe_port
+bind-address: "127.0.0.1"
+allow-lan: false
+mode: direct
+log-level: silent
+ipv6: true
+routing-mark: $fwmark_dec$ntp_yaml
+dns:
+  enable: true
+  ipv6: true
+  enhanced-mode: redir-host
+  nameserver:
+    - "$boot_yaml"
+EOF
+	fi
+	exit 0
+fi
 
 uri_len=$(printf '%s' "$uri" | wc -c | tr -d ' \t\r\n')
 [ "$uri_len" -gt 5 ] && [ "$uri_len" -le "$MAX_URI_LEN" ] || die "URI length out of bounds"
@@ -320,10 +419,14 @@ case "$scheme" in
 		;;
 esac
 
-case "$type_raw" in
-	tcp|ws|grpc) ;;
+# What is not written into the config below must not pass here: such a server would only cost time.
+case "$scheme:$type_raw" in
+	*:tcp|vless:ws) ;;
 	*) die "unsupported transport type" ;;
 esac
+if [ "$scheme" = "hysteria2" ] && [ -n "$(query_get "$query" "obfs")" ]; then
+	die "unsupported obfuscation"
+fi
 
 ws_path=""
 ws_host=""
@@ -335,12 +438,6 @@ if [ "$type_raw" = "ws" ]; then
 	[ -n "$ws_host_raw" ] && ws_host=$(url_decode "$ws_host_raw") || ws_host="$sni"
 	check_safe_field "$ws_host"
 fi
-
-out_dir=$(dirname "$out_file")
-mkdir -p "$out_dir"
-umask 077
-tmp_out=$(mktemp "$out_dir/.pwb-cfg.XXXXXX")
-trap 'rm -f "$tmp_out"' EXIT HUP INT TERM
 
 # YAML single-quote helper: reject quotes already checked by check_safe_field; wrap safely.
 yaml_q() {
@@ -430,14 +527,19 @@ EOF
 			;;
 	esac
 
-	cat > "$tmp_out" <<EOF
+	tun6_json=""
+	[ -z "$tun6" ] || tun6_json=", \"$tun6\""
+	# The log stays silent: it would name the sites that people open. IPv6 answers are left out, few servers have it.
+	write_out <<EOF
 {
-  "log": { "level": "warn", "timestamp": false },
+  "log": { "level": "fatal", "timestamp": false },
   "dns": {
     "servers": [
-      { "type": "https", "tag": "remote-dns", "server": "1.1.1.1", "detour": "proxy" }
+      { "type": "https", "tag": "remote-dns", "server": "1.1.1.1", "detour": "proxy" },
+      $boot_json
     ],
-    "final": "remote-dns"
+    "final": "remote-dns",
+    "strategy": "ipv4_only"
   },
   "inbounds": [
     {
@@ -450,7 +552,8 @@ EOF
       "type": "tun",
       "tag": "tun-in",
       "interface_name": "$tun_name",
-      "address": ["198.19.0.1/30"],
+      "address": ["$TUN_ADDR4/30"$tun6_json],
+      "mtu": 1500,
       "auto_route": false,
       "strict_route": false,
       "stack": "system"
@@ -463,6 +566,7 @@ $outbound,
   "route": {
     "auto_detect_interface": true,
     "default_mark": $fwmark_dec,
+    "default_domain_resolver": { "server": "boot-dns", "strategy": "prefer_ipv4" },
     "final": "proxy",
     "rules": [
       { "action": "sniff" },
@@ -542,25 +646,35 @@ EOF
 			;;
 	esac
 
-	cat > "$tmp_out" <<EOF
+	# mihomo takes the address of the tunnel from the fake range, although no fake addresses are given out.
+	tun6_yaml="[]"
+	[ -z "$tun6" ] || tun6_yaml="[ \"$tun6\" ]"
+	write_out <<EOF
 mixed-port: $probe_port
 bind-address: "127.0.0.1"
 allow-lan: false
 mode: rule
-log-level: warning
+log-level: silent
 ipv6: true
 routing-mark: $fwmark_dec
 dns:
   enable: true
-  ipv6: true
-  enhanced-mode: fake-ip
-  fake-ip-range: 198.18.0.1/16
+  ipv6: false
+  enhanced-mode: redir-host
+  fake-ip-range: $TUN_ADDR4/16
   nameserver:
     - "https://1.1.1.1/dns-query#proxy"
+  proxy-server-nameserver:
+    - "$boot_yaml"
 tun:
   enable: true
   device: $(yaml_q "$tun_name")
   stack: system
+  mtu: 1500
+  inet6-address: $tun6_yaml
+  dns-hijack:
+    - "any:53"
+    - "tcp://any:53"
   auto-route: false
   auto-detect-interface: false
 proxies:
@@ -576,10 +690,6 @@ rules:
   - MATCH,proxy
 EOF
 fi
-
-chmod 0600 "$tmp_out"
-mv -f "$tmp_out" "$out_file"
-trap - EXIT HUP INT TERM
 
 label=$(sanitize_label "$frag")
 [ -n "$label" ] || label="$host"
