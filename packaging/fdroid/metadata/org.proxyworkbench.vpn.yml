@@ -1,10 +1,10 @@
 AntiFeatures:
   NonFreeAssets:
-    en-US: The license of the code does not cover the name and the logo, the green power
-      button.
+    en-US: The license of the code does not cover the name and the logo, the green
+      power button.
   NonFreeNet:
-    en-US: Cloudflare WARP is one of the ways to connect that the app offers. The lists
-      of public servers and proxies come from GitHub.
+    en-US: Cloudflare WARP is one of the ways to connect that the app offers. Most
+      lists of public servers and proxies come from GitHub.
 Categories:
   - VPN & Proxy
 License: GPL-3.0-only
