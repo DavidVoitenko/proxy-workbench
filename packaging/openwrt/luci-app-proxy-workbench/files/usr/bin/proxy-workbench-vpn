@@ -17,6 +17,7 @@ CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
 MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-5}"
 PROBE_SECONDS="${PWB_PROBE_SECONDS:-12}"
 WATCH_PAUSE="${PWB_WATCH_PAUSE:-3}"
+CHECK_SECONDS=30
 TCP_FILE="${PWB_TCP_FILE:-/proc/net/tcp}"
 VERIFY_MANIFEST="${PWB_VERIFY_MANIFEST:-0}"
 MAX_FETCH_BYTES=2097152
@@ -755,14 +756,14 @@ cmd_watch() {
 			[ "$now" -ge "$search_at" ] || continue
 			if [ -n "$shown" ]; then find_server reconnecting; else find_server connecting; fi
 			failed=0
-			check_at=$(($(seconds) + 60))
+			check_at=$(($(seconds) + CHECK_SECONDS))
 			continue
 		fi
 
 		[ "$shown" != connected ] || [ "$now" -ge "$check_at" ] || tunnel_missing || continue
 		if firewall check && probe_tunnel; then
 			failed=0
-			check_at=$(($(seconds) + 60))
+			check_at=$(($(seconds) + CHECK_SECONDS))
 			[ "$shown" = connected ] || write_server_state connected ""
 			shown=connected
 			continue

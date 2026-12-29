@@ -330,6 +330,8 @@ class Home:
         """After every start the router has new, empty sockets, so all cables are plugged in again."""
         router, inet = self.inside('router')[2], self.inside('internet')[2]
         for ours, far, place in (('wan0', 'inet0', inet), ('lan0', 'phone0', 'phone'), ('lan1', 'printer0', 'printer')):
+            run('nsenter', *(('-t', place, '-n') if place.isdigit() else (f'--net=/run/netns/{place}',)),
+                'ip', 'link', 'del', far, ok=False)                # The old cable may still hang there.
             run('ip', 'link', 'add', ours, 'type', 'veth', 'peer', 'name', far)
             run('ip', 'link', 'set', far, 'netns', place)
         inet = self.inside('internet')
