@@ -24,8 +24,8 @@ iPhone yoki iPad’ga bepul sing-box ilovasini o‘rnating. Ilovada “Yangi pro
 Safari’da [iPhone uchun VPN sahifasini](https://proxyworkbench.com/iphone.uz.html) oching.
 
 1. “**App Store’dan sing-box ilovasini o‘rnatish**” tugmasini bosing. Ilova o‘rnatilgan bo‘lsa, keyingi qadamga o‘ting.
-2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.
-3. sing-box’da yangi profilni tanlang, VPN’ni yoqing va **Allow** tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+2. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
+3. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 Ayrim saytlar uchun alohida mamlakat tanlamoqchimisiz yoki reklamani bloklamoqchimisiz? 2-qadamda “**Barcha mamlakatlar**”ni qoldiring va “**Sozlamali profil**” katagiga belgi qo‘ying. Dastlab bu katak bo‘sh bo‘ladi. Sahifa GitHub’dagi ro‘yxatni tekshiradi. Profil topilmasa, oddiy profil tanlanganicha qoladi. Oddiy profilni qayta tanlash uchun belgini olib tashlang.
 
@@ -45,7 +45,7 @@ Rejimni almashtirgach, mavjud ulanishlarni yoping va saytni qayta oching. Dastla
 
 ## VPN o‘zi yoqilishi uchun
 
-**Settings** bo‘limida **VPN**ni oching, ilova yonidagi **i** belgisini bosing va **Connect On Demand**ni yoqing. Shunda iPhone uyqu rejimidan chiqqanda yoki tarmoq almashganda VPN’ga qayta ulanadi. [VPN’ni avtomatik yoqish](iphone-auto-vpn.uz.md) yo‘riqnomasini ko‘ring.
+sing-box’da **Settings** → **On Demand Rules** bo‘limini oching va **Always On** variantini tanlang. Shunda iPhone uyqu rejimidan chiqqanda yoki tarmoq almashganda VPN’ga qayta ulanadi. [VPN’ni avtomatik yoqish](iphone-auto-vpn.uz.md) yo‘riqnomasini ko‘ring.
 
 ## Nimalarni bilish kerak?
 

@@ -23,8 +23,8 @@ Kirim `/start` lewat obrolan pribadi ke bot tepercaya yang menyediakan daftar pu
 
 1. **1. Instal aplikasi** · [Instal sing-box dari App Store](https://apps.apple.com/app/id6785326793)
 2. **Pilih negara** (`/country`) → **Tambahkan ke sing-box** → Safari.
-3. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
-4. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
+3. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor. Di sing-box, ketuk **Import**, lalu **Create**.
+4. Saat pertama kali, ketuk **Install Network Extension** di sing-box, lalu **Izinkan**, dan masukkan kode sandi iPhone Anda. Pilih profil baru dan ketuk ▶︎. Di halaman penyiapan, ketuk **Periksa VPN**.
 
 Matikan VPN di sing-box. Jika terhubung kembali, nonaktifkan koneksi sesuai permintaan di pengaturan VPN.
 

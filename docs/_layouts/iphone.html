@@ -62,6 +62,7 @@ layout: base
           </p>
           <p class="small iphone-note" id="ip-profile-note">{{ p.profile_auto_note }}</p>
           <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
+          <p class="small iphone-note" id="ip-import-note">{{ p.singbox_import }}</p>
           <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
           <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
           <select class="slot iphone-select" id="ip-country" disabled>
@@ -81,7 +82,7 @@ layout: base
               <p>{{ p.smart_warning }}</p>
               <p>{{ p.smart_note }}</p>
             </details>
-            <p class="small iphone-note" id="ip-smart-load" hidden>{{ p.smart_load }}</p>
+            <p class="small iphone-note" id="ip-smart-load" hidden>{{ p.smart_load }} {{ p.smart_failed }}</p>
             <p class="small iphone-note" id="ip-smart-result" role="status" hidden></p>
           </div>
           <p class="small iphone-note iphone-missing" id="ip-missing-hint" role="status" aria-live="polite" hidden></p>
@@ -91,11 +92,13 @@ layout: base
       <li class="plate iphone-step">
         <div class="iphone-step-body">
           <h2>{{ p.step3_title }}</h2>
-          <p>{{ p.step3_text }}</p>
+          <p id="ip-first">{{ p.singbox_first }}</p>
+          <p id="ip-start">{{ p.singbox_start }}</p>
+          <p>{{ p.step3_check }}</p>
           <div id="ip-check-position"></div>
           <p class="actions">{% include link.html path="my" %}<a class="button quiet" id="ip-home" href="{{ url }}">{{ p.home_screen }}</a></p>
           <p class="small iphone-note">{{ p.home_screen_text }}</p>
-          <p class="small iphone-note" id="ip-ondemand"><b>{{ p.step3_ondemand_title }}</b> {{ p.step3_ondemand_text }}</p>
+          <p class="small iphone-note" id="ip-ondemand"><b>{{ p.step3_ondemand_title }}</b> <span id="ip-ondemand-text">{{ p.singbox_ondemand }}</span></p>
           <p class="small iphone-more">
             {{ p.step3_more_before }}
             {% include link.html path="start/iphone-auto-switch" %}<a href="{{ url }}">{{ p.step3_guide_auto }}</a>
@@ -114,6 +117,11 @@ layout: base
     <p class="actions">
       <a class="button" id="ip-handoff-open" href="{{ default_singbox }}"></a>
     </p>
+    <div id="ip-handoff-steps">
+      <p>{{ p.singbox_import }}</p>
+      <p>{{ p.singbox_first }}</p>
+      <p>{{ p.singbox_start }}</p>
+    </div>
     <p class="small iphone-note" id="ip-handoff-groups" hidden>{{ p.smart_choose }}. {{ p.smart_load }}</p>
     <p class="small iphone-note">{{ p.handoff_missing }}</p>
     <p class="actions">

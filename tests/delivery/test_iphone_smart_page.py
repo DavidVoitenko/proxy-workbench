@@ -12,6 +12,45 @@ DOCS = Path(__file__).resolve().parents[2] / 'docs'
 
 
 class SmartPage(unittest.TestCase):
+    def test_every_language_names_the_buttons_of_sing_box(self):
+        """Labels of sing-box 1.14. The app speaks English, Russian, Persian and Chinese."""
+        english = dict(import_=('Import', 'Create'), first=('Install Network Extension',),
+                       ondemand=('Settings', 'On Demand Rules', 'Always On'))
+        own = {'ru': dict(import_=('Импорт', 'Создать'), first=('Установить сетевое расширение', 'код-пароль'),
+                          ondemand=('Настройки', 'Запуск по требованию', 'Всегда запускать')),
+               'zh-CN': dict(import_=('导入', '创建'), first=('安装网络扩展',), ondemand=('设置', '按需启动', '始终启动'))}
+        texts = loads_own_texts((DOCS / '_data/iphone.yml').read_bytes())
+        self.assertEqual(len(texts), 24)
+        for lang, words in texts.items():
+            labels = own.get(lang, english)
+            suffix = '' if lang == 'en' else '.' + lang
+            guides = [(DOCS / f'start/{name}{suffix}.md').read_text(encoding='utf-8')
+                      for name in ('iphone-auto-switch', 'iphone-without-computer', 'iphone-home-screen', 'iphone-telegram')]
+            with self.subTest(lang=lang):
+                for key, names in labels.items():
+                    line = words['singbox_' + key.rstrip('_')]
+                    self.assertIn('sing-box', line)
+                    for name in names:
+                        self.assertIn(name, line)
+                self.assertIn('▶\ufe0e', words['singbox_start'])
+                self.assertTrue(words['smart_failed'] and words['step3_check'])
+                # sing-box saves its own setting at every start and drops the switch made in the iPhone settings.
+                self.assertNotIn('sing-box', words['step3_ondemand_text'])
+                for guide in guides:
+                    self.assertIn(f"**{labels['first'][0]}**", guide)
+                    self.assertIn('▶\ufe0e', guide)
+                for name in labels['ondemand']:
+                    self.assertIn(f'**{name}**', guides[0])
+
+    def test_steps_follow_the_chosen_app(self):
+        page = (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')
+        for name in ('import', 'first', 'start'):
+            self.assertEqual(page.count('{{ p.singbox_' + name + ' }}'), 2)  # both the page and the Safari handoff
+        self.assertIn('{{ p.smart_failed }}', page)
+        home = (DOCS / '_layouts/my.html').read_text(encoding='utf-8')
+        self.assertIn('{{ ip.singbox_import }}', home)
+        self.assertIn('{{ ip.singbox_first }}', home)
+
     def test_change_profile_and_return_without_network(self):
         template = (DOCS / '_layouts/iphone.html').read_text()
         self.assertIn('id="ip-smart" type="checkbox"', template)
@@ -20,7 +59,7 @@ class SmartPage(unittest.TestCase):
             self.assertIn('Groups', texts[lang]['smart_groups'])
             self.assertIn('Mode', texts[lang]['smart_groups'])
         js = (DOCS / 'iphone.js').read_text()
-        web.node_ok('const script = ' + json.dumps(js) + ';\n' + r"""
+        web.node_ok('const script = ' + json.dumps(js) + ';\nconst words = ' + json.dumps(texts['en']) + ';\n' + r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const present = {json: {countries: ['DE']}, yaml: {countries: ['ES']}};
@@ -39,6 +78,7 @@ function page(lang, browser, query = '', telegram = false, manifest = present) {
   const location = new URL('https://local.test/iphone.html' + query);
   const window = element();
   if (telegram) window.TelegramWebviewProxy = {postEvent(){}};
+  ids['iphone-i18n'] = {textContent: JSON.stringify(words)};
   const requests = [];
   const fetch = async (url, opts) => {
     requests.push(url);
@@ -90,6 +130,18 @@ for (const missing of [null, {}, {json: {}}, {yaml:{countries:[]}}, {json:{count
   assert.equal(view.ids['ip-add'].href, old);
   assert.equal(view.address(), root+'iphone.json');
 }
+const steps = page('en','en');
+assert.equal(steps.ids['ip-start'].textContent, words.singbox_start);
+assert.equal(steps.ids['ip-ondemand-text'].textContent, words.singbox_ondemand);
+assert(!steps.ids['ip-import-note'].hidden && !steps.ids['ip-first'].hidden && !steps.ids['ip-handoff-steps'].hidden);
+for (const app of steps.apps.slice(1)) {
+  app.click();
+  assert.equal(steps.ids['ip-start'].textContent, words.step3_text);
+  assert.equal(steps.ids['ip-ondemand-text'].textContent, words.step3_ondemand_text);
+  assert(steps.ids['ip-import-note'].hidden && steps.ids['ip-first'].hidden && steps.ids['ip-handoff-steps'].hidden);
+}
+steps.apps[0].click();
+assert(!steps.ids['ip-first'].hidden);
 const cancelled = page('en','en');
 const inFlight = cancelled.toggle(true);
 await cancelled.toggle(false);

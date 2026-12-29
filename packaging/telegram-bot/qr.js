@@ -1,3 +1,6 @@
+// Both the iPhone camera and the scanner inside sing-box take this link. A bare address opens as text.
+const importLink = url => 'sing-box://import-remote-profile?url=' + encodeURIComponent(url) + '#Workbench';
+
 function joined(parts) {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let at = 0;

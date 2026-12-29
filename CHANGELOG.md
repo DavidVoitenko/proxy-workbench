@@ -13,6 +13,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN в Docker](docs/automation/docker.ru.md) снова подключается на компьютерах с процессором Intel и AMD.** В 4.6.0 компонент VPN стал больше, и его копия перестала помещаться во временную папку контейнера. Теперь места хватает, а со старым файлом compose контейнер хранит копию в своём томе.
 - **[Маршруты программ на Windows](docs/gateway/app-routes-windows.ru.md).** Программа ждёт, пока ядро VPN начнёт передавать соединения. Раньше первое соединение иногда обрывалось. Если Windows отказала в шаге проверки, ответ называет этот шаг.
 - Названия и описания параметров приложения для Home Assistant переведены на традиционный китайский.
+- **[VPN на iPhone](https://proxyworkbench.com/iphone.ru.html).** Страница и инструкции называют каждую кнопку sing-box: «Импорт», «Создать», «Установить сетевое расширение», ▶︎. Автозапуск теперь включается в самом sing-box: переключатель в настройках iPhone приложение сбрасывало при каждом запуске.
+- QR-код из бота в Telegram добавляет профиль и через камеру iPhone, и через сканер sing-box. Раньше открывался текст файла.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
@@ -24,6 +26,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[The VPN in Docker](docs/automation/docker.md) connects again on computers with an Intel or AMD processor.** In 4.6.0 the VPN component grew, and its copy no longer fitted into the temporary folder of the container. Now there is enough room, and with an older compose file the container keeps the copy in its volume.
 - **[Application routes on Windows](docs/gateway/app-routes-windows.md).** The app waits until the VPN core starts to pass connections. Before, the first connection was sometimes cut. If Windows refuses a step of the check, the answer names that step.
 - The names and descriptions of the Home Assistant app options are now available in Traditional Chinese.
+- **[VPN on iPhone](https://proxyworkbench.com/iphone.html).** The page and the guides name every button of sing-box: Import, Create, Install Network Extension, ▶︎. Automatic start is now turned on inside sing-box, because the app dropped the switch in the iPhone settings at every start.
+- The QR code from the Telegram bot now adds the profile through both the iPhone camera and the scanner in sing-box. Before, it opened the text of the file.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
 
 ## [4.6.0] — 2026-12-27

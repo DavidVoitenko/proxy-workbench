@@ -24,8 +24,8 @@ iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. “Yeni Profil
 Safari’de [iPhone için VPN sayfasını](https://proxyworkbench.com/iphone.tr.html) açın.
 
 1. **sing-box uygulamasını App Store’dan yükle** düğmesine dokunun. Uygulama zaten yüklüyse sonraki adıma geçin.
-2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
-3. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
+2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
+3. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
 Belirli siteler için farklı ülkeler seçmek veya reklamları engellemek ister misiniz? 2. adımda **Tüm ülkeler** seçili kalsın. **Ek ayarlı profil** kutusunu işaretleyin. Bu seçenek başlangıçta kapalıdır. Sayfa GitHub’daki listeyi kontrol eder. Profil yoksa standart profil seçili kalır. Standart profile dönmek için işareti kaldırın.
 
@@ -45,7 +45,7 @@ Modu değiştirdikten sonra mevcut bağlantıları kapatıp siteyi yeniden açı
 
 ## VPN’i otomatik açma
 
-Önce **Ayarlar**, ardından **VPN** bölümünü açın. Uygulamanın yanındaki **i** simgesine dokunun ve **İstek Üzerine Bağlan** seçeneğini açın. iPhone uykudan çıktığında ve ağ değiştiğinde VPN’i yeniden açar. [VPN’i otomatik başlatma](iphone-auto-vpn.tr.md) kılavuzuna bakın.
+sing-box’ta **Settings** → **On Demand Rules** bölümünü açın ve **Always On** seçeneğini belirleyin. iPhone uykudan çıktığında ve ağ değiştiğinde VPN’i yeniden açar. [VPN’i otomatik başlatma](iphone-auto-vpn.tr.md) kılavuzuna bakın.
 
 ## Bilmeniz gerekenler
 

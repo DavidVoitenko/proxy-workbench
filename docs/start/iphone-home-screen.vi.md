@@ -18,8 +18,8 @@ Chúng tôi tìm, kiểm tra và cập nhật danh sách máy chủ. [Ứng dụ
 ## Kết nối lần đầu
 
 1. Chạm vào **Thiết lập**, sau đó chọn [**Cài sing-box từ App Store**](https://apps.apple.com/app/id6785326793). Bỏ qua bước cài đặt nếu đã có ứng dụng.
-2. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình.
-3. Trong sing-box, chọn cấu hình mới, bật VPN rồi chạm vào **Cho phép**. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
+2. Giữ **Tất cả quốc gia** hoặc chạm vào **Chọn quốc gia**. Chạm vào **Thêm vào sing-box**, chọn **Mở** rồi xác nhận nhập cấu hình. Trong sing-box, chạm vào **Import**, rồi **Create**.
+3. Lần đầu, chạm vào **Install Network Extension** trong sing-box, rồi **Cho phép**, và nhập mật mã iPhone của bạn. Chọn cấu hình mới rồi chạm vào ▶︎. Trên trang thiết lập, chạm vào **Kiểm tra VPN**.
 
 Bạn muốn chọn quốc gia riêng cho từng trang web hoặc chặn quảng cáo? Ở bước 2, giữ **Tất cả quốc gia** và đánh dấu **Cấu hình tùy chỉnh**. Ban đầu tùy chọn này tắt. Trang sẽ kiểm tra danh sách trên GitHub. Nếu không tìm thấy cấu hình tùy chỉnh, cấu hình thường vẫn được chọn. Bỏ dấu chọn để quay về cấu hình thường. Trong sing-box, mở [Groups](iphone-auto-switch.vi.md). Nếu đã thêm cả hai cấu hình, hãy chuyển về cấu hình thường trong sing-box.
 

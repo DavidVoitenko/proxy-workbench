@@ -18,8 +18,8 @@ Kami mencari, memeriksa, dan memperbarui daftar server. [Aplikasi sing-box buata
 ## Koneksi pertama
 
 1. Ketuk **Siapkan**, lalu [**Instal sing-box dari App Store**](https://apps.apple.com/app/id6785326793). Lewati pemasangan jika aplikasi sudah ada.
-2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor.
-3. Di sing-box, pilih profil baru, nyalakan VPN, lalu ketuk **Izinkan**. Di halaman penyiapan, ketuk **Periksa VPN**.
+2. Biarkan **Semua negara** terpilih atau ketuk **Pilih negara**. Ketuk **Tambahkan ke sing-box**, lalu **Buka** dan konfirmasikan impor. Di sing-box, ketuk **Import**, lalu **Create**.
+3. Saat pertama kali, ketuk **Install Network Extension** di sing-box, lalu **Izinkan**, dan masukkan kode sandi iPhone Anda. Pilih profil baru dan ketuk ▶︎. Di halaman penyiapan, ketuk **Periksa VPN**.
 
 Ingin memilih negara untuk setiap situs atau memblokir iklan? Pada langkah 2 biarkan **Semua negara** dan centang **Profil dengan kontrol**. Opsi ini awalnya mati. Halaman memeriksa daftar di GitHub. Jika profil tidak ada, profil biasa tetap terpilih. Hapus centang untuk kembali ke profil biasa. Di sing-box buka [Groups](iphone-auto-switch.id.md). Jika sudah menambah kedua profil, pilih profil biasa di sing-box.
 

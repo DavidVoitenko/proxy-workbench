@@ -24,8 +24,8 @@ Installieren Sie die kostenlose App sing-box auf dem iPhone oder iPad. Wählen S
 Öffnen Sie in Safari die [VPN-Seite fürs iPhone](https://proxyworkbench.com/iphone.de.html).
 
 1. Tippen Sie auf **sing-box aus dem App Store installieren**. Ist die App schon installiert, gehen Sie zum nächsten Schritt.
-2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import.
-3. Wählen Sie in sing-box das neue Profil, schalten Sie das VPN ein und tippen Sie auf **Erlauben**. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
+2. Lassen Sie **Alle Länder** ausgewählt oder tippen Sie auf **Land auswählen**. Tippen Sie auf **Zu sing-box hinzufügen**, dann auf **Öffnen** und bestätigen Sie den Import. Tippen Sie in sing-box auf **Import**, dann auf **Create**.
+3. Tippen Sie beim ersten Mal in sing-box auf **Install Network Extension**, dann auf **Erlauben**, und geben Sie Ihren iPhone-Code ein. Wählen Sie das neue Profil und tippen Sie auf ▶︎. Tippen Sie auf der Einrichtungsseite auf **VPN prüfen**.
 
 Möchten Sie für einzelne Websites ein Land wählen oder Werbung blockieren? Lassen Sie in Schritt 2 **Alle Länder** ausgewählt und setzen Sie das Häkchen bei **Profil mit zusätzlichen Optionen**. Standardmäßig ist das Kästchen nicht angekreuzt. Die Seite prüft die Liste auf GitHub. Fehlt das Profil, bleibt das Standardprofil ausgewählt. Entfernen Sie das Häkchen, um zum Standardprofil zurückzukehren.
 
@@ -45,7 +45,7 @@ Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie d
 
 ## VPN automatisch einschalten
 
-Öffnen Sie **Einstellungen**, dann **VPN**. Tippen Sie auf das **i** neben der App und aktivieren Sie **Bei Bedarf verbinden**. Das iPhone schaltet das VPN nach dem Aufwachen und nach einem Netzwechsel wieder ein. Mehr dazu unter [VPN automatisch starten](iphone-auto-vpn.de.md).
+Öffnen Sie in sing-box **Settings** → **On Demand Rules** und wählen Sie **Always On**. Das iPhone schaltet das VPN nach dem Aufwachen und nach einem Netzwechsel wieder ein. Mehr dazu unter [VPN automatisch starten](iphone-auto-vpn.de.md).
 
 ## Gut zu wissen
 

@@ -23,8 +23,8 @@ Proxy Workbench ochiq ro‘yxatini beradigan ishonchli botga shaxsiy chatda `/st
 
 1. **1. Ilovani o‘rnatish** · [App Store’dan sing-box ilovasini o‘rnatish](https://apps.apple.com/app/id6785326793)
 2. **Mamlakatni tanlang** (`/country`) → **sing-box ilovasiga qo‘shish** → Safari.
-3. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang.
-4. sing-box’da yangi profilni tanlang, VPN’ni yoqing va **Allow** tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
+3. “**Barcha mamlakatlar**”ni qoldiring yoki “**Mamlakatni tanlash**”ni bosing. “**sing-box ilovasiga qo‘shish**”ni, keyin **Open** tugmasini bosing va profil qo‘shishni tasdiqlang. sing-box’da **Import**, keyin **Create** tugmasini bosing.
+4. Birinchi marta sing-box’da **Install Network Extension**, keyin **Allow** tugmasini bosing va iPhone passcode kodini kiriting. Yangi profilni tanlang va ▶︎ tugmasini bosing. Sozlash sahifasida “**VPN’ni tekshirish**”ni bosing.
 
 sing-box’da VPN’ni o‘chiring. U qayta ulansa, VPN sozlamalarida talab bo‘yicha ulanishni o‘chiring.
 

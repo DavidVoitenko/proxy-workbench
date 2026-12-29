@@ -23,8 +23,8 @@ Envie `/start` em uma conversa privada com um bot de confiança que ofereça a l
 
 1. **1. Instalar a aplicação** · [Instalar sing-box pela App Store](https://apps.apple.com/app/id6785326793)
 2. **Escolha um país** (`/country`) → **Adicionar ao sing-box** → Safari.
-3. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação.
-4. No sing-box, selecione o novo perfil, ative a VPN e toque em **Permitir**. Na página de configuração, toque em **Verificar VPN**.
+3. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação. No sing-box, toque em **Import** e depois em **Create**.
+4. Na primeira vez, toque em **Install Network Extension** no sing-box, depois em **Permitir**, e digite o código do iPhone. Selecione o novo perfil e toque em ▶︎. Na página de configuração, toque em **Verificar VPN**.
 
 Desative a VPN no sing-box. Se ela voltar a se conectar, desative a conexão sob demanda nos ajustes da VPN.
 
