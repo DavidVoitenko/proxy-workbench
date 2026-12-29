@@ -218,7 +218,7 @@ class HomePcServiceTests(unittest.TestCase):
         # Rollback when _ensure_session fails during enable leaves no NEW pending peer.
         self.ok('save_options', kill_switch=False)
         before_pending = self.ok('homepc.status')['counts']['pending']
-        from proxy_workbench.unblock.service import homepc as service_homepc
+        from proxy_workbench.unblock.sharing import homepc as service_homepc
         p_fail = self.ok('homepc.preview', scope=['files'], ttl_seconds=3600, label='Rollback')
         with mock.patch.object(service_homepc, '_ensure_session', side_effect=RuntimeError('boom')):
             failed = self.act('homepc.enable', confirm=p_fail['confirm'])
@@ -227,7 +227,7 @@ class HomePcServiceTests(unittest.TestCase):
         self.assertEqual(after_fail['counts']['pending'], before_pending)
 
     def test_cli_sync_pending_expiry_and_corrupted_state(self):
-        from proxy_workbench.unblock.service import homepc as service_homepc
+        from proxy_workbench.unblock.sharing import homepc as service_homepc
 
         # Start a running session from the window.
         p1 = self.ok('homepc.preview', scope=['desktop'], ttl_seconds=3600, label='Win Desk')

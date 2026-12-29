@@ -141,7 +141,7 @@ class RetryTests(ladder.Case):
             return {site: self.codes.get((network, site)) for site in names}
 
         session.beside = beside
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         self.enterContext(mock.patch.object(fit, '_Through', lambda port, login=None: login[0] if login else session.now.name))
         self.service.sites.direct = mock.Mock(side_effect=AssertionError('direct'))
         self.enterContext(mock.patch.object(sites, 'visits', visits))
@@ -206,7 +206,7 @@ class RetryTests(ladder.Case):
         self.assertEqual((session.log, session.now), (log, self.first))
 
     def test_checked_only_skips_unchecked_candidates(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         session = self.connected()
         unchecked, checked = self.others
         with mock.patch.object(fit, 'proven', lambda node: node.key == checked.key):
@@ -221,7 +221,7 @@ class RetryTests(ladder.Case):
         self.assertNotIn(unchecked.name, [net for net, _ in self.visited])
 
     def test_retry_honours_checked_only_enabled_after_connecting(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         session = self.connected()
         self.ok('save_options', checked_only=True)
@@ -302,7 +302,7 @@ class RetryTests(ladder.Case):
             return {site: self.codes.get((network, site)) for site in names}
 
         session.beside = beside
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         with (mock.patch.object(fit, '_Through', lambda port, login=None: login[0] if login else session.now.name),
               mock.patch.object(sites, 'visits', visits)):
             result = self.job('sites.retry', site='reddit')['result']
@@ -313,7 +313,7 @@ class RetryTests(ladder.Case):
 class ScanQuietAndRefusalTests(unittest.TestCase):
     def test_retry_and_slow_reject_local_names_even_on_redirect(self):
         from proxy_workbench.unblock.nodes.profile import LOCAL_NAMES
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         with mock.patch.object(sites.Through, '_open', return_value=('ok', None)) as connect:
             for name in (*LOCAL_NAMES, 'home.arpa.', 'Router.Home.Arpa', 'x.localhost'):
@@ -407,7 +407,7 @@ class SlowTests(ladder.Case):
         return session
 
     def test_all_cause_verdicts_and_no_direct_check(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         session = self.connected()
         # Protection checks while running.
@@ -448,7 +448,7 @@ class SlowTests(ladder.Case):
         self.service.sites.direct.assert_not_called()
 
     def test_sample_stream_caps_bytes_below_2mb(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         async def run():
             counter = [0]
@@ -484,7 +484,7 @@ class SlowTests(ladder.Case):
 
     def test_peers_uses_live_health_and_recent_checks(self):
         import time
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         session = self.connected()
         others = [node for node in session.nodes if node != self.first]
         # Recent entry.check on others[0] (250s ago, within 300s window).
@@ -498,7 +498,7 @@ class SlowTests(ladder.Case):
         self.assertEqual(sorted(peers), [10, 180])
 
     def test_slow_and_retry_wait_for_brief_turn_lock_instead_of_not_running(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         session = self.connected()
         locked, release = threading.Event(), threading.Event()
@@ -527,12 +527,12 @@ class SlowTests(ladder.Case):
         self.assertEqual(session.now, self.first)
 
     def test_peers_handles_missing_current_node(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         self.assertEqual(fit._peers(self.service, '0' * 16), [])
 
     def test_retry_aborts_if_public_consent_is_revoked_before_reload(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         a, b = ladder.stranger('A', 481, '198.51.100.81'), ladder.stranger('B', 482, '198.51.100.82')
         self.lists = [a, b]
@@ -567,7 +567,7 @@ class SlowTests(ladder.Case):
 class HoursTests(ladder.Case):
     def test_valid_but_oversized_history_is_bounded_on_read_and_cleanup(self):
         import time
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
 
         now = int(time.time())
         hour = str(time.localtime(now).tm_hour)
@@ -586,7 +586,7 @@ class HoursTests(ladder.Case):
 
     def test_morning_and_evening_flip_order_and_keep_unknown_middle(self):
         import time
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         nodes = [ladder.stranger(name, 470 + i, f'198.51.100.{20 + i}') for i, name in enumerate(('A', 'B', 'C'))]
         a, b, c = nodes
         hours = self.service.hours
@@ -607,7 +607,7 @@ class HoursTests(ladder.Case):
 
     def test_a_look_that_meets_only_silence_says_nothing_about_the_servers(self):
         """The Wi-Fi was gone for a minute. Good servers must not stand at the end of the list for that."""
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         nodes = [ladder.stranger(str(number), 500 + number) for number in range(fit.LOOK)]
         rows = [dict(node=node, delay=None, code='timeout') for node in nodes]
         self.service.hours.learn(rows)
@@ -617,7 +617,7 @@ class HoursTests(ladder.Case):
 
     def test_caps_expiry_throttle_and_hostile_storage(self):
         import time
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         hours = self.service.hours
         now = int(time.mktime((2026, 12, 20, 14, 0, 0, 0, 0, -1)))
 

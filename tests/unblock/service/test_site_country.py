@@ -73,7 +73,7 @@ class ServiceSiteCountryTests(Case):
         self.assertEqual([node.key for node in nodes], [one.key, two.key])
 
     def test_retry_cannot_send_a_country_site_to_arbitrary_guests(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         self.connect('One', 'Two', site_countries={'a.test': 'DE'})
         with mock.patch.object(fit, '_ask', return_value={'www.a.test': 'site_unreachable'}), \
                 mock.patch.object(fit, '_beside', return_value=[]) as attempt:

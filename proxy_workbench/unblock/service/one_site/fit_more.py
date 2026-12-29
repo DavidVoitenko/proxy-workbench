@@ -25,16 +25,17 @@ from urllib.parse import urlsplit
 
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.proxies.checks import ai_services
-from ..diagnosis import blocked_sites, diagnose_net
-from ..nodes import public_nodes
-from ..nodes.model import UnblockError, host as clean_host
-from ..nodes.profile import carries_udp, proven
-from ..terminal.shared import say
-from ..terminal.texts import TEXT
-from ..ways import stun
-from . import fit, rules as service_rules, sites
-from .jobs import action, blocking, job
-from .rules import avoided
+from proxy_workbench.unblock.diagnosis import blocked_sites, diagnose_net
+from proxy_workbench.unblock.nodes import public_nodes
+from proxy_workbench.unblock.nodes.model import UnblockError, host as clean_host
+from proxy_workbench.unblock.nodes.profile import carries_udp, proven
+from proxy_workbench.unblock.terminal.shared import say
+from proxy_workbench.unblock.terminal.texts import TEXT
+from proxy_workbench.unblock.ways import stun
+from . import fit
+from .. import rules as service_rules, sites
+from ..jobs import action, blocking, job
+from ..rules import avoided
 
 
 _ID = re.compile(r'[0-9a-f]{16}')
@@ -98,7 +99,7 @@ _CALL_BY_ID = {spec.id: spec for spec in CALL_APPS}
 
 def _socks5_relay(stream, login=None):
     """Open an RFC 1928 UDP ASSOCIATE relay, with RFC 1929 auth when `login` is given."""
-    from .truth import _exactly
+    from ..truth import _exactly
 
     if login is not None:
         user, password = (str(item).encode('utf-8') for item in login)
@@ -152,7 +153,7 @@ def socks5_stun(port, targets, *, login=None, timeout=3.0, rounds=3, max_bytes=_
     Returns None when the local port or UDP relay cannot be opened, else a dict with
     `ok`, `delay_ms`, `ports`, `sent`, `got`.
     """
-    from .truth import _payload
+    from ..truth import _payload
 
     clean_targets = []
     for target_host, target_port in targets:
@@ -339,7 +340,7 @@ async def calls_check(service, job, app, switch):
         saved = service.options()
         ident = previous['id']
         old = service.find(ident)
-        from ..nodes.profile import _under, site_rules
+        from proxy_workbench.unblock.nodes.profile import _under, site_rules
         reserved = site_rules(getattr(session, 'loaded', None))
         required_sites = tuple(site for site in service.sites.wanted(settings) if not _under(site, reserved))
 
@@ -736,7 +737,7 @@ async def media_check(service, job, targets, agree):
     view = service.connection.view()
     through = service.connection.session is not None and bool(view['port'])
     if not through:
-        from .truth import ask_first
+        from ..truth import ask_first
         ask_first(service, agree)
     names = [item[0] for item in items]
     paths = service.sites.active_paths(names)

@@ -84,7 +84,7 @@ def clean(sites):
         if (short := ai_services.expand(text)) is not None:
             found.update(dict.fromkeys(short))
             continue
-        from . import fit_more
+        from .one_site import fit_more
         if (media := fit_more.expand(text)) is not None:
             found.update(dict.fromkeys(media))
             continue
@@ -260,7 +260,7 @@ async def visits(network, sites, timeout, found=None):
 
     async def ask(site):
         preset = ai_services.service(site)
-        from . import fit_more
+        from .one_site import fit_more
         media = None if preset is not None else fit_more.media_service(site)
         async with gate:
             if preset is not None:
@@ -288,7 +288,7 @@ def row(site, ok, code):
     preset = ai_services.service(site)
     if preset is not None:
         return dict(site=site, ok=ok, code=code, service=preset.preset_id)
-    from . import fit_more
+    from .one_site import fit_more
     media = fit_more.media_service(site)
     return dict(site=site, ok=ok, code=code, **({} if media is None else dict(service=media.id)))
 

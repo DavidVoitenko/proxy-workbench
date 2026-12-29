@@ -106,7 +106,7 @@ class Promise:
                     service.event('past_stopped', name)
                     service.loop.submit(service.drop(name))
         if 'homepc' in service.tools:
-            from . import homepc as service_homepc
+            from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
         connection = service.connection
         connection.look()

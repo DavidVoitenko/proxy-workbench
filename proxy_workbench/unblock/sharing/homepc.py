@@ -15,9 +15,9 @@ import time
 
 from proxy_workbench.vpn import peer_tunnel, peers
 from proxy_workbench.vpn.exits import VpnError
-from ..sharing import share
-from .jobs import action, blocking
-from .tools import Tool
+from . import share
+from ..service.jobs import action, blocking
+from ..service.tools import Tool
 
 
 _TOOL = 'homepc'

@@ -17,7 +17,8 @@ from unittest import mock
 from proxy_workbench.unblock.diagnosis import diagnose_net as net
 from proxy_workbench.unblock.nodes import profile, profile_singbox
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
-from proxy_workbench.unblock.service import __main__ as cli, fit, fit_more, sites
+from proxy_workbench.unblock.service import __main__ as cli, sites
+from proxy_workbench.unblock.service.one_site import fit, fit_more
 from proxy_workbench.unblock.ways import stun
 from tests.unblock.connection.test_unblock_runtime import node as runtime_node
 from tests.unblock.service import test_unblock_auto as ladder

@@ -19,9 +19,9 @@ import threading
 # noqa: F401  (they register more)
 from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
-    files as service_files, first_way as service_first_way, fit as service_fit, fit_more as service_fit_more,
+    files as service_files,
     game as service_game,
-    guard as service_guard, homepc as service_homepc, many as service_many, moving as service_moving,
+    guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair,
@@ -32,6 +32,8 @@ from ..servers import ikev2_actions as service_ikev2, strong_actions as service_
 from ..sharing import family_actions, family_lan, home_exit_actions  # noqa: F401  (register their panels)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
+from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
+from ..sharing import homepc as service_homepc  # noqa: F401  (registers its panel too)
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
 from .tools import Tool, agreed, given, stopper
 

@@ -636,7 +636,7 @@ class Service:
     def opened(self):
         with self._life:
             if self._opened is None:
-                from .opened import Opened
+                from .one_site.opened import Opened
                 self._opened = Opened(self)
             return self._opened
 
@@ -644,7 +644,7 @@ class Service:
     def hours(self):
         with self._life:
             if self._hours is None:
-                from .fit import Hours
+                from .one_site.fit import Hours
                 self._hours = Hours(self)
             return self._hours
 
@@ -652,7 +652,7 @@ class Service:
     def pins(self):
         with self._life:
             if self._pins is None:
-                from .fit_more import Pins
+                from .one_site.fit_more import Pins
                 self._pins = Pins(self)
             return self._pins
 
@@ -660,7 +660,7 @@ class Service:
     def first_way(self):
         with self._life:
             if self._first_way is None:
-                from .first_way import FirstWay
+                from .one_site.first_way import FirstWay
                 self._first_way = FirstWay(self)
             return self._first_way
 
@@ -1214,7 +1214,7 @@ class Service:
             tools['proxies'] = {}
         # A computer that has just started waits for its network and its router.
         tools['homeexit']['waiting'] = 'homeexit' not in self.tools and self._home_exit is not None and self._home_exit.wanted
-        from . import homepc as service_homepc
+        from ..sharing import homepc as service_homepc
         tools['homepc'] = service_homepc.view(self, safe=True)
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
