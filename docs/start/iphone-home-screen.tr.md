@@ -18,8 +18,8 @@ Sunucuları biz bulur, kontrol eder ve güncelleriz. VPN’i [SagerNet ve projey
 ## İlk bağlantı
 
 1. Önce **Ayarla**, ardından [**sing-box uygulamasını App Store’dan yükle**](https://apps.apple.com/app/id6785326793) düğmesine dokunun. Uygulama zaten yüklüyse yükleme adımını atlayın.
-2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın.
-3. sing-box’ta yeni profili seçin, VPN’i açın ve **İzin Ver** düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
+2. **Tüm ülkeler** seçili kalsın veya **Ülke seç** düğmesine dokunun. Önce **sing-box uygulamasına ekle**, ardından **Aç** düğmesine dokunun ve içe aktarmayı onaylayın. sing-box’ta **Import**, ardından **Create** düğmesine dokunun.
+3. İlk seferde sing-box’ta **Install Network Extension**, ardından **İzin Ver** düğmesine dokunun ve iPhone parolanızı girin. Yeni profili seçin ve ▶︎ düğmesine dokunun. Kurulum sayfasında **VPN’i kontrol et** düğmesine dokunun.
 
 Belirli siteler için farklı ülkeler seçmek veya reklamları engellemek ister misiniz? 2. adımda **Tüm ülkeler** seçili kalsın. **Ek ayarlı profil** kutusunu işaretleyin. Bu seçenek başlangıçta kapalıdır. Sayfa GitHub’daki listeyi kontrol eder. Profil yoksa standart profil seçili kalır. Standart profile dönmek için işareti kaldırın. sing-box’ta [Groups](iphone-auto-switch.tr.md) bölümünü açın. İki profili de eklediyseniz sing-box’tan standart profile dönebilirsiniz.
 

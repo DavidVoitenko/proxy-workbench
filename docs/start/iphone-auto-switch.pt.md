@@ -24,8 +24,8 @@ Instale o aplicativo gratuito sing-box no iPhone ou iPad. Escolha “Novo perfil
 Abra a [página da VPN para iPhone](https://proxyworkbench.com/iphone.pt.html) no Safari.
 
 1. Toque em **Instalar sing-box pela App Store**. Se já tiver o app, vá para o próximo passo.
-2. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação.
-3. No sing-box, selecione o novo perfil, ative a VPN e toque em **Permitir**. Na página de configuração, toque em **Verificar VPN**.
+2. Mantenha **Todos os países** ou toque em **Escolher país**. Toque em **Adicionar ao sing-box**, depois em **Abrir** e confirme a importação. No sing-box, toque em **Import** e depois em **Create**.
+3. Na primeira vez, toque em **Install Network Extension** no sing-box, depois em **Permitir**, e digite o código do iPhone. Selecione o novo perfil e toque em ▶︎. Na página de configuração, toque em **Verificar VPN**.
 
 Quer escolher um país para sites específicos ou bloquear anúncios? No passo 2, mantenha **Todos os países** e marque **Perfil com opções**. A opção vem desativada. A página verifica a lista no GitHub. Se o perfil não estiver lá, o perfil padrão continua selecionado. Desmarque a opção para voltar ao perfil padrão.
 
@@ -45,7 +45,7 @@ Depois de mudar de modo, encerre as conexões abertas e abra o site de novo. Par
 
 ## Como ativar a VPN automaticamente
 
-Abra **Ajustes** e depois **VPN**. Toque no **i** ao lado do app e ative **Conectar sob Demanda**. O iPhone vai reativar a VPN ao sair do repouso e ao trocar de rede. Veja [como iniciar a VPN automaticamente](iphone-auto-vpn.pt.md).
+No sing-box, abra **Settings** → **On Demand Rules** e escolha **Always On**. O iPhone vai reativar a VPN ao sair do repouso e ao trocar de rede. Veja [como iniciar a VPN automaticamente](iphone-auto-vpn.pt.md).
 
 ## É bom saber
 
