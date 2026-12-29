@@ -594,6 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [少人数のチーム](https://proxyworkbench.com/start/small-team.ja.html)
 - [端末からの操作](https://proxyworkbench.com/start/terminal-control.ja.html)
 - [Linux全体](https://proxyworkbench.com/start/linux-whole-system.ja.html)
+- [Linuxディストリビューション](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [LinuxのWireGuard](https://proxyworkbench.com/start/wireguard-linux-window.ja.html)
 
 </details>

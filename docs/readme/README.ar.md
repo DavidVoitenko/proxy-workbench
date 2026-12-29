@@ -604,6 +604,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [الفرق الصغيرة](https://proxyworkbench.com/start/small-team.ar.html)
 - [التحكم عبر الطرفية](https://proxyworkbench.com/start/terminal-control.ar.html)
 - [كل Linux](https://proxyworkbench.com/start/linux-whole-system.ar.html)
+- [توزيعات لينكس](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard على Linux](https://proxyworkbench.com/start/wireguard-linux-window.ar.html)
 
 </details>

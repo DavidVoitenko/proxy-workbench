@@ -594,6 +594,7 @@ Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właśc
 - [mały zespół](https://proxyworkbench.com/start/small-team.pl.html)
 - [sterowanie z terminala](https://proxyworkbench.com/start/terminal-control.pl.html)
 - [cały Linux](https://proxyworkbench.com/start/linux-whole-system.pl.html)
+- [dystrybucje Linuksa](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard na Linuksie](https://proxyworkbench.com/start/wireguard-linux-window.pl.html)
 
 </details>

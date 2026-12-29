@@ -594,7 +594,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [небольшая команда](https://proxyworkbench.com/start/small-team.ru.html)
 - [управление из терминала](https://proxyworkbench.com/start/terminal-control.ru.html)
 - [весь Linux](https://proxyworkbench.com/start/linux-whole-system.ru.html)
-- [дистрибутивы Linux](https://proxyworkbench.com/start/linux-distributions.ru.html)
+- [Дистрибутивы Linux](https://proxyworkbench.com/start/linux-distributions.ru.html)
 - [WireGuard на Linux](https://proxyworkbench.com/start/wireguard-linux-window.ru.html)
 
 </details>

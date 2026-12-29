@@ -594,6 +594,7 @@ También puede introducir una dirección, `127.0.0.1:8899`, y la app cambia los 
 - [equipos pequeños](https://proxyworkbench.com/start/small-team.es.html)
 - [control desde terminal](https://proxyworkbench.com/start/terminal-control.es.html)
 - [todo Linux](https://proxyworkbench.com/start/linux-whole-system.es.html)
+- [distribuciones de Linux](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [WireGuard en Linux](https://proxyworkbench.com/start/wireguard-linux-window.es.html)
 
 </details>

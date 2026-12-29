@@ -1,3 +1,12 @@
+---
+layout: guide
+lang: en
+title: "Linux distributions"
+description: "What the first run needs on each Linux distribution, with a worked Debian example."
+entrance: expert
+order: 70
+---
+
 # Linux distributions
 
 What the first run needs on each distribution, from trying it there. One section per distribution; add yours below the table.
