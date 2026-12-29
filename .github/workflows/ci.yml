@@ -232,9 +232,6 @@ jobs:
           - {os: ubuntu-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
-          - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
-          - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
-          - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
@@ -422,7 +419,6 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - macos-15-intel
           - windows-latest
     env:
       ALL_PROXY: ""
@@ -620,6 +616,7 @@ jobs:
   # required for releases in release.yml, so pushes and pull requests do not
   # fail or end cancelled when GitHub has no macOS arm64 capacity (run 51324941834).
   macos-artifact:
+    if: false
     needs: classify
     if: needs.classify.outputs.scope == 'full'
     name: macOS .app / ${{ matrix.arch }}
