@@ -689,7 +689,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Сравните [списки прокси](https://proxyworkbench.com/proxies-lists.ru.html) или выберите [адреса по странам](https://proxyworkbench.com/proxies-country.ru.html). Для [своих прокси](../proxies/own-proxies.ru.md) можно сохранить отчёт HTML без адресов. [Проверка сайта из разных стран](../proxies/page-from-countries.ru.md) показывает время ответа, позволяет повторять замер и проверять IP в DNSBL. Прямое сравнение выбираете вы.
 
-На Linux можно проверить план, запустить и остановить [свой прокси для WhatsApp или Signal](../gateway/whatsapp-proxy.ru.md). Для сбора данных начните с [поиска API, RSS и карты сайта](../automation/polite-data.ru.md). Есть [выгрузка из OpenStreetMap](../automation/osm-places.ru.md), [пять примеров для шлюза](../automation/data-collection-tools.ru.md) и [схема для n8n](../automation/n8n-proxy-workflow.ru.md). Сначала проверьте настройки и адреса в своей версии n8n.
+На Linux можно проверить план, запустить и остановить [свой прокси для WhatsApp или Signal](../gateway/whatsapp-proxy.ru.md). Для сбора данных начните с [поиска API, RSS и карты сайта](../automation/polite-data.ru.md). Есть [выгрузка из OpenStreetMap](../automation/osm-places.ru.md), [пять примеров для шлюза](../automation/data-collection-tools.ru.md) и [схема для n8n](../automation/n8n-proxy-workflow.ru.md) (три шага, `pageUrl` и `gatewayPort` в одном узле **Settings**). Сначала проверьте настройки и адреса в своей версии n8n.
 
 <a id="gateway"></a>
 

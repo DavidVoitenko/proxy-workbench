@@ -83,14 +83,16 @@ class Installation(unittest.TestCase):
         self.package(succeeds=False)
         again = self.package('--output-dir', str(self.data))
         self.assertEqual(base.read_bytes(), again.read_bytes())
+        expected = ('en', 'ru', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh-Hans', 'zh-Hant',
+                    'ja', 'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk', 'az', 'my')
         for archive, events in ((base, False), (self.package('--events'), True)):
             with ZipFile(archive) as release:
                 self.assertEqual(set(release.namelist()), {SLUG + '/' + name for name in (
                     '.dockerignore', 'Dockerfile', 'panel.py', 'config.yaml', 'LICENSE', 'CHANGELOG.md',
-                    'DOCS.md', 'README.md', 'translations/en.yaml', 'translations/ru.yaml',
-                    'translations/pl.yaml', 'translations/hi.yaml', 'translations/zh-Hant.yaml')})
+                    'DOCS.md', 'README.md', *(f'translations/{lang}.yaml' for lang in expected))})
                 config = workspace_yaml.loads_yaml(release.read(SLUG + '/config.yaml').decode())
                 self.assertEqual(config['slug'], SLUG)
+                self.assertEqual(config['url'], 'https://github.com/DavidVoitenko/proxy-workbench')
                 self.assertIn(config['version'], archive.name)
                 self.assertEqual(config.get('homeassistant_api', False), events)
                 self.assertEqual(config['boot'] == 'auto', events)
@@ -107,10 +109,14 @@ class Installation(unittest.TestCase):
     def test_translations_are_packaged_and_name_every_option(self):
         source = self.source / SLUG
         options = set(workspace_yaml.loads_yaml((source / 'config.yaml').read_text(encoding='utf-8'))['schema'])
+        expected_langs = {'en', 'ru', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh-Hans', 'zh-Hant',
+                          'ja', 'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk', 'az', 'my'}
         files = sorted((source / 'translations').iterdir())
+        self.assertEqual({path.stem for path in files}, expected_langs)
         with ZipFile(self.package()) as release:
             self.assertEqual({f'{SLUG}/translations/{path.name}' for path in files},
                              {name for name in release.namelist() if '/translations/' in name})
+        english = workspace_yaml.loads_yaml((source / 'translations' / 'en.yaml').read_text(encoding='utf-8'))['configuration']
         for path in files:
             with self.subTest(path.name):
                 translation = workspace_yaml.loads_yaml(path.read_text(encoding='utf-8'))
@@ -119,6 +125,10 @@ class Installation(unittest.TestCase):
                 for text in translation['configuration'].values():
                     self.assertEqual(set(text), {'name', 'description'})
                     self.assertTrue(all(isinstance(value, str) and value.strip() for value in text.values()))
+                if path.stem != 'en':
+                    for field in ('workbench_ipv4', 'port', 'minimum'):
+                        self.assertNotEqual(translation['configuration'][field]['description'],
+                                            english[field]['description'])
 
     def backend(self, port=0):
         service = api.make_api_server(self.root, host=LOCAL, port=port, token=fixtures.KEY)
@@ -216,3 +226,19 @@ class Installation(unittest.TestCase):
         self.assertIn('Доступно сейчас</dt><dd>5', recovered)
         self.assertNotIn('Проверить API снова', recovered)
         self.assertEqual(recovered, self.visit(retry))
+
+    def test_home_assistant_guides_have_three_steps_and_use_local_apps(self):
+        repo = Path(__file__).resolve().parents[2]
+        cases = (
+            (repo / 'docs/automation/home-assistant.md', '## Installation'),
+            (repo / 'docs/automation/home-assistant.ru.md', '## Установка'),
+            (repo / 'docs/start/home-assistant-vpn.md', '## Install locally'),
+            (repo / 'docs/start/home-assistant-vpn.ru.md', '## Установка дома'),
+        )
+        for path, heading in cases:
+            with self.subTest(guide=path.name):
+                text = path.read_text(encoding='utf-8')
+                self.assertEqual(text.count(heading + '\n'), 1)
+                section = text.split(heading + '\n', 1)[1].split('\n## ', 1)[0]
+                self.assertEqual(re.findall(r'^(\d+)\. ', section, re.M), ['1', '2', '3'])
+                self.assertIn('local_apps', section)

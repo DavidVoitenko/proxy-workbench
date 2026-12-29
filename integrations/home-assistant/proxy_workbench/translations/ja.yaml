@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench の内部 IPv4
+    description: HTTPS 証明書に含まれるプライベート IPv4 アドレス。アドレスのみを入力してください。
+  port:
+    name: HTTPS ポート
+    description: 既存の Workbench HTTPS サービスのポート。
+  minimum:
+    name: 最小利用可能数
+    description: 利用可能な最新結果がこれより少ないときに不足を表示します。

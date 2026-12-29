@@ -4616,8 +4616,8 @@
   "level": "expert",
   "ru": "Собрать локальное приложение Home Assistant (прокси через VPN)",
   "en": "Build a local Home Assistant VPN proxy app",
-  "what_ru": "Готовит папку локального дополнения Home Assistant с ручным запуском и прокси HTTP/SOCKS5 с паролем поверх вашего ключа VLESS.",
-  "what_en": "Prepares a local Home Assistant add-on folder with manual boot and a password-protected HTTP/SOCKS5 proxy over your VLESS key.",
+  "what_ru": "Готовит папку локального дополнения Home Assistant для /local_apps с ручным запуском, переводами настроек и порта на 24 языка (и zh-Hant) и прокси HTTP/SOCKS5 с паролем поверх вашего ключа VLESS.",
+  "what_en": "Prepares a local Home Assistant add-on folder for /local_apps with manual boot, 24-language (plus zh-Hant) option and port translations, and a password-protected HTTP/SOCKS5 proxy over your VLESS key.",
   "where": "python -m proxy_workbench.vpn.home_assistant НОВАЯ_ПАПКА",
   "guide": "docs/start/home-assistant-vpn.ru.md",
   "guide_ok": true

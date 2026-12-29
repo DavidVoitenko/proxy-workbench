@@ -689,7 +689,7 @@ In [provider schedules](../proxies/provider-adapters.md#retry-failed-accounts), 
 
 Compare [proxy lists](https://proxyworkbench.com/proxies-lists.html) or get [addresses by country](https://proxyworkbench.com/proxies-country.html). Save an HTML report for [your own proxies](../proxies/own-proxies.md) without addresses. [Check a site from different countries](../proxies/page-from-countries.md), compare response times, repeat the check or look up an IP in DNSBL. Direct comparison is optional.
 
-On Linux, preview, start and stop [your WhatsApp or Signal proxy](../gateway/whatsapp-proxy.md). For data collection, first [look for an API, RSS feed or sitemap](../automation/polite-data.md). Try an [OpenStreetMap export](../automation/osm-places.md), [five gateway examples](../automation/data-collection-tools.md) or the [n8n workflow](../automation/n8n-proxy-workflow.md). Check settings and addresses in your version of n8n before running it.
+On Linux, preview, start and stop [your WhatsApp or Signal proxy](../gateway/whatsapp-proxy.md). For data collection, first [look for an API, RSS feed or sitemap](../automation/polite-data.md). Try an [OpenStreetMap export](../automation/osm-places.md), [five gateway examples](../automation/data-collection-tools.md) or the [n8n workflow](../automation/n8n-proxy-workflow.md) (three steps, with `pageUrl` and `gatewayPort` in one **Settings** node). Check settings and addresses in your version of n8n before running it.
 
 <a id="gateway"></a>
 

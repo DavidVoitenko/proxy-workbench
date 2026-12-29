@@ -15,6 +15,7 @@ import uuid
 from proxy_workbench import __version__
 from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.vpn import container, home_assistant as app
+from proxy_workbench.workspace import yaml as workspace_yaml
 
 
 class LocalApp(unittest.TestCase):
@@ -29,8 +30,30 @@ class LocalApp(unittest.TestCase):
         self.assertEqual(app.main([str(folder)]), 0)
         self.assertEqual(app.main([str(folder)]), 1)
         self.assertEqual(set(p.name for p in folder.iterdir()),
-                         {'config.yaml', 'Dockerfile', 'home_assistant.py', '.dockerignore'})
+                         {'config.yaml', 'Dockerfile', 'home_assistant.py', '.dockerignore', 'translations'})
         config = json.loads((folder / 'config.yaml').read_bytes())
+        expected_langs = {'en', 'ru', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh-Hans', 'zh-Hant',
+                          'ja', 'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk', 'az', 'my'}
+        tr_files = sorted((folder / 'translations').iterdir())
+        self.assertEqual({path.stem for path in tr_files}, expected_langs)
+        english = workspace_yaml.loads_yaml((folder / 'translations' / 'en.yaml').read_text(encoding='utf-8'))
+        for path in tr_files:
+            with self.subTest(translation=path.name):
+                data = workspace_yaml.loads_yaml(path.read_text(encoding='utf-8'))
+                self.assertEqual(set(data), {'configuration', 'network'})
+                self.assertEqual(set(data['configuration']), set(config['schema']))
+                for item in data['configuration'].values():
+                    self.assertEqual(set(item), {'name', 'description'})
+                    self.assertTrue(all(isinstance(v, str) and v.strip() for v in item.values()))
+                self.assertEqual(set(data['network']), set(config['ports']))
+                for port_text in data['network'].values():
+                    self.assertIsInstance(port_text, str)
+                    self.assertTrue(port_text.strip())
+                if path.stem != 'en':
+                    for field in ('enabled', 'server', 'password'):
+                        self.assertNotEqual(data['configuration'][field]['description'],
+                                            english['configuration'][field]['description'])
+                    self.assertNotEqual(data['network']['7890/tcp'], english['network']['7890/tcp'])
         self.assertEqual(config['boot'], 'manual')
         self.assertEqual(config['url'], 'https://github.com/DavidVoitenko/proxy-workbench')
         self.assertEqual(config['ports'], {'7890/tcp': None})
@@ -165,21 +188,48 @@ class LocalApp(unittest.TestCase):
         self.assertIsNotNone(app.settings(json.dumps(dict(enabled=True, server=good_server, password=password)).encode()))
 
     def test_build_cleans_up_folder_on_write_failure(self):
-        folder = self.root / 'pw_home_fail'
+        for fail_at in (2, 6):
+            folder = self.root / f'pw_home_fail_{fail_at}'
+            real_publish = app.publish_private_file
+            calls = 0
+
+            def fail_nth(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == fail_at:
+                    raise OSError('disk full')
+                return real_publish(*args, **kwargs)
+
+            with self.subTest(fail_at=fail_at):
+                with mock.patch.object(app, 'publish_private_file', side_effect=fail_nth):
+                    self.assertEqual(app.main([str(folder)]), 1)
+                self.assertFalse(folder.exists())
+                self.assertEqual(app.main([str(folder)]), 0)
+
+    def test_build_refuses_swapped_folder_before_translations(self):
+        folder = self.root / 'pw_home_swap'
+        moved = self.root / 'pw_home_moved'
+        decoy = self.root / 'pw_home_decoy'
         real_publish = app.publish_private_file
         calls = 0
 
-        def fail_second(*args, **kwargs):
+        def swap_after_config(*args, **kwargs):
             nonlocal calls
+            result = real_publish(*args, **kwargs)
             calls += 1
-            if calls == 2:
-                raise OSError('disk full')
-            return real_publish(*args, **kwargs)
+            if calls == 4:
+                folder.rename(moved)
+                decoy.mkdir()
+                if os.name != 'nt':
+                    folder.symlink_to(decoy)
+                else:
+                    decoy.rename(folder)
+            return result
 
-        with mock.patch.object(app, 'publish_private_file', side_effect=fail_second):
+        with mock.patch.object(app, 'publish_private_file', side_effect=swap_after_config):
             self.assertEqual(app.main([str(folder)]), 1)
-        self.assertFalse(folder.exists())
-        self.assertEqual(app.main([str(folder)]), 0)
+        target_dir = decoy if decoy.exists() else folder
+        self.assertEqual(list(target_dir.iterdir()), [])
 
     @unittest.skipUnless(os.name == 'posix', 'Requires POSIX SIGTERM delivery')
     def test_run_cleans_up_temp_folder_on_sigterm_during_prepare(self):

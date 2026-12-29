@@ -20,6 +20,41 @@ const ERRORS = new Set([
 	'response_limit', 'invalid_response', 'unavailable', 'invalid_event', 'invalid_minimum',
 	'incompatible_api', 'request_conflict', 'control_unavailable',
 ]);
+// One plain next step per short code. n8n shows it under the error message.
+// The code stays the message, so workflows that match on it keep working.
+const HINTS = {
+	invalid_port: 'The port must be a whole number from 1 to 65535.',
+	monitor_limit: 'This node sends at most 30 requests a minute. Wait a minute, then run again.',
+	access_denied: 'Proxy Workbench refused the request. Check the gateway password, or the API key and its permissions.',
+	service_limit: 'Proxy Workbench asked to slow down. Wait for the retry time before you run again.',
+	service_unavailable: 'Proxy Workbench is busy or not ready. Check that it is running, then try again later.',
+	response_limit: 'The reply was larger than this node accepts. Nothing from it was used.',
+	invalid_response: 'The reply was not in the expected form. Update Proxy Workbench and this package to matching versions.',
+	unavailable: 'No answer on 127.0.0.1 at this port. Check that Proxy Workbench runs on the same computer as n8n and that the port is right. In Docker, 127.0.0.1 is the container, not your computer.',
+	invalid_event: 'The incoming item is not an export event from Proxy Workbench. Connect this node to the export Webhook.',
+	invalid_minimum: 'Minimum Available must be a whole number, 1 or more.',
+	incompatible_api: 'This Proxy Workbench version does not accept the request. Update Proxy Workbench or this package.',
+	request_conflict: 'This request ID was already used for a different action. Enter a new Stable Request ID.',
+	control_unavailable: 'This Proxy Workbench version has no run control. Update Proxy Workbench.',
+	control_disabled: 'Run control is off. If you want this action, switch on Allow This Action on the Pinned Run (and the cancellation confirmation for Cancel Run).',
+	control_unknown: 'The answer to the control request was unclear. Read Run Progress before you repeat the action with the same request ID.',
+	control_refused: 'The run cannot take this action now. Read Run Progress to see its state.',
+	invalid_transition: 'The run is not in a state that allows this action. Read Run Progress to see its state.',
+	service_wait: 'The run cannot resume yet. The output tells when the next attempt is possible.',
+	job_unavailable: 'No run with this Run Job ID is visible to this key. Check the ID and the credential scope.',
+	invalid_job: 'The Run Job ID must look like job- followed by 16 lowercase hexadecimal digits.',
+	invalid_scope: 'The run or collection does not match the credential. Check Private Collection ID, Approved Profile ID and Approved Profile Revision.',
+	invalid_countries: 'Countries must be two-letter codes separated by commas, or empty for all.',
+	invalid_limits: 'A number is out of range. Maximum Members and Wanted Matches go to 100, Maximum Seconds to 120, Maximum Results to 100.',
+	invalid_request_id: 'Stable Request ID needs 1 to 128 letters, digits, dots, dashes or underscores, and must start with a letter or digit.',
+	invalid_operation: 'This operation is not available in this node version.',
+	incomplete_results: 'The saved results are incomplete. Run the check again with a new Stable Request ID.',
+	no_fresh_results: 'No saved result is still fresh. Start a new check, then read the results again.',
+	run_not_succeeded: 'The run has not finished with a usable result. Read Run Progress first.',
+	results_disabled: 'Reading addresses is off. If you want them in workflow output, switch on Allow Private Addresses in Workflow Output.',
+	start_disabled: 'Starting checks is off. If you want this action, switch on Enable Checks for the Approved Collection and Profile.',
+	single_item_required: 'This node takes exactly one input item. Put a node before it that outputs a single item.',
+};
 const GATEWAY_FIELDS = ['connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting'];
 const HEALTH_STATES = new Set(['ok', 'error']);
 
@@ -255,6 +290,17 @@ async function checkPublications(context, items) {
 }
 
 class ProxyWorkbench {
+	static hints = HINTS;
+
+	/** The error to throw: a NodeOperationError with a hint inside n8n, otherwise `fallback`. */
+	static nodeError(context, code, itemIndex, fallback) {
+		if (!NodeOperationError) return fallback;
+		const options = {};
+		if (Object.hasOwn(HINTS, code)) options.description = HINTS[code];
+		if (itemIndex !== undefined) options.itemIndex = itemIndex;
+		return new NodeOperationError(context.getNode(), code, options);
+	}
+
 	static jobRequest(credentials, path, body, requestKey) {
 		return readLocal(credentials.apiPort, path, null, credentials.apiKey, body, requestKey);
 	}
@@ -394,7 +440,12 @@ class ProxyWorkbench {
 				} else if (operation === 'gateway') {
 					let password = null;
 					if (this.getNodeParameter('authentication', index) === 'gatewayPassword') {
-						const credentials = await this.getCredentials(CREDENTIAL, index);
+						let credentials;
+						try {
+							credentials = await this.getCredentials(CREDENTIAL, index);
+						} catch {
+							throw new MonitorError('access_denied');
+						}
 						password = credentials && typeof credentials.password === 'string' ? credentials.password : '';
 						if (!password) throw new MonitorError('access_denied');
 					}
@@ -411,8 +462,7 @@ class ProxyWorkbench {
 					output.push({ json: { error: code }, pairedItem: { item: index } });
 					continue;
 				}
-				if (NodeOperationError) throw new NodeOperationError(this.getNode(), code, { itemIndex: index });
-				throw error;
+				throw ProxyWorkbench.nodeError(this, code, index, error);
 			}
 		}
 		return [output];

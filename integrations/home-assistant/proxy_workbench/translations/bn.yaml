@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench-এর অভ্যন্তরীণ IPv4
+    description: HTTPS সার্টিফিকেটে অন্তর্ভুক্ত ব্যক্তিগত IPv4 ঠিকানা। শুধু ঠিকানাটি লিখুন।
+  port:
+    name: HTTPS পোর্ট
+    description: আপনার বিদ্যমান Workbench HTTPS সেবার পোর্ট।
+  minimum:
+    name: ন্যূনতম উপলব্ধ
+    description: কম নতুন ফলাফল উপলব্ধ থাকলে ঘাটতি দেখান।

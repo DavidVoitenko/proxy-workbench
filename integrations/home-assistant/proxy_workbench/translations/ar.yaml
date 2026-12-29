@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: عنوان IPv4 الداخلي لـ Workbench
+    description: عنوان IPv4 خاص مشمول بشهادة HTTPS. أدخل العنوان فقط.
+  port:
+    name: منفذ HTTPS
+    description: منفذ خدمة HTTPS الحالية في Workbench.
+  minimum:
+    name: الحد الأدنى المتاح
+    description: يعرض النقص عندما يقل عدد النتائج الحديثة المتاحة.

@@ -4,6 +4,7 @@ class ProxyWorkbenchJobsApi {
 	constructor() {
 		this.name = 'proxyWorkbenchJobsApi';
 		this.displayName = 'Proxy Workbench Jobs API';
+		this.documentationUrl = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/n8n.md';
 		this.properties = [
 			{ displayName: 'Local API Port', name: 'apiPort', type: 'number', default: 8765, required: true,
 				typeOptions: { minValue: 1, maxValue: 65535, numberPrecision: 0 } },

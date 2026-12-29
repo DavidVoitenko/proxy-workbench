@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench ішкі IPv4 мекенжайы
+    description: HTTPS сертификатына енгізілген жеке IPv4 мекенжайы. Тек мекенжайды енгізіңіз.
+  port:
+    name: HTTPS порты
+    description: Қолданыстағы Workbench HTTPS қызметінің порты.
+  minimum:
+    name: Ең аз қолжетімді саны
+    description: Жаңа нәтижелер бұдан аз болғанда тапшылықты көрсетеді.

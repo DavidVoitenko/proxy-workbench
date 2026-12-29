@@ -19,6 +19,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Дистрибутивы Linux](docs/start/linux-distributions.ru.md).** Новая страница: что поставить на Debian до первого запуска из исходников и что делать, если `./run.sh` остановился на создании `.venv`.
 - [Пример на Lua](docs/automation/clients-other-languages.md#lua) подключается к шлюзу, не печатает пароль и проверяет, что сертификат выдан нужному сайту.
 - В китайском интерфейсе уточнены названия пунктов меню и колонок, подписи списков адресов и сообщение о том, что локальной базы ещё нет.
+- **[Схема и узлы для n8n](docs/automation/n8n-proxy-workflow.ru.md).** В примере схемы адрес страницы и порт собраны в одном узле **Settings**, пустой пул и отказ завершают запуск явной ошибкой (`errorType: errorMessage`), а руководство сокращено до трёх шагов; в узлах сообщества добавлены подсказки к кодам ошибок через `NodeOperationError` и ссылка `documentationUrl` в учётных данных.
+- **[Приложения Home Assistant](docs/automation/home-assistant.ru.md).** Для панели наблюдения и локального прокси-приложения ([VPN в Home Assistant](docs/start/home-assistant-vpn.ru.md)) добавлены переводы настроек и порта на 24 языка проекта (плюс традиционный китайский), ссылка `url` в манифест профиля с событиями и инструкции по установке в `/local_apps` в три шага.
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -35,6 +37,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Linux distributions](docs/start/linux-distributions.md).** A new page: what to install on Debian before the first run from source, and what to do when `./run.sh` stops while creating `.venv`.
 - The [Lua example](docs/automation/clients-other-languages.md#lua) connects to the gateway, never prints the password and checks that the certificate is issued for the right site.
 - The Chinese interface has clearer names for menu items and columns, labels for address lists and the message that the local database does not exist yet.
+- **[n8n workflow and nodes](docs/automation/n8n-proxy-workflow.md).** The example workflow puts the page URL and port in a single **Settings** node, stops with a visible error (`errorType: errorMessage`) on an empty pool or refusal, and documents setup in three steps; the community nodes show next-step hints through `NodeOperationError` for every error code and link `documentationUrl` from both credentials.
+- **[Home Assistant apps](docs/automation/home-assistant.md).** Both the monitoring panel and the local VPN proxy app ([Home Assistant as a VPN proxy](docs/start/home-assistant-vpn.md)) now include option and port translations in all 24 project languages (plus Traditional Chinese), `url` in the events manifest, and three-step guides using `/local_apps`.
 
 ## [4.6.0] — 2026-12-27
 

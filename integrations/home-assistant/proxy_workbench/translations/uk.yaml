@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Внутрішній IPv4 Workbench
+    description: Приватна адреса IPv4, указана в сертифікаті HTTPS. Введіть лише адресу.
+  port:
+    name: Порт HTTPS
+    description: Порт наявної служби HTTPS Workbench.
+  minimum:
+    name: Мінімум доступних результатів
+    description: Показувати нестачу, коли доступно менше свіжих результатів.
