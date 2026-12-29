@@ -5,26 +5,26 @@
 <div align="center">
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> العربية · English · +22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> ‏العربية ·‏ English ·‏ ‎+22</summary>
 <br>
 
-<p align="center" dir="ltr"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <b>العربية</b> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
+<p align="center" dir="ltr"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <b>العربية</b> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
 
 </details>
 
-<a href="https://proxyworkbench.com/demo.html?lang=ar"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ar/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-dark.webp"><img src="../assets/readme/ar/hero-light.webp" alt="صفحة Internet: متصل، مع البلد والزر الدائري الكبير" width="100%"></picture></a>
-
-[Proxy Workbench](https://proxyworkbench.com/index.ar.html) · [iPhone](https://proxyworkbench.com/iphone.ar.html) · [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) · [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+<a href="https://proxyworkbench.com/demo.html?lang=ar"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-narrow-dark.webp" width="44%"><source media="(max-width: 850px)" srcset="../assets/readme/ar/hero-narrow-light.webp" width="44%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-dark.webp" width="62%"><img src="../assets/readme/ar/hero-light.webp" alt="صفحة الإنترنت: متصل، مع البلد والزر الدائري الكبير" width="62%"></picture></a>
 
 <h1>‏VPN مجاني وبروكسيات مجانية</h1>
 
-<b>افتح المواقع المحجوبة بزر واحد</b><br>تطبيق واحد يعثر على خوادم وبروكسيات عاملة ويفحصها على جهازك. بلا حساب، والمصدر مفتوح.<br>‏Windows وmacOS وLinux وAndroid. على iPhone وiPad، ثبّت ملف تعريف VPN.
+<b>افتح المواقع المحجوبة بزر واحد</b><br>تطبيق واحد يعثر على خوادم وبروكسيات عاملة ويفحصها على جهازك. ‏Windows وmacOS وLinux وAndroid. على iPhone وiPad، ثبّت ملف تعريف VPN. بلا حساب، والمصدر مفتوح.
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="تنزيل لـ Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="تنزيل لـ Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="اختر ملف Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="تنزيل لـ Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/iphone.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="وصّل iPhone خطوة بخطوة" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="تطبيقنا على Android TV وGoogle TV" width="16.2%"></picture></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="تنزيل لـ Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="تنزيل لـ Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="اختر ملف Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="تنزيل لـ Linux" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/iphone.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="وصّل iPhone خطوة بخطوة" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="تطبيقنا على Android TV وGoogle TV وFire TV" width="16.2%"></picture></a>
+
+‏[Proxy Workbench](https://proxyworkbench.com/index.ar.html) ·‏ [iPhone](https://proxyworkbench.com/iphone.ar.html) ·‏ [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) ·‏ [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) ·‏ [YouTube](https://www.youtube.com/@ProxyWorkbench) ·‏ [TikTok](https://www.tiktok.com/@proxyworkbench) ·‏ [Instagram](https://www.instagram.com/proxyworkbench/)
 
 <sub>قد يحذّرك Windows وMac من الملف لأنه لا يحمل توقيع الناشر بعد: [كيفية التحقق منه وفتحه](#check-the-file).<br>Android: [طريقة التثبيت خطوة بخطوة](https://proxyworkbench.com/start/phone-android.ar.html)</sub>
 
-[جرّبه في المتصفح](https://proxyworkbench.com/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides)
+[جرّبه في المتصفح](https://proxyworkbench.com/demo.html?lang=ar) ·‏ [هل هو آمن؟](#know) ·‏ [كل ما يمكنه فعله](#everything) ·‏ [الأدلة](#guides)
 
 </div>
 
@@ -34,21 +34,21 @@
 
 </td></tr></table>
 
-<b>الجديد في الإصدار 4.6</b><br>[قياس زمن الاستجابة قبل اللعب](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [مشاركة خادم مع العائلة](https://proxyworkbench.com/start/family.ar.html) · [إعداد OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [إضافة وكيل إلى تيليجرام](https://proxyworkbench.com/start/free-telegram-proxy.ar.html)
+<b>الجديد في الإصدار 4.6</b><br>[قياس زمن الاستجابة قبل اللعب](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> ·‏ [مشاركة خادم مع العائلة](https://proxyworkbench.com/start/family.ar.html) ·‏ [إعداد OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> ·‏ [إضافة وكيل إلى تيليجرام](https://proxyworkbench.com/start/free-telegram-proxy.ar.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>[الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot)<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
+‏<b>[iPhone / iPad ·‏ sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>[الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot)<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
 
 <a id="free-vpn"></a>
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>‏VPN مجاني</h2>
 
-<b>موقع لا يفتح؟</b> اضغط <b>Connect</b> على الكمبيوتر أو <b>اتصال</b> على الهاتف. يعثر التطبيق على خادم يفتح الصفحات فعلًا ويشغّل VPN. وإذا توقف الخادم عن الاستجابة، ينتقل التطبيق إلى خادم آخر.
+<b>موقع لا يفتح؟</b> اضغط <b>اتصال</b> على الكمبيوتر أو الهاتف. يعثر التطبيق على خادم يفتح الصفحات فعلًا ويشغّل VPN. وإذا توقف الخادم عن الاستجابة، ينتقل التطبيق إلى خادم آخر.
 
 <p align="center"><a href="https://proxyworkbench.com/start/phone-android.ar.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ar.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ar.webp" width="210"><img src="../assets/readme/ar/vpn.webp" alt="بضغطة واحدة على «اتصال»، يعثر التطبيق على خادم بنفسه ويتصل الهاتف" width="100%"></picture></a></p>
 
-1. افتح التطبيق (على الكمبيوتر، اختر <b>Internet</b>).
-2. اضغط <b>Connect</b> (على الهاتف اضغط <b>ابدأ</b> أولًا)، ووافق على الخوادم المجانية ثم اسمح بـ VPN.
-3. انتظر حتى يظهر <b>متصل</b> (على الكمبيوتر <b>You are connected</b>)، ثم افتح موقعك.
+1. افتح التطبيق (على الكمبيوتر، اختر <b>الإنترنت</b>).
+2. اضغط <b>اتصال</b> (على الهاتف اضغط <b>ابدأ</b> أولًا)، ووافق على الخوادم المجانية ثم اسمح بـ VPN.
+3. انتظر حتى يظهر <b>متصل</b> (على الكمبيوتر <b>أنت متصل</b>)، ثم افتح موقعك.
 
 <b>[طريقة الاتصال خطوة بخطوة](https://proxyworkbench.com/start/connect.ar.html)</b><br><sub>الزر نفسه على هاتف Android. تسجيل حقيقي للإصدار 4.1.1 على Android، مع اختصار البحث.</sub>
 
@@ -56,19 +56,19 @@
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>بروكسيات مجانية لبرامجك</h2>
 
-<b>هل تحتاج إلى بروكسيات لبرنامجك أو للسكربت؟</b> اكتب عنوان الموقع واضغط <b>Find</b>. ستحصل على البروكسيات التي تفتحه، ويمكنك نسخها بضغطة واحدة.
+<b>هل تحتاج إلى بروكسيات لبرنامجك أو للسكربت؟</b> اكتب عنوان الموقع واضغط <b>بحث</b>. ستحصل على البروكسيات التي تفتحه، ويمكنك نسخها بضغطة واحدة.
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="عثر التطبيق على بروكسيات عاملة ويعرض زر Copy all" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="عثر التطبيق على بروكسيات عاملة ويعرض زر نسخ الكل" width="100%"></picture></a>
 
-1. اختر <b>Check</b> واكتب الموقع الذي تريد أن تفتحه البروكسيات، أو اترك الحقل فارغًا.
-2. اضغط <b>Find</b> وانتظر حتى تظهر أولى النتائج.
-3. اضغط <b>Copy all</b> والصقها في برنامجك.
+1. اختر <b>الفحص</b> واكتب الموقع الذي تريد أن تفتحه البروكسيات، أو اترك الحقل فارغًا.
+2. اضغط <b>بحث</b> وانتظر حتى تظهر أولى النتائج.
+3. اضغط <b>نسخ الكل</b> والصقها في برنامجك.
 
 <b>[طريقة العثور على بروكسيات خطوة بخطوة](https://proxyworkbench.com/start/find-free-proxies.ar.html)</b><br><sub>التطبيق مع بيانات تجريبية.</sub>
 
 على اتصال منزلي، عثر التطبيق على 20 بروكسيًا يعمل خلال 4 إلى 5 ثوانٍ (بحسب قياسنا).<br>على هاتف Android: <b>المزيد → بروكسيات مجانية → ابحث عن بروكسيات</b>.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أو استخدم قائمة جاهزة يتم التحقق منها كل ثلاث ساعات: [صفحة مباشرة مع خريطة](https://proxyworkbench.com/servers.ar.html) · [الملفات حسب البلد](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [الخوادم](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [البروكسيات](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أو استخدم قائمة جاهزة يتم التحقق منها كل ثلاث ساعات: [صفحة مباشرة مع خريطة](https://proxyworkbench.com/servers.ar.html) ·‏ [الملفات حسب البلد](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) ·‏ [الخوادم](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) ·‏ [البروكسيات](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
 
 <a href="https://proxyworkbench.com/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="خادمًا يعمل الآن" height="20"></a> <a href="https://proxyworkbench.com/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="بلدًا" height="20"></a> <a href="https://proxyworkbench.com/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="يتم التحقق كل 3 ساعات" height="20"></a>
 
@@ -82,7 +82,7 @@
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-rtl-dark.svg"><img src="../assets/readme/signs/wide-tag-rtl-light.svg" width="470" height="26" alt=""></picture><br><b>بروكسي اشتريته</b><br><sub>مدفوع، والبائع يحدد السعر</sub> | الاستخدام اليومي<br><b>لا يصلح لـ:</b> كلمات المرور على المواقع غير المشفرة (HTTPS)<br><sub>من يرى المواقع التي تزورها: البائع ومزوّد الإنترنت لديك</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-rtl-dark.svg"><img src="../assets/readme/signs/wide-server-rtl-light.svg" width="470" height="26" alt=""></picture><br><b>خادم تستأجره</b><br><sub>مدفوع، مقابل استئجار الخادم</sub> | البريد وتسجيل الدخول إلى المواقع والاستخدام اليومي<br><b>لا يصلح لـ:</b> إعطاء مفتاح الخادم للغرباء<br><sub>من يرى المواقع التي تزورها: الشركة التي تستأجره لك فقط</sub> |
 
-لا يكون عنوانك مخفيًا دائمًا. إذا ظهرت على شاشة الكمبيوتر عبارة <b>On, without a server</b>، أو على الهاتف <b>يعمل بلا خادم</b>، فسترى المواقع عنوانك الحقيقي. يمنع ذلك خيار [Always hide my address](https://proxyworkbench.com/start/connect.ar.html) (إخفاء عنواني دائمًا). [اعرف بالتفصيل من يرى ماذا](https://proxyworkbench.com/start/is-it-safe.ar.html)
+لا يكون عنوانك مخفيًا دائمًا. عندما تظهر على الشاشة عبارة <b>يعمل، بلا خادم</b>، يفتح التطبيق المواقع بلا خادم، فترى عنوانك الحقيقي. يمنع ذلك خيار [إخفاء عنواني دائمًا](https://proxyworkbench.com/start/connect.ar.html). [اعرف بالتفصيل من يرى ماذا](https://proxyworkbench.com/start/is-it-safe.ar.html)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>معلومات أخرى</b></summary>
@@ -103,7 +103,7 @@
 - تُشغّل أكثر من 21 000 اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - هل وجدت مشكلة أمنية؟ أبلغنا بها [بشكل خاص](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)، لا في بلاغ علني.
 
-يتضمن [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo)، وهو برنامج مفتوح المصدر يتولى تشغيل VPN. عند التثبيت باستخدام pip أو Docker، يُنزّل عند أول اتصال، وحجمه نحو 20 ميغابايت.
+يتضمن [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo)، وهو برنامج مفتوح المصدر يتولى تشغيل VPN. عند التثبيت باستخدام pip أو Docker، يُنزّل عند أول اتصال، وحجمه نحو 25 ميغابايت.
 
 </details>
 
@@ -136,15 +136,15 @@ Linux · `sha256sum 'FILE'`
 
 | النظام | تنزيل |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 أو أحدث<br><sub>ARM64، معظم الهواتف</sub> | [تنزيل Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [طريقة التثبيت خطوة بخطوة](https://proxyworkbench.com/start/phone-android.ar.html) · [التلفاز، هاتف قديم، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 أو أحدث<br><sub>ARM64، معظم الهواتف</sub> | [تنزيل Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) ·‏ [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) ·‏ [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) ·‏ [طريقة التثبيت خطوة بخطوة](https://proxyworkbench.com/start/phone-android.ar.html) ·‏ [التلفاز، هاتف قديم، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>iPhone / iPad</b> | [باستخدام الكمبيوتر أو من دونه، خطوة بخطوة](https://proxyworkbench.com/iphone.ar.html) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Windows 10 / 11</b><br><sub>x64، معظم أجهزة الكمبيوتر</sub> | [أداة التثبيت](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [ملف ZIP محمول](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، شريحة Apple<br><sub>M1 والأحدث، macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، معالج Intel<br><sub>macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Linux</b><br><sub>اسمح بتشغيل الملف من خصائصه، ثم افتحه</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أي نظام يعمل عليه Python 3.11 أو أحدث | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [الإعداد](https://proxyworkbench.com/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Windows 10 / 11</b><br><sub>x64، معظم أجهزة الكمبيوتر</sub> | [أداة التثبيت](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) ·‏ [ملف ZIP محمول](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، شريحة Apple<br><sub>M1 والأحدث، macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) ·‏ [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، معالج Intel<br><sub>macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) ·‏ [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Linux</b><br><sub>اسمح بتشغيل الملف من خصائصه، ثم افتحه</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) ·‏ [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أي نظام يعمل عليه Python 3.11 أو أحدث | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) ·‏ [الإعداد](https://proxyworkbench.com/manual.en.html#install) |
 
-[كل التنزيلات](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS) · [الشفرة المصدرية](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz)
+[كل التنزيلات](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) ·‏ [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS) ·‏ [الشفرة المصدرية](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; هل أفادك التطبيق؟ أضف نجمة إلى [صفحة المشروع](https://github.com/DavidVoitenko/proxy-workbench) ليسهل العثور عليه. سيرى الجميع من أضاف نجمة.<br>هل طلب منك أحدهم التطبيق؟ أرسل رابط هذه الصفحة، لا الملف. [إذا لم يفتح GitHub هناك](https://proxyworkbench.com/start/without-internet.ar.html)
 
@@ -157,7 +157,7 @@ Linux · `sha256sum 'FILE'`
 <a href="https://proxyworkbench.com/features.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا, اختر أي بلد من القوائم المجانية, اعثر على عنوان تقبله خدمات الذكاء الاصطناعي" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الميزات الرئيسية</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الميزات الرئيسية</b>&nbsp;·‏&nbsp;22</summary>
 
 | الميزة | <sub>الكمبيوتر</sub> | <sub>‏Android</sub> |
 | --- | :---: | :---: |
@@ -178,7 +178,7 @@ Linux · `sha256sum 'FILE'`
 | انقل التطبيق من دون إنترنت | ✓ | ✓ |
 | أعد الاتصال بعد إعادة التشغيل | ✓ | ✓ |
 | صِل جهاز ألعاب أو تلفازًا | ✓ | ✓ |
-| تطبيقنا على Android TV وGoogle TV | – | ✓ |
+| تطبيقنا على Android TV وGoogle TV وFire TV | – | ✓ |
 | أعد Telegram إلى العمل من دون خادم VPN | ✓ | – |
 | استبعد البلدان التي لا تريدها | ✓ | – |
 | تحقق مما إذا كانت البروكسيات تفتح الموقع الذي تحتاج إليه | ✓ | – |
@@ -187,13 +187,13 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN على الكمبيوتر</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN على الكمبيوتر</b>&nbsp;·‏&nbsp;23</summary>
 
 - [زر واحد](https://proxyworkbench.com/start/connect.ar.html). يبحث التطبيق بنفسه عن طريقة: من دون خادم، أو عبر خوادم مجانية، أو بروكسيات مجانية مفحوصة.
 - [البلد](https://proxyworkbench.com/start/choose-country.ar.html). الأسرع أو أي بلد من القوائم المجانية: يبحث التطبيق عن خادم هناك ويتحقق من أن المواقع ترى فعلًا ذلك البلد.
 - [استبعاد بلدان](../vpn/internet-connection.md)<sup>EN</sup>. اختر البلدان التي لا تريد الظهور فيها، مثل بلدك.
 - [السرعة ونظافة العنوان](https://proxyworkbench.com/start/check-connection.ar.html). يعرض زر واحد السرعة وكيف ترى المواقع العنوان، وما إذا كان شيء ما يمر خارج VPN.
-- [البروكسي الخاص بك](https://proxyworkbench.com/start/own-proxy.ar.html). ألصق السطر الذي أرسله البائع واضغط <b>Check and connect</b>.
+- [البروكسي الخاص بك](https://proxyworkbench.com/start/own-proxy.ar.html). ألصق السطر الذي أرسله البائع واضغط <b>تحقق واتصل</b>.
 - [عند تعطل خادم](https://proxyworkbench.com/start/connect.ar.html)، ينتقل التطبيق إلى الخادم التالي الذي يعمل. إذا لم يستجب أي من خوادمك، يسألك التطبيق قبل استخدام خادم شخص آخر.
 - [الكمبيوتر كله أو المتصفح](https://proxyworkbench.com/start/whole-computer.ar.html). يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.
 - [جهاز ألعاب أو تلفاز أو راوتر](https://proxyworkbench.com/start/tv-console-router.ar.html). شارك VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ ولـ Apple TV وSamsung وLG عبر الراوتر أو عكس الشاشة أو HDMI.
@@ -202,13 +202,13 @@ Linux · `sha256sum 'FILE'`
 - [برامج خارج VPN](https://proxyworkbench.com/start/one-program.ar.html). اختر ملف البرنامج (على Linux لا تُدعم حزم Snap وFlatpak وAppImage بهذه الطريقة؛ وعلى macOS 27 اذكر مواقعها بدلًا من ذلك).
 - [هذه البرامج فقط](https://proxyworkbench.com/start/whole-computer.ar.html). على Windows وLinux يمكن أن يمرّر VPN البرامج التي تحدّدها فقط، مثل المتصفح.
 - [حظر الإعلانات وأدوات التتبع](../vpn/internet-connection.md)<sup>EN</sup>. الميزة متوقفة في البداية. قد تبقى الإعلانات داخل الفيديوهات.
-- [إخفاء عنواني دائمًا](https://proxyworkbench.com/start/connect.ar.html). عندها يتجاوز التطبيق الطرق التي لا تستخدم خادمًا. ومن دون <b>Entire computer</b>، قد تمر المكالمات في المتصفح وبعض التطبيقات خارج VPN.
+- [إخفاء عنواني دائمًا](https://proxyworkbench.com/start/connect.ar.html). عندها يتجاوز التطبيق الطرق التي لا تستخدم خادمًا. ومن دون <b>الكمبيوتر كله</b>، قد تمر المكالمات في المتصفح وبعض التطبيقات خارج VPN.
 - [الحماية من خوادم الغرباء](../vpn/strangers-servers.md)<sup>EN</sup>. يُفصل الخادم المجاني إذا بدّل شهادة أو غيّر صفحة، وتُحظر الصفحات غير المشفرة (`http://`) على المنافذ القياسية افتراضيًا.
 - [حماية محكمة](../vpn/double-protection.md)<sup>EN</sup>. خادم يليه Cloudflare WARP (طبقة VPN المجانية من Cloudflare): لا يرى مالك الخادم المواقع التي تزورها، ولا ترى Cloudflare عنوانك.
 - [حماية مضاعفة](../vpn/double-protection.md)<sup>EN</sup>. خادمان متتاليان في بلدين: لا يعرف أحد في الطريق كليكما ومواقعك. الاتصال أبطأ.
-- [ابقَ غير متصل إذا انقطع الاتصال](https://proxyworkbench.com/start/whole-computer.ar.html). الميزة متوقفة في البداية. عندها تنتظر المواقع في المتصفح اتصال VPN بدلًا من الفتح من دونه. لاستخدامها مع كل التطبيقات، فعّل أيضًا <b>Entire computer</b>.
+- [ابقَ غير متصل إذا انقطع الاتصال](https://proxyworkbench.com/start/whole-computer.ar.html). الميزة متوقفة في البداية. عندها تنتظر المواقع في المتصفح اتصال VPN بدلًا من الفتح من دونه. لاستخدامها مع كل التطبيقات، فعّل أيضًا <b>الكمبيوتر كله</b>.
 - [إشعار عند انقطاع الاتصال](../vpn/internet-connection.md)<sup>EN</sup>، حتى عندما تكون الصفحة مغلقة.
-- [إعادة الاتصال بعد إعادة التشغيل](https://proxyworkbench.com/start/connect.ar.html) عند تحديد <b>Connect when the computer starts</b>. إذا كان خيار <b>Entire computer</b> مفعّلًا، فاضغط <b>Connect</b> بنفسك، إذ يطلب النظام الإذن في كل مرة.
+- [إعادة الاتصال بعد إعادة التشغيل](https://proxyworkbench.com/start/connect.ar.html) عند تحديد <b>الاتصال عند تشغيل الكمبيوتر</b>. إذا كان خيار <b>الكمبيوتر كله</b> مفعّلًا، فاضغط <b>اتصال</b> بنفسك، إذ يطلب النظام الإذن في كل مرة.
 - ‏[Telegram](https://proxyworkbench.com/start/telegram.ar.html). تعود الرسائل للعمل من دون خادم ومن دون حساب في أي مكان.
 - [سبب تعذّر فتح موقع](https://proxyworkbench.com/start/site-does-not-open.ar.html). اكتب العنوان لتعرف السبب بكلمات واضحة وتحصل على زر قد يساعدك.
 - [إضافة المتصفح](https://proxyworkbench.com/start/extension.ar.html). زر واحد لـ Chrome وEdge وBrave وOpera وFirefox دون تثبيت برامج. الأرشيف موجود على الموقع (وفي Firefox يلزم إعادة تحميلها بعد كل إعادة تشغيل).
@@ -216,21 +216,21 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>البروكسيات</b>&nbsp;·&nbsp;8</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>البروكسيات</b>&nbsp;·‏&nbsp;8</summary>
 
-- [قوائم مجانية](https://proxyworkbench.com/start/find-free-proxies.ar.html). يقرأ زر <b>Find</b> 14 قائمة سريعة. افتح <b>More settings</b> وحدّد <b>All enabled sources</b> لفحص كل 113. ويمكنك إضافة قوائمك أيضًا.
+- [قوائم مجانية](https://proxyworkbench.com/start/find-free-proxies.ar.html). يفحص <b>بحث</b> 14 قائمة سريعة. افتح <b>مزيد من الإعدادات</b> وحدّد <b>كل المصادر المفعّلة</b> (All enabled sources) لفحص كل 113. ويمكنك إضافة قوائمك أيضًا.
 - [بروكسياتك بأي صيغة](https://proxyworkbench.com/start/own-proxy.ar.html). ألصق سطرًا أو جدولًا أو رسالة من البائع أو رابطًا.
 - ‏[VPN عبر بروكسيات مجانية](https://proxyworkbench.com/start/free-proxies-vpn.ar.html). لا يتصل التطبيق إلا عندما تفتح المواقع التي تحددها عبر البروكسي.
 - [اختبارات على مواقعك](https://proxyworkbench.com/start/check-my-list.ar.html). طلبات فعلية تكررها كما تشاء، مع الرد الذي تتوقعه.
 - [زمن الاستجابة](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> لكل بروكسي يعمل، عند كل عملية بحث.
-- [البلد](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> بعد تنزيل قاعدة بيانات البلدان مجانًا مرة واحدة من صفحة <b>Sources</b>.
-- [السرعة وقوائم الحظر](https://proxyworkbench.com/start/check-connection.ar.html) بزر <b>Check speed and cleanliness</b>. أو حدّد <b>Only fast</b> أو <b>Only clean</b> قبل البحث.
+- [البلد](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> بعد تنزيل قاعدة بيانات البلدان مجانًا مرة واحدة من صفحة <b>المصادر</b>.
+- [السرعة وقوائم الحظر](https://proxyworkbench.com/start/check-connection.ar.html) بزر <b>فحص السرعة والنظافة</b>. أو حدّد <b>السريعة فقط</b> أو <b>النظيفة فقط</b> قبل البحث.
 - [الأسباب](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. يوضّح كل عطل: لا توجد إجابة، كلمة مرور خاطئة، رفض الموقع، وغيرها.
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·‏&nbsp;28</summary>
 
 - [الزر نفسه على الهاتف](https://proxyworkbench.com/start/phone-android.ar.html). تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 24 لغة.
 - [التثبيت عبر الكابل](https://proxyworkbench.com/start/phone-android.ar.html). يختار تطبيق الكمبيوتر الملف المناسب ويفحصه ويثبّته على الهاتف عبر USB.
@@ -258,19 +258,19 @@ Linux · `sha256sum 'FILE'`
 - [تطبيق لا يلفت الانتباه](https://proxyworkbench.com/start/phone-android.ar.html). أيقونة واسم آخران، وقفل ببصمة الهاتف أو رمز PIN، وزر «مسح الكل».
 - [النقل إلى هاتف آخر](https://proxyworkbench.com/start/phone-android.ar.html). انقل خوادمك ونجومك وإعداداتك برمز واحد.
 - [زر في الإعدادات السريعة](../phone/phone-extras.md)<sup>EN</sup>. لمسة واحدة لتشغيل VPN أو إيقافه.
-- ‏[Android TV وGoogle TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد.
+- ‏[Android TV وGoogle TV وFire TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد. ويمكن للكمبيوتر العثور على التلفاز عبر Wi-Fi وإرسال التطبيق إليه.
 - [شارك التطبيق مع شخص قريب](https://proxyworkbench.com/start/without-internet.ar.html). انقله من هاتف إلى آخر حتى من دون إنترنت.
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏iPhone / iPad</b>&nbsp;·‏&nbsp;5</summary>
 
-- ‏[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html) ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.
-- ‏[iPhone: يتبدّل الخادم تلقائيًا](https://proxyworkbench.com/start/iphone-auto-switch.ar.html) sing-box / Clash Mi
+- ‏[iPhone / iPad ·‏ sing-box](https://proxyworkbench.com/iphone.ar.html) ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.
+- ‏[iPhone: يتبدّل الخادم تلقائيًا](https://proxyworkbench.com/start/iphone-auto-switch.ar.html). إذا توقف خادم عن الاستجابة، ينتقل sing-box أو Clash Mi إلى الخادم التالي. ويمكنك أيضًا اختيار بلدان مختلفة للفيديو والألعاب والمواقع الأخرى.
 - ‏[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html) نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.
 - ‏[Wi-Fi](https://proxyworkbench.com/start/phone-iphone.ar.html) يمكن لمتصفح Safari استخدام وكيل الكمبيوتر على شبكة Wi-Fi نفسها. قد تتجاوزه التطبيقات الأخرى.
-- [خادمك الخاص · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ar.html)
+- [خادمك الخاص ·‏ IKEv2](https://proxyworkbench.com/start/iphone-own-server.ar.html)
 
 ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
 
@@ -279,7 +279,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خدمات الذكاء الاصطناعي</b>&nbsp;·&nbsp;3</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خدمات الذكاء الاصطناعي</b>&nbsp;·‏&nbsp;3</summary>
 
 - [تحقق فعلي](https://proxyworkbench.com/start/ai-services.ar.html). ChatGPT وClaude وGemini وCopilot وGrok وPerplexity وDeepSeek وMidjourney وMistral: هل تقبل كل خدمة عنوانك وبلدك؟
 - [أين تفتح](https://proxyworkbench.com/servers.ar.html). يسأل روبوت كل ثلاث ساعات في أي بلدان تفتح ChatGPT وClaude وGemini وCopilot. يبدأ التطبيق بها.
@@ -288,7 +288,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>شبكات لا تفتح إلا المواقع المسموح بها</b>&nbsp;·&nbsp;2</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>شبكات لا تفتح إلا المواقع المسموح بها</b>&nbsp;·‏&nbsp;2</summary>
 
 - [تحقق](https://proxyworkbench.com/start/allowed-sites-only.ar.html). اعرف ما إذا كانت شبكتك من هذا النوع. يعرف التطبيق حاليًا المواقع المسموح بها في ثلاثة بلدان. يشرح الدليل طريقة التحقق يدويًا.
 - [الاحتياط](https://proxyworkbench.com/start/allowed-sites-only.ar.html). ما دامت الشبكة مفتوحة، يحفظ التطبيق الخوادم المتاحة لاستخدامها لاحقًا، حتى 200 على الكمبيوتر و100 على الهاتف.
@@ -298,7 +298,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>للآخرين</b>&nbsp;·&nbsp;3</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>للآخرين</b>&nbsp;·‏&nbsp;3</summary>
 
 - [انقل التطبيق من دون إنترنت](https://proxyworkbench.com/start/without-internet.ar.html). على ذاكرة USB أو عبر Wi-Fi أو باستخدام رموز على الشاشة.
 - [محمي بكلمة مرور](https://proxyworkbench.com/start/without-internet.ar.html). يمكن نقل الخوادم التي تعمل مع التطبيق في ملف واحد محمي.
@@ -307,7 +307,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الراحة والخصوصية</b>&nbsp;·&nbsp;8</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الراحة والخصوصية</b>&nbsp;·‏&nbsp;8</summary>
 
 - 24 لغة على الكمبيوتر و24 على الهاتف، مع سمة داكنة وأخرى فاتحة.
 - [كل الأدوات في صفحة واحدة](../program/all-tools.md)<sup>EN</sup>، مع بحث عمّا تريد فعله.
@@ -327,7 +327,7 @@ Linux · `sha256sum 'FILE'`
 لا تحتاج إلى هذا لتبدأ.
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خادمك الخاص وTor وطرق أخرى</b>&nbsp;·&nbsp;11</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خادمك الخاص وTor وطرق أخرى</b>&nbsp;·‏&nbsp;11</summary>
 
 - [اتصل بخادمك الخاص](https://proxyworkbench.com/start/i-have-a-key.ar.html). روابط واشتراكات: VLESS وVMess وTrojan وShadowsocks وHysteria 2 وTUIC وAnyTLS وWireGuard وAmneziaWG.
 - ‏[VPN آمن خاص بك](https://proxyworkbench.com/start/buy-own-vpn.ar.html). أي خادم تستأجر وأين وكم تكلفته وما الخطوة التالية.
@@ -344,10 +344,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تفاصيل VPN</b>&nbsp;·&nbsp;5</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تفاصيل VPN</b>&nbsp;·‏&nbsp;5</summary>
 
 - [مواقع يجب أن تفتح](https://proxyworkbench.com/start/connect.ar.html). حدّد ما يصل إلى ثمانية مواقع، ولن يتصل التطبيق إلا عبر طريقة تفتحها كلها.
-- [القائمة بجانب الساعة](../program/platform-tray.md)<sup>EN</sup>. تعمل تلقائيًا على Mac. على Windows بدّل <b>Interface → Advanced</b>، وافتح <b>How it works → The background layer → Show the system tray icon</b> ثم اضغط <b>Apply</b>.
+- [القائمة بجانب الساعة](../program/platform-tray.md)<sup>EN</sup>. تعمل تلقائيًا على Mac. على Windows بدّل <b>الواجهة → متقدم</b>، وافتح <b>كيف يعمل → الطبقة الخلفية → إظهار أيقونة شريط النظام</b> ثم اضغط <b>تطبيق</b>.
 - [موقع من دون خادم](https://proxyworkbench.com/start/site-does-not-open.ar.html). يرسل التطبيق اسم الموقع على أجزاء، فتفلت بعض عمليات الحظر منه.
 - ‏[DNS مشفّر](../vpn/protected-dns.md)<sup>EN</sup>. يمكنك اختيار خدمة DNS لشبكة VPN. تبقى إعدادات DNS في النظام كما هي.
 - [عنوان آخر](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. خذ خادمًا آخر أو احصل على عنوان جديد للمودم أو بروكسي الهاتف المحمول أو الخادم السحابي الخاص بك.
@@ -355,10 +355,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>فحص البروكسيات بالتفصيل</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>فحص البروكسيات بالتفصيل</b>&nbsp;·‏&nbsp;7</summary>
 
 - [بروكسياتك الكثيرة](../proxies/own-proxies.md)<sup>EN</sup>. الصق القائمة كاملة من البائع. قد يتغير العنوان كل بضع دقائق، ويمكن أن يكون لكل ملف شخصي في المتصفح بروكسي خاص به.
-- [هل يكشف البروكسي عنوانك](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. بدّل <b>Interface → Advanced</b> لمعرفة ما إذا كان البروكسي يُظهر عنوانك الحقيقي للمواقع.
+- [هل يكشف البروكسي عنوانك](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. بدّل <b>الواجهة → متقدم</b> لمعرفة ما إذا كان البروكسي يُظهر عنوانك الحقيقي للمواقع.
 - [الشهادات المزوّرة](https://proxyworkbench.com/start/free-proxies-vpn.ar.html). يُستبعد البروكسي إذا ضُبط وهو يستبدل شهادة موقع خاضع للفحص.
 - [السجل](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. تبقى الفحوص السابقة لتعرف أي البروكسيات تدوم.
 - [المواعيد](../automation/schedule-cli.md)<sup>EN</sup>. يعيد التطبيق الفحص في الأوقات التي تحددها، حتى على خادم منزلي.
@@ -368,10 +368,10 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>عنوان واحد لبرامجك</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>عنوان واحد لبرامجك</b>&nbsp;·‏&nbsp;7</summary>
 
 - [عنوان واحد](https://proxyworkbench.com/start/one-address.ar.html)، `127.0.0.1:8899` مع اسم مستخدم وكلمة مرور، يقبل HTTP وSOCKS5 ويضع بروكسيًا يعمل خلف كل اتصال.
-- [تغيير تلقائي](../gateway/exit-rotation.md)<sup>EN</sup> عند انقطاع الاتصال أو كل بضع دقائق بعد تفعيله. إذا رفض موقع https:// الاتصال، اضغط <b>Change now</b> أو اجعل النص البرمجي يطلب ذلك.
+- [تغيير تلقائي](../gateway/exit-rotation.md)<sup>EN</sup> عند انقطاع الاتصال أو كل بضع دقائق بعد تفعيله. إذا رفض موقع https:// الاتصال، اضغط <b>تغيير الآن</b> أو اجعل النص البرمجي يطلب ذلك.
 - تشارك [بروكسياتك والبروكسيات المدفوعة](../gateway/exit-rotation.md)<sup>EN</sup> أيضًا، مع حد يومي للمدفوعة.
 - [بروكسيات الهاتف المحمول](../gateway/exit-rotation.md)<sup>EN</sup>. يستدعي التطبيق رابط مزود الخدمة وينتظر العنوان الجديد.
 - [الاحتفاظ بعنوان واحد](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. يثبت اسم الجلسة في بيانات الدخول البروكسي نفسه للمدة التي تحددها.
@@ -381,22 +381,22 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تصدير</b>&nbsp;·&nbsp;4</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تصدير</b>&nbsp;·‏&nbsp;4</summary>
 
 - [الملفات](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. TXT وCSV وJSON وقائمة لـ proxychains وملف PAC أو نمطك الخاص.
-- [متصفحات مكافحة التتبع · 10 تنسيقات](../gateway/antidetect.md)<sup>EN</sup>. AdsPower وDolphin Anty وGoLogin وMultilogin وOcto Browser وUndetectable وIncogniton وMoreLogin وKameleo.
+- [متصفحات مكافحة التتبع ·‏ 10 تنسيقات](../gateway/antidetect.md)<sup>EN</sup>. AdsPower وDolphin Anty وGoLogin وMultilogin وOcto Browser وUndetectable وIncogniton وMoreLogin وKameleo.
 - ‏[Clash وsing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. ملفات إعداد جاهزة لهذين التطبيقين.
 - [نطاق IPv6 خاص بك](../gateway/ipv6-prefix.md)<sup>EN</sup>. يحوّل خادم مستأجر واحد إلى بروكسي بعنوان جديد لكل اتصال.
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الأتمتة</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الأتمتة</b>&nbsp;·‏&nbsp;7</summary>
 
 - ‏[API](../automation/api.md)<sup>EN</sup>. ابدأ الفحوص واقرأ النتائج عبر HTTP محلي.
 - ‏[MCP](../automation/mcp-status.md)<sup>EN</sup>. خادم محلي لوكلاء الذكاء الاصطناعي. يقرأ فقط إلى أن تسمح له بالمزيد.
 - ‏[n8n](../automation/n8n.md)<sup>EN</sup>. عقد المجتمع `n8n-nodes-proxy-workbench`.
-- ‏[Docker](../automation/docker.md)<sup>EN</sup>. الفحوص وAPI والبوابة على خادم أو NAS.
+- ‏[Docker](../automation/docker.md)<sup>EN</sup>. بروكسي VPN أو بوابة Linux للمنزل كله (جهاز ألعاب أو تلفاز أو iPhone)، مع فحوص البروكسي وواجهة API على خادم أو NAS.
 - [خادم Linux بلا شاشة](../vpn/linux-server.md)<sup>EN</sup>. VPN للخادم كله عبر SSH، مع التشغيل عند بدء النظام.
 - [التكاملات](../automation/home-assistant.md)<sup>EN</sup>. ملفات جاهزة لـ Home Assistant و[Grafana](../gateway/group-metrics.md)<sup>EN</sup> و[Crawlee](../automation/crawlee.md)<sup>EN</sup> و[إضافة المتصفح](../automation/browser-extension.md)<sup>EN</sup>.
 - [سطر الأوامر](../program/guide.md)<sup>EN</sup>. يعمل كل شيء تقريبًا في الطرفية: `proxy-workbench --help` مع حزمة Python، و`proxy-workbench-cli --help` مع مثبت Windows.
@@ -410,7 +410,7 @@ Linux · `sha256sum 'FILE'`
 
 |  | قائمة جاهزة | التطبيق |
 | --- | --- | --- |
-| <b>متى</b> | وقت إنشاء الملف: قبل دقائق أو ساعات أو أيام | الآن، بعد الضغط على <b>Find</b> |
+| <b>متى</b> | وقت إنشاء الملف: قبل دقائق أو ساعات أو أيام | الآن، بعد الضغط على <b>بحث</b> |
 | <b>من أين</b> | كمبيوتر صاحب القائمة | كمبيوترك وشبكتك |
 | <b>الموقع الذي تم التحقق فيه</b> | موقع يختاره صاحب القائمة، إن أجرى تحققًا | الموقع الذي تكتبه |
 | <b>يتوقف بروكسي عن الاستجابة</b> | يعرض برنامجك خطأ | يختار التطبيق البروكسي التالي تلقائيًا |
@@ -420,8 +420,8 @@ Linux · `sha256sum 'FILE'`
 <b>ما المعلومات التي تحصل عليها عن كل بروكسي</b>
 
 - <b>مع كل بحث:</b> هل يفتح موقعك، وسرعة استجابته، وسبب تعذّر استخدامه.
-- <b>بزر إضافي،</b> <b>Check speed and cleanliness:</b> السرعة بالميغابت في الثانية، وهل يظهر العنوان في القوائم السوداء.
-- <b>بعد تنزيل مجاني واحد:</b> بلد كل بروكسي. تجد <b>Country database</b> في صفحة <b>Sources</b>.
+- <b>بزر إضافي،</b> <b>فحص السرعة والنظافة:</b> السرعة بالميغابت في الثانية، وهل يظهر العنوان في القوائم السوداء.
+- <b>بعد تنزيل مجاني واحد:</b> بلد كل بروكسي. تجد <b>قاعدة الدول</b> في صفحة <b>المصادر</b>.
 - <b>في Advanced mode:</b> هل يمرر البروكسي عنوانك، وهل يظهر في قوائم الرسائل المزعجة العامة (DNSBL).
 
 </details>
@@ -441,11 +441,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </div>
 
-أو أدخل عنوانًا واحدًا، `127.0.0.1:8899`، وسيغيّر التطبيق البروكسيات خلفه. [طريقة الإعداد](https://proxyworkbench.com/start/one-address.ar.html) · [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.ar.html)
+أو أدخل عنوانًا واحدًا، `127.0.0.1:8899`، وسيغيّر التطبيق البروكسيات خلفه. [طريقة الإعداد](https://proxyworkbench.com/start/one-address.ar.html) ·‏ [API, MCP, n8n](https://proxyworkbench.com/start/api-mcp-n8n.ar.html)
 
 </details>
 
-[كل ميزة، في سطر واحد · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[كل ميزة، في سطر واحد ·‏ 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -459,7 +459,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [على هذا الكمبيوتر](https://proxyworkbench.com/start/connect.ar.html)
 - [على Android](https://proxyworkbench.com/start/phone-android.ar.html)
 - [على iPhone](https://proxyworkbench.com/start/iphone.ar.html)
-- [iPhone · الإعداد من دون كمبيوتر](https://proxyworkbench.com/start/iphone-without-computer.ar.html)
+- [iPhone ·‏ الإعداد من دون كمبيوتر](https://proxyworkbench.com/start/iphone-without-computer.ar.html)
 - [اختر بلدًا](https://proxyworkbench.com/start/choose-country.ar.html)
 - [عبر بروكسيك](https://proxyworkbench.com/start/own-proxy.ar.html)
 - [خدمات الذكاء الاصطناعي](https://proxyworkbench.com/start/ai-services.ar.html)
@@ -656,14 +656,14 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [محاكي أندرويد](https://proxyworkbench.com/android-emulator.html)<sup>EN</sup>
 - [اتصالات أدوات الذكاء الاصطناعي](https://proxyworkbench.com/watch-ai-traffic.html)<sup>EN</sup>
 - [أدوات المطوّرين](https://proxyworkbench.com/developer-tools.html)<sup>EN</sup>
-- [Windows · 407](https://proxyworkbench.com/windows-proxy-407.html)<sup>EN</sup>
+- [Windows ·‏ 407](https://proxyworkbench.com/windows-proxy-407.html)<sup>EN</sup>
 - [PowerShell / WinHTTP / Excel](https://proxyworkbench.com/shells-winhttp-excel.html)<sup>EN</sup>
 - [Playwright / Selenium / Scrapy](https://proxyworkbench.com/browsers-and-scrapers.html)<sup>EN</sup>
 - [Python Requests / HTTPX](https://proxyworkbench.com/python-requests-rotating-proxy.html)<sup>EN</sup>
 - [Scrapy](https://proxyworkbench.com/scrapy-rotating-proxies.html)<sup>EN</sup>
 - [Playwright](https://proxyworkbench.com/playwright-rotating-proxy.html)<sup>EN</sup>
-- [n8n · HTTP Request](https://proxyworkbench.com/n8n-rotating-proxy.html)<sup>EN</sup>
-- [Android · Clash](https://proxyworkbench.com/free-proxies-android-clash.html)<sup>EN</sup>
+- [n8n ·‏ HTTP Request](https://proxyworkbench.com/n8n-rotating-proxy.html)<sup>EN</sup>
+- [Android ·‏ Clash](https://proxyworkbench.com/free-proxies-android-clash.html)<sup>EN</sup>
 
 </details>
 
@@ -680,7 +680,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 الصفحات التي تحمل العلامة EN مكتوبة بالإنجليزية.
 
-[دليل المستخدم](https://proxyworkbench.com/manual.en.html)<sup>EN</sup> · [كل المستندات](https://proxyworkbench.com/guides.ar.html) · [الموقع](https://proxyworkbench.com/index.ar.html)
+[دليل المستخدم](https://proxyworkbench.com/manual.en.html)<sup>EN</sup> ·‏ [كل المستندات](https://proxyworkbench.com/guides.ar.html) ·‏ [الموقع](https://proxyworkbench.com/index.ar.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -693,7 +693,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - <b>5 دقائق.</b> [صحّح عبارة ركيكة](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) بلغتك.
 - <b>5 دقائق.</b> [أرسل قائمة](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) ببروكسيات أو خوادم مجانية عثرت عليها أو تحتفظ بها.
 
-لديك وقت أكثر؟ تذكر [مهمة أولى مناسبة للمبتدئين](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) الملفات والخطوات وطريقة التحقق. [كيف تبدأ](../../CONTRIBUTING.md) · [نقاشات](https://github.com/DavidVoitenko/proxy-workbench/discussions)، بأي لغة
+لديك وقت أكثر؟ تذكر [مهمة أولى مناسبة للمبتدئين](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) الملفات والخطوات وطريقة التحقق. [كيف تبدأ](../../CONTRIBUTING.md) ·‏ [نقاشات](https://github.com/DavidVoitenko/proxy-workbench/discussions)، بأي لغة
 
 لقد ساهموا:
 
@@ -703,7 +703,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 خدمة Python على كمبيوترك، بصفحة ويب وبيانات في SQLite، وتستخدم Mihomo لـVPN. تطبيق Android منفصل، بلغة Java ومحرك بلغة Go.
 
-[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.ar.md) · [سجل التغييرات](../../CHANGELOG.md)
+[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) ·‏ [API](../automation/api.md)<sup>EN</sup> ·‏ [MCP](../automation/mcp-status.md)<sup>EN</sup> ·‏ [الخطط](../development/next.ar.md) ·‏ [سجل التغييرات](../../CHANGELOG.md)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ما مكان كل شيء</b></summary>
@@ -738,10 +738,10 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>الترخيص</h2>
 
-كود البرنامج: [AGPL-3.0](../../LICENSE). تطبيق Android كاملًا: [GPL-3.0](../../native/android-vpn/LICENSE)، وبداخله محرك Mihomo. [كل المكونات وتراخيصها](../../THIRD_PARTY_NOTICES.md) · [الاسم والشعار](../../TRADEMARKS.md)
+كود البرنامج: [AGPL-3.0](../../LICENSE). تطبيق Android كاملًا: [GPL-3.0](../../native/android-vpn/LICENSE)، وبداخله محرك Mihomo. [كل المكونات وتراخيصها](../../THIRD_PARTY_NOTICES.md) ·‏ [الاسم والشعار](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="الإصدار" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="التنزيلات" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="الترخيص" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.ar.html) · [iPhone](https://proxyworkbench.com/iphone.ar.html) · [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) · [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+‏[Proxy Workbench](https://proxyworkbench.com/index.ar.html) ·‏ [iPhone](https://proxyworkbench.com/iphone.ar.html) ·‏ [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) ·‏ [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) ·‏ [YouTube](https://www.youtube.com/@ProxyWorkbench) ·‏ [TikTok](https://www.tiktok.com/@proxyworkbench) ·‏ [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>

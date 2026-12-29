@@ -162,6 +162,13 @@ def readme_name(code):
     return 'README.md' if code == 'en' else f'docs/readme/README.{code}.md'
 
 
+def dots_from_the_right(text):
+    """Two Latin names with a dot between them stand from right to left as well, except in code and in the list of languages."""
+    parts = re.split(r'(<div dir="ltr">.*?</div>|<p [^>]*dir="ltr">.*?</p>)', text, flags=re.S)
+    return ''.join(part if at % 2 else part.replace(' · ', ' ·\u200f ').replace('&nbsp;·&nbsp;', '&nbsp;·\u200f&nbsp;')
+                   for at, part in enumerate(parts))
+
+
 def near(text, code):
     """The page with addresses as seen from its own folder. They are written as seen from the root."""
     folder = Path(readme_name(code)).parent
@@ -369,11 +376,12 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         size = f' width="{width}"' if width else ''
         return f'<source media="{media}" srcset="{address}"{size}>'
 
-    def scene(name, words, target):
+    def scene(name, words, target, narrow_width='', wide_width='100%'):
         """One picture of the series: a wide one and one for a phone, both in the light and in the dark."""
-        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", drawn(f"{name}-narrow-dark"))}'
-                f'{source(NARROW, drawn(f"{name}-narrow-light"))}{source(DARK, drawn(f"{name}-dark"))}'
-                f'<img src="{drawn(f"{name}-light")}" alt="{words}" width="100%"></picture></a>')
+        wide_size = wide_width if wide_width != '100%' else ''
+        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", drawn(f"{name}-narrow-dark"), narrow_width)}'
+                f'{source(NARROW, drawn(f"{name}-narrow-light"), narrow_width)}{source(DARK, drawn(f"{name}-dark"), wide_size)}'
+                f'<img src="{drawn(f"{name}-light")}" alt="{words}" width="{wide_width}"></picture></a>')
 
     def steps_of_the_phone(words, target):
         """Three screens beside each other. A page on a phone shows them one after another, as a film: it moves only for those who like that."""
@@ -402,7 +410,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         """Six tiles in one row, on a phone three and three. The widths leave room for the spaces between them."""
         target = link(place[1:]) if place[0] == '@' else place if place[0] == '#' else download + asset(place)
         words, light, dark = plain('can.television' if name == 'tv' else f'button.{name}'), *(f'{SIGNS}/get-{name}-{theme}.svg' for theme in ('light', 'dark'))
-        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", dark, "32.2%")}{source(NARROW, light, "32.2%")}'
+        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", dark, "31.4%")}{source(NARROW, light, "31.4%")}'
                 f'{source(f"(max-width: 1279px) and {DARK}", dark, "15.4%")}{source("(max-width: 1279px)", light, "15.4%")}'
                 f'{source(DARK, dark, "16.2%")}<img src="{light}" alt="{words}" width="16.2%"></picture></a>')
 
@@ -468,16 +476,36 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
                          f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="35" height="35"></a>'
                          for person in community[PEOPLE]['people'])
 
+    sep = '\u00a0·\u200f ' if is_rtl else '\u00a0· '
+
+    def nowrap(label):
+        if len(label) > 42:
+            return label
+        return label.replace(' ', '\u00a0').replace('-', '\u2011')
+
+    def tidy_links(text):
+        """Keep short link labels together on one line and keep middle dots off the start of a wrapped line."""
+        text = re.sub(r'\[([^\]]+)\](?=\()', lambda m: f'[{nowrap(m[1])}]', text)
+        return text.replace(' · ', sep)
+
     def one_line():
         """The site, the iPhone page, the bot that sets things up, the channel with the news and the videos: one line."""
-        return ' · '.join([f'[Proxy Workbench]({link("site")})', f'[iPhone]({link("iphone_setup")})', f'[{t("links.bot")}]({link("bot")})',
-                           f'[{t("links.channel")}]({link("channel")})', *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram'))])
+        prefix = '\u200f' if is_rtl else ''
+        return prefix + sep.join([
+            f'[{nowrap("Proxy Workbench")}]({link("site")})',
+            f'[iPhone]({link("iphone_setup")})',
+            f'[{nowrap(t("links.bot"))}]({link("bot")})',
+            f'[{nowrap(t("links.channel"))}]({link("channel")})',
+            *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram')),
+        ])
 
     names = {item['code']: item['name'] for item in common['languages']}
     others = [other for other in names if other not in (code, 'en' if code != 'en' else 'ru')]
     second = 'en' if code != 'en' else 'ru'
-    languages = ' · '.join(f'<b>{name}</b>' if other == code else f'<a href="{readme_name(other)}">{name}</a>' for other, name in names.items())
-    language_line = (f'<details>\n<summary>{sign("globe", 18)} {names[code]} · {names[second]} · +{len(others)}</summary>\n<br>\n\n'
+    languages = '\u00a0· '.join(f'<b>{name}</b>' if other == code else f'<a href="{readme_name(other)}">{name}</a>' for other, name in names.items())
+    summary_prefix = '\u200f' if is_rtl else ''
+    plus = f'\u200e+{len(others)}' if is_rtl else f'+{len(others)}'
+    language_line = (f'<details>\n<summary>{sign("globe", 18)} {summary_prefix}{names[code]}{sep}{names[second]}{sep}{plus}</summary>\n<br>\n\n'
                      f'<p align="center"{latin}>{languages}</p>\n\n</details>')
     label = {name: quote(english[f'badge.{name}'] if code in PLAIN_BADGES else t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
     project = REPOSITORY.removeprefix('https://github.com/')
@@ -515,12 +543,16 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         # The first screen: the app itself, what it is, the files.
-        f'<div align="center">\n\n{language_line}', scene('hero', plain('open.alt'), link('demo')),
+        f'<div align="center">\n\n{language_line}',
+        scene('hero', plain('open.alt'), link('demo'), narrow_width='44%', wide_width='62%'),
+        f'<h1>{promise.rstrip(".。।။۔")}</h1>',
+        '<br>'.join([bold(t('can.button')), ' '.join([*more, *facts_of_it, last])]),
+        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER),
         one_line(),
-        f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(t('can.button')), ' '.join([*more, last]), *([' '.join(facts_of_it)] if facts_of_it else [])]),
-        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
+        f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>',
+        tidy_links(t('top.jump')), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
-        f'{bold(t("release.title"))}<br>{t("release.highlights")}',
+        f'{bold(t("release.title"))}<br>{tidy_links(t("release.highlights"))}',
         f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[{t("links.bot")}]({link("bot")})<br>{t("iphone.note")}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
@@ -582,7 +614,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         blocks = [blocks[0], '<div dir="rtl">', *blocks[1:], '</div>']
     if code == 'en':
         blocks.append(MCP_NAME)
-    return near('\n\n'.join(blocks) + '\n', code)
+    text = near('\n\n'.join(blocks) + '\n', code)
+    return dots_from_the_right(text) if is_rtl else text
 
 
 def catalog(folder=HERE):
