@@ -437,7 +437,7 @@ class Home:
 
     def vpn_server(self, on):
         if on:
-            run('docker', 'exec', '-d', 'internet', 'sing-box', 'run', '-c', '/test/vpn.json')
+            run('docker', 'exec', '-d', 'internet', '/bin/sh', '-c', 'exec sing-box run -c /test/vpn.json >> /tmp/vpn.log 2>&1')
         else:
             run('docker', 'exec', 'internet', 'killall', '-9', 'sing-box')
 
@@ -591,6 +591,15 @@ class Home:
             ip -4 rule; ip -4 route show table all; ip -6 rule; ip -6 route show table all; ip addr
             nft list ruleset; cat /tmp/resolv.conf.d/resolv.conf.auto; ubus call service list | grep -A40 proxy-workbench
             logread | tail -n 80''', ok=False))
+        print(run('docker', 'exec', 'internet', 'tail', '-n', '30', '/tmp/vpn.log', ok=False))
+        # The same by hand and with a loud log.
+        print(self.router(f'''/etc/init.d/proxy-workbench-vpn stop; cd /tmp
+            /usr/libexec/proxy-workbench-vpn/config-gen.sh sing-box 'trojan://test@{VPN}:443?sni=vpn.example.com#x' 10809 pwbtest 0x100 /tmp/loud.json
+            sed -i s/fatal/debug/ /tmp/loud.json; sing-box run -c /tmp/loud.json > /tmp/loud.log 2>&1 &
+            sleep 4; url=https://cp.cloudflare.com/generate_204
+            uclient-fetch -T 8 -O /dev/null $url; echo "directly: $?"
+            http_proxy=http://127.0.0.1:10809 https_proxy=http://127.0.0.1:10809 uclient-fetch -T 8 -O /dev/null $url; echo "through the core: $?"
+            tail -n 40 /tmp/loud.log; killall sing-box''', ok=False))
         for name in ('router', 'internet'):
             print(run('docker', 'logs', '--tail', '80', name, ok=False))
         print((self.folder / 'internet.out').read_text()[-4000:])
