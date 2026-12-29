@@ -6,7 +6,7 @@ name: Repeat the build
 # docs/development/repeat-build.md explains the result.
 on:
   push:
-    branches: [ci/repeat]
+    branches: [ci/repeat, new/repro]
   pull_request:
     paths:
       - .github/workflows/repeat-build.yml
@@ -76,6 +76,8 @@ jobs:
   systems:
     name: The same files from three systems
     needs: small
+    # At times GitHub has no free Mac. The other systems are compared all the same, and the run stays red.
+    if: ${{ !cancelled() && !inputs.tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -93,17 +95,18 @@ jobs:
         run: |
           set -eu
           for browser in chrome firefox; do
-            for system in linux macos windows; do
-              python packaging/repeat_build.py compare "$(ls built/built-on-$system/proxy-workbench-extension-$browser-*.zip)" \
+            for system in built/built-on-*; do
+              python packaging/repeat_build.py compare "$(ls "$system"/proxy-workbench-extension-$browser-*.zip)" \
                 "docs/assets/extension/proxy-workbench-extension-$browser.zip"
             done
           done
       - name: The wheel and the source archive hold the same files everywhere
         run: |
           set -eu
-          for system in macos windows; do
+          for system in built/built-on-*; do
             for file in built/built-on-linux/*.whl built/built-on-linux/*.tar.gz; do
-              python packaging/repeat_build.py compare --contents "built/built-on-$system/${file##*/}" "$file"
+              echo "$system"
+              python packaging/repeat_build.py compare --contents "$system/${file##*/}" "$file"
             done
           done
 
