@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing, redirect_stderr, redirect_stdout
 import ctypes
+import getpass
 import hashlib
 import io
 import json
@@ -463,6 +464,55 @@ class ProgramOwnershipTests(unittest.TestCase):
         self.assertFalse(hook_program.others_can_replace(self.program))
         with mock.patch.object(hook_program.os, 'geteuid', return_value=real + 1):
             self.assertTrue(hook_program.others_can_replace(self.program))
+
+    def test_the_program_that_reads_a_script_is_checked_too(self):
+        shared = self.home / 'shared'
+        shared.mkdir()
+        (shared / 'sh').symlink_to('/bin/sh')
+        body = self.program.read_text(encoding='utf-8')
+        for line in (f'#!{shared}/sh', f'#! {shared}/sh -e'):
+            with self.subTest(line=line):
+                self.program.write_text(body.replace('#!/bin/sh', line), encoding='utf-8')
+                shared.chmod(0o777)
+                self._refused(self.program)
+                shared.chmod(0o700)
+                self.assertEqual(self._run(self.program)['status'], 'ok')
+                self.ran.unlink()
+        self.program.write_text(body.replace('#!/bin/sh', '#!sh'), encoding='utf-8')
+        self._refused(self.program)  # Found in whatever folder the watcher was started.
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'access lists of macOS')
+    def test_access_lists_of_macos_count_like_file_modes(self):
+        def allow(target, rule):
+            subprocess.run(['/bin/chmod', '+a', rule, str(target)], check=True, capture_output=True)
+
+        def clear(target):
+            subprocess.run(['/bin/chmod', '-N', str(target)], check=True, capture_output=True)
+
+        self.assertEqual(self._run(self.program)['status'], 'ok')
+        self.ran.unlink()
+        for target, rule in ((self.program, 'everyone allow write,append'), (self.program, 'staff allow writesecurity'),
+                             (self.folder, 'everyone allow add_file,delete_child'), (self.folder, 'everyone allow delete')):
+            with self.subTest(target=target.name, rule=rule):
+                allow(target, rule)
+                self._refused(self.program)
+                clear(target)
+        for rule in ('everyone deny delete', 'everyone allow read,execute', f'{getpass.getuser()} allow write',
+                     'everyone allow add_file,only_inherit,directory_inherit'):
+            with self.subTest(rule=rule):
+                allow(self.folder, rule)
+                self.assertEqual(self._run(self.program)['status'], 'ok')
+                clear(self.folder)
+        # Whoever can edit the list chooses what runs, for the watcher and for a schedule.
+        config = self.home / post_export.COMMANDS_CONFIG_FILE
+        allow(config, 'everyone allow write')
+        self.ran.unlink()
+        for start in (lambda: post_export.run_hook_command(self.home, 'notify', EVENT),
+                      lambda: post_export.run_allowed_command(self.home, 'notify', export_dir=self.home)):
+            with self.assertRaises(post_export.PostExportError) as ctx:
+                start()
+            self.assertEqual(ctx.exception.code, 'config_not_private')
+        self.assertFalse(self.ran.exists())
 
 
 class WindowsPermissionTests(unittest.TestCase):
