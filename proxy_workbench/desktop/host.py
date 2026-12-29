@@ -385,6 +385,7 @@ class DesktopHost:
                                    network=list(network_fingerprint()), network_changed_at=None,
                                    network_state='')
         self._quitting = False
+        self._quit_lock = threading.Lock()
         self.quit_reason, self.updater = '', None
         self._handover_lease = None
         self._pending_adoption = None
@@ -591,7 +592,11 @@ class DesktopHost:
             return True
 
     def adopt(self, server):
-        self.server = server
+        with self._quit_lock:
+            self.server = server
+            already_quitting = self._quitting
+        if already_quitting:
+            threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
         # start_platform precedes GUI startup. Apply the baseline and any
         # outstanding native sleep before accepting a subsequent wake.
         with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
@@ -1019,9 +1024,10 @@ class DesktopHost:
         has to do is count the clients that are about to lose their connection
         and ask the server to stop serving.
         """
-        if self._quitting:
-            return False
-        self._quitting, self.quit_reason = True, reason
+        with self._quit_lock:
+            if self._quitting:
+                return False
+            self._quitting, self.quit_reason = True, reason
         if (reason == 'update' and self.updater is not None and self.updater.keep_connection
                 and self.updater.wanted()):
             session = getattr(getattr(getattr(getattr(self.app, '_unblock', None), 'service', None),
@@ -1048,7 +1054,8 @@ class DesktopHost:
               flush=True)
         if self.tray is not None:
             self.tray.stop()
-        server = self.server
+        with self._quit_lock:
+            server = self.server
         if server is None:
             return True
         threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()

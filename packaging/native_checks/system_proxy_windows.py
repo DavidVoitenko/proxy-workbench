@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -58,10 +59,16 @@ def end_session(*processes, leaves=False):
     user.GetWindowThreadProcessId.argtypes = [w.HWND, c.POINTER(w.DWORD)]
     user.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT, c.POINTER(c.c_size_t)]
     user.SendMessageTimeoutW.restype = c.c_ssize_t
-    while window := user.FindWindowExW(None, window, WINDOW, None):
-        user.GetWindowThreadProcessId(window, c.byref(owner))
-        if owner.value in processes:
+    deadline = time.monotonic() + 5.0
+    while True:
+        window = None
+        while window := user.FindWindowExW(None, window, WINDOW, None):
+            user.GetWindowThreadProcessId(window, c.byref(owner))
+            if owner.value in processes:
+                break
+        if window or time.monotonic() >= deadline:
             break
+        time.sleep(0.05)
     require(window, 'nobody_listens_for_the_sign_out', str(processes))
     for message, sure, expected in ((0x11, 0, 1), (0x16, 1, 0)):        # WM_QUERYENDSESSION, WM_ENDSESSION
         answer = c.c_size_t()

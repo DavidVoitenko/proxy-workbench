@@ -41,18 +41,10 @@ def wait(message, probe, timeout=25):
     raise WaitExpired(message)
 
 
-class MemoryRun:
-    """The worker has no access to the user's Run key through winreg."""
-
-    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ = 1, 1, 2, 1
-    line = None
-
-    def OpenKey(self, root, path, *args):
-        require(root == self.HKEY_CURRENT_USER and path == r'Software\Microsoft\Windows\CurrentVersion\Run',
-                'unexpected registry key')
-        return self
-
-    CreateKeyEx = OpenKey
+class _MemoryKey:
+    def __init__(self, registry, approved):
+        self.registry = registry
+        self.approved = approved
 
     def __enter__(self):
         return self
@@ -63,19 +55,59 @@ class MemoryRun:
     def Close(self):
         pass
 
+
+class MemoryRun:
+    """The worker has no access to the user's Run key through winreg."""
+
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ, REG_BINARY = 1, 1, 2, 1, 3
+    RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+    APPROVED_KEY = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+    line = None
+    approved = None
+
+    def OpenKey(self, root, path, *args):
+        if root == self.HKEY_CURRENT_USER and path == self.RUN_KEY:
+            return _MemoryKey(self, False)
+        if root == self.HKEY_CURRENT_USER and path == self.APPROVED_KEY:
+            if self.approved is None:
+                raise FileNotFoundError
+            return _MemoryKey(self, True)
+        require(False, 'unexpected registry key')
+
+    def CreateKeyEx(self, root, path, *args):
+        if root == self.HKEY_CURRENT_USER and path == self.RUN_KEY:
+            return _MemoryKey(self, False)
+        if root == self.HKEY_CURRENT_USER and path == self.APPROVED_KEY:
+            return _MemoryKey(self, True)
+        require(False, 'unexpected registry key')
+
     def QueryValueEx(self, key, name):
-        require(key is self and name == 'ProxyWorkbench', 'unexpected login item')
+        require(isinstance(key, _MemoryKey) and key.registry is self and name == 'ProxyWorkbench',
+                'unexpected login item')
+        if key.approved:
+            if self.approved is None:
+                raise FileNotFoundError
+            return self.approved, self.REG_BINARY
         if self.line is None:
             raise FileNotFoundError
         return self.line, self.REG_SZ
 
     def SetValueEx(self, key, name, reserved, kind, value):
-        require(key is self and name == 'ProxyWorkbench' and kind == self.REG_SZ, 'unexpected Run value')
+        require(isinstance(key, _MemoryKey) and key.registry is self and name == 'ProxyWorkbench',
+                'unexpected Run value')
+        if key.approved:
+            require(kind == self.REG_BINARY, 'unexpected StartupApproved value')
+            self.approved = value
+            return
+        require(kind == self.REG_SZ, 'unexpected Run value')
         self.line = value
 
     def DeleteValue(self, key, name):
         self.QueryValueEx(key, name)
-        self.line = None
+        if key.approved:
+            self.approved = None
+        else:
+            self.line = None
 
 
 def profile(home):

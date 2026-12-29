@@ -100,7 +100,9 @@ class SessionEnd:
         instance = kernel.GetModuleHandleW(None)
         entry = Class(procedure=procedure(receive), instance=instance, name=WINDOW)
         if not user.RegisterClassW(c.byref(entry)):
-            raise c.WinError(c.get_last_error())
+            error = c.get_last_error()
+            if error != 1410:       # ERROR_CLASS_ALREADY_EXISTS
+                raise c.WinError(error)
         # An ordinary window that is never shown. One for messages only would not be asked.
         if not user.CreateWindowExW(0, WINDOW, WINDOW, 0, 0, 0, 0, 0, None, None, instance, None):
             raise c.WinError(c.get_last_error())
