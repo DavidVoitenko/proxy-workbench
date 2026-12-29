@@ -321,6 +321,7 @@ class SharePage:
     """
 
     _gives = True                       # False for a page with nothing to fetch, see `family_page`.
+    _hold = HOLD                        # Seconds to keep waiting after opening; 0 keeps the original deadline.
 
     def __init__(self, export=None, *, files=(), title=share.TITLE, host=None, network=None, port=0,
                  minutes=MINUTES, device=None, settings=None, strangers=False, feed=None, profile_kind=None,
@@ -448,7 +449,8 @@ class SharePage:
                     raise UnblockError('already_used')
             else:
                 self._state, self._peer, self._retry = 'opened', peer, retry.encode()
-                self._deadline = max(self._deadline, self._clock() + HOLD)
+                if self._hold:
+                    self._deadline = max(self._deadline, self._clock() + self._hold)
             return self._payload()
 
     def _payload(self):

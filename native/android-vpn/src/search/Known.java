@@ -229,6 +229,12 @@ public final class Known {
         return now == null ? Finds.EMPTY : now;
     }
 
+    /** Loads from disk when preload() has not finished yet. Not on the main thread. */
+    public static Finds finds(Context context) {
+        Finds now = finds;
+        return now != null ? now : OpenStore.found(context);
+    }
+
     /** Through this server sites have just seen this country. */
     static void found(Context context, OpenNodes.Node node, String country, int ms) {
         found(context, node, country, ms, true);

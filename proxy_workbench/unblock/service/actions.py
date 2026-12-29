@@ -29,7 +29,7 @@ from . import (
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
 from ..servers import ikev2_actions as service_ikev2, strong_actions as service_strong
-from ..sharing import family_actions, family_lan, home_exit_actions  # noqa: F401  (register their panels)
+from ..sharing import family_actions, family_lan, family_page, home_exit_actions  # noqa: F401  (register their panels)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries

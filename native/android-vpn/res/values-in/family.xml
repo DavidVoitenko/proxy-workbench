@@ -23,4 +23,5 @@
     <string name="family_move_undone">Alamat lama sudah kembali.</string>
     <string name="family_move_old">Pesan ini sudah usang. Anda sudah punya alamat yang lebih baru.</string>
     <string name="family_move_foreign">Pesan ini bukan tentang server Anda, atau akses Anda sudah berakhir. Minta undangan baru kepada pemiliknya.</string>
+    <string name="family_need_public">Untuk berbagi hasil pencarian, izinkan server publik di kedua perangkat.</string>
 </resources>

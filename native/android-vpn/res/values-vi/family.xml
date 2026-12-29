@@ -23,4 +23,5 @@
     <string name="family_move_undone">Đã khôi phục địa chỉ cũ.</string>
     <string name="family_move_old">Tin nhắn này đã cũ. Bạn đã có địa chỉ mới hơn.</string>
     <string name="family_move_foreign">Tin nhắn này không liên quan đến máy chủ của bạn, hoặc quyền truy cập của bạn đã kết thúc. Hãy xin chủ máy chủ lời mời mới.</string>
+    <string name="family_need_public">Để chia sẻ kết quả tìm kiếm, hãy cho phép dùng máy chủ công cộng trên cả hai thiết bị.</string>
 </resources>

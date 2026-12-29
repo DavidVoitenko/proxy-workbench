@@ -23,4 +23,5 @@
     <string name="family_move_undone">আগের ঠিকানা ফিরে এসেছে।</string>
     <string name="family_move_old">এই বার্তাটি পুরোনো। আপনার কাছে আগে থেকেই নতুন ঠিকানা আছে।</string>
     <string name="family_move_foreign">এই বার্তাটি আপনার সার্ভার সম্পর্কে নয়, অথবা আপনার অ্যাক্সেস শেষ হয়েছে। মালিকের কাছে নতুন আমন্ত্রণ চান।</string>
+    <string name="family_need_public">খুঁজে পাওয়া সার্ভার শেয়ার করতে দুই ডিভাইসেই পাবলিক সার্ভারের অনুমতি দিন।</string>
 </resources>

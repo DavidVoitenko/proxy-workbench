@@ -23,4 +23,5 @@
     <string name="family_move_undone">L’ancienne adresse est rétablie.</string>
     <string name="family_move_old">Ce message n’est plus à jour. Vous avez déjà une adresse plus récente.</string>
     <string name="family_move_foreign">Ce message ne concerne pas vos serveurs, ou votre accès a pris fin. Demandez une nouvelle invitation au propriétaire.</string>
+    <string name="family_need_public">Pour partager les résultats, autorisez les serveurs publics sur les deux appareils.</string>
 </resources>
