@@ -14,6 +14,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=ar"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ar/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-dark.webp"><img src="../assets/readme/ar/hero-light.webp" alt="صفحة Internet: متصل، مع البلد والزر الدائري الكبير" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.ar.html) · [iPhone](https://proxyworkbench.com/iphone.ar.html) · [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) · [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>‏VPN مجاني وبروكسيات مجانية</h1>
 
 <b>افتح المواقع المحجوبة بزر واحد</b><br>تطبيق واحد يعثر على خوادم وبروكسيات عاملة ويفحصها على جهازك. بلا حساب، والمصدر مفتوح.<br>‏Windows وmacOS وLinux وAndroid. على iPhone وiPad، ثبّت ملف تعريف VPN.
@@ -34,7 +36,7 @@
 
 <b>الجديد في الإصدار 4.6</b><br>[قياس زمن الاستجابة قبل اللعب](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [مشاركة خادم مع العائلة](https://proxyworkbench.com/start/family.ar.html) · [إعداد OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [إضافة وكيل إلى تيليجرام](https://proxyworkbench.com/start/free-telegram-proxy.ar.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ar.html)</b> ثبّت تطبيق sing-box المجاني من App Store. افتح صفحتنا في Safari وأضف ملف الإعداد الخاص بنا، ثم شغّل VPN في sing-box.<br>‏<b>[VPN المدمج](https://proxyworkbench.com/start/iphone-built-in-vpn.ar.html)</b> نزّل ملف إعداد VPN Gate غير الموقّع من Safari. راجعه وثبّته في الإعدادات. اختر الخادم وبدّله يدويًا.<br>[الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot)<br>ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
 
 <a id="free-vpn"></a>
 
@@ -271,6 +273,8 @@ Linux · `sha256sum 'FILE'`
 - [خادمك الخاص · IKEv2](https://proxyworkbench.com/start/iphone-own-server.ar.html)
 
 ليس لدينا تطبيق خاص بنا في App Store. لا نتحمل مسؤولية خوادم الآخرين.
+
+[الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -737,6 +741,6 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="الإصدار" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="التنزيلات" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="الترخيص" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.ar.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.ar.html) · [iPhone](https://proxyworkbench.com/iphone.ar.html) · [الإعداد عبر بوت تيليجرام](https://t.me/ProxyWorkbenchBot) · [الأخبار في قناة تيليجرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>

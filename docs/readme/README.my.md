@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=my"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/my/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-dark.webp"><img src="../assets/readme/my/hero-light.webp" alt="Internet စာမျက်နှာတွင် ချိတ်ဆက်ထားပြီး နိုင်ငံနှင့် ခလုတ်ဝိုင်းကြီးကို ပြထားသည်" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.my.html) · [iPhone](https://proxyworkbench.com/iphone.my.html) · [Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ](https://t.me/ProxyWorkbenchBot) · [Telegram ချန်နယ်ရှိ သတင်းများ](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>အခမဲ့ VPN နဲ့ အခမဲ့ ပ⁠ရောက်စီတွေ</h1>
 
 <b>ခလုတ်တစ်ချက်နှိပ်ပြီး ပိတ်ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ</b><br>အက်ပ်တစ်ခုတည်းနဲ့ အလုပ်လုပ်တဲ့ ဆာဗာနဲ့ ပရောက်စီတွေကို ရှာပြီး သင့်စက်ပေါ်မှာ စစ်ဆေးပေးပါတယ်။ အကောင့်မလိုပါဘူး၊ အရင်းအမြစ်ကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။<br>Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone နဲ့ iPad မှာ VPN ပရိုဖိုင်ကို ထည့်သွင်းပါ။
@@ -32,7 +34,7 @@
 
 <b>ဗားရှင်း 4.6 တွင် ပါဝင်လာသည့် လုပ်ဆောင်ချက်များ</b><br>[ဂိမ်းမကစားမီ ပင်းချိန်တိုင်းရန်](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [မိသားစုနှင့် ဆာဗာမျှသုံးရန်](https://proxyworkbench.com/start/family.my.html) · [OpenWrt စနစ်ထည့်သွင်းရန်](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Telegram တွင် ပရောက်စီထည့်ရန်](https://proxyworkbench.com/start/free-telegram-proxy.my.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.my.html)</b> App Store မှ အခမဲ့ sing-box အက်ပ်ကို ထည့်သွင်းပါ။ Safari တွင် ကျွန်ုပ်တို့၏ စာမျက်နှာကိုဖွင့်ပြီး ပရိုဖိုင်ကို ထည့်ပါ။ ထို့နောက် sing-box တွင် VPN ကို ဖွင့်ပါ။<br><b>[ဖုန်းတွင်ပါသည့် VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)</b> Safari မှ VPN Gate ၏ လက်မှတ်မထိုးထားသော ပရိုဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ ဆက်တင်များတွင် စစ်ဆေးပြီး ထည့်သွင်းပါ။ ဆာဗာကို ကိုယ်တိုင်ရွေးပြီး ပြောင်းပါ။<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>App Store တွင် ကျွန်ုပ်တို့၏ ကိုယ်ပိုင်အက်ပ် မရှိပါ။ အခြားသူများ၏ ဆာဗာများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.my.html)</b> App Store မှ အခမဲ့ sing-box အက်ပ်ကို ထည့်သွင်းပါ။ Safari တွင် ကျွန်ုပ်တို့၏ စာမျက်နှာကိုဖွင့်ပြီး ပရိုဖိုင်ကို ထည့်ပါ။ ထို့နောက် sing-box တွင် VPN ကို ဖွင့်ပါ။<br><b>[ဖုန်းတွင်ပါသည့် VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.my.html)</b> Safari မှ VPN Gate ၏ လက်မှတ်မထိုးထားသော ပရိုဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ ဆက်တင်များတွင် စစ်ဆေးပြီး ထည့်သွင်းပါ။ ဆာဗာကို ကိုယ်တိုင်ရွေးပြီး ပြောင်းပါ။<br>[Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ](https://t.me/ProxyWorkbenchBot)<br>App Store တွင် ကျွန်ုပ်တို့၏ ကိုယ်ပိုင်အက်ပ် မရှိပါ။ အခြားသူများ၏ ဆာဗာများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [ကိုယ်ပိုင်ဆာဗာ · IKEv2](https://proxyworkbench.com/start/iphone-own-server.my.html)
 
 App Store တွင် ကျွန်ုပ်တို့၏ ကိုယ်ပိုင်အက်ပ် မရှိပါ။ အခြားသူများ၏ ဆာဗာများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
+
+[Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.my.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.my.html) · [iPhone](https://proxyworkbench.com/iphone.my.html) · [Telegram bot ဖြင့် စနစ်ထည့်သွင်းပါ](https://t.me/ProxyWorkbenchBot) · [Telegram ချန်နယ်ရှိ သတင်းများ](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

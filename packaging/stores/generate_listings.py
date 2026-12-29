@@ -80,6 +80,17 @@ _BOLD_RE = re.compile(r'\*\*([^*]+)\*\*')
 _CODE_RE = re.compile(r'`([^`]+)`')
 _SPACE_RE = re.compile(r'[ \t]{2,}')
 
+SITE = 'https://proxyworkbench.com'
+BOT = 'https://t.me/ProxyWorkbenchBot'
+CHANNEL = 'https://t.me/ProxyWorkbench'
+
+
+def _links(readme: dict) -> str:
+    """The site, the bot that sets things up and the channel with the news, each with its own words. F-Droid gets none of
+    them but the site: it marks an app that leads to a service outside the free software."""
+    return '\n'.join([SITE, f"{readme['links.bot']}: {BOT}", f"{readme['links.channel']}: {CHANNEL}"])
+
+
 _DESKTOP_CAN_KEYS = ('can.proxy', 'can.why', 'can.avoid', 'can.find', 'can.site', 'can.clean')
 _ANDROID_KEYS = ('can.proxy', 'can.find', 'android.tv')
 
@@ -118,7 +129,7 @@ def _load_locale_sources(readme_code: str, ext_code: str) -> tuple[dict, dict, d
     return ext, readme, site
 
 
-def _build_ext_description(ext: dict, copy: dict, *, include_tab: bool) -> str:
+def _build_ext_description(ext: dict, copy: dict, readme: dict, *, include_tab: bool) -> str:
     countries = ext['extplus_sites']
     if include_tab:
         countries += ' / ' + ext['extplus_tab']
@@ -138,6 +149,8 @@ def _build_ext_description(ext: dict, copy: dict, *, include_tab: bool) -> str:
         f"{ext['check_ip']}: {_clean(ext['check_note'])}",
         '',
         copy['warning'],
+        '',
+        _links(readme),
     ])
 
 
@@ -181,21 +194,21 @@ def build_all_listings() -> dict[str, dict[str, dict]]:
             'bcp47': bcp47,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, copy, include_tab=False),
+            'description': _build_ext_description(ext, copy, readme, include_tab=False),
         }
 
         stores['firefox-addons'][ext_code] = {
             'bcp47': bcp47,
             'title': ext_title,
             'summary': ext_desc_short,
-            'description': _build_ext_description(ext, copy, include_tab=True),
+            'description': _build_ext_description(ext, copy, readme, include_tab=True),
         }
 
         stores['edge-addons'][ext_code] = {
             'bcp47': bcp47,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, copy, include_tab=False),
+            'description': _build_ext_description(ext, copy, readme, include_tab=False),
         }
 
         ms_features = [_clean(readme[k]) for k in _DESKTOP_CAN_KEYS]
@@ -203,7 +216,7 @@ def build_all_listings() -> dict[str, dict[str, dict]]:
             'bcp47': bcp47,
             'title': 'Proxy Workbench',
             'short_description': copy['short'],
-            'description': '\n\n'.join([copy['intro'], copy['desktop'], copy['warning']]),
+            'description': '\n\n'.join([copy['intro'], copy['desktop'], copy['warning'], _links(readme)]),
             'features': ms_features,
             'keywords': _build_ms_keywords(site),
         }
@@ -221,7 +234,7 @@ def build_all_listings() -> dict[str, dict[str, dict]]:
             'readme_code': readme_code,
             'title': android_title,
             'short_description': copy['short'],
-            'full_description': android_full,
+            'full_description': android_full + '\n\n' + '\n'.join(_links(readme).split('\n')[1:]),
         }
         stores['fdroid'][bcp47] = {
             'readme_code': readme_code,

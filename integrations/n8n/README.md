@@ -2,7 +2,7 @@
 
 Run checks on your own proxy collection and use fresh results in self-hosted n8n. Monitor the local gateway, react to changes, or check a saved job's progress without exporting addresses.
 
-[Download Proxy Workbench](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Setup guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.3/docs/n8n.md) · [Example workflows](https://github.com/DavidVoitenko/proxy-workbench/tree/v3.3.3/integrations/n8n/examples)
+[Download Proxy Workbench](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Setup guide](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.3.3/docs/n8n.md) · [Example workflows](https://github.com/DavidVoitenko/proxy-workbench/tree/v3.3.3/integrations/n8n/examples) · [Website](https://proxyworkbench.com/) · [Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot) · [News in the Telegram channel](https://t.me/ProxyWorkbench)
 
 This is a community integration for self-hosted n8n. It requires a separate Proxy Workbench instance on the same machine. It is not verified by n8n or available on n8n Cloud. Starting a check and reading results require separate opt-ins.
 

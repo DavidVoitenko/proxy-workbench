@@ -4,6 +4,8 @@
 
 ご協力ありがとうございます。不具合の報告、新しい公開プロキシ一覧の提案、翻訳、ドキュメント、コードの改善を歓迎します。
 
+設定のお手伝いだけが必要な方へ。[Telegram ボット](https://t.me/ProxyWorkbenchBot)が手順を一つずつ案内します。お知らせや新バージョンは [Telegram チャンネル](https://t.me/ProxyWorkbench)で公開しています。
+
 ## すぐにできること
 
 - **不具合を報告する：** [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) を作成し、OS、アプリのバージョン、期待していた動作を書いてください。**使い方**にある診断情報も役立ちます。

@@ -4,6 +4,12 @@ contact_links:
   - name: Talk, vote and ask / Поговорить, проголосовать, спросить
     url: https://github.com/DavidVoitenko/proxy-workbench/discussions
     about: Questions, ideas to vote for and what people have built. Вопросы, идеи для голосования и то, что сделали другие.
+  - name: Set up with the Telegram bot / Настроить через бота в Telegram
+    url: https://t.me/ProxyWorkbenchBot
+    about: The bot sets up the VPN step by step on iPhone, Android and computer. Бот по шагам настроит VPN на iPhone, Android и компьютере.
+  - name: News in the Telegram channel / Новости в канале Telegram
+    url: https://t.me/ProxyWorkbench
+    about: New versions and news. Новые версии и новости.
   - name: Security vulnerability / Уязвимость
     url: https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new
     about: Report vulnerabilities privately, not in a public issue. Сообщайте об уязвимостях закрыто.

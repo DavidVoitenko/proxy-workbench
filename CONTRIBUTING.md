@@ -4,6 +4,8 @@
 
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 
+Do you only need help with setting up? The [Telegram bot](https://t.me/ProxyWorkbenchBot) goes through it step by step. News and new versions are in the [Telegram channel](https://t.me/ProxyWorkbench).
+
 ## Quick ways to help
 
 **In five minutes, without code.** What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post.

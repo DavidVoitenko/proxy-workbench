@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Не видно або недоступно"
-  }
+  },
+  "link_bot": { "message": "Налаштувати через бота в Telegram" },
+  "link_channel": { "message": "Новини в каналі Telegram" }
 }

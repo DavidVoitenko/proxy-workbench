@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "مخفي أو غير متاح"
-  }
+  },
+  "link_bot": { "message": "الإعداد عبر بوت تيليجرام" },
+  "link_channel": { "message": "الأخبار في قناة تيليجرام" }
 }

@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "छिपा या उपलब्ध नहीं"
-  }
+  },
+  "link_bot": { "message": "Telegram बॉट से सेटअप करें" },
+  "link_channel": { "message": "Telegram चैनल पर ख़बरें" }
 }

@@ -79,6 +79,8 @@ ALLOWED_URL_HOSTS = frozenset({
     'www.gstatic.com',
     'api64.ipify.org',
 })
+#: Only a link in the popup that the person opens by a click, never an address that the extension fetches: no script can use it.
+ALLOWED_LINK_HOSTS = frozenset({'proxyworkbench.com', 't.me'})
 ALLOWED_URL_PREFIXES = (
     'http://user:pass@host:8080',
     'http://[',
@@ -98,6 +100,7 @@ _INLINE_SCRIPT_RE = re.compile(r'<script\b(?![^>]*\bsrc=)[^>]*>.*?</script>', re
 _SCRIPT_SRC_RE = re.compile(r'<script\b[^>]*\bsrc=["\']([^"\']+)["\']', re.IGNORECASE)
 _LINK_HREF_RE = re.compile(r'<link\b[^>]*\bhref=["\']([^"\']+)["\']', re.IGNORECASE)
 _INLINE_EVENT_RE = re.compile(r'\bon(?:click|load|error|change|submit|input|mouseover|focus|blur|keydown|keyup)\s*=', re.IGNORECASE)
+_ANCHOR_HREF_RE = re.compile(r'<a\b(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*\bhref="(https://[^"\s]+)"', re.IGNORECASE)
 _URL_LITERAL_RE = re.compile(r'https?://[^\s\'"`<>)]+')
 _MSG_REF_RE = re.compile(r'^__MSG_([A-Za-z0-9_]+)__$')
 _GECKO_ID_RE = re.compile(r'^(?:[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\{[0-9a-fA-F-]{36}\})$')
@@ -189,9 +192,11 @@ def _scan_js_and_html(name: str, data: bytes, all_members: set[str], errors: lis
                 resolved = (parent / href).as_posix()
                 if resolved not in all_members:
                     errors.append(f'Linked file referenced by {name} missing from archive: {resolved}')
+        links = {url for url in _ANCHOR_HREF_RE.findall(text)
+                 if (re.match(r'^https://([^/:?#]+)', url) or [None, ''])[1].lower() in ALLOWED_LINK_HOSTS}
         for url in _URL_LITERAL_RE.findall(text):
             clean = url.rstrip('.,;:')
-            if not _check_url_allowed(clean):
+            if clean not in links and not _check_url_allowed(clean):
                 errors.append(f'Unexpected URL literal in {name}: {clean}')
 
 

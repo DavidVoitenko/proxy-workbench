@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "非表示または利用不可"
-  }
+  },
+  "link_bot": { "message": "Telegramボットで設定" },
+  "link_channel": { "message": "Telegramチャンネルでお知らせ" }
 }

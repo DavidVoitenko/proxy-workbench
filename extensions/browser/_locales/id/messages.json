@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Tersembunyi atau tidak tersedia"
-  }
+  },
+  "link_bot": { "message": "Atur lewat bot Telegram" },
+  "link_channel": { "message": "Kabar terbaru di kanal Telegram" }
 }

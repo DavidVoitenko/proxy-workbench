@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "Bị ẩn hoặc không khả dụng"
-  }
+  },
+  "link_bot": { "message": "Cài đặt qua bot Telegram" },
+  "link_channel": { "message": "Tin mới trên kênh Telegram" }
 }

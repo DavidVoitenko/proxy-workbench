@@ -58,6 +58,8 @@
     honest_webrtc_on: 'WebRTC non-proxied UDP is limited while connected.',
     honest_webrtc_off: 'WebRTC can still show your real address if the browser blocks this setting.',
     honest_nothing_sent: 'Settings stay in this browser.',
+    link_bot: 'Set up with the Telegram bot',
+    link_channel: 'News in the Telegram channel',
     latency_ms: '$1 ms',
     details_toggle: 'Settings',
     only_site: 'Only this site',
@@ -496,6 +498,8 @@
 
     el('honest-browser-only').textContent = t('honest_browser_only');
     el('honest-nothing').textContent = t('honest_nothing_sent');
+    el('link-bot').textContent = t('link_bot');
+    el('link-channel').textContent = t('link_channel');
 
     el('consent-title').textContent = t('consent_title');
     el('consent-body').textContent = t('consent_body');
