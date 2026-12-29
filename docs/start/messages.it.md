@@ -104,7 +104,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 [Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
 
 - Prima devi accedere o pagare per usare questa rete. Apri un sito qualsiasi nel browser e fallo: la ricerca riprenderà da sola.
-- Questa rete richiede prima l’accesso o un pagamento e blocca internet per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi connettiti di nuovo.
+- Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi riconnettiti.
 - Rete sconosciuta. La VPN non si è attivata da sola
 - Rete sconosciuta. Apri l'app e attiva la VPN.
 - Rete sconosciuta, e la VPN non si è attivata da sola. Apri l'app.
@@ -118,7 +118,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Non ancora
 - Internet c’è, ma questa rete ha chiuso tutti i server trovati.
 - Questi siti non si sono aperti con nessun modo disponibile: …. Prova un altro modo o scopri che cosa li blocca.
-- Non hai consentito i server gratuiti: senza di loro, qui i siti non si aprivano.
+- Non hai consentito i server gratuiti: senza di essi i siti non si sono aperti.
 - Internet in pausa
 - Nessuna chiave risponde e hai chiesto di non andare online senza protezione. Attendi o premi «Disconnetti»
 - I programmi con l’indirizzo … ora non aprono nulla, gli altri vanno direttamente
@@ -141,7 +141,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Non ci sono più server fuori dai paesi che hai escluso.
 - Ora non è stato trovato alcun proxy gratuito funzionante. Riprova più tardi o usa un altro modo: un invito, Tor o una tua chiave.
 - Restano solo server pubblici. Prima leggi il rischio e accettalo.
-- In questo paese ora non funziona alcun server: ….
+- Ora nessun server gratuito funziona in questo paese: ….
 - Non è stato trovato alcun server funzionante al di fuori dei paesi che hai escluso.
 - Nessun server pubblico trovato. Riprova più tardi o da un’altra rete.
 - Un sito non si apre più
@@ -356,11 +356,11 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Per usare due server servono paesi diversi.
 - È selezionata una protezione più avanzata. Per usare un solo server, scegli prima quella normale.
 - Non abbiamo trovato due server funzionanti insieme. Non è stata attivata una protezione più debole.
-- Protezione doppia non disponibile: non abbiamo trovato due server che funzionano insieme. Riprova o usa un solo server.
-- Protezione doppia non disponibile: non abbiamo trovato due server che funzionano insieme. Riprova.
+- Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova o usa un solo server.
+- Protezione doppia non disponibile: non abbiamo trovato due server che funzionino insieme. Riprova.
 - Tor al momento non funziona qui e non è stato attivato nient'altro.
-- Al momento non funziona nessuna coppia di server, quindi la connessione è chiusa. Per trovare una nuova coppia devi riavviare: premi «Disconnetti», poi «Connetti». Nel frattempo i siti vedono il tuo indirizzo.
-- Per la doppia protezione servono due server. Non hai consentito l’uso di server gratuiti di altre persone e per ora non hai ancora due server tuoi.
+- Al momento non funziona nessuna coppia di server, quindi la connessione è chiusa. Per una nuova coppia devi riconnetterti: premi «Disconnetti», poi «Connetti». Nel frattempo i siti vedono il tuo indirizzo.
+- Per la protezione doppia servono due server. Non hai consentito l’uso di server gratuiti di altre persone e non hai ancora due server tuoi.
 - Protezione sigillata non disponibile: non abbiamo trovato un server UDP funzionante con un percorso verso Cloudflare. Riprova oppure scegli un server.
 - Protezione sigillata non disponibile: non abbiamo trovato un server UDP funzionante con un percorso verso Cloudflare. Riprova.
 - La protezione sigillata richiede un server con UDP prima di Cloudflare. Consenti i server gratuiti oppure aggiungi il tuo.
@@ -459,7 +459,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 
 [Un tuo server d’ingresso per le reti con siti consentiti](own-entry-server.it.md)
 
-- Per prima cosa verifichiamo se in questa rete si aprono davvero solo i siti consentiti.
+- Per prima cosa verifica se in questa rete si aprono davvero solo i siti consentiti.
 - Questa rete guarda il nome del sito, non l’indirizzo. Basta una chiave normale con un nome consentito, un secondo server non serve.
 - Si aprono anche altri siti: ora non ci sono limiti. Verifica di nuovo quando ci saranno.
 - Le risposte si contraddicono. Forse la connessione è solo debole. Verifica di nuovo.
@@ -470,8 +470,8 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Il server risponde, ma ora non ci sono limiti. Verifica di nuovo quando si apriranno solo i siti consentiti.
 - Il server non risponde nemmeno senza limiti. Controlla che sia acceso e che la porta 443 sia aperta.
 - La connessione inizia e si interrompe. Questo indirizzo non va bene.
-- Questa rete non lascia passare l’indirizzo. Prendine un altro.
-- La rete non lascia più passare questo indirizzo. Prendine un altro.
+- Questa rete non lascia passare l’indirizzo. Scegline un altro.
+- La rete non lascia più passare questo indirizzo. Scegline un altro.
 - Confronta l’impronta con quella nel pannello del tuo hosting. Continua solo se sono uguali.
 - Prima guarda cosa cambierà. Non è stato ancora installato nulla.
 - Non si installa nulla finché non premi il pulsante.

@@ -48,7 +48,7 @@ Pulse el botón para detener la búsqueda y vuelva a pulsarlo.<br>[Abra sitios b
 </details>
 
 <details markdown="1">
-<summary>Aún no ha salido</summary>
+<summary>Todavía no</summary>
 
 <a id="not-yet"></a>
 

@@ -62,7 +62,7 @@ order: 1
 </details>
 
 <details markdown="1">
-<summary>Байланыс жоқ</summary>
+<summary>Интернет жоқ</summary>
 
 <a id="offline"></a>
 

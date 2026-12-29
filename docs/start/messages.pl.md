@@ -117,7 +117,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Jeszcze się nie udało
 - Internet działa, ale ta sieć zablokowała wszystkie znalezione serwery.
 - Te strony nie otworzyły się żadnym dostępnym sposobem: …. Spróbuj innego sposobu lub sprawdź, co je blokuje.
-- Nie zezwolono na darmowe serwery, więc te strony się tutaj nie otworzyły.
+- Nie zezwalasz na darmowe serwery, a bez nich strony się tu nie otworzyły.
 - Internet wstrzymany
 - Żaden klucz nie odpowiada, a bez ochrony nie chcesz wychodzić do internetu. Poczekaj lub naciśnij „Rozłącz”
 - Programy z adresem … niczego teraz nie otworzą, pozostałe łączą się bezpośrednio
@@ -140,8 +140,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nie ma już serwerów poza wybranymi przez Ciebie krajami.
 - Nie znaleziono teraz żadnego działającego bezpłatnego proxy. Spróbuj później lub wybierz inny sposób: zaproszenie, Tor albo własny klucz.
 - Zostały tylko serwery publiczne. Najpierw przeczytaj o ryzyku i je zaakceptuj.
-- W tym kraju nie działa teraz żaden bezpłatny serwer: ….
-- Nie znaleziono działającego serwera poza wybranymi przez Ciebie krajami.
+- W tym kraju nie działa teraz żaden darmowy serwer: ….
+- Nie znaleziono działającego serwera poza wykluczonymi przez Ciebie krajami.
 - Nie znaleziono serwerów publicznych. Spróbuj później lub z innej sieci.
 - Strona przestała się otwierać
 - Zostało mało sprawdzonych proxy
@@ -359,7 +359,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Brak podwójnej ochrony: nie znaleziono dwóch współpracujących serwerów. Spróbuj ponownie.
 - Tor teraz tu nie działa. Nie włączono niczego innego.
 - Żadna para serwerów teraz nie działa, więc połączenie jest zamknięte. Nową parę trzeba znaleźć od początku: naciśnij „Rozłącz”, a potem „Połącz”. W międzyczasie strony widzą Twój adres.
-- Do podwójnej ochrony potrzeba dwóch serwerów. Nie zezwalasz na bezpłatne serwery innych osób, a nie masz jeszcze dwóch własnych.
+- Do podwójnej ochrony potrzeba dwóch serwerów. Nie zezwalasz na darmowe serwery innych osób, a nie masz jeszcze dwóch własnych.
 - Brak szczelnej ochrony: nie znaleziono działającego serwera UDP i połączenia przez Cloudflare. Spróbuj ponownie albo wybierz jeden serwer.
 - Brak szczelnej ochrony: nie znaleziono działającego serwera UDP i połączenia przez Cloudflare. Spróbuj ponownie.
 - Szczelna ochrona wymaga serwera z UDP przed Cloudflare. Zezwól na bezpłatne serwery lub dodaj własny.
@@ -471,7 +471,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Połączenie zaczyna się i urywa. Ten adres się nie nadaje.
 - Ta sieć nie przepuszcza adresu. Weź inny.
 - Sieć przestała przepuszczać ten adres. Weź inny.
-- Porównaj odcisk z tym w panelu hostingu. Kontynuuj tylko, gdy są takie same.
+- Porównaj odcisk z tym w panelu hostingu. Kontynuuj tylko wtedy, gdy są takie same.
 - Najpierw zobacz, co się zmieni. Nic jeszcze nie zainstalowano.
 - Nic się nie zainstaluje, dopóki nie naciśniesz przycisku.
 - Serwer jest gotowy. Teraz sprawdź drogę przez oba serwery.
@@ -483,7 +483,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Otwórz kod lub link w tej aplikacji na urządzeniu w sieci z ograniczeniami, a potem wklej tu odpowiedź.
 - Brak odpowiedzi. Najpierw sprawdź w panelu hostingu, czy serwer działa i czy port 443 jest otwarty.
 - Serwer w kraju odpowiada, ale przez oba serwery nie otworzyła się żadna strona. Sprawdź serwer za granicą oraz czas na obu serwerach i na komputerze. Dopiero potem wymień klucz.
-- Zegar serwera się myli. Ustaw go, inaczej urządzenia się nie połączą.
+- Czas na serwerze jest błędny. Ustaw go, inaczej urządzenia się nie połączą.
 - Port na serwerze się nie otworzył. Otwórz go w panelu hostingu.
 - Ten klucz nie potwierdza, czyj to serwer. Inny byłby bezpieczniejszy.
 
@@ -520,7 +520,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Twój dostawca nie pozwala łączyć się z tym komputerem z zewnątrz. Spróbuj innego dostawcy lub skonfiguruj własny serwer.
 - Port na tym komputerze jest zajęty. Zamknij program, który go używa, i spróbuj ponownie.
-- Poprzednie zaproszenie już nie działa. Skopiuj je ponownie i wyślij nowe.
+- Poprzednie zaproszenie już nie działa. Skopiuj i wyślij nowe.
 - Zgoda dotyczyła mniejszej liczby osób. Aby zaprosić więcej, przestań udostępniać i ponownie przejrzyj zmiany: osoby połączone teraz na chwilę stracą połączenie.
 
 <a id="devices"></a>

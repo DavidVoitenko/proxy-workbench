@@ -54,7 +54,7 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 
 **Welches Netz?**
 
-- **Zu Hause oder im mobilen Internet**<br>Schalten Sie den Hotspot des Telefons ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
+- **Zu Hause oder im mobilen Internet**<br>Schalten Sie den Hotspot des Handys ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 - **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
 - **Hier öffnen sich nur wenige Webseiten**<br>In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)

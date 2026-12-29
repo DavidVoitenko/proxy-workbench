@@ -81,7 +81,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le trajet cloisonné est interrompu, le trafic est donc coupé. L’application cherche un autre premier serveur.
 - Aucun serveur ne fonctionne pour l’instant et votre adresse doit rester masquée. La recherche continue automatiquement.
 - Connexion coupée. Recherche d’un autre serveur.
-- Connexion coupée. Internet est bloqué pendant la recherche d’un autre serveur.
+- Connexion perdue. Internet est coupé pendant la recherche d’un autre serveur.
 
 <a id="offline"></a>
 
@@ -140,7 +140,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Aucun serveur ne reste en dehors des pays que vous avez exclus.
 - Aucun proxy gratuit qui fonctionne n’a été trouvé. Réessayez plus tard ou choisissez autre chose : une invitation, Tor ou votre propre clé.
 - Il ne reste que des serveurs publics. Lisez d’abord le risque et acceptez-le.
-- Aucun serveur ne fonctionne en ce moment dans ce pays : ….
+- Aucun serveur gratuit ne fonctionne en ce moment dans ce pays : ….
 - Aucun serveur fonctionnel n’a été trouvé en dehors des pays que vous avez exclus.
 - Aucun serveur public trouvé. Réessayez plus tard ou depuis un autre réseau.
 - Un site ne s’ouvre plus
@@ -177,11 +177,11 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Gardez au plus 8 sites dans la liste.
 - Ce site refuse tous les serveurs : …. Le réseau fonctionne, c’est le site lui-même qui refuse.
 - Le site s’ouvre d’ici. Si le navigateur affiche une erreur, rechargez la page ou désactivez les extensions.
-- Le réseau donne une fausse adresse pour ce site. Les solutions ci-dessous aident.
+- Le réseau donne une fausse adresse pour ce site. Essayez les solutions ci-dessous.
 - Le réseau bloque l’adresse de ce site. Il peut s’ouvrir via un serveur à l’étranger.
-- Le réseau reconnaît ce site à son nom et coupe la connexion. Les solutions ci-dessous aident.
-- Le site commence à charger, mais le réseau l’interrompt. Les solutions ci-dessous aident.
-- À la place du site, le fournisseur affiche une page de blocage. Les solutions ci-dessous aident.
+- Le réseau reconnaît ce site à son nom et coupe la connexion. Essayez les solutions ci-dessous.
+- Le site commence à charger, mais le réseau l’interrompt. Essayez les solutions ci-dessous.
+- À la place du site, le fournisseur affiche une page de blocage. Essayez les solutions ci-dessous.
 - Le réseau bloque la connexion rapide qu’utilisent les vidéos et certaines clés. Choisissez un autre type de clé.
 - Le réseau n’y est pour rien : le site lui-même refuse votre adresse. Changez d’adresse IP.
 - Le réseau n’y est pour rien : le site a reçu trop de demandes depuis cette adresse. Attendez ou changez d’adresse IP.
@@ -458,7 +458,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 
 [Votre propre serveur d’entrée pour un réseau limité aux sites autorisés](own-entry-server.fr.md)
 
-- Vérifions d’abord si ce réseau n’ouvre vraiment que les sites autorisés.
+- Vérifiez d’abord si ce réseau n’ouvre vraiment que les sites autorisés.
 - Ce réseau regarde le nom du site, pas son adresse. Une clé ordinaire avec un nom autorisé suffit, sans second serveur.
 - D’autres sites s’ouvrent aussi : pas de restrictions en ce moment. Vérifiez de nouveau quand il y en aura.
 - Les réponses se contredisent. La connexion est peut-être simplement mauvaise. Vérifiez de nouveau.
@@ -473,7 +473,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Le réseau ne laisse plus passer cette adresse. Prenez-en une autre.
 - Comparez l’empreinte avec celle du panneau de votre hébergeur. Continuez seulement si elles sont identiques.
 - Regardez d’abord ce qui va changer. Rien n’est encore installé.
-- Rien ne s’installe avant que vous appuyiez sur le bouton.
+- Rien n’est installé tant que vous n’appuyez pas sur le bouton.
 - Le serveur est prêt. Vérifiez maintenant le chemin par les deux serveurs.
 - Tout fonctionne sur un réseau ordinaire. Vérifiez maintenant depuis le réseau restreint.
 - Le réseau restreint laisse passer le serveur. Vérifiez maintenant tout le chemin.

@@ -180,7 +180,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das Netz liefert eine falsche Adresse dieser Website. Die Wege unten helfen.
 - Das Netz sperrt die Adresse dieser Website. Über einen Server im Ausland lässt sie sich öffnen.
 - Das Netz erkennt diese Website am Namen und bricht die Verbindung ab. Die Wege unten helfen.
-- Die Website beginnt zu laden, aber das Netz bricht ab. Die Wege unten helfen.
+- Die Website beginnt zu laden, das Netz bricht die Verbindung ab. Die Wege unten helfen.
 - Statt der Website zeigt der Anbieter eine Sperrseite. Die Wege unten helfen.
 - Das Netz sperrt die schnelle Verbindung, die Videos und manche Schlüssel nutzen. Wählen Sie eine andere Art von Schlüssel.
 - Am Netz liegt es nicht: Die Website selbst lehnt Ihre Adresse ab. Wechseln Sie die IP-Adresse.
@@ -355,8 +355,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Für zwei Server sind zwei verschiedene Länder erforderlich.
 - Ein stärkerer Schutz ist ausgewählt. Wählen Sie zuerst den normalen Schutz, wenn Sie einen Server verwenden möchten.
 - Es wurden keine zwei zusammen funktionierenden Server gefunden. Es wurde kein schwächerer Schutz eingeschaltet.
-- Noch kein doppelter Schutz: Es wurden keine zwei zusammen funktionierenden Server gefunden. Versuchen Sie es erneut oder verwenden Sie einen Server.
-- Noch kein doppelter Schutz: Es wurden keine zwei zusammen funktionierenden Server gefunden. Versuchen Sie es erneut.
+- Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut oder verwenden Sie einen Server.
+- Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut.
 - Tor funktioniert hier gerade nicht. Es wurde nichts anderes eingeschaltet.
 - Zurzeit funktioniert kein Serverpaar, deshalb ist die Verbindung getrennt. Ein neues Paar finden Sie nur durch einen Neustart: Tippen Sie auf „Trennen“ und dann auf „Verbinden“. In der Zwischenzeit sehen Websites Ihre Adresse.
 - Für doppelten Schutz sind zwei Server nötig. Sie haben kostenlose Server anderer nicht erlaubt und besitzen noch keine zwei eigenen.
@@ -468,11 +468,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Eine Adresse aus der Liste muss nicht funktionieren. Prüfen Sie sie aus dem beschränkten Netz.
 - Der Server antwortet, aber zurzeit gibt es keine Beschränkungen. Prüfen Sie erneut, wenn nur erlaubte Webseiten laden.
 - Der Server antwortet auch ohne Beschränkungen nicht. Prüfen Sie, ob er läuft und Port 443 offen ist.
-- Die Verbindung beginnt und bricht ab. Diese Adresse ist ungeeignet.
+- Die Verbindung baut sich auf und bricht ab. Diese Adresse passt nicht.
 - Dieses Netz lässt die Adresse nicht durch. Nehmen Sie eine andere.
 - Das Netz lässt diese Adresse nicht mehr durch. Nehmen Sie eine andere.
 - Vergleichen Sie den Fingerabdruck mit dem in der Verwaltung Ihres Hosters. Fahren Sie nur fort, wenn beide gleich sind.
-- Sehen Sie zuerst, was sich ändert. Noch ist nichts installiert.
+- Sehen Sie sich zuerst an, was sich ändert. Noch ist nichts installiert.
 - Nichts wird installiert, bevor Sie auf die Schaltfläche klicken.
 - Der Server ist bereit. Prüfen Sie nun den Weg über beide Server.
 - In einem gewöhnlichen Netz funktioniert alles. Prüfen Sie nun aus dem beschränkten Netz.
@@ -483,7 +483,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Öffnen Sie den Code oder Link in dieser App auf einem Gerät im beschränkten Netz und fügen Sie dann hier die Antwort ein.
 - Es kommt keine Antwort. Prüfen Sie zuerst in der Verwaltung des Hosters, ob der Server läuft und Port 443 offen ist.
 - Der Server im Land antwortet, aber über beide Server öffnete sich keine Website. Prüfen Sie den Server im Ausland und die Uhrzeit auf beiden Servern und diesem Computer. Ersetzen Sie erst danach den Schlüssel.
-- Die Uhr des Servers geht falsch. Stellen Sie sie, sonst verbinden sich Geräte nicht.
+- Die Uhr des Servers geht falsch. Stellen Sie die Zeit, sonst verbinden sich keine Geräte.
 - Der Port auf dem Server wurde nicht geöffnet. Öffnen Sie ihn in der Verwaltung des Hosters.
 - Dieser Schlüssel beweist nicht, wem der Server gehört. Ein anderer wäre sicherer.
 
@@ -521,7 +521,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Ihr Anbieter lässt keine Verbindungen von außen zu diesem Computer zu. Versuchen Sie einen anderen Anbieter oder richten Sie einen eigenen Server ein.
 - Der Port auf diesem Computer ist belegt. Schließen Sie das Programm, das ihn nutzt, und versuchen Sie es erneut.
 - Die frühere Einladung gilt nicht mehr. Kopieren Sie sie neu und senden Sie die neue.
-- Sie haben weniger Personen zugestimmt. Für mehr beenden Sie das Teilen und sehen Sie die Änderungen erneut an: Wer jetzt verbunden ist, verliert kurz die Verbindung.
+- Sie haben weniger Personen zugestimmt. Für mehr beenden Sie das Teilen und prüfen Sie die Änderungen erneut: Wer jetzt verbunden ist, verliert kurz die Verbindung.
 
 <a id="devices"></a>
 

@@ -54,7 +54,7 @@ If you cannot change the network, two more ways work. [Tailscale](#way-2-tailsca
 
 ### When the address of your home changes
 
-Your provider may give your home another address. The old codes then stop working, and the device in the list asks for a new one. That is hard to do from a trip, so set up a name that follows the address (DDNS) beforehand: many routers can do it. Enter this name in **Internet name of your home** before you turn the exit on.
+Your provider may give your home another address. The old codes then stop working, and the device in the list asks for a new one. That is hard to do from a trip, so set up a name that follows the address (DDNS) beforehand: many routers can do it. Enter this name in **Internet name of your home (DDNS), if you have one** before you turn the exit on.
 
 ## Way 1: commands for WireGuard
 

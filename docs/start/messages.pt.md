@@ -140,7 +140,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Não há mais servidores fora dos países que você escolheu evitar.
 - Nenhum proxy grátis funcionando foi encontrado agora. Tente mais tarde ou use outra forma: um convite, Tor ou uma chave própria.
 - Só restam servidores públicos. Primeiro leia sobre o risco e concorde.
-- Nenhum servidor funciona agora neste país: ….
+- Nenhum servidor grátis funciona agora neste país: ….
 - Nenhum servidor funcionando foi encontrado fora dos países que você escolheu evitar.
 - Nenhum servidor público encontrado. Tente mais tarde ou em outra rede.
 - Um site parou de abrir
@@ -358,7 +358,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Ainda não há proteção dupla: não encontramos dois servidores compatíveis. Tente de novo ou use um servidor.
 - Ainda não há proteção dupla: não encontramos dois servidores compatíveis. Tente de novo.
 - O Tor não está funcionando aqui agora, e nenhuma outra opção foi ativada.
-- Nenhum par de servidores está funcionando agora, então a conexão foi encerrada. Para encontrar outro par, comece de novo: toque em “Desconectar” e depois em “Conectar”. Nesse intervalo, os sites veem seu endereço.
+- Nenhum par de servidores está funcionando agora, então a conexão foi bloqueada. Para encontrar outro par, comece de novo: toque em “Desconectar” e depois em “Conectar”. Nesse intervalo, os sites veem seu endereço.
 - A proteção dupla precisa de dois servidores. Você não permitiu servidores grátis de outras pessoas e ainda não tem dois servidores próprios.
 - Ainda não há proteção selada: não encontramos um servidor UDP funcionando com uma rota pela Cloudflare. Tente de novo ou escolha um servidor.
 - Ainda não há proteção selada: não encontramos um servidor UDP funcionando com uma rota pela Cloudflare. Tente de novo.

@@ -55,7 +55,7 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 **Hansı şəbəkə?**
 
 - **Evdə və ya mobil internetdə**<br>Telefonunuzda internet paylaşımını yandırın, kompüterdəki Wi‑Fi siyahısından onu seçin və yenidən cəhd edin.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə daxil olmağı və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
+- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 - **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
 - **Burada yalnız bəzi saytlar açılır**<br>Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Ev Wi-Fi-si kimi başqa şəbəkəni və ya belə məhdudiyyətlər üçün hazırlanmış açarı sınayın.<br>[Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md)
 
@@ -69,7 +69,7 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 **Hansı şəbəkə?**
 
 - **Evdə və ya mobil internetdə**<br>İnternet yoxdur. Wi-Fi və ya kabeli yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə daxil olmağı və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
+- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 - **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
 
 </details>

@@ -103,11 +103,11 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 
 [Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 
-- Bu şəbəkə əvvəlcə daxil olmağı və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.
-- Bu şəbəkə əvvəlcə daxil olmağı və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.
+- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.
+- Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.
 - Tanış olmayan şəbəkə. VPN özü yanmadı
 - Tanımadığınız şəbəkə. Tətbiqi açıb VPN-i yandırın.
-- Tanımadığınız şəbəkə və VPN özü yandırılmadı. Tətbiqi açın.
+- Tanımadığınız şəbəkə, VPN özü qoşulmadı. Tətbiqi açın.
 
 <a id="not-yet"></a>
 
@@ -205,7 +205,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 [Sertifikat xətası: müdaxilə, yoxsa adi şəbəkə?](certificate-error.az.md)
 
 - Yolda kimsə qorunan bağlantıları açır. Burada parol daxil etməyin.
-- Bu şəbəkədə kimsə saytın yerinə qorunan bağlantıları açır. Burada parol daxil etməyin. Serverlə qoşulun və ya başqa şəbəkə istifadə edin.
+- Bu şəbəkədə kimsə saytın yerinə qorunan bağlantıları açır. Burada parol daxil etməyin. Serverlə qoşulun və ya başqa şəbəkədən istifadə edin.
 - Öz serveriniz və ya onun şəbəkəsi saytları saxtalaşdırır. Parol daxil etməyin
 - Səhifə dayandırıldı: …
 - Saytları saxtalaşdırır: saxta sertifikat göstərir
@@ -327,7 +327,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - “Bütün kompüter” seçimini yandırın: onda heç nə bağlantıdan yan keçməz.
 - Brauzer hazırda bağlantıdan istifadə etmir, ona görə saytlar ünvanınızı görür. “Bütün kompüter” bütün proqramları qoruyur.
 - Yalnız brauzer qorunur. Bütün proqramlar üçün tətbiqi açıb “Bütün kompüter” seçimini yandırın.
-- Tanımadığınız şəbəkə. VPN özü yandırıldı, amma yalnız brauzer üçün. Bütün proqramlar üçün tətbiqi açın.
+- Tanımadığınız şəbəkə. VPN özü qoşuldu, amma yalnız brauzer üçün. Bütün proqramlar üçün tətbiqi açın.
 
 <a id="address"></a>
 
@@ -359,7 +359,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Hələ ikiqat qoruma yoxdur: birlikdə işləyən iki server tapılmadı. Yenidən cəhd edin və ya bir server seçin.
 - Hələ ikiqat qoruma yoxdur: birlikdə işləyən iki server tapılmadı. Yenidən cəhd edin.
 - Tor burada indi işləmir və əvəzinə başqa heç nə yandırılmadı.
-- Hazırda heç bir server cütlüyü işləmir, ona görə bağlantı bağlandı. Yeni cütlüyü yenidən başlatmaq lazımdır: “Bağlantını kəsin”, sonra “Qoşulun” düyməsini basın. Aradakı müddətdə saytlar ünvanınızı görür.
+- Hazırda heç bir server cütlüyü işləmir, ona görə bağlantı bağlandı. Yeni cütlük üçün yenidən başlayın: “Bağlantını kəs”, sonra “Qoşul” düyməsini basın. Aradakı müddətdə saytlar ünvanınızı görür.
 - İkiqat qoruma üçün iki server lazımdır. Başqalarının pulsuz serverlərinə icazə verməmisiniz, özünüzün də iki serveriniz hələ yoxdur.
 - Hələ qapalı qoruma yoxdur: işlək UDP serveri və Cloudflare yolu tapılmadı. Yenidən cəhd edin və ya bir server seçin.
 - Hələ qapalı qoruma yoxdur: işlək UDP serveri və Cloudflare yolu tapılmadı. Yenidən cəhd edin.
@@ -522,7 +522,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Provayderiniz başqalarının bu kompüterə qoşulmasına icazə vermir. Başqa provayder sınayın və ya öz serverinizi qurun.
 - Bu kompüterdəki port tutulub. Onu istifadə edən proqramı bağlayıb yenidən cəhd edin.
 - Əvvəlki dəvət artıq işləmir. Yenidən kopyalayıb yenisini göndərin.
-- Daha az adama razılıq vermisiniz. Çox adam dəvət etmək üçün paylaşımı dayandırıb dəyişikliklərə yenidən baxın: indi qoşulu olanlar bir müddət kəsiləcək.
+- Daha az adama razılıq vermisiniz. Daha çox adam dəvət etmək üçün paylaşımı dayandırıb dəyişikliklərə yenidən baxın: indi qoşulu olanlar bir müddətlik kəsiləcək.
 
 <a id="devices"></a>
 

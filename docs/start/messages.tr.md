@@ -359,7 +359,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Henüz çift koruma yok: birlikte çalışan iki sunucu bulunamadı. Yeniden deneyin veya tek sunucu kullanın.
 - Henüz çift koruma yok: birlikte çalışan iki sunucu bulunamadı. Yeniden deneyin.
 - Tor şu anda çalışmıyor ve yerine başka bir seçenek açılmadı.
-- Şu anda çalışan bir sunucu çifti yok, bu yüzden bağlantı kapalı. Yeni bir çift bulmak için yeniden başlatın: “Bağlantıyı kes”e, ardından “Bağlan”a basın. Bu arada siteler adresinizi görür.
+- Şu anda çalışan bir sunucu çifti yok, bu yüzden bağlantı kapalı. Yeni bir çift bulmak için yeniden başlatın: “Bağlantıyı kes”e, ardından “Bağlan”a basın. O arada siteler adresinizi görür.
 - Çift koruma için iki sunucu gerekir. Başkalarının ücretsiz sunucularına izin vermediniz ve henüz size ait iki sunucunuz yok.
 - Henüz mühürlü koruma yok: çalışan bir UDP sunucusu ve Cloudflare bağlantısı bulunamadı. Yeniden deneyin veya bir sunucu seçin.
 - Henüz mühürlü koruma yok: çalışan bir UDP sunucusu ve Cloudflare bağlantısı bulunamadı. Yeniden deneyin.
@@ -459,7 +459,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 
 [İzinli sitelerin olduğu bir ağ için kendi giriş sunucunuz](own-entry-server.tr.md)
 
-- Önce bu ağda gerçekten yalnızca izinli sitelerin açılıp açılmadığını denetleyelim.
+- Önce bu ağda gerçekten yalnızca izinli sitelerin açılıp açılmadığını denetleyin.
 - Bu ağ sitenin adresine değil adına bakıyor. İzinli bir ad kullanan sıradan bir anahtar yeter, ikinci sunucu gerekmez.
 - Başka siteler de açılıyor: şu anda kısıtlama yok. Kısıtlama olduğunda yeniden denetleyin.
 - Yanıtlar birbiriyle çelişiyor. Belki bağlantı kötüdür. Yeniden denetleyin.
@@ -482,7 +482,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Ülke içindeki sunucu yanıt vermiyor.
 - Ağ adresi geçiriyor ama kullandığı adı geçirmiyor. Başka bir ad seçin.
 - Kodu veya bağlantıyı kısıtlı ağdaki bir cihazda bu uygulamada açın, sonra yanıtı buraya yapıştırın.
-- Yanıt yok. Önce barındırma panelinden sunucunun açık ve 443 numaralı bağlantı noktasının açık olduğunu denetleyin.
+- Yanıt yok. Önce barındırma panelinden sunucunun çalıştığını ve 443 numaralı bağlantı noktasının açık olduğunu denetleyin.
 - Ülke içindeki sunucu yanıt veriyor ama iki sunucu üzerinden site açılmadı. Yurt dışındaki sunucuyu ve iki sunucuyla bu bilgisayarın saatini denetleyin. Anahtarı ancak sonra değiştirin.
 - Sunucunun saati yanlış. Düzeltin, yoksa cihazlar bağlanamaz.
 - Sunucudaki bağlantı noktası açılmadı. Barındırma panelinden açın.

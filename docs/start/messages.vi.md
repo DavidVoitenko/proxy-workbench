@@ -81,7 +81,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Đường kín đã dừng nên lưu lượng bị ngắt. Ứng dụng đang tìm máy chủ thứ nhất khác.
 - Chưa có máy chủ nào hoạt động và địa chỉ của bạn phải được giữ kín. Ứng dụng vẫn đang tự tìm.
 - Mất kết nối. Đang tìm máy chủ khác.
-- Mất kết nối. Internet đã tạm đóng trong khi tìm máy chủ khác.
+- Mất kết nối. Internet đã tạm khóa trong khi tìm máy chủ khác.
 
 <a id="offline"></a>
 

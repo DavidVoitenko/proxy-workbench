@@ -51,7 +51,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Paket bahasa ini gagal dimuat.
 - Tidak dapat terhubung. Aplikasi menjelaskan alasannya.
 - Layanan pemeriksaan tidak merespons. Coba lagi.
-- Pemeriksaan lain masih berjalan. Coba lagi sebentar.
+- Pemeriksaan lain masih berjalan. Coba sebentar lagi.
 - Aplikasi gagal beralih ke server lain. Coba lagi.
 
 <a id="wait"></a>
@@ -103,8 +103,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 
-- Jaringan ini meminta masuk atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.
-- Jaringan ini meminta masuk atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, masuk ke jaringan, lalu hubungkan lagi.
+- Jaringan ini meminta login atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.
+- Jaringan ini meminta login atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, login ke jaringan, lalu hubungkan lagi.
 - Jaringan tidak dikenal. VPN tidak aktif otomatis
 - Jaringan asing. Buka aplikasi dan nyalakan VPN.
 - Jaringan asing, dan VPN tidak menyala otomatis. Buka aplikasi.
@@ -177,7 +177,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak ada situs dengan alamat ini. Kemungkinan salah ketik: periksa setiap hurufnya.
 - Sisakan maksimal 8 situs dalam daftar.
 - Situs ini menolak semua server: …. Jaringan baik-baik saja, masalahnya ada pada situs itu sendiri.
-- Situs terbuka dari sini. Jika peramban menampilkan galat, muat ulang halaman atau nonaktifkan ekstensi.
+- Situs terbuka dari sini. Jika browser menampilkan kesalahan, muat ulang halaman atau nonaktifkan ekstensi.
 - Jaringan memberikan alamat palsu untuk situs ini. Cara di bawah bisa membantu.
 - Jaringan memblokir alamat situs ini. Situs dapat dibuka melalui server di luar negeri.
 - Jaringan mengenali situs ini dari namanya lalu memutus koneksi. Cara di bawah bisa membantu.
@@ -288,7 +288,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Bagian lain dari aplikasi ini sedang memakai setelan proxy komputer. Matikan di sana terlebih dahulu.
 - Windows memakai skrip pengaturan proxy. Matikan “Use setup script” di setelan proxy Windows lalu coba lagi.
 - Tidak terhubung untuk torrent: VPN lain aktif. Matikan lalu coba lagi.
-- Pulihkan setelan proxy sistem di antarmuka.
+- Pulihkan pengaturan proxy sistem di antarmuka.
 - Kesalahan proxy sistem. Buka antarmuka.
 
 <a id="whole"></a>
@@ -324,10 +324,10 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Port ini tetap terbuka agar Anda bisa masuk. Balasannya berjalan di luar VPN
 - Terhubung, hanya untuk program yang Anda atur sendiri
 - Terhubung, hanya untuk situs pilihan
-- Aktifkan “Seluruh komputer”: dengan begitu tidak ada yang melewati luar koneksi.
-- Peramban tidak memakai koneksi sekarang, jadi situs melihat alamat Anda. “Seluruh komputer” melindungi semua program.
-- Hanya peramban yang dilindungi. Untuk semua program, buka aplikasi dan aktifkan “Seluruh komputer”.
-- Jaringan asing. VPN menyala otomatis, hanya untuk peramban. Untuk semua program, buka aplikasi.
+- Aktifkan “Seluruh komputer” agar tidak ada yang berjalan di luar koneksi.
+- Browser tidak memakai koneksi sekarang, jadi situs melihat alamat Anda. “Seluruh komputer” melindungi semua program.
+- Hanya browser yang dilindungi. Untuk semua program, buka aplikasi dan aktifkan “Seluruh komputer”.
+- Jaringan asing. VPN menyala otomatis, hanya untuk browser. Untuk semua program, buka aplikasi.
 
 <a id="address"></a>
 
@@ -480,7 +480,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Jaringan yang dibatasi meloloskan server ini. Sekarang periksa seluruh jalurnya.
 - Kedua server berfungsi, tetapi status jaringan ini belum jelas. Periksa lagi dari jaringan yang dibatasi.
 - Server di dalam negeri tidak merespons.
-- Jaringan meloloskan alamatnya, tetapi tidak nama situs yang digunakannya. Pilih nama lain.
+- Jaringan meloloskan alamatnya, tetapi menolak nama situs yang dipakainya. Pilih nama lain.
 - Buka kode atau tautan di aplikasi ini pada perangkat di jaringan yang dibatasi, lalu tempel jawabannya di sini.
 - Tidak ada respons. Periksa dulu di panel hosting bahwa server menyala dan port 443 terbuka.
 - Server di dalam negeri merespons, tetapi tidak ada situs yang terbuka melalui keduanya. Periksa server di luar negeri serta jam di kedua server dan komputer ini. Setelah itu baru ganti kuncinya.

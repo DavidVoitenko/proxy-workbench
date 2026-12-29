@@ -16,8 +16,8 @@ You are leaving on a trip where the download page or usual servers may be blocke
 ## Build a travel kit in one click
 
 1. Open **Internet → All ways and settings → Travel kit before a trip** (or find **Travel kit** under **Tools**).
-2. Choose your **destination country**, output format (**ZIP archive** or **Folder**), the installers you need (Windows, Mac, Linux, Android), and keep **Add iPhone setup files** checked if you carry an iPhone.
-3. Press **Show size and contents**. The app shows the total size, download size and verification method **before** downloading anything. Already-checked installers on this computer are reused without downloading again.
+2. Choose your destination country, output format (**ZIP archive** or **Folder**), the installers you need (Windows, Mac, Linux, Android), and keep **Add iPhone setup files** checked if you carry an iPhone.
+3. Press **Show size and contents**. The app shows the total size, download size and verification method before downloading anything. Already-checked installers on this computer are reused without downloading again.
 4. Press **Build travel kit**. The app:
    - saves fresh signed server lists (`servers/`) prioritizing the chosen country plus an encrypted `.pwopen` file (the password is shown separately and is **not** saved inside the kit);
    - verifies Ed25519 signatures, SHA-256 checksums and container headers for each chosen installer (`installers/`);

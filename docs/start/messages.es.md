@@ -81,7 +81,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - La ruta sellada se interrumpió y el tráfico se bloqueó. La aplicación busca otro primer servidor.
 - Aún no funciona ningún servidor y su dirección debe permanecer oculta. La búsqueda continúa automáticamente.
 - Se perdió la conexión. Buscando otro servidor.
-- Se perdió la conexión. Internet está cerrado mientras buscamos otro servidor.
+- Se perdió la conexión. Internet está cortado mientras buscamos otro servidor.
 
 <a id="offline"></a>
 
@@ -111,11 +111,11 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 <a id="not-yet"></a>
 
-### Aún no ha salido
+### Todavía no
 
 [Abra sitios bloqueados con un botón](connect.es.md)
 
-- Aún no ha salido
+- Todavía no
 - Hay internet, pero esta red ha cerrado todos los servidores encontrados.
 - No se pudo acceder a estos sitios con ninguna de las opciones disponibles: …. Pruebe otra opción o averigüe qué los bloquea.
 - No ha permitido los servidores gratuitos y, sin ellos, los sitios no se abrieron aquí.
@@ -141,7 +141,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - No quedan servidores fuera de los países que ha elegido evitar.
 - No se ha encontrado ningún proxy gratuito que funcione. Inténtelo más tarde o use otra opción: una invitación, Tor o una clave propia.
 - Solo quedan servidores públicos. Primero lee sobre el riesgo y acéptalo.
-- Ahora no funciona ningún servidor en este país: ….
+- Ahora no funciona ningún servidor gratis en este país: ….
 - No se encontró ningún servidor activo fuera de los países que ha excluido.
 - No se encontraron servidores públicos. Pruebe más tarde o desde otra red.
 - Un sitio dejó de abrirse
@@ -459,22 +459,22 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 [Su propio servidor de entrada para una red con sitios aprobados](own-entry-server.es.md)
 
-- Primero comprobemos si en esta red de verdad solo se abren sitios permitidos.
+- Primero compruebe si en esta red de verdad solo se abren sitios permitidos.
 - Esta red inspecciona el nombre del sitio, no su dirección. Basta con una clave normal que use un nombre permitido; no hace falta un segundo servidor.
 - También se abren otros sitios: ahora no hay límites. Compruebe de nuevo cuando los haya.
 - Las respuestas se contradicen. Quizá la conexión sea mala. Compruebe otra vez.
 - Necesita la clave de un servidor en el extranjero. El segundo servidor transmitirá su tráfico.
 - El servidor dentro del país se alquila a su nombre. Lea esto antes de pagar.
 - Alquile el servidor más barato y escriba aquí su dirección.
-- Que una dirección esté en una lista no significa que se abra. Compruébala desde la red con límites.
+- Que una dirección esté en una lista no significa que se abra. Compruébela desde la red con límites.
 - El servidor responde, pero ahora no hay límites. Compruebe de nuevo cuando solo se abran sitios permitidos.
 - El servidor no responde ni siquiera sin límites. Asegúrese de que está encendido y de que el puerto 443 está abierto.
 - La conexión empieza y se corta. Esta dirección no sirve.
 - Esta red no deja pasar la dirección. Consiga otra.
 - La red ha dejado de permitir esta dirección. Consiga otra.
 - Compare la huella con la del panel de su proveedor de alojamiento. Continúe solo si coinciden.
-- Primero mira qué va a cambiar. Todavía no se ha instalado nada.
-- No se instala nada hasta que pulses el botón.
+- Primero mire qué va a cambiar. Todavía no se ha instalado nada.
+- No se instala nada hasta que pulse el botón.
 - El servidor está listo. Ahora compruebe la conexión a través de los dos servidores.
 - En una red normal todo funciona. Ahora compruebe la conexión desde la red con límites.
 - La red con límites deja pasar el servidor. Ahora compruebe toda la conexión.
@@ -483,8 +483,8 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 - La red deja pasar la dirección, pero no el nombre que usa. Elija otro nombre.
 - Abra el código o el enlace en esta aplicación desde un dispositivo de la red con límites y pegue aquí la respuesta.
 - No hay respuesta. Compruebe primero en el panel de alojamiento que el servidor está encendido y que el puerto 443 está abierto.
-- El servidor dentro del país responde, pero ningún sitio se abrió por los dos. Revise el servidor en el extranjero y la hora de ambos servidores y de este ordenador. Solo después cambia la clave.
-- El reloj del servidor está mal. Ajústalo o los dispositivos no se conectarán.
+- El servidor dentro del país responde, pero ningún sitio se abrió por los dos. Revise el servidor en el extranjero y la hora de ambos servidores y de este ordenador. Solo después cambie la clave.
+- El reloj del servidor está mal. Ajústelo o los dispositivos no se conectarán.
 - El puerto no se abrió en el servidor. Ábralo en el panel de su proveedor de alojamiento.
 - Esta clave no demuestra de quién es el servidor. Otra sería más segura.
 
@@ -521,7 +521,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 - Su proveedor no permite conectarse a este ordenador desde fuera. Pruebe con otro proveedor o configure su propio servidor.
 - El puerto está ocupado en este ordenador. Cierre el programa que lo usa y vuelva a intentarlo.
-- La invitación anterior ya no funciona. cópiela de nuevo y envíe la nueva.
+- La invitación anterior ya no funciona. Cópiela de nuevo y envíe la nueva.
 - Aceptó menos personas. Para invitar a más, deje de compartir y vuelva a revisar los cambios: quienes estén conectados perderán la conexión durante un rato.
 
 <a id="devices"></a>
@@ -850,7 +850,7 @@ Busque las palabras que ve. Al lado se explica qué hacer.
 
 <a id="android-not-yet"></a>
 
-### Aún no ha salido
+### Todavía no
 
 [Abra sitios bloqueados con un botón](connect.es.md)
 

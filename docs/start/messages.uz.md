@@ -325,7 +325,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ulangan, lekin faqat o‘zingiz sozlagan dasturlar uchun
 - Ulangan, lekin faqat tanlangan saytlar uchun
 - “Butun kompyuter”ni yoqing: shunda hech narsa ulanishni chetlab o‘tmaydi.
-- Brauzer hozir ulanishdan foydalanmayapti, shuning uchun saytlar manzilingizni ko‘radi. “Butun kompyuter” barcha dasturlarni qamraydi.
+- Brauzer hozir ulanishdan foydalanmayapti, shuning uchun saytlar manzilingizni ko‘radi. “Butun kompyuter” barcha dasturlarni himoyalaydi.
 - Faqat brauzer himoyalangan. Barcha dasturlar uchun ilovani ochib, “Butun kompyuter”ni yoqing.
 - Notanish tarmoq. VPN o‘zi yoqildi, ammo faqat brauzer uchun. Barcha dasturlar uchun ilovani oching.
 
@@ -472,7 +472,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ulanish boshlanib, uzilib qolmoqda. Bu manzil mos emas.
 - Bu tarmoq manzilni o‘tkazmayapti. Boshqasini oling.
 - Tarmoq bu manzilni o‘tkazmay qo‘ydi. Boshqasini oling.
-- Bu barmoq izini xosting panelidagisi bilan solishtiring. Faqat bir xil bo‘lsagina davom eting.
+- Bu kalit izini xosting panelidagisi bilan solishtiring. Faqat bir xil bo‘lsagina davom eting.
 - Avval nimalar o‘zgarishini ko‘ring. Hali hech narsa o‘rnatilmagan.
 - Tugmani bosmaguningizcha hech narsa o‘rnatilmaydi.
 - Server tayyor. Endi ikkala server orqali yo‘lni tekshiring.

@@ -69,7 +69,7 @@ Premi il pulsante per fermare la ricerca, poi premilo di nuovo.<br>[Apri i siti 
 **Quale rete?**
 
 - **A casa o con internet mobile**<br>Non c’è connessione a internet. Controlla il Wi-Fi o il cavo e riprova.<br>[Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md)
-- **In hotel, al bar o in aeroporto**<br>Questa rete richiede prima l’accesso o un pagamento e blocca internet per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi connettiti di nuovo.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
+- **In hotel, al bar o in aeroporto**<br>Questa rete richiede prima l’accesso o un pagamento, e internet è bloccato per nascondere il tuo indirizzo. Premi «Disconnetti», accedi e poi riconnettiti.<br>[Wi-Fi in hotel, bar o aeroporto](hotel-wifi.it.md)
 - **Al lavoro o a scuola**<br>Su un computer del lavoro o della scuola, chiedi all’amministratore. Sul tuo dispositivo, passa a internet mobile.<br>[Un sito è bloccato nella rete scolastica o universitaria](school-or-university-block.it.md)
 
 </details>
