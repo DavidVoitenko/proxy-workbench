@@ -169,6 +169,10 @@ for device in wan0 lan0 lan1; do
 	while [ ! -e "/sys/class/net/$device" ]; do sleep 1; done
 done
 mkdir -p /var/run/ubus /var/lock /var/run
+if ! uci get firewall.@zone[0].network | grep -q rooms; then
+	uci add_list firewall.@zone[0].network=rooms
+	uci commit firewall
+fi
 /sbin/ubusd &
 /sbin/procd &
 ubus -t 20 wait_for service
