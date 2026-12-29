@@ -168,8 +168,8 @@ install_proxy_workbench() (
         if [ "$system" = Linux ] && [ ! -d "$data" ]; then return 0; fi
         patience=10
         run "$(program "$target")" unblock undo --yes ||
-            fail 'The app stays, because it could not give all settings of the system back. Open it, choose Internet, All ways and settings, Remove everything from this computer, and press Put everything back. Then run this command again. More: https://proxyworkbench.com/remove-the-app.html' \
-                 'Программа осталась на месте: она не смогла вернуть все настройки системы. Откройте её, выберите «Интернет», «Все способы и настройки», «Убрать всё с этого компьютера» и нажмите «Вернуть всё как было». Затем повторите команду. Подробнее: https://proxyworkbench.com/remove-the-app.ru.html'
+            fail 'The app stays, because it could not give all settings of the system back. Open it, choose Internet, All ways and settings, Remove everything from this computer, and press Put everything back. Then run this command again. More: https://proxyworkbench.com/start/remove-the-app.html' \
+                 'Программа осталась на месте: она не смогла вернуть все настройки системы. Откройте её, выберите «Интернет», «Все способы и настройки», «Убрать всё с этого компьютера» и нажмите «Вернуть всё как было». Затем повторите команду. Подробнее: https://proxyworkbench.com/start/remove-the-app.ru.html'
     }
 
     # A copy that somebody has dragged out of a DMG. Two copies share one icon and one name, and any of them may open.
@@ -272,8 +272,8 @@ install_proxy_workbench() (
                 stopped
                 mv "$target" "$stage/removed"
             else
-                say 'The app itself was already deleted. No internet since then? See https://proxyworkbench.com/remove-the-app.html' \
-                    'Сама программа уже удалена. С тех пор нет интернета? См. https://proxyworkbench.com/remove-the-app.ru.html'
+                say 'The app itself was already deleted. No internet since then? See https://proxyworkbench.com/start/remove-the-app.html' \
+                    'Сама программа уже удалена. С тех пор нет интернета? См. https://proxyworkbench.com/start/remove-the-app.ru.html'
             fi
             if [ -n "$menu" ]; then rm -f "$menu"; fi
             # The previous version, which an update of the app keeps until its next start.

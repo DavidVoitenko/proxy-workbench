@@ -7,7 +7,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 # Start using Proxy Workbench
 
-[Version 4.6.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
+[Version 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
 
 Expand the details at the end of each section for advanced options.
 
@@ -23,26 +23,26 @@ Prefer the terminal? [Install with one command](../start/connect.md#one-command)
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy_workbench-4.6.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-v4.6.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/SHA256SUMS)
+- **Android 10+ (phones, tablets, Android TV)** · [APK (ARM64, most phones)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-x86_64.apk) · [Step-by-step guide](../start/phone-android.md)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-4.6.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.6.1-py3-none-any.whl
 proxy-workbench
 ```
 
 On a computer with Python 3.11+, Git and pipx you can also install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1
 proxy-workbench
 ```
 
@@ -89,7 +89,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](../development/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part and opens the website, the Telegram bot and channel, YouTube, TikTok, Instagram and GitHub; **Share the app** and **Share the VPN** lead iPhone owners to the bot and to a page for an iPhone, and a new version points to the channel. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part and opens the website, the Telegram bot and channel, YouTube, TikTok, Instagram and GitHub; **Share the app** and **Share the VPN** lead iPhone owners to the bot and to a page for an iPhone, and a new version points to the channel. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](../phone/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -277,7 +277,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 - We have no app of our own in the App Store. Open [setup](https://proxyworkbench.com/iphone.html) in Safari, install the free sing-box app and choose a country or keep **All countries**. Tap **Add to sing-box**, then in the app **Import** and **Create**. The first time, tap **Install Network Extension**, then **Allow**, and enter your iPhone passcode. Select the profile and tap ▶︎. The same place has the button that disconnects. Other people run the servers and may see which sites you visit. We are not responsible for their servers.
 - The regular global profile chooses from up to 48 servers. For separate site groups, choose the [profile with controls](../start/iphone-auto-switch.md) before importing. Sites you send directly see your IP. Switch back to the regular profile to undo this. The [Home Screen icon](../start/iphone-home-screen.md) opens setup or runs your shortcut. If sites stop loading, update the list on the page and refresh the profile in the app. Check the VPN and try another country.
 - Without the App Store, use Safari to install the [unsigned VPN Gate profile](../start/iphone-built-in-vpn.md). Choose and refresh servers manually. Remove the profile in Settings to remove its connections. For [your own IKEv2 server](../start/iphone-own-server.md), preview the installation first. You can transfer a profile from a computer by QR code and revoke access for one device.
-- In a [bot chat](../start/iphone-telegram.md) that supports the public list, send `/start`. Choose a country and open the link or show a QR code to another phone. In @ProxyWorkbenchBot, `/fast` shows the countries that answer the fastest, `/tv` opens the guide for a TV, a console or a router, `/language` changes the language and `/help` asks short questions when the VPN does not connect. Private bots require a one-time invitation. Send `/stop` to stop receiving keys. Only the owner can revoke a key already received. For Telegram alone, [open a proxy](../start/free-telegram-proxy.md), confirm it in Telegram and try the next address if needed. Turn it off in Telegram’s proxy settings.
+- In a [bot chat](../start/iphone-telegram.md) that supports the public list, send `/start`. Choose a country and open the link or show a QR code to another phone. Private bots require a one-time invitation. Send `/stop` to stop receiving keys. Only the owner can revoke a key already received. For Telegram alone, [open a proxy](../start/free-telegram-proxy.md), confirm it in Telegram and try the next address if needed. Turn it off in Telegram’s proxy settings.
 - **Consoles and TVs via Docker (wired Linux):** [VPN for the whole home: console, TV, iPhone](../start/home-gateway.md) runs one container (`compose.gateway.yml`, `PW_VPN_MODE=gateway`) on an always-on Linux computer connected to the router by cable. Devices set only IP, Gateway and DNS (turn off IPv6 on the router or device if your router hands it out). The page on the container address shows a “VPN is working” card with a TV checkmark and three steps and tells each device whether it goes through the VPN. [Rules for single devices](../start/home-gateway.md#different-rules-for-different-devices): the TV goes on when the VPN drops, kids mode, fewer ads. For your own server, you can prepare [offline router files](../start/home-router.md) or build a [local Home Assistant app](../start/home-assistant-vpn.md). [Docker reference](../automation/docker.md#home-gateway).
 
 ### With other people
@@ -1372,7 +1372,7 @@ To [serve images to CI runners](../development/oci-cache.md#serve-private-ci-run
 
 Use `export-events --collect` to [keep local summaries](../automation/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](../automation/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
-In the source checkout after 4.6.0, use `export-events --send --allow-remote` to [send four export counts over HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Set the trusted receiver’s URL in `PROXY_WORKBENCH_EXPORT_WEBHOOK`. The sender ignores proxy settings. With `--send` alone, only local HTTP on `127.0.0.1` is allowed.
+Use `export-events --send --allow-remote` to [send four export counts over HTTPS](../automation/export-events.md#enable-webhook-delivery-explicitly). Set the trusted receiver’s URL in `PROXY_WORKBENCH_EXPORT_WEBHOOK`. The sender ignores proxy settings. With `--send` alone, only local HTTP on `127.0.0.1` is allowed.
 
 To save summaries for one collection in a [dedicated local folder](../automation/export-events.md#archive-reports-for-one-collection), run `export-events --archive DIR --collection ID --once`.
 
@@ -1557,7 +1557,7 @@ A file was damaged, so the application put it aside and started a new one. Every
 
 ### The first download was interrupted
 
-The Windows installer and ZIP, the Mac app and the AppImage bring the network component along, so their first connection downloads nothing. A copy from pip, Docker or a source folder downloads it first, about 20 MB, and so does an app whose component is missing. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+The Windows installer and ZIP, the Mac app and the AppImage bring the network component along, so their first connection downloads nothing. A copy from pip, Docker or a source folder downloads it first, about 25 MB, and so does an app whose component is missing. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
 
 ### An antivirus removed the network component
 
@@ -1565,7 +1565,7 @@ The component is the open-source program Mihomo. The app starts it to connect yo
 
 ### There is not enough space for the component
 
-It needs about 60 MB in your data folder, even when it came with the app. If the disk is full, the application says so and changes nothing. Free some space and press the button again.
+It needs about 100 MB in your data folder, even when it came with the app. If the disk is full, the application says so and changes nothing. Free some space and press the button again.
 
 ### A proxy I bought does not connect
 

@@ -286,6 +286,8 @@ Both tests must pass without skips. The test pins the downloaded file and bundle
 
 After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/delivery/release_provenance.py` in the same change.
 
+The router package `luci-app-proxy-workbench_VERSION-rN_all.ipk` comes from the workflow **OpenWrt LuCI package** and a person attaches it. Neither the common list nor an attestation covers it, only the `.sha256` file beside it. The checks of a release pass over it when a person has attached it, and never confirm it. Leave both files out of the folder for `--all`. Copies up to 4.6.0 do not know this package and refuse every check of a release that has it.
+
 ### Direct attestation check
 
 For a direct check of one attestation without the release inventory or uploader check, set `COMMIT` to the full commit hash you independently reviewed and `FILE` to the downloaded file path. On macOS or Linux run
