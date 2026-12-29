@@ -130,7 +130,7 @@ Linux · `sha256sum 'FILE'`
 
 | 시스템 | 다운로드 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 8 이상<br><sub>ARM64, 대부분의 휴대전화</sub> | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [설치 방법 보기](https://proxyworkbench.com/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b> | [컴퓨터가 있든 없든 단계별 안내](https://proxyworkbench.com/iphone.ko.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows 10 / 11</b><br><sub>x64, 대부분의 PC</sub> | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple 칩<br><sub>M1 이상, macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기 · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기 · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

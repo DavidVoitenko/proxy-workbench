@@ -136,7 +136,7 @@ Linux · `sha256sum 'FILE'`
 
 | سیستم | دانلود |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 یا جدیدتر<br><sub>ARM64، بیشتر گوشی‌ها</sub> | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [روش نصب، قدم‌به‌قدم](https://proxyworkbench.com/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 8 یا جدیدتر<br><sub>ARM64، بیشتر گوشی‌ها</sub> | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [روش نصب، قدم‌به‌قدم](https://proxyworkbench.com/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>iPhone / iPad</b> | [با رایانه یا بدون آن، قدم‌به‌قدم](https://proxyworkbench.com/iphone.fa.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Windows 10 / 11</b><br><sub>x64، تقریباً هر رایانه‌ای</sub> | [نصب‌کننده](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [‏ZIP قابل‌حمل](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، تراشهٔ Apple<br><sub>M1 و جدیدتر، macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
@@ -445,7 +445,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[همهٔ قابلیت‌ها، هرکدام در یک سطر · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[همهٔ قابلیت‌ها، هرکدام در یک سطر · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

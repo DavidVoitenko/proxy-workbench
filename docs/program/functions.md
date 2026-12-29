@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -675,7 +675,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Lock the app with the fingerprint or code of the phone](../start/phone-android.md). Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.
 - [Erase all data of the app with one button](../start/phone-android.md). Deletes connections, settings, lists and reports and closes the app, as after the installation.
 - [Keep the address hidden during network and server changes](../phone/phone-networks.md). The new tunnel starts before the old one closes, and if replacement fails the previous tunnel stays blocked while the screen shows why restart was refused.
-- [Recover after sleep on Android and Android TV](../start/android-tv.md). On Android 10 and later the app wakes the device less often in the background. After sleep it checks the connection and retries if needed. · `Automatic in Workbench VPN`
+- [Recover after sleep on Android and Android TV](../start/android-tv.md). On Android 8 and later the app wakes the device less often in the background. After sleep it checks the connection and retries if needed. · `Automatic in Workbench VPN`
 
 **Giving and receiving**
 
@@ -712,6 +712,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Use Simple view on Android](../start/phone-android.md). Keeps one large button and the connection status. Tap All features to return. · `More → Phone → Phone settings → Simple view`
 - [Remember a server for each network](../start/phone-android.md). The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records. · `More → Phone → Phone settings → Remember a server for each network`
 - [Save mobile data](../start/phone-android.md). Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings. · `More → Phone → Phone settings → Save mobile data`
+- [Use the app on Android 8 and 9](../phone/old-android.md). The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings. · `More → Turn on automatically → Open the Android settings`
 
 **Rules for sites and apps**
 
@@ -903,7 +904,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Run the portable Windows app from folder](portable.md). Runs from an extracted folder or USB drive without installing, keeping all data and logs alongside.
 - [Install the app on Mac from download](download-warnings.md). Installs the ready app on Apple or Intel Macs by dragging it into the Applications folder.
 - [Run the portable AppImage file on Linux](portable.md). Runs from a single file on Linux without extra packages and keeps its profile beside it.
-- [Install Workbench VPN app on Android](../start/phone-android.md). Installs a standalone app on Android 10 and newer devices with built-in connection engine and proxy finder.
+- [Install Workbench VPN app on Android](../start/phone-android.md). Installs a standalone app on Android 8 and newer devices with built-in connection engine and proxy finder.
 - [Move servers and settings to another computer](uninstall.md). Saves servers, subscriptions, personal proxies, and settings into a password-protected .pwopen file for another computer or Android.
 - [Revert system settings and erase all data](uninstall.md). Reverts network and startup settings step by step, erases app folders and saved passwords, and quits.
 - [Move Internet tab setup with one file](uninstall.md). Saves servers, subscriptions, your proxies, names, and Internet settings into a password-protected .pwopen file.

@@ -56,7 +56,7 @@ home:
   more_items: "Yana {n} ta ko‘rsatish"
   caution_short: "Bepul serverlar begonalarniki: parol kiritmang, bank ochmang"
   cartridge_linux: "Bitta AppImage fayli · yoki Python paketi"
-  cartridge_android: "Workbench VPN ilovasi · Android 10+ va TV"
+  cartridge_android: "Workbench VPN ilovasi · Android 8+ va TV"
   copy_curl: "curl buyrug‘ini nusxalash"
   copy_cli: "proxy-workbench buyrug‘ini nusxalash"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Xuddi shu tugmali alohida Workbench VPN ilovasi. Android 10 va yangiroq versiyalar, shuningdek Android TV, Google TV va Fire TV uchun. Loyiha kaliti bilan imzolangan."
+    text: "Xuddi shu tugmali alohida Workbench VPN ilovasi. Android 8 va yangiroq versiyalar, shuningdek Android TV, Google TV va Fire TV uchun. Loyiha kaliti bilan imzolangan."
     permission: "Android brauzer ilovalarni o‘rnata oladimi, deb so‘raydi. Ruxsat bering, keyin ruxsatni qaytarib oling."
     apk: "Android uchun yuklab olish"
     most: "Aksar telefonlar"
     trouble: "Fayl o‘rnatilmayaptimi?"
-    old: "Bu telefonda Android {version} bor. Ilovaga Android 10 yoki undan yangi versiya kerak, shuning uchun fayl o‘rnatilmaydi. Buning o‘rniga telefonni kompyuter orqali ulash mumkin."
+    old: "Bu telefonda Android {version} bor. Ilovaga Android 8 yoki undan yangi versiya kerak, shuning uchun fayl o‘rnatilmaydi. Buning o‘rniga telefonni kompyuter orqali ulash mumkin."
     old_link: "Qanday qilish kerak"
     tv_setup: "Android TV qo‘llanmasi"
     other_summary: "Eski telefon, TV pristavka, Chromebook?"

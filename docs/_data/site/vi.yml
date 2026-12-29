@@ -56,7 +56,7 @@ home:
   more_items: "Hiện thêm {n}"
   caution_short: "Máy chủ miễn phí của người lạ: tránh mật khẩu, ngân hàng"
   cartridge_linux: "Một tệp AppImage · hoặc gói Python"
-  cartridge_android: "Ứng dụng Workbench VPN · Android 10+ và TV"
+  cartridge_android: "Ứng dụng Workbench VPN · Android 8+ và TV"
   copy_curl: "Sao chép lệnh curl"
   copy_cli: "Sao chép lệnh proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Ứng dụng riêng Workbench VPN với cùng một nút. Dành cho Android 10 trở lên, cùng Android TV, Google TV và Fire TV. Tệp được ký bằng khóa của dự án."
+    text: "Ứng dụng riêng Workbench VPN với cùng một nút. Dành cho Android 8 trở lên, cùng Android TV, Google TV và Fire TV. Tệp được ký bằng khóa của dự án."
     permission: "Android hỏi trình duyệt có được cài ứng dụng không. Hãy cho phép rồi thu hồi quyền sau đó."
     apk: "Tải cho Android"
     most: "Hầu hết điện thoại"
     trouble: "Không cài được tệp?"
-    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 10 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể đi qua máy tính."
+    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 8 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể đi qua máy tính."
     old_link: "Cách làm"
     tv_setup: "Hướng dẫn Android TV"
     other_summary: "Điện thoại cũ, TV box hay Chromebook?"

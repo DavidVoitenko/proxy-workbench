@@ -16,7 +16,7 @@ Pristavka yoki televizorga har doim ham VPN o‘rnatib bo‘lmaydi. Proksi bu te
 | Qurilma | Nima yordam beradi | Kompyuter yoqiq turishi kerakmi? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.uz.md), [Nintendo Switch va Switch 2](nintendo-switch.uz.md), proksi sozlamasi bor televizor | Android telefon yoki kompyuterdan olingan manzil va port | Ha (yoki telefon) |
-| [10 dan eski Android telefon](#old-phone) | Kompyuterdan olingan manzil va port | Ha |
+| [8 dan eski Android telefon](#old-phone) | Kompyuterdan olingan manzil va port | Ha |
 | [Android TV, Google TV, pristavkalar, Fire TV](android-tv.uz.md) | To‘g‘ridan-to‘g‘ri televizordagi ilovamiz | Yo‘q |
 | [Xbox (Series X, Series S, One)](xbox.uz.md) | Windows ulanish nuqtasi, Windows’dan Ethernet kabeli, router yoki [simli Linux shlyuz](home-gateway.uz.md) | Ha, yoki router / Linux |
 | [Apple TV (tvOS)](apple-tv.uz.md) | App Store’dagi bepul ilova (tvOS 17+), [simli Linux shlyuz](home-gateway.uz.md), router, AirPlay ekranni ko‘rsatish yoki HDMI | Yo‘q (ilova/router) / Linux |
@@ -42,7 +42,7 @@ Do‘kon, video va yuklamalar kompyuter orqali o‘tadi. Onlayn o‘yinlar esa k
 
 <a id="old-phone"></a>
 
-## 10 dan eski Android telefon
+## 8 dan eski Android telefon
 
 1. **Address** (Manzil) va **Port** (Port)ni olish uchun yuqoridagi 1 dan 3 gacha bo‘lgan qadamlarni kompyuterda bajaring.
 2. Telefonda **Settings → Wi-Fi** (yoki **Network & internet → Wi-Fi**) bo‘limini oching. Uy Wi-Fi tarmog‘ingizni bosib turing yoki sozlamalar belgisiga tegib, **Modify network** bandini tanlang.

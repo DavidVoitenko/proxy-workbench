@@ -56,7 +56,7 @@ home:
   more_items: "Daha {n} göstər"
   caution_short: "Pulsuz serverlər başqalarınındır: parol yazmayın, bank açmayın"
   cartridge_linux: "Tək AppImage faylı · ya da Python paketi"
-  cartridge_android: "Workbench VPN tətbiqi · Android 10+ və TV"
+  cartridge_android: "Workbench VPN tətbiqi · Android 8+ və TV"
   copy_curl: "curl əmrini kopyala"
   copy_cli: "proxy-workbench əmrini kopyala"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Eyni düyməli ayrıca Workbench VPN tətbiqi. Android 10 və daha yenisi, eləcə də Android TV, Google TV və Fire TV üçün. Fayl layihənin açarı ilə imzalanıb."
+    text: "Eyni düyməli ayrıca Workbench VPN tətbiqi. Android 8 və daha yenisi, eləcə də Android TV, Google TV və Fire TV üçün. Fayl layihənin açarı ilə imzalanıb."
     permission: "Android brauzerin tətbiq quraşdırmasına icazə verib-vermədiyini soruşur. İcazə verin, sonra ləğil edin."
     apk: "Android üçün yüklə"
     most: "Əksər telefonlar"
     trouble: "Fayl quraşdırılmır?"
-    old: "Bu telefonda Android {version} var. Tətbiqə Android 10 və ya daha yenisi lazımdır, ona görə fayl quraşdırılmayacaq. Əvəzinə telefonu kompüterdən keçirmək olar."
+    old: "Bu telefonda Android {version} var. Tətbiqə Android 8 və ya daha yenisi lazımdır, ona görə fayl quraşdırılmayacaq. Əvəzinə telefonu kompüterdən keçirmək olar."
     old_link: "Bunu necə etməli"
     tv_setup: "Android TV təlimatı"
     other_summary: "Köhnə telefon, TV pristavkası, Chromebook?"

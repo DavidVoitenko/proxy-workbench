@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’avez besoin ni d’ordinateur ni de compte. Elle est conçue pour les téléphones et [tablettes](tablet.fr.md) équipés d’Android 10 ou d’une version plus récente.
+Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’avez besoin ni d’ordinateur ni de compte. Elle est conçue pour les téléphones et [tablettes](tablet.fr.md) équipés d’Android 8 ou d’une version plus récente.
 
 **Le bouton qu’il vous faut : Se connecter**
 
@@ -78,7 +78,7 @@ N’envoyez jamais le fichier avec sa phrase. Une ancienne version de l’applic
 
 Regardez ce qu’affiche le téléphone.
 
-- **« Un problème est survenu lors de l'analyse du package ».** Le plus souvent, le téléphone est trop ancien. Ouvrez **Paramètres**, puis **À propos du téléphone** : il faut Android 10 ou une version plus récente. L’application ne fonctionnera pas sur une version plus ancienne, mais le téléphone peut [passer par un ordinateur](tv-console-router.fr.md). Si la version d’Android convient, le téléchargement est incomplet : supprimez le fichier et téléchargez-le de nouveau.
+- **« Un problème est survenu lors de l'analyse du package ».** Le plus souvent, le téléphone est trop ancien. Ouvrez **Paramètres**, puis **À propos du téléphone** : il faut Android 8 ou une version plus récente. L’application ne fonctionnera pas sur une version plus ancienne, mais le téléphone peut [passer par un ordinateur](tv-console-router.fr.md). Si la version d’Android convient, le téléchargement est incomplet : supprimez le fichier et téléchargez-le de nouveau.
 - **« L'application n'a pas été installée, car elle est incompatible avec votre téléphone ».** Ce n’est pas le bon fichier. Sur la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android), touchez le gros bouton : ce fichier convient à presque tous les téléphones. S’il ne s’installe pas non plus, et que le téléphone est ancien ou que c’est une box TV, ouvrez les autres fichiers sous le bouton et prenez `ARMv7`. Pour un Chromebook ou un émulateur, il faut `x86-64`.
 - **« L'application n'a pas été installée, car le package est en conflit avec un package déjà présent ».** Le téléphone a déjà un Workbench VPN venant d’un autre endroit. Désinstallez-le et installez le fichier depuis notre page.
 - **Un téléphone Samsung vous empêche d’installer ou de mettre à jour.** Sa protection Auto Blocker bloque l’installation. Ouvrez **Paramètres**, puis **Sécurité et confidentialité**, puis **Auto Blocker**. Désactivez-la, installez l’application, puis réactivez-la.
@@ -109,7 +109,7 @@ Dans Proxy Workbench sur votre ordinateur, ouvrez **Toutes les méthodes et rég
 
 Si l’ordinateur ne dispose pas d’Android Platform Tools (`adb`), la fiche affiche le lien officiel de Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Téléchargez le fichier ZIP, décompressez-le dans votre dossier **Téléchargements** pour que `platform-tools` s’y trouve, puis appuyez sur **Revérifier** (ou placez `platform-tools` dans le dossier standard du SDK Android : `%USERPROFILE%\AppData\Local\Android\Sdk\` sous Windows, `~/Library/Android/sdk/` sous macOS, `~/Android/Sdk/` sous Linux). Le programme ne télécharge jamais `adb` sans vous le dire.
 
-Le téléphone doit avoir Android 10 ou une version plus récente. Si la même version ou une version plus récente est déjà installée, la fiche vous l’indique. Une copie signée par quelqu’un d’autre n’est jamais supprimée automatiquement. Une fois l’application installée et ouverte sur le téléphone, désactivez de nouveau **Débogage USB** dans **Options pour les développeurs**.
+Le téléphone doit avoir Android 8 ou une version plus récente. Si la même version ou une version plus récente est déjà installée, la fiche vous l’indique. Une copie signée par quelqu’un d’autre n’est jamais supprimée automatiquement. Une fois l’application installée et ouverte sur le téléphone, désactivez de nouveau **Débogage USB** dans **Options pour les développeurs**.
 
 ## Si ça n’a pas marché
 

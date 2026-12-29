@@ -180,7 +180,7 @@
     <string name="routes_hide">始终隐藏我的地址</string>
     <string name="routes_hide_hint">没有可用的服务器时，网站不会打开</string>
     <string name="share_app">正在分享：应用</string>
-    <string name="share_app_hint">适用于 Android 10 或更高版本的手机</string>
+    <string name="share_app_hint">适用于 Android 8 或更高版本的手机</string>
     <string name="share_both">正在分享：应用和服务器（%1$s）</string>
     <string name="share_change">更改</string>
     <string name="share_code">包含应用链接的二维码</string>

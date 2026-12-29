@@ -181,7 +181,7 @@
     <string name="routes_hide">میرا پتہ ہمیشہ چھپائیں</string>
     <string name="routes_hide_hint">کام کرنے والے سرور کے بغیر کوئی ویب سائٹ نہیں کھلے گی</string>
     <string name="share_app">شیئر ہو رہا ہے: ایپ</string>
-    <string name="share_app_hint">Android 10 یا اس کے بعد والے فونز کے لیے</string>
+    <string name="share_app_hint">Android 8 یا اس کے بعد والے فونز کے لیے</string>
     <string name="share_both">شیئر ہو رہا ہے: ایپ اور سرور (%1$s)</string>
     <string name="share_change">تبدیل کریں</string>
     <string name="share_code">ایپ کے لنک کا کوڈ</string>

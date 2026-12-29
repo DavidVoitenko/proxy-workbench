@@ -19,12 +19,12 @@ Ayarlar → Telefon haqqında bölməsini yoxlayın ([Huawei Dəstəyi](https://
 
 | Sistem versiyası | Workbench VPN işlədə bilər? | Nə etməli |
 | --- | --- | --- |
-| EMUI 10-dan 14-dək | Cihaz Android 10 və ya daha yeni versiyanı dəstəkləyirsə | Workbench VPN-i aşağıdakı kimi birbaşa quraşdırın |
-| Android tətbiq dəstəkli HarmonyOS 2-dən 4-dək | Cihaz Android 10 və ya daha yeni versiyanı dəstəkləyirsə | Workbench VPN-i aşağıdakı kimi birbaşa quraşdırın |
-| EMUI 9 və ya daha köhnə (Android 9 və ya daha köhnə) | Xeyr | [Kompüterdən](tv-console-router.az.md#old-phone) və ya [başqa telefondan](share-from-phone.az.md) Wi-Fi proxy istifadə edin |
+| EMUI 8-dən 14-dək | Cihaz Android 8 və ya daha yeni versiyanı dəstəkləyirsə | Workbench VPN-i aşağıdakı kimi birbaşa quraşdırın |
+| Android tətbiq dəstəkli HarmonyOS 2-dən 4-dək | Cihaz Android 8 və ya daha yeni versiyanı dəstəkləyirsə | Workbench VPN-i aşağıdakı kimi birbaşa quraşdırın |
+| EMUI 5 və ya daha köhnə (Android 7 və ya daha köhnə) | Xeyr | [Kompüterdən](tv-console-router.az.md#old-phone) və ya [başqa telefondan](share-from-phone.az.md) Wi-Fi proxy istifadə edin |
 | HarmonyOS NEXT / HarmonyOS 5+ | Xeyr | Android `.apk` fayllarını işlətmir; [kompüterdən](tv-console-router.az.md), [başqa telefondan](share-from-phone.az.md) və ya [yönləndiricidən](home-router.az.md) proxy istifadə edin |
 
-## EMUI 10+ və ya HarmonyOS 2-4 (Android) cihazda quraşdırma
+## EMUI 8+ və ya HarmonyOS 2-4 (Android) cihazda quraşdırma
 
 1. [Yükləmə səhifəsini](https://proxyworkbench.com/download.az.html#android) açın və `ARM64` `.apk` faylını yükləyin.
 2. Ayarlar → Təhlükəsizlik (və ya Təhlükəsizlik və məxfilik) → Daha çox ayar → Xarici mənbələrdən tətbiq quraşdır bölməsini açın və brauzerinizə icazə verin.
@@ -36,7 +36,7 @@ Pulsuz serverlər tanımadığınız şəxslərə məxsusdur və onlar hansı sa
 
 ## İşləmədisə
 
-- Fayl açılmır və ya uyğun deyil yazır. Cihazınız HarmonyOS NEXT (5+) və ya EMUI 9 və daha köhnə versiya işlədə bilər. [Kompüterdən](tv-console-router.az.md) və ya [Android telefondan](share-from-phone.az.md) Wi-Fi proxy, ya da [öz serverinizlə yönləndirici](home-router.az.md) istifadə edin.
+- Fayl açılmır və ya uyğun deyil yazır. Cihazınız HarmonyOS NEXT (5+) və ya EMUI 5 və daha köhnə versiya işlədə bilər. [Kompüterdən](tv-console-router.az.md) və ya [Android telefondan](share-from-phone.az.md) Wi-Fi proxy, ya da [öz serverinizlə yönləndirici](home-router.az.md) istifadə edin.
 - Sistem zərərli proqram və ya virus bildirir. Dərhal dayanın və xəbərdarlığı keçməyin; yükləmə səhifəsində faylın SHA-256 dəyərini yoxlayın.
 - Ekran söndükdə VPN kəsilir. 5-ci addımdakı Tətbiq işə salma batareya ayarını yoxlayın.
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Проверьте этот переключатель сами</string>
+    <string name="old_block">Android 8 и 9 не сообщают приложениям, включено ли «Блокировать соединения без VPN». Поэтому приложение не знает, останутся ли сайты закрыты, когда VPN остановится. Откройте настройки Android и посмотрите.</string>
+</resources>

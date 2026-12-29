@@ -130,7 +130,7 @@ Linux · `sha256sum 'FILE'`
 
 | စနစ် | ဒေါင်းလုဒ်လုပ်ရန် |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 နှင့်အထက်<br><sub>ARM64၊ ဖုန်းအများစု</sub> | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 8 နှင့်အထက်<br><sub>ARM64၊ ဖုန်းအများစု</sub> | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b> | [ကွန်ပျူတာဖြင့် သို့မဟုတ် ကွန်ပျူတာမပါဘဲ၊ အဆင့်ဆင့်](https://proxyworkbench.com/iphone.my.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows 10 / 11</b><br><sub>x64၊ ကွန်ပျူတာအများစု</sub> | [တပ်ဆင်ပရိုဂရမ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [တပ်ဆင်စရာမလိုသော ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple ချစ်ပ်<br><sub>M1 နှင့် နောက်ပိုင်း, macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
@@ -435,7 +435,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[လုပ်ဆောင်ချက်တစ်ခုချင်းစီကို တစ်ကြောင်းစီ · 1384](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[လုပ်ဆောင်ချက်တစ်ခုချင်းစီကို တစ်ကြောင်းစီ · 1385](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

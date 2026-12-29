@@ -378,8 +378,8 @@ class Emulator(unittest.TestCase):
                 self.assertIn("dumpsys vpn_management |", output.getvalue())
         return adb, output.getvalue()
 
-    def test_both_phones_real_tcp_udp_tls_and_three_cycles(self):
-        for api in (29, 36):
+    def test_every_phone_real_tcp_udp_tls_and_three_cycles(self):
+        for api in (26, 28, 29, 36):
             with self.subTest(api=api):
                 adb, text = self.simulate("ok", api=api)
                 self.assertIn("No VPN", text)
@@ -402,6 +402,13 @@ class Emulator(unittest.TestCase):
         self.assertEqual(sum(HOST in c and "tcp" in c for c in rules), 4)
         self.assertEqual(sum("-L" in c for c in rules), 1)
         self.assertEqual(sum(c[:3] == ("shell", "am", "instrument") for c in adb.commands), 2)
+
+    def test_android_8_needs_other_words_for_the_same(self):
+        for api, root, word in ((26, ("su", "0"), ()), (28, (), ("-R",)), (29, (), ("-R",))):
+            with self.subTest(api=api):
+                adb, _ = self.simulate("su", api=api)
+                self.assertIn(("shell", *root, "svc", "wifi", "disable"), adb.commands)
+                self.assertTrue(all(c[:-1] == ("install", *word, "-t") for c in adb.commands if c[0] == "install"))
 
     def test_deep_idle_is_enabled_only_if_needed_and_restored_even_on_failure(self):
         prefix = ("shell", "dumpsys", "deviceidle")
@@ -748,9 +755,9 @@ class Emulator(unittest.TestCase):
             self.assertLess(routes.index(condition), routes.index("return true;"))
         self.assertIn("Boolean routes = routes(context, false);", check)
 
-    def test_workflow_uses_the_two_phone_images_and_an_independent_client(self):
+    def test_workflow_uses_the_phone_images_and_an_independent_client(self):
         workflow = (ROOT / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
-        for image in ("android-29;default", "android-36;google_apis"):
+        for image in ("android-26;default", "android-27;default", "android-28;google_apis", "android-29;default", "android-36;google_apis"):
             self.assertIn(f"system-images;{image};x86_64', device: pixel", workflow)
         self.assertIn("tests/device/leak_build.py", workflow)
         self.assertIn("if: matrix.device == 'pixel'\n        timeout-minutes: 12", workflow)
@@ -782,6 +789,14 @@ class Window(unittest.TestCase):
             device.nodes()
         self.assertIn("could not get idle state", output.getvalue())
 
+    def test_a_key_before_android_9_goes_without_the_kind_of_its_source(self):
+        for sdk, source in (("27", ()), ("28", ("dpad",))):
+            device, sent = remote.Device("emulator-5554"), []
+            with patch.object(device, "shell", side_effect=lambda *c, **_: sent.append(c) or sdk), patch.object(time, "sleep"):
+                device.key(remote.OK)
+                device.twice(remote.OK)
+            self.assertEqual(sent[1:], [("input", *source, "keyevent", remote.OK), ("input", *source, "keyevent", remote.OK, remote.OK)])
+
     def test_reconnect_after_an_unreadable_window_never_uses_an_old_dump(self):
         device = remote.Device("emulator-5554")
         xml = '<?xml version="1.0"?><hierarchy><node focused="true" text="new"/></hierarchy>'
@@ -790,7 +805,7 @@ class Window(unittest.TestCase):
                 redirect_stdout(io.StringIO()):
             self.assertEqual(device.focus(), "new")
         self.assertEqual([c.args[:2] for c in adb.call_args_list],
-                         [("shell", "uiautomator"), ("wait-for-device",), ("shell", "uiautomator"), ("shell", "head")])
+                         [("shell", "uiautomator"), ("wait-for-device",), ("shell", "uiautomator"), ("shell", "dd")])
         self.assertTrue(all(0 < c.kwargs["timeout"] <= 20 for c in adb.call_args_list))
 
     def test_lost_device_cannot_hang_the_ui_check(self):

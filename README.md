@@ -130,7 +130,7 @@ Linux · `sha256sum 'FILE'`
 
 | System | Download |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/robot-dark.svg"><img src="docs/assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 or later<br><sub>ARM64, most phones</sub> | [Download Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [How to install, step by step](https://proxyworkbench.com/start/phone-android.html) · [TV, old phone, Chromebook](docs/phone/personal-vpn-android.md#which-file-to-take) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/robot-dark.svg"><img src="docs/assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 8 or later<br><sub>ARM64, most phones</sub> | [Download Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-armv7.apk) · [x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-x86_64.apk) · [How to install, step by step](https://proxyworkbench.com/start/phone-android.html) · [TV, old phone, Chromebook](docs/phone/personal-vpn-android.md#which-file-to-take) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/iphone-dark.svg"><img src="docs/assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone / iPad** | [With a computer or without one, step by step](https://proxyworkbench.com/iphone.html) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/panes-dark.svg"><img src="docs/assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows 10 / 11**<br><sub>x64, almost any PC</sub> | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-windows-x64-portable.zip) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/signs/laptop-dark.svg"><img src="docs/assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple chip<br><sub>M1 and newer, macOS 11+</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/proxy-workbench-4.6.0-macos-arm64.zip) |
@@ -435,7 +435,7 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 
 </details>
 
-[Every single function, one line each · 1384](https://proxyworkbench.com/functions.html)
+[Every single function, one line each · 1385](https://proxyworkbench.com/functions.html)
 
 <a id="guides"></a>
 

@@ -20,7 +20,7 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects without a compu
 | Repository | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Website and guides | [proxyworkbench.com](https://proxyworkbench.com/) |
 | Browser demo (no install, sample data) | [proxyworkbench.com/try.html](https://proxyworkbench.com/try.html) |
-| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV and Google TV), Docker, Python 3.11+ |
+| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 8+ (ARM64, ARMv7, x86_64, Android TV and Google TV), Docker, Python 3.11+ |
 | iPhone | No computer needed: [our profile](https://proxyworkbench.com/iphone.html) in the free sing-box app, or the built-in VPN. No app of our own in the App Store |
 | Telegram bot | [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot): sets up a VPN on an iPhone, Android or computer step by step and gives proxies for Telegram |
 | Telegram channel | [@ProxyWorkbench](https://t.me/ProxyWorkbench): new versions and news |

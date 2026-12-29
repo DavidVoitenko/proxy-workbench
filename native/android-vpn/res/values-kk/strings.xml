@@ -181,7 +181,7 @@
     <string name="routes_hide">Мекенжайымды әрдайым жасыру</string>
     <string name="routes_hide_hint">Жұмыс істейтін сервер болмаса, сайттар ашылмайды</string>
     <string name="share_app">Бөлісілетіні: қолданба</string>
-    <string name="share_app_hint">Android 10 не жаңарақ нұсқасы бар телефондарға</string>
+    <string name="share_app_hint">Android 8 не жаңарақ нұсқасы бар телефондарға</string>
     <string name="share_both">Бөлісілетіні: қолданба және серверлер (%1$s)</string>
     <string name="share_change">Өзгерту</string>
     <string name="share_code">Қолданба сілтемесі бар код</string>

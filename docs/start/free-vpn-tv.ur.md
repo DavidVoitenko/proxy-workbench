@@ -2,7 +2,7 @@
 layout: guide
 lang: ur
 title: "Smart TV اور TV باکسز کے لیے مفت VPN"
-description: "Android TV، Google TV اور Fire TV (Fire OS 8+) پر براہ راست Workbench VPN انسٹال کریں، یا Samsung، LG اور Apple TV کے لیے سچے طریقے دیکھیں۔"
+description: "Android TV، Google TV اور Fire TV (Fire OS 7+) پر براہ راست Workbench VPN انسٹال کریں، یا Samsung، LG اور Apple TV کے لیے سچے طریقے دیکھیں۔"
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-Android TV، Google TV (Android 10+) اور Fire TV (Fire OS 8+) پر آپ **Workbench VPN** براہ راست TV پر اکاؤنٹ کے بغیر مفت انسٹال کر سکتے ہیں۔ Samsung (Tizen)، LG (webOS)، Apple TV (tvOS) اور Roku پر ہماری ایپ انسٹال نہیں ہو سکتی، اس لیے HDMI اسکرین مررنگ، روٹر یا نیچے دیا گیا کوئی دوسرا طریقہ استعمال کریں۔
+Android TV، Google TV (Android 8+) اور Fire TV (Fire OS 7+) پر آپ **Workbench VPN** براہ راست TV پر اکاؤنٹ کے بغیر مفت انسٹال کر سکتے ہیں۔ Samsung (Tizen)، LG (webOS)، Apple TV (tvOS) اور Roku پر ہماری ایپ انسٹال نہیں ہو سکتی، اس لیے HDMI اسکرین مررنگ، روٹر یا نیچے دیا گیا کوئی دوسرا طریقہ استعمال کریں۔
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ur.html">Proxy Workbench ڈاؤن لوڈ کریں</a></p>
 
 ## Android TV، Google TV یا Fire TV پر انسٹال کرنے کا طریقہ
 
-1. اپنے TV میں **Settings → About** کے نیچے سسٹم چیک کریں ([برانڈ گائیڈ](tv-brands.ur.md))۔ آپ کو Android 10 یا نیا، یا Fire OS 8 یا نیا ورژن چاہیے ([Fire TV گائیڈ](fire-tv.ur.md))۔
+1. اپنے TV میں **Settings → About** کے نیچے سسٹم چیک کریں ([برانڈ گائیڈ](tv-brands.ur.md))۔ آپ کو Android 8 یا نیا، یا Fire OS 7 یا نیا ورژن چاہیے ([Fire TV گائیڈ](fire-tv.ur.md))۔
 2. [ڈاؤن لوڈ صفحے](https://proxyworkbench.com/download.ur.html) سے TV براؤزر/Downloader، USB اسٹک، یا Android فون سے **Wi-Fi سے شیئر کریں** کے ذریعے APK (`android-arm64.apk`، یا رد ہونے پر `android-armv7.apk`) TV پر ڈالیں ([تفصیلات](android-tv.ur.md))۔
 3. Developer options کھولیں (Build یا آلے کے نام پر 7 بار OK دبائیں) اور اپنے براؤزر، Downloader یا فائل مینیجر کے لیے نامعلوم ایپس انسٹال کرنے کی اجازت دیں۔
 4. **Workbench VPN** انسٹال کریں اور کھولیں۔ فوکس **کنیکٹ کریں** پر ہوتا ہے: **OK** دبائیں، **سمجھ گیا، کنیکٹ کریں** یا **اجنبیوں کے سرور کے بغیر** چنیں، اور Android کے VPN پیغام کی تصدیق کریں۔
@@ -39,7 +39,7 @@ Android TV، Google TV (Android 10+) اور Fire TV (Fire OS 8+) پر آپ **Wor
 
 ## اگر کام نہ کرے
 
-- **APK انسٹال نہیں ہوتی۔** تصدیق کریں کہ Android 10 یا نیا ورژن ہے اور `android-armv7.apk` آزمائیں۔
+- **APK انسٹال نہیں ہوتی۔** تصدیق کریں کہ Android 8 یا نیا ورژن ہے اور `android-armv7.apk` آزمائیں۔
 - **Android VPN کا پیغام نہیں آتا۔** کچھ TV باکسز سسٹم VPN ڈائیلاگ ہٹا دیتے ہیں۔ اس کے بجائے HDMI کیبل یا روٹر استعمال کریں۔
 - **دستی پراکسی شیئرنگ بند ہونے کے بعد TV کا انٹرنیٹ چلا گیا۔** TV کی نیٹ ورک ترتیبات میں دستی پراکسی بند کر دیں۔
 - **مفت سرورز پر ویڈیو رکتی یا بفر کرتی ہے۔** دوسرا ملک چنیں یا [آپ کا اپنا سرور](own-server.ur.md) استعمال کریں۔

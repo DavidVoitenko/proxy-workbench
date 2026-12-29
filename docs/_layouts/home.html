@@ -261,7 +261,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
           {% include system-sign.html id=system %}
           <b>{{ t.download[system].heading }}</b>
-          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ p.cartridge_linux | default: "Single-file AppImage · or Python package" }}{% when "android" %}{{ p.cartridge_android | default: "Workbench VPN app · Android 10+ and TV" }}{% when "iphone" %}sing-box · VPN Gate{% else %}Docker{% endcase %}</span>
+          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ p.cartridge_linux | default: "Single-file AppImage · or Python package" }}{% when "android" %}{{ p.cartridge_android | default: "Workbench VPN app · Android 8+ and TV" }}{% when "iphone" %}sing-box · VPN Gate{% else %}Docker{% endcase %}</span>
           {% if system == "iphone" %}<svg class="cartridge-get is-guide" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% else %}<svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>{% endif %}
         </a></li>
         {%- endfor %}

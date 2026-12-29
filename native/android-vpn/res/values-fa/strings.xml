@@ -180,7 +180,7 @@
     <string name="routes_hide">همیشه نشانی من را پنهان کن</string>
     <string name="routes_hide_hint">بدون سرور سالم هیچ سایتی باز نمی‌شود</string>
     <string name="share_app">اشتراک‌گذاری برنامه</string>
-    <string name="share_app_hint">برای گوشی‌های دارای Android 10 یا جدیدتر</string>
+    <string name="share_app_hint">برای گوشی‌های دارای Android 8 یا جدیدتر</string>
     <string name="share_both">اشتراک‌گذاری برنامه و سرورها (%1$s)</string>
     <string name="share_change">تغییر</string>
     <string name="share_code">کد پیوند برنامه</string>

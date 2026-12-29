@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "Fire TV Stick：安装我们的 VPN 应用"
-description: "在 Fire OS 8 或更新版本的 Fire TV 上安装 Workbench VPN，使用遥控器操作并卸载。"
+description: "在 Fire OS 7 或更新版本的 Fire TV 上安装 Workbench VPN，使用遥控器操作并卸载。"
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 打开 **设置 → 我的 Fire TV（或 设备和软件）→ 关于**，查看系统版本。
 
-- **Fire OS 8 或更新：** 可以安装此应用。根据 [Amazon 的列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)，包括 Fire TV Stick 4K（2023）、4K Max（2023）和 4K Plus（2025）。
-- **Fire OS 7 或更旧：** 无法安装，因为我们的应用需要 Android 10，而 [Fire OS 7 基于 Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)。这包括第 3 代 Stick、Stick Lite 和初代 4K Max。
+- **Fire OS 7 或更新：** 可以安装此应用。根据 [Amazon 的列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)，包括 Fire TV Stick 4K（2023）、4K Max（2023）和 4K Plus（2025）。这包括第 3 代 Stick、Stick Lite 和初代 4K Max。
+- **Fire OS 6 或更旧：** 无法安装，因为我们的应用需要 Android 8，而 [Fire OS 6 基于 Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)。
 - **Vega OS：** 我们的 Android 安装包无法在该系统上安装。这类设备包括例如 4K Select 和 2026 年新款电视棒，请查看[列表](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)。
 
 如果不适用，请使用电脑的 HDMI 线或带[自己服务器的路由器](tv-console-router.zh-CN.md#适合有经验的用户路由器)。

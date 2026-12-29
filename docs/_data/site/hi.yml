@@ -56,7 +56,7 @@ home:
   more_items: "{n} और दिखाएँ"
   caution_short: "मुफ़्त सर्वर अनजान लोग चलाते हैं: पासवर्ड और बैंक से बचें"
   cartridge_linux: "एक AppImage फ़ाइल · या Python पैकेज"
-  cartridge_android: "Workbench VPN ऐप · Android 10+ और TV"
+  cartridge_android: "Workbench VPN ऐप · Android 8+ और TV"
   copy_curl: "curl कमांड कॉपी करें"
   copy_cli: "proxy-workbench कमांड कॉपी करें"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "इसी बटन वाला अलग ऐप, Workbench VPN। Android 10 और नए वर्शन के साथ Android TV, Google TV और Fire TV के लिए। फ़ाइल इस प्रोजेक्ट की कुंजी से साइन है।"
+    text: "इसी बटन वाला अलग ऐप, Workbench VPN। Android 8 और नए वर्शन के साथ Android TV, Google TV और Fire TV के लिए। फ़ाइल इस प्रोजेक्ट की कुंजी से साइन है।"
     permission: "Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। अनुमति दें और बाद में वापस ले लें।"
     apk: "Android के लिए डाउनलोड"
     most: "ज़्यादातर फ़ोन"
     trouble: "फ़ाइल इंस्टॉल नहीं हो रही?"
-    old: "इस फ़ोन में Android {version} है। इस ऐप के लिए Android 10 या नया वर्शन चाहिए, इसलिए फ़ाइल इंस्टॉल नहीं होगी। इसके बजाय फ़ोन को कंप्यूटर के ज़रिए चला सकते हैं।"
+    old: "इस फ़ोन में Android {version} है। इस ऐप के लिए Android 8 या नया वर्शन चाहिए, इसलिए फ़ाइल इंस्टॉल नहीं होगी। इसके बजाय फ़ोन को कंप्यूटर के ज़रिए चला सकते हैं।"
     old_link: "कैसे करें"
     tv_setup: "Android TV गाइड"
     other_summary: "पुराना फ़ोन, टीवी बॉक्स, Chromebook?"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">এই সুইচটি নিজে দেখে নিন</string>
+    <string name="old_block">“VPN ছাড়া সংযোগ বন্ধ করুন” চালু আছে কি না, Android 8 ও 9 তা অ্যাপকে জানায় না। তাই VPN থেমে গেলে সাইটগুলো বন্ধ থাকবে কি না, অ্যাপ তা জানতে পারে না। Android-এর সেটিংস খুলে দেখে নিন।</string>
+</resources>

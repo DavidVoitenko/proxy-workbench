@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Controlla tu questo interruttore</string>
+    <string name="old_block">Android 8 e 9 non dicono alle app se «Blocca connessioni senza VPN» è attivo. Perciò l’app non può sapere se i siti resteranno chiusi quando la VPN si ferma. Apri le impostazioni di Android e controlla.</string>
+</resources>

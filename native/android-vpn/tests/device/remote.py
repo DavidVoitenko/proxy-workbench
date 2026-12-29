@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 APP = "org.proxyworkbench.vpn.test"
 MAIN = "org.proxyworkbench.vpn.MainActivity"
 #: What Android writes when a program is made for another processor, asks the kernel for something forbidden, or falls over.
-BROKEN = re.compile(r"Fatal signal|SIGSYS|SIGSEGV|FATAL EXCEPTION|CANNOT LINK|bad ELF|seccomp prevented|has unsupported e_machine")
+BROKEN = re.compile(r"Fatal signal|SIGSYS|SIGSEGV|FATAL EXCEPTION|OutOfMemoryError|CANNOT LINK|bad ELF|seccomp prevented|has unsupported e_machine")
 
 
 def plain(text):
@@ -54,6 +54,13 @@ def require(ok, message):
 class Device:
     def __init__(self, serial):
         self.serial = serial
+        self.named = None
+
+    def source(self, name):
+        """The kind of keys. Before Android 9 the tool refuses the word in front of a key, and the key works without it."""
+        if self.named is None:
+            self.named = int(self.shell("getprop", "ro.build.version.sdk")) >= 28
+        return ("dpad" if "DPAD" in name else "keyboard",) if self.named else ()
 
     def adb(self, *command, check=True, timeout=180):
         done = subprocess.run(["adb", "-s", self.serial, *command], capture_output=True, text=True, timeout=timeout)
@@ -65,12 +72,12 @@ class Device:
 
     def key(self, *names, pause=1.2):
         for name in names:
-            self.shell("input", "dpad" if "DPAD" in name else "keyboard", "keyevent", name)
+            self.shell("input", *self.source(name), "keyevent", name)
             time.sleep(pause)     # longer than the time in which a page ignores a second press of OK
 
     def twice(self, name, pause=1.2):
         """The same key two times at once. Many people press again when a slow box does not answer."""
-        self.shell("input", "dpad", "keyevent", name, name)
+        self.shell("input", *self.source(name), "keyevent", name, name)
         time.sleep(pause)
 
     def nodes(self):
@@ -82,7 +89,8 @@ class Device:
                 if "dumped to:" not in report:
                     reason = " ".join(report.split())[:180] or "no response"
                     raise ValueError(f"uiautomator did not write the window ({reason})")
-                text = self.adb("shell", "head", "-c", "2097153", "/data/local/tmp/window.xml",
+                # Not more than this. The head of Android 8.0 counts only lines.
+                text = self.adb("shell", "dd", "if=/data/local/tmp/window.xml", "bs=2097153", "count=1",
                                 check=False, timeout=8).strip()
                 if not text.startswith("<?xml") or len(text) > 2097152:
                     raise ValueError("missing or oversized window")
@@ -119,6 +127,9 @@ class Device:
             if seen and seen.startswith(wanted):
                 return
             time.sleep(1)
+        there = [(node.get("class", "").rpartition(".")[2], node.get("text") or node.get("content-desc"), node.get("focusable"), node.get("focused"))
+                 for node in self.nodes()]
+        print("The window:", *[row for row in there if row[1] or row[3] == "true"][:40], sep="\n  ")
         sys.exit(f"Expected the focus on {wanted!r}, found {seen!r}")
 
     def reach(self, key, wanted, presses=16):
@@ -153,7 +164,10 @@ def main():
             start = device.shell("cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN",
                                  "-c", "android.intent.category.LEANBACK_LAUNCHER")
             require(APP in start, "The start screen of a television does not show the app")
-        device.adb("logcat", "-c")
+        for _ in range(5):              # an old Android refuses this while it writes
+            if "failed" not in device.adb("logcat", "-c", check=False):
+                break
+            time.sleep(1)
         device.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         time.sleep(4)
         if device.focus() is None:       # a screen that was touched before gives the focus only after the first key
@@ -191,6 +205,9 @@ def main():
         require(not wrong, "\n".join(wrong))
         require(found, "The check of a site has no answer, so the core does not work here")
         print("The core says:", found[0])
+        memory = [line.split() for line in device.shell("dumpsys", "meminfo", APP, check=False).splitlines() if line.split()[:1] == ["TOTAL"]]
+        print("Memory of the app in KB:", memory[0][1] if memory else "unknown", "| limit of its heap",
+              device.shell("getprop", "dalvik.vm.heapgrowthlimit", check=False) or "unknown")
         device.key(BACK)
         device.wait("A site does not open?")
         print("The core ran, and Back leads to the same row")

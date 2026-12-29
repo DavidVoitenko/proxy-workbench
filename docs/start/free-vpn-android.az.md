@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Qeydiyyatsız Android üçün pulsuz VPN"
-description: "Workbench VPN tətbiqini Android 10 və daha yeni cihazlara hesabsız, reklamsız və minimal icazələrlə birbaşa APK faylından quraşdırın."
+description: "Workbench VPN tətbiqini Android 8 və daha yeni cihazlara hesabsız, reklamsız və minimal icazələrlə birbaşa APK faylından quraşdırın."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** Android 10 və daha yeni telefonlar və planşetlər üçün pulsuz, açıq mənbəli (GPL-3.0) tətbiqdir. Hesab istəmir, reklam göstərmir, kompüter tələb etmir və bir toxunuşla qoşulmağa imkan verir.
+**Workbench VPN** Android 8 və daha yeni telefonlar və planşetlər üçün pulsuz, açıq mənbəli (GPL-3.0) tətbiqdir. Hesab istəmir, reklam göstərmir, kompüter tələb etmir və bir toxunuşla qoşulmağa imkan verir.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.az.html">Proxy Workbench-i yükləyin</a></p>
 
@@ -31,7 +31,7 @@ Tətbiq GitHub Releases bölməsində mağaza hesabı və reklam olmadan, SHA-25
 
 ## Hansı Android versiyası və icazələr lazımdır?
 
-Android 10 və ya daha yeni versiya lazımdır. Tətbiq yalnız VPN icazəsini, yalnız QR kodu skan edəndə kamera icazəsini və öz yeniləmələrini quraşdırmaq icazəsini istəyir. Kontaktları, məkanı, faylları və ya mesajları heç vaxt istəmir ([icazələrin izahı](android-permissions.az.md)).
+Android 8 və ya daha yeni versiya lazımdır. Tətbiq yalnız VPN icazəsini, yalnız QR kodu skan edəndə kamera icazəsini və öz yeniləmələrini quraşdırmaq icazəsini istəyir. Kontaktları, məkanı, faylları və ya mesajları heç vaxt istəmir ([icazələrin izahı](android-permissions.az.md)).
 
 ## Bank tətbiqini VPN-dən kənarda necə saxlamalı?
 
@@ -40,7 +40,7 @@ Android 10 və ya daha yeni versiya lazımdır. Tətbiq yalnız VPN icazəsini, 
 ## İşləmirsə
 
 - **Samsung quraşdırmanı bloklayır.** Quraşdırma zamanı **Ayarlar → Təhlükəsizlik və məxfilik** bölməsində **Auto Blocker** seçimini söndürün, sonra yenidən yandırın.
-- **“Paketin təhlilində problem var idi.”** **Ayarlar → Telefon haqqında** bölməsini yoxlayın: Android 10 və ya daha yeni versiya lazımdır. Daha köhnə telefonlar kompüterdən paylaşılan VPN-dən istifadə edə bilər ([ətraflı](tv-console-router.az.md)).
+- **“Paketin təhlilində problem var idi.”** **Ayarlar → Telefon haqqında** bölməsini yoxlayın: Android 8 və ya daha yeni versiya lazımdır. Daha köhnə telefonlar kompüterdən paylaşılan VPN-dən istifadə edə bilər ([ətraflı](tv-console-router.az.md)).
 - **“Tətbiq uyğun deyil.”** Yükləmə səhifəsindən `ARMv7` APK faylını sınayın (Chromebook və ya emulyator üçün isə `x86-64`).
 - **Başqa VPN işləyir.** Android eyni vaxtda yalnız bir VPN-ə icazə verir. Əvvəlcə digər tətbiqi kəsin.
 

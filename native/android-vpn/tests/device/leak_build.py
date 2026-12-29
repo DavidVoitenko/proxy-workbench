@@ -27,7 +27,7 @@ def build(source, work, *, life=False):
     run("javac", "--release", "8", "-Xlint:-options", "-cp", f"{sdk}:{app}", "-d", "classes",
         HERE / ("LifeSetup.java" if life else "LeakCheck.java"),
         HERE / ("LifeProbe.java" if life else "LeakStream.java"))
-    run("java", "-cp", out.parent / "r8.jar", "com.android.tools.r8.D8", "--min-api", "29",
+    run("java", "-cp", out.parent / "r8.jar", "com.android.tools.r8.D8", "--min-api", "26",
         "--lib", sdk, "--classpath", app, "--output", ".", *sorted((work / "classes").rglob("*.class")))
     run(out / "aapt2", "link", "-I", sdk, "--manifest", HERE / ("life.xml" if life else "leak.xml"), "-o", "runner-input.apk")
     with zipfile.ZipFile(work / "runner-input.apk", "a", zipfile.ZIP_DEFLATED) as archive:

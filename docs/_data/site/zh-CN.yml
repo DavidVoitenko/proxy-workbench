@@ -57,7 +57,7 @@ home:
   more_items: "再显示 {n} 项"
   caution_short: "免费服务器由陌生人运营：请勿输入密码或登录网银"
   cartridge_linux: "单个 AppImage 文件 · 或 Python 包"
-  cartridge_android: "Workbench VPN 应用 · Android 10+ 和 TV"
+  cartridge_android: "Workbench VPN 应用 · Android 8+ 和 TV"
   copy_curl: "复制 curl 命令"
   copy_cli: "复制 proxy-workbench 命令"
   show:
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "独立应用 Workbench VPN，同样只需按一下按钮。适用于 Android 10 及更高版本，以及 Android TV、Google TV 和 Fire TV。文件使用本项目密钥签名。"
+    text: "独立应用 Workbench VPN，同样只需按一下按钮。适用于 Android 8 及更高版本，以及 Android TV、Google TV 和 Fire TV。文件使用本项目密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "下载 Android 版"
     most: "适用大多数手机"
     trouble: "文件无法安装？"
-    old: "这部手机是 Android {version}。应用需要 Android 10 或更新版本，因此无法安装。您可以改为让手机通过电脑连接。"
+    old: "这部手机是 Android {version}。应用需要 Android 8 或更新版本，因此无法安装。您可以改为让手机通过电脑连接。"
     old_link: "怎么操作"
     tv_setup: "Android TV 使用指南"
     other_summary: "旧手机、电视盒子或 Chromebook？"

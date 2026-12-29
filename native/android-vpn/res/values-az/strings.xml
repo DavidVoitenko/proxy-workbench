@@ -181,7 +181,7 @@
     <string name="routes_hide">Ünvanımı həmişə gizlət</string>
     <string name="routes_hide_hint">İşləyən server yoxdursa, saytlar açılmır</string>
     <string name="share_app">Paylaşılır: tətbiq</string>
-    <string name="share_app_hint">Android 10 və ya daha yeni versiyalı telefonlar üçün</string>
+    <string name="share_app_hint">Android 8 və ya daha yeni versiyalı telefonlar üçün</string>
     <string name="share_both">Paylaşılır: tətbiq və serverlər (%1$s)</string>
     <string name="share_change">Dəyişin</string>
     <string name="share_code">Tətbiqə keçid olan kod</string>

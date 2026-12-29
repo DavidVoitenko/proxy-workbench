@@ -181,7 +181,7 @@
     <string name="routes_hide">Always hide my address</string>
     <string name="routes_hide_hint">Without a working server no site opens</string>
     <string name="share_app">Sharing: the app</string>
-    <string name="share_app_hint">For phones with Android 10 or newer</string>
+    <string name="share_app_hint">For phones with Android 8 or newer</string>
     <string name="share_both">Sharing: the app and servers (%1$s)</string>
     <string name="share_change">Change</string>
     <string name="share_code">Code with a link to the app</string>

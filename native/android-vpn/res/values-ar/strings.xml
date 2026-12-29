@@ -180,7 +180,7 @@
     <string name="routes_hide">إخفاء عنواني دائمًا</string>
     <string name="routes_hide_hint">لن يفتح أي موقع دون خادم يعمل</string>
     <string name="share_app">مشاركة التطبيق</string>
-    <string name="share_app_hint">للهواتف التي تعمل بنظام Android 10 أو أحدث</string>
+    <string name="share_app_hint">للهواتف التي تعمل بنظام Android 8 أو أحدث</string>
     <string name="share_both">مشاركة التطبيق والخوادم (%1$s)</string>
     <string name="share_change">تغيير</string>
     <string name="share_code">رمز برابط التطبيق</string>

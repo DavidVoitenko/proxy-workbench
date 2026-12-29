@@ -180,7 +180,7 @@
     <string name="routes_hide">Meine Adresse immer verbergen</string>
     <string name="routes_hide_hint">Ohne funktionierenden Server öffnet sich keine Seite</string>
     <string name="share_app">Geteilt wird: die App</string>
-    <string name="share_app_hint">Für Handys mit Android 10 oder neuer</string>
+    <string name="share_app_hint">Für Handys mit Android 8 oder neuer</string>
     <string name="share_both">Geteilt werden: App und Server (%1$s)</string>
     <string name="share_change">Ändern</string>
     <string name="share_code">Code mit einem Link zur App</string>

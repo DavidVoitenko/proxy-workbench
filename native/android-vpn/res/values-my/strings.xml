@@ -181,7 +181,7 @@
     <string name="routes_hide">ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်</string>
     <string name="routes_hide_hint">အလုပ်လုပ်တဲ့ ဆာဗာမရှိရင် ဝဘ်ဆိုက်ဖွင့်မရပါ</string>
     <string name="share_app">မျှဝေနေသည် - အက်ပ်</string>
-    <string name="share_app_hint">Android 10 နှင့်အထက် ဖုန်းများအတွက်</string>
+    <string name="share_app_hint">Android 8 နှင့်အထက် ဖုန်းများအတွက်</string>
     <string name="share_both">မျှဝေနေသည် - အက်ပ်နှင့် ဆာဗာများ (%1$s)</string>
     <string name="share_change">ပြောင်းရန်</string>
     <string name="share_code">အက်ပ်လင့်ခ်ပါ ကုဒ်</string>

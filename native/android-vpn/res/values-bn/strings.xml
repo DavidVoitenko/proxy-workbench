@@ -181,7 +181,7 @@
     <string name="routes_hide">সব সময় আমার ঠিকানা লুকান</string>
     <string name="routes_hide_hint">কাজের সার্ভার না থাকলে কোনো সাইট খুলবে না</string>
     <string name="share_app">শেয়ার হচ্ছে: অ্যাপ</string>
-    <string name="share_app_hint">Android 10 বা নতুন সংস্করণের ফোনের জন্য</string>
+    <string name="share_app_hint">Android 8 বা নতুন সংস্করণের ফোনের জন্য</string>
     <string name="share_both">শেয়ার হচ্ছে: অ্যাপ ও সার্ভার (%1$s)</string>
     <string name="share_change">বদলান</string>
     <string name="share_code">অ্যাপের লিংকসহ কোড</string>
