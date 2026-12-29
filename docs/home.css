@@ -41,6 +41,8 @@
 .orb-on { opacity: 0; transition: opacity .55s ease; }
 [data-state=on] .orb-on { opacity: 1; }
 [data-state=search] .orb-on { opacity: .45; }
+/* What lies under another picture is fetched when it is about to be seen: home.js adds is-awake. */
+.js .hero:not(.is-awake) :is(.orb-on, [data-face=wait], [data-face=done]), .js .story:not(.is-awake) .handset-body img:not(.is-now) { display: none; }
 /* The light of the glass falls on the enamel. */
 .orb::before { content: ""; position: absolute; inset: -34%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(62 224 160 / .5), rgb(62 224 160 / .16) 62%, transparent); opacity: 0; transition: opacity .8s; pointer-events: none; }
 [data-state=on] .orb::before { opacity: 1; }
@@ -97,6 +99,7 @@ html:not(.js) .walk-steps .is-now button { background: var(--key); box-shadow: i
 /* The phone stands in a cradle that is let into the enamel. */
 .handset { justify-self: center; width: min(100%, 22rem); padding: clamp(1rem, 2.2svh, 1.5rem) clamp(1.25rem, 2.6vw, 2.1rem); border-radius: 34px; background: var(--pw-sunken); box-shadow: inset 0 3px 9px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 1px 0 var(--edge); }
 .handset-body { position: relative; width: min(100%, 30svh); margin-inline: auto; aspect-ratio: 520 / 1155; padding: .48rem; border-radius: 2.35rem; background: linear-gradient(140deg, #5b6460, #101513 18%, #0b0f0e 80%, #48514d); box-shadow: 0 0 0 1px #000, 0 24px 34px -14px var(--shade), 0 4px 8px var(--shade-soft); }
+.js .handset-body { content-visibility: auto; }
 .handset-body img { display: block; width: 100%; height: auto; border-radius: 1.95rem; }
 .js .handset-body img { position: absolute; inset: .48rem; width: calc(100% - .96rem); height: calc(100% - .96rem); object-fit: cover; opacity: 0; transition: opacity .18s ease; }
 .js .handset-body img.is-now { opacity: 1; z-index: 1; }
@@ -148,7 +151,7 @@ html:not(.js) .walk-steps .is-now button { background: var(--key); box-shadow: i
 .trio li { position: relative; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; }
 .trio-number { position: relative; z-index: 1; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; margin-bottom: 1rem; border-radius: 50%; background: var(--pw-fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 1px var(--green-side), 0 0 0 6px var(--pw-bg), 0 8px 12px -3px var(--shade); color: #fff; font-size: 1.15rem; font-weight: 780; }
 .trio.draw::before { content: ""; position: absolute; top: calc(1.45rem - 6px); inset-inline: calc(100% / 6); height: 12px; background: repeating-linear-gradient(32deg, rgb(0 0 0 / .22) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(-32deg, rgb(255 255 255 / .1) 0 1.5px, transparent 1.5px 5px), linear-gradient(#04301f, #0c7a55 28%, #26a877 42%, #0c7450 64%, #03271a); box-shadow: 0 6px 7px -2px var(--shade); }
-.trio .display { max-width: 17.5rem; }
+.trio .display { max-width: calc(17.5rem - 2 * var(--rim)); }
 .trio p { max-width: 19rem; margin: .85rem 0 0; line-height: 1.44; text-align: center; text-wrap: balance; }
 .trio.is-open p { color: var(--pw-ink); font-size: 1.0313rem; font-weight: 680; letter-spacing: -.012em; line-height: 1.32; }
 .trio-dots { display: none; }
@@ -442,7 +445,7 @@ html:not(.js) .walk-steps .is-now button { background: var(--key); box-shadow: i
   /* Three cards side by side do not fit below 38rem: peek the next card and show dot indicators. */
   .trio { --card: min(74vw, 16.5rem); --gap: 1.1rem; --pad: 1.5rem; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: var(--card); gap: var(--gap); margin-inline: calc(-1 * var(--pad)); padding: .35rem var(--pad) .85rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline-start: var(--pad); scrollbar-width: thin; }
   .trio li { justify-items: start; scroll-snap-align: start; }
-  .trio .display { width: 100%; max-width: 100%; }
+  .trio .display { max-width: calc(100% - 2 * var(--rim)); }
   .trio p { max-width: none; text-align: start; }
   .trio.draw::before { inset-inline: calc(var(--pad) + 1.45rem) auto; top: calc(.35rem + 1.45rem - 6px); width: calc(2 * (var(--card) + var(--gap))); }
   .trio-dots { display: flex; justify-content: center; gap: .5rem; margin-top: .35rem; }

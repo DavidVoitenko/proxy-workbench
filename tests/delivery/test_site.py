@@ -541,7 +541,7 @@ setImmediate(() => {
         for marker in ('role="tablist"', 'role="tab"', 'role="tabpanel"', 'aria-live="polite"',
                        'class="ws-fallback"', '<table class="ws-table">', '<caption>', 'ws-lamp'):
             self.assertIn(marker, inc, marker)
-        site_css = (DOCS / 'site.css').read_text(encoding='utf-8')
+        site_css = (DOCS / 'who-sees.css').read_text(encoding='utf-8')
         for marker in ('.ws-fallback', 'html:not(.js) .ws-interactive', 'html.js .ws-fallback',
                        '[dir="rtl"] .ws-svg', '@media (prefers-reduced-motion: reduce)'):
             self.assertIn(marker, site_css, marker)

@@ -16,6 +16,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN на iPhone](https://proxyworkbench.com/iphone.ru.html).** Страница и инструкции называют каждую кнопку sing-box: «Импорт», «Создать», «Установить сетевое расширение», ▶︎. Автозапуск теперь включается в самом sing-box: переключатель в настройках iPhone приложение сбрасывало при каждом запуске.
 - QR-код из бота в Telegram добавляет профиль и через камеру iPhone, и через сканер sing-box. Раньше открывался текст файла.
 - **[Бот в Telegram](https://t.me/ProxyWorkbenchBot)** отвечает на любое сообщение, понимает опечатки в названиях стран и объясняет, что делать без сети.
+- **[Сайт](https://proxyworkbench.com/index.ru.html) расходует меньше трафика в медленной сети.** На телефоне главная страница при открытии загружает 125 КБ вместо 451 КБ. Остальные картинки загружаются по мере прокрутки. У функций для опытных пользователей теперь есть и [отдельная страница](https://proxyworkbench.com/functions-expert.ru.html).
 
 - **Documentation.** Five guides are now available in English. See [Gateway access from a phone](docs/gateway/gateway-lan.md), [Guest access to collections and pools](docs/gateway/team-access.md), [App routes on Windows](docs/gateway/app-routes-windows.md), [A corporate CA for one task](docs/gateway/corporate-setup.md) and [Checking VPN evidence by OS](docs/development/vpn-platform-evidence.md).
 - **[Export counts over HTTPS](docs/automation/export-events.md#enable-webhook-delivery-explicitly).** `export-events --send --allow-remote` sends four counts after verifying the server certificate and hostname. The sender ignores proxy settings and never follows redirects. With `--send` alone, delivery stays local.
@@ -29,6 +30,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **[VPN on iPhone](https://proxyworkbench.com/iphone.html).** The page and the guides name every button of sing-box: Import, Create, Install Network Extension, ▶︎. Automatic start is now turned on inside sing-box, because the app dropped the switch in the iPhone settings at every start.
 - The QR code from the Telegram bot now adds the profile through both the iPhone camera and the scanner in sing-box. Before, it opened the text of the file.
 - **[The Telegram bot](https://t.me/ProxyWorkbenchBot)** answers every message, understands typing mistakes in names of countries and says what to do without a network.
+- **[The website](https://proxyworkbench.com) needs less data on a slow network.** On a phone the first page loads 125 KB instead of 451 KB when it opens. Other pictures load as you scroll. Functions for experienced people also have [a page of their own](https://proxyworkbench.com/functions-expert.html).
 
 ## [4.6.0] — 2026-12-27
 
