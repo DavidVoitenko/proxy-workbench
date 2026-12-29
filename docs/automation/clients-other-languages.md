@@ -284,55 +284,90 @@ Chrome's `--proxy-server` flag cannot carry a password, so this form works with 
 
 ## Lua
 
-Lua has no HTTP client in its standard library, so this example uses LuaSocket for the connection and LuaSec for TLS (on Debian/Ubuntu: `sudo apt install lua5.4 lua-socket lua-sec`). It sends `CONNECT` to the gateway with the `workbench` username and the password from `PROXY_WORKBENCH_GATEWAY_TOKEN`, then makes the HTTPS request through the tunnel and prints the status line and the start of the body. A wrong password prints the gateway's `407` response and exits with status 1.
+Lua has no HTTP client in its standard library, so this example uses LuaSocket for the connection and LuaSec for TLS (on Debian and Ubuntu: `sudo apt install lua5.4 lua-socket lua-sec`). It sends `CONNECT` to the gateway, adds the `workbench` login only when `PROXY_WORKBENCH_GATEWAY_TOKEN` is set, makes the HTTPS request through the tunnel and prints both status lines and the start of the page. The password is never printed. TLS checks the certificate chain and that the certificate names `example.org`. If the gateway refuses, the script prints its status line (for example `407`), says what to check and exits with status 1.
 
 ```lua
 local socket = require("socket")
-local ssl = require("ssl")
 local mime = require("mime")
+local ssl = require("ssl")
 
+local HOST = "example.org"
+local port = tonumber(os.getenv("PROXY_WORKBENCH_GATEWAY_PORT") or "8899")
 local token = os.getenv("PROXY_WORKBENCH_GATEWAY_TOKEN")
-if not token or token == "" then
-  io.stderr:write("Set PROXY_WORKBENCH_GATEWAY_TOKEN first.\n")
+-- Debian and Ubuntu path; set SSL_CERT_FILE on other systems.
+local cafile = os.getenv("SSL_CERT_FILE") or "/etc/ssl/certs/ca-certificates.crt"
+
+local function fail(message)
+  io.stderr:write(message, "\n")
   os.exit(1)
 end
 
-local tcp = assert(socket.tcp())
-tcp:settimeout(15)
-assert(tcp:connect("127.0.0.1", 8899))
-assert(tcp:send("CONNECT example.org:443 HTTP/1.1\r\n" ..
-  "Host: example.org:443\r\n" ..
-  "Proxy-Authorization: Basic " .. mime.b64("workbench:" .. token) .. "\r\n\r\n"))
+local function must(value, message)
+  if not value then fail(message) end
+  return value
+end
 
-local status = assert(tcp:receive("*l"))
+local function name_matches(pattern, name)
+  pattern, name = pattern:lower(), name:lower()
+  if pattern == name then return true end
+  local suffix = pattern:match("^%*(%..+)$")
+  return suffix ~= nil and name:match("^[^.]+(%..+)$") == suffix
+end
+
+local function certificate_has_name(cert, name)
+  local alt = cert:extensions()["2.5.29.17"]
+  for _, pattern in ipairs(alt and alt.dNSName or {}) do
+    if name_matches(pattern, name) then return true end
+  end
+  return false
+end
+
+must(port, "PROXY_WORKBENCH_GATEWAY_PORT must be a number.")
+local tcp = socket.tcp()
+tcp:settimeout(15)
+must(tcp:connect("127.0.0.1", port),
+  "Cannot reach the gateway on 127.0.0.1:" .. port .. ". Start the gateway first.")
+
+local request = "CONNECT " .. HOST .. ":443 HTTP/1.1\r\nHost: " .. HOST .. ":443\r\n"
+if token and token ~= "" then
+  request = request .. "Proxy-Authorization: Basic " .. mime.b64("workbench:" .. token) .. "\r\n"
+end
+must(tcp:send(request .. "\r\n"), "Cannot send the request to the gateway.")
+
+local status = must(tcp:receive("*l"), "The gateway did not answer in time.")
 print(status)
-if not status:match(" 200 ") then os.exit(1) end
+if not status:match("^HTTP/%d%.%d 200") then
+  fail("The gateway did not open the tunnel. For 407, check PROXY_WORKBENCH_GATEWAY_TOKEN.")
+end
 repeat
-  local line = assert(tcp:receive("*l"))
+  local line = must(tcp:receive("*l"), "The gateway answer is incomplete.")
 until line == ""
 
-local conn = assert(ssl.wrap(tcp, {
+local conn = must(ssl.wrap(tcp, {
   mode = "client",
   protocol = "any",
   verify = "peer",
-  options = "all",
-  cafile = "/etc/ssl/certs/ca-certificates.crt",
-}))
-conn:sni("example.org")
+  options = {"all", "no_sslv2", "no_sslv3"},
+  cafile = cafile,
+}), "Cannot start TLS. Check the certificate file: " .. cafile)
+conn:sni(HOST)
 conn:settimeout(15)
-assert(conn:dohandshake())
-assert(conn:send("GET / HTTP/1.0\r\nHost: example.org\r\nConnection: close\r\n\r\n"))
-local status_line = assert(conn:receive("*l"))
-print(status_line)
+must(conn:dohandshake(), "The certificate of " .. HOST .. " was not accepted.")
+must(certificate_has_name(must(conn:getpeercertificate(), "The site sent no certificate."), HOST),
+  "The certificate is not issued for " .. HOST .. ".")
+
+must(conn:send("GET / HTTP/1.0\r\nHost: " .. HOST .. "\r\nConnection: close\r\n\r\n"),
+  "Cannot send the request to the site.")
+print(must(conn:receive("*l"), "The site did not answer in time."))
 repeat
-  local line = assert(conn:receive("*l"))
+  local line = must(conn:receive("*l"), "The site answer is incomplete.")
 until line == ""
-local body = conn:receive(200) or ""
-print(body:sub(1, 200))
+local body, _, partial = conn:receive(200)
+print((body or partial or ""):sub(1, 200))
 conn:close()
 ```
 
-Save it as `gateway.lua` and run `lua5.4 gateway.lua` with `PROXY_WORKBENCH_GATEWAY_TOKEN` set in the environment.
+Save it as `gateway.lua` and run `lua5.4 gateway.lua`. Expected output: `HTTP/1.1 200 …`, then the status line of the site (`200`) and the start of the page, which includes `Example Domain`.
 
 ## If it fails
 
