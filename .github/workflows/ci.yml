@@ -618,7 +618,6 @@ jobs:
   macos-artifact:
     if: false
     needs: classify
-    if: needs.classify.outputs.scope == 'full'
     name: macOS .app / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
