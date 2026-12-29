@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from itertools import chain, repeat
 
 from ..nodes.model import UnblockError
 from ..service.jobs import action, blocking, job
 from ..service.tools import Tool
+from ..service.truth import ask_first
 from . import home_exit
 
 
@@ -21,12 +23,21 @@ def _invitation(home, ident):
                 qr_svg=share.qr_svg(link) if share.qr_fits(link) else None)
 
 
+def _own_vpn(service):
+    session = service.connection.view()
+    return session.get('device') is True and session.get('phase') not in (None, 'stopped')
+
+
 def _tool(service, home):
+    def view():
+        shown = home.view()
+        return {**shown, 'vpn': True} if _own_vpn(service) else shown
+
     async def close():
         await blocking(home.close)          # `homeexit.stop` withdraws the consent, the end of the application does not.
         if not home.left_open:
             service.marks.forget('homeexit')
-    return Tool(home.view, close)
+    return Tool(view, close)
 
 
 async def _begin(service, home, run):
@@ -43,8 +54,10 @@ async def _begin(service, home, run):
         if not home.left_open:
             service.marks.forget('homeexit')
         raise
-    if reply is not None:
+    if reply is not None and home.state()['running']:
         await service.hold('homeexit', tool)
+    elif not home.left_open:
+        service.marks.forget('homeexit')
     return reply
 
 
@@ -63,10 +76,17 @@ async def come_back(service):
             continue
 
 
-@job('homeexit.check', wait=True, key='homeexit.check')
-async def check(service, job):
+@job('homeexit.check', wait=True, key='homeexit.check', agree=(bool, False))
+async def check(service, job, agree):
     """Whether this home can be reached from outside. Asks the router and one STUN server, opens nothing."""
-    job.answer = await blocking(home_exit.look)
+    ask_first(service, agree)
+    if _own_vpn(service):
+        job.answer = dict(state='vpn', why=None, router=False, opens=False, ipv6=False,
+                          address=None, computer=None, port=None)
+        return
+    home = service.home_exit()
+    known = home.settings.port if home.settings and home.settings.forwarded else None
+    job.answer = await blocking(home_exit.look, known=known)
 
 
 @action('homeexit.saved')
@@ -102,8 +122,14 @@ async def start(service, job, confirm):
 def stop(service):
     """Off for good: it does not come back with the next start of the application."""
     async def run():
-        await blocking(service.home_exit().stop)
+        home = service.home_exit()
+        await blocking(home.stop)
         await service.drop('homeexit')
+        if service.marks.get('homeexit'):
+            with suppress(UnblockError):
+                await blocking(home.recover)
+            if not home.left_open:
+                service.marks.forget('homeexit')
     service.loop.soon(run(), 5)
 
 

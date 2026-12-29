@@ -48,6 +48,23 @@ class HomeExitTests(unittest.TestCase):
         self.page.locator('#ob-ways [data-ob-open=homeexit]').click()
         area = self.page.locator('#ob-homeexit')
         expect(area.locator('#ob-homeexit-form')).to_be_hidden()
+        # Verify the progress bar and Cancel button slot inside #ob-homeexit are wired.
+        self.stub.steps = 99
+        self.stub.replies['homeexit.check'] = lambda body: self.stub.job('homeexit.check', lambda: None, dict(NETWORK, state='by_hand', why=None, opens=False, ipv6=False))
+        def cancel_job(body):
+            for job in self.stub.state['jobs']:
+                if job['id'] == body['job']:
+                    job.update(state='cancelled', code='cancelled')
+            return dict(ok=True)
+        self.stub.replies['cancel'] = cancel_job
+        area.locator('#ob-homeexit-check').click()
+        job_box = area.locator('[data-ob-job]')
+        expect(job_box).to_be_visible()
+        expect(job_box.locator('button')).to_be_visible()
+        job_box.locator('button').click()
+        expect(job_box).to_be_hidden()
+        expect(area.locator('#ob-homeexit-message')).to_contain_text('cancelled', ignore_case=True)
+        self.stub.replies['homeexit.check'] = dict(NETWORK, state='by_hand', why=None, opens=False, ipv6=False)
         area.locator('#ob-homeexit-check').click()
         expect(area.locator('#ob-homeexit-verdict')).to_contain_text('open port 8443 (TCP and UDP) there for this computer, 192.168.7.5')
         self.shot('home-exit-1')

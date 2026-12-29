@@ -325,8 +325,10 @@ class Service:
         with suppress(UnblockError):
             # One that comes back takes its old rule away by itself.
             if self.marks.get('homeexit') and 'homeexit' not in self.tools and not self.home_exit().wanted:
-                await blocking(self.home_exit().recover)
-                self.marks.forget('homeexit')
+                home = self.home_exit()
+                await blocking(home.recover)
+                if not home.left_open:
+                    self.marks.forget('homeexit')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.

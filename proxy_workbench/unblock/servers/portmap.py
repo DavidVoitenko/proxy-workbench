@@ -607,8 +607,14 @@ class PortMap:
                         # A second uplink may be the working one, and `none` says less than any other answer.
                         if kind in (None, 'none') or address_kind(answer) == 'public':
                             address, kind = answer, address_kind(answer)
+            seen = stun_address(self.stun) if self.stun else None
+            tunnel = tunnelled(local)
+            if gateway is None and self.gateways is None and seen:
+                current = local_address('192.0.2.1')
+                if current and address_kind(current) != 'public':
+                    tunnel = True
             return dict(router=bool(local), local=local, method=method, kind=kind, address=address,
-                        seen=stun_address(self.stun) if self.stun else None, tunnel=tunnelled(local),
+                        seen=seen, tunnel=tunnel,
                         ipv6=ipv6_address() is not None, pinhole=_IGD + _PINHOLE in services)
 
     def _look_pmp(self, gateway, local):

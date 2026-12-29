@@ -833,6 +833,7 @@ class Sharing:
         if portmap.address_kind(address) != 'public':
             return self._reopen()               # Perhaps IPv6 is left.
         self._opened = replace(self._opened, address=address, mappings=tuple(self.ports.mappings))
+        self._away.clear()
         self._adopt()
         self._event('address_changed')
         self._save()
@@ -841,6 +842,7 @@ class Sharing:
         """This computer moved to another network, or the router lost the rule."""
         address = self._opened.address
         self._close_ports()
+        self._away.clear()
         self._phase = 'reconnecting'
         self._open()
         self._load()
