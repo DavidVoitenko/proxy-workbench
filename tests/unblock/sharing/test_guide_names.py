@@ -1,4 +1,5 @@
 """The buttons that the short guides name in bold are the ones that the pages show."""
+from functools import cache
 import ast
 import json
 from pathlib import Path
@@ -122,6 +123,7 @@ def quoted(line):
     return [plain(words) for bold in re.findall(r'^\s*- \*\*(.+?)\*\*', line) for words in re.findall(r'[“«](.+?)[”»]', bold)]
 
 
+@cache
 def extension(code):
     """The words of the browser extension, and those of the browsers on the way to it."""
     own = json.loads((ROOT / 'extensions/browser/_locales' / code / 'messages.json').read_text(encoding='utf-8'))
@@ -134,6 +136,7 @@ def extension(code):
     return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
 
 
+@cache
 def iphone(code):
     """The words of the site for an iPhone, of the switches inside the profile and of the two apps around them."""
     found = [text for page in ('my', 'iphone') for text in loads_own_texts((DOCS / '_data' / f'{page}.yml').read_bytes())[code].values()]
