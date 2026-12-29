@@ -23,4 +23,5 @@
     <string name="family_move_undone">Прежний адрес возвращён.</string>
     <string name="family_move_old">Это сообщение устарело. У вас уже есть адрес новее.</string>
     <string name="family_move_foreign">Это сообщение не о ваших серверах, или ваш доступ закончился. Попросите у владельца новое приглашение.</string>
+    <string name="family_need_public">Для обмена находками разрешите общедоступные серверы на обоих устройствах.</string>
 </resources>

@@ -400,7 +400,8 @@ const task = async (action, args = {}) => {
   if (action === 'family.offer') return {pairing: 'PW1-TEST', count: 1, qr_svg: '<svg></svg>'};
   return {};
 };
-const work = async (area, fn) => { await fn(); };
+const thrown = [];
+const work = async (area, fn) => { try { await fn(); } catch (error) { thrown.push(error.code); } };
 const notice = (area, payload) => notices.push(payload);
 const copy = (area, text) => copies.push(text);
 const saveFile = payload => saved.push(payload);
@@ -506,12 +507,44 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
   el('family-members').dispatch('click');
   await flush();
   assert.equal(el('family-note').children.at(-1).textContent, 'https://192.168.1.2:4000 · CODE');
+  assert.equal(el('family-note').children.at(-1).dir, 'ltr');
   assert.equal(el('family-members-stop').hidden, false);
   el('family-send').open = false;
   el('family-send').dispatch('toggle');
   await flush();
   assert.ok(calls.some(([a]) => a === 'family.members_stop'));
   assert.equal(el('family-note').hidden, true);
+
+  // Stop works even when the window was reloaded while membersRunning is true.
+  el('family-send').open = true;
+  membersRunning = true;
+  calls.length = 0;
+  el('family-members-stop').dispatch('click');
+  await flush();
+  assert.ok(calls.some(([a]) => a === 'family.members_stop'));
+
+  // A move message note stays visible when members stops elsewhere.
+  el('family-move').dispatch('click');
+  await flush();
+  assert.equal(el('family-note').hidden, false);
+  membersRunning = false;
+  page.render();
+  assert.equal(el('family-note').hidden, false);
+
+  // nothing_to_share from family.address shows moveCount (not public noneFound).
+  nextError = {code: 'nothing_to_share'};
+  el('family-move').dispatch('click');
+  await flush();
+  assert.equal(notices.at(-1).key, 'family.moveCount');
+  assert.deepEqual(notices.at(-1).values, {guests: 0, left: 1});
+
+  // nothing_to_restore hides the restore button and rethrows confirm_expired for the shell.
+  el('family-restore').hidden = false;
+  nextError = {code: 'nothing_to_restore'};
+  el('family-restore').dispatch('click');
+  await flush();
+  assert.equal(el('family-restore').hidden, true);
+  assert.equal(thrown.at(-1), 'confirm_expired');
 
   // not_encrypted maps to badLink.
   nextError = {code: 'not_encrypted'};

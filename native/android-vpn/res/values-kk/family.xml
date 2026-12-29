@@ -23,4 +23,5 @@
     <string name="family_move_undone">Бұрынғы мекенжай қайтарылды.</string>
     <string name="family_move_old">Бұл хабар ескірген. Сізде одан жаңарақ мекенжай бар.</string>
     <string name="family_move_foreign">Бұл хабар сіздің серверлеріңіз туралы емес немесе қолжетімділігіңіз аяқталған. Иесінен жаңа шақыру сұраңыз.</string>
+    <string name="family_need_public">Табылған серверлерді бөлісу үшін екі құрылғыда да ашық серверлерге рұқсат беріңіз.</string>
 </resources>

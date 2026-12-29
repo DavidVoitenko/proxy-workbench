@@ -115,6 +115,43 @@ class Members(fixture.Case):
         with self.assertRaises(UnblockError):
             share_page.SharePage(host='127.0.0.1', network='127.0.0.0/24')
 
+    def test_actions_are_registered_by_service_actions(self):
+        import subprocess
+        import sys
+        code = ("import proxy_workbench.unblock.service.actions; "
+                "from proxy_workbench.unblock.service.jobs import ACTIONS; "
+                "assert 'family.members' in ACTIONS and 'family.members_stop' in ACTIONS")
+        subprocess.run([sys.executable, '-c', code], check=True, cwd=ROOT)
+
+    def test_page_never_stays_open_past_fifteen_minutes(self):
+        self.run_sharing()
+        now = [1000.0]
+        page = family_page.MembersPage(self.sharing, host='127.0.0.1', network='127.0.0.0/24', clock=lambda: now[0])
+        page.start()
+        self.addCleanup(page.close)
+        now[0] += family_page.MINUTES * 60 - 10
+        seen = page._open(page.code, 'r' * 24, '127.0.0.1')
+        self.assertLessEqual(page.status()['seconds'], 10)
+        now[0] += 11
+        with self.assertRaises(UnblockError) as caught:
+            page.members(seen['token'], '127.0.0.1')
+        self.assertEqual(caught.exception.code, 'expired')
+
+    def test_limits_and_undo_refuse_when_sharing_stopped(self):
+        self.run_sharing()
+        page = self.ok('family.members', consent=True)
+        self.addCleanup(self.act, 'family.members_stop')
+        status, seen = self.ask(page, 'POST', '/open', dict(code=page['code'], retry='r' * 24))
+        self.assertEqual(status, 200)
+        before = dict(self.sharing.guests[self.guest])
+        self.sharing._stack = None
+        self.assertEqual(self.ask(page, 'POST', '/limits', dict(token=seen['token'], guest=self.guest,
+                                                                mb='900', days='30', devices='2')),
+                         (403, {'code': 'not_running'}))
+        self.assertEqual(self.ask(page, 'POST', '/undo', dict(token=seen['token'], guest=self.guest)),
+                         (403, {'code': 'not_running'}))
+        self.assertEqual(self.sharing.guests[self.guest], before)
+
 
 class Words(unittest.TestCase):
     def test_the_copies_say_what_the_interface_says(self):
@@ -131,6 +168,12 @@ class Words(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'node is not installed')
     def test_the_script_is_valid(self):
         web_support.node_ok('new Function(' + json.dumps(family_page._SCRIPT) + ');')
+
+    def test_code_input_is_ltr_and_empty_state_and_done_cleanup_exist(self):
+        self.assertIn('id="code" dir="ltr"', family_page._PAGE)
+        self.assertIn('min(17rem, 100%)', family_page._STYLE)
+        self.assertIn('say.empty', family_page._SCRIPT)
+        self.assertIn("memory.remove('code')", family_page._SCRIPT)
 
 
 class FromPhone(fixture.Case):

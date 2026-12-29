@@ -191,7 +191,11 @@ def read(text, nodes):
                   and str(node.options.get('fingerprint')).replace(':', '').lower().startswith(pin)]
     for _, moved in pairs:
         family_links._check(moved)          # Never this computer or the home network.
-    known = {node.key for node in nodes}
+    known, unique_pairs = {node.key for node in nodes}, []
+    for old, moved in pairs:
+        if moved.key not in known:
+            known.add(moved.key)
+            unique_pairs.append((old, moved))
     return Change(hashlib.sha256(public).hexdigest()[:16], int.from_bytes(raw[:4], 'big'),
                   f'[{address}]:{number}' if ':' in address else f'{address}:{number}',
-                  tuple((old, moved) for old, moved in pairs if moved.key not in known))
+                  tuple(unique_pairs))

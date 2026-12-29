@@ -12,6 +12,7 @@ import java.util.List;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.FamilyAddress;
@@ -93,9 +94,15 @@ public final class FamilyScreen extends Screen {
 
     /** With a promise that nothing goes past the protection there is no transfer beside the VPN either. */
     private boolean barred(OpenNodes state) {
-        if (!state.hide && !Shield.doubled(app)) return false;
-        app.say(t("family_protected"), Ui.WAIT);
-        return true;
+        if (Shield.unseen(app)) {
+            app.say(t("family_protected"), Ui.WAIT);
+            return true;
+        }
+        if (!AutoRun.strangers(app)) {
+            app.say(t("family_need_public"), Ui.WAIT);
+            return true;
+        }
+        return false;
     }
 
     private void receive() {
@@ -124,7 +131,7 @@ public final class FamilyScreen extends Screen {
         Handler main = new Handler(Looper.getMainLooper());
         boolean[] gone = {false};
         run(() -> {
-            FamilyFinds.Offer opened = FamilyFinds.offer(places.get(0), Known.finds().today(System.currentTimeMillis(), FamilyFinds.MOST),
+            FamilyFinds.Offer opened = FamilyFinds.offer(places.get(0), Known.finds(app).today(System.currentTimeMillis(), FamilyFinds.MOST),
                 new SecureRandom(), () -> main.post(this::ended));
             if (gone[0]) opened.close();
             return opened;
@@ -138,7 +145,7 @@ public final class FamilyScreen extends Screen {
     }
 
     private void sharing(Parts p) {
-        p.code(page, offer.code, t("family_code"), offer.code, false);
+        p.code(page, offer.code, t("family_code"), t("family_code"), false);
         left = p.lead(page, "", false);
         tick();
         p.second(page, t("copy"), () -> app.copy(offer.code));

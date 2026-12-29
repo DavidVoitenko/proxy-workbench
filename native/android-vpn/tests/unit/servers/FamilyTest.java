@@ -83,6 +83,17 @@ public final class FamilyTest {
         OpenNodes back = last == null ? null : last.undone(next);
         expect(back != null && last.address && back.export().equals(state.export()) && back.picked.equals(state.picked), "the way back");
         expect(LastChange.of(1000 + LastChange.LIMIT_MS) == null && LastChange.of(999) == null, "ten minutes");
+
+        // Two saved copies of the same server at different old addresses must not collapse into one target key.
+        Map<String, Object> copyOptions = new LinkedHashMap<>(mine.get(0).options);
+        copyOptions.put("server", "older.example.org");
+        OpenNodes.Node copy = OpenNodes.Node.build(copyOptions, "Old copy");
+        FamilyAddress dup = FamilyAddress.read(message, Arrays.asList(mine.get(0), copy));
+        expect(dup.moved.size() == 1 && dup.back.size() == 1, "one target per new key");
+        OpenNodes dupBefore = OpenNodes.of(Arrays.asList(mine.get(0), copy));
+        OpenNodes dupAfter = dupBefore.moved(dup.moved);
+        expect(dupAfter.nodes.size() == 2, "neither copy lost");
+        expect(dupAfter.moved(dup.back).export().equals(dupBefore.export()), "both restored");
     }
 
     private static void added() {

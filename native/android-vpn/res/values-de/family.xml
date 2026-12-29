@@ -23,4 +23,5 @@
     <string name="family_move_undone">Die alte Adresse gilt wieder.</string>
     <string name="family_move_old">Diese Nachricht ist veraltet. Sie haben bereits eine neuere Adresse.</string>
     <string name="family_move_foreign">Diese Nachricht betrifft nicht Ihre Server, oder Ihr Zugang ist beendet. Bitten Sie den Besitzer um eine neue Einladung.</string>
+    <string name="family_need_public">Lassen Sie auf beiden Geräten öffentliche Server zu, um die Suchergebnisse zu teilen.</string>
 </resources>

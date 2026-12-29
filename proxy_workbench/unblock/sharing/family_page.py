@@ -57,6 +57,7 @@ class MembersPage(share_page.SharePage):
     """TLS, the code, one device, the wrong codes and the deadline come from `SharePage`."""
 
     _gives = False
+    _hold = 0
 
     def __init__(self, sharing, **place):
         self._sharing = sharing
@@ -91,17 +92,21 @@ class MembersPage(share_page.SharePage):
     def change(self, body, peer):
         self._member(body['token'], peer)
         wanted = {name: _whole(body[name], *limits) for name, limits in RANGES.items()}
-        row = self._sharing.guests.get(body['guest'])
-        if row is None or not self._sharing.state()['running']:
-            raise UnblockError('guest_not_found')
-        # The speed and what the guest has used stay as they are.
-        self._sharing.set_limits(row['id'], replace(row['limits'], mb_per_day=wanted['mb'], days=wanted['days'],
-                                                    devices=wanted['devices']), undo=True)
+        with self._sharing._lock:
+            if self._sharing._stack is None:
+                raise UnblockError('not_running')
+            row = self._sharing._guest(body['guest'])
+            # The speed and what the guest has used stay as they are.
+            self._sharing.set_limits(row['id'], replace(row['limits'], mb_per_day=wanted['mb'], days=wanted['days'],
+                                                        devices=wanted['devices']), undo=True)
         return dict(guests=self._guests())
 
     def back(self, token, guest, peer):
         self._member(token, peer)
-        self._sharing.restore_limits(guest)
+        with self._sharing._lock:
+            if self._sharing._stack is None:
+                raise UnblockError('not_running')
+            self._sharing.restore_limits(guest)
         return dict(guests=self._guests())
 
 
@@ -157,7 +162,7 @@ _PAGE = """<!doctype html>
 <h1 id="title">Proxy Workbench</h1>
 <form id="ask" hidden>
 <label for="code" id="ask-label"></label>
-<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
+<input id="code" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16">
 <button id="send"></button>
 </form>
 <div id="guests"></div>
@@ -170,11 +175,12 @@ _PAGE = """<!doctype html>
 </html>
 """
 
-_STYLE = share_page._STYLE + """#guests { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+_STYLE = share_page._STYLE + """#guests { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
 @media (min-width: 44rem) { main { max-width: 62rem; } }
 section { border: 1px solid #8886; border-radius: 1rem; padding: .3rem 1rem 1rem; }
 h2 { font-size: 1.15rem; margin: .8rem 0 .3rem; overflow-wrap: anywhere; }
 label { display: block; margin-top: .6rem; }
+#done { margin-top: 1rem; }
 """
 
 _SCRIPT = r"""'use strict';
@@ -194,12 +200,17 @@ function element(tag, text) {
   return item;
 }
 
+const memory = {
+  get(name) { try { return sessionStorage.getItem(name); } catch (error) { return null; } },
+  set(name, value) { try { sessionStorage.setItem(name, value); } catch (error) { /* storage is refused */ } },
+  remove(name) { try { sessionStorage.removeItem(name); } catch (error) { /* storage is refused */ } }
+};
+
 function retryKey() {
-  let key = null;
-  try { key = sessionStorage.getItem('retry'); } catch (error) { /* storage is refused */ }
+  let key = memory.get('retry');
   if (!key) {
     key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-    try { sessionStorage.setItem('retry', key); } catch (error) { /* a reload then needs a new code */ }
+    memory.set('retry', key);
   }
   return key;
 }
@@ -233,6 +244,10 @@ async function act(path, body, done) {
 }
 
 function show(guests) {
+  if (!guests.length) {
+    at('guests').replaceChildren(element('p', say.empty));
+    return;
+  }
   at('guests').replaceChildren(...guests.map(guest => {
     const box = element('section', ''), form = element('form', ''), size = Math.round(guest.used / 1e6).toLocaleString(lang);
     const name = guest.name.replace(/^Guest (\d+)$/, (all, number) => say.guest.replace('{number}', number));
@@ -263,11 +278,13 @@ async function enter(code) {
   status('…');
   try {
     const data = await post('/open', {code, retry: retryKey()});
+    memory.set('code', code);
     token = data.token;
     show(data.guests);
     at('done').hidden = false;
     status('');
   } catch (error) {
+    memory.remove('code');
     status(say.failed);
     at('ask').hidden = false;
   }
@@ -279,6 +296,7 @@ at('send').textContent = say.send;
 at('done').textContent = say.done;
 at('done').addEventListener('click', async () => {
   await post('/done', {token}).catch(() => {});
+  memory.remove('code');
   token = '';
   at('guests').replaceChildren();
   at('done').hidden = true;
@@ -288,7 +306,7 @@ at('ask').addEventListener('submit', event => {
   event.preventDefault();
   if (at('code').value.trim()) enter(at('code').value.trim());
 });
-const given = location.hash.slice(1);
+const given = location.hash.slice(1) || memory.get('code');
 // Keep the code out of the history and of a shared address.
 history.replaceState(null, '', location.pathname);
 if (given) enter(given); else at('ask').hidden = false;

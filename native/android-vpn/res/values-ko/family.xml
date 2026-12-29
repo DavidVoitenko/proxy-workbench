@@ -23,4 +23,5 @@
     <string name="family_move_undone">이전 주소로 되돌렸어요.</string>
     <string name="family_move_old">오래된 메시지예요. 이미 더 새로운 주소가 있어요.</string>
     <string name="family_move_foreign">이 메시지는 내 서버에 관한 것이 아니거나 이용 기간이 끝났어요. 소유자에게 새 초대를 요청하세요.</string>
+    <string name="family_need_public">찾은 서버를 공유하려면 두 기기에서 모두 공개 서버를 허용하세요.</string>
 </resources>

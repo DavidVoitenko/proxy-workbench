@@ -913,7 +913,10 @@ public final class MainActivity extends Activity {
             return;
         }
         String[] clean = {raw};
-        List<OpenNodes.Node> saved = state().nodes;
+        OpenNodes current = state();
+        List<OpenNodes.Node> saved = new ArrayList<>();
+        for (OpenNodes.Node node : current.nodes)
+            if (current.personal(node.key)) saved.add(node);
         top().run(() -> {
             Incoming kind = Incoming.of(raw);
             if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link

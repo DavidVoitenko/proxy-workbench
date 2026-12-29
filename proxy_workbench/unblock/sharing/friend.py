@@ -497,6 +497,7 @@ class Sharing:
         self._stack = self._core = self._relay = self._opened = None
         self._phase, self._devices = 'stopped', {}
         self._failures, self._retry, self._look, self._written, self._beat = 0, 0.0, 0.0, 0.0, None
+        self._earlier.clear()
 
     def _read(self):
         saved = portmap.load_private(self.path, {})

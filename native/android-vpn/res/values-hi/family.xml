@@ -23,4 +23,5 @@
     <string name="family_move_undone">पुराना पता वापस आ गया।</string>
     <string name="family_move_old">यह संदेश पुराना है। आपके पास पहले से नया पता है।</string>
     <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपका एक्सेस ख़त्म हो गया है। मालिक से नया न्योता माँगें।</string>
+    <string name="family_need_public">मिले हुए सर्वर साझा करने के लिए दोनों डिवाइसों पर सार्वजनिक सर्वर की अनुमति दें।</string>
 </resources>

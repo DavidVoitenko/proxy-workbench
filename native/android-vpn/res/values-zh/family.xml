@@ -23,4 +23,5 @@
     <string name="family_move_undone">已恢复原来的地址。</string>
     <string name="family_move_old">此消息已过时。您已有更新的地址。</string>
     <string name="family_move_foreign">此消息与您的服务器无关，或者您的访问权限已结束。请向所有者索取新的邀请。</string>
+    <string name="family_need_public">要分享找到的服务器，请在两台设备上都允许使用公共服务器。</string>
 </resources>

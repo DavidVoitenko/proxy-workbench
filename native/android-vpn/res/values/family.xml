@@ -23,4 +23,5 @@
     <string name="family_move_undone">The old address is back.</string>
     <string name="family_move_old">This message is out of date. You already have a newer address.</string>
     <string name="family_move_foreign">This message is not about your servers, or your access has ended. Ask the owner for a new invitation.</string>
+    <string name="family_need_public">Allow public servers on both devices to share finds.</string>
 </resources>

@@ -784,7 +784,8 @@ class Store:
         """
         moved = {old.key: new for old, new in pairs}
         with self._edit() as state:
-            if moved.keys() - state.nodes.keys() or any(new.key in state.nodes for new in moved.values()):
+            if (moved.keys() - state.nodes.keys() or len({new.key for new in moved.values()}) != len(moved)
+                    or any(new.key in state.nodes for new in moved.values())):
                 raise UnblockError('review_changed')
             state.nodes = {moved[key].key if key in moved else key:
                            _Record(moved[key].replace(name=record.node.name), record.owners, record.enabled, record.added)

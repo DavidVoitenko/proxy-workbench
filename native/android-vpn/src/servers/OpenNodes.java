@@ -867,6 +867,9 @@ public final class OpenNodes {
             everything, hide, quic, sites, direct, ads, outside, inside, only, strangers, service);
     }
 
+    /** True for a node added by hand (not from a subscription or public list). */
+    public boolean personal(String key) { return own.contains(key) && !strangers.contains(key); }
+
     /** Some servers at a new address, by their old key. The place in the list, the origin and the choice of the person stay. */
     public OpenNodes moved(Map<String, Node> change) {
         if (change.isEmpty() || nodes.isEmpty()) return this;

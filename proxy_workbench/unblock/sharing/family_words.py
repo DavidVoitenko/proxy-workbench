@@ -20,6 +20,7 @@ WORDS = {
         'undone': "The previous limits are back.",
         'failed': "Check your network and code. Get a fresh code if this one expired or was used.",
         'guest': "Guest {number}",
+        'empty': "No suitable servers or guests yet",
     },
     'ru': {
         'title': "Близкие",
@@ -39,6 +40,7 @@ WORDS = {
         'undone': "Прежние лимиты возвращены.",
         'failed': "Проверьте сеть и код. Если код уже использован или истёк, получите новый.",
         'guest': "Гость {number}",
+        'empty': "Пока нет подходящих серверов или гостей",
     },
     'uk': {
         'title': "Родина й друзі",
@@ -58,6 +60,7 @@ WORDS = {
         'undone': "Попередні ліміти повернуто.",
         'failed': "Перевірте мережу й код. Отримайте новий код, якщо термін дії минув або код уже використано.",
         'guest': "Гість {number}",
+        'empty': "Поки немає відповідних серверів або гостей",
     },
     'de': {
         'title': "Familie und Freunde",
@@ -77,6 +80,7 @@ WORDS = {
         'undone': "Die vorherigen Limits gelten wieder.",
         'failed': "Prüfen Sie Netzwerk und Code. Fordern Sie einen neuen Code an, falls dieser abgelaufen ist oder bereits verwendet wurde.",
         'guest': "Gast {number}",
+        'empty': "Noch keine geeigneten Server oder Gäste",
     },
     'es': {
         'title': "Familia y amigos",
@@ -96,6 +100,7 @@ WORDS = {
         'undone': "Se han recuperado los límites anteriores.",
         'failed': "Compruebe la red y el código. Si el código ha caducado o ya se ha usado, solicite uno nuevo.",
         'guest': "Invitado {number}",
+        'empty': "Aún no hay servidores ni invitados adecuados",
     },
     'fr': {
         'title': "Famille et amis",
@@ -115,6 +120,7 @@ WORDS = {
         'undone': "Les limites précédentes sont rétablies.",
         'failed': "Vérifiez le réseau et le code. Si le code a expiré ou a déjà servi, demandez-en un autre.",
         'guest': "Invité {number}",
+        'empty': "Aucun serveur ni invité adapté pour le moment",
     },
     'pt': {
         'title': "Família e amigos",
@@ -134,6 +140,7 @@ WORDS = {
         'undone': "Os limites anteriores voltaram.",
         'failed': "Verifique a rede e o código. Se o código expirou ou já foi usado, solicite outro.",
         'guest': "Convidado {number}",
+        'empty': "Ainda não há servidores ou convidados adequados",
     },
     'it': {
         'title': "Famiglia e amici",
@@ -153,6 +160,7 @@ WORDS = {
         'undone': "I limiti precedenti sono stati ripristinati.",
         'failed': "Controlla la rete e il codice. Se il codice è scaduto o è già stato usato, richiedine uno nuovo.",
         'guest': "Ospite {number}",
+        'empty': "Non ci sono ancora server o ospiti adatti",
     },
     'pl': {
         'title': "Rodzina i znajomi",
@@ -172,6 +180,7 @@ WORDS = {
         'undone': "Przywrócono poprzednie limity.",
         'failed': "Sprawdź sieć i kod. Jeśli kod wygasł lub został już użyty, poproś o nowy.",
         'guest': "Gość {number}",
+        'empty': "Nie ma jeszcze odpowiednich serwerów ani gości",
     },
     'tr': {
         'title': "Aile ve arkadaşlar",
@@ -191,6 +200,7 @@ WORDS = {
         'undone': "Önceki sınırlar geri geldi.",
         'failed': "Ağı ve kodu kontrol edin. Kodun süresi dolduysa veya kod kullanıldıysa yeni bir kod alın.",
         'guest': "Misafir {number}",
+        'empty': "Henüz uygun sunucular veya misafirler yok",
     },
     'zh': {
         'title': "亲友",
@@ -210,6 +220,7 @@ WORDS = {
         'undone': "已恢复之前的限额。",
         'failed': "请检查网络和配对码。如果配对码已过期或已使用，请获取新码。",
         'guest': "访客 {number}",
+        'empty': "暂无符合条件的服务器或访客",
     },
     'ja': {
         'title': "家族と友人",
@@ -229,6 +240,7 @@ WORDS = {
         'undone': "前の利用制限に戻しました。",
         'failed': "ネットワークとコードを確認してください。コードが期限切れか使用済みの場合は、新しいコードを取得してください。",
         'guest': "ゲスト {number}",
+        'empty': "条件に合うサーバーやゲストはまだありません",
     },
     'fa': {
         'title': "خانواده و دوستان",
@@ -248,6 +260,7 @@ WORDS = {
         'undone': "محدودیت‌های قبلی برگشت.",
         'failed': "شبکه و کد را بررسی کنید. اگر کد منقضی شده یا قبلاً استفاده شده است، کد تازه‌ای بگیرید.",
         'guest': "مهمان {number}",
+        'empty': "هنوز سرور یا مهمان مناسبی در دسترس نیست",
     },
     'ar': {
         'title': "العائلة والأصدقاء",
@@ -267,6 +280,7 @@ WORDS = {
         'undone': "تمت استعادة الحدود السابقة.",
         'failed': "تحقّق من الشبكة والرمز. احصل على رمز جديد إذا انتهت صلاحية الرمز أو استُخدم من قبل.",
         'guest': "ضيف {number}",
+        'empty': "لا تتوفر خوادم أو حسابات ضيوف مناسبة حتى الآن",
     },
     'hi': {
         'title': "परिवार और दोस्त",
@@ -286,6 +300,7 @@ WORDS = {
         'undone': "पिछली सीमाएँ वापस आ गईं।",
         'failed': "नेटवर्क और कोड जाँचें। अगर कोड की समय सीमा खत्म हो गई है या वह इस्तेमाल हो चुका है, तो नया कोड लें।",
         'guest': "मेहमान {number}",
+        'empty': "अभी कोई उपयुक्त सर्वर या मेहमान नहीं है",
     },
     'id': {
         'title': "Keluarga dan teman",
@@ -305,6 +320,7 @@ WORDS = {
         'undone': "Batas sebelumnya sudah kembali.",
         'failed': "Periksa jaringan dan kode Anda. Minta kode baru jika kode ini kedaluwarsa atau sudah digunakan.",
         'guest': "Tamu {number}",
+        'empty': "Belum ada server atau tamu yang cocok",
     },
     'vi': {
         'title': "Gia đình và bạn bè",
@@ -324,6 +340,7 @@ WORDS = {
         'undone': "Đã khôi phục giới hạn trước đó.",
         'failed': "Kiểm tra mạng và mã. Nếu mã đã hết hạn hoặc đã dùng, hãy lấy mã mới.",
         'guest': "Khách {number}",
+        'empty': "Chưa có máy chủ hoặc khách phù hợp",
     },
     'ko': {
         'title': "가족 및 친구",
@@ -343,6 +360,7 @@ WORDS = {
         'undone': "이전 한도로 되돌렸어요.",
         'failed': "네트워크와 코드를 확인하세요. 코드가 만료됐거나 이미 사용한 코드라면 새 코드를 받으세요.",
         'guest': "게스트 {number}",
+        'empty': "아직 조건에 맞는 서버나 게스트가 없어요",
     },
     'ur': {
         'title': "خاندان اور دوست",
@@ -362,6 +380,7 @@ WORDS = {
         'undone': "پچھلی حدود واپس آ گئیں۔",
         'failed': "نیٹ ورک اور کوڈ جانچیں۔ اگر کوڈ استعمال ہو چکا ہے یا اس کی میعاد ختم ہو گئی ہے تو نیا کوڈ لیں۔",
         'guest': "مہمان {number}",
+        'empty': "ابھی کوئی موزوں سرور یا مہمان نہیں ہے",
     },
     'bn': {
         'title': "পরিবার ও বন্ধুরা",
@@ -381,6 +400,7 @@ WORDS = {
         'undone': "আগের সীমা ফিরে এসেছে।",
         'failed': "নেটওয়ার্ক ও কোড পরীক্ষা করুন। কোডের মেয়াদ শেষ হলে বা আগে ব্যবহার করা হয়ে থাকলে নতুন কোড নিন।",
         'guest': "অতিথি {number}",
+        'empty': "এখনও উপযুক্ত কোনো সার্ভার বা অতিথি নেই",
     },
     'uz': {
         'title': "Oila va do‘stlar",
@@ -400,6 +420,7 @@ WORDS = {
         'undone': "Avvalgi limitlar qaytarildi.",
         'failed': "Tarmoq va kodni tekshiring. Kodning muddati o‘tgan yoki u ishlatilgan bo‘lsa, yangi kod oling.",
         'guest': "Mehmon {number}",
+        'empty': "Hozircha mos server yoki mehmon yo‘q",
     },
     'kk': {
         'title': "Отбасы мен достар",
@@ -419,6 +440,7 @@ WORDS = {
         'undone': "Бұрынғы шектеулер қайтарылды.",
         'failed': "Желі мен кодты тексеріңіз. Ескі кодтың мерзімі өткен немесе қолданылған болса, жаңа код сұраңыз.",
         'guest': "Қонақ {number}",
+        'empty': "Әзірге талапқа сай сервер не қонақ жоқ",
     },
     'az': {
         'title': "Ailə və dostlar",
@@ -438,6 +460,7 @@ WORDS = {
         'undone': "Əvvəlki limitlər qaytarıldı.",
         'failed': "Şəbəkəni və kodu yoxlayın. Kodun vaxtı bitibsə və ya artıq istifadə olunubsa, yeni kod alın.",
         'guest': "Qonaq {number}",
+        'empty': "Hələ uyğun server və ya qonaq yoxdur",
     },
     'my': {
         'title': "မိသားစုနှင့် မိတ်ဆွေများ",
@@ -457,5 +480,6 @@ WORDS = {
         'undone': "ယခင်ကန့်သတ်ချက်များကို ပြန်ယူပြီးပါပြီ။",
         'failed': "ကွန်ရက်နှင့် ကုဒ်ကို စစ်ပါ။ ကုဒ်သက်တမ်းကုန်သွားလျှင် သို့မဟုတ် သုံးပြီးသားဖြစ်လျှင် ကုဒ်အသစ်ရယူပါ။",
         'guest': "ဧည့်သည် {number}",
+        'empty': "သင့်တော်သော ဆာဗာ သို့မဟုတ် ဧည့်သည် မရှိသေးပါ",
     },
 }
