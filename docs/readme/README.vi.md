@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=vi"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/vi/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-dark.webp"><img src="../assets/readme/vi/hero-light.webp" alt="Trang Internet: đã kết nối, có quốc gia và nút tròn lớn" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.vi.html) · [iPhone](https://proxyworkbench.com/iphone.vi.html) · [Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot) · [Tin mới trên kênh Telegram](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>VPN miễn phí và proxy miễn phí</h1>
 
 **Mở trang web bị chặn bằng một nút**<br>Một ứng dụng tự tìm máy chủ và proxy hoạt động rồi kiểm tra ngay trên thiết bị của bạn. Không cần tài khoản, mã nguồn mở.<br>Windows, macOS, Linux và Android. Trên iPhone và iPad, hãy cài đặt cấu hình VPN.
@@ -32,7 +34,7 @@
 
 **Điểm mới trong bản 4.6**<br>[Đo ping trước khi chơi](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [Chia sẻ máy chủ với gia đình](https://proxyworkbench.com/start/family.vi.html) · [Thiết lập OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [Thêm proxy vào Telegram](https://proxyworkbench.com/start/free-telegram-proxy.vi.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>[Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot)<br>Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [Máy chủ của bạn · IKEv2](https://proxyworkbench.com/start/iphone-own-server.vi.html)
 
 Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
+
+[Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng 
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=phi%C3%AAn%20b%E1%BA%A3n&amp;color=0f9d6b" alt="phiên bản" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&amp;color=0f9d6b" alt="lượt tải" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=gi%E1%BA%A5y%20ph%C3%A9p&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="giấy phép" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.vi.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.vi.html) · [iPhone](https://proxyworkbench.com/iphone.vi.html) · [Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot) · [Tin mới trên kênh Telegram](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

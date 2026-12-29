@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "লুকানো বা অনুপলব্ধ"
-  }
+  },
+  "link_bot": { "message": "টেলিগ্রাম বটে সেটআপ করুন" },
+  "link_channel": { "message": "টেলিগ্রাম চ্যানেলে খবর" }
 }

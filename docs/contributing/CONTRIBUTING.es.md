@@ -4,6 +4,8 @@
 
 Gracias por ayudar. Agradecemos los informes de errores, nuevas fuentes públicas de proxies, traducciones, documentación y código.
 
+¿Solo necesita ayuda para configurarlo? El [bot de Telegram](https://t.me/ProxyWorkbenchBot) le guía paso a paso. Las novedades y las nuevas versiones están en el [canal de Telegram](https://t.me/ProxyWorkbench).
+
 ## Formas rápidas de ayudar
 
 - **Informar de un error:** abra un [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) e indique su sistema operativo, la versión de la aplicación y qué esperaba que ocurriera. Los diagnósticos de **Cómo funciona** ayudan mucho.

@@ -276,5 +276,7 @@
   },
   "unavailable": {
     "message": "No visible o no disponible"
-  }
+  },
+  "link_bot": { "message": "Configurar con el bot de Telegram" },
+  "link_channel": { "message": "Novedades en el canal de Telegram" }
 }

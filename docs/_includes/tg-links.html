@@ -1,0 +1,6 @@
+{%- comment -%}
+One line under the main buttons of the first screen: the bot that sets things up and the channel with the news.
+The addresses come from _config.yml only.
+{%- endcomment -%}
+{%- assign tl = t.links | default: site.data.site.en.links -%}
+<p class="tg-links"><a href="{{ site.telegram_bot_url }}">{% include service-sign.html id="telegram" %}<span>{{ tl.bot }}</span></a> <a href="{{ site.telegram_channel_url }}">{% include service-sign.html id="telegram" %}<span>{{ tl.channel }}</span></a></p>

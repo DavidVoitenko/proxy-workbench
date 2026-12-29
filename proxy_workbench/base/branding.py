@@ -17,7 +17,7 @@ DEFAULT_REQUEST_PROFILE = "workbench"
 PROJECT_URL = "https://github.com/DavidVoitenko/proxy-workbench"
 # Where people write to us. Change frontend/contacts.json, then `frontend/build.py --write` writes these four lines. They stand here
 # and not in a file beside the program: a package that has lost the file would not start.
-MAIL_ADDRESS = ""
+MAIL_ADDRESS = "contact@proxyworkbench.com"
 TELEGRAM_URL = "https://t.me/david1799"
 TELEGRAM_HANDLE = "@david1799"
 DISCUSSIONS_URL = "https://github.com/DavidVoitenko/proxy-workbench/discussions"

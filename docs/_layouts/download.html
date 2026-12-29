@@ -99,6 +99,7 @@ layout: base
               {%- assign ip = site.data.iphone[lang] -%}
               {% include link.html path="iphone" %}<p class="actions">
                 <a class="button" href="{{ url }}">{{ p.iphone.no_pc }} · sing-box</a>
+                <a class="button quiet is-sign" href="{{ site.telegram_bot_url }}">{% include service-sign.html id="telegram" %}<span>{{ t.links.bot_full }}</span></a>
                 <a href="{{ url }}#builtin">{{ ip.builtin_summary }}</a>
               </p>
               {%- include link.html path=p.iphone.setup_path %}{%- assign iph_url = url -%}{%- assign iph_en = url_foreign -%}
@@ -121,6 +122,8 @@ layout: base
           </section>
           <p class="small files-origin" id="files-origin">{{ p.origin | default: "Files download from github.com." }}</p>
         </div>
+        {%- comment -%}After the list of devices, also on a phone where the list moves down.{%- endcomment %}
+        <p class="site-svc-chips get-news" style="order:5"><a class="site-svc-chip" href="{{ site.telegram_channel_url }}">{% include service-sign.html id="telegram" %}<span>{{ t.links.releases }}</span></a></p>
       </div>
     </div>
   </section>

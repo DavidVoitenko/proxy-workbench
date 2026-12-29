@@ -32,6 +32,14 @@ footer:
   code: "GitHub’daki kod"
   star: "Uygulama işinize yaradı mı? [GitHub](https://github.com/DavidVoitenko/proxy-workbench) sayfasına yıldız vermeniz başkalarının uygulamayı bulmasına yardımcı olur."
 
+links:
+  online: "Bizi çevrimiçi bulun"
+  bot: "Botla kur"
+  channel: "Kanaldaki haberler"
+  bot_full: "Telegram botuyla kur"
+  bot_help: "Takıldınız mı? Telegram botu, iPhone, Android veya bilgisayarda VPN kurulumunu adım adım anlatır ve Telegram için proxy sağlar."
+  releases: "Yeni sürümler kanalda duyurulur"
+
 common:
   guide: "Adım adım"
 
@@ -295,7 +303,7 @@ features:
   none_here: "Bu sekmede sonuç yok. Tüm özelliklerde bulunan:"
   none_hint: "Başka bir sözcük deneyin, tüm bölümlerde arayın veya kılavuzları açın."
   show_all: "Tümünü göster"
-  map_heading: "1.200’den fazla maddelik tam liste"
+  map_heading: "1.300’den fazla maddelik tam liste"
   map_text: "Uygulamanın tüm ayarları, seçenekleri ve küçük ayrıntıları, her satırda bir tane. Geliştiriciler için kullanışlıdır."
   map: "Tam listeyi açın"
 

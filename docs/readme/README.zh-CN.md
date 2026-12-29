@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=zh-CN"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/zh-CN/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/zh-CN/hero-dark.webp"><img src="../assets/readme/zh-CN/hero-light.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.zh-CN.html) · [iPhone](https://proxyworkbench.com/iphone.zh-CN.html) · [通过 Telegram 机器人设置](https://t.me/ProxyWorkbenchBot) · [在 Telegram 频道看最新消息](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>免费 VPN 和免费代理</h1>
 
 <b>按一下按钮打开被屏蔽的网站</b><br>一个应用帮您查找可用服务器和代理，并直接在您的设备上检测。 无需账号，代码开源。<br>支持 Windows、macOS、Linux 和 Android。 在 iPhone 和 iPad 上，请安装 VPN 配置文件。
@@ -32,7 +34,7 @@
 
 <b>4.6 版新功能</b><br>[游戏前测延迟](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [与家人共享服务器](https://proxyworkbench.com/start/family.zh-CN.html) · [配置 OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [向 Telegram 添加代理](https://proxyworkbench.com/start/free-telegram-proxy.zh-CN.html)
 
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.zh-CN.html)</b> 从 App Store 安装免费的 sing-box。用 Safari 打开我们的设置页面，添加我们的配置文件，然后在 sing-box 中开启 VPN。<br><b>[系统内置 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.zh-CN.html)</b> 在 Safari 中下载未经签名的 VPN Gate 描述文件，在“设置”中确认内容并安装。请手动选择和切换服务器。<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>我们没有在 App Store 上架自己的应用，也不对第三方服务器负责。
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.zh-CN.html)</b> 从 App Store 安装免费的 sing-box。用 Safari 打开我们的设置页面，添加我们的配置文件，然后在 sing-box 中开启 VPN。<br><b>[系统内置 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.zh-CN.html)</b> 在 Safari 中下载未经签名的 VPN Gate 描述文件，在“设置”中确认内容并安装。请手动选择和切换服务器。<br>[通过 Telegram 机器人设置](https://t.me/ProxyWorkbenchBot)<br>我们没有在 App Store 上架自己的应用，也不对第三方服务器负责。
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [自有服务器 · IKEv2](https://proxyworkbench.com/start/iphone-own-server.zh-CN.html)
 
 我们没有在 App Store 上架自己的应用，也不对第三方服务器负责。
+
+[通过 Telegram 机器人设置](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -723,4 +727,4 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.zh-CN.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.zh-CN.html) · [iPhone](https://proxyworkbench.com/iphone.zh-CN.html) · [通过 Telegram 机器人设置](https://t.me/ProxyWorkbenchBot) · [在 Telegram 频道看最新消息](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

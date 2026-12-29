@@ -14,6 +14,8 @@
 
 <a href="https://proxyworkbench.com/demo.html?lang=fa"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/fa/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/fa/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/fa/hero-dark.webp"><img src="../assets/readme/fa/hero-light.webp" alt="صفحهٔ Internet: اتصال برقرار است و کشور و دکمهٔ بزرگ و گرد دیده می‌شوند" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/index.fa.html) · [iPhone](https://proxyworkbench.com/iphone.fa.html) · [راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot) · [اخبار در کانال تلگرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>‏VPN رایگان و پروکسی‌های رایگان</h1>
 
 <b>باز کردن سایت‌های مسدودشده با یک دکمه</b><br>یک برنامه سرورها و پروکسی‌های فعال را پیدا می‌کند و روی دستگاهتان بررسی می‌کند. بدون حساب کاربری و با کد منبع باز.<br>‏Windows، macOS، Linux و Android. در iPhone و iPad از نمایهٔ VPN استفاده کنید.
@@ -34,7 +36,7 @@
 
 <b>تازه‌های نسخهٔ 4.6</b><br>[سنجش پینگ پیش از بازی](https://proxyworkbench.com/game-mode.html)<sup>EN</sup> · [اشتراک سرور با خانواده](https://proxyworkbench.com/start/family.fa.html) · [راه‌اندازی OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup> · [افزودن پروکسی به تلگرام](https://proxyworkbench.com/start/free-telegram-proxy.fa.html)
 
-‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
+‏<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>[راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot)<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
 
 <a id="free-vpn"></a>
 
@@ -271,6 +273,8 @@ Linux · `sha256sum 'FILE'`
 - [سرور خودتان · IKEv2](https://proxyworkbench.com/start/iphone-own-server.fa.html)
 
 در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
+
+[راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -737,6 +741,6 @@ flowchart LR
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="نسخه" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="بارگیری" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="مجوز" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/index.fa.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/index.fa.html) · [iPhone](https://proxyworkbench.com/iphone.fa.html) · [راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot) · [اخبار در کانال تلگرام](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>

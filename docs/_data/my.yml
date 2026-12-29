@@ -61,6 +61,7 @@ en:
   copy: "Copy link"
   copied: "Link copied"
   no_storage: "Changes will last only while this page is open."
+  offline_thanks_note: "If you’ve seen the request to support the project, a note of that stays on this device after you remove the copy. It contains no IP address or country."
 ru:
   title: "Proxy Workbench на вашем iPhone"
   description: "Добавьте Proxy Workbench на экран «Домой», выберите профиль VPN для sing-box и проверьте, какую страну видят сайты. Подходит и для iPad."
@@ -124,6 +125,7 @@ ru:
   copy: "Скопировать ссылку"
   copied: "Ссылка скопирована"
   no_storage: "Настройки сохранятся, только пока открыта страница."
+  offline_thanks_note: "Если вы уже видели просьбу поддержать проект, отметка об этом останется и после удаления копии. В ней нет вашего адреса и страны."
 
 uk:
   title: "Proxy Workbench на вашому iPhone"
@@ -188,6 +190,7 @@ uk:
   copy: "Скопіювати посилання"
   copied: "Посилання скопійовано"
   no_storage: "Зміни збережуться лише до закриття сторінки."
+  offline_thanks_note: "Якщо ви вже бачили прохання підтримати проєкт, позначка про це залишиться на цьому пристрої й після видалення копії. У ній немає вашої адреси та країни."
 
 pl:
   title: "Proxy Workbench na Twoim iPhonie"
@@ -252,6 +255,7 @@ pl:
   copy: "Kopiuj link"
   copied: "Link skopiowany"
   no_storage: "Zmiany zostaną zachowane tylko do zamknięcia strony."
+  offline_thanks_note: "Jeśli wyświetlono już prośbę o wsparcie projektu, informacja o tym zostanie na tym urządzeniu także po usunięciu kopii. Nie zawiera ona adresu IP ani kraju."
 
 de:
   title: "Proxy Workbench auf Ihrem iPhone"
@@ -316,6 +320,7 @@ de:
   copy: "Link kopieren"
   copied: "Link kopiert"
   no_storage: "Änderungen bleiben nur erhalten, solange diese Seite geöffnet ist."
+  offline_thanks_note: "Wenn Sie die Bitte um Unterstützung des Projekts bereits gesehen haben, bleibt ein Hinweis darauf auch nach dem Entfernen der Kopie auf diesem Gerät. Er enthält weder IP-Adresse noch Land."
 
 fr:
   title: "Proxy Workbench sur votre iPhone"
@@ -380,6 +385,7 @@ fr:
   copy: "Copier le lien"
   copied: "Lien copié"
   no_storage: "Les modifications seront perdues à la fermeture de cette page."
+  offline_thanks_note: "Si vous avez déjà vu la demande de soutien au projet, une note reste sur cet appareil après la suppression de la copie. Elle ne contient ni adresse IP ni pays."
 
 es:
   title: "Proxy Workbench en su iPhone"
@@ -444,6 +450,7 @@ es:
   copy: "Copiar enlace"
   copied: "Enlace copiado"
   no_storage: "Los cambios solo se conservarán mientras esta página siga abierta."
+  offline_thanks_note: "Si ya viste la petición para apoyar el proyecto, una marca de eso queda en este dispositivo después de quitar la copia. No contiene tu dirección IP ni tu país."
 
 pt:
   title: "Proxy Workbench no seu iPhone"
@@ -508,6 +515,7 @@ pt:
   copy: "Copiar link"
   copied: "Link copiado"
   no_storage: "As alterações só serão mantidas enquanto esta página estiver aberta."
+  offline_thanks_note: "Se já viu o pedido para apoiar o projeto, fica um registo disso neste dispositivo mesmo depois de remover a cópia. Não contém endereço IP nem país."
 
 it:
   title: "Proxy Workbench sul tuo iPhone"
@@ -572,6 +580,7 @@ it:
   copy: "Copia link"
   copied: "Link copiato"
   no_storage: "Le modifiche rimangono valide solo finché questa pagina resta aperta."
+  offline_thanks_note: "Se hai già visto la richiesta di sostenere il progetto, una nota resta su questo dispositivo anche dopo aver rimosso la copia. Non contiene indirizzo IP né paese."
 
 tr:
   title: "iPhone’unuzda Proxy Workbench"
@@ -636,6 +645,7 @@ tr:
   copy: "Bağlantıyı kopyala"
   copied: "Bağlantı kopyalandı"
   no_storage: "Değişiklikler yalnızca bu sayfa açıkken geçerlidir."
+  offline_thanks_note: "Projeyi destekleme isteğini zaten gördüyseniz, kopyayı kaldırdıktan sonra bunun notu bu cihazda kalır. IP adresi veya ülke bilgisi içermez."
 
 ja:
   title: "iPhoneで使うProxy Workbench"
@@ -700,6 +710,7 @@ ja:
   copy: "リンクをコピー"
   copied: "リンクをコピーしました"
   no_storage: "変更はこのページを開いている間だけ有効です。"
+  offline_thanks_note: "プロジェクトへの支援のお願いをすでに表示した場合、コピーを削除した後もその記録だけはこの端末に残ります。IP アドレスや国は含まれません。"
 
 zh-CN:
   title: "在 iPhone 上使用 Proxy Workbench"
@@ -764,6 +775,7 @@ zh-CN:
   copy: "复制链接"
   copied: "链接已复制"
   no_storage: "更改仅在本页打开期间有效。"
+  offline_thanks_note: "如果你已经看过支持项目的提示，删除副本后此设备上只会保留一条已看过的标记。其中不包含你的 IP 地址或国家。"
 
 fa:
   title: "Proxy Workbench روی iPhone شما"
@@ -828,6 +840,7 @@ fa:
   copy: "کپی پیوند"
   copied: "پیوند کپی شد"
   no_storage: "تغییرات فقط تا وقتی این صفحه باز است باقی می‌مانند."
+  offline_thanks_note: "اگر درخواست حمایت از پروژه را قبلاً دیده‌اید، پس از حذف کپی فقط یک نشانهٔ آن روی این دستگاه باقی می‌ماند. هیچ آدرس IP یا کشوری در آن نیست."
 
 ar:
   title: "Proxy Workbench على جهاز iPhone"
@@ -892,6 +905,7 @@ ar:
   copy: "نسخ الرابط"
   copied: "تم نسخ الرابط"
   no_storage: "ستبقى التغييرات ما دامت هذه الصفحة مفتوحة فقط."
+  offline_thanks_note: "إذا سبق أن رأيت طلب دعم المشروع، فتبقى علامة بذلك على هذا الجهاز بعد إزالة النسخة. لا تتضمن عنوان IP أو بلدًا."
 
 hi:
   title: "आपके iPhone पर Proxy Workbench"
@@ -956,6 +970,7 @@ hi:
   copy: "लिंक कॉपी करें"
   copied: "लिंक कॉपी हो गया"
   no_storage: "बदलाव इस पेज के खुले रहने तक ही रहेंगे।"
+  offline_thanks_note: "अगर आप प्रोजेक्ट का समर्थन करने का अनुरोध पहले ही देख चुके हैं, तो कॉपी हटाने के बाद भी इसका निशान इस डिवाइस पर रहता है। इसमें कोई IP पता या देश नहीं होता।"
 
 id:
   title: "Proxy Workbench di iPhone Anda"
@@ -1020,6 +1035,7 @@ id:
   copy: "Salin tautan"
   copied: "Tautan disalin"
   no_storage: "Perubahan hanya bertahan selama halaman ini terbuka."
+  offline_thanks_note: "Jika Anda sudah melihat permintaan untuk mendukung proyek ini, catatan itu tetap ada di perangkat ini setelah salinan dihapus. Tidak ada alamat IP atau negara di dalamnya."
 
 vi:
   title: "Proxy Workbench trên iPhone của bạn"
@@ -1084,6 +1100,7 @@ vi:
   copy: "Sao chép liên kết"
   copied: "Đã sao chép liên kết"
   no_storage: "Các thay đổi chỉ được giữ khi trang này còn mở."
+  offline_thanks_note: "Nếu bạn đã thấy lời mời ủng hộ dự án, một dấu ghi nhận vẫn ở lại trên thiết bị này sau khi xóa bản sao. Nó không chứa địa chỉ IP hay quốc gia."
 
 ko:
   title: "iPhone에서 쓰는 Proxy Workbench"
@@ -1148,6 +1165,7 @@ ko:
   copy: "링크 복사"
   copied: "링크를 복사했어요"
   no_storage: "이 페이지를 열어 둔 동안만 변경 사항이 유지돼요."
+  offline_thanks_note: "프로젝트 지원 요청을 이미 보았다면 사본을 삭제한 뒤에도 그 표시만 이 기기에 남습니다. IP 주소나 국가는 들어 있지 않습니다."
 
 ur:
   title: "آپ کے iPhone پر Proxy Workbench"
@@ -1212,6 +1230,7 @@ ur:
   copy: "لنک کاپی کریں"
   copied: "لنک کاپی ہو گیا"
   no_storage: "تبدیلیاں صرف اس وقت تک رہیں گی جب تک یہ صفحہ کھلا ہے۔"
+  offline_thanks_note: "اگر آپ منصوبے کی حمایت کی درخواست پہلے دیکھ چکے ہیں، تو کاپی ہٹانے کے بعد بھی اس کی ایک علامت اس آلے پر رہتی ہے۔ اس میں کوئی IP پتہ یا ملک شامل نہیں۔"
 
 bn:
   title: "আপনার iPhone-এ Proxy Workbench"
@@ -1276,6 +1295,7 @@ bn:
   copy: "লিঙ্ক কপি করুন"
   copied: "লিঙ্ক কপি হয়েছে"
   no_storage: "এই পেজ খোলা থাকা পর্যন্ত পরিবর্তন থাকবে।"
+  offline_thanks_note: "আপনি যদি প্রকল্পটিকে সমর্থন করার অনুরোধ আগেই দেখে থাকেন, তবে কপিটি মুছে ফেলার পরও তার একটি চিহ্ন এই ডিভাইসে থেকে যায়। এতে কোনো IP ঠিকানা বা দেশ থাকে না।"
 
 uz:
   title: "iPhone’da Proxy Workbench"
@@ -1340,6 +1360,7 @@ uz:
   copy: "Havolani nusxalash"
   copied: "Havola nusxalandi"
   no_storage: "O‘zgarishlar faqat shu sahifa ochiq turganda saqlanadi."
+  offline_thanks_note: "Loyihani qo‘llab-quvvatlash so‘rovini avval ko‘rgan bo‘lsangiz, nusxani o‘chirgandan keyin ham bu haqdagi belgi shu qurilmada qoladi. Unda IP manzil yoki mamlakat yo‘q."
 
 kk:
   title: "iPhone-дағы Proxy Workbench"
@@ -1404,6 +1425,7 @@ kk:
   copy: "Сілтемені көшіру"
   copied: "Сілтеме көшірілді"
   no_storage: "Өзгерістер осы бет ашық тұрғанда ғана сақталады."
+  offline_thanks_note: "Жобаны қолдау өтінішін бұрын көрген болсаңыз, көшірмені өшіргеннен кейін де ол туралы белгі осы құрылғыда қалады. Онда IP мекенжайы мен ел жоқ."
 
 az:
   title: "iPhone-da Proxy Workbench"
@@ -1468,6 +1490,7 @@ az:
   copy: "Keçidi kopyala"
   copied: "Keçid kopyalandı"
   no_storage: "Dəyişikliklər yalnız bu səhifə açıq olduğu müddətdə qalacaq."
+  offline_thanks_note: "Layihəni dəstəkləmək xahişini artıq görmüsünüzsə, nüsxəni sildikdən sonra da bunun qeydi bu cihazda qalır. Orada IP ünvanı və ya ölkə yoxdur."
 
 my:
   title: "iPhone ပေါ်က Proxy Workbench"
@@ -1532,3 +1555,4 @@ my:
   copy: "လင့်ခ်ကူးယူရန်"
   copied: "လင့်ခ် ကူးယူပြီးပါပြီ"
   no_storage: "အပြောင်းအလဲများကို ဤစာမျက်နှာ ဖွင့်ထားစဉ်သာ မှတ်ထားပါမည်။"
+  offline_thanks_note: "ပရောဂျက်ကို ပံ့ပိုးရန် မေတ္တာရပ်ခံချက်ကို မြင်ပြီးဖြစ်ပါက မိတ္တူကို ဖျက်ပြီးနောက်လည်း ထိုအမှတ်အသားသည် ဤစက်တွင် ကျန်ရှိနေမည်။ ၎င်းတွင် IP လိပ်စာ သို့မဟုတ် နိုင်ငံ မပါဝင်ပါ။"

@@ -109,6 +109,8 @@
 }
 @media (max-width: 48rem) {
   .guides-ref .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guides-ref .columns li { padding: 0; }
+  .guides-ref .columns a { display: inline-block; min-height: 2.75rem; min-width: 2.75rem; padding-block: .72rem; }
   .guides-ref .columns li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 42rem) {

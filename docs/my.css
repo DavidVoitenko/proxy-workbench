@@ -175,6 +175,8 @@ code { display: block; margin-top: .5rem; font-size: .9rem; -webkit-user-select:
 .actions > * { flex: 1 1 8rem; }
 footer { margin-top: 1rem; }
 footer button { font-size: 1rem; }
+footer a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+details .body > a, details .body > p > a:only-child { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; min-width: 44px; }
 @media (max-width: 355px) {
   h1 { font-size: 1.03rem; gap: .3rem; }
   h1 img { width: 26px; height: 26px; }

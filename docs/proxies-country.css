@@ -45,3 +45,6 @@
 @media (max-width: 56rem) {
   .pxc-pair { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 48rem) {
+  .pxc-file-links a, .pxc-links a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+}

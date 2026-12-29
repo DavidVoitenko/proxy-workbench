@@ -4,6 +4,8 @@
 
 Merci de contribuer. Les signalements de bogues, les nouvelles sources publiques de proxys, les traductions, la documentation et le code sont les bienvenus.
 
+Vous voulez seulement configurer l’application ? Le [bot Telegram](https://t.me/ProxyWorkbenchBot) vous guide pas à pas. Les nouveautés et les nouvelles versions sont sur la [chaîne Telegram](https://t.me/ProxyWorkbench).
+
 ## Quelques façons de contribuer
 
 - **Signaler un bogue :** ouvrez une [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) en indiquant votre système, la version de l’application et ce que vous pensiez voir. Les informations de diagnostic dans **Fonctionnement** sont très utiles.

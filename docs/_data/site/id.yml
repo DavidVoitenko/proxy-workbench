@@ -31,6 +31,14 @@ footer:
   code: "Kode di GitHub"
   star: "Apakah aplikasi ini membantu Anda? Beri bintang di [GitHub](https://github.com/DavidVoitenko/proxy-workbench) agar orang lain dapat menemukannya."
 
+links:
+  online: "Temukan kami online"
+  bot: "Atur lewat bot"
+  channel: "Berita di kanal"
+  bot_full: "Atur lewat bot Telegram"
+  bot_help: "Kesulitan? Bot Telegram memandu Anda langkah demi langkah untuk mengatur VPN di iPhone, Android, atau komputer, serta menyediakan proxy untuk Telegram."
+  releases: "Versi baru diumumkan di kanal"
+
 common:
   guide: "Langkah demi langkah"
 
@@ -86,13 +94,13 @@ open:
   title: "VPN gratis untuk komputer dan ponsel · Proxy Workbench"
   description: "Tekan satu tombol untuk mencari cara yang berfungsi. Tanpa akun. Gunakan proxy sendiri, di ponsel, untuk Telegram dan layanan AI."
   heading: "VPN gratis dengan satu tombol"
-  lead: "Di komputer tekan **Connect**, di ponsel tekan **Hubungkan**, lalu aplikasi mencari cara untuk membuka situs Anda. Jika cara ini berhenti berfungsi, aplikasi beralih ke cara berikutnya. Anda tidak perlu akun atau server sendiri."
+  lead: "Di komputer tekan **Hubungkan**, di ponsel tekan **Hubungkan**, lalu aplikasi mencari cara untuk membuka situs Anda. Jika cara ini berhenti berfungsi, aplikasi beralih ke cara berikutnya. Anda tidak perlu akun atau server sendiri."
   download: "Unduh aplikasi"
   steps:
     heading: "Terhubung dalam tiga langkah"
     notes:
       - "Server gratis milik orang yang tidak Anda kenal, dan pemiliknya melihat situs yang Anda buka. Gunakan untuk situs dan video. Hindari memasukkan kata sandi atau membuka layanan bank."
-      - "Tidak ada yang terbuka setelah aplikasi macet atau listrik padam? Buka kembali aplikasi, tekan **Details**, lalu **Restore the settings**."
+      - "Tidak ada yang terbuka setelah aplikasi macet atau listrik padam? Buka kembali aplikasi, tekan **Detail**, lalu **Pulihkan setelan**."
     more: "Penjelasan setiap tombol dan tindakan jika gagal"
   ways:
     heading: "Sesuai kebutuhan Anda"
@@ -103,7 +111,7 @@ open:
     items:
       - id: own
         title: "Anda membeli proxy"
-        text: "Tekan **I have my own proxy**, tempel baris dari penjual, lalu tekan **Check and connect**. Aplikasi mengenali jenis proxy dan memeriksa apakah situs bisa dibuka melaluinya. Anda bisa menempel beberapa proxy sekaligus — aplikasi akan memilih yang tercepat."
+        text: "Tekan **Saya punya proxy sendiri**, tempel baris dari penjual, lalu tekan **Periksa dan hubungkan**. Aplikasi mengenali jenis proxy dan memeriksa apakah situs bisa dibuka melaluinya. Anda bisa menempel beberapa proxy sekaligus — aplikasi akan memilih yang tercepat."
         path: start/own-proxy
       - id: ai
         title: "Layanan AI menolak akses"
@@ -111,11 +119,11 @@ open:
         path: start/ai-services
       - id: telegram
         title: "Telegram saja diblokir"
-        text: "Saat berjalan, aplikasi memulihkan pesan Telegram di komputer ini tanpa server. Jika jaringan Anda juga memblokir situs Telegram, cara ini mungkin tidak berfungsi. Tekan **Connect**."
+        text: "Saat berjalan, aplikasi memulihkan pesan Telegram di komputer ini tanpa server. Jika jaringan Anda juga memblokir situs Telegram, cara ini mungkin tidak berfungsi. Tekan **Hubungkan**."
         path: start/telegram
       - id: whole
         title: "Semua program, bukan hanya browser"
-        text: "Satu tombol: **Entire computer**. Anda juga bisa mengarahkan situs tertentu saja lewat VPN, atau membuka layanan bank tanpa VPN."
+        text: "Satu tombol: **Seluruh komputer**. Anda juga bisa mengarahkan situs tertentu saja lewat VPN, atau membuka layanan bank tanpa VPN."
         path: start/whole-computer
       - id: phone
         title: "Perlu di ponsel"
@@ -228,7 +236,7 @@ proxies:
   steps:
     - id: collect
       title: "Ambil"
-      text: "14 daftar cepat sudah dipilih otomatis, dan satu centang di **More settings** akan memeriksa semua {sources}. Anda bisa menambahkan daftar sendiri atau proxy berbayar dengan nama pengguna dan kata sandi. HTTP, HTTPS, SOCKS4, dan SOCKS5 didukung."
+      text: "14 daftar cepat sudah dipilih otomatis, dan satu centang di **Setelan lainnya** akan memeriksa semua {sources}. Anda bisa menambahkan daftar sendiri atau proxy berbayar dengan nama pengguna dan kata sandi. HTTP, HTTPS, SOCKS4, dan SOCKS5 didukung."
       shot: open/sources
       alt: "Halaman Sumber: daftar publik dikelompokkan dan masing-masing memiliki tombol"
     - id: check
@@ -294,7 +302,7 @@ features:
   none_here: "Tidak ada di tab ini. Ditemukan di semua fungsi:"
   none_hint: "Coba kata lain, cari di semua kategori, atau buka panduan."
   show_all: "Tampilkan semua"
-  map_heading: "Daftar lengkap, lebih dari 1.200 item"
+  map_heading: "Daftar lengkap, lebih dari 1.300 item"
   map_text: "Semua setelan, opsi, dan detail kecil aplikasi, satu per baris. Berguna bagi pengembang."
   map: "Buka daftar lengkap"
 
@@ -458,7 +466,7 @@ opens:
   more_few: "dan {n} lainnya"
   more_many: "dan {n} lainnya"
   filter_active: "Hanya negara tempat {service} terbuka"
-  note: "Robot memeriksa dari pusat data tanpa masuk ke akun. Di tempat Anda, layanan bisa memberi jawaban berbeda. Pilih **For AI services** di aplikasi, dan aplikasi akan memeriksanya sebelum terhubung."
+  note: "Robot memeriksa dari pusat data tanpa masuk ke akun. Di tempat Anda, layanan bisa memberi jawaban berbeda. Pilih **Untuk layanan AI** di aplikasi, dan aplikasi akan memeriksanya sebelum terhubung."
 
 who_sees:
   heading: "Siapa melihat apa"

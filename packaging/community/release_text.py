@@ -5,7 +5,7 @@
 The news come from CHANGELOG.md, Russian first and English after it, as they are written there. A part "**Коротко**" /
 "**Главное**" and "**In short**" / "**The main things**" at the start of a language (optionally after a single bold summary
 line) is shown open, the rest is folded. A version with few news needs no such part and is shown whole. The window of an update in the app reads only the first 8192 characters, so both languages come before
-the long lists. Links into the repository are made whole: a relative one leads nowhere from the page of a release.
+the long lists. The line of links (the site, the bot, the channel, the videos) stands in every release before the thanks. Links into the repository are made whole: a relative one leads nowhere from the page of a release.
 """
 from __future__ import annotations
 
@@ -18,13 +18,19 @@ from runpy import run_path
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
 WEBSITE = 'https://proxyworkbench.com/'
+BOT, CHANNEL = 'https://t.me/ProxyWorkbenchBot', 'https://t.me/ProxyWorkbench'
+#: The links under every release: the site, the bot that sets things up, the channel with the news, the videos.
+SOCIAL = (('YouTube', 'https://www.youtube.com/@ProxyWorkbench'), ('TikTok', 'https://www.tiktok.com/@proxyworkbench'),
+          ('Instagram', 'https://www.instagram.com/proxyworkbench/'))
 PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/readme/en/'
 FEW = 8         # News that fit on the page without folding.
 WORDS = dict(
     en=dict(short='In short', main='The main things', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 10 or later',
-            arm='Mac with an Apple chip', intel='Mac with Intel', which='which file do I need?', page='download.html'),
+            arm='Mac with an Apple chip', intel='Mac with Intel', which='which file do I need?', page='download.html', iphone='iphone.html',
+            bot='Set up with the Telegram bot', channel='News in the Telegram channel'),
     ru=dict(short='Коротко', main='Главное', all='Всё новое в {version}', new='Что нового в {version}', get='Скачать', phone='Android 10 и новее',
-            arm='Mac с чипом Apple', intel='Mac с Intel', which='какой файл нужен мне?', page='download.ru.html'))
+            arm='Mac с чипом Apple', intel='Mac с Intel', which='какой файл нужен мне?', page='download.ru.html', iphone='iphone.ru.html',
+            bot='Настроить через бота в Telegram', channel='Новости в канале Telegram'))
 
 
 def section(changelog, version):
@@ -59,6 +65,12 @@ def news(text, words):
     return ('', text) if len(re.findall(r'^- ', text, re.M)) > FEW else (text, '')
 
 
+def links():
+    """One line of links for each language, the same under every release."""
+    return '\n\n'.join(' · '.join([f'[Proxy Workbench]({WEBSITE})', f'[iPhone]({WEBSITE}{WORDS[code]["iphone"]})', f'[{WORDS[code]["bot"]}]({BOT})',
+                                  f'[{WORDS[code]["channel"]}]({CHANNEL})', *(f'[{name}]({address})' for name, address in SOCIAL)]) for code in ('en', 'ru'))
+
+
 def page(tag, changelog, strings, thanks=''):
     version, files = tag.removeprefix('v'), f'{REPOSITORY}/releases/download/{tag}/'
     parts = languages(section(changelog, version))
@@ -78,7 +90,7 @@ def page(tag, changelog, strings, thanks=''):
             folded.append(f'<details>\n<summary><b>{words["all"].format(version=version)}</b></summary>\n\n{rest}\n\n</details>')
     place = PICTURES.format(tag=tag)
     pictures = f'<p align="center"><img src="{place}hero-dark.webp" alt="{strings["en"]["open.alt"]}" width="838"></p>'
-    return '\n\n---\n\n'.join(part for part in (pictures + '\n\n' + opened[0], opened[1], '\n\n'.join(folded), thanks.strip()) if part) + '\n'
+    return '\n\n---\n\n'.join(part for part in (pictures + '\n\n' + opened[0], opened[1], '\n\n'.join(folded), links(), thanks.strip()) if part) + '\n'
 
 
 def main(argv=None):

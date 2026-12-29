@@ -12,6 +12,8 @@
 
 <a href="https://proxyworkbench.com/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/en/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="docs/assets/readme/en/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/en/hero-dark.webp"><img src="docs/assets/readme/en/hero-light.webp" alt="The page Internet: connected, with the country and the large round button" width="100%"></picture></a>
 
+[Proxy Workbench](https://proxyworkbench.com/) · [iPhone](https://proxyworkbench.com/iphone.html) · [Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot) · [News in the Telegram channel](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
 <h1>Free VPN and free proxies</h1>
 
 **Open blocked sites with one button**<br>One app finds working servers and proxies and checks them on your device. No account, open source.<br>Windows, macOS, Linux and Android. On iPhone and iPad, use a VPN profile.
@@ -32,7 +34,7 @@
 
 **What’s new in 4.6**<br>[Check your ping before a game](https://proxyworkbench.com/game-mode.html) · [Share a server with family](https://proxyworkbench.com/start/family.html) · [Set up OpenWrt](https://proxyworkbench.com/start/openwrt-vpn.html) · [Add a proxy to Telegram](https://proxyworkbench.com/start/free-telegram-proxy.html)
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.html)** Install the free sing-box app from the App Store. Open our page in Safari, add our profile and turn on the VPN in sing-box.<br>**[Built-in VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)** In Safari, download the unsigned VPN Gate profile. Review and install it in Settings. Select and switch servers manually.<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>We don’t have our own app in the App Store. Other people run the public servers. We’re not responsible for them.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.html)** Install the free sing-box app from the App Store. Open our page in Safari, add our profile and turn on the VPN in sing-box.<br>**[Built-in VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.html)** In Safari, download the unsigned VPN Gate profile. Review and install it in Settings. Select and switch servers manually.<br>[Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot)<br>We don’t have our own app in the App Store. Other people run the public servers. We’re not responsible for them.
 
 <a id="free-vpn"></a>
 
@@ -265,6 +267,8 @@ Linux · `sha256sum 'FILE'`
 - [Your own server · IKEv2](https://proxyworkbench.com/start/iphone-own-server.html)
 
 We don’t have our own app in the App Store. Other people run the public servers. We’re not responsible for them.
+
+[Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
@@ -721,6 +725,6 @@ Code of the program: [AGPL-3.0](LICENSE). The Android app as a whole: [GPL-3.0](
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="license" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-[Proxy Workbench](https://proxyworkbench.com/) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Proxy Workbench](https://proxyworkbench.com/) · [iPhone](https://proxyworkbench.com/iphone.html) · [Set up with the Telegram bot](https://t.me/ProxyWorkbenchBot) · [News in the Telegram channel](https://t.me/ProxyWorkbench) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 <!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->

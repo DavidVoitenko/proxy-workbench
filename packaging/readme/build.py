@@ -61,7 +61,7 @@ MAX_COUNTRIES = 12
 APP_WORDS = {'connect': 'connect', 'disconnect': 'disconnect', 'off': 'face_off', 'network': 'step_network', 'server': 'ui_step_server',
              'site': 'ui_step_site', 'ready': 'ui_step_ready', 'on': 'health_connected'}
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('badge', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
+README_ONLY = ('badge', 'links', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
@@ -420,7 +420,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         return '\n\n'.join([f'<details>\n<summary>{sign(name)}&nbsp; <b>{title}</b>{count and f"&nbsp;·&nbsp;{count}" or ""}</summary>', *parts, '</details>'])
 
     def fold(part):
-        return closed(PART_SIGNS[part], t(f'{part}.title'), *items(part), count=len(lines(part, english)))
+        # Whoever reads about the iPhone finds the bot that sets it up step by step.
+        more = [f'[{t("links.bot")}]({link("bot")})'] if part == 'iphone' else []
+        return closed(PART_SIGNS[part], t(f'{part}.title'), *items(part), *more, count=len(lines(part, english)))
 
     def guide(name):
         """The guides for one wish, one below the other."""
@@ -466,6 +468,11 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
                          f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="35" height="35"></a>'
                          for person in community[PEOPLE]['people'])
 
+    def one_line():
+        """The site, the iPhone page, the bot that sets things up, the channel with the news and the videos: one line."""
+        return ' · '.join([f'[Proxy Workbench]({link("site")})', f'[iPhone]({link("iphone_setup")})', f'[{t("links.bot")}]({link("bot")})',
+                           f'[{t("links.channel")}]({link("channel")})', *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram'))])
+
     names = {item['code']: item['name'] for item in common['languages']}
     others = [other for other in names if other not in (code, 'en' if code != 'en' else 'ru')]
     second = 'en' if code != 'en' else 'ru'
@@ -509,11 +516,12 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         # The first screen: the app itself, what it is, the files.
         f'<div align="center">\n\n{language_line}', scene('hero', plain('open.alt'), link('demo')),
+        one_line(),
         f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(t('can.button')), ' '.join([*more, last]), *([' '.join(facts_of_it)] if facts_of_it else [])]),
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
         f'{bold(t("release.title"))}<br>{t("release.highlights")}',
-        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[Telegram · @ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot)<br>{t("iphone.note")}',
+        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[{t("links.bot")}]({link("bot")})<br>{t("iphone.note")}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),
@@ -566,7 +574,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         chapter('', 'code', t('developers.title')), t('developers.how'), t('developers.text'),
         closed('folder', t('folders.title'), ltr(DRAWING), '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english))),
         chapter('license', 'paper', t('license.title')), t('license.text') + ' · ' + t('license.more'), f'{badges} {MCP_BADGE}',
-        ' · '.join([f'[Proxy Workbench]({link("site")})', *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram'))]),
+        one_line(),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):
         blocks.insert(blocks.index(t('guides.line')), t('guides.english'))
