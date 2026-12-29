@@ -957,10 +957,10 @@ class Handler(
                 source, mime = UI_ASSETS[path.path]
                 return self.serve_static(source, mime if mime.startswith('image/') else mime + '; charset=utf-8')
             if path.path.startswith('/i18n/'):
-                # Lazy-loaded UI language packs: ui/i18n/<code>.js.
+                # Lazy-loaded UI language packs: ui/i18n/<code>.js, and keys.js with the keys that the compressed ones share.
                 # The code is validated strictly, so no path parts can escape ui/i18n.
                 code = path.path[len('/i18n/'):-3] if path.path.endswith('.js') else ''
-                if not re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]{2,4})?', code or ''):
+                if not re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]{2,4})?|keys', code or ''):
                     return self.respond(404, dict(error='Нет такого языкового пакета.'))
                 pack = ROOT/'ui'/'i18n'/(code + '.js')
                 if not pack.is_file():

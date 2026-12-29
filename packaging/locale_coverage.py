@@ -2,6 +2,7 @@
 import argparse
 import ast
 import base64
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -17,6 +18,9 @@ LANG_CODE = re.compile(r"code:\s*'([a-z]+)'")
 LANG_PARTIAL = re.compile(r'\bpartial:\s*true\b')
 PACKED_FIELD = re.compile(r"""^\s*(\w+):\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\d+)\s*,?\s*$""")
 MAX_DECOMPRESSED_BYTES = 16 * 1024 * 1024
+# The compressed packs share one column of keys: ui/i18n/keys.js. It is not a language.
+SHARED_KEYS = 'keys'
+SHARED_KEYS_ID = re.compile(r'[0-9a-f]{16}')
 
 
 def dictionary(block, language):
@@ -37,7 +41,7 @@ def dictionary(block, language):
     return values, sorted(duplicates)
 
 
-def _decode_packed(block, code, filename):
+def _packed_fields(block, filename):
     fields = {}
     for line in block.splitlines():
         text = line.strip()
@@ -47,23 +51,107 @@ def _decode_packed(block, code, filename):
         if not match:
             raise ValueError(f'{filename}: unexpected packed field near {text[:60]!r}')
         fields[match[1]] = ast.literal_eval(match[2])
-    if fields.get('v') != 1 or fields.get('enc') != 'deflate-raw+base64' or not isinstance(fields.get('data'), str):
-        raise ValueError(f'{filename}: unsupported packed dictionary format for {code}')
-    fmt = fields.get('format', 'grouped')
-    if fmt not in ('grouped', 'flat', 'columns', 'joined'):
-        raise ValueError(f'{filename}: unknown packed layout {fmt!r} for {code}')
+    return fields
+
+
+def inflate(data, filename):
+    """UTF-8 text from base64 of raw DEFLATE, with the same size limit for every file."""
     try:
-        compressed = base64.b64decode(fields['data'], validate=True)
+        compressed = base64.b64decode(data, validate=True)
         decompressor = zlib.decompressobj(-15)
         raw = decompressor.decompress(compressed, MAX_DECOMPRESSED_BYTES + 1)
         if len(raw) > MAX_DECOMPRESSED_BYTES or decompressor.unconsumed_tail:
-            raise ValueError(f'{filename}: packed dictionary exceeds {MAX_DECOMPRESSED_BYTES} bytes')
+            raise ValueError(f'packed text exceeds {MAX_DECOMPRESSED_BYTES} bytes')
         raw += decompressor.flush()
         if len(raw) > MAX_DECOMPRESSED_BYTES:
-            raise ValueError(f'{filename}: packed dictionary exceeds {MAX_DECOMPRESSED_BYTES} bytes')
-        data = json.loads(raw.decode('utf-8'))
+            raise ValueError(f'packed text exceeds {MAX_DECOMPRESSED_BYTES} bytes')
+        return raw.decode('utf-8')
     except (ValueError, zlib.error, UnicodeDecodeError) as error:
+        raise ValueError(f'{filename}: {error}') from error
+
+
+def key_groups(groups, filename):
+    """Keys from groups of 'prefix leaf leaf…' in their order. A repeated key is an error."""
+    keys, seen = [], set()
+    for group in groups:
+        if not isinstance(group, str) or len(group) > 65536 or ' ' not in group:
+            raise ValueError(f'{filename}: invalid key group')
+        prefix, *leaves = group.split(' ')
+        for leaf in leaves:
+            if not leaf or len(prefix) + len(leaf) > 256:
+                raise ValueError(f'{filename}: invalid key in a group')
+            key = f'{prefix}.{leaf}' if prefix else leaf
+            if key in seen:
+                raise ValueError(f'{filename}: repeated key {key!r}')
+            seen.add(key)
+            keys.append(key)
+    if len(keys) > 65536:
+        raise ValueError(f'{filename}: too many keys')
+    return keys
+
+
+def shared_keys_id(joined):
+    return hashlib.sha256(joined.encode('utf-8')).hexdigest()[:16]
+
+
+def read_shared_keys(folder):
+    """(id, keys) of ui/i18n/keys.js, the key column of the compressed packs, or None without that file."""
+    path = Path(folder) / f'{SHARED_KEYS}.js'
+    if not path.is_file():
+        return None
+    source = path.read_text(encoding='utf-8')
+    block = re.search(r'const keys = \{\n(.*?)^  \};', source, re.M | re.S)
+    if not block or '(window.__PW_LANG_KEYS = window.__PW_LANG_KEYS || {})[keys.id] = keys;' not in source:
+        raise ValueError(f'{path.name}: check the keys declaration and its registration')
+    fields = _packed_fields(block[1], path.name)
+    ident = fields.get('id')
+    if (fields.get('v') != 1 or fields.get('enc') != 'deflate-raw+base64' or not isinstance(fields.get('data'), str)
+            or not isinstance(ident, str) or not SHARED_KEYS_ID.fullmatch(ident)):
+        raise ValueError(f'{path.name}: unsupported format of shared keys')
+    joined = inflate(fields['data'], path.name)
+    if shared_keys_id(joined) != ident:
+        raise ValueError(f'{path.name}: the keys do not match their id {ident}')
+    return ident, key_groups(joined.split('\x7f'), path.name)
+
+
+def _unshare(data, fields, code, filename, folder):
+    """A pack whose translations follow the shared keys; '' there is a missing key. Its own keys come after."""
+    if not isinstance(data, list) or len(data) != 3 or not all(isinstance(part, str) for part in data):
+        raise ValueError(f'{filename}: invalid shared columns for {code}')
+    shared = read_shared_keys(folder) if folder is not None else None
+    if shared is None or shared[0] != fields.get('keys'):
+        raise ValueError(f'{filename}: {code} needs {SHARED_KEYS}.js with keys {fields.get("keys")!r} beside it')
+    keys = shared[1]
+    texts = data[0].split('\x7f')
+    if len(texts) != len(keys):
+        raise ValueError(f'{filename}: {len(texts)} translations for {len(keys)} shared keys in {code}')
+    own_keys = key_groups(data[1].split('\x7f'), filename) if data[1] else []
+    own_texts = data[2].split('\x7f') if data[1] else []
+    if not data[1] and data[2] or len(own_keys) != len(own_texts):
+        raise ValueError(f'{filename}: mismatched own columns for {code}')
+    values = dict(zip(own_keys, own_texts))
+    duplicates = set()
+    for key, text in zip(keys, texts):
+        if text:
+            if key in values:
+                duplicates.add(key)
+            values[key] = text
+    return values, sorted(duplicates)
+
+
+def _decode_packed(block, code, filename, folder=None):
+    fields = _packed_fields(block, filename)
+    if fields.get('v') != 1 or fields.get('enc') != 'deflate-raw+base64' or not isinstance(fields.get('data'), str):
+        raise ValueError(f'{filename}: unsupported packed dictionary format for {code}')
+    fmt = fields.get('format', 'grouped')
+    if fmt not in ('grouped', 'flat', 'columns', 'joined', 'shared'):
+        raise ValueError(f'{filename}: unknown packed layout {fmt!r} for {code}')
+    try:
+        data = json.loads(inflate(fields['data'], filename))
+    except ValueError as error:
         raise ValueError(f'{filename}: invalid packed dictionary for {code}: {error}') from error
+    if fmt == 'shared':
+        return _unshare(data, fields, code, filename, folder)
     if fmt == 'joined':
         if not isinstance(data, list) or len(data) != 2 or not all(isinstance(part, str) for part in data):
             raise ValueError(f'{filename}: invalid joined columns for {code}')
@@ -127,7 +215,7 @@ def read_pack(path, code):
     if packed:
         if f').{code} = packed;' not in source:
             raise ValueError(f'{path.name}: check the packed declaration and language registration')
-        return _decode_packed(packed[1], code, path.name)
+        return _decode_packed(packed[1], code, path.name, path.parent)
     raise ValueError(f'{path.name}: check the dict declaration and language registration')
 
 
