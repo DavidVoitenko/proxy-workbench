@@ -17,7 +17,9 @@ You need a free GitHub account and no programs.
 
 Your copy takes the code of that version from the project, builds the source archive, the Python package and both AppImages, downloads the published files and compares them. Nothing is published and no secret is needed. Open the finished run to [read the answer](#read-the-answer).
 
-If the code of a version has no file `packaging/repeat_build.py`, its files were built in an earlier way. The source archive still matches: a second build of 4.6.0 gave the published bytes. The Python package and the AppImage have the time of their build inside, so their bytes cannot match.
+If the code of a version has no file `packaging/repeat_build.py`, its files were built in an earlier way, with the time of the build inside. Such a file can match in its contents and not in its bytes.
+
+We built 4.6.0 once more on GitHub on 29 December 2026. The source archive had the published bytes. All 3149 files inside each AppImage were the same. In the Python package only `WHEEL`, which names the version of setuptools, and the list of checksums `RECORD` differed.
 
 ## Build on your computer
 
@@ -62,7 +64,7 @@ python packaging/repeat_build.py compare mine/FILE.AppImage ~/Downloads/FILE.App
 | Answer | What it means |
 | --- | --- |
 | `SAME` | The same file, byte for byte. |
-| `CONTENTS` | Every file inside is the same. Only the packing differs, because your computer has another version of the compression library. With `--contents` the command counts this as a success. |
+| `CONTENTS` | Every file inside is the same. Only the packing differs: the compression, the dates or the order. Usually your computer has another version of the compression library. With `--contents` the command counts this as a success. |
 | `DIFFERENT` | Something inside differs. The names follow. |
 
 In an AppImage, different names usually point to system libraries such as `libssl.so.3` or to a Python package that has been updated since the release. If a file from `proxy_workbench` differs, check that you built the same version. If you did, [write to us](../../SUPPORT.md).

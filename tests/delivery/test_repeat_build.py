@@ -202,6 +202,30 @@ class Repeat(unittest.TestCase):
         with mock.patch.object(repeat.shutil, 'which', return_value=None):
             self.assertIn('squashfs-tools', self.ask('compare', first, second)[1])
 
+    def test_the_modules_inside_the_program_have_names_too(self):
+        library = pack(self.home / 'library.zip', {'os.pyc': b'os'}).read_bytes()
+
+        class Modules:
+            toc = ['proxy_workbench.cli']
+
+            def extract(self, name, raw=False):
+                return f'{name} {raw}'.encode()
+
+        class Archive:
+            toc = {'libz.so.1': (0, 0, 0, 1, 'b'), 'base_library.zip': (0, 0, 0, 1, 'x'), 'PYZ.pyz': (0, 0, 0, 0, 'z')}
+            extract = staticmethod({'libz.so.1': b'z', 'base_library.zip': library}.__getitem__)
+
+            def __init__(self, _):
+                pass
+
+            def open_embedded_archive(self, _):
+                return Modules()
+
+        fake = {'PyInstaller': mock.Mock(), 'PyInstaller.archive': mock.Mock(), 'PyInstaller.archive.readers': mock.Mock(CArchiveReader=Archive)}
+        with mock.patch.dict(sys.modules, fake):
+            self.assertEqual(dict(repeat._program('program')), {'libz.so.1': b'z', 'base_library.zip/os.pyc': b'os',
+                                                                'PYZ.pyz/proxy_workbench.cli': b'proxy_workbench.cli True'})
+
     def test_versions_of_an_appimage_are_a_list_for_pip(self):
         parts = [notices.Part('Python', '3.12.9', 'PSF-2.0', 'https://python.example'), notices.Part('certifi', '2026.1.2', 'MPL-2.0', 'https://certifi.example'),
                  notices.Part('OpenSSL', '3.0.2-0ubuntu1', 'Apache-2.0', 'https://openssl.example'), notices.Part('AppImage runtime', '', 'MIT', ''),
