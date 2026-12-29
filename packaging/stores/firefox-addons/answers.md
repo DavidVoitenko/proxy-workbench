@@ -52,6 +52,8 @@ Access to all sites: proxy.onRequest is called only for addresses that the add-o
 
 Data: we declare none because the add-on sends us nothing: no analytics, no crash reports, no identifiers, and the project has no servers. The browser sends its own traffic to the proxy that the person chose. The popup says so before the first free proxy, and the listing says so too. The button Check IP and WebRTC makes one request to https://api64.ipify.org/ without cookies and shows the answer in the popup. If you see this differently, tell us which data type to declare and we will add it.
 
+Linter warnings: the add-on supports Firefox 109. Older versions ignore data_collection_permissions, and where storage.session is missing the add-on keeps that state in memory.
+
 Code: the files are not minified or generated. The source is in extensions/browser of the public repository. The same archive can be built with: python3 packaging/build_extension.py --target firefox --store --out dist/extension-store
 ```
 

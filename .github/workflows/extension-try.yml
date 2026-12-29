@@ -2,7 +2,7 @@ name: Extension browser tests
 
 on:
   push:
-    branches: [ci/extff, new/extstores]
+    branches: [ci/extff]
 
 permissions:
   contents: read
