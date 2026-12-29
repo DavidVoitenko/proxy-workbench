@@ -11,22 +11,69 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
-  group: android-sleep-${{ github.ref }}
+  group: android-tv-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  emulator:
-    name: ${{ matrix.app }} / ${{ matrix.try }}
+  packages:
+    name: Test packages / arm64, armv7, x86_64
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test the core as a 32-bit program
+        working-directory: native/android-vpn/engine
+        # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
+        run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
+      - name: Measure how fast a broken connection comes back
+        working-directory: native/android-vpn/engine
+        # A server that refuses, falls silent or cuts after the first kilobytes, two silent ones, and a network that is gone.
+        run: RECOVERY=1 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 300s -run '^TestRecovery' -v . | grep -E 'RECOVERY|^(---|FAIL|ok)' && test "${PIPESTATUS[0]}" -eq 0
+      - name: Build a package for each processor
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: arm64-v8a armeabi-v7a x86_64
+        run: |
+          native/android-vpn/build.sh --test-only
+          mkdir packages
+          cp "$OUT_DIR"/build.*/workbench-vpn-*-test.apk packages/
+          python3 -I -B native/android-vpn/tests/device/leak_build.py "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/leak"
+          mkdir packages/leak
+          cp "$OUT_DIR"/leak/{app,runner}.apk packages/leak/
+          ls -l packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: test-packages
+          path: packages/
+          retention-days: 3
+          if-no-files-found: error
+
+  emulator:
+    name: ${{ matrix.name }}
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        app: ['4.5.0', '4.6.0']
-        try: [1, 2, 3, 4, 5]
+        include:
+          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p, options: --tv}
+          - {name: Google TV with 16 KiB pages, image: 'system-images;android-36;google-tv-ps16k;x86_64', device: tv_1080p, options: --tv}
+          - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
+          - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect}  # the other one of the emulator crashes with this image
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
@@ -45,8 +92,6 @@ jobs:
         with:
           name: test-packages
           path: packages
-          run-id: ${{ matrix.app == '4.5.0' && '52008546324' || '52405314445' }}
-          github-token: ${{ github.token }}
       - name: Allow the emulator to use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -54,8 +99,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Get the image
         env:
-          IMAGE: system-images;android-29;default;x86_64
-          DEVICE: pixel
+          IMAGE: ${{ matrix.image }}
+          DEVICE: ${{ matrix.device }}
         run: |
           set -eu
           tools="$SDK/cmdline-tools/latest/bin"
@@ -67,19 +112,17 @@ jobs:
           echo "$SDK/emulator" >> "$GITHUB_PATH"
       - name: Start it and wait
         id: boot
-        run: native/android-vpn/tests/device/boot.sh "$SERIAL" swiftshader_indirect
+        run: native/android-vpn/tests/device/boot.sh "$SERIAL" ${{ matrix.gpu || 'swiftshader_indirect' }}
       # A failure to read the UI must not prevent the independent traffic test from running.
       - name: Check for direct TCP and DNS traffic during VPN outages
-        timeout-minutes: 17
-        run: |
-          failed=0
-          for round in 1 2; do
-            echo "ROUND $round"
-            timeout 200 python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL" || { echo "ROUND $round FAILED"; failed=1; }
-          done
-          echo "ROUND SLEEP"
-          REALSLEEP=1 timeout 500 python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL" || { echo "ROUND SLEEP FAILED"; failed=1; }
-          exit $failed
+        if: matrix.device == 'pixel'
+        timeout-minutes: 12
+        run: python3 -I -B native/android-vpn/tests/device/leaktest.py packages/leak "$SERIAL"
+      - name: Walk through the app with the keys of a remote control
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
       - name: What Android said
         if: failure()
         timeout-minutes: 3

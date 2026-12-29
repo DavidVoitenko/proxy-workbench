@@ -627,39 +627,7 @@ class Exercise:
         await self.state("wifi")
         await traffic.recovered(start)
 
-    async def slept(self):
-        text = await self.device.adb("shell", "logcat -b all -d -v time PM:I '*:S' | grep -c 'suspend entry'; true")
-        return int(text)
-
-    async def real_sleep(self):
-        # TEMPORARY: the phone really sleeps for half a minute, nobody asks it anything, and then the person wakes it.
-        traffic, device = self.traffic, self.device
-        priv = device.privileged
-        for number in range(1, 5):
-            await traffic.finish()
-            before = await self.slept()
-            await device.shell("input", "keyevent", "KEYCODE_SLEEP")
-            await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_unlock'")
-            await asyncio.sleep(30)
-            for attempt in range(6):
-                try:
-                    await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_lock'")
-                    break
-                except (OSError, RuntimeError) as error:
-                    print("Lock |", error, flush=True)
-            start = time.monotonic()
-            await device.wake()
-            await device.screen(True)
-            traffic.begin(f"{number} Real sleep")
-            traffic.stream = asyncio.create_task(traffic.pump())
-            await self.state()
-            await traffic.recovered(start)
-            print(f"REALSLEEP {number} | suspended {await self.slept() - before} times, back", flush=True)
-
     async def rounds(self):
-        import os
-        if os.environ.get("REALSLEEP"):
-            return await self.real_sleep()
         retried = False
         number = 1
         while number <= 3:
