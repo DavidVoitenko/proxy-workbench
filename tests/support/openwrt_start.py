@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTER, PROVIDER = '198.51.100.2', '198.51.100.1'
 ROUTER6, PROVIDER6 = '2001:db8:1::2', '2001:db8:1::1'
 VPN = '203.0.113.10'
-LISTS, CHECK, SITE, DOH, SITE6 = '198.18.0.20', '198.18.0.30', '198.18.0.80', '1.1.1.1', '2001:db8:80::80'
+LISTS, CHECK, SITE, DOH, SITE6 = '198.18.0.20', '198.18.0.30', '198.18.0.80', '1.1.1.1', '2001:2::80'
 NAMES = {'raw.githubusercontent.com': LISTS, 'raw.githack.com': LISTS, 'cdn.jsdelivr.net': LISTS, 'cp.cloudflare.com': CHECK,
          'vpn.example.com': VPN}
 LAN, LAN6 = '192.168.1', '2001:db8:2:'
