@@ -153,7 +153,7 @@
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
     browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
-    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
+    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable destination_exists destination_unavailable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
     exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
@@ -170,7 +170,8 @@
     noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent',
     unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked', otherVpnOn: 'other_vpn', noCalls: 'no_calls_server',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
+      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series ' +
+      'invalid_kit file_mismatch unexpected_file invalid_list_signature invalid_pack invalid_pack_signature invalid_pack_size incomplete_pack unexpected_container',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
@@ -218,7 +219,9 @@
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
-    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
+    ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
   const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
@@ -7677,11 +7680,117 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     return paths;
   }
-  function secretLine(password) {
+  function secretLine(password, area = 'handoff') {
     const box = node('div', 'ob-copy');
-    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy('handoff', password), 'button light compact'));
+    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy(area, password), 'button light compact'));
     return [box, node('div', 'ob-risk', label('handoff.passwordHint'))];
   }
+  // ---- One-click travel kit before a trip ----------------------------------------
+
+  let tripkitPlan = null, tripkitSeq = 0;
+  function fillTripkitCountries() {
+    const select = el('tripkit-country');
+    if (!select) return;
+    const chosen = select.value;
+    const sorted = [...COUNTRIES_LIST].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
+    const empty = node('option', '', label('tripkit.chooseCountry'));
+    empty.value = '';
+    select.replaceChildren(empty, ...sorted.map(item => {
+      const option = node('option', '', getCountryName(item.code));
+      option.value = item.code;
+      return option;
+    }));
+    if (chosen && sorted.some(item => item.code === chosen)) select.value = chosen;
+  }
+  function tripkitSelection() {
+    const apps = el('tripkit-apps');
+    return {
+      country: el('tripkit-country').value,
+      format: el('tripkit-format').value || 'zip',
+      platforms: apps ? [...apps.querySelectorAll('input:checked')].map(box => box.value) : [],
+      iphone: Boolean(el('tripkit-iphone')?.checked),
+      language: lang,
+    };
+  }
+  function tripkitPlatformName(id) {
+    const box = el('tripkit-apps')?.querySelector(`input[value="${id}"]`);
+    return box?.parentElement?.querySelector('span')?.textContent || id;
+  }
+  function tripkitItemName(item) {
+    if (item.kind === 'servers') return label('tripkit.item.servers');
+    if (item.kind === 'iphone') return label('tripkit.item.iphone');
+    if (item.kind === 'memo') return label('tripkit.item.memo');
+    if (item.kind === 'installer') return tripkitPlatformName(item.platform || item.name);
+    return item.name;
+  }
+  function forgetTripkit() {
+    tripkitSeq += 1;
+    tripkitPlan = null;
+    if (!el('tripkit-review')) return;
+    el('tripkit-review').hidden = true;
+    el('tripkit-build').disabled = true;
+    el('tripkit-items').replaceChildren();
+    el('tripkit-result').hidden = true;
+    el('tripkit-result').replaceChildren();
+  }
+  function previewTripkit() {
+    forgetTripkit();
+    const params = tripkitSelection();
+    if (!params.country) {
+      notice('tripkit', {key: 'tripkit.err.invalidCountry', tone: 'bad'});
+      el('tripkit-country').focus();
+      return;
+    }
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const plan = await task('tripkit.plan', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = params;
+      write(el('tripkit-summary'), label('tripkit.summary', {
+        total: size(plan.total_bytes),
+        download: size(plan.download_bytes),
+        kind: label(plan.exact ? 'tripkit.exact' : 'tripkit.estimate'),
+      }));
+      el('tripkit-items').replaceChildren(...list(plan.items).map(item => {
+        const row = node('li', '');
+        row.append(node('bdi', '', tripkitItemName(item)), ' · ', node('bdi', '', size(item.bytes)));
+        if (item.cached) row.append(' · ', node('bdi', '', label('tripkit.cached')));
+        return row;
+      }));
+      const checksText = String(plan.verification || '').startsWith('pwpack')
+        ? label('tripkit.checksPack') : label('tripkit.checksOnline');
+      write(el('tripkit-checks'), label('tripkit.checks', {checks: checksText}));
+      el('tripkit-review').hidden = false;
+      el('tripkit-build').disabled = false;
+      el('tripkit-build').focus({preventScroll: true});
+    });
+  }
+  function buildTripkit() {
+    if (!tripkitPlan) return;
+    const params = {...tripkitPlan, consent: true};
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const made = await task('tripkit.build', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = null;
+      el('tripkit-review').hidden = true;
+      el('tripkit-build').disabled = true;
+      el('tripkit-result').replaceChildren(
+        node('p', '', label('tripkit.ready', {
+          size: size(made.size),
+          servers: made.servers || 0,
+          countryCount: made.country_servers || 0,
+          country: made.country || params.country,
+        })),
+        copyPath(made.path, true, 'tripkit'),
+        ...(params.iphone && made.has_iphone === false ? [node('p', 'hint', label('tripkit.iphoneSkipped'))] : []),
+        ...(made.memo ? [node('p', 'hint', label('tripkit.memoHint', {memo: made.memo}))] : []),
+        ...(made.password ? secretLine(made.password, 'tripkit') : []),
+      );
+      el('tripkit-result').hidden = false;
+    });
+  }
+
   function showHandoff(...parts) {
     el('handoff-result').replaceChildren(...parts);
     el('handoff-result').hidden = false;
@@ -7700,11 +7809,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         ...(made.password ? secretLine(made.password) : []));
     });
   }
-  function copyPath(path, onDisk = false) {
+  function copyPath(path, onDisk = false, area = 'handoff') {
     const box = node('div', 'ob-copy'), text = node('code', '', path);
     text.dir = 'ltr';
-    box.append(text, button('copy', () => copy('handoff', path), 'button light compact'));
-    if (onDisk) box.append(button('reveal', () => work('handoff', () => reveal(path)), 'button light compact'));
+    box.append(text, button('copy', () => copy(area, path), 'button light compact'));
+    if (onDisk) box.append(button('reveal', () => work(area, () => reveal(path)), 'button light compact'));
     return box;
   }
   function giveWifi(accept = false) {
@@ -8729,6 +8838,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
   el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  if (el('tripkit-form')) {
+    submit('tripkit-form', previewTripkit);
+    el('tripkit-form').addEventListener('change', forgetTripkit);
+    click('tripkit-build', buildTripkit);
+    fillTripkitCountries();
+  }
   for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
     el('help-days').value = choice.dataset.obDays;
     forgetHelp();
@@ -8800,6 +8915,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderEntry();
     fillReport();
     forgetHandoff();
+    fillTripkitCountries();
+    forgetTripkit();
     closeDnsReview();
     render();
     if (sheet) write(el('panel-title'), titleOf(sheet));

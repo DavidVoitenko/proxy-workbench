@@ -23,6 +23,7 @@ const TOOL_TILES = {
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
+    tripkit: ['box', 'blue', '#ob-tripkit > summary'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],

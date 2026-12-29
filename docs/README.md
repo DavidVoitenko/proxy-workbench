@@ -61,6 +61,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Установить Proxy Workbench на Mac](start/mac.ru.md) · [Install Proxy Workbench on a Mac](start/mac.md)
 - [Дистрибутивы Linux](start/linux-distributions.ru.md) · [Linux distributions](start/linux-distributions.md)
 - [Передать программу без интернета](start/without-internet.ru.md) · [Pass the app on without internet](start/without-internet.md)
+- [Подготовка перед поездкой](start/before-a-trip.ru.md) · [Prepare before a trip](start/before-a-trip.md)
 - [Настройки подключения к интернету](vpn/internet-connection.ru.md) · [Settings of the Internet connection](vpn/internet-connection.md)
 - [Автоматические обновления](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md)
 

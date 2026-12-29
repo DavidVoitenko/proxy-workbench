@@ -1536,6 +1536,45 @@
             <div id="ob-receive-result" class="ob-review" hidden></div>
           </details>
         </details>
+        <details class="ob-section" id="ob-tripkit">
+          <summary><span data-i18n="workspace.unblock.tripkit.title">Travel kit before a trip</span></summary>
+          <p class="hint" data-i18n="workspace.unblock.tripkit.hint">Choose a country to pack fresh signed servers, optional installers, iPhone profiles and a short memo into a folder or ZIP. Size is shown before downloading.</p>
+          <form id="ob-tripkit-form" autocomplete="off" novalidate>
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.tripkit.country">Destination country</span><select id="ob-tripkit-country" required></select></label>
+              <label><span data-i18n="workspace.unblock.tripkit.format">Save as</span>
+                <select id="ob-tripkit-format">
+                  <option value="zip" data-i18n="workspace.unblock.tripkit.zip">ZIP archive</option>
+                  <option value="folder" data-i18n="workspace.unblock.tripkit.folder">Folder</option>
+                </select></label>
+            </div>
+            <fieldset class="ob-choices" id="ob-tripkit-apps">
+              <legend data-i18n="workspace.unblock.tripkit.apps">Installers to include</legend>
+              <label><input type="checkbox" value="windows-x64"><span>Windows</span></label>
+              <label><input type="checkbox" value="macos-arm64"><span>Mac (Apple M)</span></label>
+              <label><input type="checkbox" value="macos-x86_64"><span>Mac (Intel)</span></label>
+              <label><input type="checkbox" value="linux-x86_64"><span>Linux (x86_64)</span></label>
+              <label><input type="checkbox" value="linux-arm64"><span>Linux (ARM64)</span></label>
+              <label><input type="checkbox" value="android-arm64"><span>Android</span></label>
+            </fieldset>
+            <label class="check-label"><input type="checkbox" id="ob-tripkit-iphone" checked autocomplete="off"><span data-i18n="workspace.unblock.tripkit.iphone">Add iPhone setup files</span></label>
+            <div class="ob-actions">
+              <button type="submit" class="button primary" id="ob-tripkit-preview" data-i18n="workspace.unblock.tripkit.preview">Show size and contents</button>
+            </div>
+          </form>
+          <div class="ob-job" data-ob-job="tripkit.plan tripkit.build tripkit.verify" hidden></div>
+          <div id="ob-tripkit-message" role="status"></div>
+          <div id="ob-tripkit-review" class="ob-review" hidden>
+            <p id="ob-tripkit-summary"></p>
+            <ul id="ob-tripkit-items"></ul>
+            <p class="hint" id="ob-tripkit-checks"></p>
+            <div class="ob-risk" data-i18n="workspace.unblock.tripkit.publicRisk">The kit includes public servers run by strangers. They may see which sites you visit. Do not use them for passwords or banking. Check local rules before turning VPN on.</div>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-tripkit-build" disabled data-i18n="workspace.unblock.tripkit.build">Build travel kit</button>
+            </div>
+          </div>
+          <div id="ob-tripkit-result" class="ob-review" hidden></div>
+        </details>
         <details class="ob-section" id="ob-volunteer">
           <summary><span data-i18n="workspace.unblock.volunteer.title">Help people you do not know</span></summary>
           <p class="hint" data-i18n="workspace.unblock.volunteer.hint">Off by default.</p>

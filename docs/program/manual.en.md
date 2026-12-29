@@ -283,6 +283,8 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 
 [Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**.
 
+[Travel kit before a trip](../start/before-a-trip.md): **All ways and settings → Travel kit before a trip** (or `proxy-workbench unblock tripkit`). Choose a country, format (folder or ZIP), optional installers and iPhone profiles: the app shows the size before downloading, checks signatures and checksums, and includes a memo in your language.
+
 Give each person in a [small team](../start/small-team.md) a separate invitation. See the guides for [teachers and librarians](../start/teachers-and-libraries.md) and [journalists](../start/for-journalists.md).
 
 <a id="site-rules"></a>

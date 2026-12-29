@@ -13,14 +13,36 @@ order: 35
 
 You are leaving on a trip where the download page or usual servers may be blocked, so you want the app and working servers ready before you go.
 
+## Build a travel kit in one click
+
+1. Open **Internet → All ways and settings → Travel kit before a trip** (or find **Travel kit** under **Tools**).
+2. Choose your **destination country**, output format (**ZIP archive** or **Folder**), the installers you need (Windows, Mac, Linux, Android), and keep **Add iPhone setup files** checked if you carry an iPhone.
+3. Press **Show size and contents**. The app shows the total size, download size and verification method **before** downloading anything. Already-checked installers on this computer are reused without downloading again.
+4. Press **Build travel kit**. The app:
+   - saves fresh signed server lists (`servers/`) prioritizing the chosen country plus an encrypted `.pwopen` file (the password is shown separately and is **not** saved inside the kit);
+   - verifies Ed25519 signatures, SHA-256 checksums and container headers for each chosen installer (`installers/`);
+   - adds iPhone profiles (`iphone/`: sing-box JSON and Clash YAML);
+   - writes a short memo in your language (`README-<lang>.html` and `README-<lang>.txt`) plus `SHA256SUMS.txt`.
+5. Write the `.pwopen` password separately on paper and copy the folder or ZIP to a USB stick or phone.
+
+The same builder works from the command line (replace `XX` with a two-letter ISO country code):
+
+```sh
+proxy-workbench unblock tripkit plan XX --platform windows-x64 --format zip --lang en
+proxy-workbench unblock tripkit build XX --platform windows-x64 --format zip --lang en --yes
+proxy-workbench unblock tripkit verify path/to/kit.zip
+```
+
+If you already have a `.pwpack` file ([Pass the app on without internet](without-internet.md)), pass `--pack file.pwpack` to build the kit without downloading again.
+
+## Manual steps
+
 1. Update Proxy Workbench on your computer and Android phone while you still have normal internet. Save the installer on a USB stick or phone from the [download page](https://proxyworkbench.com/download.html) and [compare its checksum](../program/download-warnings.md).
 2. Open **Internet → Country** (on Android: **Countries**), check a couple of countries you may need, and tap the star on working servers so the app tries them first ([Choose a country](choose-country.md)).
 3. Build a reserve on normal Wi-Fi: on a computer, press **Connect** once and allow free servers with **Got it, connect** so the app saves up to 200 servers; on Android, open **More → Closed networks** and tap **Get ready** ([Only approved sites open](allowed-sites-only.md)).
 4. If you have your own server, add it under **I have my own proxy** and confirm that it connects ([Connect your own server](i-have-a-key.md)). Free servers come and go and are not safe for passwords or banking.
 5. Make an offline `.pwopen` backup file under **All ways and settings → Share the app → GitHub does not open? → Give it without internet → Make a file**, and write the password separately on paper ([Pass the app on without internet](without-internet.md)).
 6. If you want automatic protection on cafés and hotel Wi-Fi, open **All ways and settings → Unfamiliar networks** and turn on **Turn the VPN on in networks I have not marked as mine**. Before travelling, check local rules ([Is a VPN legal where you live?](is-vpn-legal.md)).
-
-Proxy Workbench does not yet build a one-click travel pack for a chosen country, so these steps gather the same parts manually.
 
 ## If it did not work
 

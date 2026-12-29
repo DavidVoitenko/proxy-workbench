@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -924,6 +924,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Verify and open a received .pwopen file](kits-and-safety.md). Checks the password, integrity, and installers inside a received .pwopen file and adds its keys or settings.
 - [Share app and keys over Wi-Fi](kits-and-safety.md). Opens a temporary local page with a QR code, public Wi-Fi warning, and resumable downloads without internet.
 - [Share project link and QR with friend](about-page.md). Shows the GitHub link, QR code, and ready text without an account, plus an offline handover link.
+- [Build a travel kit in one click](../start/before-a-trip.md). Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language. · `Internet → All ways and settings → Travel kit before a trip (or proxy-workbench unblock tripkit)`
 
 **Damaged data**
 
