@@ -934,7 +934,7 @@ class TranslationTests(unittest.TestCase):
         # the same literal parser that validates the packaged dictionaries.
         import runpy
         catalog = runpy.run_path(str(ui.parents[1] / 'packaging' / 'locale_coverage.py'))['catalogs'](ui)
-        self.assertEqual(set(catalog) - {'en', 'ru'}, {path.stem for path in (ui / 'i18n').glob('*.js')})
+        self.assertEqual(set(catalog) - {'en', 'ru'}, {path.stem for path in (ui / 'i18n').glob('*.js')} - {'keys'})
         self.assertEqual(len(catalog), 24)
         english, russian = catalog['en'][0], catalog['ru'][0]
         self.assertIn('workspace.regionFile.title', english)

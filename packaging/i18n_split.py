@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 from runpy import run_path
+import subprocess
 import sys
 import tempfile
 import zlib
@@ -174,6 +175,67 @@ def render_compressed(code, entries):
     )
 
 
+def _deflate_base64(text):
+    return base64.b64encode(zlib.compress(text.encode('utf-8'), 9)[2:-4]).decode('ascii')
+
+
+def _group_keys(keys):
+    """Groups of 'prefix leaf leaf…' for sorted keys, and the keys in the order the groups list them."""
+    grouped = {}
+    for key in sorted(keys):
+        parts = key.split('.')
+        grouped.setdefault('.'.join(parts[:-1]) if len(parts) > 1 else '', []).append(parts[-1])
+    groups = [' '.join((prefix, *leaves)) for prefix, leaves in grouped.items()]
+    if any(' ' in key or '\x7f' in key for key in keys):
+        raise ValueError('a key of a language pack holds a space or the separator')
+    return groups, LOCALE_TOOL['key_groups'](groups, 'keys')
+
+
+def render_keys(keys):
+    """ui/i18n/keys.js: the column of keys that every compressed pack would otherwise carry. Returns (text, id, keys)."""
+    groups, ordered = _group_keys(keys)
+    joined = '\x7f'.join(groups)
+    ident = LOCALE_TOOL['shared_keys_id'](joined)
+    text = (
+        '(function () {\n'
+        '  const keys = {\n'
+        '    v: 1,\n'
+        "    enc: 'deflate-raw+base64',\n"
+        f"    id: '{ident}',\n"
+        f"    data: '{_deflate_base64(joined)}',\n"
+        '  };\n'
+        '  (window.__PW_LANG_KEYS = window.__PW_LANG_KEYS || {})[keys.id] = keys;\n'
+        '})();\n'
+    )
+    return text, ident, ordered
+
+
+def render_shared(code, entries, ident, keys):
+    """A compressed pack without its keys: translations follow the shared keys of keys.js, '' marks a missing one.
+    Keys outside that list, and empty translations, keep their own small columns."""
+    known = set(keys)
+    own = {key: value for key, value in entries.items() if key not in known or value == ''}
+    own_groups, own_keys = _group_keys(own) if own else ([], [])
+    texts = [entries.get(key, '') for key in keys]
+    own_texts = [own[key] for key in own_keys]
+    if any('\x7f' in part for part in (*texts, *own_texts)):
+        raise ValueError(f'{code}: the separator of a language pack is inside a translation')
+    raw = json.dumps(['\x7f'.join(texts), '\x7f'.join(own_groups), '\x7f'.join(own_texts)],
+                     ensure_ascii=False, separators=(',', ':'))
+    return (
+        '(function () {\n'
+        '  const packed = {\n'
+        "    v: 1,\n"
+        "    enc: 'deflate-raw+base64',\n"
+        "    format: 'shared',\n"
+        f"    keys: '{ident}',\n"
+        f"    data: '{_deflate_base64(raw)}',\n"
+        '  };\n'
+        f'  (window.__PW_LANGS_PACKED = window.__PW_LANGS_PACKED || {{}}).{code} = packed;\n'
+        '})();\n'
+    )
+
+
 def _extract_value(key, item, code):
     if isinstance(item, str):
         return item
@@ -293,9 +355,14 @@ def cmd_assemble(args):
         args.format == 'compressed'
         or (args.format == 'auto' and len(plain.encode('utf-8')) > AUTO_COMPRESS_THRESHOLD)
     )
-    output = render_compressed(args.lang, ordered) if use_compressed else plain
+    shared = LOCALE_TOOL['read_shared_keys'](ui / 'i18n') if use_compressed else None
+    if shared:
+        output = render_shared(args.lang, ordered, *shared)
+    else:
+        output = render_compressed(args.lang, ordered) if use_compressed else plain
     target = ui / 'i18n' / f'{args.lang}.js'
-    mode = 'compressed' if use_compressed else 'plain'
+    mode = ('compressed, shared keys' if shared else 'compressed') if use_compressed else 'plain'
+    own = len(ordered.keys() - set(shared[1])) if shared else 0
     if args.check_only:
         print(f'Checked {args.lang}: {len(incoming)} incoming, {len(ordered)} total ({mode}, {len(output.encode("utf-8"))} bytes)')
         return 0
@@ -305,6 +372,110 @@ def cmd_assemble(args):
     if duplicates or parsed != ordered:
         raise ValueError(f'{target.name}: round-trip verification failed')
     print(f'Wrote {target}: {len(ordered)} keys ({mode}, {len(output.encode("utf-8"))} bytes)')
+    if own:
+        print(f'{own} key(s) are not in {LOCALE_TOOL["SHARED_KEYS"]}.js yet; run `share` to move them there')
+    return 0
+
+
+def _git(*args, cwd):
+    done = subprocess.run(['git', *args], cwd=cwd, capture_output=True, check=False)
+    if done.returncode:
+        raise ValueError(f'git {args[0]}: ' + (done.stderr.decode('utf-8', 'replace').strip() or 'failed'))
+    return done.stdout
+
+
+def _merged_packs(ui, prefer=None):
+    """{code: entries} of the compressed packs of both sides of an unfinished `git merge`, joined key by key.
+    Git sees one long line in such a pack, so it reports a conflict even when both sides only added texts."""
+    heads = ['HEAD', 'MERGE_HEAD']
+    sides = [{}, {}, {}]
+    with tempfile.TemporaryDirectory() as temporary:
+        for number, commit in enumerate([_git('merge-base', *heads, cwd=ui).decode().strip(), *heads]):
+            folder = Path(temporary) / str(number)
+            folder.mkdir()
+            for name in _git('ls-tree', '--name-only', commit, 'i18n/', cwd=ui).decode().split():
+                (folder / Path(name).name).write_bytes(_git('show', f'{commit}:./{name}', cwd=ui))
+            for path in folder.glob('*.js'):
+                if 'const packed = {' in path.read_text(encoding='utf-8'):
+                    sides[number][path.stem], _ = LOCALE_TOOL['read_pack'](path, path.stem)
+    merged, conflicts = {}, []
+    for code in sorted(sides[1].keys() | sides[2].keys()):
+        base, ours, theirs = (side.get(code, {}) for side in sides)
+        if code in sides[0] and not (code in sides[1] and code in sides[2]):
+            raise ValueError(f'{code}.js is compressed on one side of the merge only')
+        entries = {}
+        for key in sorted(ours.keys() | theirs.keys()):
+            was, mine, other = base.get(key), ours.get(key), theirs.get(key)
+            if mine != other and was not in (mine, other):
+                conflicts.append(f'{code}: {key}\n  ours:   {mine}\n  theirs: {other}')
+                value = other if prefer == 'theirs' else mine
+            else:
+                value = other if mine == was else mine
+            if value is not None:
+                entries[key] = value
+        merged[code] = entries
+    if conflicts:
+        print('\n'.join(conflicts), file=sys.stderr)
+        if not prefer:
+            raise ValueError(f'{len(conflicts)} text(s) changed on both sides; add --prefer ours or --prefer theirs')
+    return merged
+
+
+def _packed_packs(ui):
+    """{code: entries} of every compressed pack. Plain packs stay plain: the tray reads their lines."""
+    found = {}
+    for code in LOCALE_TOOL['language_statuses'](ui):
+        path = ui / 'i18n' / f'{code}.js'
+        if code in ('en', 'ru') or not path.is_file():
+            continue
+        _assert_regular_file(path)
+        if 'const packed = {' not in path.read_text(encoding='utf-8'):
+            continue
+        entries, duplicates = LOCALE_TOOL['read_pack'](path, code)
+        if duplicates:
+            raise ValueError(f'{path.name}: repeated keys {duplicates[:5]}')
+        found[code] = entries
+    return found
+
+
+def _same_pack(path, text):
+    """Whether the file says the same. Each build of zlib packs the same text into other bytes, so compare it unpacked."""
+    data = re.compile(r"(?m)^    data: '([^']*)',$")
+    try:
+        old = path.read_text(encoding='utf-8')
+        packed = [data.search(source)[1] for source in (old, text)]
+        return (data.sub('', old) == data.sub('', text)
+                and (packed[0] == packed[1] or len({LOCALE_TOOL['inflate'](part, path.name) for part in packed}) == 1))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def cmd_share(args):
+    """Write the keys of all compressed packs once into keys.js and the packs without them."""
+    ui = Path(args.ui)
+    folder = ui / 'i18n'
+    _assert_safe_dir(folder)
+    if args.prefer and not args.merge:
+        raise ValueError('--prefer needs --merge')
+    packs = _merged_packs(ui, args.prefer) if args.merge else _packed_packs(ui)
+    if not packs:
+        raise ValueError('no compressed language packs to share keys between')
+    keys_text, ident, keys = render_keys(set().union(*packs.values()))
+    outputs = {LOCALE_TOOL['SHARED_KEYS']: keys_text}
+    outputs.update((code, render_shared(code, entries, ident, keys)) for code, entries in packs.items())
+    stale = [name for name, text in outputs.items() if not _same_pack(folder / f'{name}.js', text)]
+    if args.check:
+        print(f'Shared keys {ident}: ' + (f'stale {", ".join(stale)}' if stale else 'up to date'))
+        return int(bool(stale))
+    for name in stale:
+        _atomic_write(folder / f'{name}.js', outputs[name])
+    for code, entries in packs.items():
+        parsed, duplicates = LOCALE_TOOL['read_pack'](folder / f'{code}.js', code)
+        if duplicates or parsed != entries:
+            raise ValueError(f'{code}.js: round-trip verification failed')
+    total = sum(len(text.encode('utf-8')) for text in outputs.values())
+    print(f'Shared {len(keys)} keys {ident} between {len(packs)} packs: {total} bytes with {LOCALE_TOOL["SHARED_KEYS"]}.js, '
+          f'{len(stale)} file(s) rewritten')
     return 0
 
 
@@ -331,10 +502,12 @@ def cmd_size_report(args):
     ui = Path(args.ui)
     statuses = LOCALE_TOOL['language_statuses'](ui)
     shipped_raw = shipped_gz = new_raw = new_gz = 0
-    for code in statuses:
+    for code in [*statuses, LOCALE_TOOL['SHARED_KEYS']]:
         if code in ('en', 'ru'):
             continue
         path = ui / 'i18n' / f'{code}.js'
+        if code == LOCALE_TOOL['SHARED_KEYS'] and not path.exists():
+            continue
         _assert_regular_file(path)
         raw = path.read_bytes()
         gz = len(zlib.compress(raw, 9))
@@ -347,6 +520,7 @@ def cmd_size_report(args):
     limit_bytes = int(args.limit_mb * 1024 * 1024)
     print(f'Shipped 10 packs: raw={shipped_raw / 1024 / 1024:.2f} MB, zlib={shipped_gz / 1024 / 1024:.2f} MB')
     print(f'New 12 packs:     raw={new_raw / 1024 / 1024:.2f} MB, zlib={new_gz / 1024 / 1024:.2f} MB (limit {args.limit_mb:.2f} MB)')
+    print(f'                  {new_raw} of {limit_bytes} bytes with their shared keys, {limit_bytes - new_raw} free')
     return int(new_raw > limit_bytes)
 
 
@@ -378,6 +552,15 @@ def main(argv=None):
     size_p.add_argument('--ui', default=str(UI))
     size_p.add_argument('--limit-mb', type=float, default=INSTALLER_LIMIT_MB)
     size_p.set_defaults(func=cmd_size_report)
+
+    share_p = sub.add_parser('share', help='keep the keys of all compressed packs once, in ui/i18n/keys.js')
+    share_p.add_argument('--ui', default=str(UI))
+    share_m = share_p.add_mutually_exclusive_group()
+    share_m.add_argument('--check', action='store_true', help='exit 1 if keys.js or a compressed pack is stale')
+    share_m.add_argument('--merge', action='store_true',
+                         help='during a `git merge`: join the compressed packs of both sides key by key, in any layout')
+    share_p.add_argument('--prefer', choices=('ours', 'theirs'), help='with --merge: the side for a text that both changed')
+    share_p.set_defaults(func=cmd_share)
 
     args = parser.parse_args(argv)
     try:

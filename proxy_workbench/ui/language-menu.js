@@ -42,6 +42,81 @@ function flattenLangPack(raw, format) {
   return null;
 }
 
+function inflateLangData(data, asJson) {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const reply = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  return asJson ? reply.json() : reply.text();
+}
+
+// These packs carry their own keys. All others are compressed and share one column of keys, ui/i18n/keys.js,
+// which loads once, with the first of them. A wrong name here costs one request, nothing else.
+const PLAIN_LANG_PACKS = ['uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh', 'ja'];
+const sharedLangKeys = Object.create(null);
+let sharedLangKeysScript = null;
+
+// With an id it asks past the cache for the keys of exactly that version.
+function loadSharedLangKeys(id) {
+  if (!id && sharedLangKeysScript) return sharedLangKeysScript;
+  const loading = new Promise(resolve => {
+    const el = document.createElement('script');
+    el.src = '/i18n/keys.js' + (id ? '?' + id : '');
+    el.dataset.langKeys = id || 'shared';
+    el.addEventListener('load', () => resolve(), {once: true});
+    el.addEventListener('error', () => { el.remove(); if (!id) sharedLangKeysScript = null; resolve(); }, {once: true});
+    document.head.appendChild(el);
+  });
+  if (!id) sharedLangKeysScript = loading;
+  return loading;
+}
+
+async function langKeyList(id) {
+  if (!/^[0-9a-f]{16}$/.test(id)) return null;
+  if (sharedLangKeys[id]) return sharedLangKeys[id];
+  const registered = () => window.__PW_LANG_KEYS && window.__PW_LANG_KEYS[id];
+  if (!registered() && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    await loadSharedLangKeys();
+    // The page stayed open during an update, or a cache kept the older file: ask once more, for these keys.
+    if (!registered()) await loadSharedLangKeys(id);
+  }
+  const packed = registered();
+  if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || packed.id !== id || typeof packed.data !== 'string') {
+    return null;
+  }
+  const keys = [];
+  const seen = new Set();
+  for (const group of (await inflateLangData(packed.data, false)).split('\x7f')) {
+    if (group.length > 65536 || !group.includes(' ')) return null;
+    const [prefix, ...leaves] = group.split(' ');
+    for (const leaf of leaves) {
+      const key = prefix ? prefix + '.' + leaf : leaf;
+      if (!leaf || prefix.length + leaf.length > 256 || seen.has(key)) return null;
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  if (keys.length > 65536) return null;
+  sharedLangKeys[id] = keys;
+  delete window.__PW_LANG_KEYS[id];
+  return keys;
+}
+
+// Translations in the order of the shared keys, '' for a missing one, then the pack's own keys and texts.
+function unshareLangPack(raw, keys) {
+  if (!Array.isArray(keys) || !Array.isArray(raw) || raw.length !== 3 || !raw.every(part => typeof part === 'string')) return null;
+  const texts = raw[0].split('\x7f');
+  if (texts.length !== keys.length) return null;
+  const dict = raw[1] ? flattenLangPack([raw[1], raw[2]], 'joined') : (raw[2] ? null : Object.create(null));
+  if (!dict) return null;
+  for (let i = 0; i < keys.length; i++) {
+    if (!texts[i]) continue;
+    if (keys[i] in dict) return null;
+    dict[keys[i]] = texts[i];
+  }
+  return dict;
+}
+
 async function decodeLangPack(code) {
   const packed = window.__PW_LANGS_PACKED && window.__PW_LANGS_PACKED[code];
   if (!packed || packed.v !== 1 || packed.enc !== 'deflate-raw+base64' || typeof packed.data !== 'string') {
@@ -51,12 +126,9 @@ async function decodeLangPack(code) {
     return false;
   }
   try {
-    const binary = atob(packed.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    const raw = await new Response(stream).json();
-    const dict = flattenLangPack(raw, packed.format || 'grouped');
+    const shared = packed.format === 'shared';
+    const [raw, keys] = await Promise.all([inflateLangData(packed.data, true), shared ? langKeyList(packed.keys) : null]);
+    const dict = shared ? unshareLangPack(raw, keys) : flattenLangPack(raw, packed.format || 'grouped');
     if (!dict) return false;
     (window.__PW_LANGS = window.__PW_LANGS || {})[code] = dict;
     delete window.__PW_LANGS_PACKED[code];
@@ -75,6 +147,8 @@ function ensureLangPack(code) {
     }
     let el = document.querySelector('script[data-lang="' + code + '"]');
     if (!el) {
+      // A compressed pack needs the shared keys too: ask for both at once instead of one after the other.
+      if (!PLAIN_LANG_PACKS.includes(code)) loadSharedLangKeys();
       el = document.createElement('script');
       el.src = '/i18n/' + encodeURIComponent(code) + '.js';
       el.dataset.lang = code;
