@@ -39,6 +39,7 @@ The longest break in ten updates in a row on GitHub computers, 29 December 2026:
 | --- | ---: | ---: | ---: |
 | Linux, Intel and AMD | 0.01 s | 0.01 s | 5.3 s |
 | Linux, ARM | 0.01 s | 0.01 s | 7.5 s |
+| macOS, Intel | 0.2 s | 0.2 s | 24 s |
 
 The update in this measurement is real. The VPN core and the server are imitated on the same computer. With a real server the time to connect is added to an ordinary update. To repeat it from a source checkout, run `python packaging/measure_update_break.py --out break.json`.
 
