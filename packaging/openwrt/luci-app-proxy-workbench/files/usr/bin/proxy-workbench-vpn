@@ -15,6 +15,7 @@ INIT_SCRIPT="${PWB_INIT_SCRIPT:-/etc/init.d/proxy-workbench-vpn}"
 SKIP_PROCD="${PWB_SKIP_PROCD:-0}"
 CHECK_URL="${PWB_CHECK_URL:-https://cp.cloudflare.com/generate_204}"
 MAX_CANDIDATES="${PWB_MAX_CANDIDATES:-5}"
+PROBE_SECONDS="${PWB_PROBE_SECONDS:-12}"
 WATCH_PAUSE="${PWB_WATCH_PAUSE:-3}"
 TCP_FILE="${PWB_TCP_FILE:-/proc/net/tcp}"
 VERIFY_MANIFEST="${PWB_VERIFY_MANIFEST:-0}"
@@ -525,7 +526,7 @@ build_config() {
 		[ -n "$meta" ] || continue
 		tested=$((tested + 1))
 		if start_probe; then
-			until_time=$(($(seconds) + 12))
+			until_time=$(($(seconds) + PROBE_SECONDS))
 			while kill -0 "$(run_file probe.pid)" 2>/dev/null; do
 				if probe_proxy "$probe_port"; then
 					found=1

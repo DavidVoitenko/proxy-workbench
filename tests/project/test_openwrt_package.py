@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import atexit
 import base64
+import contextlib
 import datetime
 import functools
 import json
@@ -481,6 +482,13 @@ class TestOpenWrtRuntime(unittest.TestCase):
         (self.state_dir / 'calls.log').write_text('', encoding='utf-8')
 
         self._write_fake_tools()
+        self.addCleanup(self._stop_cores)
+
+    def _stop_cores(self):
+        for name in ('core.pid', 'probe.pid'):
+            if (self.run_dir / name).is_file():
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(int((self.run_dir / name).read_text()), signal.SIGKILL)
 
     def _write_exec(self, name: str, content: str) -> Path:
         path = self.bin_dir / name
@@ -664,6 +672,7 @@ exit 0
             PWB_INIT_SCRIPT=str(self.init_stub),
             PWB_SKIP_PROCD='1',
             PWB_WATCH_PAUSE='0.1',
+            PWB_PROBE_SECONDS='3',
             PWB_TCP_FILE=str(self.tmp / 'no-tcp'),
             PWB_IPV6_FILE=str(self.tmp / 'no-ipv6'),
             PWB_RESOLV_FILE=str(self.state_dir / 'resolv'),
@@ -816,7 +825,7 @@ start_service || exit 1
         """procd answers 0 also when start_service has refused, so the answer alone proves nothing."""
         self._seed_signed_list()
         apply = f'''[ "$1" != start ] || sh "{LIBEXEC / 'firewall.sh'}" apply pwb0 203.0.113.2 1 0x100 105\n'''
-        core = f'''[ "$1" != start ] || {{ touch "{self.state_dir}/tunnel"; echo running > "{self.state_dir}/last_core_host"; }}\n'''
+        core = f'''[ "$1" != start ] || {{ : > "{self.state_dir}/tunnel"; echo running > "{self.state_dir}/last_core_host"; }}\n'''
         cases = (('nothing started', '', '', 'second', 'core_start_failed'), ('a guard without a tunnel', apply, '', 'second', 'core_start_failed'),
                  ('no page opens', apply, core, 'dead_tunnel', 'no_traffic'), ('started', apply, core, 'second', ''))
         for name, guard, tunnel, mode, error in cases:
