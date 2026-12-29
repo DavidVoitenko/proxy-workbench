@@ -627,43 +627,7 @@ class Exercise:
         await self.state("wifi")
         await traffic.recovered(start)
 
-    async def slept(self):
-        priv = " ".join(self.device.privileged)
-        return int(await self.device.adb("shell", f"{priv} dmesg | grep -c 'PM: suspend exit'; true"))
-
-    async def real_sleep(self):
-        # TEMPORARY: the virtual phone is suspended for real several times, and then the person wakes it.
-        traffic, device = self.traffic, self.device
-        priv = device.privileged
-        for number in range(1, 6):
-            await traffic.finish()
-            before = await self.slept()
-            await device.shell("input", "keyevent", "KEYCODE_SLEEP")
-            await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_unlock; "
-                               "(for i in 1 2 3 4 5 6; do echo mem > /sys/power/state; sleep 1; done) > /dev/null 2>&1 &'")
-            await asyncio.sleep(25)
-            for attempt in range(6):
-                try:
-                    await device.shell(*priv, "sh", "-c", f"'echo {AWAKE} > /sys/power/wake_lock'")
-                    break
-                except (OSError, RuntimeError) as error:
-                    print("Lock |", error, flush=True)
-            start = time.monotonic()
-            await device.wake()
-            await device.screen(True)
-            traffic.begin(f"{number} Real sleep")
-            traffic.stream = asyncio.create_task(traffic.pump())
-            await self.state()
-            await traffic.recovered(start)
-            print(f"REALSLEEP {number} | suspended {await self.slept() - before} times, back", flush=True)
-        text = await device.adb("logcat", "-b", "all", "-d", "-v", "time", "PM:I", "BatteryStatsService:I", "*:S")
-        for line in text.splitlines()[-12:]:
-            print("FILTER |", line[:150], flush=True)
-
     async def rounds(self):
-        import os
-        if os.environ.get("REALSLEEP"):
-            return await self.real_sleep()
         retried = False
         number = 1
         while number <= 3:
