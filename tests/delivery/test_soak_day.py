@@ -44,6 +44,9 @@ class Verdict(unittest.TestCase):
     def test_a_quiet_day_passes(self):
         self.assertEqual(day['judge'](parts()), [])
         self.assertEqual(day['judge'](parts(minutes=3)), [])
+        self.assertIn(day['PASSED'], day['table'](parts(), []))
+        self.assertNotIn(day['PASSED'], day['table'](parts(minutes=3), []), 'three minutes prove no growth')
+        self.assertIn('a short trial', day['graph'](parts(minutes=3), []))
 
     def test_each_growth_inside_a_part_is_named(self):
         steps = dict(rss_kib=600, threads=.2, files=.3, sockets=.3, children=.1)

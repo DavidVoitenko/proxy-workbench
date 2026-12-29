@@ -37,6 +37,8 @@ JOURNALS = int(2.5 * MIB)               # The journal of the program and the log
 WAL = 40 * MIB                          # SQLite merges it into the database at 32 MiB. More: something keeps it from that.
 BYTES_PER_CHECK = 4000                  # The history keeps every check, so only the price of one can be too high.
 PORT_FAILURES = .02
+PASSED = 'Nothing grew over its limit.'
+SHORT = 'The folder was handed over. The parts are too short to say anything about growth.'
 HANDLES = ('threads', 'files', 'sockets', 'children')
 
 
@@ -203,17 +205,28 @@ def ceiling(value):
     return next(step * factor for factor in (1, 1.5, 2, 3, 4, 5, 6, 8, 10) if step * factor >= value)
 
 
+def peaks(rows, field, step):
+    """The highest minute of every `step`. A saw of 1,440 minutes in 350 pixels is only a filled box."""
+    groups = {}
+    for row in rows:
+        if row.get(field) is not None:
+            groups.setdefault((row['part'], (row['minute'] - 1) // step), []).append(row)
+    return [max(group, key=lambda row: row[field]) for group in groups.values()]
+
+
 def graph(parts, verdict):
     """Small multiples: one measurement in each, the same day on every axis. Dashed: the folder is handed over."""
     rows = joined(parts)
-    day = max(rows[-1]['hour'], 1 / 60)
+    day, step = max(rows[-1]['hour'], 1 / 60), max(1, len(rows) // 144)
+    points_are = f' Each point is the highest of {step} minutes.' if step > 1 else ''
     lines = (len(PANELS) + 1) // 2
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {2 * WIDE} {lines * HIGH + 64}" '
            'font-family="system-ui, sans-serif" font-size="12">',
            '<rect width="100%" height="100%" fill="#ffffff"/>',
            f'<text x="16" y="28" font-size="17" font-weight="600" fill="#191919">{day:.1f} hours of local work, '
-           f'{rows[-1]["all_checks"]:,} checks: {"passed" if not verdict else "over the limit"}</text>',
-           '<text x="16" y="48" fill="#666666">Hours on every axis. Dashed: the next part goes on with the same folder.</text>']
+           f'{rows[-1]["all_checks"]:,} checks: {"over the limit" if verdict else "passed" if long_enough(parts) else "a short trial"}</text>',
+           '<text x="16" y="48" fill="#666666">Hours on every axis. Dashed: the next part goes on with '
+           f'the same folder.{points_are}</text>']
     borders = [b['hour'] for a, b in zip(rows, rows[1:]) if b['part'] != a['part']]
     for index, (title, field, scale) in enumerate(PANELS):
         left, top = index % 2 * WIDE + LEFT, 64 + index // 2 * HIGH + TOP
@@ -231,10 +244,9 @@ def graph(parts, verdict):
             out.append(f'<path d="M{across(border):.1f} {top}v{PLOT_H}" stroke="#666666" stroke-dasharray="3 4" opacity=".5"/>')
         # A new part is a new process, so the line does not join them.
         path, before = [], None
-        for row in rows:
-            if row.get(field) is not None:
-                path.append(f'{"L" if before == row["part"] else "M"}{across(row["hour"]):.1f} {up(row[field] * scale):.1f}')
-                before = row['part']
+        for row in peaks(rows, field, step):
+            path.append(f'{"L" if before == row["part"] else "M"}{across(row["hour"]):.1f} {up(row[field] * scale):.1f}')
+            before = row['part']
         out.append(f'<path d="{"".join(path)}" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round">'
                    f'<title>{html.escape(title)}: highest {peak:.4g}, last {points[-1][1] if points else 0:.4g}</title></path></g>')
     return '\n'.join([*out, '</svg>', ''])
@@ -258,7 +270,11 @@ def table(parts, verdict):
     return '\n'.join([
         '## A day without slowing down', '', *lines, '', 'Each pair is the second and the last sixth of a part.',
         '' if price is None else f'\nOne check costs {price:.0f} bytes in the databases.', '',
-        *([f'- **{html.escape(row)}**' for row in verdict] or ['Nothing grew over its limit.']), ''])
+        *([f'- **{html.escape(row)}**' for row in verdict] or [PASSED if long_enough(parts) else SHORT]), ''])
+
+
+def long_enough(parts):
+    return parts[0]['head']['minutes'] >= soak_resources.MINUTES
 
 
 def report(files, out):
@@ -273,7 +289,7 @@ def report(files, out):
             writer = csv.DictWriter(stream, list(dict.fromkeys(name for row in rows for name in row)))
             writer.writeheader()
             writer.writerows(rows)
-    print('\n'.join(verdict) or 'the day has passed', flush=True)
+    print('\n'.join(verdict) or (PASSED if long_enough(parts) else SHORT), flush=True)
     return int(bool(verdict))
 
 
