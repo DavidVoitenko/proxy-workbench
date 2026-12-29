@@ -11990,6 +11990,18 @@
     'ciRules.ask': "Gösterilen kurallar indirilsin mi? İçe aktarıldıktan sonra tüm portlarda yalnızca seçilen adlara izin verilir. Diğer hedefler engellenir.",
     'ciRules.saved': "Dosya hazır. Geçerli kurallar değişmedi.",
     'ciRules.saveFailed': "Dosya indirilemedi.",
+    'workspace.unblock.ways.w.shareClose': "İnternetinizi bir yakınınızla paylaşın",
+    'workspace.unblock.firstrun.goConnect': "Kendi sunucunuz olmadan bağlanın",
+    'workspace.unblock.firstrun.openConnect': "Bağlan bölümüne git",
+    'workspace.unblock.firstrun.clearSearch': "Tüm ülkeleri göster",
+    'workspace.unblock.firstrun.allowFree': "Ücretsiz bağlan",
+    'workspace.unblock.firstrun.familyEmpty': "Henüz paylaşılacak sunucu yok. Önce internetinizi paylaşın veya bir sunucu ekleyin.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Önce ana sayfadan bağlanın, ardından başka bir adres alabilirsiniz.",
+    'workspace.unblock.firstrun.openGateway': "Ağ geçidini aç",
+    'workspace.unblock.volunteer.noProgram': "Henüz snowflake-proxy yok mu? Tor Project'ten indirin veya kurmadan tarayıcıdan destek olun.",
+    'workspace.unblock.volunteer.openSite': "Snowflake sitesini aç",
+    'quickStart.tryAnyCountry': "Herhangi bir ülkeyi deneyin",
+    'quickStart.openSources': "Kaynakları kontrol edin",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

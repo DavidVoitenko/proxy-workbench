@@ -11990,6 +11990,18 @@
     'ciRules.ask': "Die angezeigten Regeln herunterladen? Nach dem Import sind auf allen Ports nur die ausgewählten Namen erlaubt. Andere Ziele werden gesperrt.",
     'ciRules.saved': "Die Datei ist bereit. Die geltenden Regeln bleiben unverändert.",
     'ciRules.saveFailed': "Die Datei konnte nicht heruntergeladen werden.",
+    'workspace.unblock.ways.w.shareClose': "Internet mit einer vertrauten Person teilen",
+    'workspace.unblock.firstrun.goConnect': "Ohne eigenen Server verbinden",
+    'workspace.unblock.firstrun.openConnect': "Zu „Verbinden“ wechseln",
+    'workspace.unblock.firstrun.clearSearch': "Alle Länder anzeigen",
+    'workspace.unblock.firstrun.allowFree': "Kostenlos verbinden",
+    'workspace.unblock.firstrun.familyEmpty': "Noch kein Server zum Teilen vorhanden. Teilen Sie zuerst Ihr Internet oder fügen Sie einen Server hinzu.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Verbinden Sie sich zuerst auf der Startseite. Danach können Sie eine andere Adresse abrufen.",
+    'workspace.unblock.firstrun.openGateway': "Gateway öffnen",
+    'workspace.unblock.volunteer.noProgram': "Noch kein snowflake-proxy? Laden Sie es beim Tor Project herunter oder helfen Sie direkt im Browser, ohne etwas zu installieren.",
+    'workspace.unblock.volunteer.openSite': "Snowflake-Website öffnen",
+    'quickStart.tryAnyCountry': "Ein beliebiges Land ausprobieren",
+    'quickStart.openSources': "Quellen prüfen",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).de = dict;
 })();

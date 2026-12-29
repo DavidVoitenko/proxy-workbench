@@ -11990,6 +11990,18 @@
     'ciRules.ask': "Завантажити показані правила? Після імпорту дозволено буде лише вибрані імена на всіх портах. Інші призначення буде заблоковано.",
     'ciRules.saved': "Файл підготовлено. Чинні правила не змінено.",
     'ciRules.saveFailed': "Не вдалося завантажити файл.",
+    'workspace.unblock.ways.w.shareClose': "Поділитися інтернетом із близькою людиною",
+    'workspace.unblock.firstrun.goConnect': "Підключитися без власного сервера",
+    'workspace.unblock.firstrun.openConnect': "Перейти до підключення",
+    'workspace.unblock.firstrun.clearSearch': "Показати всі країни",
+    'workspace.unblock.firstrun.allowFree': "Підключитися безкоштовно",
+    'workspace.unblock.firstrun.familyEmpty': "Сервера для поширення ще немає. Спершу поділіться своїм інтернетом або додайте сервер.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Спершу підключіться на головній сторінці, а потім зможете отримати іншу адресу.",
+    'workspace.unblock.firstrun.openGateway': "Відкрити шлюз",
+    'workspace.unblock.volunteer.noProgram': "Ще немає snowflake-proxy? Завантажте його з Tor Project або допомагайте в браузері без встановлення.",
+    'workspace.unblock.volunteer.openSite': "Відкрити сайт Snowflake",
+    'quickStart.tryAnyCountry': "Спробувати будь-яку країну",
+    'quickStart.openSources': "Перевірити джерела",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

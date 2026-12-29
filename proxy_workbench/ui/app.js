@@ -10198,6 +10198,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Full path to its settings file",
     'workspace.unblock.volunteer.title': "Help people you do not know",
     'workspace.unblock.volunteer.hint': "Your computer becomes a small bridge to Tor for people whose internet is blocked. It is off until you turn it on and needs the program snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "No snowflake-proxy yet? Download it from the Tor Project or help in your browser without installing it.",
+    'workspace.unblock.volunteer.openSite': "Open the Snowflake site",
     'workspace.unblock.volunteer.program': "The file snowflake-proxy of the Tor Project. Next time leave the field empty.",
     'workspace.unblock.volunteer.capacity': "People at the same time",
     'workspace.unblock.volunteer.dailyHint': "Empty: no limit.",
@@ -11511,7 +11513,15 @@ const messages = {
     'workspace.unblock.ways.w.own': "Set up my own server",
     'workspace.unblock.ways.w.invite': "Internet from somebody close",
     'workspace.unblock.ways.w.help': "Share my internet",
+    'workspace.unblock.ways.w.shareClose': "Share internet with someone close",
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
+    'workspace.unblock.firstrun.goConnect': "Connect without your own server",
+    'workspace.unblock.firstrun.openConnect': "Go to Connect",
+    'workspace.unblock.firstrun.clearSearch': "Show all countries",
+    'workspace.unblock.firstrun.allowFree': "Connect for free",
+    'workspace.unblock.firstrun.familyEmpty': "No server to share yet. Share your own internet or add a server first.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Connect on the main page first, then you can take another address.",
+    'workspace.unblock.firstrun.openGateway': "Open Gateway",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
     'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
@@ -11854,6 +11864,8 @@ const messages = {
     'quickStart.unavailable': "Service unavailable. Check the URL and try again later.",
     'quickStart.replace': "Replace unsaved form edits?",
     'quickStart.privacy': "Privacy and responsible use",
+    'quickStart.tryAnyCountry': "Try any country",
+    'quickStart.openSources': "Check sources",
     'eco.title': "Eco mode",
     'eco.advice': "Suggested limit on this device: {n} parallel checks. Applies to new checks until you quit.",
     'quality.live': "Auto-refresh",
@@ -22194,6 +22206,8 @@ const messages = {
     'workspace.unblock.psiphon.config': "Полный путь к файлу настроек",
     'workspace.unblock.volunteer.title': "Помочь незнакомым людям",
     'workspace.unblock.volunteer.hint': "Ваш компьютер станет небольшим мостом в Tor для тех, у кого интернет заблокирован. Выключено, пока вы сами не включите. Нужна программа snowflake-proxy.",
+    'workspace.unblock.volunteer.noProgram': "Нет программы snowflake-proxy? Скачайте её у Tor Project или помогайте прямо в браузере без установки.",
+    'workspace.unblock.volunteer.openSite': "Открыть сайт Snowflake",
     'workspace.unblock.volunteer.program': "Файл snowflake-proxy от Tor Project. В следующий раз оставьте поле пустым.",
     'workspace.unblock.volunteer.capacity': "Сколько человек одновременно",
     'workspace.unblock.volunteer.dailyHint': "Пусто: без ограничения.",
@@ -23507,7 +23521,15 @@ const messages = {
     'workspace.unblock.ways.w.own': "Поднять свой сервер",
     'workspace.unblock.ways.w.invite': "Интернет от близкого",
     'workspace.unblock.ways.w.help': "Поделиться своим интернетом",
+    'workspace.unblock.ways.w.shareClose': "Поделиться интернетом с близким",
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
+    'workspace.unblock.firstrun.goConnect': "Подключиться без своего сервера",
+    'workspace.unblock.firstrun.openConnect': "Перейти к подключению",
+    'workspace.unblock.firstrun.clearSearch': "Показать все страны",
+    'workspace.unblock.firstrun.allowFree': "Подключить бесплатно",
+    'workspace.unblock.firstrun.familyEmpty': "Пока нет сервера для передачи. Сначала поделитесь своим интернетом или добавьте сервер.",
+    'workspace.unblock.firstrun.ipNeedConnect': "Сначала подключитесь на главной странице, потом можно взять другой адрес.",
+    'workspace.unblock.firstrun.openGateway': "Открыть шлюз",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
     'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
@@ -23850,6 +23872,8 @@ const messages = {
     'quickStart.unavailable': "Сервис недоступен. Проверьте адрес и повторите попытку позже.",
     'quickStart.replace': "Заменить несохранённые изменения формы?",
     'quickStart.privacy': "Приватность и ответственное использование",
+    'quickStart.tryAnyCountry': "Попробовать любую страну",
+    'quickStart.openSources': "Проверить источники",
     'eco.title': "Экономный режим",
     'eco.advice': "На этом устройстве рекомендуем до {n} параллельных проверок. Режим действует для новых проверок до выхода из программы.",
     'quality.live': "Автообновление",
@@ -28032,6 +28056,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -28173,6 +28198,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     const active = tools().family;
@@ -31374,6 +31400,7 @@ const TOOL_TILES = {
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
   },
   find: {
@@ -31430,7 +31457,6 @@ const TOOL_TILES = {
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
-    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
   },
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
@@ -43937,6 +43963,7 @@ const aboutProject = (() => {
     // Where the tab of the connection is off, its two sections are not there either.
     const unblock = document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])');
     $('gh-works').hidden = $('gh-closed').hidden = !unblock;
+    if ($('gh-share-close-box')) $('gh-share-close-box').hidden = !unblock;
     if (!facts) return;
     $('gh-qr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(facts.qr_svg);
     $('gh-qr').alt = projectWords('qrAlt');
@@ -43993,6 +44020,7 @@ const aboutProject = (() => {
   $('gh-lists').onclick = () => open('lists');
   $('gh-works').onclick = () => openSection('unblock', $('ob-report').querySelector('summary'));
   $('gh-handoff').onclick = () => openSection('unblock', $('ob-handoff').querySelector('summary'));
+  if ($('gh-share-internet')) $('gh-share-internet').onclick = () => openSection('unblock', $('ob-help').querySelector('summary'));
   $('gh-proxies').onclick = () => {
     if ($('catalog-add-form').hidden) $('catalog-add-toggle').click();
     openSection('sources', $('source-proposal').querySelector('h3') || $('source-proposal'));

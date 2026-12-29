@@ -11990,6 +11990,18 @@
     'ciRules.ask': "下载显示的规则？导入后，所有端口只允许选中的名称。其他目标将被阻止。",
     'ciRules.saved': "文件已准备好。当前生效的规则没有改变。",
     'ciRules.saveFailed': "无法下载文件。",
+    'workspace.unblock.ways.w.shareClose': "与亲友共享网络",
+    'workspace.unblock.firstrun.goConnect': "无需自备服务器即可连接",
+    'workspace.unblock.firstrun.openConnect': "前往连接",
+    'workspace.unblock.firstrun.clearSearch': "显示所有国家和地区",
+    'workspace.unblock.firstrun.allowFree': "免费连接",
+    'workspace.unblock.firstrun.familyEmpty': "目前没有可共享的服务器。请先共享您的网络，或添加一台服务器。",
+    'workspace.unblock.firstrun.ipNeedConnect': "请先在主页连接，然后就可以获取另一个地址。",
+    'workspace.unblock.firstrun.openGateway': "打开网关",
+    'workspace.unblock.volunteer.noProgram': "还没有 snowflake-proxy？可从 Tor Project 下载，也可以不安装，直接在浏览器中提供帮助。",
+    'workspace.unblock.volunteer.openSite': "打开 Snowflake 网站",
+    'quickStart.tryAnyCountry': "试试任意国家或地区",
+    'quickStart.openSources': "检查来源",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

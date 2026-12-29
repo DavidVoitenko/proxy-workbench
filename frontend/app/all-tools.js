@@ -22,6 +22,7 @@ const TOOL_TILES = {
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
   },
   find: {
@@ -78,7 +79,6 @@ const TOOL_TILES = {
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
-    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
   },
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.

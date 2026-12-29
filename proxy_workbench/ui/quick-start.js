@@ -11,7 +11,7 @@
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
     'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
-  let preference = null, known = false, initialized = false, submitting = false, job = null;
+  let preference = null, known = false, initialized = false, submitting = false, job = null, nextAction = null;
   let borrowed = '';     // The advanced page that a tool has opened from the simple view.
   try {
     preference = localStorage.getItem(modeKey);
@@ -50,6 +50,12 @@
     return null;
   }
 
+  function syncNextAction() {
+    if (nextAction && !nextAction.hidden) {
+      nextAction.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+    }
+  }
+
   function describe() {
     const preset = target();
     const custom = Boolean(goal.value && !preset);
@@ -63,6 +69,7 @@
     if (country.value.trim()) hint.push(t('geo.hint'));
     hint.push(word('permission'));
     $('quick-hint').textContent = hint.join(' · ');
+    syncNextAction();
   }
 
   // Both documents ship with the application. A link never preloads a
@@ -168,6 +175,29 @@
     if (output.contains?.(document.activeElement)) status.focus();
     output.hidden = true;
     list.value = '';
+    if (nextAction) nextAction.hidden = true;
+  }
+
+  function ensureNextAction() {
+    if (nextAction) return nextAction;
+    if (typeof document.createElement !== 'function' || !status.after) return null;
+    nextAction = document.createElement('button');
+    nextAction.type = 'button';
+    nextAction.id = 'quick-next-action';
+    nextAction.className = 'button light compact';
+    nextAction.hidden = true;
+    nextAction.addEventListener('click', () => {
+      if (country.value.trim()) {
+        country.value = '';
+        nextAction.hidden = true;
+        country.dispatchEvent(new Event('change'));
+        $('quick-run')?.focus?.();
+      } else {
+        showTab('sources');
+      }
+    });
+    status.after(nextAction);
+    return nextAction;
   }
 
   function currentPublication(task, snapshot) {
@@ -225,7 +255,18 @@
     else if (!state.running && found < job.want) message += ' · ' + word('partial');
     if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
-    if (!valid || !found) { resetOutput(); return; }
+    if (!valid || !found) {
+      resetOutput();
+      if (!state.running && job.seen) {
+        const btn = ensureNextAction();
+        if (btn) {
+          btn.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+          btn.hidden = false;
+        }
+      }
+      return;
+    }
+    if (nextAction) nextAction.hidden = true;
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
     if (!job.generation && state.downloads?.includes('proxies.txt')) {
       job.generation = state.export.generation;
@@ -235,6 +276,7 @@
 
   goal.addEventListener('change', describe);
   country.addEventListener('change', describe);
+  country.addEventListener('input', syncNextAction);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || state.running || !form.reportValidity()) return;
