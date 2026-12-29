@@ -6,7 +6,7 @@ name: Repeat the build
 # docs/development/repeat-build.md explains the result.
 on:
   push:
-    branches: [ci/repeat, new/repro]
+    branches: [ci/repeat]
   pull_request:
     paths:
       - .github/workflows/repeat-build.yml

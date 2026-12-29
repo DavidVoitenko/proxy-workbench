@@ -76,7 +76,7 @@ A match shows that the file comes from this code. It does not say that the code 
 | File | What to expect |
 | --- | --- |
 | Browser extension | The same bytes on every system. |
-| Source archive, Python package | The same contents on every system. The same bytes with the same compression library, as on a GitHub machine. |
+| Source archive, Python package | The same contents on every system. The same bytes with the same compression library: the Linux, Mac and Windows machines of GitHub give one and the same file. |
 | AppImage for Linux | The same bytes with the same system, Python and packages. GitHub updates its machines, so months later some system libraries can differ. The comparison names them. |
 | Android | The same contents before signing, apart from the server list of that day. See below. |
 | DMG and ZIP for Mac, installer, EXE and ZIP for Windows | They cannot match. See below. |
