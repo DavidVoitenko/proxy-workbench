@@ -16,12 +16,12 @@ WhatsApp mesajları getmir, yaxud səsli və görüntülü zənglər yenidən qo
 ## Android telefonda zənglər və mesajlar
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** bölməsinə toxunun və tətbiqin UDP-ni kiçik, bərabər gecikmə ilə ötürən serverlər seçməsi üçün **Zənglər** seçin.
-2. **Qoşulun** düyməsinə toxunun və **Serversiz** yox, bir serverlə qoşulduğundan əmin olun.
+2. **Qoşul** düyməsinə toxunun və **Serversiz** yox, bir serverlə qoşulduğundan əmin olun.
 3. Zənglər hələ də kəsilirsə, UDP cavab vaxtlarını müqayisə etmək üçün **Daha çox** → **Oyunlar və zənglər** bölməsini açın və **Oyunlar üçün server tapın** düyməsinə toxunun.
 
 ## Kompüterdə zənglər və mesajlar
 
-1. Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşulun) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)).
+1. Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşul) düyməsinə basın və **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)).
 2. WhatsApp zəngləri üçün UDP və TCP 3478, 3480 və 3484 portları lazımdır ([WhatsApp zəng FAQ](https://faq.whatsapp.com/1318057905455179)). Yalnız brauzer proxy-si zəngləri ötürmür.
 
 ## Telefon VPN-i olmadan mesajlar üçün proxy

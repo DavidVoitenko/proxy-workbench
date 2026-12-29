@@ -22,7 +22,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) Mac-iniz üçün `.dmg` faylını yükləyin (və ya Terminal ilə quraşdırın: `curl -fsSL https://proxyworkbench.com/install.sh | sh`) və əvvəlcə SHA-256 yoxlama cəmini tutuşdurun.
 2. Disk obrazını açın və Proxy Workbench-i **Applications** qovluğuna sürüşdürün.
 3. Tətbiqi başladın. macOS tətbiqi yoxlaya bilmədiyini desə, **Done** basın, **System Settings → Privacy & Security → Security** bölməsini açın və **Open Anyway** düyməsinə klikləyin ([ətraflı](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-4. Soldan **Internet** (İnternet) seçin və **Connect** (Qoşulun) düyməsinə basın. Sistem proksi ayarlarını dəyişmək üçün soruşsa, macOS administrator parolunuzu təsdiqləyin.
+4. Soldan **Internet** (İnternet) seçin və **Connect** (Qoşul) düyməsinə basın. Sistem proksi ayarlarını dəyişmək üçün soruşsa, macOS administrator parolunuzu təsdiqləyin.
 5. **You are connected** (Qoşulmusunuz) və ya **On, without a server** (Serversiz aktivdir) yazısını gözləyin. Tətbiqdən və ya saatın yanındakı menyu zolağı işarəsindən bağlantını kəsin.
 
 Pulsuz serverləri tanımadığınız şəxslər işlədir: onlarla onlayn bank, parollar və iş sənədlərini açmayın ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)). Sistem proksisini nəzərə almayan proqramlar üçün [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın.

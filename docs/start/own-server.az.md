@@ -31,7 +31,7 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 4. **Cover site** (Örtük sayt) sahəsinə olduğunuz yerdə açılan böyük xarici saytı yazın. Kənar şəxslər serveriniz əvəzinə onu görəcək.
 5. **See what will change** (Nəyin dəyişəcəyinə bax) düyməsinə basın. Barmaq izini hostinq saytındakı ilə müqayisə edin. Fərqlidir? Burada dayanın.
 6. **Set up the server** (Serveri quraşdır) düyməsinə basın və **Done** (Hazırdır) yazısını gözləyin.
-7. **Connect** (Qoşulun) düyməsinə basın.
+7. **Connect** (Qoşul) düyməsinə basın.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: Serverdəki dəyişikliklər siyahısı və onun barmaq izi -->
 

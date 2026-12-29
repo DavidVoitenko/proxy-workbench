@@ -38,10 +38,10 @@
     <string name="autonet_battery_hint">Android 12 və sonrakı versiyalarda VPN-in arxa planda başlamasına imkan verir</string>
     <string name="autonet_silent">Bildirişlərə icazə ver</string>
     <string name="autonet_silent_hint">Android arxa planda başlamağa mane olarsa, Qoşul düyməsi üçün lazımdır</string>
-    <string name="autonet_bg_note">Android arxa planda başlamağa mane olarsa, bir Qoşulun düyməsi olan bildiriş çıxır. Giriş səhifəsi olan Wi-Fi-də siz daxil olanadək gözləyir.</string>
+    <string name="autonet_bg_note">Android arxa planda başlamağa mane olarsa, bir Qoşul düyməsi olan bildiriş çıxır. Giriş səhifəsi olan Wi-Fi-də siz daxil olanadək gözləyir.</string>
     <string name="autonet_channel">Şəbəkələrdə avtomatik VPN</string>
     <string name="autonet_note_title_wifi">Tanımadığınız Wi-Fi şəbəkəsi</string>
     <string name="autonet_note_title_mobile">Mobil şəbəkə</string>
-    <string name="autonet_note_blocked">Android VPN-in arxa planda başlamasına mane oldu. Yandırmaq üçün Qoşulun düyməsinə toxunun.</string>
-    <string name="autonet_note_open">Bu şəbəkədə VPN-i yandırmaq üçün Qoşulun düyməsinə toxunun.</string>
+    <string name="autonet_note_blocked">Android VPN-in arxa planda başlamasına mane oldu. Yandırmaq üçün Qoşul düyməsinə toxunun.</string>
+    <string name="autonet_note_open">Bu şəbəkədə VPN-i yandırmaq üçün Qoşul düyməsinə toxunun.</string>
 </resources>

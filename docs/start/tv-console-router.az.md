@@ -27,7 +27,7 @@ Cihazlara görə qısa təlimatlar: [PlayStation](playstation.az.md) · [Nintend
 
 ## PlayStation, Nintendo Switch, proxy ayarı olan televizor (kompüterdən)
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşulun) düyməsinə basın.
+1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
 2. **All ways and settings → Connect a phone, a TV, a console or a router** (Bütün üsullar və ayarlar → Telefon, televizor, konsol və ya yönləndirici qoş), sonra **TV and console** (Televizor və konsol) və **Console, or a TV with a proxy setting** (Konsol və ya proxy ayarı olan televizor) seçin.
 3. **Show the address and the port** (Ünvanı və portu göstər) düyməsinə basın. Həmin səhifədə **Address** (Ünvan) və **Port** görünür (adətən `8888`, `8080` və ya `3128` portu). Parolsuz ictimai Wi-Fi-də tətbiq əvvəlcə soruşur, çünki həmin şəbəkəni tanımadığınız şəxslər də istifadə edir.
 4. Konsolda və ya televizorda şəbəkə ayarlarını açın, ev şəbəkənizi seçin, proxy serverini yandırın və bu ünvanla portu yazın. İstifadəçi adı və parol xanalarını boş saxlayın.
