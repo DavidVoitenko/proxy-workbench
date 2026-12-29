@@ -61,7 +61,7 @@ class StoreExtensionBuildTests(unittest.TestCase):
                 self.assertTrue(zip_path.is_file(), f'missing {zip_path}')
                 actual_bytes = zip_path.read_bytes()
                 fresh_bytes = build_extension.build_zip_bytes(
-                    build_extension.collect_target_payloads(target, store=True), store=True
+                    build_extension.collect_target_payloads(target, store=True)
                 )
                 self.assertEqual(actual_bytes, fresh_bytes)
                 with zipfile.ZipFile(zip_path) as archive:

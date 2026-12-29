@@ -16,6 +16,8 @@ install-test/bin/python -m pip install dist/*.whl
 python packaging/smoke.py install-test/bin/proxy-workbench
 ```
 
+A release takes `python packaging/repeat_build.py build wheel --into dist` instead of the first line. That wheel has no time of its build inside, so [everybody can build the same file](repeat-build.md).
+
 On Windows use the executables in `install-test\Scripts`. The smoke test uses a temporary data directory and exercises the installed program with a local fixture.
 
 ## Offline check

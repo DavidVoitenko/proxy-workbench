@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packaging'))
 try:
     import package_files
+    import repeat_build
 finally:
     sys.path.pop(0)
 
@@ -163,6 +164,7 @@ def build(public, output, *, desktop=None):
                         "from setuptools.build_meta import build_wheel; build_wheel('dist')"],
                        cwd=folder, check=True)
         wheel, = (folder / 'dist').glob('*.whl')
+        repeat_build.level_zip(wheel)
         subprocess.run([sys.executable, '-I', str(ROOT / 'packaging/verify_wheel.py'), str(wheel)], check=True)
         with ZipFile(wheel) as archive:
             if archive.namelist().count(MODULE) != 1 or archive.read(MODULE) != pinned:
