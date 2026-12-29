@@ -305,6 +305,12 @@ def ipv6_address():
     return same[0] if same else None
 
 
+def tunnelled(local):
+    """Whether this computer reaches the internet past its router, `local` being our address towards the router."""
+    current = local_address('192.0.2.1')
+    return bool(local and current and ':' not in local and current != local)
+
+
 def own_networks(outside=None):
     """Public addresses that still lead into the home: the router itself and the home's IPv6 prefix."""
     found = set()
@@ -571,6 +577,52 @@ class PortMap:
                 raise
             self._schedule()
             return result
+
+    def look(self):
+        """What the router and an outside server tell about the way in. No port is opened and no rule is made.
+
+        `kind` is the outside address of the router as `address_kind` calls it, or None when the router keeps silent.
+        `method` is the protocol by which it would open a port.
+        """
+        with self._lock:
+            self._cancelled.clear()
+            self._igd = None
+            gateway = (default_gateways() if self.gateways is None else self.gateways).get(4)
+            local = local_address(gateway) if gateway else None
+            method = kind = address = None
+            services = {}
+            if local and address_kind(local) == 'public':
+                method, kind, address = 'direct', 'public', local
+            elif local:
+                with suppress(*_BROKEN):
+                    method, address, kind = self._look_pmp(gateway, local)
+                with suppress(*_BROKEN):
+                    services = self._discover(gateway, local)
+                for service in (_IGD + name for name in _WAN):
+                    if kind == 'public' or service not in services:
+                        continue
+                    method = method or 'upnp'
+                    with suppress(_Refused, *_BROKEN):
+                        answer = _soap(services[service], service, 'GetExternalIPAddress').get('NewExternalIPAddress', '')
+                        # A second uplink may be the working one, and `none` says less than any other answer.
+                        if kind in (None, 'none') or address_kind(answer) == 'public':
+                            address, kind = answer, address_kind(answer)
+            return dict(router=bool(local), local=local, method=method, kind=kind, address=address,
+                        seen=stun_address(self.stun) if self.stun else None, tunnel=tunnelled(local),
+                        ipv6=ipv6_address() is not None, pinhole=_IGD + _PINHOLE in services)
+
+    def _look_pmp(self, gateway, local):
+        """(method, address, kind) by the one question of NAT-PMP that changes nothing."""
+        def parse(data):
+            # A router that knows only the newer PCP says so. It names the address together with a rule, not before.
+            return 'pcp' if len(data) >= 4 and data[0] == 2 and data[3] == 1 else _pmp_answer(data, 0)
+        try:
+            found = self._udp(gateway, local, b'\0\0', parse, self.timeout / 2)
+        except _Refused as exc:
+            return (None, None, 'none') if exc.code == 3 else (None, None, None)
+        if found in (None, 'pcp'):
+            return found, None, None
+        return 'nat-pmp', found, address_kind(found)
 
     def _open_ipv4(self, gateway, wanted):
         if gateway is None:

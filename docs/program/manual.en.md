@@ -305,6 +305,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 - **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](../start/i-have-a-key.md) · [Set up a new one](../start/own-server.md)
 - **Your internet for somebody close.** [Share it](../start/help-relatives.md) under **Share my internet**. The other person pastes the invitation under **Internet from somebody close**.
+- **Exit through your home while travelling.** Your phone or laptop goes online through your home computer. The app checks whether your home can be reached from outside, opens a port after you agree and gives each device a QR code. [How to do it](../start/home-exit.md)
 - **Only a few sites open here.** Under **Find out why a site does not open**. The reserve and your own entry server. The reserve is tried in every network with limits. The check knows the approved sites of three countries, the entry server works so far in one country only. [Guide](../start/allowed-sites-only.md)
 - **Tor.** The app downloads Tor itself: press **Download Tor**. If you have a Tor of your own, it is used first. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
 - **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.

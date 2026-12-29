@@ -96,10 +96,12 @@ class Settings:
     guests: tuple = ('Guest 1',)        # Created at the first start.
     limits: Limits = Limits()
     autostart: bool = False
+    forwarded: bool = False             # The owner has opened the port on the router by hand, see `home_exit`.
 
     def __post_init__(self):
         _port(self.port)
-        if (type(self.hysteria) is not bool or type(self.autostart) is not bool or type(self.limits) is not Limits
+        if (any(type(value) is not bool for value in (self.hysteria, self.autostart, self.forwarded))
+                or type(self.limits) is not Limits
                 or not 1 <= len(self.guests) <= MAX_GUESTS):
             raise UnblockError('invalid_settings')
         vars(self).update(cover=server._cover(self.cover), title=_label(self.title),
@@ -493,7 +495,7 @@ class Sharing:
 
     def _reset(self):
         self._stack = self._core = self._relay = self._opened = None
-        self._phase, self._devices = 'stopped', {}
+        self._phase, self._devices, self._away = 'stopped', {}, {}
         self._failures, self._retry, self._look, self._written, self._beat = 0, 0.0, 0.0, 0.0, None
 
     def _read(self):
@@ -516,7 +518,9 @@ class Sharing:
                 self.guests[account.id].update(used=account.used, total=account.total, seen=account.seen)
         self._written = time.monotonic()
         portmap.save_private(self.path, dict(
-            schema=SCHEMA, enabled=self.enabled, settings=self.settings and asdict(self.settings),
+            # An earlier version refuses a field that it does not know, so this one is written only where it is used.
+            schema=SCHEMA, enabled=self.enabled, settings=self.settings and {
+                key: value for key, value in asdict(self.settings).items() if key != 'forwarded' or value},
             plan=self.plan and self.plan.to_dict(), internal=self.internal,
             guests=[dict(row, limits=asdict(row['limits'])) for row in self.guests.values()]))
 
@@ -851,6 +855,8 @@ class Sharing:
             meta = row.get('metadata') or {}
             with suppress(ValueError):
                 address = ipaddress.ip_address(meta.get('sourceIP', ''))
+                if allowed(getattr(address, 'ipv4_mapped', None) or address, self._relay.own):
+                    self._away[meta.get('inboundUser')] = self.clock()      # Not over the Wi-Fi of this home.
                 # One device changes its IPv6 address inside a /64.
                 place = str(address if address.version == 4 else ipaddress.ip_network((address, 64), strict=False))
                 current.setdefault((meta.get('inboundUser'), place), []).append(row)
@@ -927,6 +933,7 @@ class Sharing:
                 used_total=account.total if account else row['total'], seen=account.seen if account else row['seen'],
                 status='expired' if expired else account and account.refusal or 'active',
                 devices=len(self._devices.get(ident, ())), connections=len(account.tasks) if account else 0,
+                away=self._away.get(ident),
                 invite_outdated=bool(row['invited'] and place and row['invited'] != place)))
         return dict(
             running=running, phase=self._phase, address=self.plan.address if running and self.plan else None,

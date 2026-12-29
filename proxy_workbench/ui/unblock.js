@@ -3359,7 +3359,7 @@
     delete el('add').querySelector('label').dataset.i18n;
     delete el('text-hint').dataset.i18n;
     // These belong to experienced people, so they stand with the server and the log.
-    el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
+    el('more').append(el('invite'), el('tor'), el('help'), el('homeexit'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
     el('since').append(el('public-mark'));       // How long and through whose server, in one line.
@@ -4266,7 +4266,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {
@@ -6670,8 +6670,11 @@
   }
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
+  const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
+    notice, copy, openSection, moment, size});
   function renderTools() {
     family.render();
+    homeExit.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -8282,7 +8285,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     window.pwbVault?.sync(view, leaveBridge);
-    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'homeexit', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }

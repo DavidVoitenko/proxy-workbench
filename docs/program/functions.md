@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -52,6 +52,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Control local network access](../vpn/nearby-devices.md). You can allow local discovery outside the VPN until you disconnect or block local access. DNS protection stays in place. · `Internet → All ways and settings → Can I see my home devices?`
 - [Install the TV app from your computer](../start/android-tv.md). Find an Android TV, Google TV or Fire TV device and confirm APK installation. Local discovery and transfer bypass the VPN with your permission. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV → Install on the TV`
 - [Share your VPN with a console from Windows 11](../start/xbox.md). Use Windows 11 24H2 or later with a whole-computer VPN and the kill switch on. Set DNS manually on the console. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Share VPN over Wi-Fi`
+- [Go online through your home while travelling](../start/home-exit.md). The app checks whether your home can be reached from outside, explains the reason in plain words, opens a port, gives each of your devices a QR code and shows which of them are online. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network`
 
 **Access for others**
 
@@ -1041,7 +1042,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
 - [Connect to a home gaming PC](../start/home-pc-remote.md). Create a one-use invitation for the Moonlight or Steam Link ports. The home computer must be reachable from outside your network. · `proxy-workbench peers preview --preset moonlight`
 - [Invite a friend to your Minecraft server](../start/minecraft-with-friend.md). Share the Java or Bedrock game port with a one-use invitation. You can revoke access later. · `proxy-workbench peers preview --preset minecraft_java`
-- [Use your home internet connection while travelling](../start/home-exit.md). Prepare an invitation for your device. Your provider’s NAT may prevent incoming connections to the home computer. · `proxy-workbench peers preview --preset home_exit`
+- [Prepare a WireGuard profile for an exit through your home](../start/home-exit.md). Prepare an invitation for your device. Your provider’s NAT may prevent incoming connections to the home computer. · `proxy-workbench peers preview --preset home_exit`
 
 **Access for others**
 

@@ -27,7 +27,7 @@ from .tools import agreed
 STEPS = ('connection', 'sharing', 'dns', 'login')
 #: Shown only to a person who has let the application write its address into the settings of git, pip or npm.
 DEVELOPER = 'developer'
-_SHARING = ('sharing', 'volunteer', 'page', 'feed', 'wifi')
+_SHARING = ('sharing', 'homeexit', 'volunteer', 'page', 'feed', 'wifi')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
 
@@ -59,8 +59,10 @@ def _sharing_now(service):
         return 'on', None
     if (service.folder / 'volunteer.json').exists() and service.volunteer().state()['enabled']:
         return 'on', None
+    if service.home_exit_wanted():
+        return 'on', None
     # A mark without a running tool is a port that the router has not confirmed as closed.
-    return ('on', 'port_map_failed') if service.marks.get('sharing') else ('off', None)
+    return ('on', 'port_map_failed') if service.marks.get('sharing') or service.marks.get('homeexit') else ('off', None)
 
 
 def _dns_of_administrator():
@@ -154,6 +156,8 @@ async def _connection(service):
 async def _sharing(service):
     if (service.folder / 'volunteer.json').exists():
         await blocking(service.volunteer().disable)
+    if service.home_exit_wanted():
+        await blocking(service.home_exit().stop)
     for name in _SHARING:
         await service.drop(name)
     if _open_gateway(service):

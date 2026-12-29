@@ -22,6 +22,7 @@ const TOOL_TILES = {
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
+    homeexit: ['compass', 'blue', '#ob-homeexit > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
   },
   find: {

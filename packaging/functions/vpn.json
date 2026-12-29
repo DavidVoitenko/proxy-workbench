@@ -5308,11 +5308,24 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-home-exit-window",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Выходить в интернет через свой дом в поездке",
+  "en": "Go online through your home while travelling",
+  "what_ru": "Программа проверяет, доступен ли дом снаружи, объясняет причину простыми словами, открывает порт, даёт QR-код каждому своему устройству и показывает, кто на связи.",
+  "what_en": "The app checks whether your home can be reached from outside, explains the reason in plain words, opens a port, gives each of your devices a QR code and shows which of them are online.",
+  "where": "Интернет → Все способы и настройки → Для опытных → Выход через свой дом в поездке → Проверить домашнюю сеть",
+  "where_en": "Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network",
+  "guide": "docs/start/home-exit.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-46-peer-home",
   "group": "Домашние устройства",
   "level": "expert",
-  "ru": "Выходить в интернет через дом в поездке",
-  "en": "Use your home internet connection while travelling",
+  "ru": "Подготовить профиль WireGuard для выхода через дом",
+  "en": "Prepare a WireGuard profile for an exit through your home",
   "what_ru": "Подготовьте приглашение для своего устройства. Если NAT провайдера мешает входящим подключениям, домашний узел может быть недоступен.",
   "what_en": "Prepare an invitation for your device. Your provider’s NAT may prevent incoming connections to the home computer.",
   "where": "proxy-workbench peers preview --preset home_exit",
