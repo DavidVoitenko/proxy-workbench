@@ -17,7 +17,7 @@ You need a free GitHub account and no programs.
 
 Your copy takes the code of that version from the project, builds the source archive, the Python package and both AppImages, downloads the published files and compares them. Nothing is published and no secret is needed. Open the finished run to [read the answer](#read-the-answer).
 
-If the code of a version has no file `packaging/repeat_build.py`, its files were built in an earlier way, with the time of the build inside. Such a file can match in its contents and not in its bytes.
+If the code of a version has no file `packaging/repeat_build.py`, its Python package and AppImages were built in an earlier way, with the time of the build inside. Their contents can match, their bytes cannot.
 
 We built 4.6.0 once more on GitHub on 29 December 2026. The source archive had the published bytes. All 3149 files inside each AppImage were the same. In the Python package only `WHEEL`, which names the version of setuptools, and the list of checksums `RECORD` differed.
 
