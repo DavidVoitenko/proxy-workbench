@@ -37,7 +37,7 @@ links:
   bot: "通过机器人设置"
   channel: "频道动态"
   bot_full: "通过 Telegram 机器人设置"
-  bot_help: "遇到问题？Telegram 机器人会逐步指导你在 iPhone、Android 或电脑上设置 VPN，并提供 Telegram 代理。"
+  bot_help: "遇到问题？Telegram 机器人会一步步指导您在 iPhone、Android 或电脑上设置 VPN，并提供 Telegram 代理。"
   releases: "新版本会在频道公布"
 
 common:
@@ -49,7 +49,7 @@ notfound:
 
 home:
   title: "一款应用，免费 VPN 和免费代理 · Proxy Workbench"
-  description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
+  description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一键即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
   try: "试用演示"
   download_for: "下载 {system} 版"
   cancel: "取消"
@@ -57,7 +57,7 @@ home:
   more_items: "再显示 {n} 项"
   caution_short: "免费服务器由陌生人运营：请勿输入密码或登录网银"
   cartridge_linux: "单个 AppImage 文件 · 或 Python 包"
-  cartridge_android: "Workbench VPN 应用 · Android 10+ 和 TV"
+  cartridge_android: "Workbench VPN 应用 · Android 10+ 和电视"
   copy_curl: "复制 curl 命令"
   copy_cli: "复制 proxy-workbench 命令"
   show:
@@ -93,34 +93,34 @@ home:
 
 open:
   title: "电脑和手机上的免费 VPN · Proxy Workbench"
-  description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
-  heading: "一个按钮的免费 VPN"
-  lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
+  description: "只需一键，应用就会寻找可用的连接方式。无需账号，也支持您自己的代理、手机、Telegram 和 AI 服务。"
+  heading: "一键连接的免费 VPN"
+  lead: "点击**连接**，应用会寻找能打开您所需网站的连接方式；当前方式失效时，会自动换用下一种。无需账号，也无需自己的服务器。"
   download: "下载应用"
   steps:
     heading: "三步连接"
     notes:
-      - "免费服务器属于陌生人，服务器的主人能看到您打开了哪些网站。浏览网站和看视频没有问题，但最好不要通过它们输入密码或使用网上银行。"
-      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **详细信息**，再点击 **恢复设置**。"
-    more: "同样的步骤，详细到每一次点击，以及不成功时怎么办"
+      - "免费服务器由陌生人运营，对方能看到您打开了哪些网站。浏览网页和看视频没问题，但最好不要通过它们输入密码或登录网银。"
+      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击**详细信息**，再点击**恢复设置**。"
+    more: "每一步的详细操作，以及连接失败时怎么办"
   ways:
     heading: "按您的情况选择"
     tv_title: "电视、游戏机或路由器"
-    tv_text: "在 Android TV、Google TV 和 Fire TV 上，可以直接安装应用并用遥控器操作。PlayStation 和 Switch 可以共享手机或电脑的 VPN；Xbox 需要用 Windows 热点或网线连接；Apple TV、Samsung 和 LG 可以通过路由器、投屏或 HDMI 线连接。"
+    tv_text: "在 Android TV、Google TV 和 Fire TV 上，可以直接安装应用并用遥控器操作。PlayStation 和 Switch 可以共享手机或电脑的 VPN；Xbox 可通过 Windows 热点或网线连接；Apple TV、三星和 LG 可通过路由器、投屏或 HDMI 线连接。"
     tv_cta_android: "Android TV 指南"
-    tv_cta_other: "电视、游戏机和路由器"
+    tv_cta_other: "电视、游戏机或路由器"
     items:
       - id: own
         title: "您买了代理"
         text: "点击**我有自己的代理**，粘贴卖家发来的那一行，再点击**检查并连接**。应用会自动识别代理类型，并检查能否通过它打开网站。可以一次粘贴多个代理，应用会挑选最快的。"
         path: start/own-proxy
       - id: ai
-        title: "AI 服务不让您使用"
-        text: "勾选 ChatGPT、Claude、Gemini 或其他服务。应用会逐个询问它们是否接受您的地址，并寻找它们接受的地址。"
+        title: "AI 服务拒绝访问"
+        text: "勾选 ChatGPT、Claude、Gemini 或其他服务。应用会逐个检测这些服务是否允许当前地址访问，并寻找它们允许的地址。"
         path: start/ai-services
       - id: telegram
         title: "只有 Telegram 被屏蔽"
-        text: "应用运行期间，无需服务器即可在这台电脑上恢复 Telegram 消息。如果您的网络连 Telegram 网站也屏蔽了，此方式可能无效，这时请按**连接**。"
+        text: "应用运行期间，无需服务器即可在这台电脑上恢复 Telegram 消息。如果您的网络连 Telegram 网站也屏蔽了，这种方式可能无效，这时请点击**连接**。"
         path: start/telegram
       - id: whole
         title: "所有程序，而不只是浏览器"
@@ -128,7 +128,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有自己的应用，按钮也一样。 iPhone: 安装应用，添加配置，再开启 VPN。无需电脑。"
+        text: "Android 有自己的应用，按钮也一样。iPhone：安装应用，添加配置，再开启 VPN。无需电脑。"
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
@@ -141,13 +141,13 @@ open:
         path: start/allowed-sites-only
       - id: offline
         title: "对方什么都下载不了"
-        text: "无需互联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
+        text: "无需联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
         path: start/without-internet
   cta:
     own: "连接自己的代理"
     ai: "设置 AI 服务"
     telegram: "恢复 Telegram"
-    whole: "覆盖整台电脑"
+    whole: "用于整台电脑"
     phone_android: "Android 指南"
     phone_download: "下载 Android 版"
     phone_iphone: "iPhone 指南"
@@ -185,20 +185,20 @@ open:
     more: "怎样进行这项检查"
     path: start/site-does-not-open
   who:
-    road: "有自己的服务器？在双重保护中把它放在最后。这样免费服务器只是通道，网站看到的是您的服务器。"
+    road: "有自己的服务器？在“双重保护”中把它放在最后。这样免费服务器只是通道，网站看到的是您的服务器。"
     heading: "谁能看到什么"
-    text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。浏览器里的通话和某些程序可能绕过它，这时网站会看到您的真实地址。"
+    text: "谁运营服务器，谁就能看到您打开了哪些网站。下表说明具体是谁。这适用于浏览器和其他经过该连接的程序。浏览器里的通话和某些程序可能绕过它，这时网站会看到您的真实地址。"
     way: "方式"
     sees: "谁能看到您打开了哪些网站"
     hides: "网站能看到您的 IP 地址吗？"
     price: "费用"
     items:
       - way: "免费服务器和代理"
-        sees: "陌生人。使用免费代理时，您的网络服务提供商也能看到。请不要输入密码，也不要打开网上银行。"
+        sees: "陌生人。使用免费代理时，您的运营商也能看到。请不要输入密码，也不要登录网银。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "免费"
       - way: "您自己的代理"
-        sees: "卖家和您的网络服务提供商"
+        sees: "卖家和您的运营商"
         hides: "看不到，网站看到的是服务器的地址"
         price: "由卖家定价"
       - way: "不用服务器"
@@ -230,26 +230,26 @@ proxies:
   title: "免费代理：查找并检测 HTTP 和 SOCKS5 · Proxy Workbench"
   description: "从 {sources} 个公开列表收集免费代理，或粘贴您自己的代理。用您需要的网站检测它们，然后导出列表，或者只用一个本地地址。"
   heading: "能打开您所需网站的免费代理"
-  lead: "从 {sources} 个公开列表收集免费代理，或者粘贴您自己的代理。应用会通过它们向您的网站发送真实请求，留下能带回正确页面的代理。"
+  lead: "从 {sources} 个公开列表收集免费代理，或粘贴您自己的代理。应用会通过它们向您的网站发送真实请求，留下能返回正确页面的代理。"
   download: "下载应用"
   demo: "试用在线演示"
   live: "现在就需要可用代理？打开实时检测列表"
   steps:
     - id: collect
       title: "收集"
-      text: "默认已勾选 14 个快速列表，在**更多设置**里打一个勾就能检查全部 {sources} 个。也可以添加您自己的列表，或带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
+      text: "默认已勾选 14 个快速列表，在**更多设置**里勾一下就能检测全部 {sources} 个。也可以添加您自己的列表，或带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
       shot: open/sources
       alt: "“来源”页面：公开列表分组显示，每组都有一个开关"
     - id: check
       title: "检测"
       text: "输入要打开的网站，以及正确的响应长什么样：HTTP 状态码（例如 200）或页面上的文字。您会看到响应时间、国家/地区和每次失败的原因。"
       shot: open/proxy-details
-      alt: "一个代理：所在国家、速度、是否隐藏您的地址，以及上次检测时间"
+      alt: "一个代理：所在国家/地区、速度、是否隐藏您的地址，以及上次检测时间"
     - id: use
       title: "使用"
-      text: "复制列表，保存成文件，或者开启网关。有了网关，您的程序只需要一个地址，背后的代理由应用更换。"
+      text: "复制列表、保存为文件，或开启网关。开启后，您的程序只需填写一个地址，由应用在后台切换代理。"
       shot: open/gateway
-      alt: "“网关”页面：网关已开启，并显示地址、程序登录名和密码"
+      alt: "“网关”页面：网关已开启，显示程序所需的地址、用户名和密码"
   uses:
     heading: "代理可以用在哪里"
     items:
@@ -269,12 +269,12 @@ proxies:
         text: "社区节点，用来检测代理、监控代理池。"
         path: n8n
       - title: "服务器或 NAS"
-        text: "Docker 会按计划运行检测程序、API 和网关。"
+        text: "Docker 会定时运行检测程序、API 和网关。"
         path: docker
   code:
     heading: "在终端里做同样的事"
-    text: "找到五个能打开您网站的代理，然后停止。请把您网站的地址写在 `--url` 后面。这个命令随 Python 包一起安装。在 Windows 安装程序里，它叫 `proxy-workbench-cli`。"
-    api: "也可以向应用的本地 API（端口 8765）获取一个已检测的代理："
+    text: "找到 5 个能打开您网站的代理后停止。请把您网站的地址写在 `--url` 后面。这个命令随 Python 包一起安装，在 Windows 安装程序里叫 `proxy-workbench-cli`。"
+    api: "也可以从应用的本地 API（端口 8765）获取一个已检测的代理："
     copy_cli: "复制 proxy-workbench 命令"
     copy_curl: "复制 curl 命令"
     more: "命令行指南"
@@ -283,9 +283,9 @@ proxies:
     heading: "“通过检测”意味着什么"
     items:
       - "结果仅代表这个网站在此时此刻的情况。免费代理往往几分钟或几小时后就会失效，所以使用前请重新检测。"
-      - "免费代理属于陌生人，对方能读取没有加密保护的流量。不要通过它发送密码，也不要在您收发邮件、使用网上银行的浏览器里使用它。"
+      - "免费代理属于陌生人，对方能读取未加密的流量。不要通过它发送密码，也不要在收发邮件或登录网银的浏览器里使用它。"
       - "只检测您自己的网站，或者您获准测试的网站。"
-      - "代理不会让您匿名：代理所有者和您的网络运营商仍能看到您的地址和连接情况。"
+      - "代理不会让您匿名：代理所有者和您的运营商仍能看到您的地址和连接情况。"
   guides: "分步说明"
   vpn: "只想打开被屏蔽的网站？试试一键式免费 VPN。"
 
@@ -316,7 +316,7 @@ download:
   origin: "文件从 github.com 下载。"
   copy_cmd: "复制命令"
   recommended: "适合这台设备"
-  notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的。请先核对文件，再打开它。这两步本页都会帮您。"
+  notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的，请先核对文件再打开，本页会引导您完成这两步。"
   notice_link: "核对文件"
   windows:
     heading: "Windows"
@@ -328,7 +328,7 @@ download:
   mac:
     heading: "Mac"
     text: "不确定选哪个？打开苹果菜单，选择**关于本机**。如果看到**芯片：Apple M…**，请选第一个文件；如果看到**处理器：Intel**，请选第二个。需要 macOS 11 或更高版本。"
-    arm: "Apple 芯片（M1 及更新）"
+    arm: "Apple 芯片（M1 及以上）"
     intel: "Intel"
   linux:
     heading: "Linux"
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "独立应用 Workbench VPN，同样只需按一下按钮。适用于 Android 10 及更高版本，以及 Android TV、Google TV 和 Fire TV。文件使用本项目密钥签名。"
+    text: "独立应用 Workbench VPN，同样一键连接。适用于 Android 10 及更高版本，以及 Android TV、Google TV 和 Fire TV。文件使用本项目密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "下载 Android 版"
     most: "适用大多数手机"
     trouble: "文件无法安装？"
-    old: "这部手机是 Android {version}。应用需要 Android 10 或更新版本，因此无法安装。您可以改为让手机通过电脑连接。"
+    old: "这部手机是 Android {version}。应用需要 Android 10 或更高版本，因此无法安装。您可以改为让手机通过电脑连接。"
     old_link: "怎么操作"
     tv_setup: "Android TV 使用指南"
     other_summary: "旧手机、电视盒子或 Chromebook？"
@@ -374,13 +374,13 @@ download:
       choose: "选择下载好的文件"
       busy: "正在计算校验和…"
       match: "校验和一致（{file}）。文件完好无损，请继续下面的第 2 步。"
-      differs: "不要打开这个文件。它的校验和与 {version} 的任何一个文件都对不上。请删除它，重新下载。如果还是不一致，请在 GitHub 上问我们。"
+      differs: "不要打开这个文件。它的校验和与 {version} 的任何一个文件都对不上。请删除它并重新下载；如果还是不一致，请在 GitHub 上向我们提问。"
       failed: "本页无法读取这个文件。请按下面的说明手动核对。"
       proof: "校验和一致，说明文件在送到您这里的途中没有被人改动。它不能证实发布者的身份。"
     hand:
       title: "手动核对"
       steps:
-        - "找到您那个文件的校验和。所有校验和都在本项目发布页面上的 `SHA256SUMS` 里。不要用其他网站上的，也不要用给您文件的人提供的。"
+        - "找到您所下载文件的校验和。所有校验和都在本项目发布页的 `SHA256SUMS` 中，不要采用其他网站或传给您文件的人提供的校验和。"
         - "自己计算校验和。把 `FILE` 换成文件的名称。在 Mac 上，可以输入 `shasum -a 256` 和一个空格，然后把文件拖进“终端”窗口。"
         - "比较全部 64 个字符，字母大小写没有关系。如果找不到校验和，或者校验和不一致，**不要打开文件**。"
       sums: "{version} 的校验和"
@@ -405,13 +405,13 @@ download:
 try:
   title: "在线演示：在浏览器中试用应用 · Proxy Workbench"
   description: "点击“连接”、选择国家/地区、搜索代理：体验带示例数据的 Proxy Workbench 界面。无需安装，也不会建立真实连接。"
-  demo_en_note: "电脑版演示界面为英文；Android 应用和本网站已翻译为您的语言。"
+  demo_en_note: "电脑版演示界面为英文；Android 应用和本网站均为简体中文。"
 
 guides:
   title: "VPN、手机和代理使用指南 · Proxy Workbench"
   description: "简短的分步指南，按任务分类：一键打开网站、连接手机、使用自己的代理、Telegram、AI 服务和免费代理。"
   heading: "使用指南"
-  lead: "简短的分步指南，每页解决一个任务。"
+  lead: "简短的分步指南，每页完成一项任务。"
   both: "出问题时"
   reference: "参考资料"
   reference_text: "篇幅较长的文档，适合已经在使用这款应用的人。"
@@ -455,23 +455,23 @@ doc:
 
 opens:
   heading: "哪些国家/地区能打开 ChatGPT 和其他 AI"
-  lead: "VPN 已开启，但某个服务还是不让您用？点一下它：下面只会保留能打开它的国家/地区。"
+  lead: "VPN 已开启，但某个服务还是拒绝访问？点一下它：下面只会保留能打开它的国家/地区。"
   group_label: "按 AI 服务筛选国家/地区"
   opens_of_one: "{total} 个国家/地区中有 {open} 个可打开"
   opens_of_two: "{total} 个国家/地区中有 {open} 个可打开"
   opens_of_few: "{total} 个国家/地区中有 {open} 个可打开"
   opens_of_many: "{total} 个国家/地区中有 {open} 个可打开"
-  refused_prefix: "不让访问：{names}"
+  refused_prefix: "拒绝访问：{names}"
   more_one: "还有 {n} 个"
   more_two: "还有 {n} 个"
   more_few: "还有 {n} 个"
   more_many: "还有 {n} 个"
   filter_active: "仅显示能打开 {service} 的国家/地区"
-  note: "机器人是在数据中心、未登录账号的情况下检测的。在您这边，服务可能会有不同反应。在应用中选择 **用于 AI 服务**，它会在连接前先检测该服务。"
+  note: "以上结果由自动程序在数据中心未登录状态下测得。您实际使用时，服务反应可能不同。在应用中选择**用于 AI 服务**，它会在连接前先检测该服务。"
 
 who_sees:
   heading: "谁能看到什么"
-  lead: "选择一种连接方式。每盏灯和说明文字都表示链路上这一方能看到什么。"
+  lead: "选择一种连接方式。每个指示灯和文字都表示这一环节能看到什么。"
   tablist: "连接方式"
   legend_sees: "能看到"
   legend_blind: "看不到"
@@ -499,8 +499,8 @@ who_sees:
   items:
     ip: "您的地址"
     sites: "您打开的网站"
-    https: "您看和写的内容（https）"
-    http: "您看和写的内容（http）"
+    https: "浏览和输入的内容（https）"
+    http: "浏览和输入的内容（http）"
   state:
     sees: "能看到"
     blind: "看不到"
@@ -509,7 +509,7 @@ who_sees:
     direct:
       label: "不用 VPN"
       short: "不用 VPN"
-      summary: "不用 VPN 时，您的运营商和网站都能看到您的地址和打开的网站。只有 https 能保护您看和写的内容。"
+      summary: "不用 VPN 时，您的运营商和网站都能看到您的地址和打开的网站。只有 https 能保护您浏览和输入的内容。"
       role_you: "您的设备"
       role_provider: "普通连接"
       role_server: "直连网站"
@@ -546,7 +546,7 @@ who_sees:
       note_server_ip: "您连接到它"
       note_server_sites: "替您打开网站"
       note_server_https: "由 https 保护"
-      note_server_http: "若打开可被读取；应用会拦截普通 http"
+      note_server_http: "打开后可被看到；应用会拦截普通 http"
       note_site_ip: "看到的是服务器地址"
       note_site_sites: "就是这个网站"
       note_site_https: "您连接的就是它"
@@ -554,23 +554,23 @@ who_sees:
     own:
       label: "自己的服务器或密钥"
       short: "自有服务器"
-      summary: "使用自己的服务器或密钥时，没有陌生人参与。运营商能看到您连接到自己的服务器，托管商知道是谁付款，也能看到流量去向。"
+      summary: "使用自己的服务器或密钥时，没有陌生人参与。运营商能看到您连接到自己的服务器，服务器商知道是谁付款，也能看到流量去向。"
       role_you: "您的设备"
       role_provider: "加密隧道"
-      role_server: "您的服务器和托管商"
+      role_server: "您的服务器和服务器商"
       role_site: "目的地"
       note_you_ip: "您自己的连接"
       note_you_sites: "您自己的浏览器"
       note_you_https: "您自己的屏幕"
       note_you_http: "您自己的屏幕"
       note_provider_ip: "由它分配给您"
-      note_provider_sites: "能看到连向您的 VPN，看不到网站"
+      note_provider_sites: "看到连向您服务器的 VPN，看不到网站"
       note_provider_https: "由 VPN 和 https 保护"
       note_provider_http: "由 VPN 隧道保护"
-      note_server_ip: "托管商知道是谁付款"
-      note_server_sites: "托管商能看到流量去向"
+      note_server_ip: "服务器商知道是谁付款"
+      note_server_sites: "服务器商能看到流量去向"
       note_server_https: "由 https 保护"
-      note_server_http: "传输时可读；普通 http 会通过"
+      note_server_http: "传输时可被看到；普通 http 会通过"
       note_site_ip: "看到的是您的服务器地址"
       note_site_sites: "就是这个网站"
       note_site_https: "您连接的就是它"
@@ -592,13 +592,13 @@ who_sees:
       note_provider_https: "由 VPN 和 https 保护"
       note_provider_http: "由 VPN 隧道保护"
       note_server1_ip: "您连接到它"
-      note_server1_sites: "只看得到第 2 台服务器"
+      note_server1_sites: "只能看到第 2 台服务器"
       note_server1_https: "在内部隧道中"
       note_server1_http: "在内部隧道中"
-      note_server2_ip: "只看得到第 1 台服务器"
+      note_server2_ip: "只能看到第 1 台服务器"
       note_server2_sites: "替您打开网站"
       note_server2_https: "由 https 保护"
-      note_server2_http: "若打开可被读取；陌生服务器会拦截"
+      note_server2_http: "打开后可被看到；用陌生服务器会被拦截"
       note_site_ip: "看到的是第 2 台服务器地址"
       note_site_sites: "就是这个网站"
       note_site_https: "您连接的就是它"
@@ -626,24 +626,24 @@ who_sees:
       note_site_http: "您连接的就是它"
 vpn_check:
   nav: "VPN 已开启？"
-  title: "VPN 已开启吗？查看网站所见 · Proxy Workbench"
+  title: "VPN 已开启吗？查看网站能看到什么 · Proxy Workbench"
   description: "检查网站看到的国家与地址、时区是否一致，以及 WebRTC 是否显示其他地址。我们不保存任何数据。"
   heading: "VPN 已开启吗？"
-  lead: "点击一次按钮，查看网站从当前浏览器看到的国家与地址。点击前不会发送任何请求。"
+  lead: "点击按钮即可查看网站从当前浏览器看到的国家与地址。点击前不会发送任何请求。"
   btn_check: "检查"
   btn_again: "再次检查"
-  btn_checking: "检查中..."
-  privacy_note: "Proxy Workbench 不发送也不保存任何数据。只有点击**检查**后，浏览器才会向 `www.cloudflare.com` (`1.1.1.1`) 和 `stun.cloudflare.com` 发起查询。"
+  btn_checking: "检查中…"
+  privacy_note: "Proxy Workbench 不发送也不保存任何数据。只有点击**检查**后，浏览器才会向 `www.cloudflare.com`（`1.1.1.1`）和 `stun.cloudflare.com` 发起查询。"
   status_idle: "尚未发起请求。"
-  status_loading: "正在查询 www.cloudflare.com 并检查 WebRTC..."
-  status_done: "检查完成。请将下方国家与你所在位置对比。"
+  status_loading: "正在查询 www.cloudflare.com 并检查 WebRTC…"
+  status_done: "检查完成。请将下方国家与您所在位置对比。"
   err_network: "无法连接 www.cloudflare.com。请检查网络或 VPN。"
   err_timeout: "www.cloudflare.com 响应超时。请重试。"
-  err_refused: "www.cloudflare.com 拒绝了请求 (HTTP {n})。请稍后再试。"
+  err_refused: "www.cloudflare.com 拒绝了请求（HTTP {n}）。请稍后再试。"
   err_bad_reply: "www.cloudflare.com 返回了异常内容。请重试。"
   card_ip_title: "网站看到的信息"
   label_country: "国家"
-  label_ip: "地址 (IP)"
+  label_ip: "地址（IP）"
   btn_show_ip: "显示完整地址"
   btn_hide_ip: "隐藏部分地址"
   card_tz_title: "设备时区"
@@ -651,19 +651,19 @@ vpn_check:
   tz_match: "与网站看到的国家一致"
   tz_diff: "与网站看到的国家不同"
   tz_unknown: "无法将该时区与国家对比"
-  tz_note: "部分网站会对比设备时间与连接国家。使用其他国家 VPN 时不同很常见。"
+  tz_note: "部分网站会对比设备时间与连接国家。使用其他国家的 VPN 时，两者不同很常见。"
   card_rtc_title: "浏览器 WebRTC"
-  rtc_none: "WebRTC 未显示其他公网地址。"
+  rtc_none: "WebRTC 未暴露其他公网地址。"
   rtc_same: "WebRTC 仅返回与网站相同的地址。"
-  rtc_leak: "浏览器通过 WebRTC 显示了另一个公网地址。"
+  rtc_leak: "浏览器通过 WebRTC 暴露了另一个公网地址。"
   rtc_unavailable: "WebRTC 已禁用或不可用。"
   rtc_note: "通话和部分网站使用 WebRTC，有时会绕过浏览器代理。"
-  card_ask_title: "这是你的国家吗？"
-  ask_prompt: "本页不会猜测你的位置。请查看上方国家并自己选择。"
+  card_ask_title: "这是您的国家吗？"
+  ask_prompt: "本页不会猜测您的位置。请查看上方国家并自己选择。"
   ask_yes: "是，这是我的国家"
   ask_no: "不是，其他国家"
-  answer_yes: "网站看到了你所在的国家。VPN 可能已关闭、暂停，或此浏览器绕过了它。"
-  answer_no: "网站看到了其他国家。请注意服务器所有者能看到你打开的网站，并检查上方 WebRTC 卡片。"
+  answer_yes: "网站看到了您所在的国家。VPN 可能已关闭、暂停，或当前浏览器绕过了它。"
+  answer_no: "网站看到了其他国家。请注意服务器所有者能看到您打开的网站，并查看上方 WebRTC 卡片。"
   link_safety: "这安全吗？"
   link_whole: "让整台电脑走 VPN"
   noscript_heading: "JavaScript 已关闭"
