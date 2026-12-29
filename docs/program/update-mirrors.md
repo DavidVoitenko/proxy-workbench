@@ -51,7 +51,7 @@ A new trusted build is required to rotate an embedded key. Keep the
 previous trusted program for recovery points signed under the old key.
 No secret material, default mirror or permission to update is added.
 
-**After 3.2.0, from source.** For a native distribution,
+**Since 3.3.0.** For a native distribution,
 [stage the Desktop sources and check both publishers](../development/asset-catalog.md#verify-the-publishers-in-a-desktop-build).
 Run `asset-catalog publishers` on the packaged executable before distribution.
 A fingerprint obtained from an unverified program cannot establish its origin.
@@ -161,7 +161,7 @@ open a package.
 
 ### Fetch for several computers in one pass
 
-**After 3.2.0, from source.** If the same signed release is needed on
+**Since 3.3.0.** If the same signed release is needed on
 two or three platforms, request the complete set in one command. Use a
 dedicated private cache outside the Desktop cache. Obtain the public
 key and catalog SHA-256 independently as [above](#fetch-and-check-a-release).
@@ -338,7 +338,7 @@ temporary files or continue with a failed check.
 
 ### Require offline build origin before staging
 
-**After 3.2.0, from source.** Add `--proof` to require the
+**Since 3.3.0.** Add `--proof` to require the
 [single-file offline check](../development/signing.md#repeat-the-check-offline) before
 copying the installer. You need a trusted `gh` on PATH, the complete proof
 created by `verify-release save` for the release tag and the original common
@@ -476,7 +476,7 @@ path, bucket or repository root. Supply the complete catalog digest separately.
 - For `jsdelivr:OWNER/REPO@COMMIT`, follow the
   [repository instructions](#use-a-pinned-github-tree-through-jsdelivr) below.
 
-**After 3.2.0, from source.** One optional
+**Since 3.3.0.** One optional
 [personal-tunnel HTTPS root](../development/asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror)
 can follow the ordinary mirrors or stand alone. For example, use
 `["tun+https://downloads.team.example/releases"]` to require the active

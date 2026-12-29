@@ -11,7 +11,7 @@ detects this change, the panel clears the selection and counters. Choose
 
 ## Check my IP or a measured exit
 
-**Development checkout, Desktop on 127.0.0.1.** On the **Gateway** tab,
+**Desktop on 127.0.0.1.** On the **Gateway** tab,
 find **Proxy network check**. No lookup starts automatically. This check is
 separate from the port and WebRTC observations described below.
 

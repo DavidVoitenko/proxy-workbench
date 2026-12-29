@@ -8,7 +8,7 @@ No report changes request limits or admission.
 
 ## Explain a saved HTTPS queue
 
-**After 3.2.0, from source.** In Desktop open **Pools & Schedules → Jobs
+**Since 3.3.0.** In Desktop open **Pools & Schedules → Jobs
 and their progress**. Choose **Explain HTTPS queue** on the row of a
 recent check. For a paused private job you can first switch to **Paused
 only**. A finished private check also works without pause protection.
@@ -137,7 +137,7 @@ proxy paths (`paths_recovered`) from a comparison with a new direct pass
 
 ### Compare private checks of the same paths
 
-**After 3.2.0, from source.** Open **Explain HTTPS queue** on the newest
+**Since 3.3.0.** Open **Explain HTTPS queue** on the newest
 private job you want to compare, or use the same `--digest --job-id`
 command above. The comparison ends at that job. It never uses newer
 checks or public controls. Read the selected job's limit or pause first.
@@ -180,7 +180,7 @@ a gap. A continued job still counts once. Its run counters stay separate.
 
 #### Did the same failure return?
 
-**After 3.2.0, from source.** In **Jobs and their progress**, choose
+**Since 3.3.0.** In **Jobs and their progress**, choose
 **Explain HTTPS queue** on a private job, then **Failures after recovery**.
 Read each service separately. The jobs run from 1 (oldest) to the selected
 job. A range groups consecutive jobs with failures. A single failed path
@@ -242,7 +242,7 @@ downtime or recovery of the direct internet connection.
 
 #### Compare saved direct results for the same failure
 
-**After 3.2.0, from source.** In the primary local Desktop session, choose
+**Since 3.3.0.** In the primary local Desktop session, choose
 **Explain HTTPS queue** on a private job. Under each affected service,
 look for **Direct checks for the same proxy failure**. The first line
 shows the failed proxy paths and stage. Expand **Selected queue · original
@@ -300,7 +300,7 @@ access again. No direct request or approval is needed to read the report.
 
 ### Compare one private service directly
 
-**After 3.2.0, from source.** If one of your services repeatedly fails
+**Since 3.3.0.** If one of your services repeatedly fails
 certificate verification, returns HTTP 500 or times out while connecting,
 you can compare those failures with one direct HTTPS attempt. All other
 services must pass. This action in Desktop or the CLI applies to a completed
@@ -466,7 +466,7 @@ auxiliary probes. Ordinary checks must leave fresh-result reuse off. The
 [existing retry for completed refusals](../proxies/outage-retry.md) is a separate
 action that creates a bounded new job.
 
-**After 3.2.0, from source.** The same setting protects a [private stored-only run](../automation/api.md#inspect-a-private-interruption) with `no_sources: true` and `reuse_fresh: false`. Use an ordinary HTTPS profile without
+**Since 3.3.0.** The same setting protects a [private stored-only run](../automation/api.md#inspect-a-private-interruption) with `no_sources: true` and `reuse_fresh: false`. Use an ordinary HTTPS profile without
 a search goal. A saved digest binds the fixed queue to that run.
 Reopening the job checks the remaining budget, current profile and
 the original entries again. A new member will not join that queue.
@@ -474,7 +474,7 @@ Use `GET /v1/jobs/{id}?recovery=true` to inspect it from another local client.
 
 ### Continue a private search
 
-**After 3.2.0, from source.** Enable the same pause setting before starting
+**Since 3.3.0.** Enable the same pause setting before starting
 a search in Desktop or [submitting a private search](../automation/api.md#find-matches-in-an-approved-private-collection)
 with `private_find: true`, `no_sources: true` and an endpoint goal in `want`.
 Use an active HTTPS URL profile and choose `budget.max_items` between
@@ -571,7 +571,7 @@ refreshing this history makes no new checks.
 
 ### Compare the same path after a pause
 
-**After 3.2.0, from source.** In Desktop, open **Pools & Schedules →
+**Since 3.3.0.** In Desktop, open **Pools & Schedules →
 Jobs and their progress → Explain HTTPS queue** on the original private
 job. Read **Same paths after a pause**. One queue entry can count once
 for each service where its check was interrupted.
