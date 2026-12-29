@@ -87,6 +87,10 @@ class HelpTreeTests(unittest.TestCase):
                     elif language != 'en':
                         self.assertNotEqual(words[key], self.data['words']['en'][key], key)
 
+    def test_markdown_and_html_are_escaped_without_quote_entities(self):
+        escaped = TOOL['escape_md']("Can't read <file> with *a* _b_ `c` \"q\"")
+        self.assertEqual(escaped, "Can't read &lt;file&gt; with \\*a\\* \\_b\\_ \\`c\\` \"q\"")
+
     def test_the_tree_in_the_guides_needs_no_script(self):
         for language in self.data['words']:
             text = TOOL['page']('it-does-not-work', language).read_text(encoding='utf-8')
@@ -96,6 +100,8 @@ class HelpTreeTests(unittest.TestCase):
                 block = text[text.index(TOOL['BEGIN']):text.index(TOOL['END'])]
                 for anchor in ('computer', 'android', 'iphone', 'tv', 'not-yet'):
                     self.assertEqual(text.count(f'<a id="{anchor}"></a>'), 1)
+                for anchor in ('computer', 'android', 'iphone', 'tv'):
+                    self.assertIn(f'<a id="{anchor}"></a>\n\n<details markdown="1">', block)
                 # Every fold ends in a link or holds the next question.
                 for body in re.findall(r'</summary>((?:(?!<details|</details>).)+)</details>', block, re.S):
                     self.assertIn('](', body)

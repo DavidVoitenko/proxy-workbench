@@ -22,35 +22,35 @@ order: 1
 
 **哪种设备？**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>电脑</summary>
 
-<a id="computer"></a>
-
 **您看到了什么？**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>未连接</summary>
-
-<a id="off"></a>
 
 点击中间的大圆按钮。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>正在寻找服务器，持续超过三分钟</summary>
-
-<a id="search"></a>
 
 点击按钮停止，再点击一次重新开始。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>暂未成功</summary>
-
-<a id="not-yet"></a>
 
 **哪种网络？**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>没有网络连接</summary>
-
-<a id="offline"></a>
 
 **哪种网络？**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>连接较弱</summary>
-
-<a id="weak"></a>
 
 无需操作：应用正在选择其他服务器<br>[检查网速和 IP 地址](check-connection.zh-CN.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>已开启，不经过服务器</summary>
-
-<a id="bare"></a>
 
 通过服务器连接<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>网站打不开？</summary>
-
-<a id="site"></a>
 
 连接已开启。请刷新网站页面。<br>[网站或聊天应用打不开](site-does-not-open.zh-CN.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>已连接，但什么都打不开</summary>
-
-<a id="nothing"></a>
 
 服务器目前不可用。请稍后检查或换一个。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>您的服务器没有响应。</summary>
-
-<a id="proxy"></a>
 
 此代理没有响应。请检查地址和端口，或询问卖家。<br>[通过自己的代理连接](own-proxy.zh-CN.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>使用 VPN 后修复网络</summary>
-
-<a id="after-vpn"></a>
 
 关闭 VPN 后打不开网站了吗？可以在这台电脑上检查设置，不会修改任何内容，也不会打开任何网站。应用名称只是线索，真正原因可能不同。<br>[使用 VPN 后修复网络](fix-internet.zh-CN.md)<br>[完全上不了网](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>系统不让您打开应用。</summary>
-
-<a id="start"></a>
 
 请看[如何安全地打开应用](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 
@@ -141,19 +141,19 @@ order: 1
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android 手机</summary>
-
-<a id="android"></a>
 
 **您看到了什么？**
 
 [一切正常吗](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>互联网可用，但此网络阻止了我们尝试的所有方法。</summary>
-
-<a id="android-blocked"></a>
 
 **哪种网络？**
 
@@ -164,46 +164,46 @@ order: 1
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>有网络，但互联网没有响应。</summary>
-
-<a id="android-offline"></a>
 
 没有网络。请检查 Wi-Fi、移动数据或余额，然后重试。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>该国家/地区目前没有服务器响应。</summary>
-
-<a id="android-country"></a>
 
 使用最快的国家/地区<br>[选择国家或地区](choose-country.zh-CN.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>另一款 VPN 已开启，并阻止了此应用。</summary>
-
-<a id="android-vpn"></a>
 
 打开 VPN 设置<br>[如何关闭或移除任意 VPN](turn-off-vpn.zh-CN.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android 需要您的许可才能连接。</summary>
-
-<a id="android-permission"></a>
 
 没有获得 VPN 权限。请再次点按按钮，并在 Android 窗口中同意。<br>[Workbench VPN 在 Android 上需要哪些权限？](android-permissions.zh-CN.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>网站打不开？</summary>
-
-<a id="android-site"></a>
 
 连接已开启。请刷新网站页面。<br>[网站或聊天应用打不开](site-does-not-open.zh-CN.md)
 
@@ -213,19 +213,19 @@ order: 1
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone 和 Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. 请检查 sing-box 中所选的配置和 VPN 开关。如果快捷指令无法运行，请在 sing-box 中开启 VPN。 更新服务器列表，换个国家或地区再检查一次。 [如何调整设置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>电视和游戏机</summary>
-
-<a id="tv"></a>
 
 - [电视、游戏机或路由器](tv-console-router.zh-CN.md)
 - [Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG](android-tv.zh-CN.md)

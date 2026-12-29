@@ -38,9 +38,18 @@ class HelpTreePage(unittest.TestCase):
         expect(everything.locator('li:visible')).to_contain_text('Check that the port is open')
         everything.locator('input').fill('no such words at all')
         expect(everything.locator('li')).to_have_count(0)
+        expect(everything.locator('.faq-accordion > p')).to_have_text('Nothing found. Try one simple word.')
         # The step opens its place in the program.
         self.fold('site').get_by_role('button', name='A site does not open').click()
         expect(self.page.locator('#page-unblock')).to_be_visible()
+        # Other devices also offer an in-app button alongside the guide link.
+        self.page.goto(self.url + '#help')
+        iphone = self.fold('iphone')
+        expect(iphone.get_by_role('button', name='Connect a phone')).to_be_visible()
+        expect(iphone.locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/it-does-not-work.html#iphone')
+        tv = self.fold('tv')
+        expect(tv.get_by_role('button', name='TV and console')).to_be_visible()
+        expect(tv.locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/tv-console-router.html')
 
     def test_the_tree_changes_its_language(self):
         from playwright.sync_api import expect
@@ -51,6 +60,10 @@ class HelpTreePage(unittest.TestCase):
         offline = self.fold('offline')
         expect(offline).to_contain_text('Welches Netz?')
         expect(self.fold('offline-home').locator('a')).to_have_attribute('href', 'https://proxyworkbench.com/start/connected-but-nothing-opens.de.html')
+        everything = self.fold('all')
+        everything.locator('input').fill('Kein Internet')
+        rows = [text.strip() for text in everything.locator('[data-help="m-offline"] li:visible').all_inner_texts()]
+        self.assertEqual(rows.count('Kein Internet'), 1, rows)
 
 
 if __name__ == '__main__':

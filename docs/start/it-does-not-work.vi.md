@@ -22,35 +22,35 @@ Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. 
 
 **Thiết bị nào?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Máy tính</summary>
 
-<a id="computer"></a>
-
 **Bạn thấy gì?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Chưa kết nối</summary>
-
-<a id="off"></a>
 
 Nhấn nút tròn lớn.<br>[Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Đang tìm máy chủ hơn ba phút</summary>
-
-<a id="search"></a>
 
 Nhấn nút để dừng, rồi nhấn lại.<br>[Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Chưa được</summary>
-
-<a id="not-yet"></a>
 
 **Mạng nào?**
 
@@ -61,10 +61,10 @@ Nhấn nút để dừng, rồi nhấn lại.<br>[Mở trang web bị chặn ch�
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Không có Internet</summary>
-
-<a id="offline"></a>
 
 **Mạng nào?**
 
@@ -74,64 +74,64 @@ Nhấn nút để dừng, rồi nhấn lại.<br>[Mở trang web bị chặn ch�
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Kết nối yếu</summary>
-
-<a id="weak"></a>
 
 Không cần làm gì: ứng dụng đang chọn máy chủ khác<br>[Kiểm tra tốc độ và địa chỉ](check-connection.vi.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Đang bật, không dùng máy chủ</summary>
-
-<a id="bare"></a>
 
 Kết nối qua máy chủ<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Trang web không mở được?</summary>
-
-<a id="site"></a>
 
 Kết nối đã bật. Hãy tải lại trang web.<br>[Trang web hoặc ứng dụng nhắn tin không mở được](site-does-not-open.vi.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Đã kết nối nhưng không mở được gì</summary>
-
-<a id="nothing"></a>
 
 Máy chủ hiện không hoạt động. Hãy kiểm tra lại sau hoặc chọn máy chủ khác.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Máy chủ của bạn không phản hồi.</summary>
-
-<a id="proxy"></a>
 
 Proxy này không phản hồi. Hãy kiểm tra địa chỉ và cổng, hoặc hỏi người bán.<br>[Kết nối qua proxy riêng của tôi](own-proxy.vi.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Sửa Internet sau khi dùng VPN</summary>
-
-<a id="after-vpn"></a>
 
 Đã tắt VPN nhưng mất truy cập? Kiểm tra cài đặt trên máy tính này mà không thay đổi gì hay mở trang web. Tên ứng dụng chỉ là gợi ý, nguyên nhân có thể khác.<br>[Sửa Internet sau khi dùng VPN](fix-internet.vi.md)<br>[Internet mất hoàn toàn](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Hệ thống không cho mở ứng dụng.</summary>
-
-<a id="start"></a>
 
 Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Điện thoại Android</summary>
-
-<a id="android"></a>
 
 **Bạn thấy gì?**
 
 [Mọi thứ ổn chứ](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Internet hoạt động nhưng mạng này chặn tất cả những gì chúng tôi đã thử.</summary>
-
-<a id="android-blocked"></a>
 
 **Mạng nào?**
 
@@ -164,46 +164,46 @@ Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-s
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Mạng đã kết nối nhưng Internet không phản hồi.</summary>
-
-<a id="android-offline"></a>
 
 Không có internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.<br>[Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Hiện không có máy chủ nào ở quốc gia này phản hồi.</summary>
-
-<a id="android-country"></a>
 
 Chọn quốc gia nhanh nhất<br>[Chọn quốc gia](choose-country.vi.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>VPN khác đang bật và chặn ứng dụng này.</summary>
-
-<a id="android-vpn"></a>
 
 Mở cài đặt VPN<br>[Cách tắt hoặc gỡ bất kỳ VPN nào](turn-off-vpn.vi.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android cần bạn cho phép kết nối.</summary>
-
-<a id="android-permission"></a>
 
 Android chưa nhận được sự cho phép dùng VPN. Hãy chạm nút lần nữa và đồng ý trong cửa sổ Android.<br>[Workbench VPN cần những quyền gì trên Android?](android-permissions.vi.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Trang web không mở được?</summary>
-
-<a id="android-site"></a>
 
 Kết nối đã bật. Hãy tải lại trang web.<br>[Trang web hoặc ứng dụng nhắn tin không mở được](site-does-not-open.vi.md)
 
@@ -213,19 +213,19 @@ Kết nối đã bật. Hãy tải lại trang web.<br>[Trang web hoặc ứng d
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone và Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Kiểm tra cấu hình đã chọn và công tắc VPN trong sing-box. Nếu phím tắt không chạy, hãy bật VPN tại đó. Làm mới danh sách máy chủ, thử quốc gia khác rồi kiểm tra lại. [Cách dùng các tùy chọn](iphone-auto-switch.vi.md) · [Không cần ứng dụng hay App Store](iphone-built-in-vpn.vi.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>TV và máy chơi game</summary>
-
-<a id="tv"></a>
 
 - [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md)
 - [Android TV, Google TV, đầu thu TV, Apple TV, Samsung và LG](android-tv.vi.md)

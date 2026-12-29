@@ -4,8 +4,11 @@
   const box = $('help-tree');
   if (!box) return;
   const site = 'https://proxyworkbench.com/start/';
-  const siteCode = () => lang === 'zh' ? 'zh-CN' : lang;
-  const own = () => HELP_TREE.words[siteCode()] || HELP_TREE.words.en;
+  const siteCode = () => {
+    const code = lang === 'zh' ? 'zh-CN' : lang;
+    return HELP_TREE.words[code] ? code : 'en';
+  };
+  const own = () => HELP_TREE.words[siteCode()];
   const say = (key, said) => {
     if (key[0] === '#') return own()[key];
     if (key[0] === '@') return own()[key.slice(1)].replace('{said}', () => said ? say(said) : '');
@@ -30,7 +33,8 @@
       row.append(button);
     }
     const link = make('a', 'help-card-link', own().guide);
-    link.href = site + guide + (lang === 'en' ? '' : '.' + siteCode()) + '.html' + anchor;
+    const code = siteCode();
+    link.href = site + guide + (code === 'en' ? '' : '.' + code) + '.html' + anchor;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     row.append(link);
@@ -54,7 +58,11 @@
 
   // Every message: the group says what to do, the list under it holds the words of the screen.
   function groups() {
-    const list = HELP_TREE.messages.map(one => ({...one, title: say(one.name), rows: one.keys.split(' ').map(key => [say(key)])}));
+    const list = HELP_TREE.messages.map(one => ({
+      ...one,
+      title: say(one.name),
+      rows: [...new Set(one.keys.split(' ').map(key => say(key)))].map(text => [text]),
+    }));
     list.push({id: 'checks', title: t('alltools.list.title'), tool: 'nothing', guide: 'check-my-list',
       rows: Object.keys(messages.en).map(key => /^workspace\.failure\.\w+\.title$/.test(key) && [t(key), t(key.slice(0, -5) + 'action')]).filter(Boolean)});
     list.push({id: 'window', title: uiLabel('helpErrors.title'), guide: 'it-does-not-work', rows: HELP_TREE.pairs.map(pair => pair.map(say))});
@@ -73,6 +81,10 @@
         const text = toolSearchText(row.join(' '));
         return terms.every(term => text.includes(term));
       })})).filter(one => one.rows.length);
+      if (!shown.length) {
+        found.replaceChildren(make('p', 'hint', t('alltools.none')));
+        return;
+      }
       found.replaceChildren(...shown.map(one => fold(one.title, () => [ways(one),
         make('ul', '', ...one.rows.map(([title, next]) => make('li', '', ...(next ? [make('b', '', title), make('br'), next] : [title]))))], 'm-' + one.id)));
       if (terms.length) for (const node of [...found.children].slice(0, 3)) node.open = true;
@@ -84,8 +96,8 @@
 
   function device(one) {
     // A phone has its own words. They are on the page of the site that this part of the tree leads to.
-    if (one.id !== 'computer') return fold(say(one.name), () => one.guides ? one.guides.slice(0, 1).map(guide => ways({guide}))
-      : [ways({guide: 'it-does-not-work', tool: one.id === 'android' ? 'phone' : ''}, '#' + one.id)], one.id);
+    if (one.id !== 'computer') return fold(say(one.name), () => one.guides ? [ways({guide: one.guides[0], tool: 'devices'})]
+      : [ways({guide: 'it-does-not-work', tool: 'phone'}, '#' + one.id)], one.id);
     return fold(say(one.name), () => [question('see'), ...one.see.filter(answer => !answer.site).map(seen), fold(own().all, everything, 'all')], one.id);
   }
   function draw() {

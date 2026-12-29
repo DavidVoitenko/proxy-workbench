@@ -22,35 +22,35 @@ Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda n
 
 **Qaysi qurilma?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Kompyuter</summary>
 
-<a id="computer"></a>
-
 **Nimani ko‘ryapsiz?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Ulanmagan</summary>
-
-<a id="off"></a>
 
 Katta dumaloq tugmani bosing.<br>[Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Server qidirilmoqda degan yozuv uch daqiqadan ko‘p turibdi</summary>
-
-<a id="search"></a>
 
 To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing.<br>[Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Hozircha o‘xshamadi</summary>
-
-<a id="not-yet"></a>
 
 **Qaysi tarmoq?**
 
@@ -61,10 +61,10 @@ To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing.
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Internet yo‘q</summary>
-
-<a id="offline"></a>
 
 **Qaysi tarmoq?**
 
@@ -74,64 +74,64 @@ To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing.
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Zaif aloqa</summary>
-
-<a id="weak"></a>
 
 Hech narsa qilish shart emas: ilova boshqa server tanlamoqda<br>[Tezlik va manzilni tekshirish](check-connection.uz.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Yoqilgan, serversiz</summary>
-
-<a id="bare"></a>
 
 Server orqali ulanish<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Sayt ochilmayaptimi?</summary>
-
-<a id="site"></a>
 
 Ulanish allaqachon yoqilgan. Sayt sahifasini yangilang.<br>[Sayt yoki messenjer ochilmayapti](site-does-not-open.uz.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Ulangan, lekin hech narsa ochilmayapti</summary>
-
-<a id="nothing"></a>
 
 Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini oling.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Serveringiz javob bermayapti.</summary>
-
-<a id="proxy"></a>
 
 Bu proksi javob bermayapti. Manzil va portni tekshiring yoki sotuvchidan so‘rang.<br>[O‘z proksim orqali ulanish](own-proxy.uz.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN’dan keyin internetni tuzatish</summary>
-
-<a id="after-vpn"></a>
 
 VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter sozlamalarini hech narsani o‘zgartirmay va saytlarni ochmay ko‘zdan kechiradi. Dastur nomlari faqat ishora, sabab boshqa bo‘lishi mumkin.<br>[VPN’dan keyin internetni tuzatish](fix-internet.uz.md)<br>[Internet butunlay uzildi](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Tizim ilovani ochishga ruxsat bermayapti.</summary>
-
-<a id="start"></a>
 
 [Ilovani xavfsiz ochish yo‘li](../program/download-warnings.md#if-your-system-warns-about-a-download) bilan tanishing.
 
@@ -141,19 +141,19 @@ VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter soz
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android telefon</summary>
-
-<a id="android"></a>
 
 **Nimani ko‘ryapsiz?**
 
 [Hammasi joyidami](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Internet ishlayapti, ammo bu tarmoq biz sinagan hamma narsani bloklaydi.</summary>
-
-<a id="android-blocked"></a>
 
 **Qaysi tarmoq?**
 
@@ -164,46 +164,46 @@ VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter soz
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Tarmoq bor, lekin internet javob bermayapti.</summary>
-
-<a id="android-offline"></a>
 
 Internet yo‘q. Wi-Fi, mobil internet yoki hisobingizni tekshirib, qayta urinib ko‘ring.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Bu mamlakatdagi hech bir server hozir javob bermayapti.</summary>
-
-<a id="android-country"></a>
 
 Eng tez mamlakatni tanlang<br>[Mamlakatni tanlang](choose-country.uz.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Boshqa VPN yoqilgan va bu ilovaga xalaqit beryapti.</summary>
-
-<a id="android-vpn"></a>
 
 VPN sozlamalarini oching<br>[Istalgan VPNni qanday o‘chirish yoki olib tashlash mumkin](turn-off-vpn.uz.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android ulanish uchun ruxsatingizni kutmoqda.</summary>
-
-<a id="android-permission"></a>
 
 Android VPN uchun ruxsat olmadi. Tugmani yana bosing va Android oynasida ruxsat bering.<br>[Workbench VPN Androidda qaysi ruxsatlarni so‘raydi?](android-permissions.uz.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Sayt ochilmayaptimi?</summary>
-
-<a id="android-site"></a>
 
 Ulanish allaqachon yoqilgan. Sayt sahifasini qayta yuklang.<br>[Sayt yoki messenjer ochilmayapti](site-does-not-open.uz.md)
 
@@ -213,19 +213,19 @@ Ulanish allaqachon yoqilgan. Sayt sahifasini qayta yuklang.<br>[Sayt yoki messen
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone va Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box’da tanlangan profilni va VPN yoqilganini tekshiring. Tezkor buyruq ishlamasa, VPN’ni o‘sha yerda yoqing. Serverlar ro‘yxatini yangilang, boshqa mamlakatni tanlang va qayta tekshiring. [Sozlamalar qanday ishlaydi?](iphone-auto-switch.uz.md) · [Ilovasiz va App Store’siz](iphone-built-in-vpn.uz.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Televizor va pristavka</summary>
-
-<a id="tv"></a>
 
 - [Televizor, pristavka yoki router](tv-console-router.uz.md)
 - [Android TV, Google TV, TV pristavkalar, Apple TV, Samsung va LG](android-tv.uz.md)

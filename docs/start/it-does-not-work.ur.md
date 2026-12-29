@@ -22,35 +22,35 @@ order: 1
 
 **کون سا آلہ؟**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>کمپیوٹر</summary>
 
-<a id="computer"></a>
-
 **آپ کو کیا نظر آ رہا ہے؟**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>کنیکٹ نہیں ہے</summary>
-
-<a id="off"></a>
 
 بڑا گول بٹن دبائیں۔<br>[ایک بٹن سے بلاک ویب سائٹس کھولیں](connect.ur.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>سرور تلاش کر رہے ہیں، اور تین منٹ سے زیادہ ہو گئے ہیں</summary>
-
-<a id="search"></a>
 
 روکنے کے لیے بٹن دبائیں، پھر اسے دوبارہ دبائیں۔<br>[ایک بٹن سے بلاک ویب سائٹس کھولیں](connect.ur.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>ابھی نہیں ہوا</summary>
-
-<a id="not-yet"></a>
 
 **کون سا نیٹ ورک؟**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>انٹرنیٹ نہیں ہے</summary>
-
-<a id="offline"></a>
 
 **کون سا نیٹ ورک؟**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>کمزور کنکشن</summary>
-
-<a id="weak"></a>
 
 کچھ کرنے کی ضرورت نہیں: ایپ دوسرا سرور چن رہی ہے<br>[رفتار اور پتہ جانچیں](check-connection.ur.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>سرور کے بغیر چالو</summary>
-
-<a id="bare"></a>
 
 سرور کے ذریعے کنیکٹ ہوں<br>[کنیکٹ ہے، مگر کچھ نہیں کھلتا](connected-but-nothing-opens.ur.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>کوئی ویب سائٹ نہیں کھلتی؟</summary>
-
-<a id="site"></a>
 
 کنکشن پہلے سے چالو ہے۔ ویب سائٹ کا صفحہ دوبارہ لوڈ کریں۔<br>[کوئی ویب سائٹ یا میسنجر نہیں کھلتا](site-does-not-open.ur.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>کنیکٹ ہے، مگر کچھ نہیں کھلتا</summary>
-
-<a id="nothing"></a>
 
 سرور ابھی کام نہیں کر رہا۔ اسے بعد میں جانچیں یا دوسرا لیں۔<br>[کنیکٹ ہے، مگر کچھ نہیں کھلتا](connected-but-nothing-opens.ur.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>آپ کا سرور جواب نہیں دے رہا۔</summary>
-
-<a id="proxy"></a>
 
 اس پراکسی سے کوئی جواب نہیں مل رہا۔ پتہ اور پورٹ جانچیں یا بیچنے والے سے پوچھیں۔<br>[اپنے پراکسی کے ذریعے کنیکٹ کریں](own-proxy.ur.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN کے بعد انٹرنیٹ ٹھیک کریں</summary>
-
-<a id="after-vpn"></a>
 
 VPN بند کیا اور رسائی چلی گئی؟ کچھ بدلے یا ویب سائٹس کھولے بغیر اس کمپیوٹر کی ترتیبات کا معائنہ کریں۔ ایپ کے نام اشارے ہیں، وجہ مختلف ہو سکتی ہے۔<br>[VPN کے بعد انٹرنیٹ ٹھیک کریں](fix-internet.ur.md)<br>[انٹرنیٹ بالکل بند ہو گیا ہے](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>سسٹم آپ کو ایپ کھولنے نہیں دیتا۔</summary>
-
-<a id="start"></a>
 
 [ایپ کو محفوظ طریقے سے کھولنے کا طریقہ](../program/download-warnings.md#if-your-system-warns-about-a-download) دیکھیں۔
 
@@ -141,19 +141,19 @@ VPN بند کیا اور رسائی چلی گئی؟ کچھ بدلے یا ویب 
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android فون</summary>
-
-<a id="android"></a>
 
 **آپ کو کیا نظر آ رہا ہے؟**
 
 [کیا سب ٹھیک ہے](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>انٹرنیٹ چل رہا ہے، مگر یہ نیٹ ورک ہماری آزمائی ہوئی ہر چیز کو روکتا ہے۔</summary>
-
-<a id="android-blocked"></a>
 
 **کون سا نیٹ ورک؟**
 
@@ -164,46 +164,46 @@ VPN بند کیا اور رسائی چلی گئی؟ کچھ بدلے یا ویب 
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>نیٹ ورک چالو ہے، مگر انٹرنیٹ جواب نہیں دے رہا۔</summary>
-
-<a id="android-offline"></a>
 
 انٹرنیٹ نہیں ہے۔ Wi-Fi، موبائل ڈیٹا یا اپنا بیلنس جانچیں اور دوبارہ کوشش کریں۔<br>[کنیکٹ ہے، مگر کچھ نہیں کھلتا](connected-but-nothing-opens.ur.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>اس ملک کا کوئی سرور ابھی جواب نہیں دے رہا۔</summary>
-
-<a id="android-country"></a>
 
 تیز ترین ملک منتخب کریں<br>[ملک منتخب کریں](choose-country.ur.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>دوسرا VPN چالو ہے اور اس ایپ کو روکتا ہے۔</summary>
-
-<a id="android-vpn"></a>
 
 VPN کی ترتیبات کھولیں<br>[کوئی بھی VPN بند یا حذف کرنے کا طریقہ](turn-off-vpn.ur.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>کنیکٹ کرنے کے لیے Android کو آپ کی اجازت چاہیے۔</summary>
-
-<a id="android-permission"></a>
 
 Android کو VPN کے لیے آپ کی اجازت نہیں ملی۔ بٹن دوبارہ دبائیں اور Android کی ونڈو میں اجازت دیں۔<br>[Android پر Workbench VPN کو کون سی اجازتیں درکار ہیں؟](android-permissions.ur.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>کوئی ویب سائٹ نہیں کھلتی؟</summary>
-
-<a id="android-site"></a>
 
 کنکشن پہلے سے چالو ہے۔ ویب سائٹ کا صفحہ دوبارہ لوڈ کریں۔<br>[کوئی ویب سائٹ یا میسنجر نہیں کھلتا](site-does-not-open.ur.md)
 
@@ -213,19 +213,19 @@ Android کو VPN کے لیے آپ کی اجازت نہیں ملی۔ بٹن دو�
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone اور Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box میں منتخب پروفائل اور VPN کا سوئچ دیکھیں۔ شارٹ کٹ نہ چلے تو وہیں VPN آن کریں۔ سرورز کی فہرست تازہ کریں، کوئی دوسرا ملک آزمائیں اور دوبارہ جانچیں۔ [اضافی ترتیبات کیسے استعمال کریں؟](iphone-auto-switch.ur.md) · [ایپ اور App Store کے بغیر](iphone-built-in-vpn.ur.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>ٹی وی اور کنسول</summary>
-
-<a id="tv"></a>
 
 - [ٹی وی، کنسول یا روٹر](tv-console-router.ur.md)
 - [Android TV، Google TV، TV باکس، Apple TV، Samsung اور LG](android-tv.ur.md)

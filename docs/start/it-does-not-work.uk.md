@@ -22,35 +22,35 @@ order: 1
 
 **Який пристрій?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Комп’ютер</summary>
 
-<a id="computer"></a>
-
 **Що ви бачите?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Не підключено</summary>
-
-<a id="off"></a>
 
 Натисніть велику круглу кнопку.<br>[Відкривайте заблоковані сайти однією кнопкою](connect.uk.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Шукаємо сервер понад три хвилини</summary>
-
-<a id="search"></a>
 
 Натисніть кнопку, щоб зупинити пошук, а потім натисніть її ще раз.<br>[Відкривайте заблоковані сайти однією кнопкою](connect.uk.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Поки не вийшло</summary>
-
-<a id="not-yet"></a>
 
 **Яка мережа?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Немає інтернету</summary>
-
-<a id="offline"></a>
 
 **Яка мережа?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Слабкий зв’язок</summary>
-
-<a id="weak"></a>
 
 Нічого робити не потрібно: застосунок добирає інший сервер<br>[Перевірити швидкість і адресу](check-connection.uk.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Увімкнено, без сервера</summary>
-
-<a id="bare"></a>
 
 Підключитися через сервер<br>[Підключено, але нічого не відкривається](connected-but-nothing-opens.uk.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Сайт не відкривається?</summary>
-
-<a id="site"></a>
 
 Підключення вже працює. Оновіть сторінку сайту.<br>[Не відкривається сайт або месенджер](site-does-not-open.uk.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Підключено, але нічого не відкривається</summary>
-
-<a id="nothing"></a>
 
 Сервер зараз не працює. Перевірте його пізніше або візьміть інший.<br>[Підключено, але нічого не відкривається](connected-but-nothing-opens.uk.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Ваш сервер не відповідає.</summary>
-
-<a id="proxy"></a>
 
 Цей проксі не відповідає. Перевірте адресу й порт або запитайте продавця.<br>[Підключення через власний проксі](own-proxy.uk.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Відновити інтернет після VPN</summary>
-
-<a id="after-vpn"></a>
 
 Вимкнули VPN, а сайти не відкриваються? Огляд перевірить налаштування цього комп’ютера. Він нічого не змінює й не відкриває сайти. Назви програм дають підказку, але причина може бути іншою.<br>[Відновити інтернет після VPN](fix-internet.uk.md)<br>[Інтернет зник повністю](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Система не дозволяє відкрити застосунок.</summary>
-
-<a id="start"></a>
 
 Дивіться, [як відкрити його безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -141,19 +141,19 @@ order: 1
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Телефон Android</summary>
-
-<a id="android"></a>
 
 **Що ви бачите?**
 
 [Усе гаразд?](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Інтернет працює, але ця мережа блокує все, що ми спробували.</summary>
-
-<a id="android-blocked"></a>
 
 **Яка мережа?**
 
@@ -164,46 +164,46 @@ order: 1
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Мережа є, але інтернет не відповідає.</summary>
-
-<a id="android-offline"></a>
 
 Інтернету немає. Перевірте Wi-Fi, мобільний зв’язок або баланс і повторіть.<br>[Підключено, але нічого не відкривається](connected-but-nothing-opens.uk.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Жоден сервер цієї країни зараз не відповідає.</summary>
-
-<a id="android-country"></a>
 
 Узяти найшвидшу країну<br>[Вибрати країну](choose-country.uk.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Інший VPN увімкнено, він заважає цьому застосунку.</summary>
-
-<a id="android-vpn"></a>
 
 Відкрити налаштування VPN<br>[Як вимкнути або видалити будь-який VPN](turn-off-vpn.uk.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android чекає вашого дозволу на підключення.</summary>
-
-<a id="android-permission"></a>
 
 Android не отримав дозволу на VPN. Натисніть кнопку ще раз і погодьтеся у вікні Android.<br>[Які дозволи потрібні Workbench VPN на Android?](android-permissions.uk.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Сайт не відкривається?</summary>
-
-<a id="android-site"></a>
 
 Підключення вже працює. Оновіть сторінку сайту.<br>[Не відкривається сайт або месенджер](site-does-not-open.uk.md)
 
@@ -213,19 +213,19 @@ Android не отримав дозволу на VPN. Натисніть кноп
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone і Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. Перевірте вибраний профіль і перемикач VPN у sing-box. Якщо швидка команда не спрацює, увімкніть VPN там. Оновіть список серверів, виберіть іншу країну й повторіть перевірку. [Як працюють перемикачі](iphone-auto-switch.uk.md) · [Без програм і App Store](iphone-built-in-vpn.uk.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Телевізор і приставка</summary>
-
-<a id="tv"></a>
 
 - [Телевізор, приставка чи маршрутизатор](tv-console-router.uk.md)
 - [Android TV, Google TV, ТВ-приставки, Apple TV, Samsung і LG](android-tv.uk.md)

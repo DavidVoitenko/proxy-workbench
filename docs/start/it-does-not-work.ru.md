@@ -22,35 +22,35 @@ order: 1
 
 **Какое устройство?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Компьютер</summary>
 
-<a id="computer"></a>
-
 **Что вы видите?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Не подключено</summary>
-
-<a id="off"></a>
 
 Нажмите большую круглую кнопку.<br>[Открыть заблокированные сайты одной кнопкой](connect.ru.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Ищем сервер дольше трёх минут</summary>
-
-<a id="search"></a>
 
 Нажмите кнопку, чтобы остановить, и нажмите ещё раз.<br>[Открыть заблокированные сайты одной кнопкой](connect.ru.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Пока не получилось</summary>
-
-<a id="not-yet"></a>
 
 **Какая сеть?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Нет связи</summary>
-
-<a id="offline"></a>
 
 **Какая сеть?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Слабая связь</summary>
-
-<a id="weak"></a>
 
 Ничего делать не нужно: приложение подбирает другой сервер<br>[Проверить скорость и чистоту](check-connection.ru.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Включено, без сервера</summary>
-
-<a id="bare"></a>
 
 Подключиться через сервер<br>[Подключено, а ничего не открывается](connected-but-nothing-opens.ru.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Сайт не открывается?</summary>
-
-<a id="site"></a>
 
 Подключение уже работает. Обновите страницу сайта.<br>[Не открывается сайт или мессенджер](site-does-not-open.ru.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Подключено, а ничего не открывается</summary>
-
-<a id="nothing"></a>
 
 Сервер сейчас не работает. Проверьте его позже или возьмите другой.<br>[Подключено, а ничего не открывается](connected-but-nothing-opens.ru.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Ваш сервер не отвечает.</summary>
-
-<a id="proxy"></a>
 
 Этот прокси не отвечает. Проверьте адрес и порт или спросите продавца.<br>[Подключиться через свой прокси](own-proxy.ru.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>Вернуть интернет после VPN</summary>
-
-<a id="after-vpn"></a>
 
 Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.<br>[Вернуть интернет после VPN](fix-internet.ru.md)<br>[Интернет пропал совсем](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Система не даёт открыть программу.</summary>
-
-<a id="start"></a>
 
 Прочитайте, [как открыть её безопасно](../program/download-warnings.ru.md).
 
@@ -141,19 +141,19 @@ order: 1
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Телефон Android</summary>
-
-<a id="android"></a>
 
 **Что вы видите?**
 
 [Всё ли в порядке](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Интернет работает, но эта сеть блокирует всё, что мы попробовали.</summary>
-
-<a id="android-blocked"></a>
 
 **Какая сеть?**
 
@@ -164,46 +164,46 @@ order: 1
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Сеть есть, но интернет не отвечает.</summary>
-
-<a id="android-offline"></a>
 
 Интернета нет. Проверьте Wi-Fi, мобильную связь или баланс и повторите.<br>[Подключено, а ничего не открывается](connected-but-nothing-opens.ru.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Ни один сервер этой страны сейчас не отвечает.</summary>
-
-<a id="android-country"></a>
 
 Взять самую быструю страну<br>[Выбрать страну](choose-country.ru.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Включён другой VPN, он мешает этому приложению.</summary>
-
-<a id="android-vpn"></a>
 
 Открыть настройки VPN<br>[Как выключить или удалить любой VPN](turn-off-vpn.ru.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Android ждёт вашего разрешения на подключение.</summary>
-
-<a id="android-permission"></a>
 
 Android не получил разрешения на VPN. Нажмите кнопку ещё раз и согласитесь в окне Android.<br>[Какие разрешения просит Workbench VPN на Android](android-permissions.ru.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Сайт не открывается?</summary>
-
-<a id="android-site"></a>
 
 Подключение уже работает. Обновите страницу сайта.<br>[Не открывается сайт или мессенджер](site-does-not-open.ru.md)
 
@@ -213,19 +213,19 @@ Android не получил разрешения на VPN. Нажмите кно
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone и Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad.** Проверьте выбранный профиль и переключатель VPN в sing-box. Если команда не сработала, включите VPN там. Обновите список серверов, выберите другую страну и проверьте ещё раз. [Как работают переключатели](iphone-auto-switch.ru.md) · [Без приложений и App Store](iphone-built-in-vpn.ru.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Телевизор и приставка</summary>
-
-<a id="tv"></a>
 
 - [Телевизор, приставка, роутер](tv-console-router.ru.md)
 - [Android TV, Google TV, приставки, Apple TV, Samsung и LG](android-tv.ru.md)

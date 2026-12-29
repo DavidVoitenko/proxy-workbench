@@ -22,35 +22,35 @@ order: 1
 
 **Қандай құрылғы?**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>Компьютер</summary>
 
-<a id="computer"></a>
-
 **Не көріп тұрсыз?**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>Қосылмаған</summary>
-
-<a id="off"></a>
 
 Үлкен дөңгелек түймені басыңыз.<br>[Бұғатталған сайттарды бір түймемен ашу](connect.kk.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>Үш минуттан ұзақ Сервер ізделуде</summary>
-
-<a id="search"></a>
 
 Тоқтату үшін түймені басыңыз, содан соң қайта басыңыз.<br>[Бұғатталған сайттарды бір түймемен ашу](connect.kk.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>Әзірге болмады</summary>
-
-<a id="not-yet"></a>
 
 **Қандай желі?**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>Интернет жоқ</summary>
-
-<a id="offline"></a>
 
 **Қандай желі?**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>Әлсіз байланыс</summary>
-
-<a id="weak"></a>
 
 Ештеңе істеудің қажеті жоқ: қолданба басқа сервер таңдап жатыр<br>[Жылдамдық пен мекенжайды тексеру](check-connection.kk.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>Қосулы, серверсіз</summary>
-
-<a id="bare"></a>
 
 Сервер арқылы қосылу<br>[Қосылған, бірақ ештеңе ашылмайды](connected-but-nothing-opens.kk.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>Сайт ашылмай ма?</summary>
-
-<a id="site"></a>
 
 Қосылым қосулы. Сайт бетін қайта жүктеңіз.<br>[Сайт не мессенджер ашылмайды](site-does-not-open.kk.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>Қосылған, бірақ ештеңе ашылмайды</summary>
-
-<a id="nothing"></a>
 
 Сервер қазір жұмыс істемейді. Кейінірек тексеріңіз немесе басқасын алыңыз.<br>[Қосылған, бірақ ештеңе ашылмайды](connected-but-nothing-opens.kk.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>Серверіңіз жауап бермейді.</summary>
-
-<a id="proxy"></a>
 
 Бұл прокси жауап бермейді. Мекенжай мен портты тексеріңіз немесе сатушыдан сұраңыз.<br>[Өз проксиім арқылы қосылу](own-proxy.kk.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN-нен кейін интернетті жөндеу</summary>
-
-<a id="after-vpn"></a>
 
 VPN-ді өшірдіңіз, бірақ сайттар ашылмай ма? Тексеру ештеңені өзгертпей және сайттарды ашпай осы компьютердің баптауларын қарап шығады. Бағдарлама атаулары тек бағдар, себебі басқа болуы мүмкін.<br>[VPN-нен кейін интернетті қалпына келтіру](fix-internet.kk.md)<br>[Интернет мүлде өшіп қалды](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>Жүйе қолданбаны ашуға рұқсат бермейді.</summary>
-
-<a id="start"></a>
 
 [Қолданбаны қауіпсіз ашу жолын](../program/download-warnings.md#if-your-system-warns-about-a-download) қараңыз.
 
@@ -141,19 +141,19 @@ VPN-ді өшірдіңіз, бірақ сайттар ашылмай ма? Те
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Android телефоны</summary>
-
-<a id="android"></a>
 
 **Не көріп тұрсыз?**
 
 [Бәрі дұрыс па](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>Интернет жұмыс істеп тұр, бірақ бұл желі біз тексергеннің бәрін бұғаттайды.</summary>
-
-<a id="android-blocked"></a>
 
 **Қандай желі?**
 
@@ -164,46 +164,46 @@ VPN-ді өшірдіңіз, бірақ сайттар ашылмай ма? Те
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>Желі қосулы, бірақ интернет жауап бермейді.</summary>
-
-<a id="android-offline"></a>
 
 Интернет жоқ. Wi-Fi, мобильді интернет не теңгерімді тексеріп, қайталап көріңіз.<br>[Қосылған, бірақ ештеңе ашылмайды](connected-but-nothing-opens.kk.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>Бұл елдегі ешбір сервер қазір жауап бермейді.</summary>
-
-<a id="android-country"></a>
 
 Ең жылдам елді таңдау<br>[Елді таңдау](choose-country.kk.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>Басқа VPN қосулы және бұл қолданбаны бұғаттап тұр.</summary>
-
-<a id="android-vpn"></a>
 
 VPN баптауларын ашу<br>[Кез келген VPN-ді қалай өшіруге не жоюға болады](turn-off-vpn.kk.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>Қосылу үшін Android рұқсатыңызды сұрайды.</summary>
-
-<a id="android-permission"></a>
 
 Android VPN-ге рұқсат алмады. Түймені қайта басып, Android терезесінде рұқсат беріңіз.<br>[Workbench VPN Android-та қандай рұқсаттарды сұрайды?](android-permissions.kk.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>Сайт ашылмай ма?</summary>
-
-<a id="android-site"></a>
 
 Қосылым қосулы. Сайт бетін қайта жүктеңіз.<br>[Сайт не мессенджер ашылмайды](site-does-not-open.kk.md)
 
@@ -213,19 +213,19 @@ Android VPN-ге рұқсат алмады. Түймені қайта басып
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhone және Apple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-box ішінде таңдалған профиль мен VPN қосқышын тексеріңіз. Пәрмен істемесе, VPN-ді сол жерден қосыңыз. Серверлер тізімін жаңартып, басқа елді таңдап, қайта тексеріңіз. [Баптауларды қалай өзгертуге болады?](iphone-auto-switch.kk.md) · [Қолданбасыз және App Store дүкенінсіз](iphone-built-in-vpn.kk.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>Теледидар мен консоль</summary>
-
-<a id="tv"></a>
 
 - [Теледидар, приставка немесе роутер](tv-console-router.kk.md)
 - [Android TV, Google TV, ТВ-приставкалар, Apple TV, Samsung және LG](android-tv.kk.md)

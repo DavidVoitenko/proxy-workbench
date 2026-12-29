@@ -22,35 +22,35 @@ order: 1
 
 **どの端末ですか？**
 
+<a id="computer"></a>
+
 <details markdown="1">
 <summary>パソコン</summary>
 
-<a id="computer"></a>
-
 **何が表示されていますか？**
+
+<a id="off"></a>
 
 <details markdown="1">
 <summary>未接続</summary>
-
-<a id="off"></a>
 
 大きな丸いボタンを押します。<br>[ボタン1つでブロックされたサイトを開く](connect.ja.md)
 
 </details>
 
+<a id="search"></a>
+
 <details markdown="1">
 <summary>サーバーを検索中が3分以上続く</summary>
-
-<a id="search"></a>
 
 ボタンを押していったん止め、もう一度押します。<br>[ボタン1つでブロックされたサイトを開く](connect.ja.md)
 
 </details>
 
+<a id="not-yet"></a>
+
 <details markdown="1">
 <summary>まだつながりません</summary>
-
-<a id="not-yet"></a>
 
 **どのネットワークですか？**
 
@@ -61,10 +61,10 @@ order: 1
 
 </details>
 
+<a id="offline"></a>
+
 <details markdown="1">
 <summary>インターネット未接続</summary>
-
-<a id="offline"></a>
 
 **どのネットワークですか？**
 
@@ -74,64 +74,64 @@ order: 1
 
 </details>
 
+<a id="weak"></a>
+
 <details markdown="1">
 <summary>接続が弱い</summary>
-
-<a id="weak"></a>
 
 操作は不要です。別のサーバーを選んでいます<br>[速度と接続先を確認する](check-connection.ja.md)
 
 </details>
 
+<a id="bare"></a>
+
 <details markdown="1">
 <summary>オン（サーバーなし）</summary>
-
-<a id="bare"></a>
 
 サーバー経由で接続<br>[接続済みなのに何も開かない](connected-but-nothing-opens.ja.md)
 
 </details>
 
+<a id="site"></a>
+
 <details markdown="1">
 <summary>サイトが開かない場合</summary>
-
-<a id="site"></a>
 
 すでに接続されています。サイトのページを再読み込みしてください。<br>[サイトやメッセージアプリが開かない](site-does-not-open.ja.md)
 
 </details>
 
+<a id="nothing"></a>
+
 <details markdown="1">
 <summary>接続済みなのに何も開かない</summary>
-
-<a id="nothing"></a>
 
 今は使えません。後で確認するか、別のサーバーを使ってください。<br>[接続済みなのに何も開かない](connected-but-nothing-opens.ja.md)
 
 </details>
 
+<a id="proxy"></a>
+
 <details markdown="1">
 <summary>自分のサーバーが応答しません。</summary>
-
-<a id="proxy"></a>
 
 このプロキシは応答しません。アドレスとポートを確認するか、販売元に問い合わせてください。<br>[自分のプロキシで接続する](own-proxy.ja.md)
 
 </details>
 
+<a id="after-vpn"></a>
+
 <details markdown="1">
 <summary>VPN 後のインターネットを直す</summary>
-
-<a id="after-vpn"></a>
 
 VPN をオフにしてから接続できなくなりましたか？何も変更せず、サイトも開かずにこのパソコンの設定を確認します。アプリ名は手がかりであり、原因は別のことがあります。<br>[VPN 後のインターネットを直す](fix-internet.ja.md)<br>[インターネットがまったく使えなくなったとき](#gone)
 
 </details>
 
+<a id="start"></a>
+
 <details markdown="1">
 <summary>システムがアプリを開かせてくれない。</summary>
-
-<a id="start"></a>
 
 [安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を見てください。
 
@@ -141,19 +141,19 @@ VPN をオフにしてから接続できなくなりましたか？何も変更�
 
 </details>
 
+<a id="android"></a>
+
 <details markdown="1">
 <summary>Androidスマートフォン</summary>
-
-<a id="android"></a>
 
 **何が表示されていますか？**
 
 [問題はありませんか](#health)
 
+<a id="android-blocked"></a>
+
 <details markdown="1">
 <summary>インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。</summary>
-
-<a id="android-blocked"></a>
 
 **どのネットワークですか？**
 
@@ -164,46 +164,46 @@ VPN をオフにしてから接続できなくなりましたか？何も変更�
 
 </details>
 
+<a id="android-offline"></a>
+
 <details markdown="1">
 <summary>ネットワークはありますが、インターネットが応答しません。</summary>
-
-<a id="android-offline"></a>
 
 インターネットにつながっていません。Wi-Fi、モバイルデータ、残高を確認して、もう一度お試しください。<br>[接続済みなのに何も開かない](connected-but-nothing-opens.ja.md)
 
 </details>
 
+<a id="android-country"></a>
+
 <details markdown="1">
 <summary>この国のサーバーは今どれも応答しません。</summary>
-
-<a id="android-country"></a>
 
 最速の国を使う<br>[国を選ぶ](choose-country.ja.md)
 
 </details>
 
+<a id="android-vpn"></a>
+
 <details markdown="1">
 <summary>別のVPNがオンのため、このアプリを使えません。</summary>
-
-<a id="android-vpn"></a>
 
 VPN の設定を開く<br>[VPN をオフにする・削除する方法](turn-off-vpn.ja.md)
 
 </details>
 
+<a id="android-permission"></a>
+
 <details markdown="1">
 <summary>接続するには Android での許可が必要です。</summary>
-
-<a id="android-permission"></a>
 
 VPN が許可されませんでした。もう一度ボタンをタップし、Android の画面で許可してください。<br>[Workbench VPN が Android で求める権限とは？](android-permissions.ja.md)
 
 </details>
 
+<a id="android-site"></a>
+
 <details markdown="1">
 <summary>サイトが開かない場合</summary>
-
-<a id="android-site"></a>
 
 すでに接続されています。サイトのページを再読み込みしてください。<br>[サイトやメッセージアプリが開かない](site-does-not-open.ja.md)
 
@@ -213,19 +213,19 @@ VPN が許可されませんでした。もう一度ボタンをタップし、A
 
 </details>
 
+<a id="iphone"></a>
+
 <details markdown="1">
 <summary>iPhoneとApple TV</summary>
-
-<a id="iphone"></a>
 
 **iPhone / iPad**. sing-boxで選択中のプロファイルとVPNのスイッチを確認してください。ショートカットが動かないときは、sing-boxでVPNをオンにしてください。 サーバー一覧を更新し、別の国を選んでもう一度確認してください。 [設定の切り替え方](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md)
 
 </details>
 
+<a id="tv"></a>
+
 <details markdown="1">
 <summary>テレビとゲーム機</summary>
-
-<a id="tv"></a>
 
 - [テレビ、ゲーム機、ルーターで使う](tv-console-router.ja.md)
 - [Android TV、Google TV、テレビボックス、Apple TV、Samsung、LG](android-tv.ja.md)
