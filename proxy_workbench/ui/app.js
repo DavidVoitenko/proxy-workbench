@@ -9771,6 +9771,29 @@ const messages = {
     'workspace.networkChoice.copy': "Copy three keys",
     'workspace.networkChoice.folder': "Key files saved in {folder}",
     'workspace.networkChoice.hide': "Hide keys",
+    'workspace.firstWay.title': "The better way for each new site",
+    'workspace.firstWay.on': "Compare the direct way and the VPN",
+    'workspace.firstWay.onHint': "When you first open a site, the app asks for its front page both ways and remembers the better one for 6 hours. What you send goes out once.",
+    'workspace.firstWay.risk': "A site that opens directly sees your address, and your provider sees its name.",
+    'workspace.firstWay.blocked': "Also compare sites that are often blocked",
+    'workspace.firstWay.blockedHint': "Your provider will see their names. Without this tick they stay in the VPN.",
+    'workspace.firstWay.list': "List of ways",
+    'workspace.firstWay.forget': "Forget what was found",
+    'workspace.firstWay.waitCountry': "Paused: you have chosen a country, so every site stays in the VPN.",
+    'workspace.firstWay.waitProtected': "Paused: sites stay in the VPN while your address is hidden, the computer goes offline without it, or double protection or Tor is on.",
+    'workspace.firstWay.waitWithout': "Paused: this needs a connection through a server.",
+    'workspace.firstWay.waitOthers': "Paused: other devices use this connection too.",
+    'workspace.firstWay.waitPrograms': "Paused: only chosen programs use the VPN.",
+    'workspace.firstWay.waitWeak': "Paused while “Weak connection” is on, to save traffic.",
+    'workspace.firstWay.empty': "Nothing compared yet. Turn on the VPN and open any site.",
+    'workspace.firstWay.asking': "Comparing sites: {count}",
+    'workspace.firstWay.goesDirect': "Opens directly. Directly: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.goesVpn': "Goes through the VPN. Directly: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.closed': "does not open",
+    'workspace.firstWay.keep': "Do not compare",
+    'workspace.firstWay.kept': "Not compared. Follows your usual rules.",
+    'workspace.firstWay.again': "Compare again",
+    'workspace.firstWay.failed': "Could not save. Try again.",
     'workspace.netUi.modes.title': "Network modes",
     'workspace.netUi.modes.weakTitle': "Weak connection",
     'workspace.netUi.modes.weakHint': "Checks servers less often and waits longer for replies to save traffic on a slow link.",
@@ -21784,6 +21807,29 @@ const messages = {
     'workspace.networkChoice.copy': "Копировать три ключа",
     'workspace.networkChoice.folder': "Файлы с ключами сохранены в папке {folder}",
     'workspace.networkChoice.hide': "Скрыть ключи",
+    'workspace.firstWay.title': "Лучший путь для каждого нового сайта",
+    'workspace.firstWay.on': "Сравнивать прямой путь и VPN",
+    'workspace.firstWay.onHint': "Когда вы впервые открываете сайт, программа запрашивает его главную страницу двумя путями и помнит лучший 6 часов. То, что отправляете вы, уходит один раз.",
+    'workspace.firstWay.risk': "Сайт, который открывается напрямую, видит ваш адрес, а провайдер видит имя сайта.",
+    'workspace.firstWay.blocked': "Сравнивать и сайты, которые часто блокируют",
+    'workspace.firstWay.blockedHint': "Провайдер увидит их имена. Без этой галочки они остаются в VPN.",
+    'workspace.firstWay.list': "Список путей",
+    'workspace.firstWay.forget': "Забыть найденное",
+    'workspace.firstWay.waitCountry': "Пауза: вы выбрали страну, поэтому все сайты остаются в VPN.",
+    'workspace.firstWay.waitProtected': "Пауза: сайты остаются в VPN, пока вы скрываете адрес, отключаете интернет без VPN или включили двойную защиту или Tor.",
+    'workspace.firstWay.waitWithout': "Пауза: нужно подключение через сервер.",
+    'workspace.firstWay.waitOthers': "Пауза: этим подключением пользуются и другие устройства.",
+    'workspace.firstWay.waitPrograms': "Пауза: через VPN идут только выбранные программы.",
+    'workspace.firstWay.waitWeak': "Пауза, пока включена «Слабая связь»: так экономится трафик.",
+    'workspace.firstWay.empty': "Пока ничего не сравнивалось. Включите VPN и откройте любой сайт.",
+    'workspace.firstWay.asking': "Сравниваем сайты: {count}",
+    'workspace.firstWay.goesDirect': "Открывается напрямую. Напрямую: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.goesVpn': "Идёт через VPN. Напрямую: {direct}. VPN: {vpn}.",
+    'workspace.firstWay.closed': "не открывается",
+    'workspace.firstWay.keep': "Не сравнивать",
+    'workspace.firstWay.kept': "Не сравнивается. Идёт по вашим обычным правилам.",
+    'workspace.firstWay.again': "Сравнивать снова",
+    'workspace.firstWay.failed': "Не удалось сохранить. Попробуйте ещё раз.",
     'workspace.netUi.modes.title': "Режимы сети",
     'workspace.netUi.modes.weakTitle': "Слабая связь",
     'workspace.netUi.modes.weakHint': "Реже проверяет серверы и дольше ждёт ответа, чтобы меньше тратить трафик при медленной связи.",
@@ -28894,6 +28940,95 @@ const appleHomeState = (() => {
   };
 })();
 
+// The better way of each newly opened site: two ticks that are saved at once, and the list of ways.
+// The service compares and forgets. This page only shows what it has found out.
+function setupFirstWay(refresh) {
+  const box = $('ob-first-way');
+  if (!box) return () => {};
+  const el = id => $('ob-first-way-' + id);
+  const label = (key, values) => uiLabel('firstWay.' + key, values);
+  const ticks = {first_way: el('on'), first_way_blocked: el('blocked')};
+  const waits = {country: 'waitCountry', protected: 'waitProtected', without_server: 'waitWithout', others: 'waitOthers',
+    programs: 'waitPrograms', weak: 'waitWeak'};
+  let shown = null, asked = {}, busy = false, failed = false;
+  const write = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  const names = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+  const time = found => found?.ok === true
+    ? uiLabel('netUi.video.ms', {value: new Intl.NumberFormat(lang).format(Math.max(0, Number(found.ms) || 0))}) : label('closed');
+
+  async function send(fields) {
+    if (busy) return;
+    busy = true;
+    render();
+    try {
+      failed = (await api('/api/unblock', fields, {timeoutMs: 15000}))?.ok !== true;
+      await refresh();
+    } catch {
+      failed = true;
+    } finally {
+      busy = false;
+      asked = {};
+      render();
+    }
+  }
+
+  function row(site, text, action, keep) {
+    const item = document.createElement('li'), name = document.createElement('b'), more = document.createElement('small');
+    const button = document.createElement('button');
+    name.textContent = site;
+    name.dir = 'ltr';
+    more.textContent = text;
+    button.type = 'button';
+    button.className = 'button light compact';
+    button.textContent = label(action);
+    button.setAttribute('aria-label', label(action) + ': ' + site);
+    button.disabled = busy;
+    button.addEventListener('click', () => send({action: 'first_way.keep', site, keep}));
+    item.append(name, more, button);
+    return item;
+  }
+
+  function render() {
+    box.hidden = !shown;
+    if (!shown) return;
+    const on = asked.first_way ?? shown.enabled === true;
+    ticks.first_way.checked = on;
+    ticks.first_way_blocked.checked = asked.first_way_blocked ?? shown.blocked === true;
+    for (const tick of Object.values(ticks)) tick.disabled = busy;
+    el('more').hidden = !on;
+    el('blocked-box').hidden = shown.usual === 'direct';        // There they open directly anyway.
+    write(el('message'), failed ? label('failed') : '');
+    if (!on) return;
+    const items = Array.isArray(shown.items) ? shown.items.filter(item => typeof item?.site === 'string') : [];
+    const kept = names(shown.kept), wait = waits[shown.paused], count = Number(shown.waiting) || 0;
+    write(el('state'), wait ? label(wait) : count ? label('asking', {count}) : items.length ? '' : label('empty'));
+    el('forget').hidden = !items.length;
+    el('forget').disabled = busy;
+    const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
+    if (list.dataset.signature === signature) return;
+    list.dataset.signature = signature;
+    list.hidden = !items.length && !kept.length;
+    list.replaceChildren(
+      ...items.map(item => row(item.site, label(item.way === 'direct' ? 'goesDirect' : 'goesVpn',
+        {direct: time(item.direct), vpn: time(item.vpn)}), 'keep', true)),
+      ...kept.map(site => row(site, label('kept'), 'again', false)));
+  }
+
+  for (const [name, tick] of Object.entries(ticks)) {
+    tick.addEventListener('change', () => {
+      asked = {[name]: tick.checked};
+      send({action: 'save_options', [name]: tick.checked});
+    });
+  }
+  el('forget').addEventListener('click', () => send({action: 'first_way.forget'}));
+  document.addEventListener('pwb:language', render);
+  return reply => {
+    shown = reply?.first_way && typeof reply.first_way === 'object' ? reply.first_way : null;
+    render();
+  };
+}
 // 4.5.0 desktop controls for network checks, optional modes, pre-connect conflicts,
 // click-only OONI links and antivirus inspection guidance.
 const NET_MODE_KEYS = ['weak_link', 'strict_network', 'two_paths'];
@@ -28929,6 +29064,7 @@ function setupNetworkUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
   const hasModes = view => Boolean(view?.options && NET_MODE_KEYS.some(key => key in view.options));
 
+  const firstWay = setupFirstWay(refresh);
   let netView = null;
   let heroPlaced = false;
   let modesDirty = false;
@@ -29670,6 +29806,7 @@ function setupNetworkUi(refresh) {
   }
 
   function applyState(reply) {
+    firstWay(reply);
     if (!reply) return checkJobs([]);
     netView = reply;
     appleHomeState(reply.tools || {});

@@ -4775,6 +4775,19 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-first-way",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Найти лучший путь для каждого нового сайта",
+  "en": "Find the better way for each new site",
+  "what_ru": "При первом открытии сайта программа сравнивает прямой путь и VPN, 6 часов помнит лучший и показывает его в списке путей.",
+  "what_en": "When you first open a site, the app compares the direct way and the VPN, remembers the better one for 6 hours and shows it in the list of ways.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Лучший путь для каждого нового сайта",
+  "where_en": "Internet → All ways and settings → Choose which sites go through the connection → The better way for each new site",
+  "guide": "docs/vpn/network-modes.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-45-conflicts",
   "group": "Диагностика VPN",
   "level": "simple",

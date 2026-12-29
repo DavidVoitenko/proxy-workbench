@@ -65,4 +65,40 @@ This calculation uses a 40,960-byte sample for each check of an ordinary page. T
 
 Other sites share the first server to answer the control request. The service does not duplicate browser requests. Each site keeps its exit address while its server responds. The address can change on failure. If only one server works, it handles all sites. Country selection, a pinned server, Always hide my address, a chain, double protection and Tor take priority.
 
+## The better way for each new site
+
+Some sites open better past the VPN: they are near you, or they refuse the address of a server. Others open only through it. In versions after 4.6.0 the app can find this out by itself. The setting starts off.
+
+1. Open **Internet → All ways and settings → Choose which sites go through the connection**.
+2. Under **The better way for each new site**, tick **Compare the direct way and the VPN**. It is saved at once, and you do not have to reconnect.
+3. Open sites as usual.
+
+The first opening takes the usual way and does not wait. Beside it the app asks for the front page of that site both ways. The better way counts from the next connection on, for 6 hours. A page that is already open stays where it is. Another way is chosen only when the site does not open the usual way, or when the other one takes at least 30 percent and 150 milliseconds less.
+
+**What you send goes out once.** Forms, files, logins and payments are never repeated. The questions of the app carry no cookies, no password and nothing from your page. It does not follow a redirect to another site.
+
+### What stays in the VPN
+
+These sites are never compared:
+
+- sites from your own lists, sites that must open, and sites with a country or a server of their own
+- AI services, because they look at the country and not only at the speed
+- sites that show your address, and those with which the app checks the connection
+- everything, while you hide your address, stay offline without the connection, have chosen a country, or use a chain, double protection or Tor
+
+Sites that are often blocked are not asked directly either. If you agree that your provider sees their names, tick **Also compare sites that are often blocked**. The app cannot know every blocked site in advance. When a direct question meets a block, it asks no other name of that site directly for 6 hours.
+
+A site that opens directly sees your usual address, and your provider sees its name. That is why nothing is compared until you switch it on.
+
+If only sites from your list go through the server, it works the other way round: a site that does not open directly moves into the VPN for 6 hours. When a stranger’s server is in use, speed alone does not move a site there.
+
+### The list of ways
+
+Under the setting you see each compared site, the way it takes and the time of both answers.
+
+- **Do not compare**. The site follows your usual rules again, together with the names below it. **Compare again** takes this back.
+- **Forget what was found**. The list is emptied, and sites are compared at their next opening.
+
+The list is kept in memory only. It is gone when you join another network, disconnect, switch the setting off or close the app. A page that needs several names of one site can use both ways at once. If a site then asks you to sign in again, press **Do not compare**.
+
 Something does not work? Ask an AI or write to the project.

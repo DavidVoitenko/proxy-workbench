@@ -579,6 +579,10 @@ class Sites:
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
 
+    def asked(self):
+        """The sites that the looks at this connection ask through it."""
+        return self._sites
+
     def active_paths(self, sites=()):
         session = self._service.connection.session
         paths = session.site_paths() if session is not None and hasattr(session, 'site_paths') else {}

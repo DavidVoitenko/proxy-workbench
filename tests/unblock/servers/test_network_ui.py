@@ -47,6 +47,20 @@ class Source(unittest.TestCase):
                 self.assertNotIn('\u2014', en[key])
                 self.assertNotIn('\u2014', ru[key])
 
+    def test_the_better_way_speaks_every_language(self):
+        cats = self.catalogs()
+        en = {key: text for key, text in cats['en'].items() if key.startswith('workspace.firstWay.')}
+        self.assertEqual(len(en), 23)
+        for code, words in cats.items():
+            for key, text in en.items():
+                with self.subTest(code=code, key=key):
+                    self.assertTrue(words[key].strip())
+                    self.assertEqual(Counter(re.findall(r'\{\w+\}', words[key])), Counter(re.findall(r'\{\w+\}', text)))
+                    self.assertNotIn('\u2014', words[key])
+                    if code != 'en':
+                        self.assertNotEqual(words[key], text)
+            self.assertIn(words['workspace.netUi.modes.weakTitle'], words['workspace.firstWay.waitWeak'])
+
     def test_unique_dom_ids(self):
         ids = Counter(re.findall(r'\sid="([^"]+)"', (UI / 'index.html').read_text(encoding='utf-8')))
         self.assertEqual([name for name, count in ids.items() if count > 1], [])
@@ -190,6 +204,57 @@ class NetworkUi(unittest.TestCase):
             self.stub.replies['check.video'] = dict(ok=False, code=code)
             self.page.locator('#ob-video-run').click()
             expect(self.page.locator('#ob-video-verdict')).to_contain_text(expected)
+
+    def test_the_better_way_is_off_saved_at_once_and_shows_the_list_of_ways(self):
+        from playwright.sync_api import expect
+        shown = self.stub.state['first_way'] = dict(enabled=False, blocked=False, paused=None, usual='vpn', waiting=0, kept=[], items=[])
+
+        def save(body):
+            for name, field in (('first_way', 'enabled'), ('first_way_blocked', 'blocked')):
+                shown[field] = body.get(name, shown[field])
+
+        def keep(body):
+            shown['items'] = [row for row in shown['items'] if row['site'] != body['site']]
+            shown['kept'] = [body['site']] if body['keep'] else []
+            return dict(ok=True, **shown)
+        self.stub.replies.update({'save_options': lambda body: save(body) or dict(ok=True), 'first_way.keep': keep,
+                                  'first_way.forget': lambda body: shown.update(items=[]) or dict(ok=True)})
+        self.connect()
+        self.open('routes')
+        box = self.page.locator('#ob-first-way')
+        expect(box.locator('#ob-first-way-on')).not_to_be_checked()
+        expect(box.locator('#ob-first-way-more')).to_be_hidden()
+        box.locator('#ob-first-way-on').check()
+        expect(box.locator('#ob-first-way-state')).to_have_text('Nothing compared yet. Turn on the VPN and open any site.')
+        self.assertEqual([{key: value for key, value in call.items() if key != 'csrf'} for call in self.stub.calls if call['action'] == 'save_options'],
+                         [dict(action='save_options', first_way=True)])
+        shown['items'] = [
+            dict(site='shop.example', way='direct', direct=dict(ok=True, code=None, ms=120), vpn=dict(ok=True, code=None, ms=1640), at=1, left=9),
+            dict(site='news.example', way='vpn', direct=dict(ok=False, code='site_unreachable', ms=8000), vpn=dict(ok=True, code=None, ms=300), at=1, left=9)]
+        box.locator('#ob-first-way-blocked').check()
+        rows = box.locator('#ob-first-way-list li')
+        expect(rows).to_have_count(2)
+        expect(rows.nth(0)).to_contain_text('Opens directly. Directly: 120 ms. VPN: 1,640 ms.')
+        expect(rows.nth(1)).to_contain_text('Goes through the VPN. Directly: does not open. VPN: 300 ms.')
+        self.assertTrue(shown['blocked'])
+        if folder := os.environ.get('PROXY_WORKBENCH_TEST_PICTURES'):
+            box.screenshot(path=os.path.join(folder, 'first-way.png'))
+        rows.nth(0).get_by_role('button', name='Do not compare: shop.example').click()
+        expect(rows.nth(1)).to_contain_text('Not compared. Follows your usual rules.')
+        rows.nth(1).get_by_role('button', name='Compare again: shop.example').click()
+        expect(rows).to_have_count(1)
+        box.locator('#ob-first-way-forget').click()
+        expect(rows).to_have_count(0)
+        # The form around it has not changed, so the state goes on filling it.
+        self.assertFalse([call for call in self.stub.calls if call['action'] == 'start'])
+        shown.update(paused='protected', usual='direct')
+        box.locator('#ob-first-way-blocked').uncheck()
+        expect(box.locator('#ob-first-way-state')).to_contain_text('Paused: sites stay in the VPN')
+        expect(box.locator('#ob-first-way-blocked-box')).to_be_hidden()
+        self.stub.replies['save_options'] = dict(ok=False, code='storage')
+        box.locator('#ob-first-way-on').uncheck()
+        expect(box.locator('#ob-first-way-message')).to_have_text('Could not save. Try again.')
+        expect(box.locator('#ob-first-way-on')).to_be_checked()
 
     def test_network_modes_default_off_save_restore_and_suggestion(self):
         from playwright.sync_api import expect

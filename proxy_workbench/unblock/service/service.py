@@ -142,7 +142,7 @@ class Service:
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
         self._guard = self._shield = self._opens = self._opened = self._hours = None
-        self._game = self._pins = self._country_hours = None
+        self._game = self._pins = self._country_hours = self._first_way = None
         from ..connection.warm import WarmCore
         self.warm = WarmCore(self.data)
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
@@ -631,6 +631,14 @@ class Service:
             return self._pins
 
     @property
+    def first_way(self):
+        with self._life:
+            if self._first_way is None:
+                from .first_way import FirstWay
+                self._first_way = FirstWay(self)
+            return self._first_way
+
+    @property
     def country_hours(self):
         with self._life:
             if self._country_hours is None:
@@ -995,6 +1003,7 @@ class Service:
                 await self.truth.tick()
                 self.game.tick()
                 await self.pins.tick()
+                await self.first_way.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if self.home is not None:
@@ -1220,7 +1229,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
-                    truth=self.truth.view(), pins=pins_view, shield=self.shield.view(), game=game_view,
+                    truth=self.truth.view(), pins=pins_view, first_way=self.first_way.view(), shield=self.shield.view(), game=game_view,
                     vault=vault_info,
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),

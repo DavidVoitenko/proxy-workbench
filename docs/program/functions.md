@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -178,6 +178,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 - [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
 - [Choose ready-made site rules](../start/whole-computer.md). Review which sites and subdomains use the VPN and which can see your address with your consent. Your rules take priority. · `Internet → All ways and settings → Choose which sites go through the connection → Ready-made site rules`
 - [Compare two paths to required sites](../vpn/network-modes.md). Automatic selection remembers which of two servers replied first for each of up to eight required sites. · `Internet → All ways and settings → Choose which sites go through the connection → More settings → Two paths`
+- [Find the better way for each new site](../vpn/network-modes.md). When you first open a site, the app compares the direct way and the VPN, remembers the better one for 6 hours and shows it in the list of ways. · `Internet → All ways and settings → Choose which sites go through the connection → The better way for each new site`
 
 **Invitations of devices**
 
