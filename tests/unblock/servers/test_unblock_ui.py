@@ -1855,7 +1855,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
         expect(self.page.locator('#ob-tile-country')).to_contain_text('The fastest one')
         self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all('rows => rows.map(row => row.id)'),
-                         ['ob-connect', 'ob-tile-country', 'ob-home-own', 'ob-home-ways'])
+                         ['ob-connect', 'ob-tile-country', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
         expect(home.locator('.ob-tiles')).to_be_hidden()
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
@@ -2596,7 +2596,7 @@ class Desktop(unittest.TestCase):
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
                 shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
-                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-ways'])
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect

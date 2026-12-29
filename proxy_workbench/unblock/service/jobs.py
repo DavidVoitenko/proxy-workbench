@@ -172,7 +172,8 @@ unsupported_settings unsupported_system unsupported_tls unsupported_transport un
 until untrusted_version unverified up upload_damaged upload_incomplete upload_missing upload_out_of_order user_exists
 user_not_found vault_key_lost vault_locked vault_unavailable vpn_is_on warp_account_gone warp_amnezia_incompatible
 warp_invalid_account warp_invalid_response warp_no_endpoint warp_not_allowed warp_rate_limited warp_rejected
-warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret whitelist_off whitelist_only
+warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret wg_invalid_preshared_key
+wg_missing_endpoint wg_missing_interface wg_missing_peer wg_not_conf whitelist_off whitelist_only
 whitelist_unclear windows_check_unavailable withdrawn wizard_changed wizard_file_damaged wizard_file_newer
 write_failed wrong_answer wrong_checksum wrong_code wrong_password wrong_step wrong_version
 '''.split())
@@ -469,8 +470,12 @@ class Confirmations:
             raise UnblockError('confirm_expired')
         return saved[2]
 
-    def discard(self, action):
+    def discard(self, action, token=None):
         with self._lock:
+            if type(token) is str and token:
+                saved = self._plans.get(action)
+                if saved is None or not token.isascii() or not secrets.compare_digest(saved[0], token):
+                    return
             self._plans.pop(action, None)
 
     def clear(self):

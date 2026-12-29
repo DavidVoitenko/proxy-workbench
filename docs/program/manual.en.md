@@ -259,6 +259,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
 | The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
+| WireGuard `.conf` file | **I have a .conf file**: choose or drop the file, review the country and server address without keys, and press **Connect**. [Guide](../start/wireguard-linux-window.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
 | A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
@@ -355,7 +356,7 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 - **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](../vpn/speed-and-cleanliness.md). A good result can be shown to others as a picture: [what it tells](../vpn/speed-and-cleanliness.md#share-the-result).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
-- In full view, **Internet** shows the connection button, country selector, **Speed and cleanliness** and **I have my own proxy**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
+- In full view, **Internet** shows the connection button, country selector, **Speed and cleanliness**, **I have my own proxy** and **I have a .conf file**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)

@@ -81,8 +81,8 @@ class InternetPageInTheFrame(unittest.TestCase):
                     names = [row[0] for row in shown]
                     self.assertEqual(names[0], 'ob-connect')
                     self.assertIn('ob-place' if connected else 'ob-tile-country', names)        # The country, always at the same place.
-                    self.assertEqual(names[-2:], ['ob-home-own', 'ob-home-ways'])
-                    self.assertLessEqual(len(names), 5, names)
+                    self.assertEqual(names[-3:], ['ob-home-own', 'ob-home-conf', 'ob-home-ways'])
+                    self.assertLessEqual(len(names), 6, names)
                     for name, left, top, right, bottom in shown:
                         self.assertTrue(0 <= left and right <= 1440 and 0 <= top and bottom <= 900, (name, left, top, right, bottom))
 

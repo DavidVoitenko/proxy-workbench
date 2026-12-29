@@ -1498,3 +1498,41 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
   #page-unblock .ob-net-choice { padding: 12px; }
   #page-unblock .ob-net-choice .button { width: 100%; }
 }
+#page-unblock .ob-wg-drop {
+  align-items: center; text-align: center; border-style: dashed;
+  padding: 20px 16px; transition: border-color 140ms ease, background 140ms ease;
+}
+#page-unblock .ob-wg-drop.ob-wg-drop-over,
+#page-unblock .ob-wg-preview.ob-wg-drop-over {
+  border-color: var(--pw-accent); outline: 2px dashed var(--pw-accent); outline-offset: 4px;
+  background: color-mix(in srgb, var(--pw-accent) 10%, transparent);
+}
+#page-unblock .ob-wg-drop .hint { margin: 0; }
+#page-unblock .ob-wg-pick { cursor: pointer; }
+#page-unblock .ob-wg-preview { gap: 14px; min-width: 0; }
+#page-unblock #ob-wg-conf-servers { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#page-unblock .ob-wg-server {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg-surface-elevated);
+  min-width: 0;
+}
+#page-unblock .ob-wg-server-head {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+#page-unblock .ob-wg-server-head strong { overflow-wrap: anywhere; }
+#page-unblock .ob-wg-country { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+#page-unblock .ob-wg-country .ob-flag {
+  width: 22px; height: 22px; flex: 0 0 22px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+}
+#page-unblock .ob-wg-server .ob-facts {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px; align-items: center; margin: 0; padding: 0; font-size: 14px;
+}
+#page-unblock .ob-wg-server .ob-facts dd {
+  margin: 0; font-family: inherit; font-size: 14px; text-align: start; overflow-wrap: anywhere;
+}
+#page-unblock .ob-wg-addr { font-family: var(--font-mono); font-size: 13px; unicode-bidi: isolate; }
+#page-unblock .ob-wg-server .hint { margin: 0; }
+#page-unblock .ob-wg-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+#page-unblock .ob-wg-actions > button { width: 100%; }
