@@ -9,8 +9,8 @@ Proxy Workbench can start when you log in and keep working after you close its t
 There is nothing to switch on. When you start Proxy Workbench, it opens the page first and loads everything else behind it.
 
 1. Start Proxy Workbench. The browser opens at once.
-2. You can already look around: the page is there, and your settings fill in first.
-3. The connection, the gateway and the local API follow. If you press a button before they are ready, the app carries out your request as soon as they are.
+2. You can already look around, enter a site and choose a country. Your settings fill in first.
+3. The connection, the gateway and the local API follow. **Find** lights up when they are ready. If you press another button before that, the app carries out your request as soon as it can.
 
 A panel for a single server, SSH or WireGuard is loaded when you open it for the first time.
 
