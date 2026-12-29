@@ -70,7 +70,7 @@ Two devices of yours on the same home Wi-Fi can pass each other public servers t
 1. Both devices must allow public servers. Personal servers are never sent. This transfer goes directly over Wi-Fi outside the VPN, and it is unavailable when strict protection settings are enabled.
 2. On the device that has working public servers, press **Share once**. Access stays open for 5 minutes for up to 8 public servers that passed a check in the last day.
 3. Give the code to the other device. A phone scans it with the camera. For a computer, send the code from the phone to yourself in any chat and paste it. Then press **Receive once and review**. Each code works once, and the transfer is encrypted.
-4. Check the preview and press **Add to my list** if you want to keep the servers. To stop early, press **Turn off** on the computer or **Stop sharing** on the phone.
+4. Check the preview and press **Add to my list** if you want to keep the servers. To stop early, press **Turn off** on the computer or **Stop sharing** on the Android phone.
 
 Learn what different server owners can see in [how safe it is](is-it-safe.md).
 
