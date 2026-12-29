@@ -83,7 +83,9 @@ apt-get install -y -qq sudo openjdk-21-jdk-headless > /dev/null
 update-alternatives --set java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
 chown -R vagrant "$home_vagrant"
 path=$(sudo --user vagrant -i printenv PATH)
-vagrant=(sudo --preserve-env --user vagrant env "PATH=$fdroidserver:$path" "HOME=$home_vagrant")
+# sudo drops PYTHONPATH, and `fdroid fetchsrclibs` is a plugin from its folder examples.
+vagrant=(sudo --preserve-env --user vagrant env "PATH=$fdroidserver:$path" "PYTHONPATH=$PYTHONPATH" "PYTHONUNBUFFERED=true"
+  "HOME=$home_vagrant")
 "${vagrant[@]}" fdroid fetchsrclibs "$app:$version" --verbose 2>&1 | tail -n 5
 # It scans the source before the build, and afterwards reads the version, the name and the debug marks of the package.
 (unset CI; "${vagrant[@]}" fdroid build --verbose --test --refresh-scanner --on-server --no-tarball "$app:$version")
