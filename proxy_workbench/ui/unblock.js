@@ -5180,6 +5180,14 @@
     goTo('country');
     loadCountryServers(code);
   }
+  const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+  const validProxyCountry = code => {
+    const clean = String(code || '').trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+  };
+  function openCountryProxies(code) {
+    if (typeof window.openProxiesForCountry === 'function') window.openProxiesForCountry(code);
+  }
   function checkedAgo(at) {
     if (!Number.isFinite(at) || at <= 0) return '';
     const minutes = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
@@ -5218,16 +5226,33 @@
   }
   function countryRow(item) {
     const row = placeRow(item);
-    if (!item.open) return row;
-    const box = node('div', 'ob-country-row'), open = node('button', 'ob-country-open');
-    open.type = 'button';
-    open.title = label('places.openCountry', {country: item.title});
-    open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
-    const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
-    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
-    open.append(icon);
-    open.addEventListener('click', item.open);
-    box.append(row, open);
+    if (!item.open && !item.proxies) return row;
+    const box = node('div', 'ob-country-row' + (item.open && item.proxies ? ' ob-has-two' : ''));
+    box.append(row);
+    if (item.proxies) {
+      const proxiesBtn = node('button', 'ob-country-proxies');
+      proxiesBtn.type = 'button';
+      proxiesBtn.dataset.countryProxies = item.code || '';
+      const proxiesLabel = label('places.countryProxies', {country: item.title});
+      proxiesBtn.title = proxiesLabel;
+      proxiesBtn.setAttribute('aria-label', proxiesLabel);
+      const layersIcon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      layersIcon.append(elSvg('path', {d: 'm12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'}));
+      proxiesBtn.append(layersIcon);
+      proxiesBtn.addEventListener('click', item.proxies);
+      box.append(proxiesBtn);
+    }
+    if (item.open) {
+      const open = node('button', 'ob-country-open');
+      open.type = 'button';
+      open.title = label('places.openCountry', {country: item.title});
+      open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
+      const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
+      open.append(icon);
+      open.addEventListener('click', item.open);
+      box.append(open);
+    }
     return box;
   }
   /** One checked server. The star and ban are buttons beside the row, so none hides another. */
@@ -5398,7 +5423,8 @@
     const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
     const usualRows = list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null}));
     const toRow = item => ({code: item.code, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.code,
-      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null});
+      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null,
+      proxies: validProxyCountry(item.code) ? () => openCountryProxies(item.code) : null});
     const allMerged = [...rows, ...usualRows];
     if (countryOrder === 'name') {
       allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
@@ -5476,6 +5502,11 @@
     const stopMoreId = (moreJobId && moreCountry === activeCountry ? moreJobId : null) || runningMore?.id || null;
     if (stopMoreId || (morePending && moreCountry === activeCountry)) actions.push(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountrySheet(); renderNowLines(); } }, 'ob-quiet'));
     else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
+    if (validProxyCountry(activeCountry)) {
+      const proxiesBtn = button('places.proxiesOfCountry', () => openCountryProxies(activeCountry), 'ob-quiet');
+      proxiesBtn.dataset.countryProxies = activeCountry;
+      actions.push(proxiesBtn);
+    }
     el('country-actions').replaceChildren(...actions);
     const listBox = el('country-servers'), rows = list(data?.servers);
     if (rows.length) {

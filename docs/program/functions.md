@@ -1,5 +1,5 @@
 ---
-title: "All 1,384 functions"
+title: "All 1,385 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,384 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.6.0 includes 1,385 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -608,6 +608,7 @@ Version 4.6.0 includes 1,384 functions. Everyday tasks come first, followed by a
 
 - [Add a tested proxy to Telegram](../start/free-telegram-proxy.md). Open a SOCKS5 or MTProto link and confirm the address in Telegram. If it stops responding, choose the next proxy and confirm it too. · `Website → /telegram-proxy.html`
 - [Download proxies for one country](../start/find-free-proxies.md). On the proxies-country page, pick a country and download a TXT file of proxies that responded at the last check. · `Website → /proxies-country.html`
+- [One-click proxies for a country](../start/find-free-proxies.md). In the country table on the Internet tab, press the proxies icon or “Proxies of this country”: Proxies opens with that country selected and offers to start a search if the list is empty. On the proxies-country page, the button on a card copies that country’s ready addresses. · `Internet → Countries → Proxies of this country; Website → /proxies-country.html`
 
 <a id="simple-gateway"></a>
 

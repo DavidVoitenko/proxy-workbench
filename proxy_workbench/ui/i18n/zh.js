@@ -11990,6 +11990,11 @@
     'ciRules.ask': "下载显示的规则？导入后，所有端口只允许选中的名称。其他目标将被阻止。",
     'ciRules.saved': "文件已准备好。当前生效的规则没有改变。",
     'ciRules.saveFailed': "无法下载文件。",
+    'shell.countryEmptyTitle': "暂时没有代理 ({country})",
+    'shell.countryEmptyDesc': "开始搜索以查找可用代理 ({country})。",
+    'shell.countrySearchStart': "开始搜索 ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "该国家的代理",
+    'workspace.unblock.places.countryProxies': "代理：{country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

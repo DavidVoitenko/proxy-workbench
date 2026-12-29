@@ -11990,6 +11990,11 @@
     'ciRules.ask': "Pobrać pokazane reguły? Po imporcie na wszystkich portach dozwolone będą tylko wybrane nazwy. Inne cele zostaną zablokowane.",
     'ciRules.saved': "Plik jest gotowy. Obowiązujące reguły się nie zmieniły.",
     'ciRules.saveFailed': "Nie udało się pobrać pliku.",
+    'shell.countryEmptyTitle': "Brak proxy na razie ({country})",
+    'shell.countryEmptyDesc': "Rozpocznij wyszukiwanie, aby znaleźć działające proxy ({country}).",
+    'shell.countrySearchStart': "Rozpocznij wyszukiwanie ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxy z tego kraju",
+    'workspace.unblock.places.countryProxies': "Proxy: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pl = dict;
 })();

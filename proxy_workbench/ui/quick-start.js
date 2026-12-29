@@ -50,12 +50,16 @@
     return null;
   }
 
+  const isSimpleLayout = () => {
+    const layout = document.documentElement?.dataset?.shellLayout;
+    return layout ? layout !== 'advanced' : document.documentElement?.dataset?.shellMode === 'simple';
+  };
+
   function describe() {
     const preset = target();
     const custom = Boolean(goal.value && !preset);
     $('quick-address').hidden = !custom;
-    const isSimple = document.documentElement?.dataset?.shellMode === 'simple';
-    address.required = custom && !isSimple;
+    address.required = custom && !isSimpleLayout();
     address.disabled = !custom;
     const hint = preset ? [preset.url, 'HTTP ' + preset.statuses.join(', ')] : [];
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
@@ -148,7 +152,7 @@
     let service = target();
     if (!service) {
       const raw = address.value.trim();
-      if (!raw && document.documentElement?.dataset?.shellMode === 'simple' && TARGET_PRESETS.length) {
+      if (!raw && isSimpleLayout() && TARGET_PRESETS.length) {
         service = TARGET_PRESETS[0];
       } else {
         let url;

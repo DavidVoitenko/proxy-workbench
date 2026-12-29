@@ -11990,6 +11990,11 @@
     'ciRules.ask': "Gösterilen kurallar indirilsin mi? İçe aktarıldıktan sonra tüm portlarda yalnızca seçilen adlara izin verilir. Diğer hedefler engellenir.",
     'ciRules.saved': "Dosya hazır. Geçerli kurallar değişmedi.",
     'ciRules.saveFailed': "Dosya indirilemedi.",
+    'shell.countryEmptyTitle': "Henüz proxy yok ({country})",
+    'shell.countryEmptyDesc': "Çalışan proxy bulmak için arama başlatın ({country}).",
+    'shell.countrySearchStart': "Aramayı başlat ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Bu ülkenin proxyleri",
+    'workspace.unblock.places.countryProxies': "Proxyler: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

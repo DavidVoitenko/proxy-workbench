@@ -11990,6 +11990,11 @@
     'ciRules.ask': "Завантажити показані правила? Після імпорту дозволено буде лише вибрані імена на всіх портах. Інші призначення буде заблоковано.",
     'ciRules.saved': "Файл підготовлено. Чинні правила не змінено.",
     'ciRules.saveFailed': "Не вдалося завантажити файл.",
+    'shell.countryEmptyTitle': "Проксі поки немає ({country})",
+    'shell.countryEmptyDesc': "Почніть пошук, щоб знайти робочі проксі ({country}).",
+    'shell.countrySearchStart': "Почати пошук ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Проксі цієї країни",
+    'workspace.unblock.places.countryProxies': "Проксі: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

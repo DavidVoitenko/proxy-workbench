@@ -11990,6 +11990,11 @@
     'ciRules.ask': "表示したルールをダウンロードしますか？読み込むと、すべてのポートで選んだ名前だけが許可されます。ほかの接続先はブロックされます。",
     'ciRules.saved': "ファイルの準備ができました。現在のルールは変わっていません。",
     'ciRules.saveFailed': "ファイルをダウンロードできませんでした。",
+    'shell.countryEmptyTitle': "プロキシはまだありません ({country})",
+    'shell.countryEmptyDesc': "検索を開始して、利用可能なプロキシを見つけましょう ({country})。",
+    'shell.countrySearchStart': "検索を開始 ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "この国のプロキシ",
+    'workspace.unblock.places.countryProxies': "プロキシ: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

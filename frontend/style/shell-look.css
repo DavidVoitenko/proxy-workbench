@@ -329,6 +329,8 @@
   .shell-state-slot .pw-state-title { font-size: 30px !important; letter-spacing: -.025em !important; }
   .shell-state-slot .pw-state-desc { font-size: 17.5px !important; max-width: 440px !important; color: var(--ink-secondary) !important; }
   .shell-state-slot .pw-btn { min-height: 60px !important; padding-inline: 34px !important; margin-top: 8px !important; border-radius: 18px !important; font-size: 18px !important; font-weight: 700 !important; }
+  .shell-state-slot .shell-country-reset { background: transparent !important; border: 1px solid var(--pw-border) !important; color: var(--ink) !important; font-weight: 600 !important; box-shadow: none !important; }
+  .shell-state-slot .shell-country-reset:hover { border-color: var(--pw-accent) !important; background: var(--pw-accent-soft) !important; }
 
   .shell-detail-top {
     display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 16px; align-items: center;

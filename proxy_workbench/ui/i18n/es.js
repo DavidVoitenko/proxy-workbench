@@ -11990,6 +11990,11 @@
     'ciRules.ask': "¿Descargar las reglas mostradas? Tras importarlas, solo se permitirán los nombres seleccionados en todos los puertos. Los demás destinos se bloquearán.",
     'ciRules.saved': "El archivo está preparado. Las reglas activas no han cambiado.",
     'ciRules.saveFailed': "No se pudo descargar el archivo.",
+    'shell.countryEmptyTitle': "Aún no hay proxies ({country})",
+    'shell.countryEmptyDesc': "Inicia una búsqueda para encontrar proxies activos ({country}).",
+    'shell.countrySearchStart': "Iniciar búsqueda ({country})",
+    'workspace.unblock.places.proxiesOfCountry': "Proxies de este país",
+    'workspace.unblock.places.countryProxies': "Proxies: {country}",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).es = dict;
 })();

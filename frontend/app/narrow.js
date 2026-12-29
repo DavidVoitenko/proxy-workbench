@@ -861,30 +861,50 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       displayedOffset = 0;
       const retry = $('results-retry');
       const errText = $('result-rows').querySelector('.empty-table-title')?.textContent;
+      const broken = data?.snapshot_state === 'broken';
+      const countryCode = !retry && !broken && typeof singleCountryCode === 'function' ? singleCountryCode(query.country) : '';
+      const otherFiltered = Boolean(query.collection) || Object.keys(resultFilterDefaults).some(
+        key => key !== 'min_success' && key !== 'country' && (query[key] ?? '') !== resultFilterDefaults[key]
+      );
+      const countryEmpty = Boolean(countryCode) && !otherFiltered && resultState.view === 'fresh' && !(data?.counts?.all > 0);
+      const countryLabel = countryEmpty ? (countryText(countryCode) || countryCode) : '';
+      const fallbackDesc = filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc');
       if (globalThis.PWKit?.createStateCard) {
         const cardHost = document.createElement('div');
         cardHost.className = 'shell-state-slot';
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
-          description: retry ? (errText || t('error.app')) : filtered ? (errText || t('shell.emptyDesc')) : t('shell.emptyDesc'),
-          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          title: retry ? t('shell.errorTitle') : countryEmpty ? t('shell.countryEmptyTitle', {country: countryLabel}) : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
+          description: retry ? (errText || t('error.app')) : countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : fallbackDesc,
+          actionLabel: retry ? t('results.retry') : countryEmpty ? t('shell.countrySearchStart', {country: countryLabel}) : t(filtered ? 'shell.resetFilters' : 'shell.title'),
           onAction: () => {
             if (retry) return loadResults();
+            if (countryEmpty) return searchProxiesForCountry(countryCode);
             if (!filtered) return showTab('scan');
             changeResultFilter('reset');
             (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
           },
         });
+        if (countryEmpty) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'pw-btn shell-country-reset';
+          resetBtn.textContent = t('shell.resetFilters');
+          resetBtn.onclick = () => {
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          };
+          cardHost.append(resetBtn);
+        }
       } else {
         const empty = document.createElement('p');
-        empty.textContent = errText || t('results.empty');
+        empty.textContent = countryEmpty ? t('shell.countryEmptyDesc', {country: countryLabel}) : (errText || t('results.empty'));
         const action = document.createElement('button');
         action.type = 'button';
         action.className = 'pw-btn pw-btn-primary';
-        action.textContent = t(retry ? 'results.retry' : 'shell.title');
-        action.onclick = () => retry ? loadResults() : showTab('scan');
+        action.textContent = t(retry ? 'results.retry' : countryEmpty ? 'shell.countrySearchStart' : 'shell.title', countryEmpty ? {country: countryLabel} : undefined);
+        action.onclick = () => retry ? loadResults() : countryEmpty ? searchProxiesForCountry(countryCode) : showTab('scan');
         list.replaceChildren(empty, action);
       }
       return;
