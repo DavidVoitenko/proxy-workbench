@@ -608,7 +608,7 @@ for i, a in enumerate(args):
         out = args[i + 1]
 url = args[-1]
 st = Path(os.environ['FAKE_STATE'])
-if out == '/dev/null':
+if url.endswith('/generate_204'):
     # Probe request: wait until fake core publishes active config, then fail candidate 1 and pass candidate 2.
     mode = os.environ.get('FAKE_PROBE_MODE', 'second')
     marker = st / 'last_core_host'
@@ -623,7 +623,8 @@ if out == '/dev/null':
         sys.exit(1)
     if mode == 'second' and '"203.0.113.1"' in active_host:
         sys.exit(1)
-    sys.exit(0)
+    Path(out).touch()
+    sys.exit(4)             # So does the real one after an answer without a body.
 src = st / 'server_list.txt'
 if not src.exists():
     sys.exit(1)

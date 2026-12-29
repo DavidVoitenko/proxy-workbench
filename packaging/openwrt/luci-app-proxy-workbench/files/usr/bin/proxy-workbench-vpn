@@ -157,18 +157,27 @@ fetch_list_file() {
 	fi
 }
 
-probe_proxy() {
-	port="$1"
-	proxy_url="http://127.0.0.1:$port"
+# Opens the check page. uclient-fetch of OpenWrt 24.10 calls an answer without a body an error, although the answer is
+# right. It makes the file only when a server with a good certificate has answered 200 or 204, so the file decides.
+load_check_page() {
 	if command -v uclient-fetch >/dev/null 2>&1; then
-		http_proxy="$proxy_url" https_proxy="$proxy_url" uclient-fetch -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+		page="$RUN_DIR/check-page"
+		rm -f "$page"
+		uclient-fetch -q -T 8 -O "$page" "$CHECK_URL" >/dev/null 2>&1 || true
+		[ -e "$page" ] || return 1
+		rm -f "$page"
 	elif command -v curl >/dev/null 2>&1; then
-		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -x "$proxy_url" -o /dev/null "$CHECK_URL" >/dev/null 2>&1
-	elif command -v wget >/dev/null 2>&1; then
-		http_proxy="$proxy_url" https_proxy="$proxy_url" wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
+		curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -o /dev/null "$CHECK_URL" >/dev/null 2>&1
 	else
-		return 1
+		wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
 	fi
+}
+
+probe_proxy() {
+	(
+		export http_proxy="http://127.0.0.1:$1" https_proxy="http://127.0.0.1:$1"
+		load_check_page
+	)
 }
 
 # The same way as from any device at home: name, route, tunnel, server. The route leaves no other way out.
@@ -176,13 +185,7 @@ probe_tunnel() {
 	tunnel_up || return 1
 	(
 		unset http_proxy https_proxy
-		if command -v uclient-fetch >/dev/null 2>&1; then
-			uclient-fetch -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
-		elif command -v curl >/dev/null 2>&1; then
-			curl -fsS --proto '=https' --proto-redir '=https' --max-time 8 -o /dev/null "$CHECK_URL" >/dev/null 2>&1
-		else
-			wget -q -T 8 -O /dev/null "$CHECK_URL" >/dev/null 2>&1
-		fi
+		load_check_page
 	) || return 1
 	tunnel_up
 }
