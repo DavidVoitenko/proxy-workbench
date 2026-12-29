@@ -467,7 +467,7 @@ class Home:
         self.router('ubus -t 20 wait_for luci.proxy_workbench')
         assert self.status()['enabled'] is False and self.state() == ('disconnected', '')
         self.same_rules(before)
-        word = self.router('''ucode -l luci.core=core -e 'core.load_catalog("ru", "/usr/lib/lua/luci/i18n"); '''
+        word = self.router('''ucode -l core=luci.core -e 'core.load_catalog("ru", "/usr/lib/lua/luci/i18n"); '''
                            '''core.change_catalog("ru"); print(core.translate("Connect"))' ''')
         assert word == 'Подключить', word
 
