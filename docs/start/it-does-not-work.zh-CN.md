@@ -11,22 +11,231 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. 请检查 sing-box 中所选的配置和 VPN 开关。如果快捷指令无法运行，请在 sing-box 中开启 VPN。 更新服务器列表，换个国家或地区再检查一次。 [如何调整设置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md)
-
 在电脑上，选择左侧的 **互联网**，然后查看大字提示，了解当前情况。在 Android 手机上，请先查看[一切正常吗](#一切正常吗)。左侧没有 **互联网**？请从[下载页面](https://proxyworkbench.com/download.zh-CN.html)下载 4.0.0 或更新版本。
 
 **要找的按钮：重试**
 
-## 页面提示是什么意思
+<!-- help-tree: written by packaging/help_tree.py -->
+<a id="tree"></a>
 
-| 您看到的 | 该怎么做 |
-| --- | --- |
-| **未连接** | 点击中间的大圆按钮。 |
-| **正在寻找服务器**，持续超过三分钟 | 点击按钮停止，再点击一次重新开始。 |
-| **您已连接** 或 **已开启，不经过服务器**，但网站仍打不开 | 刷新页面。还是打不开？点击 **所有方式与设置**，然后点击 **查找网站打不开的原因**，再[输入网址](site-does-not-open.zh-CN.md)。 |
-| **连接较弱** | 等一分钟。应用正在选择另一个服务器。 |
-| **暂未成功** | 点击 **重试**，然后换一个 Wi-Fi 或连接手机热点。 |
-| **没有网络连接** | 检查 Wi-Fi 或网线。完全没有网络时，应用也无法帮您连接。 |
+## 三个问题，一个步骤
+
+**哪种设备？**
+
+<details markdown="1">
+<summary>电脑</summary>
+
+<a id="computer"></a>
+
+**您看到了什么？**
+
+<details markdown="1">
+<summary>未连接</summary>
+
+<a id="off"></a>
+
+点击中间的大圆按钮。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>正在寻找服务器，持续超过三分钟</summary>
+
+<a id="search"></a>
+
+点击按钮停止，再点击一次重新开始。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>暂未成功</summary>
+
+<a id="not-yet"></a>
+
+**哪种网络？**
+
+- **在家或使用移动网络**<br>打开手机热点，在电脑的 Wi‑Fi 列表中选择它，然后重试。<br>[点一个按钮，打开被屏蔽的网站](connect.zh-CN.md)
+- **在酒店、咖啡馆或机场**<br>此网络要求先登录或付费。请在浏览器中打开任意网站并完成操作，搜索会自动继续。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
+- **在公司或学校**<br>如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。<br>[网站在学校或大学网络中被屏蔽](school-or-university-block.zh-CN.md)
+- **这里只能打开少数网站**<br>此网络目前只能打开获准的网站。请换一个网络，例如家里的 Wi-Fi，或使用适合这类限制的密钥。<br>[只能打开获准的网站](allowed-sites-only.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>没有网络连接</summary>
+
+<a id="offline"></a>
+
+**哪种网络？**
+
+- **在家或使用移动网络**<br>没有网络。请检查 Wi-Fi 或网线后重试。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
+- **在酒店、咖啡馆或机场**<br>该网络要求先登录或付费。为隐藏您的地址，互联网连接已被阻止。请点击“断开连接”，登录后再重新连接。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
+- **在公司或学校**<br>如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。<br>[网站在学校或大学网络中被屏蔽](school-or-university-block.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>连接较弱</summary>
+
+<a id="weak"></a>
+
+无需操作：应用正在选择其他服务器<br>[检查网速和 IP 地址](check-connection.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>已开启，不经过服务器</summary>
+
+<a id="bare"></a>
+
+通过服务器连接<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>网站打不开？</summary>
+
+<a id="site"></a>
+
+连接已开启。请刷新网站页面。<br>[网站或聊天应用打不开](site-does-not-open.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>已连接，但什么都打不开</summary>
+
+<a id="nothing"></a>
+
+服务器目前不可用。请稍后检查或换一个。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>您的服务器没有响应。</summary>
+
+<a id="proxy"></a>
+
+此代理没有响应。请检查地址和端口，或询问卖家。<br>[通过自己的代理连接](own-proxy.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>使用 VPN 后修复网络</summary>
+
+<a id="after-vpn"></a>
+
+关闭 VPN 后打不开网站了吗？可以在这台电脑上检查设置，不会修改任何内容，也不会打开任何网站。应用名称只是线索，真正原因可能不同。<br>[使用 VPN 后修复网络](fix-internet.zh-CN.md)<br>[完全上不了网](#gone)
+
+</details>
+
+<details markdown="1">
+<summary>系统不让您打开应用。</summary>
+
+<a id="start"></a>
+
+请看[如何安全地打开应用](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+
+</details>
+
+[应用的全部提示](messages.zh-CN.md#computer)
+
+</details>
+
+<details markdown="1">
+<summary>Android 手机</summary>
+
+<a id="android"></a>
+
+**您看到了什么？**
+
+[一切正常吗](#health)
+
+<details markdown="1">
+<summary>互联网可用，但此网络阻止了我们尝试的所有方法。</summary>
+
+<a id="android-blocked"></a>
+
+**哪种网络？**
+
+- **在家或使用移动网络**<br>选择其他网络<br>[在 Android 手机上打开被屏蔽的网站](phone-android.zh-CN.md)
+- **在酒店、咖啡馆或机场**<br>此网络要求您先在其页面登录。之后会自动开始查找。<br>[酒店、咖啡馆或机场 Wi-Fi](hotel-wifi.zh-CN.md)
+- **在公司或学校**<br>如果是公司或学校的电脑，请询问管理员。如果是您自己的设备，请切换到移动网络。<br>[网站在学校或大学网络中被屏蔽](school-or-university-block.zh-CN.md)
+- **这里只能打开少数网站**<br>此网络目前只能打开获准的网站。使用移动数据时，切换一次飞行模式可能有帮助。<br>[只能打开获准的网站](allowed-sites-only.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>有网络，但互联网没有响应。</summary>
+
+<a id="android-offline"></a>
+
+没有网络。请检查 Wi-Fi、移动数据或余额，然后重试。<br>[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>该国家/地区目前没有服务器响应。</summary>
+
+<a id="android-country"></a>
+
+使用最快的国家/地区<br>[选择国家或地区](choose-country.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>另一款 VPN 已开启，并阻止了此应用。</summary>
+
+<a id="android-vpn"></a>
+
+打开 VPN 设置<br>[如何关闭或移除任意 VPN](turn-off-vpn.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>Android 需要您的许可才能连接。</summary>
+
+<a id="android-permission"></a>
+
+没有获得 VPN 权限。请再次点按按钮，并在 Android 窗口中同意。<br>[Workbench VPN 在 Android 上需要哪些权限？](android-permissions.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>网站打不开？</summary>
+
+<a id="android-site"></a>
+
+连接已开启。请刷新网站页面。<br>[网站或聊天应用打不开](site-does-not-open.zh-CN.md)
+
+</details>
+
+[应用的全部提示](messages.zh-CN.md#android)
+
+</details>
+
+<details markdown="1">
+<summary>iPhone 和 Apple TV</summary>
+
+<a id="iphone"></a>
+
+**iPhone / iPad**. 请检查 sing-box 中所选的配置和 VPN 开关。如果快捷指令无法运行，请在 sing-box 中开启 VPN。 更新服务器列表，换个国家或地区再检查一次。 [如何调整设置](iphone-auto-switch.zh-CN.md) · [无需安装应用或使用 App Store](iphone-built-in-vpn.zh-CN.md)
+
+</details>
+
+<details markdown="1">
+<summary>电视和游戏机</summary>
+
+<a id="tv"></a>
+
+- [电视、游戏机或路由器](tv-console-router.zh-CN.md)
+- [Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG](android-tv.zh-CN.md)
+- [Fire TV Stick：安装我们的 VPN 应用](fire-tv.zh-CN.md)
+- [PlayStation：PS5 和 PS4 通过 VPN 连接](playstation.zh-CN.md)
+- [Xbox 通过 VPN 连接：热点、网线或路由器](xbox.zh-CN.md)
+- [通过 VPN 连接 Nintendo Switch 和 Switch 2](nintendo-switch.zh-CN.md)
+
+</details>
+<!-- /help-tree -->
 
 ## 您自己的代理没有响应
 
@@ -36,6 +245,8 @@ order: 1
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: 检查后的服务器列表，显示响应时间和“无法使用”标记 -->
 
+<a id="gone"></a>
+
 ## 完全上不了网
 
 请现在就把这一部分拍下来：没有网络时，您打不开这个页面。
@@ -44,6 +255,8 @@ order: 1
 2. 应用无法启动？请手动关闭代理。
    - **Windows**：打开 **设置 → 网络和 Internet → 代理**，找到 **手动设置代理**。在 Windows 11 上，点击 **使用代理服务器** 旁的按钮，关闭开关，然后点击 **保存**。在 Windows 10 上，关闭 **使用代理服务器**。
    - **Mac**：打开 **系统设置 → 网络**，选择当前连接，再进入 **详细信息 → 代理**。关闭 **网页代理（HTTP）** 和 <b>安全网页代理（HTTPS）</b>，然后点击 **好**。
+
+<a id="health"></a>
 
 ## 一切正常吗
 

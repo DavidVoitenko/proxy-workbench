@@ -11,24 +11,231 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. Periksa profil terpilih dan sakelar VPN di sing-box. Jika pintasan gagal, mulai VPN di sana. Segarkan daftar server, coba negara lain, lalu periksa lagi. [Cara kerja kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md)
-
 Di komputer, pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaskan apa yang terjadi. Di ponsel Android, mulai dari [Apakah semuanya baik-baik saja](#apakah-semuanya-baik-baik-saja). Tidak ada **Internet** di sebelah kiri? Unduh versi 4.0.0 atau yang lebih baru dari [halaman unduhan](https://proxyworkbench.com/download.id.html).
-
-Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Baris besarnya terlihat seperti ini: **Not connected** (Tidak terhubung), **Looking for a server** (Mencari server), **You are connected** (Terhubung), **On, without a server** (Aktif, tanpa server), **Weak connection** (Koneksi lemah), **Not yet** (Belum berhasil), **No internet** (Tidak ada koneksi). Tombol dan teks lainnya: **Try again** (Coba lagi), **All ways and settings** (Semua cara dan setelan), **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka), **For experienced people** (Untuk pengguna berpengalaman), **My servers** (Server saya), **Check all** (Periksa semua), **Does not work** (Tidak berfungsi), **Connect** (Hubungkan), **Disconnect** (Putuskan), **Details** (Detail), **Restore the settings** (Pulihkan setelan), **How it works** (Cara kerja), **It did not work? Write to us** (Tidak berhasil? Hubungi kami), **Copy and open Telegram** (Salin dan buka Telegram), **Copy and open GitHub** (Salin dan buka GitHub), **Only copy** (Salin saja).
 
 **Tombol yang diperlukan: Coba lagi**
 
-## Apa isi baris itu
+<!-- help-tree: written by packaging/help_tree.py -->
+<a id="tree"></a>
 
-| Yang terlihat | Yang harus dilakukan |
-| --- | --- |
-| **Tidak terhubung** | Tekan tombol bulat besar. |
-| **Mencari server** selama lebih dari tiga menit | Tekan tombol untuk berhenti, lalu tekan lagi. |
-| **Terhubung** atau **Aktif, tanpa server**, tetapi situs tetap tidak terbuka | Muat ulang halaman. Masih tidak terbuka? Tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**, kemudian [masukkan alamatnya](site-does-not-open.id.md). |
-| **Koneksi lemah** | Tunggu sebentar. Aplikasi sedang mencari server lain. |
-| **Belum berhasil** | Tekan **Coba lagi**, lalu coba jaringan Wi-Fi lain atau hotspot ponsel. |
-| **Tidak ada koneksi** | Periksa Wi-Fi atau kabel. Aplikasi tidak dapat membantu tanpa koneksi internet. |
+## Tiga pertanyaan, satu langkah
+
+**Perangkat apa?**
+
+<details markdown="1">
+<summary>Komputer</summary>
+
+<a id="computer"></a>
+
+**Apa yang Anda lihat?**
+
+<details markdown="1">
+<summary>Tidak terhubung</summary>
+
+<a id="off"></a>
+
+Tekan tombol bulat besar.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Mencari server selama lebih dari tiga menit</summary>
+
+<a id="search"></a>
+
+Tekan tombol untuk berhenti, lalu tekan lagi.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Belum berhasil</summary>
+
+<a id="not-yet"></a>
+
+**Jaringan apa?**
+
+- **Di rumah atau dengan internet seluler**<br>Aktifkan hotspot di ponsel Anda, pilih di daftar Wi‑Fi komputer ini, lalu coba lagi.<br>[Buka situs yang diblokir dengan satu tombol](connect.id.md)
+- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta masuk atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
+- **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
+- **Hanya sedikit situs yang bisa dibuka di sini**<br>Saat ini hanya situs dari daftar yang diizinkan yang bisa dibuka di jaringan ini. Coba jaringan lain, misalnya Wi-Fi rumah, atau kunci khusus untuk pembatasan seperti ini.<br>[Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Tidak ada internet</summary>
+
+<a id="offline"></a>
+
+**Jaringan apa?**
+
+- **Di rumah atau dengan internet seluler**<br>Tidak ada internet. Periksa Wi-Fi atau kabel lalu coba lagi.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
+- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta masuk atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, masuk ke jaringan, lalu hubungkan lagi.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
+- **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Koneksi lemah</summary>
+
+<a id="weak"></a>
+
+Tidak perlu melakukan apa pun: aplikasi sedang memilih server lain<br>[Periksa kecepatan dan alamat](check-connection.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Aktif, tanpa server</summary>
+
+<a id="bare"></a>
+
+Hubungkan melalui server<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Situs tidak bisa dibuka?</summary>
+
+<a id="site"></a>
+
+Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tidak terbuka](site-does-not-open.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Terhubung, tetapi tidak ada yang terbuka</summary>
+
+<a id="nothing"></a>
+
+Server tidak berfungsi saat ini. Periksa lagi nanti atau gunakan server lain.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Server Anda tidak merespons.</summary>
+
+<a id="proxy"></a>
+
+Tidak ada respons dari proxy ini. Periksa alamat dan port, atau tanyakan kepada penjual.<br>[Hubungkan melalui proxy saya sendiri](own-proxy.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Perbaiki internet setelah VPN</summary>
+
+<a id="after-vpn"></a>
+
+Mematikan VPN lalu kehilangan akses? Pemeriksaan meninjau setelan komputer ini tanpa mengubah apa pun atau membuka situs. Nama aplikasi hanya petunjuk, penyebabnya bisa berbeda.<br>[Perbaiki internet setelah VPN](fix-internet.id.md)<br>[Koneksi internet benar-benar terputus](#gone)
+
+</details>
+
+<details markdown="1">
+<summary>Sistem tidak mengizinkan Anda membuka aplikasi.</summary>
+
+<a id="start"></a>
+
+Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+
+</details>
+
+[Semua pesan aplikasi](messages.id.md#computer)
+
+</details>
+
+<details markdown="1">
+<summary>Ponsel Android</summary>
+
+<a id="android"></a>
+
+**Apa yang Anda lihat?**
+
+[Apakah semuanya baik-baik saja](#health)
+
+<details markdown="1">
+<summary>Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba.</summary>
+
+<a id="android-blocked"></a>
+
+**Jaringan apa?**
+
+- **Di rumah atau dengan internet seluler**<br>Pilih jaringan lain<br>[Buka situs yang diblokir di ponsel Android](phone-android.id.md)
+- **Di hotel, kafe, atau bandara**<br>Jaringan ini meminta Anda masuk melalui halamannya terlebih dahulu. Setelah itu, pencarian dimulai otomatis.<br>[Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
+- **Di kantor atau sekolah**<br>Di komputer kantor atau sekolah, tanyakan kepada administrator. Di perangkat Anda sendiri, beralihlah ke internet seluler.<br>[Situs diblokir di jaringan sekolah atau universitas](school-or-university-block.id.md)
+- **Hanya sedikit situs yang bisa dibuka di sini**<br>Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini.<br>[Hanya situs yang disetujui yang bisa dibuka](allowed-sites-only.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Jaringan aktif, tetapi internet tidak merespons.</summary>
+
+<a id="android-offline"></a>
+
+Tidak ada internet. Periksa Wi-Fi, data seluler, atau pulsa Anda, lalu coba lagi.<br>[Terhubung, tetapi tidak ada yang terbuka](connected-but-nothing-opens.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Tidak ada server di negara ini yang merespons saat ini.</summary>
+
+<a id="android-country"></a>
+
+Pilih negara tercepat<br>[Pilih negara](choose-country.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>VPN lain aktif dan menghalangi aplikasi ini.</summary>
+
+<a id="android-vpn"></a>
+
+Buka setelan VPN<br>[Cara mematikan atau menghapus VPN apa pun](turn-off-vpn.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Android memerlukan izin Anda untuk terhubung.</summary>
+
+<a id="android-permission"></a>
+
+Android tidak menerima izin VPN dari Anda. Ketuk tombol lagi dan setujui di jendela Android.<br>[Izin apa saja yang diperlukan Workbench VPN di Android?](android-permissions.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>Situs tidak bisa dibuka?</summary>
+
+<a id="android-site"></a>
+
+Koneksi sudah aktif. Muat ulang halaman situs.<br>[Situs atau aplikasi pesan tidak terbuka](site-does-not-open.id.md)
+
+</details>
+
+[Semua pesan aplikasi](messages.id.md#android)
+
+</details>
+
+<details markdown="1">
+<summary>iPhone dan Apple TV</summary>
+
+<a id="iphone"></a>
+
+**iPhone / iPad**. Periksa profil terpilih dan sakelar VPN di sing-box. Jika pintasan gagal, mulai VPN di sana. Segarkan daftar server, coba negara lain, lalu periksa lagi. [Cara kerja kontrol](iphone-auto-switch.id.md) · [Tanpa aplikasi atau App Store](iphone-built-in-vpn.id.md)
+
+</details>
+
+<details markdown="1">
+<summary>TV dan konsol</summary>
+
+<a id="tv"></a>
+
+- [TV, konsol, atau router](tv-console-router.id.md)
+- [Android TV, Google TV, TV box, Apple TV, Samsung, dan LG](android-tv.id.md)
+- [Fire TV Stick: pasang aplikasi VPN kami](fire-tv.id.md)
+- [PlayStation: PS5 dan PS4 melalui VPN](playstation.id.md)
+- [Xbox melalui VPN: hotspot, kabel, atau router](xbox.id.md)
+- [Nintendo Switch dan Switch 2 melalui VPN](nintendo-switch.id.md)
+
+</details>
+<!-- /help-tree -->
 
 ## Proxy pribadi Anda tidak merespons
 
@@ -38,6 +245,8 @@ Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa In
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Daftar server setelah diperiksa, dengan waktu respons dan tanda Tidak berfungsi -->
 
+<a id="gone"></a>
+
 ## Koneksi internet benar-benar terputus
 
 Ambil foto bagian ini sekarang: tanpa internet, Anda tidak dapat membukanya.
@@ -46,6 +255,8 @@ Ambil foto bagian ini sekarang: tanpa internet, Anda tidak dapat membukanya.
 2. Aplikasi tidak dapat dimulai? Matikan proxy secara manual.
    - **Windows:** buka **Setelan → Jaringan & internet → Proxy** dan cari **Penyiapan proxy manual**. Di Windows 11, tekan tombol di samping **Gunakan server proxy**, matikan sakelar, lalu tekan **Simpan**. Di Windows 10, matikan **Gunakan server proxy**.
    - **Mac:** buka **Setelan Sistem → Jaringan**, pilih koneksi Anda, lalu **Detail → Proxy**. Matikan **Proxy web (HTTP)** dan **Proxy web aman (HTTPS)**, lalu tekan **Oke**.
+
+<a id="health"></a>
 
 ## Apakah semuanya baik-baik saja
 
@@ -60,9 +271,9 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 
 ## Bertanya kepada orang lain
 
-1. Di komputer, tekan **It did not work? Write to us** (Tidak berhasil? Hubungi kami) pada kartu galat, di pemeriksaan koneksi, atau di **How it works** (Cara kerja). Di ponsel Android, ketuk **Tidak berhasil? Hubungi kami** pada kartu **Belum bisa terhubung** atau di **Lainnya**.
+1. Di komputer, tekan **Tidak berhasil? Hubungi kami** pada kartu galat, di pemeriksaan koneksi, atau di **Cara kerja**. Di ponsel Android, ketuk **Tidak berhasil? Hubungi kami** pada kartu **Belum bisa terhubung** atau di **Lainnya**.
 2. Tulis apa yang ingin Anda buka dan apa yang terjadi. Jangan sertakan kata sandi, kunci, atau alamat pribadi. Baca teks yang sudah disiapkan di bawah catatan Anda.
-3. Pilih **Salin dan buka Telegram** (tidak memerlukan akun GitHub) atau **Salin dan buka GitHub**, lalu tempel teks itu ke obrolan atau diskusi baru. Jika keduanya sedang diblokir, pilih **Salin saja** dan kirim nanti. Aplikasi tidak mengirim apa pun dengan sendirinya.
+3. Pilih **Salin dan buka Telegram** (tidak memerlukan akun GitHub) atau **Salin dan buka GitHub**, lalu tempel teks itu ke obrolan atau diskusi baru. Jika keduanya sedang diblokir, pilih **Hanya salin** dan kirim nanti. Aplikasi tidak mengirim apa pun dengan sendirinya.
 
 ## Jika masih belum berfungsi
 

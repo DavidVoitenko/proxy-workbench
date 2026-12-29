@@ -61,7 +61,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 
 - **Only a few sites work, such as banks:** [only approved sites open](allowed-sites-only.md).
 - **One site does not open:** [find the reason](site-does-not-open.md).
-- **The app does not work:** [find your message](it-does-not-work.md).
+- **The app does not work:** [find your message](messages.md) · [Three questions, one step](it-does-not-work.md#tree)
 - **Connected, but nothing opens:** [five reasons](connected-but-nothing-opens.md).
 
 ## Another VPN
