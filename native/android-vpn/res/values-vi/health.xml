@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Đã có phiên bản mới hơn: %1$s.</string>
     <string name="health_msg_update_auto_off">Đã tắt tự động kiểm tra cập nhật.</string>
     <string name="health_msg_update_ok">Chưa có thông tin về phiên bản mới hơn.</string>
+    <string name="health_source_from">Nguồn: %1$s.</string>
+    <string name="health_source_custom">địa chỉ riêng của bạn</string>
+    <string name="health_source_mirror">bản sao</string>
     <string name="health_msg_crash_none">Không ghi nhận lỗi gần đây.</string>
     <string name="health_msg_crash_recorded">Điện thoại này đã ghi nhận một lỗi gần đây.</string>
     <string name="health_btn_networks">Mở cài đặt mạng</string>

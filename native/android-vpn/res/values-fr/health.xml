@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Une version plus récente est disponible : %1$s.</string>
     <string name="health_msg_update_auto_off">La recherche automatique de mises à jour est désactivée.</string>
     <string name="health_msg_update_ok">Aucune version plus récente n’est connue.</string>
+    <string name="health_source_from">Source : %1$s.</string>
+    <string name="health_source_custom">votre propre adresse</string>
+    <string name="health_source_mirror">miroir</string>
     <string name="health_msg_crash_none">Aucun plantage récent n’a été enregistré.</string>
     <string name="health_msg_crash_recorded">Un plantage récent a été enregistré sur ce téléphone.</string>
     <string name="health_btn_networks">Réglages réseau</string>

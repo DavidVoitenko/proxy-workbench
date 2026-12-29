@@ -632,13 +632,16 @@ def public_risks(service):
 @job('public.collect', consent=(bool, False), restore=(bool, False))
 async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
+    from proxy_workbench.delivery import fallback_sources
     from ..nodes import opens as opens_mod, public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service_countries._banned_keys, service)
     if restore:
         service.private.forget('banned')
-    with opens_mod.with_opens(service.opens):
+    with (opens_mod.with_opens(service.opens),
+          public_nodes.with_fallback(fallback_sources.list_backup_roots(service.data))):
         found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
+    fallback_sources.record_collected_lists(service.data, found.reports)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

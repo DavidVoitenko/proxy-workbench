@@ -2166,5 +2166,18 @@
   "where_en": "More → Phone → Phone settings → Allow Tasker to control the VPN",
   "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "phone-47-fallback-places",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Запасные места для скачивания на Android",
+  "en": "Backup download places on Android",
+  "what_ru": "По желанию при отказе GitHub приложение пробует GitHub raw, jsDelivr, proxyworkbench.com и свой адрес с той же проверкой подписи и суммы. Источник виден на экране «Всё ли в порядке».",
+  "what_en": "Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own address when GitHub does not respond, checking signatures and checksums strictly. The source appears on Is everything all right.",
+  "where": "Ещё → Обновления → Подробнее → Запасные места для скачивания",
+  "where_en": "More → Updates → More → Backup download places",
+  "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
  }
 ]

@@ -61,7 +61,14 @@ The optional commands `fetch-list` and `fetch-update` need `--allow-network` for
 python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
 ```
 
-With `--allow-backup`, the command tries GitHub first, then any backup addresses configured by the project. It keeps a successful switch for an hour. Omit the option for GitHub alone. If no backup address is configured, only GitHub is available. A bad signature stops the download. For Windows and Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` lists the options for saving a signed update. You need the version and a separately verified SHA-256 of `updates.json`.
+With `--allow-backup`, the command tries GitHub first, then any backup addresses configured by the project. It keeps a successful switch for an hour. You can also pass your own address with `--mirror https://…` (this implies `--allow-backup`). Omit the option for GitHub alone. If no backup address is configured, only GitHub is available. A bad signature stops the download. For Windows and Mac, `python -m proxy_workbench.delivery.offline_pack fetch-update --help` lists the options for saving a signed update. You need the version and a separately verified SHA-256 of `updates.json`.
+
+### Backup places on desktop and Android
+
+By default the app contacts GitHub only. You can enable backup places for server lists and updates yourself:
+
+- **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. If GitHub does not respond, the app tries GitHub raw, jsDelivr, proxyworkbench.com and your address in order. The Ed25519 signature and SHA-256 checksum are verified equally strictly for every place: unsigned or altered files are rejected. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
+- **On Android:** open **More → Updates → More → Backup download places**. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
 
 ## You are in one room: over Wi-Fi
 

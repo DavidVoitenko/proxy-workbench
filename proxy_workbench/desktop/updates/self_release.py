@@ -59,9 +59,108 @@ def _cached(path):
 class Release:
     """The published release. Tests give the addresses of a server of their own."""
 
-    def __init__(self, *, api=version_notice.LATEST_URL, site=PROJECT_URL, hosts=HOSTS, scheme='https'):
+    def __init__(self, *, api=version_notice.LATEST_URL, site=PROJECT_URL, hosts=HOSTS, scheme='https',
+                 fallback_origins=(), public_key=None):
         self._api, self._site, self._hosts, self._scheme = api, site, hosts, scheme
+        self._fallback_origins = tuple(fallback_origins or ())
+        self._public_key = public_key
+        self._mirror_catalog = None
+        self.last_source = ('', '')
+        self.last_verified = ''
         self.data, self.current, self.port = None, PRODUCT_VERSION, None
+
+    def _publisher_key(self):
+        from proxy_workbench.delivery import update_preflight as check
+        from . import desktop as desktop_updates
+        if self._public_key:
+            return self._public_key
+        if check._BUILTIN_PUBLISHER is not None:
+            return check._BUILTIN_PUBLISHER.hex()
+        if self.data is not None:
+            try:
+                key_path = Path(self.data) / desktop_updates.PUBLIC_KEY
+                if key_path.is_file() and not key_path.is_symlink():
+                    return desktop_updates._read_key(key_path)[1]
+            except (OSError, ValueError, desktop.UpdateError):
+                return None
+        return None
+
+    def _open_mirror(self, client, url, expected_host, headers=None):
+        """Strict fetch from one mirror host. Never follows cross-host redirects."""
+        parts = urlsplit(url)
+        if parts.scheme != self._scheme or parts.netloc != expected_host:
+            raise Problem('unsafe_address')
+        response = client.send(client.build_request('GET', url, headers=headers), stream=True)
+        if response.status_code in (301, 302, 303, 307, 308):
+            response.close()
+            raise Problem('unsafe_address')
+        return response
+
+    def _mirror_text(self, client, url, expected_host, limit):
+        deadline = time.monotonic() + 30
+        response = self._open_mirror(client, url, expected_host)
+        try:
+            if response.status_code == 404:
+                raise Problem('not_ready')
+            if response.status_code != 200:
+                raise Problem('offline')
+            if response.headers.get('content-encoding', 'identity').lower() != 'identity':
+                raise Problem('bad_release')
+            raw = bytearray()
+            for chunk in response.iter_bytes():
+                if len(raw) + len(chunk) > limit or time.monotonic() > deadline:
+                    raise Problem('bad_release')
+                raw.extend(chunk)
+            return raw.decode('utf-8')
+        finally:
+            response.close()
+
+    def _parse_sums(self, text):
+        rows = [_LINE.fullmatch(line) for line in text.splitlines()]
+        found = {row[2]: row[1] for row in rows if row}
+        if not rows or not all(rows) or len(found) != len(rows):
+            raise Problem('bad_release')
+        return found
+
+    def _catalog_from_mirror(self, client, kind, base_url, *, version=None):
+        """Fetch and Ed25519-verify updates.json from one fallback mirror."""
+        from proxy_workbench.delivery import update_preflight as check
+        key_hex = self._publisher_key()
+        if not key_hex:
+            raise Problem('not_signed')
+        base = base_url.rstrip('/')
+        parsed = urlsplit(base)
+        if parsed.scheme != self._scheme or not parsed.netloc:
+            raise Problem('unsafe_address')
+        candidates_urls = ([f'{base}/v{version}/updates.json', f'{base}/updates.json']
+                           if version else [f'{base}/updates.json'])
+        text, used_base = None, base
+        last_err = Problem('offline')
+        for url in candidates_urls:
+            try:
+                text = self._mirror_text(client, url, parsed.netloc, check.MAX_MANIFEST)
+                used_base = url.rsplit('/', 1)[0]
+                break
+            except Problem as exc:
+                last_err = exc
+                if exc.code == 'not_ready':
+                    continue
+                raise
+        if text is None:
+            raise last_err
+        try:
+            payload = json.loads(text, object_pairs_hook=check._unique)
+            verified = check._verify_catalog(payload, key_hex, require_newer=False)
+        except (check.Refusal, desktop.UpdateError, ValueError, KeyError, TypeError, RecursionError):
+            raise Problem('not_signed') from None
+        found_version = payload.get('version')
+        if not isinstance(found_version, str) or not VERSION.fullmatch(found_version):
+            raise Problem('not_signed')
+        if version is not None and found_version != version:
+            raise Problem('not_signed')
+        if rollout.stopped(self.data, found_version):
+            return self.current, {}, used_base
+        return found_version, verified, used_base
 
     def _client(self, proxy):
         import httpx
@@ -115,15 +214,45 @@ class Release:
         try:
             with self._client(proxy) as client:
                 try:
-                    return self._from_api(client)
+                    result = self._from_api(client)
                 except (Problem, httpx.HTTPError):
                     # GitHub answers the API only a number of times per hour and address, and a shared exit uses
                     # that up. The page of the releases has no such limit and leads to the same version.
-                    return self._from_page(client), ''
-        except (httpx.HTTPError, OSError):
-            raise Problem('offline') from None
+                    result = self._from_page(client), ''
+                self.last_source = ('github', 'github.com')
+                self.last_verified = 'tls'
+                self._mirror_catalog = None
+                return result
         except (ValueError, RecursionError, desktop.UpdateError):
-            raise Problem('bad_release') from None
+            if not self._fallback_origins:
+                raise Problem('bad_release') from None
+        except (Problem, httpx.HTTPError, OSError) as primary_err:
+            if isinstance(primary_err, Problem) and primary_err.code == 'not_ready':
+                raise
+            if not self._fallback_origins:
+                if isinstance(primary_err, Problem):
+                    raise
+                raise Problem('offline') from None
+        saw_bad = False
+        try:
+            with self._client(proxy) as client:
+                for kind, base_url in self._fallback_origins:
+                    try:
+                        version, verified, used_base = self._catalog_from_mirror(client, kind, base_url)
+                    except Problem as exc:
+                        if exc.code in ('not_signed', 'bad_release'):
+                            saw_bad = True
+                        continue
+                    except (httpx.HTTPError, OSError):
+                        continue
+                    host = (urlsplit(base_url).hostname or kind).lower()
+                    self._mirror_catalog = (version, verified, kind, host, used_base)
+                    self.last_source = (kind, host)
+                    self.last_verified = 'ed25519'
+                    return version, ''
+        except (httpx.HTTPError, OSError):
+            pass
+        raise Problem('not_signed' if saw_bad else 'offline')
 
     def _from_api(self, client):
         prior = rollout.stop_snapshot(self.data)
@@ -157,36 +286,119 @@ class Release:
     def digests(self, version, proxy=None):
         """`SHA256SUMS` of this release as a dictionary. It is published last, so before that nothing is ready."""
         import httpx
+        primary_err = None
         try:
             with self._client(proxy) as client:
                 text = self._text(client, self._url(version, INDEX), MAX_INDEX)
+            found = self._parse_sums(text)
+            self.last_source = ('github', 'github.com')
+            self.last_verified = 'tls'
+            return found
+        except Problem as exc:
+            primary_err = exc
+            if exc.code == 'bad_release' or not self._fallback_origins:
+                raise
         except (httpx.HTTPError, OSError):
-            raise Problem('offline') from None
+            primary_err = Problem('offline')
+            if not self._fallback_origins:
+                raise primary_err from None
         except ValueError:
             raise Problem('bad_release') from None
-        rows = [_LINE.fullmatch(line) for line in text.splitlines()]
-        found = {row[2]: row[1] for row in rows if row}
-        if not rows or not all(rows) or len(found) != len(rows):
-            raise Problem('bad_release')
-        return found
+        saw_checksum = saw_bad = False
+        try:
+            with self._client(proxy) as client:
+                for kind, base_url in self._fallback_origins:
+                    try:
+                        cached = self._mirror_catalog
+                        if cached and cached[0] == version and cached[2] == kind:
+                            _, verified, _, host, used_base = cached
+                        else:
+                            _, verified, used_base = self._catalog_from_mirror(client, kind, base_url, version=version)
+                            host = (urlsplit(base_url).hostname or kind).lower()
+                        if not verified:
+                            continue
+                        # If SHA256SUMS exists on the same mirror, it must agree with the Ed25519-signed catalog.
+                        parsed = urlsplit(used_base)
+                        try:
+                            sums_text = self._mirror_text(client, f'{used_base}/{INDEX}', parsed.netloc, MAX_INDEX)
+                        except Problem as exc:
+                            if exc.code == 'not_ready':
+                                sums_text = None
+                            else:
+                                raise
+                        if sums_text is not None:
+                            mirror_sums = self._parse_sums(sums_text)
+                            for name, candidate in verified.items():
+                                if name in mirror_sums and mirror_sums[name] != candidate.sha256:
+                                    raise Problem('wrong_checksum')
+                        self._mirror_catalog = (version, verified, kind, host, used_base)
+                        self.last_source = (kind, host)
+                        self.last_verified = 'ed25519'
+                        return {name: candidate.sha256 for name, candidate in verified.items()}
+                    except Problem as exc:
+                        if exc.code == 'wrong_checksum':
+                            saw_checksum = True
+                        elif exc.code in ('not_signed', 'bad_release'):
+                            saw_bad = True
+                        continue
+                    except (httpx.HTTPError, OSError):
+                        continue
+        except (httpx.HTTPError, OSError):
+            pass
+        if saw_checksum:
+            raise Problem('wrong_checksum')
+        if saw_bad:
+            raise Problem('not_signed')
+        raise primary_err or Problem('offline')
 
     def signed(self, version, name, digest, proxy=None):
         """A build with a built-in publisher key wants the signature of that key as well."""
         import httpx
         from proxy_workbench.delivery import update_preflight as check
-        if check._BUILTIN_PUBLISHER is None:
+        if check._BUILTIN_PUBLISHER is None and not (self._fallback_origins and self._mirror_catalog and self._mirror_catalog[0] == version):
+            return
+        if self._mirror_catalog and self._mirror_catalog[0] == version:
+            candidate = self._mirror_catalog[1].get(name)
+            if candidate is None or (candidate.version, candidate.sha256) != (version, digest):
+                raise Problem('not_signed')
             return
         try:
             with self._client(proxy) as client:
                 catalog = json.loads(self._text(client, self._url(version, 'updates.json'), check.MAX_MANIFEST),
                                      object_pairs_hook=check._unique)
             found, candidate = check._select_catalog(catalog, None, require_newer=False)
+        except Problem as exc:
+            if exc.code not in ('offline', 'not_ready') or not self._fallback_origins:
+                raise
+            primary_err = exc
         except (httpx.HTTPError, OSError):
-            raise Problem('offline') from None
+            if not self._fallback_origins:
+                raise Problem('offline') from None
+            primary_err = Problem('offline')
         except (check.Refusal, desktop.UpdateError, ValueError, KeyError, TypeError, RecursionError):
             raise Problem('not_signed') from None
-        if (found, candidate.version, candidate.sha256) != (name, version, digest):
-            raise Problem('not_signed')
+        else:
+            if (found, candidate.version, candidate.sha256) != (name, version, digest):
+                raise Problem('not_signed')
+            return
+        saw_bad = False
+        with self._client(proxy) as client:
+            for kind, base_url in self._fallback_origins:
+                try:
+                    _, verified, used_base = self._catalog_from_mirror(client, kind, base_url, version=version)
+                except Problem as exc:
+                    if exc.code in ('not_signed', 'bad_release'):
+                        saw_bad = True
+                    continue
+                except (httpx.HTTPError, OSError):
+                    continue
+                candidate = verified.get(name)
+                if candidate is not None and (candidate.version, candidate.sha256) == (version, digest):
+                    host = (urlsplit(base_url).hostname or kind).lower()
+                    self._mirror_catalog = (version, verified, kind, host, used_base)
+                    return
+                saw_bad = True
+        raise Problem('not_signed') if saw_bad else primary_err
 
     def fetch(self, version, name, digest, folder, *, proxy=None, active=lambda: None, progress=lambda share: None):
         """The checked file in `folder`. `active` raises to stop the download, `progress` gets 0..1."""
@@ -199,13 +411,61 @@ class Release:
                 if file_digest(target) == digest:
                     return target
                 target.unlink()
-            self._receive(self._url(version, name), part, proxy, active, progress)
-            active()
-            if file_digest(part) != digest:
-                part.unlink()           # Wrong bytes never become a file that somebody could open.
-                raise Problem('wrong_checksum')
-            os.replace(part, target)
-            return target
+            try:
+                self._receive(self._url(version, name), part, proxy, active, progress)
+                active()
+                if file_digest(part) != digest:
+                    part.unlink()           # Wrong bytes never become a file that somebody could open.
+                    raise Problem('wrong_checksum')
+                os.replace(part, target)
+                self.last_source = ('github', 'github.com')
+                self.last_verified = 'ed25519+sha256' if self._publisher_key() else 'sha256'
+                return target
+            except Problem as primary_err:
+                if not self._fallback_origins or primary_err.code not in ('offline', 'cut', 'not_ready'):
+                    raise
+                fallback_err = primary_err
+            except httpx.HTTPError:
+                if not self._fallback_origins:
+                    raise Problem('cut' if part.is_file() and part.stat().st_size else 'offline') from None
+                fallback_err = Problem('offline')
+            saw_bad = False
+            for kind, base_url in self._fallback_origins:
+                base = base_url.rstrip('/')
+                parsed = urlsplit(base)
+                if parsed.scheme != self._scheme or not parsed.netloc:
+                    continue
+                for url in (f'{base}/v{version}/{name}', f'{base}/{name}'):
+                    part.unlink(missing_ok=True)
+                    try:
+                        self._receive(url, part, proxy, active, progress, mirror_host=parsed.netloc)
+                        active()
+                        if file_digest(part) != digest:
+                            part.unlink(missing_ok=True)
+                            saw_bad = True
+                            break
+                        os.replace(part, target)
+                        host = (parsed.hostname or kind).lower()
+                        self.last_source = (kind, host)
+                        self.last_verified = ('ed25519+sha256' if (
+                            self._mirror_catalog and self._mirror_catalog[0] == version or self._publisher_key())
+                            else 'sha256')
+                        return target
+                    except Problem as exc:
+                        part.unlink(missing_ok=True)
+                        if exc.code == 'stopped':
+                            raise
+                        if exc.code == 'wrong_checksum':
+                            saw_bad = True
+                        fallback_err = exc
+                        if exc.code == 'not_ready':
+                            continue
+                        break
+                    except httpx.HTTPError:
+                        part.unlink(missing_ok=True)
+                        fallback_err = Problem('offline')
+                        break
+            raise Problem('wrong_checksum') if saw_bad else fallback_err
         except httpx.HTTPError:
             raise Problem('cut' if part.is_file() and part.stat().st_size else 'offline') from None
         except OSError as exc:
@@ -214,12 +474,14 @@ class Release:
                 raise Problem('no_space') from None
             raise Problem('not_writable') from None
 
-    def _receive(self, url, part, proxy, active, progress):
+    def _receive(self, url, part, proxy, active, progress, *, mirror_host=None):
         previous = _cached(part)
         have = previous.st_size if previous else 0
         deadline = time.monotonic() + LONGEST
         with self._client(proxy) as client:
-            response = self._open(client, url, {'Range': f'bytes={have}-'} if have else None)
+            headers = {'Range': f'bytes={have}-'} if have else None
+            response = (self._open_mirror(client, url, mirror_host, headers) if mirror_host
+                        else self._open(client, url, headers))
             try:
                 if response.status_code == 416:     # Everything was there already, the checksum decides.
                     return

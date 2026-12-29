@@ -27,15 +27,22 @@ LINES = 50
 #: GitHub makes a new list every three hours. After three days without one a mirror has forgotten us, or wants to.
 FRESH = 3 * 86400
 _GITHUB = 'https://raw.githubusercontent.com/'
-_OURS = re.compile(r'https://[^/]+/(?:gh/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)')
+_OURS = re.compile(r'(?i:https)://[^/]+/(?:[^?#]+/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)')
+_OUR_GITHUB = re.compile(r'(?i:https)://(?i:raw\.githubusercontent\.com)/DavidVoitenko/proxy-workbench/servers/((?:fresh|servers/[A-Z]{2})\.txt)')
 _HEAD = re.compile(rb'(# signed 1 (\S+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)')
 
 
 def path_of(url):
     """Which list of ours this address of a mirror means. None: nothing has to be proved."""
-    if url.startswith(_GITHUB):
+    if url.lower().startswith(_GITHUB):
         return None
     found = _OURS.fullmatch(url)
+    return found[1] if found else None
+
+
+def github_path_of(url):
+    """Which list of ours this direct GitHub raw address means, or None."""
+    found = _OUR_GITHUB.fullmatch(url)
     return found[1] if found else None
 
 

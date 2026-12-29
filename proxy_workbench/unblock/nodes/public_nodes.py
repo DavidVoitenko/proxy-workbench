@@ -81,6 +81,7 @@ _NOTHING = frozenset({'source_not_found', 'source_empty', 'nothing_recognized'})
 _quiet = ContextVar('proxy_workbench_unblock_fetch', default=False)
 _ear = ContextVar('proxy_workbench_unblock_ear', default=None)
 _seed = ContextVar('proxy_workbench_unblock_seed', default=None)
+_fallback = ContextVar('proxy_workbench_fallback_roots', default=())
 _client_pool = ContextVar('proxy_workbench_unblock_client_pool', default=None)
 _BACKOFF: dict[str, tuple[float, int]] = {}
 _HTTP_CACHE: dict[str, tuple[str, str, bytes]] = {}
@@ -94,6 +95,16 @@ def seeded(seed):
         yield
     finally:
         _seed.reset(token)
+
+
+@contextmanager
+def with_fallback(roots):
+    """Run `collect` with opt-in fallback roots without mutating global BACKUP_ROOTS."""
+    token = _fallback.set(tuple(roots or ()))
+    try:
+        yield
+    finally:
+        _fallback.reset(token)
 
 
 def reset_http_state():
@@ -617,6 +628,8 @@ class Report:
     nodes: int
     skipped: dict
     mirror: int | None = None   # 0 is the main address
+    source_url: str | None = None
+    verified: str = ''
 
     def public(self):
         return dict(id=self.id, state=self.state, code=self.code, nodes=self.nodes,
@@ -683,6 +696,7 @@ def _expanded_mirrors(urls):
     """Expand GitHub raw and jsDelivr URLs with independent CDN mirrors without mutating Source."""
     result = []
     common, github_raw = 'https://cdn.jsdelivr.net/', 'https://raw.githubusercontent.com/'
+    fallback_candidates = []
     for url in urls:
         if url not in result:
             result.append(url)
@@ -693,6 +707,10 @@ def _expanded_mirrors(urls):
                     candidate = root + BACKUP_PATH + path
                     if candidate not in result:
                         result.append(candidate)
+                for root in _fallback.get():
+                    candidate = root + BACKUP_PATH + path
+                    if candidate not in fallback_candidates:
+                        fallback_candidates.append(candidate)
     for url in list(result):
         if url.startswith(common):
             suffix = url[len(common):]
@@ -704,6 +722,9 @@ def _expanded_mirrors(urls):
             candidate = f'https://cdn.statically.io/gh/{url[len(github_raw):]}'
             if candidate not in result:
                 result.append(candidate)
+    for candidate in fallback_candidates:
+        if candidate not in result:
+            result.append(candidate)
     return tuple(result)
 
 
@@ -713,7 +734,11 @@ def _ours(url, raw):
 
     path = signed_list.path_of(url)
     if path is None:
-        return raw
+        gh_path = signed_list.github_path_of(url)
+        if gh_path is not None and bytes(raw).startswith(b'# signed 1 '):
+            path = gh_path
+        else:
+            return raw
     sure = signed_list.proved(path, raw)
     if sure is None:
         raise UnblockError('source_invalid')
@@ -734,12 +759,18 @@ async def _collect_one(fetch, source, allow_plain, silent):
         detail = None
         try:
             async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
-                raw = _ours(url, await download(fetch, url))
+                fetched = await download(fetch, url)
+                from . import signed_list
+                sig_checked = (signed_list.path_of(url) is not None
+                               or (signed_list.github_path_of(url) is not None
+                                   and bytes(fetched).startswith(b'# signed 1 ')))
+                raw = _ours(url, fetched)
             ear.at = math.inf       # It is here. A slow computer that still reads it must not load it once more.
             nodes, skipped = await asyncio.to_thread(_usable, raw, allow_plain)
             cut = getattr(raw, 'cut', False)
             return nodes, Report(source.id, 'ok' if nodes else 'failed', 'source_cut' if cut else None if nodes
-                                 else 'source_empty', len(nodes), skipped, number if nodes else None), None
+                                 else 'source_empty', len(nodes), skipped, number if nodes else None,
+                                 url if nodes else None, ('ed25519' if sig_checked else 'tls') if nodes else ''), None
         except UnblockError as exc:
             code, detail = exc.code, exc.detail
         except TimeoutError:
@@ -821,8 +852,10 @@ async def _collect_places(fetch, source, allow_plain, silent):
         for code, count in report.skipped.items():
             skipped[code] = skipped.get(code, 0) + count
     if nodes:
+        winner = next((report for _, report in found if report.state == 'ok' and report.source_url), None)
         return nodes, Report(source.id, 'ok', lost, len(nodes), skipped, max(
-            report.mirror for _, report in found if report.state == 'ok'))
+            report.mirror for _, report in found if report.state == 'ok'),
+            winner.source_url if winner else None, winner.verified if winner else '')
     return [], Report(source.id, 'failed', lost or found[0][1].code, 0, skipped)
 
 

@@ -521,6 +521,8 @@
     <string name="update_loading">Heruntergeladen: %1$s</string>
     <string name="update_loading_start">App wird geladen…</string>
     <string name="update_mirror">Andere Download-Adresse, falls die Projektseite gesperrt ist</string>
+    <string name="update_fallback">Alternative Downloadquellen</string>
+    <string name="update_fallback_hint">Probiert GitHub raw, jsDelivr, proxyworkbench.com und Ihre Adresse aus, falls GitHub nicht reagiert. Diese Websites sehen Ihre IP ohne VPN; Signaturen und Prüfsummen werden überall überprüft.</string>
     <string name="update_new_ready">Eine neue Version ist bereit</string>
     <string name="update_no_installer">Android hat das Installationsprogramm nicht geöffnet. Versuchen Sie es noch einmal oder installieren Sie die App aus der Datei.</string>
     <string name="update_none">Es gibt nichts Neueres als Ihre Version.</string>
