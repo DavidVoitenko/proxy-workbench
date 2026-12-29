@@ -432,7 +432,7 @@ class Home:
     def rules(self):
         """The firewall without counters, the routing rules and the routes."""
         text = self.router('nft -s -t list ruleset; for f in -4 -6; do ip $f rule; ip $f route show table all; done; '
-                           'uci show firewall; uci show network; ip -o link | cut -d: -f2')
+                           'uci show firewall; uci show network; ip -o link | cut -d: -f2 | cut -d@ -f1')
         return '\n'.join(line.split(' expires')[0].rstrip() for line in text.splitlines())
 
     def same_rules(self, before):
