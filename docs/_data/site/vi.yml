@@ -33,9 +33,9 @@ footer:
 
 links:
   online: "Tìm chúng tôi trên mạng"
-  bot: "Cài đặt với bot"
+  bot: "Thiết lập qua bot"
   channel: "Tin mới trên kênh"
-  bot_full: "Cài đặt với bot Telegram"
+  bot_full: "Thiết lập qua bot Telegram"
   bot_help: "Gặp khó khăn? Bot Telegram hướng dẫn từng bước cách thiết lập VPN trên iPhone, Android hoặc máy tính và cung cấp proxy cho Telegram."
   releases: "Phiên bản mới được thông báo trên kênh"
 
@@ -49,7 +49,7 @@ notfound:
 home:
   title: "VPN và proxy miễn phí trong một ứng dụng · Proxy Workbench"
   description: "Ứng dụng mã nguồn mở miễn phí cho Windows, Mac, Linux và Android. Mở trang bị chặn bằng một nút, không cần tài khoản. Tìm và kiểm tra proxy."
-  try: "Dùng thử bản demo"
+  try: "Mở bản dùng thử"
   download_for: "Tải cho {system}"
   cancel: "Hủy"
   get_lead: "Miễn phí, không cần tài khoản. Chọn tệp cho thiết bị của bạn."
@@ -69,7 +69,7 @@ home:
     vpn_countries: "Quốc gia có VPN"
   shot:
     alt: "Trang Proxy: từng địa chỉ kèm tốc độ phản hồi, loại và quốc gia"
-    caption: "Proxy đã vượt qua kiểm tra. Đây là dữ liệu mẫu."
+    caption: "Proxy đã đạt kiểm tra. Đây là dữ liệu mẫu."
   developers:
     heading: "Dành cho nhà phát triển"
     items:
@@ -85,7 +85,7 @@ home:
       - name: "Docker"
         path: docker
         text: "Bộ kiểm tra, API và cổng kết nối trên máy chủ hoặc NAS."
-      - name: "Command line"
+      - name: "Dòng lệnh"
         path: guide
         text: "`proxy-workbench` trong gói Python, `proxy-workbench-cli` trong bộ cài Windows. Bắt đầu bằng `--help`."
     more: "Toàn bộ tài liệu"
@@ -94,18 +94,18 @@ open:
   title: "VPN miễn phí cho máy tính và điện thoại · Proxy Workbench"
   description: "Nhấn một nút, ứng dụng tìm cách kết nối. Không cần tài khoản. Dùng được với proxy riêng, trên điện thoại, cho Telegram và dịch vụ AI."
   heading: "VPN miễn phí chỉ với một nút"
-  lead: "Trên máy tính, nhấn **Kết nối**, trên điện thoại, nhấn **Kết nối**, rồi ứng dụng tìm cách mở các trang web bạn cần. Nếu cách này ngừng hoạt động, ứng dụng chuyển sang cách tiếp theo. Không cần tài khoản hay máy chủ riêng."
+  lead: "Nhấn **Kết nối**, ứng dụng sẽ tìm cách mở các trang web bạn cần. Nếu cách này ngừng hoạt động, ứng dụng chuyển sang cách tiếp theo. Không cần tài khoản hay máy chủ riêng."
   download: "Tải ứng dụng"
   steps:
     heading: "Kết nối qua ba bước"
     notes:
       - "Máy chủ miễn phí thuộc về người lạ, chủ máy chủ thấy bạn mở trang nào. Dùng được cho trang web và video. Tránh dùng cho mật khẩu và ngân hàng."
-      - "Ứng dụng gặp sự cố hoặc mất điện rồi không mở được gì? Khởi động lại ứng dụng, nhấn **Chi tiết**, rồi **Khôi phục cài đặt**."
-    more: "Mỗi lần nhấn sẽ làm gì và cách xử lý khi gặp lỗi"
+      - "Không mở được gì sau khi gặp sự cố hoặc mất điện? Hãy mở lại ứng dụng, nhấn **Chi tiết**, rồi **Khôi phục cài đặt**."
+    more: "Chi tiết từng bước nhấn và cách xử lý khi gặp lỗi"
   ways:
     heading: "Theo nhu cầu của bạn"
-    tv_title: "TV, máy chơi game hoặc bộ định tuyến"
-    tv_text: "Trên Android TV, Google TV và Fire TV, ứng dụng cài thẳng lên TV và dùng được bằng điều khiển từ xa. Với PlayStation và Switch, bạn chia sẻ VPN từ điện thoại hoặc máy tính; với Xbox, dùng điểm phát sóng Windows hoặc cáp; với Apple TV, Samsung và LG, dùng bộ định tuyến, phản chiếu màn hình hoặc cáp HDMI."
+    tv_title: "TV, máy chơi game hoặc router"
+    tv_text: "Trên Android TV, Google TV và Fire TV, ứng dụng cài thẳng lên TV và dùng được bằng điều khiển từ xa. Với PlayStation và Switch, bạn chia sẻ VPN từ điện thoại hoặc máy tính; với Xbox, dùng điểm phát sóng Windows hoặc cáp; với Apple TV, Samsung và LG, dùng router, phản chiếu màn hình hoặc cáp HDMI."
     tv_cta_android: "Hướng dẫn Android TV"
     tv_cta_other: "TV, máy chơi game, router"
     items:
@@ -115,14 +115,14 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Dịch vụ AI không cho bạn truy cập"
-        text: "Chọn ChatGPT, Claude, Gemini hoặc dịch vụ khác. Ứng dụng hỏi từng dịch vụ xem dịch vụ có chấp nhận địa chỉ của bạn không, rồi tìm địa chỉ được chấp nhận."
+        text: "Chọn ChatGPT, Claude, Gemini hoặc dịch vụ khác. Ứng dụng sẽ kiểm tra xem từng dịch vụ có chấp nhận địa chỉ của bạn không rồi tìm địa chỉ phù hợp."
         path: start/ai-services
       - id: telegram
         title: "Chỉ Telegram bị chặn"
         text: "Khi ứng dụng đang chạy, tin nhắn Telegram hoạt động lại trên máy tính này mà không cần máy chủ. Nếu mạng cũng chặn trang Telegram, cách này có thể không hiệu quả: khi đó nhấn **Kết nối**."
         path: start/telegram
       - id: whole
-        title: "Mọi chương trình, cả trình duyệt"
+        title: "Mọi ứng dụng, không chỉ trình duyệt"
         text: "Chỉ cần một công tắc: **Toàn bộ máy tính**. Bạn cũng có thể chỉ cho vài trang web đi qua VPN, hoặc để trang ngân hàng kết nối trực tiếp."
         path: start/whole-computer
       - id: phone
@@ -132,10 +132,10 @@ open:
         also: start/iphone
       - id: free-proxies
         title: "Dùng proxy miễn phí làm VPN"
-        text: "Ứng dụng tìm proxy, kiểm tra xem trang web của bạn có mở được qua proxy rồi mới kết nối."
+        text: "Ứng dụng tìm proxy, kiểm tra xem trang web của bạn có mở được qua đó không rồi mới kết nối."
         path: start/free-proxies-vpn
       - id: allowlist
-        title: "Chỉ mở được trang web cho phép"
+        title: "Chỉ mở được vài trang được phép"
         text: "Trước tiên, hãy kiểm tra xem có đúng như vậy không: ứng dụng có nút kiểm tra. Đổi mạng thường có ích. Ứng dụng cũng lưu máy chủ dự phòng cho những lúc này, nhưng không thể đảm bảo máy chủ sẽ kết nối được."
         path: start/allowed-sites-only
       - id: offline
@@ -144,7 +144,7 @@ open:
         path: start/without-internet
   cta:
     own: "Kết nối proxy của bạn"
-    ai: "Cài đặt dịch vụ AI"
+    ai: "Thiết lập dịch vụ AI"
     telegram: "Mở lại Telegram"
     whole: "Dùng cho cả máy tính"
     phone_android: "Hướng dẫn Android"
@@ -159,7 +159,7 @@ open:
     items:
       - id: links
         title: "Bạn có máy chủ"
-        text: "Dán liên kết: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG hoặc gói đăng ký."
+        text: "Dán liên kết: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard, AmneziaWG hoặc liên kết đăng ký."
         path: start/i-have-a-key
       - id: own-server
         title: "Bạn có thể thuê máy chủ nhỏ"
@@ -172,21 +172,21 @@ open:
     helps: "Cách khắc phục"
     items:
       - found: "Mạng trả về địa chỉ giả của trang web"
-        helps: "DNS được mã hóa: hỏi địa chỉ trang web qua kênh bảo vệ, bật bằng một nút"
+        helps: "DNS mã hóa: tra địa chỉ trang web qua kênh được bảo vệ, bật bằng một nút"
       - found: "Mạng nhận diện tên trang web rồi ngắt kết nối"
         helps: "Mở không qua máy chủ, hoặc dùng máy chủ đang hoạt động bất kỳ"
       - found: "Mạng chặn địa chỉ trang web"
         helps: "Máy chủ ở quốc gia khác"
-      - found: "Ở đây chỉ mở được trang web được cho phép"
+      - found: "Ở đây chỉ mở được các trang được phép"
         helps: "Đổi mạng hoặc dùng máy chủ dự phòng đã lưu"
       - found: "Mạng vẫn hoạt động, trang web từ chối bạn"
         helps: "Địa chỉ IP khác"
     more: "Cách chạy kiểm tra này"
     path: start/site-does-not-open
   who:
-    road: "Bạn có máy chủ riêng? Trong bảo vệ kép, hãy đặt nó ở cuối. Khi đó máy chủ miễn phí chỉ là đường đi, còn trang web thấy máy chủ của bạn."
+    road: "Bạn có máy chủ riêng? Trong “Bảo vệ hai lớp”, hãy đặt nó ở cuối. Khi đó máy chủ miễn phí chỉ là đường đi, còn trang web thấy máy chủ của bạn."
     heading: "Ai xem được thông tin gì"
-    text: "Người vận hành máy chủ thấy bạn mở trang nào. Bảng cho biết đó là ai. Thông tin này áp dụng cho trình duyệt và chương trình khác dùng kết nối. Cuộc gọi trong trình duyệt và một số chương trình có thể không đi qua máy chủ; khi đó trang web thấy địa chỉ thật của bạn."
+    text: "Người vận hành máy chủ thấy bạn mở trang nào. Bảng cho biết đó là ai. Thông tin này áp dụng cho trình duyệt và chương trình khác dùng kết nối. Cuộc gọi trong trình duyệt và một số chương trình có thể không đi qua kết nối này; khi đó trang web thấy địa chỉ thật của bạn."
     way: "Cách kết nối"
     sees: "Ai thấy bạn mở trang nào"
     hides: "Trang web có thấy địa chỉ IP của bạn không?"
@@ -205,7 +205,7 @@ open:
         hides: "Có"
         price: "Miễn phí"
       - way: "Máy chủ riêng của bạn"
-        sees: "Bạn. Công ty lưu trữ biết ai thuê máy chủ và thấy lưu lượng truy cập đi đâu."
+        sees: "Bạn. Bên cho thuê máy chủ biết ai thuê và thấy lưu lượng truy cập đi đâu."
         hides: "Không, họ thấy địa chỉ máy chủ"
         price: "Tiền thuê hằng tháng"
       - way: "Tor"
@@ -227,12 +227,12 @@ open:
 
 proxies:
   title: "Proxy miễn phí: tìm và kiểm tra HTTP, SOCKS5 · Proxy Workbench"
-  description: "Thu thập proxy miễn phí từ {sources} danh sách công khai hoặc dán proxy riêng. Kiểm tra trang cần dùng, xuất danh sách hoặc dùng địa chỉ cục bộ."
+  description: "Thu thập proxy miễn phí từ {sources} danh sách công khai hoặc dán proxy riêng. Kiểm tra với trang cần dùng, xuất danh sách hoặc dùng địa chỉ cục bộ."
   heading: "Proxy miễn phí hoạt động với trang web bạn cần"
   lead: "Thu thập proxy miễn phí từ {sources} danh sách công khai hoặc dán proxy của bạn. Ứng dụng gửi yêu cầu thật đến trang web qua proxy và giữ lại những proxy trả về đúng trang."
   download: "Tải ứng dụng"
   demo: "Dùng thử"
-  live: "Cần proxy hoạt động ngay bây giờ? Mở danh sách kiểm tra trực tiếp"
+  live: "Cần proxy chạy được ngay? Mở danh sách đã kiểm tra mới nhất"
   steps:
     - id: collect
       title: "Lấy"
@@ -245,21 +245,21 @@ proxies:
       shot: open/proxy-details
       alt: "Một proxy: quốc gia, tốc độ, khả năng ẩn địa chỉ và thời điểm kiểm tra gần nhất"
     - id: use
-      title: "Xài"
+      title: "Dùng"
       text: "Sao chép danh sách, lưu thành tệp hoặc bật cổng kết nối. Chương trình của bạn chỉ cần một địa chỉ; ứng dụng đổi proxy phía sau địa chỉ đó."
       shot: open/gateway
       alt: "Trang Cổng kết nối: đang bật, có địa chỉ, tên đăng nhập và mật khẩu dành cho chương trình"
   uses:
     heading: "Có thể dùng proxy ở đâu"
     items:
-      - title: "Mọi thứ"
+      - title: "Phần mềm"
         text: "Một địa chỉ, `127.0.0.1:8899`, cho HTTP và SOCKS5."
         path: start/one-address
       - title: "Tệp"
         text: "TXT, CSV, JSON, PAC, Clash và sing-box."
         path: export-templates
       - title: "Tập lệnh"
-        text: "API cục bộ cung cấp proxy, chạy kiểm tra và phát kết quả."
+        text: "API cục bộ cấp proxy, chạy kiểm tra và gửi kết quả liên tục."
         path: api
       - title: "Tác nhân AI"
         text: "Máy chủ MCP trên máy tính của bạn. Chỉ đọc dữ liệu cho đến khi bạn cho phép thêm."
@@ -272,14 +272,14 @@ proxies:
         path: docker
   code:
     heading: "Dùng tương tự trong dòng lệnh"
-    text: "Tìm năm proxy mở được trang web của bạn rồi dừng. Thêm địa chỉ trang web sau `--url`. Lệnh có trong gói Python. Trong bộ cài Windows, lệnh có tên `proxy-workbench-cli`."
-    api: "Hoặc xin một proxy đã kiểm tra từ API cục bộ của ứng dụng (cổng 8765):"
+    text: "Tìm 5 proxy mở được trang web của bạn rồi dừng. Thêm địa chỉ trang web sau `--url`. Lệnh có trong gói Python. Trong bộ cài Windows, lệnh có tên `proxy-workbench-cli`."
+    api: "Hoặc lấy một proxy đã kiểm tra từ API cục bộ của ứng dụng (cổng 8765):"
     copy_cli: "Sao chép lệnh proxy-workbench"
     copy_curl: "Sao chép lệnh curl"
     more: "Hướng dẫn dòng lệnh"
     path: guide
   limits:
-    heading: "Ý nghĩa của việc vượt qua kiểm tra"
+    heading: "Proxy đạt kiểm tra có nghĩa là gì"
     items:
       - "Kết quả chỉ đúng với trang web này ngay lúc kiểm tra. Proxy miễn phí thường ngừng hoạt động sau vài phút hoặc vài giờ, nên hãy kiểm tra ngay trước khi dùng."
       - "Proxy miễn phí thuộc về người lạ, họ có thể đọc lưu lượng không được bảo vệ. Đừng gửi mật khẩu qua proxy và đừng dùng trong trình duyệt truy cập thư điện tử hay ngân hàng."
@@ -296,8 +296,8 @@ features:
   all: "Tất cả"
   search: "Tìm tính năng"
   clear: "Xóa tìm kiếm"
-  showing: "Đang hiện tính năng:"
-  found: "Tìm thấy tính năng:"
+  showing: "Tính năng đang hiện:"
+  found: "Tính năng tìm thấy:"
   none: "Không có kết quả phù hợp."
   none_here: "Mục này không có kết quả. Kết quả ở tất cả tính năng:"
   none_hint: "Thử từ khác, tìm trong mọi nhóm hoặc mở phần hướng dẫn."
@@ -331,7 +331,7 @@ download:
     intel: "Intel"
   linux:
     heading: "Linux"
-    appimage_text: "Một tệp duy nhất. Cho phép chạy trong thuộc tính rồi mở tệp."
+    appimage_text: "Một tệp duy nhất. Cấp quyền chạy trong thuộc tính tệp rồi mở."
     appimage: "AppImage cho x86_64"
     appimage_arm: "AppImage cho ARM64"
     wheel: "Gói Python"
@@ -342,11 +342,11 @@ download:
   android:
     heading: "Android"
     text: "Ứng dụng riêng Workbench VPN với cùng một nút. Dành cho Android 10 trở lên, cùng Android TV, Google TV và Fire TV. Tệp được ký bằng khóa của dự án."
-    permission: "Android hỏi trình duyệt có được cài ứng dụng không. Hãy cho phép rồi thu hồi quyền sau đó."
+    permission: "Android sẽ hỏi trình duyệt có được cài ứng dụng không. Hãy cho phép rồi tắt lại quyền đó sau."
     apk: "Tải cho Android"
     most: "Hầu hết điện thoại"
     trouble: "Không cài được tệp?"
-    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 10 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể đi qua máy tính."
+    old: "Điện thoại này đang chạy Android {version}. Ứng dụng cần Android 10 trở lên nên tệp sẽ không cài được. Thay vào đó, điện thoại có thể kết nối qua máy tính."
     old_link: "Cách làm"
     tv_setup: "Hướng dẫn Android TV"
     other_summary: "Điện thoại cũ, TV box hay Chromebook?"
@@ -369,7 +369,7 @@ download:
     heading: "Kiểm tra tệp rồi mở"
     file:
       title: "Kiểm tra tệp"
-      text: "Chọn tệp bạn đã tải xuống. Trang này tính mã kiểm tra SHA-256 trên thiết bị và so sánh với mã đã công bố. Tệp không được gửi đi đâu. Nếu trình duyệt giữ lại tệp tải xuống, hãy chọn giữ tệp nhưng chưa mở."
+      text: "Chọn tệp bạn đã tải xuống. Trang này tính mã kiểm tra SHA-256 trên thiết bị và so sánh với mã đã công bố. Tệp không được gửi đi đâu. Nếu trình duyệt chặn tệp tải xuống, hãy chọn giữ lại nhưng khoan mở."
       choose: "Chọn tệp đã tải"
       busy: "Đang tính mã kiểm tra…"
       match: "Mã kiểm tra khớp ({file}). Tệp không bị thay đổi khi tải xuống — hãy sang bước 2 bên dưới."
@@ -386,7 +386,7 @@ download:
     open:
       title: "Mở"
       windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Next**, **Install** rồi **Finish**. Ứng dụng sẽ mở thành một trang trong trình duyệt. Sau này, bạn tìm lại ứng dụng trong menu Start. Không thấy nút **Vẫn chạy** do Smart App Control? Xem liên kết bên dưới."
-      mac: "Mở ảnh đĩa đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
+      mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
       android: "Mở tệp .apk đã tải. Khi điện thoại hỏi, hãy cho phép trình duyệt cài ứng dụng, cài Workbench VPN, rồi tắt lại quyền đó. Nếu điện thoại báo tệp là vi-rút, hãy dừng lại."
       linux: "Cho phép chạy tệp AppImage trong phần thuộc tính tệp, rồi mở tệp. Ứng dụng sẽ mở thành một trang trong trình duyệt."
       more: "Xem chi tiết từng bước và cách xử lý nếu hệ thống vẫn không cho phép"
@@ -404,7 +404,7 @@ download:
 try:
   title: "Dùng thử trên trình duyệt · Proxy Workbench"
   description: "Nhấn Connect, chọn quốc gia, tìm proxy: giao diện thật của Proxy Workbench với dữ liệu mẫu. Không cần cài đặt và không tạo kết nối thật."
-  demo_en_note: "Bản demo máy tính hiển thị tiếng Anh; ứng dụng Android và trang web có tiếng Việt."
+  demo_en_note: "Bản dùng thử máy tính hiển thị tiếng Anh; ứng dụng Android và trang web có tiếng Việt."
 
 guides:
   title: "Hướng dẫn: VPN miễn phí, điện thoại và proxy · Proxy Workbench"
@@ -429,7 +429,7 @@ guides:
       path: docker
     - title: "Proxy riêng"
       path: personal
-    - title: "Riêng"
+    - title: "Riêng tư"
       path: privacy
     - title: "Tài liệu"
       path: README
@@ -454,19 +454,19 @@ doc:
 
 opens:
   heading: "Nơi mở được ChatGPT và các AI khác"
-  lead: "VPN đang bật mà dịch vụ vẫn không cho vào? Nhấn vào dịch vụ đó: danh sách bên dưới chỉ giữ lại các quốc gia nơi nó mở được."
+  lead: "VPN đang bật mà dịch vụ vẫn từ chối? Nhấn vào dịch vụ đó: danh sách bên dưới chỉ giữ lại các quốc gia mở được."
   group_label: "Lọc quốc gia theo dịch vụ AI"
-  opens_of_one: "Mở được ở {open} trong {total} quốc gia"
-  opens_of_two: "Mở được ở {open} trong {total} quốc gia"
-  opens_of_few: "Mở được ở {open} trong {total} quốc gia"
-  opens_of_many: "Mở được ở {open} trong {total} quốc gia"
+  opens_of_one: "Mở được ở {open} trên {total} quốc gia"
+  opens_of_two: "Mở được ở {open} trên {total} quốc gia"
+  opens_of_few: "Mở được ở {open} trên {total} quốc gia"
+  opens_of_many: "Mở được ở {open} trên {total} quốc gia"
   refused_prefix: "Không cho vào: {names}"
   more_one: "và thêm {n}"
   more_two: "và thêm {n}"
   more_few: "và thêm {n}"
   more_many: "và thêm {n}"
   filter_active: "Chỉ các quốc gia mở được {service}"
-  note: "Robot đã kiểm tra từ trung tâm dữ liệu mà không đăng nhập. Ở chỗ bạn, dịch vụ có thể phản hồi khác. Chọn **Cho dịch vụ AI** trong ứng dụng, và ứng dụng sẽ kiểm tra dịch vụ trước khi kết nối."
+  note: "Robot đã kiểm tra từ trung tâm dữ liệu mà không đăng nhập. Ở nơi bạn, dịch vụ có thể phản hồi khác. Chọn **Cho dịch vụ AI** trong ứng dụng để kiểm tra dịch vụ trước khi kết nối."
 
 who_sees:
   heading: "Ai thấy gì"
@@ -479,7 +479,7 @@ who_sees:
   table_caption: "Ai thấy gì trong từng cách kết nối"
   col_way: "Cách"
   col_summary: "Tóm tắt"
-  footnote: "Nếu bạn đăng nhập tài khoản, trang web luôn biết bạn dù dùng cách nào. Với proxy miễn phí không mã hóa, nhà mạng cũng thấy các trang web. Một số cuộc gọi trên trình duyệt và ứng dụng có thể đi ngoài kết nối nếu chưa bật “Entire computer”."
+  footnote: "Nếu bạn đăng nhập tài khoản, trang web luôn biết bạn dù dùng cách nào. Với proxy miễn phí không mã hóa, nhà mạng cũng thấy các trang web. Một số cuộc gọi trên trình duyệt và ứng dụng có thể đi ngoài kết nối nếu chưa bật “Toàn bộ máy tính”."
   actors:
     you: "Bạn"
     provider: "Nhà mạng của bạn"
@@ -520,7 +520,7 @@ who_sees:
       note_provider_ip: "Nhà mạng cấp cho bạn"
       note_provider_sites: "Thấy tên mọi trang web"
       note_provider_https: "Được bảo vệ bằng https"
-      note_provider_http: "Văn bản trần không có https"
+      note_provider_http: "Không mã hóa (thiếu https)"
       note_server: "Không có máy chủ nào giữa bạn và trang web."
       note_site_ip: "Thấy địa chỉ thật của bạn"
       note_site_sites: "Chính là trang web này"
@@ -553,10 +553,10 @@ who_sees:
     own:
       label: "Máy chủ hoặc khóa riêng của bạn"
       short: "Máy chủ riêng"
-      summary: "Với máy chủ hoặc khóa riêng, không có người lạ tham gia. Nhà mạng thấy bạn kết nối tới máy chủ riêng, còn công ty lưu trữ biết ai trả tiền và thấy lưu lượng đi đâu."
+      summary: "Với máy chủ hoặc khóa riêng, không có người lạ tham gia. Nhà mạng thấy bạn kết nối tới máy chủ riêng, còn bên cho thuê máy chủ biết ai trả tiền và thấy lưu lượng đi đâu."
       role_you: "Thiết bị của bạn"
       role_provider: "Đường hầm được mã hóa"
-      role_server: "Máy chủ và nơi lưu trữ"
+      role_server: "Máy chủ và bên cho thuê"
       role_site: "Nơi bạn truy cập"
       note_you_ip: "Kết nối của riêng bạn"
       note_you_sites: "Trình duyệt của riêng bạn"
@@ -566,10 +566,10 @@ who_sees:
       note_provider_sites: "Thấy VPN tới máy chủ riêng, không thấy trang web"
       note_provider_https: "Được bảo vệ bằng VPN và https"
       note_provider_http: "Được bảo vệ bằng đường hầm VPN"
-      note_server_ip: "Nơi lưu trữ biết ai trả tiền"
-      note_server_sites: "Nơi lưu trữ thấy lưu lượng đi đâu"
+      note_server_ip: "Bên cho thuê biết ai trả tiền"
+      note_server_sites: "Bên cho thuê thấy lưu lượng đi đâu"
       note_server_https: "Được bảo vệ bằng https"
-      note_server_http: "Đọc được trên đường truyền; http thường đi qua"
+      note_server_http: "Đọc được khi truyền; http thường không bị chặn"
       note_site_ip: "Thấy địa chỉ máy chủ của bạn"
       note_site_sites: "Chính là trang web này"
       note_site_https: "Bạn kết nối tới nó"
@@ -592,8 +592,8 @@ who_sees:
       note_provider_http: "Được bảo vệ bằng đường hầm VPN"
       note_server1_ip: "Bạn kết nối tới nó"
       note_server1_sites: "Chỉ thấy máy chủ 2"
-      note_server1_https: "Bên trong đường hầm trong"
-      note_server1_http: "Bên trong đường hầm trong"
+      note_server1_https: "Bên trong đường hầm thứ hai"
+      note_server1_http: "Bên trong đường hầm thứ hai"
       note_server2_ip: "Chỉ thấy máy chủ 1"
       note_server2_sites: "Mở giúp bạn"
       note_server2_https: "Được bảo vệ bằng https"
@@ -605,7 +605,7 @@ who_sees:
     noserver:
       label: "Cách không qua máy chủ"
       short: "Không máy chủ"
-      summary: "Cách không qua máy chủ mở các trang bị chặn theo tên trực tiếp từ thiết bị của bạn. Nó không giấu gì khỏi nhà mạng và trang web thấy địa chỉ thật của bạn."
+      summary: "Cách không qua máy chủ mở trực tiếp các trang bị chặn theo tên từ thiết bị của bạn. Cách này không che giấu gì với nhà mạng và trang web thấy địa chỉ thật của bạn."
       role_you: "Thiết bị của bạn"
       role_provider: "Trực tiếp, không VPN"
       role_server: "Không có máy chủ ở giữa"
@@ -615,17 +615,17 @@ who_sees:
       note_you_https: "Màn hình của riêng bạn"
       note_you_http: "Màn hình của riêng bạn"
       note_provider_ip: "Nhà mạng cấp cho bạn"
-      note_provider_sites: "Không giấu gì khỏi nhà mạng"
+      note_provider_sites: "Không giấu gì với nhà mạng"
       note_provider_https: "Được bảo vệ bằng https"
-      note_provider_http: "Văn bản trần không có https"
+      note_provider_http: "Không mã hóa (thiếu https)"
       note_server: "Không dùng máy chủ; chỉ thay đổi các byte đầu gửi từ thiết bị."
       note_site_ip: "Thấy địa chỉ thật của bạn"
       note_site_sites: "Chính là trang web này"
       note_site_https: "Bạn kết nối tới nó"
       note_site_http: "Bạn kết nối tới nó"
 vpn_check:
-  nav: "VPN có bật?"
-  title: "VPN có bật? Xem trang web thấy gì · Proxy Workbench"
+  nav: "Kiểm tra VPN"
+  title: "VPN bật chưa? Xem trang web thấy gì · Proxy Workbench"
   description: "Kiểm tra quốc gia và địa chỉ mà trang web thấy, múi giờ có khớp không và WebRTC có lộ địa chỉ khác không."
   heading: "VPN có đang bật không?"
   lead: "Nhấn một nút để xem quốc gia và địa chỉ mà trang web thấy. Không có yêu cầu nào trước khi nhấn."
@@ -659,7 +659,7 @@ vpn_check:
   rtc_note: "Cuộc gọi và một số trang dùng WebRTC, đôi khi đi ngoài proxy trình duyệt."
   card_ask_title: "Đây có phải nước bạn không?"
   ask_prompt: "Trang này không đoán vị trí của bạn. Hãy xem quốc gia phía trên và tự trả lời."
-  ask_yes: "Có, đây là nước tôi"
+  ask_yes: "Đúng, đây là nước tôi"
   ask_no: "Không, nước khác"
   answer_yes: "Trang web thấy nước của bạn. VPN có thể đang tắt, tạm dừng hoặc bị bỏ qua."
   answer_no: "Trang web thấy nước khác. Chủ máy chủ vẫn thấy các trang bạn mở; hãy xem cả mục WebRTC ở trên."
