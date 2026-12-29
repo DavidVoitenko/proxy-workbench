@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Domowy internet w podróży"
-description: "Zostaw komputer włączony. Zastąp HOST adresem dostępnym z zewnątrz. Podgląd nie otwiera portów. Przy CGNAT może być potrzebny pośrednik."
+description: "Domowy internet w podróży. IPv4 przechodzi przez dom. IPv6 może wychodzić bezpośrednio. Ustaw w domu przekazywanie pakietów, NAT i DNS."
 entrance: open
 order: 34.3
 ---

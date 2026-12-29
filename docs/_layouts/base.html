@@ -13,6 +13,11 @@
     {%- assign dots = plain | split: " · " -%}
     {%- if length > 50 and dots.size < 3 -%}{%- assign description = plain | truncate: 158 -%}{%- break -%}{%- endif -%}
   {%- endfor -%}
+  {%- unless description -%}
+    {%- comment -%}A page that is one list, such as "What's next", gets the beginning of this list.{%- endcomment -%}
+    {%- assign lists = content | split: "</h1>" | last | split: "<ul>" -%}
+    {%- if lists.size > 1 -%}{%- assign description = lists[1] | split: "</ul>" | first | strip_html | normalize_whitespace | strip | truncate: 158 -%}{%- endif -%}
+  {%- endunless -%}
 {%- endunless -%}
 {%- assign description = description | default: t.home.description | replace: "{version}", version | replace: "{sources}", site.release.sources | normalize_whitespace | strip -%}
 {%- assign title = title | default: site.title | normalize_whitespace | strip -%}

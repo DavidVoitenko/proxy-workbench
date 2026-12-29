@@ -40,6 +40,21 @@ class SitePictures(unittest.TestCase):
         for name in ('shot.html', 'img-dims.html'):
             self.assertIn('include small.html', (DOCS / '_includes' / name).read_text(encoding='utf-8'), name)
 
+    def test_the_guides_know_the_size_of_every_screenshot_they_show(self):
+        # Without the right size the text jumps when the picture arrives. The list is in _includes/img-dims.html.
+        rules = re.findall(r'if (img_src contains .+?) -%\}\s*\{%- assign img_w = (\d+) -%\}\{%- assign img_h = (\d+) -%\}',
+                           (DOCS / '_includes/img-dims.html').read_text(encoding='utf-8'))
+        self.assertGreater(len(rules), 15)
+        shown = set()
+        for path in DOCS.rglob('*.md'):
+            shown.update(re.findall(r'assets/(screenshots/open/[\w.-]+\.webp)', path.read_text(encoding='utf-8')))
+        self.assertGreater(len(shown), 20)
+        for name in sorted(shown):
+            with self.subTest(picture=name):
+                size = next(((int(width), int(height)) for names, width, height in rules
+                             if any(part in name for part in re.findall(r'"([^"]+)"', names))), None)
+                self.assertEqual(size, webp_size(DOCS / 'assets' / name))
+
     def test_each_language_has_the_small_phone(self):
         codes = [path.stem for path in (DOCS / '_data/site').glob('*.yml')]
         self.assertEqual(len(codes), 24)

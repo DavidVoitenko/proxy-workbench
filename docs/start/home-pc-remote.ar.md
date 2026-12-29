@@ -2,7 +2,7 @@
 layout: guide
 lang: ar
 title: "الوصول إلى حاسوب المنزل"
-description: "اترك الحاسوب يعمل واستبدل HOST بعنوان يمكن الوصول إليه من الخارج. المعاينة لا تفتح أي منفذ. قد تحتاج إلى وسيط خلف CGNAT."
+description: "الوصول إلى حاسوب المنزل: Moonlight، Steam Link، TCP. اترك الحاسوب يعمل. قد تحتاج إلى وسيط خلف CGNAT."
 entrance: open
 order: 34.4
 ---
