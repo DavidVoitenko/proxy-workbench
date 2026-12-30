@@ -1,4 +1,5 @@
-"""What passes in this network: kinds of servers, their ports, the forms of the first bytes, a Tor bridge.
+"""What passes in this network: kinds of servers, their ports, whose network they stand in, the forms of the first bytes,
+a Tor bridge.
 
 A filter recognises a kind of traffic, not a single server. So the first test takes a few servers of every kind at
 once, and after that most of the time goes to the kinds that came through. What was learned stays on this computer
@@ -13,6 +14,7 @@ from collections import Counter
 from contextlib import suppress
 import time
 
+from ..nodes import hosting
 from ..nodes.model import UnblockError
 
 
@@ -135,6 +137,21 @@ class Passing:
                     table[name] = [round(good / 2), max(round(good / 2), total // 2)]
         self.note(kinds=kinds, ports=ports)
 
+    def _hosted(self):
+        with suppress(TypeError, ValueError, OverflowError):
+            return hosting.clean(self._saved().get('hosts'), time.time())
+        return {}
+
+    def hosted(self, results, cut=()):
+        """The same look by the company behind each server. `cut` are those that answered and then stopped halfway."""
+        cut = {node.key for node in cut}
+        rows = [(hosting.number(row.node.name), hosting.FROZEN if row.node.key in cut else hosting.OPENED if row.ok else hosting.SILENT)
+                for row in results if getattr(row, 'code', None) not in ('not_checked', 'invalid') and row.node.source == 'public']
+        if any(network is not None for network, _ in rows):
+            known = self._hosted()
+            if (found := hosting.learn(known, rows, time.time())) != known:
+                self.note(hosts={str(network): row for network, row in found.items()})
+
     def recognised(self):
         """Whether servers without a disguise are recognised here: True, False, or None when nobody can tell yet."""
         kinds = self._counts('kinds')
@@ -168,8 +185,10 @@ class Passing:
     def order(self, nodes):
         """Servers of the better kinds more often and earlier, but never one kind alone: its servers may be dead.
 
-        Within one kind the given order stays. Where the shape gives servers away, those without a disguise go last.
+        Within one kind the given order stays, but servers of a company that is closed here come later. Where the shape
+        gives servers away, those without a disguise go last.
         """
+        nodes = hosting.order(nodes, lambda node: hosting.number(node.name), self._hosted(), time.time())
         worth, last, place, turn = self._worth(), self.recognised() is True, Counter(), []
         for number, node in enumerate(nodes):
             group = kind(node), _port(node)

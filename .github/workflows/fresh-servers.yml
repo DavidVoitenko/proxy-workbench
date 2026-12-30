@@ -130,7 +130,7 @@ jobs:
         run: |
           set +e
           batch="$RUNNER_TEMP/server-batch"
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100 --networks "$RUNNER_TEMP/networks.csv.gz"
           rc=$?
           if [ "$rc" -eq 0 ]; then
             python packaging/fresh_iphone.py --screen-lists --dir "$batch" --least 100

@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.search;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -92,6 +93,12 @@ final class Queue {
 
     /** Same as above, spreading unknown servers with `seed` within each kind and neighbourhood turn when `seed != 0`. */
     static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight, Kind passes, long seed) {
+        return order(nodes, worked, sight, passes, seed, Collections.emptyMap(), 0);
+    }
+
+    /** Same as above. Inside every kind, servers of a hosting company that is closed in this network come later, see Hosting. */
+    static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight, Kind passes, long seed,
+                                      Map<Long, Hosting.Row> hosts, long now) {
         List<OpenNodes.Node> first = new ArrayList<>(), last = new ArrayList<>();
         Map<Kind, List<OpenNodes.Node>> kinds = new EnumMap<>(Kind.class);
         for (OpenNodes.Node node : nodes) {
@@ -104,10 +111,10 @@ final class Queue {
             List<OpenNodes.Node> group = kinds.get(kind);
             if (group == null || group.isEmpty()) continue;
             boolean closed = sight.noDatagrams && (kind == Kind.DATAGRAMS || kind == Kind.TUNNEL);
-            if (closed) last.addAll(spread(group, seed));
+            if (closed) last.addAll(spread(group, seed, hosts, now));
             // One connection for everything is stopped less often than many.
-            else if (!sight.afterSilent && sight.cuts && (kind == Kind.DATAGRAMS || kind == Kind.CARRIED)) rows.add(0, spread(group, seed));
-            else rows.add(spread(group, seed));
+            else if (!sight.afterSilent && sight.cuts && (kind == Kind.DATAGRAMS || kind == Kind.CARRIED)) rows.add(0, spread(group, seed, hosts, now));
+            else rows.add(spread(group, seed, hosts, now));
         }
         // After a silent wave, do not double-slot a stale kind that failed to answer.
         if (!sight.afterSilent) {
@@ -143,7 +150,7 @@ final class Queue {
     }
 
     /** The usual port first, because strict networks close the others, and every neighbourhood before the second server of any. */
-    private static List<OpenNodes.Node> spread(List<OpenNodes.Node> nodes, long seed) {
+    private static List<OpenNodes.Node> spread(List<OpenNodes.Node> nodes, long seed, Map<Long, Hosting.Row> hosts, long now) {
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
         if (seed != 0L) rows.sort((a, b) -> Spread.compare(seed, a.key, b.key));
         Map<String, Integer> seen = new HashMap<>(), turn = new HashMap<>();
@@ -156,7 +163,13 @@ final class Queue {
             .thenComparingInt(Queue::variantRank);
         if (seed != 0L) order = order.thenComparing((a, b) -> Spread.compare(seed, a.key, b.key));
         rows.sort(order);
-        return rows;
+        if (hosts.isEmpty()) return rows;
+        // Whose network it is says nothing about who answers there, so a server without a proof goes on waiting.
+        List<OpenNodes.Node> sure = new ArrayList<>(), others = new ArrayList<>();
+        for (OpenNodes.Node node : rows) (node.unverified() ? others : sure).add(node);
+        List<OpenNodes.Node> result = new ArrayList<>(Hosting.order(sure, node -> node.name, hosts, now));
+        result.addAll(Hosting.order(others, node -> node.name, hosts, now));
+        return result;
     }
 
     static boolean usual(OpenNodes.Node node) { return Long.valueOf(443).equals(node.options.get("port")); }

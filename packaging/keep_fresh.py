@@ -91,7 +91,8 @@ def candidates(directory: Path, now: int) -> list[servers.Measured]:
             checks, _, hours = life.prospective(previous, key, now)
             passes, attempts = quality.prospective_24h(stability, key, now)
             group.append(servers.Measured(node, '', 0, checks=checks, life_hours=hours,
-                                          passes_24h=passes, attempts_24h=attempts))
+                                          passes_24h=passes, attempts_24h=attempts,
+                                          network=servers.hosting.number(node.name) or 0))
         ranked.extend(sorted(group, key=lambda row: servers.rank_key(row)[:4]))
 
     unique = {}

@@ -526,6 +526,9 @@ def render_readme(
         'Do not enter passwords, open email or use your bank through them. '
         'A check from GitHub only shows that a server answered from GitHub at the time above; your own network can behave differently.',
         '',
+        'The number at the end of a name, such as AS24940, says whose network the server stands in. '
+        'It comes from [DB-IP](https://db-ip.com) under CC BY 4.0.',
+        '',
         'Is your server in the list and you do not want that? '
         f'[We take it out](https://github.com/{repo}/blob/main/docs/terms.md#your-server).',
         '',

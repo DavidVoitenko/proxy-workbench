@@ -966,7 +966,9 @@ class Sites:
                 alive.sort(key=lambda node: node.key in refused)
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]
-            memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
+            cut = [row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())]
+            memory.learn(cut)
+            memory.hosted(rows, [row.node for row in cut if any(row.sites.values())])
             over = {row.node.key for row in rows if row.code != 'not_checked'}
             left = [node for node in left if node.key not in over] if over else []
             # Whoever was silent a moment ago comes after all that nobody has asked yet.

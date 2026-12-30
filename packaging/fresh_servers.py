@@ -31,7 +31,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock.nodes import links, public_nodes   # noqa: E402
+from proxy_workbench.unblock.nodes import hosting, links, public_nodes   # noqa: E402
 from proxy_workbench.unblock.nodes.model import Node, UnblockError   # noqa: E402
 from proxy_workbench.unblock.service import countries           # noqa: E402
 
@@ -330,6 +330,7 @@ class Measured:
     attempts_24h: int = 0
     exit_ip: str = ''
     verified_twice: bool = False
+    network: int = 0                    # the number of the network in which the server itself stands, 0: unknown
 
 
 def life_tier(checks: int) -> int:
@@ -543,6 +544,7 @@ def _normalize_measured(row: Measured, code: str) -> Measured:
         attempts_24h=max(0, int(row.attempts_24h)),
         exit_ip=row.exit_ip.strip() if isinstance(row.exit_ip, str) else '',
         verified_twice=bool(row.verified_twice),
+        network=row.network,
     )
 
 
@@ -609,8 +611,9 @@ def render_links(chosen: list[Measured]) -> str:
         return ''
     rendered = []
     for row in chosen:
+        # Programs of any age read a title in parts and pass over one that they do not know.
         titled = Node(
-            format_title(row.country, row.delay, life_hours=row.life_hours, kbps=row.kbps),
+            hosting.titled(format_title(row.country, row.delay, life_hours=row.life_hours, kbps=row.kbps), row.network),
             row.node.options,
             'public',
         )
@@ -772,6 +775,32 @@ def run_engine(
     return measured, asked, opened
 
 
+def network_numbers(path, *, download=None):
+    """address -> number of its network, from the free database of DB-IP. Without it the list only lacks the numbers."""
+    from proxy_workbench.proxies.checks.geography import geoip
+    if path is None:
+        return lambda address: 0
+    try:
+        if not path.is_file():
+            if download is None:
+                from proxy_workbench.proxies.checks.engine import download_geoip as download
+            path.parent.mkdir(parents=True, exist_ok=True)
+            asyncio.run(download(path, url=geoip.ASN_URL, validate=geoip.validate_asn_download))
+        database = geoip.AsnDB.from_file(path)
+    except Exception as exc:            # Whatever is wrong with somebody else's file, the servers are published.
+        print(f'No numbers of networks ({type(exc).__name__}).', file=sys.stderr)
+        return lambda address: 0
+    return lambda address: (database.lookup(address) or {}).get('asn', 0)
+
+
+def dialed_address(node):
+    """The address that a client connects to, when the list has it as a number. A name can move, and nobody asks for it here."""
+    try:
+        return str(ipaddress.ip_address(node.server))
+    except ValueError:
+        return ''
+
+
 async def collect_upstream(fetch=None, timeout: float = 120.0):
     """Collect nodes from all upstream catalog lists, excluding our own fresh list."""
     return await public_nodes.collect(
@@ -834,6 +863,7 @@ def main(
     parser.add_argument('--speed-budget', type=int, default=240, help='max total seconds for speed checks')
     parser.add_argument('--recheck-wait', type=int, default=0, help='seconds to wait before second verification pass')
     parser.add_argument('--recheck-budget', type=int, default=180, help='seconds budget for second verification pass')
+    parser.add_argument('--networks', type=Path, default=None, help='DB-IP ASN Lite, downloaded there when it is absent')
     parser.add_argument('--reliable-limit', type=int, default=fresh_quality.RELIABLE_MAX, help='max servers in reliable.txt')
     args = parser.parse_args(argv)
 
@@ -903,7 +933,7 @@ def main(
         print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
 
-    enriched = []
+    enriched, network_of = [], network_numbers(args.networks)
     for row in measured:
         key = fresh_life.server_key(row.node)
         checks, _, hours = fresh_life.prospective(prev_life, key, now_ts)
@@ -919,6 +949,7 @@ def main(
             attempts_24h=attempts_24h,
             exit_ip=row.exit_ip,
             verified_twice=row.verified_twice,
+            network=network_of(dialed_address(row.node)),
         ))
 
     deduped_enriched, deduped_dropped = fresh_quality.dedupe_measured(enriched, rank_key)
