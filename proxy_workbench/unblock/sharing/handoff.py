@@ -96,7 +96,7 @@ class Verdict:
 
 
 #: Since 4.0.0 these files of a release have the component of their own system inside.
-_WITH_CORE = re.compile(r'proxy-workbench-(?:[4-9]|[1-9][0-9]+)(?:\.[0-9]+){2}-(?:(windows-x64)-(?:setup\.exe|portable'
+_WITH_CORE = re.compile(r'proxy-workbench-(?:[4-9]|[1-9][0-9]+)(?:\.[0-9]+){2}-(?:(windows-(?:x64|arm64))-(?:setup\.exe|portable'
                         r'(?:-kit)?\.zip)|(macos-(?:arm64|x86_64))\.(?:dmg|zip)|(linux-(?:arm64|x86_64))\.AppImage)')
 
 

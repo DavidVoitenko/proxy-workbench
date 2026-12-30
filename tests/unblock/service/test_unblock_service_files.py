@@ -144,6 +144,8 @@ class HandoffTests(Case):
         for name, system in (('proxy-workbench-4.0.0-windows-x64-setup.exe', 'windows-amd64'),
                              ('proxy-workbench-4.1.12-windows-x64-portable.zip', 'windows-amd64'),
                              ('proxy-workbench-4.0.0-windows-x64-portable-kit.zip', 'windows-amd64'),
+                             ('proxy-workbench-4.8.0-windows-arm64-setup.exe', 'windows-arm64'),
+                             ('proxy-workbench-4.8.0-windows-arm64-portable.zip', 'windows-arm64'),
                              ('proxy-workbench-4.0.0-macos-arm64.dmg', 'darwin-arm64'),
                              ('proxy-workbench-10.0.0-macos-x86_64.zip', 'darwin-amd64'),
                              ('proxy-workbench-4.0.0-linux-x86_64.AppImage', 'linux-amd64'),

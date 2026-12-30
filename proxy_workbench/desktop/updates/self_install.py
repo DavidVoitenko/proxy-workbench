@@ -52,9 +52,14 @@ class Installation:
     kind: str                           # windows-setup, windows-portable, appimage, macos-app, pip, pipx, docker, other
     target: Path | None = None          # the program file, or the bundle on a Mac
     suffix: str = ''                    # the end of the file name in a release
+    spare: str = ''                     # the end of another file that runs here too, for a place without the first one
 
     def file(self, version):
         return f'proxy-workbench-{version}-{self.suffix}'
+
+    def files(self, version):
+        """The files of a release that fit this computer, the best one first."""
+        return [f'proxy-workbench-{version}-{suffix}' for suffix in (self.suffix, self.spare) if suffix]
 
     def command(self, version):
         """What a person types to update a copy that belongs to another tool."""
@@ -68,6 +73,15 @@ class Installation:
 
 def _python():
     return 'py' if os.name == 'nt' else 'python3'
+
+
+def _windows(kind, target, ending):
+    """On a computer with an ARM processor also the x64 copy moves to the programs that are made for it, as on a Mac."""
+    from proxy_workbench.vpn.distribution import _windows_machine
+    x64 = f'windows-x64-{ending}'
+    if _windows_machine() == 'arm64':
+        return Installation(kind, target, f'windows-arm64-{ending}', x64)
+    return Installation(kind, target, x64)
 
 
 def detect():
@@ -88,8 +102,8 @@ def detect():
             return Installation('other')
         target = program.with_name(GUI)
         if (program.parent / 'unins000.exe').is_file():
-            return Installation('windows-setup', target, 'windows-x64-setup.exe')
-        return Installation('windows-portable', target, 'windows-x64-portable.zip')
+            return _windows('windows-setup', target, 'setup.exe')
+        return _windows('windows-portable', target, 'portable.zip')
     if sys.platform == 'darwin':
         bundle = desktop.macos_bundle()
         arch = {'arm64': 'arm64', 'x86_64': 'x86_64'}.get(os.uname().machine)

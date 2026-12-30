@@ -225,8 +225,8 @@ def _parser():
         item = command(action_name, ru_desc, en_desc, sub)
         item.add_argument('country', help=tr('код страны из двух букв ISO', 'two-letter ISO country code'))
         item.add_argument('--platform', action='append', default=[],
-                          help=tr('добавить установщик (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)',
-                                  'include an installer (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)'))
+                          help=tr('добавить установщик (windows-x64, windows-arm64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)',
+                                  'include an installer (windows-x64, windows-arm64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)'))
         item.add_argument('--no-iphone', action='store_true', help=tr('не добавлять профили для iPhone', 'do not include iPhone profiles'))
         item.add_argument('--format', choices=('zip', 'folder'), default='zip', help=tr('архив zip или папка', 'zip archive or folder'))
         item.add_argument('--lang', default='en', help=tr('язык памятки (код из двух букв)', 'memo language (two-letter code)'))

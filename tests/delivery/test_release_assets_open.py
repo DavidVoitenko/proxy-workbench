@@ -68,6 +68,26 @@ class ReleaseInventory(unittest.TestCase):
         apks = {f'workbench-vpn-{version}-android-{kind}.apk' for kind in ('armv7', 'x86_64') if int(version.split('.')[0]) >= 4}
         return apks | {name + '.sha256' for name in apks}
 
+    def arm(self, version):
+        """The programs for Windows on ARM."""
+        names = {f'proxy-workbench-{version}-windows-arm64-{kind}' for kind in ('setup.exe', 'portable.zip')}
+        return names | {name + '.sha256' for name in names} if tuple(map(int, version.split('.'))) >= (4, 8, 0) else set()
+
+    def test_the_files_for_windows_on_arm_begin_with_4_8(self):
+        for tag in ('v4.6.1', 'v4.7.0', 'v4.7.9', 'v4.8.0rc1'):
+            self.assertFalse(origin.includes_windows_arm(tag), tag)
+            self.assertFalse([name for name in origin.asset_names(tag) if 'windows-arm64' in name], tag)
+            self.assertNotIn('windows-arm64', origin.platforms_for_tag(tag))
+        for version in ('4.8.0', '4.10.0', '5.0.0'):
+            tag = 'v' + version
+            self.assertEqual({name for name in origin.asset_names(tag) if 'windows-arm64' in name}, self.arm(version))
+            self.assertEqual(origin.asset_names(tag, ['windows-arm64']), self.arm(version))
+            self.assertFalse(origin.asset_names(tag, ['windows-x64']) & self.arm(version))
+            self.assertEqual(origin.platforms_for_tag(tag), origin.PLATFORMS)
+        # The names for x64 are in links and in the programs that people have: they never change.
+        x64 = {name.replace('4.7.0', '4.8.0') for name in origin.asset_names('v4.7.0', ['windows-x64'])}
+        self.assertEqual(origin.asset_names('v4.8.0', ['windows-x64']), x64)
+
     def test_published_releases_keep_their_exact_files(self):
         self.assertEqual(origin.asset_names('v3.3.3'), RELEASE_333)
         without_android = {name.replace('3.3.3', '3.3.2') for name in RELEASE_333 if not name.startswith('workbench-vpn')}
@@ -81,7 +101,7 @@ class ReleaseInventory(unittest.TestCase):
             tag = 'v' + version
             self.assertTrue(origin.includes_portable(tag))
             older = {name.replace('3.3.3', version) for name in RELEASE_333}
-            self.assertEqual(origin.asset_names(tag), older | self.added(version) | self.phones(version))
+            self.assertEqual(origin.asset_names(tag), older | self.added(version) | self.phones(version) | self.arm(version))
             for kind in ('armv7', 'x86_64'):
                 self.assertEqual(origin.asset_names(tag, ['android-' + kind]), {name for name in self.phones(version) if kind in name})
             linux = origin.asset_names(tag, ['linux'])
@@ -161,10 +181,13 @@ class ReleaseInventory(unittest.TestCase):
 
 
 class ReleaseWorkflow(unittest.TestCase):
-    def patterns(self, job):
+    def patterns(self, job, arm=False):
         """Every upload list of a job, with the matrix value of the macOS job expanded."""
-        lists = re.findall(r'^ +(?:subject-path|path|files): \|\n((?: {12}dist/.+\n)+)', JOBS[job], re.M)
-        lists = [[line.strip().removeprefix('dist/') for line in found.splitlines()] for found in lists]
+        lists = re.findall(r'^ +(?:subject-path|path|files): \|\n((?: {12}(?:dist/|\$\{\{ needs).+\n)+)', JOBS[job], re.M)
+        # A line that the workflow takes only with the files for Windows on ARM.
+        only = r"\$\{\{ needs\.source-archive\.outputs\.windows_arm64 == 'true' && '(dist/[^']+)' \|\| '' \}\}"
+        lists = [[re.sub(only, r'\1' if arm else '', line.strip()).removeprefix('dist/') for line in found.splitlines()] for found in lists]
+        lists = [[line for line in found if line] for found in lists]
         arches = ('arm64', 'x86_64') if job == 'macos-desktop' else ('',)
         return [[line.replace('${{ matrix.arch }}', arch) for arch in arches for line in found
                  if not line.endswith('notes.md')] for found in lists]
@@ -175,12 +198,12 @@ class ReleaseWorkflow(unittest.TestCase):
         return {'source-archive': {name for name in linux if '.tar.gz' in name},
                 'python-package': {name for name in linux if '.whl' in name},
                 'linux-desktop': {name for name in linux if '.AppImage' in name},
-                'windows-desktop': origin.asset_names(tag, ['windows-x64']),
+                'windows-desktop': origin.asset_names(tag, ['windows-x64', 'windows-arm64']),
                 'macos-desktop': origin.asset_names(tag, ['macos-arm64', 'macos-x86_64']),
                 'android-apk': origin.asset_names(tag, ['android-arm64', 'android-armv7', 'android-x86_64'])}[job]
 
     def test_jobs_upload_exactly_the_inventory_of_the_tag(self):
-        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0', 'v4.4.0', 'v4.5.0'):
+        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0', 'v4.4.0', 'v4.5.0', 'v4.8.0', 'v5.0.0b1'):
             total = []
             for job in BUILDERS:
                 made = self.made_by(job, tag)
@@ -188,7 +211,7 @@ class ReleaseWorkflow(unittest.TestCase):
                     self.assertIn(job, ('linux-desktop', 'android-apk'))
                     continue
                 total.extend(made)
-                attested, staged, attached = self.patterns(job)
+                attested, staged, attached = self.patterns(job, origin.includes_windows_arm(tag))
                 self.assertEqual(attested, attached, job)
                 self.assertEqual(attested, staged, job)
                 # fail_on_unmatched_files stops the job on a pattern without a file.

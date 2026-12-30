@@ -331,6 +331,9 @@ download:
     portable: "Portable"
     portable_text: "The ZIP needs no installation: unpack it into a folder of its own."
     arm: "On Windows 11 for Arm, the app runs through x64 emulation and downloads the Arm network component on first connection. Windows 10 for Arm cannot run this build."
+    arm_installer: "Installer for ARM"
+    arm_portable: "Portable for ARM"
+    arm_text: "A laptop with an ARM processor, such as Snapdragon? Take the file for ARM. Not sure? Open **Settings → System → About → System type**. The usual file works on Windows 11 for ARM too."
   mac:
     heading: "Mac"
     text: "Not sure which one? Open the Apple menu and choose **About This Mac**. If you see **Chip: Apple M…**, choose the first file. If you see **Processor: Intel**, choose the second. macOS 11 or newer."

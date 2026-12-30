@@ -750,6 +750,7 @@ links:
 
 # Every file must belong to the release, see release_provenance.asset_names.
 # `system` and `text` are keys of <language>.yml, `label` is the same in every language, `link` is a name from above.
+# A file with `since` is left out while the page is about an older release.
 downloads:
   - system: system.android
     files:
@@ -772,6 +773,12 @@ downloads:
         name: "proxy-workbench-{version}-windows-x64-setup.exe"
       - text: asset.portable
         name: "proxy-workbench-{version}-windows-x64-portable.zip"
+      - label: ARM64
+        name: "proxy-workbench-{version}-windows-arm64-setup.exe"
+        since: "4.8.0"
+      - label: ARM64 ZIP
+        name: "proxy-workbench-{version}-windows-arm64-portable.zip"
+        since: "4.8.0"
   - system: system.mac_arm
     files:
       - label: DMG

@@ -292,12 +292,13 @@ class AndroidCompatibilityTests(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertTrue(origin.includes_android(tag))
                 more = tag == 'v9.8.7'  # 4.0.0 adds the packages for armv7 and x86_64
+                # 4.0.0 adds two more kinds of phones, 4.8.0 the programs for Windows on ARM.
                 self.assertEqual(origin.platforms_for_tag(tag), origin.PLATFORMS if more else (*origin.BASE_PLATFORMS, 'android-arm64'))
                 apk = f'workbench-vpn-{tag[1:]}-android-arm64.apk'
                 expected_android = {apk, apk + '.sha256'}
                 names = origin.asset_names(tag)
                 # 3.3.4 adds the Windows portable kit and two AppImages.
-                self.assertEqual(len(names), 34 if more else 30 if origin.includes_portable(tag) else 24)
+                self.assertEqual(len(names), 38 if more else 30 if origin.includes_portable(tag) else 24)
                 self.assertTrue(expected_android <= names)
                 self.assertEqual(origin.asset_names(tag, ('android-arm64',)), expected_android)
         for bad in ('3.3.3', 'v3.3', 'v3.3.3-dev'):

@@ -63,8 +63,11 @@ ANDROID_MORE_MIN_VERSION = (4, 0, 0)
 # The Windows portable kit and both Linux AppImages joined after 3.3.3.
 PORTABLE_MIN_VERSION = (3, 3, 4)
 LINUX_ARCHES = ('x86_64', 'arm64')
+# Programs of its own for Windows on Arm. Before 4.8.0 such a computer ran the x64 ones.
+WINDOWS_ARM = 'windows-arm64'
+WINDOWS_ARM_MIN_VERSION = (4, 8, 0)
 BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
-PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE)
+PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE, WINDOWS_ARM)
 # A future package may have any plain file name, never a path or an option.
 _NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
 # Since 4.6.0 a person attaches the package for routers after SHA256SUMS is finished, with a checksum of its own.
@@ -98,6 +101,11 @@ def includes_portable(tag):
     return _stable_since(tag, PORTABLE_MIN_VERSION)
 
 
+def includes_windows_arm(tag):
+    """Stable releases with a setup and a ZIP for Windows on Arm."""
+    return _stable_since(tag, WINDOWS_ARM_MIN_VERSION)
+
+
 def _newer_than_installed(tag):
     try:
         return _numbers(tag)[0] > _numbers('v' + PRODUCT_VERSION)[0]
@@ -116,8 +124,10 @@ def _by_hand(tag, name, uploader):
 
 
 def platforms_for_tag(tag):
-    if includes_more_android(tag):
+    if includes_windows_arm(tag):
         return PLATFORMS
+    if includes_more_android(tag):
+        return tuple(platform for platform in PLATFORMS if platform != WINDOWS_ARM)
     return (*BASE_PLATFORMS, ANDROID_PLATFORM) if includes_android(tag) else BASE_PLATFORMS
 
 
@@ -143,6 +153,8 @@ def asset_names(tag, platforms=PLATFORMS):
                       f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json'))
         if includes_portable(tag):
             names.add(f'{windows}-portable-kit.zip')
+    if WINDOWS_ARM in platforms and includes_windows_arm(tag):
+        names.update(f'proxy-workbench-{version}-{WINDOWS_ARM}-{kind}' for kind in ('setup.exe', 'portable.zip'))
     if ANDROID_PLATFORM in platforms and includes_android(tag):
         names.add(f'workbench-vpn-{version}-android-arm64.apk')
     if includes_more_android(tag):

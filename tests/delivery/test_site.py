@@ -296,12 +296,19 @@ class SiteSources(unittest.TestCase):
         for command in ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", "shasum -a 256 'FILE'",
                         "sha256sum 'FILE'"):
             self.assertIn(command, page)
-        published = asset_names(f'v{PRODUCT_VERSION}') | {'SHA256SUMS'}
-        names = re.findall(r'\{\{ files \}\}([^"]+)"', page)
-        self.assertGreater(len(names), 8)
-        for name in names:
-            with self.subTest(name=name):
-                self.assertIn(name.replace('{{ version }}', PRODUCT_VERSION), published)
+        # The files for Windows on ARM are shown for 4.8.0 and later only.
+        arm = r'(?s)\{%- if windows_arm %\}(?:(?!endif).)*?\{%- endif %\}'
+        self.assertEqual(len(re.findall(arm, page)), 2)
+        for version, shown in (('4.7.0', re.sub(arm, '', page)), ('4.8.0', page), (PRODUCT_VERSION, re.sub(arm, '', page))):
+            published = asset_names(f'v{version}') | {'SHA256SUMS'}
+            names = re.findall(r'\{\{ files \}\}([^"]+)"', shown)
+            self.assertGreater(len(names), 8)
+            for name in names:
+                with self.subTest(name=name, version=version):
+                    self.assertIn(name.replace('{{ version }}', version), published)
+        for kind in ('setup.exe', 'portable.zip'):
+            self.assertEqual(page.count('{{ files }}proxy-workbench-{{ version }}-windows-arm64-' + kind), 1)
+        self.assertIn("windows: ['arm', 'windows-x64', 'windows-arm']", page)
 
     def test_checksums_belong_to_the_published_files(self):
         """A new version makes the old list invisible, a list of the current version is complete."""
@@ -316,6 +323,7 @@ class SiteSources(unittest.TestCase):
             self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         self.assertLessEqual(names, asset_names(f'v{PRODUCT_VERSION}'))
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
+        linked = {name for name in linked if '-windows-arm64-' not in name or name in asset_names(f'v{PRODUCT_VERSION}')}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
     def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):

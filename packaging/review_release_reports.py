@@ -160,7 +160,7 @@ def _check_windows_release(identities, tag, commit, checksums):
     if not origin.TAG.fullmatch(tag or '') or not origin.COMMIT.fullmatch(commit or ''):
         raise Refused('release_tag_and_commit_required')
     allowed = {name for name in origin.asset_names(tag)
-               if name.endswith(('.exe', '-windows-x64-portable.zip'))}
+               if name.endswith(('.exe', '-windows-x64-portable.zip', '-windows-arm64-portable.zip'))}
     allowed.add(f'proxy-workbench-{tag[1:]}-windows-x64-embedded.zip')
     listings = {}
     for path, (_, digest) in identities.items():
