@@ -3,7 +3,7 @@ name: Native checks
 # The scripts in packaging/native_checks change real system settings: routes, DNS, the
 # system proxy, firewall rules, services and accounts. Each one refuses to start outside a
 # disposable GitHub-hosted machine and restores the settings itself. Mock tests cannot replace
-# them, and a pull request does not wait for them: a run needs 23 more machines, six of them
+# them, and a pull request does not wait for them: a run needs 25 more machines, seven of them
 # with macOS, and contacts public servers. The tests that the ordinary suite skips, because they
 # need root on such a machine or the pinned core, run here too.
 #
@@ -63,6 +63,8 @@ jobs:
           - {check: System DNS, os: macos-15, script: system_dns.py, root: true}
           - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
+          - {check: OpenSSH session, os: macos-15, script: unix_ssh.py}
+          - {check: OpenSSH session, os: ubuntu-24.04, script: unix_ssh.py, packages: openssh-server}
           - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
     steps:
       - name: Check out source

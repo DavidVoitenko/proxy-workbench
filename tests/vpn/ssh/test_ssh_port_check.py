@@ -136,6 +136,7 @@ class PrivateHttps(TestCase):
         self.assertEqual(tls['server_hostname'], self.plan['label'] or self.plan['address'])
         self.assertTrue(tls['ssl_context'].check_hostname)
         self.assertEqual(tls['ssl_context'].verify_mode, ssl.CERT_REQUIRED)
+        self.tls_seconds = tls['timeout']
         sent = [call.args[0] for call in stream.write.await_args_list]
         self.assertIn(self.password, sent[1])
         self.assertNotIn(self.password, b''.join(sent[2:]))
@@ -165,6 +166,15 @@ class PrivateHttps(TestCase):
                 b'GET / HTTP/1.1\r\nHost: ' + (label or self.plan['address']).encode() + b':8443\r\n',
                 sent[3],
             )
+
+    def test_windows_gives_the_login_of_its_own_ssh_client_ten_more_seconds(self):
+        # There the port answers at once, and the TLS greeting waits behind a whole SSH login.
+        answer = b'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n'
+        self.measure(answer)
+        usual = self.tls_seconds
+        self.plan['windows'] = object()
+        self.assertEqual(self.measure(answer)[0]['result'], 'passed')
+        self.assertEqual(self.tls_seconds - usual, 10)
 
     def test_failures_do_not_follow_redirects_retry_or_publish_partial_success(self):
         for response, expected in (
