@@ -555,7 +555,9 @@ def pick(service, id):
         _promote_extra(service, id)
     else:
         service.find(id)
+    before = service.previous.before()
     connection.select(id)
+    service.previous.changed(before, id)
     return dict(id=id)
 
 
@@ -803,7 +805,9 @@ async def other(service, job):
         raise UnblockError('no_other_server')
     # The one that was not used for the longest time, a favourite before the others, then the fastest.
     row = min(rows, key=lambda row: (turn.get(row['id'], 0.0), row['id'] not in stars, row['delay']))
+    before = service.previous.before()
     connection.select(row['id'])
+    service.previous.changed(before, row['id'])
     return dict(id=row['id'], country=place.get(row['id']), latency_ms=row['delay'])
 
 

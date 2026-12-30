@@ -103,9 +103,14 @@ class Ruled:
     kill_switch, rule = False, None
 
     @property
+    def paused(self):
+        """Whether the person has asked for some minutes without the VPN. The servers stay, see `service.pause`."""
+        return bool(getattr(self.rule, 'paused', False))
+
+    @property
     def closes(self):
         """Whether nothing may go past the port while no server works."""
-        return self.kill_switch or self.rule is not None and not self.rule.back()
+        return not self.paused and (self.kill_switch or self.rule is not None and not self.rule.back())
 
     def permitted(self, node, options):
         """Whether this server may carry the traffic. While a pair is being proved nobody but the question gets in."""
@@ -113,7 +118,11 @@ class Ruled:
             getattr(options, 'pairs', ())))
 
     def strict(self, options, nodes=None):
-        """The options without anything that goes past the servers, while the address is to stay hidden."""
+        """The options without anything that goes past the servers, while the address is to stay hidden. In a pause it is
+        the other way round.
+        """
+        if self.paused and hasattr(options, 'paused') and not (options.gateway or options.lan):
+            return replace(options, paused=True, proving='', dns_guard=False)
         if self.rule is None or self.rule.past():
             return options
         if getattr(options, 'two_paths', False):
@@ -666,6 +675,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         loaded = self._loaded
         # Returning the system settings would bypass even the country rules that explicitly refuse a site.
         return (self.closes or getattr(self._options, 'dns_guard', False)
+                or getattr(loaded, 'paused', False) and self._core is not None     # Whoever asks our port goes directly.
                 or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
                 or bool(site_rules(loaded))
                 or bool(self.waits()))
@@ -1125,6 +1135,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
+        before_pause = getattr(self._loaded, 'paused', False)
         before_sites = site_rules(self._loaded)
         before_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
         old_groups = self._groups
@@ -1158,6 +1169,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         except UnblockError:
             self._return(core)
             raise
+        if before_pause != getattr(self._loaded, 'paused', False):
+            core.controller.close_all()     # Every open page begins anew, at the start of a pause and at its end.
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
         if tunnelled - {*getattr(options, 'apps', ())}:

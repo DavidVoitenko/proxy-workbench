@@ -203,10 +203,11 @@ def normalize_menu(menu):
             continue
         action = str(raw.get('action') or '')
         checked = raw.get('checked')
-        result.append(dict(separator=False, label=label, action=action,
-                           enabled=bool(raw.get('enabled', True)) and bool(action),
-                           checked=bool(checked) if checked is not None else None,
-                           default=action == 'activate'))
+        below = normalize_menu(raw['items']) if isinstance(raw.get('items'), (list, tuple)) else []
+        result.append(dict(separator=False, label=label, action='' if below else action,
+                           enabled=bool(raw.get('enabled', True)) and bool(below or action),
+                           checked=bool(checked) if checked is not None and not below else None,
+                           default=action == 'activate', **(dict(items=below) if below else {})))
     # Informational lines carry no action, so they are shown disabled, the way
     # the macOS helper renders them.
     while result and result[-1]['separator']:
@@ -380,13 +381,18 @@ class PystrayBackend:
         return clicked
 
     def _menu_items(self):
-        pystray = self._pystray
         with self._lock:
             items = list(self._items)
-        built = []
+        return self._built(items)
+
+    def _built(self, items):
+        pystray, built = self._pystray, []
         for item in items:
             if item['separator']:
                 built.append(pystray.Menu.SEPARATOR)
+                continue
+            if item.get('items'):
+                built.append(pystray.MenuItem(item['label'], pystray.Menu(*self._built(item['items'])), enabled=item['enabled']))
                 continue
             action = item['action']
             checked = item['checked']

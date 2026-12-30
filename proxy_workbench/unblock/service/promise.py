@@ -60,6 +60,11 @@ class Promise:
             self._wanted = bool(self._service.private.get('wanted'))
         return not self._wanted
 
+    @property
+    def paused(self):
+        """For some minutes the person wants no VPN, and he has agreed to what that shows. See `service.pause`."""
+        return self._service.pause.active
+
     def _note(self, wanted):
         if self.disconnected == wanted:
             self._wanted = wanted
@@ -72,11 +77,13 @@ class Promise:
         self._before = not self.disconnected
         self._once = {name: changes[name] for name in WISHES if changes.get(name)} if once else {}
         self._service.connection._refused = False       # What he refused before belonged to the press before.
+        self._service.pause.pressed()
         self._note(True)
         self._service.wake()                    # Whatever becomes of this press, the rule is asked once a second from here on.
 
     def disconnect(self):
         self._once = {}
+        self._service.pause.disconnected()
         self._note(False)
 
     def take_back(self):
@@ -108,6 +115,7 @@ class Promise:
         if 'homepc' in service.tools:
             from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
+        service.pause.wished()
         connection = service.connection
         connection.look()
         if connection.session is not None or connection.starting or not self.disconnected:
@@ -125,7 +133,7 @@ class Promise:
 
     def back(self):
         """Whether the direct way may be given back, or stay open. The protection can wait for an answer of the person."""
-        return (self.disconnected
+        return (self.disconnected or self.paused
                 or not self._service.guard.holds
                 and not self._service.game.holds
                 and may_be_open(self.options(), DIRECT, False))

@@ -22,9 +22,10 @@ from . import (
     files as service_files,
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
-    network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
+    network as service_network, pause as service_pause, previous as service_previous,
+    programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
-    undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
+    undo as service_undo, repair as service_repair, visited as service_visited, wireguard_conf as service_wireguard_conf,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
@@ -427,7 +428,9 @@ def select(service, id):
         if service.connection.session is not None and 'invalid' in (
                 service.connection.health().get(id, {}).get('code'), saved and saved['code']):
             raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
+    before = service.previous.before()
     service.connection.select(None if id == 'auto' else id)
+    service.previous.changed(before, None if id == 'auto' else id)
 
 
 @action('cancel', job=str)

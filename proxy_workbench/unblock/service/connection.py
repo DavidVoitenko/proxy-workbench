@@ -1414,6 +1414,8 @@ class Connection:
         state = self.session.state()            # Read after the wait: the person may have chosen another server in it.
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
+        if self._service.pause.active:
+            return                              # The servers rest. What has died meanwhile is told after the pause.
         if state['state'] == 'on' and await self._carried(state):
             if self.session is None or self._turn.locked():
                 return
@@ -1529,7 +1531,9 @@ class Connection:
     def view(self):
         session = self.session
         row = session.state() if session is not None else None
-        if row is None or row['state'] == 'off' and not self.stopping:
+        if self._service.pause.active and not (self.stopping or self.starting):
+            phase = 'paused'                    # Also after a restart, when there is no session yet.
+        elif row is None or row['state'] == 'off' and not self.stopping:
             looking = self._service.auto.running
             phase = 'checking' if looking or self.starting and self._service.sites.busy else (
                 'starting' if self.starting else 'stopped')
@@ -1542,7 +1546,7 @@ class Connection:
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
         running, on = phase != 'stopped', phase == 'connected'
-        settings = self.settings if running else self._service.options()
+        settings = self.settings if running and (session is not None or phase != 'paused') else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
         system = self._system.status() if self._system is not None else dict(state='off', code='')
         # Until the settings are back, and after a failed return, the computer is on our port. A record without
@@ -1563,7 +1567,7 @@ class Connection:
         if not ours and captured and row and row['state'] == 'restarting':
             # Between two cores only the kill switch holds the computer, and it lets the bypass through.
             captured = self._service.guard.closed(session) and not (settings['use_desync'] and settings['mode'] == 'blocked')
-        sites = 'direct' if not captured else 'connection' if on else 'closed'
+        sites = 'direct' if not captured or phase == 'paused' else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
