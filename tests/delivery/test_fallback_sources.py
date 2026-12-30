@@ -258,6 +258,16 @@ class ListFallbackVerification(unittest.TestCase):
         tampered = self.signed.replace(b'node1.example', b'evil.example')
         self.assertEqual(public_nodes._ours(upper_gh, tampered), b'')
 
+    def test_a_copy_on_github_of_somebody_else_needs_the_signature(self):
+        own = 'https://raw.githubusercontent.com/somebody/copy/main'
+        self.assertEqual(fallback_sources.validate_custom_mirror(own), own)
+        url = own + public_nodes.BACKUP_PATH + 'fresh.txt'
+        self.assertEqual(signed_list.path_of(url), 'fresh.txt')
+        self.assertIsNone(signed_list.path_of(public_nodes.FRESH_URL))       # GitHub itself speaks for our own folder.
+        with self.assertRaises(public_nodes.UnblockError):
+            public_nodes._ours(url, b'trojan://pw@evil.example:443\n')
+        self.assertEqual(public_nodes._ours(url, self.signed), BODY)
+
     def test_fallback_order_and_verified_report_and_preferred_project_list(self):
         custom = 'https://files.example.org/pwb'
         pw_url = fallback_sources.PROXYWORKBENCH_GH + public_nodes.BACKUP_PATH + 'fresh.txt'
