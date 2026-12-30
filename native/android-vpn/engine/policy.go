@@ -563,7 +563,13 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if err == nil {
 		r.failed.Store(0)
 	} else if !errors.Is(err, context.Canceled) { // an app that gave up says nothing about the node
-		r.failed.Add(1)
+		// The second one in a row. Nothing else tells the pilot, because no byte moves, and somebody looks at the screen.
+		if r.failed.Add(1) == 2 && !asleep.Load() {
+			select {
+			case stirred <- struct{}{}:
+			default:
+			}
+		}
 	}
 	return conn, err
 }
