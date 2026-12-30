@@ -97,9 +97,10 @@ class InstanceLock:
 
     def __init__(self, layout):
         self.path = instance_lock_path(layout)
-        self.handle = None
+        self.handle, self.denied = None, False
 
     def acquire(self) -> bool:
+        self.denied = False
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             # Not "a+b": an append handle would put every published record at
@@ -108,7 +109,9 @@ class InstanceLock:
             # O_CREAT without O_TRUNC also avoids two simultaneous first
             # launches truncating each other's published record.
             handle = os.fdopen(os.open(self.path, os.O_RDWR | os.O_CREAT | getattr(os, 'O_BINARY', 0), 0o600), 'r+b')
-        except OSError:
+        except OSError as exc:
+            # Windows also says this for a moment while another program looks into the file.
+            self.denied = os.name == 'posix' and isinstance(exc, PermissionError)
             return False
         try:
             if os.name == 'nt':
