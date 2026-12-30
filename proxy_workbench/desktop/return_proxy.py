@@ -27,18 +27,18 @@ ARGUMENT = '--return-proxy'
 LONGEST = 260
 
 
-def command():
+def command(data=None):
     """The line for the running copy and its data folder."""
     from . import host as desktop
     from .autostart import _windows_programs
-    data = str(desktop.resolve_layout().data.resolve())
+    data = str(Path(data or desktop.resolve_layout().data).resolve())
     own = (ARGUMENT,) if desktop.frozen() else (str(Path(__file__).resolve()), ARGUMENT)
     return subprocess.list2cmdline((str(_windows_programs(None)[0]), *own, '--data', data))
 
 
-def keep(registry):
+def keep(registry, data=None):
     """Write the line. `registry` is the module `winreg`. Without the line everything else works as before."""
-    line = command()
+    line = command(data)
     if len(line) > LONGEST:
         return False
     with registry.CreateKeyEx(registry.HKEY_CURRENT_USER, KEY, 0, registry.KEY_SET_VALUE) as key:

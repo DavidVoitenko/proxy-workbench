@@ -130,6 +130,15 @@ class Line(Case):
             self.assertFalse(return_proxy.keep(self.native))        # Windows would cut it and start something else.
         self.assertEqual(self.native.lines, {})
 
+    def test_the_folder_of_this_very_session(self):
+        """A terminal can have another folder than the usual one, and its choices are the ones that count."""
+        from proxy_workbench.unblock.connection.system_switch import SystemProxy
+        other = self.home / 'Another data'
+        session = SimpleNamespace(data=other, _op=threading.Lock(), port=PORT, personal=True, open_port=True, serving=lambda: True)
+        manager = SimpleNamespace(switch=self.switch, open=lambda choice: self.power_cut(), status=lambda: dict(state='active'))
+        SystemProxy(session, manager).enable(confirmed=True)
+        self.assertEqual(self.kept, self.line.replace(str(self.data), str(other)))
+
     def test_from_the_sources_the_file_itself_starts(self):
         with patch.object(host, 'frozen', return_value=False):
             line = return_proxy.command()

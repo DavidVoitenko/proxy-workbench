@@ -133,10 +133,11 @@ def _loopback_target(fields):
 
 class Operations:
     watch_required = True
+    data = None                     # the folder of the application whose session this is, None for the usual one
 
     def record_kept(self):
         from proxy_workbench.desktop import return_proxy
-        return_proxy.keep(_Native().registry)
+        return_proxy.keep(_Native().registry, self.data)
 
     def record_gone(self):
         from proxy_workbench.desktop import return_proxy
