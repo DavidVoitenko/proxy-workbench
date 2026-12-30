@@ -276,7 +276,8 @@ class Actions(fixture.Case):
 
     def test_nothing_is_open_until_the_owner_has_confirmed(self):
         self.assertEqual(self.tool(), dict(running=False, waiting=False))
-        self.assertEqual(self.ok('homeexit.saved'), dict(ok=True, devices=[], forwarded=False, autostart=False, host=None))
+        self.assertEqual(self.ok('homeexit.saved'), dict(
+            ok=True, devices=[], forwarded=False, autostart=False, host=None, meeting=dict(on=False, own=''), asks=False))
         self.assertEqual(self.act('homeexit.start', confirm='x')['code'], 'confirm_expired')
         shown = self.ok('homeexit.preview', name='Phone')
         self.assertEqual((shown['router'], shown['devices']), (['443/tcp', '443/udp'], ['Phone']))

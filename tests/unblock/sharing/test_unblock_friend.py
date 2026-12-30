@@ -639,7 +639,7 @@ class FreePorts(unittest.TestCase):
                 self.assertEqual(portmap.udp_holders(listener.getsockname()[1]), {os.getpid()})
 
     def test_sharing_on_windows_asks_whose_port_it_is(self):
-        sharing = SimpleNamespace(plan=SimpleNamespace(hysteria_port=443), internal=dict(tcp=0, udp=50443), _core=SimpleNamespace(pid=7))
+        sharing = SimpleNamespace(plan=SimpleNamespace(hysteria_port=443), internal=dict(tcp=0, udp=50443), _core=SimpleNamespace(pid=7), meets=False)
         with socket.create_server((LOCAL, 0)) as listener, patch.object(friend, 'sys', SimpleNamespace(platform='win32')):
             sharing.internal['tcp'] = listener.getsockname()[1]
             for holders, found in (({7}, True), ({8}, False), (set(), False)):

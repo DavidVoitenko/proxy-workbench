@@ -3,6 +3,7 @@
 The door is the one of `friend`: personal keys, the pinned core and a port on the router. It is only kept apart from
 the friends, in a folder of its own, so that neither changes the limits of the other or ends with it. Two things are
 new here: a look at the home network that opens nothing, and a port that the owner has opened on the router by hand.
+Where no port can be opened, the home can wait for its devices at a meeting point, see `meeting`.
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from ..nodes.model import UnblockError
 from ..servers import portmap
-from . import friend
+from . import friend, meeting
 from .friend import Limits, Settings
 
 
@@ -108,14 +109,10 @@ class HomeExit(friend.Sharing):
     def __init__(self, data, *, by_hand=None, **more):
         more.setdefault('core', lambda _: friend._start_core(Path(data)))
         super().__init__(_folder(data), **more)
-        self._router, self._by_hand = self.ports, by_hand or Forwarded()
-
-    def _start(self):
-        self.ports = self._router           # It also takes back a rule that a crash has left.
-        return super()._start()
+        self._by_hand = by_hand or Forwarded()
 
     def _open(self):
-        if self.settings.forwarded:
+        if self.settings.forwarded and not self.meets:
             self.ports = self._by_hand
             self._outside = self.settings.port
             if self._core is None:
@@ -128,11 +125,11 @@ class HomeExit(friend.Sharing):
         """Take back a rule that a crash has left on the router."""
         return self._router.recover()
 
-    def terms(self, *, name, title=TITLE, forwarded=False, autostart=False, host=None):
-        """`preview` for one device. Devices from an earlier time keep their keys."""
+    def terms(self, *, name, title=TITLE, forwarded=False, autostart=False, host=None, point=None):
+        """`preview` for one device. Devices from an earlier time keep their keys. `point`: a `meeting.Point`."""
         with self._lock:
-            if self._stack is not None:
-                raise UnblockError('already_running')
+            self.meet(point)
+            forwarded = forwarded and point is None
             known = self.settings.port if self.settings and self.settings.forwarded else None
             port = by_hand_port(known) if forwarded else 443
             before = dict(self.internal)
@@ -160,7 +157,9 @@ class HomeExit(friend.Sharing):
         found, rule = self.state(), next(iter(self.ports.mappings), None)
         return dict(
             phase=found['phase'], online=found['online'], used=sum(row['used_total'] for row in found['guests']),
-            only_ipv6=bool(rule and ':' in rule.address), by_hand=bool(self.settings and self.settings.forwarded),
+            only_ipv6=bool(rule and ':' in rule.address),
+            by_hand=bool(self.settings and self.settings.forwarded and not self.meets),
+            meeting=meeting.shown(self),
             autostart=bool(self.settings and self.settings.autostart),
             vpn=bool(rule and portmap.tunnelled(rule.handle.get('local') or (rule.address if ':' not in rule.address else None))),
             away=any(row['away'] for row in found['guests']),

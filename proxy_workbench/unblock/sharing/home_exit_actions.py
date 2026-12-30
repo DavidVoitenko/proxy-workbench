@@ -9,7 +9,8 @@ from ..nodes.model import UnblockError
 from ..service.jobs import action, blocking, job
 from ..service.tools import Tool
 from ..service.truth import ask_first
-from . import home_exit
+from . import home_exit, meeting_actions
+from .meeting import choose
 
 
 _AGAIN = (0, 5, 15, 30, 60, 120)        # seconds; after a power cut the router starts more slowly than the computer
@@ -30,7 +31,7 @@ def _own_vpn(service):
 
 def _tool(service, home):
     def view():
-        shown = home.view()
+        shown = dict(home.view(), asks=meeting_actions.unanswered(service), hidden=meeting_actions.conflict(service))
         return {**shown, 'vpn': True} if _own_vpn(service) else shown
 
     async def close():
@@ -69,6 +70,8 @@ async def come_back(service):
         await wake.wait(service, pause)
         if not home.wanted or 'homeexit' in service.tools:
             return
+        if meeting_actions.stays_closed(service):
+            continue                        # The window asks. The answer wakes this up, and so does another wish.
         try:
             await _begin(service, home, home.resume)
             return
@@ -95,25 +98,32 @@ def saved(service):
     home = service.home_exit()
     chosen = home.settings
     return dict(devices=[row['name'] for row in home.state()['guests']], forwarded=bool(chosen and chosen.forwarded),
-                autostart=bool(chosen and chosen.autostart), host=chosen.public_host if chosen else None)
+                autostart=bool(chosen and chosen.autostart), host=chosen.public_host if chosen else None,
+                meeting=meeting_actions.saved(home),
+                asks=home.wanted and 'homeexit' not in service.tools and meeting_actions.stays_closed(service))
 
 
-@action('homeexit.preview', name=str, title=(str, None), forwarded=(bool, False), autostart=(bool, False), host=(str, None))
-def preview(service, name, title, forwarded, autostart, host):
+@action('homeexit.preview', name=str, title=(str, None), forwarded=(bool, False), autostart=(bool, False), host=(str, None),
+        meeting=(bool, False), address=(str, ''), token=(str, ''))
+def preview(service, name, title, forwarded, autostart, host, meeting, address, token):
     home = service.home_exit()
     shown = home.terms(name=name, title=title or home_exit.TITLE, forwarded=forwarded, autostart=autostart,
-                       host=(host or '').strip())
+                       host=(host or '').strip(), point=choose(address, token, home.point) if meeting else None)
 
     def ports(where):
         return [f'{row["port"]}/{row["protocol"]}' for row in shown['ports'] if row['where'] == where and row['port']]
     return dict(router=ports('router'), computer=ports('this_computer'), devices=shown['guests'],
+                meeting=home.next_point.place[0] if home.next_point else None, open=meeting_actions.conflict(service),
                 confirm=service.confirm.issue('homeexit', shown['confirm']))
 
 
-@job('homeexit.start', wait=True, key='homeexit', confirm=(str, None))
-async def start(service, job, confirm):
+@job('homeexit.start', wait=True, key='homeexit', confirm=(str, None), agree=(bool, False))
+async def start(service, job, confirm, agree):
+    """`agree`: the owner knows that his home becomes visible although he has chosen to hide his address."""
+    meeting_actions.ask_open(service, agree)
     offer, home = service.confirm.take('homeexit', confirm), service.home_exit()
     reply = await _begin(service, home, lambda: home.start(offer))
+    meeting_actions.keep_answer(service, agree)
     new = reply['invites'][:1]
     job.answer = dict(code=_invitation(home, new[0]['guest']) if new else None)
 

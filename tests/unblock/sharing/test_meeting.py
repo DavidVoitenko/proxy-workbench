@@ -1,0 +1,546 @@
+"""A home without an open port: the meeting point, the network and the question about the address. Loopback only."""
+from contextlib import suppress
+import http.server
+import ipaddress
+import json
+import secrets
+import socket
+import ssl
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench.base import tls
+from proxy_workbench.unblock.nodes import links
+from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.servers import portmap, server
+from proxy_workbench.unblock.sharing import family_links, friend, home_exit, home_exit_actions, meeting, meeting_actions
+from proxy_workbench.unblock.sharing.friend import Settings
+from proxy_workbench.unblock.ways import stun
+from tests.unblock.service import test_unblock_service as fixture
+from tests.unblock.sharing.test_unblock_friend import LOCAL, PUBLIC, Case, FakeCore, FakePorts, until
+
+
+OTHER = '9.9.9.10'
+
+
+class Stun:
+    """Two STUN servers. `shift` is what the router adds to the port for the second one."""
+
+    def __init__(self, shift=0, silent=False, address=PUBLIC, second=None):
+        self.shift, self.silent, self.addresses = shift, silent, (address, second or address)
+        self.socks = [socket.socket(type=socket.SOCK_DGRAM) for _ in range(2)]
+        for at, sock in enumerate(self.socks):
+            sock.bind((LOCAL, 0))
+            threading.Thread(target=self.run, args=(sock, at), daemon=True).start()
+        self.names = tuple(f'{LOCAL}:{sock.getsockname()[1]}' for sock in self.socks)
+
+    def run(self, sock, at):
+        with suppress(OSError):
+            while True:
+                data, peer = sock.recvfrom(1500)
+                if data and not self.silent:
+                    ident = data[8:20]
+                    sock.sendto(stun.encode(stun.BINDING, stun.SUCCESS, [(stun.ATTR_MAPPED_ADDRESS, (
+                        self.addresses[at], 40000 + at * self.shift))], transaction=ident), peer)
+
+    def close(self):
+        for sock in self.socks:
+            sock.close()
+
+
+class Meet:
+    """The interface of a meeting point, https://github.com/apernet/hysteria-realm-server, as far as this program uses it."""
+
+    def __init__(self, folder, token='public'):
+        self.token, self.homes, self.log, self.full, self.broken = token, {}, [], False, False
+        for name, text in zip(('cert', 'key'), server._certificate('localhost', time.time())):
+            (folder / name).write_text(text)
+        self.cert = folder / 'cert'
+        meet = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def answer(self, status, **fields):
+                body = json.dumps(fields).encode() if fields else b''
+                self.send_response(status)
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def handle_any(self):
+                size = int(self.headers.get('Content-Length') or 0)
+                body = json.loads(self.rfile.read(size) or b'null')
+                _, _, name, *rest = self.path.split('/')
+                login = self.headers.get('Authorization', '').removeprefix('Bearer ')
+                meet.log.append((self.command, '/'.join(rest), name, body))
+                if meet.broken:
+                    return self.answer(502, error='broken')
+                if self.command == 'DELETE':
+                    meet.homes = {key: value for key, value in meet.homes.items() if value != login}
+                    return self.answer(204)
+                if login != meet.token:
+                    return self.answer(401, error='invalid_token')
+                if rest == ['connect']:
+                    if not (len(body['nonce']) == 32 and len(body['obfs']) == 64 and body['addresses']):
+                        return self.answer(400, error='bad_request')
+                    return self.answer(200, addresses=[PUBLIC + ':1']) if name in meet.homes else self.answer(404, error='realm_not_found')
+                if name in meet.homes:
+                    return self.answer(409, error='realm_taken')
+                if meet.full:
+                    return self.answer(429, error='ip_limit_reached')
+                meet.homes[name] = secrets.token_hex(8)
+                return self.answer(200, session_id=meet.homes[name], ttl=60)
+            do_POST = do_DELETE = handle_any
+
+            def log_message(self, *args):
+                pass
+        self.server = http.server.ThreadingHTTPServer((LOCAL, 0), Handler)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(folder / 'cert', folder / 'key')
+        self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
+        self.url = f'https://localhost:{self.server.server_port}'
+        threading.Thread(target=self.server.serve_forever, args=(.05,), daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class MeetCase(Case):
+    def setUp(self):
+        self.patch(portmap, 'ipv6_address', lambda: None)
+        self.patch(portmap, 'tunnelled', lambda local: False)
+        self.meet = Meet(self.folder())
+        self.addCleanup(self.meet.close)
+        trusted = tls.default_context
+        self.patch(tls, 'default_context', lambda: trusted(self.meet.cert))
+
+    def stun(self, **more):
+        made = Stun(**more)
+        self.addCleanup(made.close)
+        return made
+
+    def point(self, token='public', **more):
+        return meeting.Point(self.meet.url, token, stun=self.stun(**more).names)
+
+
+class Choice(Case):
+    def test_without_an_address_it_is_the_public_one_with_a_name_that_nobody_guesses(self):
+        one, two = meeting.choose(), meeting.choose()
+        self.assertEqual((one.url, one.token, one.own, one.place), ('https://realm.hy2.io', 'public', False, ('realm.hy2.io', 443)))
+        self.assertNotEqual(one.name, two.name)
+        self.assertRegex(one.name, r'\Ah[0-9a-f]{32}\Z')
+        for secret in (one.name, one.token):
+            self.assertNotIn(repr(secret), repr(one))
+        self.assertGreaterEqual(len(one.stun), 2)           # One answer cannot show another port for every server.
+
+    def test_an_own_meeting_point_in_every_way_that_people_write_it(self):
+        for text, token, url in (('meet.example.org', 'key', 'https://meet.example.org'),
+                                 (' https://Meet.example.org:8443/ ', 'key', 'https://meet.example.org:8443'),
+                                 ('realm://key@meet.example.org:443/old-name', '', 'https://meet.example.org')):
+            with self.subTest(text):
+                found = meeting.choose(text, token)
+                self.assertEqual((found.url, found.token, found.own), (url, 'key', True))
+        for text, code in (('http://meet.example.org', 'https_required'), ('realm+http://k@meet.example.org/x', 'https_required'),
+                           ('192.168.1.5', 'public_address_required'), ('nas', 'public_address_required'),
+                           ('meet.example.org/v1?x=1', 'invalid_meeting'), ('meet.example.org:0', 'invalid_port'),
+                           ('meet.example.org:x', 'invalid_meeting')):
+            with self.subTest(text):
+                self.fails(code, meeting.choose, text, 'key')
+        self.fails('meeting_denied', meeting.choose, 'meet.example.org')
+
+    def test_the_same_point_keeps_its_name_and_its_token(self):
+        first = meeting.choose('meet.example.org', 'key')
+        self.assertEqual(meeting.choose('https://meet.example.org', '', first), first)
+        self.assertEqual(meeting.choose('meet.example.org', 'new', first).name, first.name)
+        self.assertNotEqual(meeting.choose('', '', first).name, first.name)
+        self.assertNotEqual(meeting.renamed(first).name, first.name)
+
+
+class Core(Case):
+    def test_the_only_listener_waits_at_the_meeting_point_past_the_rules_for_guests(self):
+        plan, point = server.create_plan('203.0.113.1', cover='cover.example', users=['g1', 'g2']), meeting.Point()
+        document = json.loads(friend.core_config(plan, [friend.Account('g1', friend.Limits())], 1080, {'udp': 5000}, point))
+        listener, = document['listeners']
+        self.assertEqual((listener['type'], listener['port'], sorted(listener['users'])), ('hysteria2', 5000, ['g1', 'g2']))
+        self.assertEqual(listener['realm-opts'], dict(point.options(), proxy='DIRECT'))
+        self.assertNotIn('masquerade', listener)
+        self.assertIn(listener['listen'], ('::', '0.0.0.0'))
+        self.assertEqual(document['rules'][-2:], ['IN-USER,g1,g1', 'MATCH,REJECT'])
+
+    def test_the_code_of_a_device_is_one_link_that_every_program_of_ours_reads(self):
+        plan, point = server.create_plan('203.0.113.1', cover='cover.example', users=['g1', 'g2']), meeting.Point()
+        node = meeting.node(point, plan, 'g2')
+        read = links.parse_link(links.to_link(node))
+        self.assertEqual((read.server, read.options['password'], read.options['fingerprint'], read.options['realm-opts']), (
+            'realm.hy2.io', plan.users[1].password, plan.fingerprint, point.options()))
+        self.assertNotIn('203.0.113.1', links.to_link(node))        # The address of the home is not in it.
+        self.assertTrue(links.to_link(node).startswith('hysteria2+realm://public@realm.hy2.io/h'))
+
+
+class Look(MeetCase):
+    def test_an_ordinary_router_is_told_from_one_with_another_port_for_everybody(self):
+        self.assertEqual(meeting.network(self.stun().names), meeting.Network(PUBLIC, None, False))
+        self.assertIsNone(meeting.network(self.stun(shift=2).names).refusal)        # The core guesses ports in a row.
+        for made in (self.stun(shift=900), self.stun(second=OTHER)):
+            self.assertEqual(meeting.network(made.names).refusal, 'meeting_random')
+        self.patch(meeting, '_seen', lambda servers, family: {})
+        self.assertEqual(meeting.network().refusal, 'meeting_udp')
+
+    def test_ipv6_needs_no_luck_with_ports(self):
+        self.patch(portmap, 'ipv6_address', lambda: '2606:4700::5')
+        four, six = {'a': (PUBLIC, 1), 'b': (PUBLIC, 900)}, {'a': ('2606:4700::5', 7)}
+        self.patch(meeting, '_seen', lambda servers, family: six if family == socket.AF_INET6 else four)
+        found = meeting.network()
+        self.assertEqual((found.refusal, found.usable), (None, '2606:4700::5'))
+
+    def test_a_silent_server_takes_a_moment_and_not_for_ever(self):
+        begun = time.monotonic()
+        self.assertEqual(meeting._seen(self.stun(silent=True).names, socket.AF_INET, timeout=.4), {})
+        self.assertLess(time.monotonic() - begun, 5)
+
+    def test_every_answer_of_the_check(self):
+        self.assertEqual(meeting.look(self.point()), dict(state='ready', host='localhost', own=True, only_ipv6=False))
+        self.assertEqual(self.meet.homes, {})                       # The check does not enter this home anywhere.
+        self.assertEqual({row[:2] for row in self.meet.log}, {('POST', 'connect')})
+        self.assertNotIn(PUBLIC, json.dumps(self.meet.log))
+        self.assertEqual(meeting.look(self.point(shift=900))['state'], 'meeting_random')
+        self.assertEqual(meeting.look(self.point(token='wrong'))['state'], 'meeting_denied')
+        self.meet.broken = True
+        self.assertEqual(meeting.look(self.point())['state'], 'meeting_silent')
+
+    def test_the_name_is_tried_and_given_back(self):
+        point = self.point()
+        self.assertTrue(meeting.try_name(point, [PUBLIC + ':9']))
+        self.assertEqual(self.meet.homes, {})
+        self.meet.homes[point.name] = 'from before a crash'
+        self.assertFalse(meeting.try_name(point, [PUBLIC + ':9']))
+        self.meet.homes.clear()
+        self.meet.full = True
+        self.fails('meeting_full', meeting.try_name, point, [PUBLIC + ':9'])
+        self.fails('meeting_silent', meeting.ask, meeting.Point('https://localhost:1'), 'POST', '')
+
+
+class DoorTests(MeetCase):
+    def door(self, **more):
+        self.patch(portmap, 'default_gateways', lambda: {4: LOCAL})
+        point = self.point(**more)
+        return meeting.Door(point), point
+
+    def test_open_prove_and_look(self):
+        door, point = self.door()
+        found = door.open([('udp', 5000, 5000)])
+        self.assertEqual((found.address, [rule.protocol for rule in found.mappings]), (PUBLIC, ['udp']))
+        threading.Timer(.3, self.meet.homes.update, [{point.name: 'core'}]).start()
+        door.prove()
+        self.assertFalse(door.moved())
+        self.meet.broken = True                         # Devices that are inside go on without the meeting point.
+        self.assertFalse(door.moved())
+        self.assertTrue(door.silent)
+        self.meet.broken = False
+        self.meet.homes.clear()                         # The core was forgotten. One look proves nothing.
+        self.assertEqual((door.moved(), door.silent, door.pace), (False, False, 15))
+        self.assertTrue(door.moved())
+        self.assertEqual((door.close(), door.mappings, door.moved()), ((), [], True))
+
+    def test_another_network_of_the_computer_is_a_reason_to_begin_again_and_no_network_is_not(self):
+        door, _ = self.door()
+        door.open([('udp', 5000, 5000)])
+        with patch.object(meeting.Door, '_local', lambda door: '10.0.0.9'):
+            self.assertTrue(door.moved())
+        with patch.object(meeting.Door, '_local', lambda door: None):
+            self.assertFalse(door.moved())
+        self.patch(portmap, 'tunnelled', lambda local: True)
+        self.assertFalse(door.moved())
+        self.fails('vpn_is_on', meeting.Door(door.point).open, [('udp', 5000, 5000)])
+
+    def test_a_network_that_cannot_do_it_is_refused_before_anybody_hears_of_the_home(self):
+        door, _ = self.door(shift=900)
+        self.fails('meeting_random', door.open, [('udp', 5000, 5000)])
+        self.assertEqual((self.meet.log, door.mappings), ([], []))
+
+    def test_a_home_that_does_not_arrive_is_not_called_open(self):
+        self.patch(meeting, '_PROOF', .1)
+        door, point = self.door()
+        door.open([('udp', 5000, 5000)])
+        self.fails('listener_unverified', door.prove)
+        self.patch(meeting, '_TTL', .1)
+        self.meet.homes[point.name] = 'somebody else'
+        door.open([('udp', 5000, 5000)])
+        self.patch(meeting, 'knock', lambda point: 'deaf')
+        self.fails('meeting_taken', door.prove)
+        threading.Timer(.2, door.cancel).start()
+        self.patch(meeting, '_PROOF', 60)
+        self.fails('cancelled', door.prove)
+
+
+class FakeDoor(FakePorts):
+    pace = 120
+
+    def __init__(self, point):
+        super().__init__()
+        self.point, self.silent, self.proved = point, False, 0
+
+    def prove(self):
+        self.proved += 1
+        if self.error:
+            raise UnblockError(self.error)
+
+
+class HomeCase(Case):
+    def setUp(self):
+        self.patch(portmap, 'own_networks', lambda outside: (ipaddress.ip_network(outside),))
+        self.patch(portmap, 'tunnelled', lambda local: False)
+        self.patch(portmap, '_ORDINARY', ())
+        self.data, self.now, self.ports, self.cores, self.doors, self.broken = self.folder(), [1_800_000_000.0], FakePorts(), [], [], None
+        self.home = self.make()
+
+    def make(self):
+        def core(data):
+            self.cores.append(FakeCore())
+            return self.cores[-1]
+
+        def door(point):
+            self.doors.append(FakeDoor(point))
+            self.doors[-1].error = self.broken
+            return self.doors[-1]
+        home = home_exit.HomeExit(self.data, ports=self.ports, core=core, door=door, clock=lambda: self.now[0], tick=3600)
+        self.addCleanup(home.close)
+        return home
+
+    def start(self, **terms):
+        return self.home.start(self.home.terms(**{'name': 'Phone', 'point': meeting.choose('', '', self.home.point), **terms})['confirm'])
+
+
+class Home(HomeCase):
+    def test_the_way_through_a_meeting_point_asks_nothing_of_the_router(self):
+        shown = self.home.terms(name='Phone', point=meeting.choose())
+        self.assertEqual({(row['where'], row['protocol']) for row in shown['ports']}, {('this_computer', 'udp')})
+        self.assertIn(dict(who='meeting_point', sees=['your_ip', 'guest_ip', 'time_online'], name='realm.hy2.io'), shown['sees'])
+        self.assertNotIn('router_rule', shown['warnings'])
+        self.assertIsNone(self.home.point)                      # Nothing has changed yet.
+        invite, = self.home.start(shown['confirm'])['invites']
+        self.assertEqual(self.ports.log, ['recover'])           # Only a rule from an earlier time is taken back.
+        node, = map(links.parse_link, invite['links'])
+        self.assertEqual((node.kind, node.server, node.name), ('hysteria2', 'realm.hy2.io', 'Home'))
+        self.assertEqual(node.options['realm-opts']['realm-id'], self.home.point.name)
+        self.assertEqual([row['type'] for row in self.cores[-1].documents[-1]['listeners']], ['hysteria2'])
+        self.assertEqual(self.home.view()['meeting'], dict(host='realm.hy2.io', own=False, silent=False))
+        self.assertNotIn(self.home.point.name, json.dumps(self.home.view()))
+        self.assertEqual(self.doors[-1].proved, 1)
+
+    def test_another_address_needs_no_new_code(self):
+        invite, = self.start()['invites']
+        self.doors[-1].address, self.doors[-1].away = OTHER, True
+        self.home._look = 0
+        self.home.check()
+        self.assertEqual((len(self.doors), self.doors[-1].proved), (2, 1))
+        self.assertFalse(self.home.view()['devices'][0]['outdated'])
+        self.assertEqual(self.home.invite(invite['guest'])['link'], invite['link'])
+        # Unchanged, the listener would not begin again, so there was a moment without one.
+        self.assertEqual([len(row['listeners']) for row in self.cores[-1].documents], [1, 0, 1])
+        self.fails('nothing_to_share', self.home.address_message)
+
+    def test_the_end_tells_the_meeting_point(self):
+        self.start()
+        core = self.cores[-1]
+        self.home.stop()
+        self.assertEqual((core.documents[-1]['listeners'], core.live), ([], False))
+
+    def test_codes_of_both_ways_stay_good(self):
+        by_port, = self.start(point=None)['invites']
+        self.assertEqual([links.parse_link(text).kind for text in by_port['links']], ['vless', 'hysteria2'])
+        self.home.stop()
+        self.start()
+        ident = by_port['guest']
+        self.assertTrue(self.home.view()['devices'][0]['outdated'])
+        met = self.home.invite(ident)
+        name = self.home.point.name
+        self.home.stop()
+        self.start(point=None)
+        self.assertEqual(self.home.invite(ident)['links'], by_port['links'])
+        self.assertFalse(self.home.meets)
+        self.home.stop()
+        self.start()
+        self.assertEqual((self.home.invite(ident)['links'], self.home.point.name), (met['links'], name))
+
+    def test_a_removed_device_loses_its_key_and_the_last_one_takes_the_name_along(self):
+        first, = self.start()['invites']
+        second = self.home.add_guest('Laptop')
+        name = self.home.point.name
+        self.home.revoke(first['guest'])
+        listener, = self.cores[-1].documents[-1]['listeners']
+        self.assertNotIn(first['guest'], listener['users'])
+        self.assertEqual((listener['realm-opts']['realm-id'], self.home.point.name), (name, name))
+        self.home.revoke(second)
+        listener, = self.cores[-1].documents[-1]['listeners']
+        self.assertNotEqual(listener['realm-opts']['realm-id'], name)
+        self.assertEqual(self.doors[-1].point.name, listener['realm-opts']['realm-id'])
+
+    def test_a_failed_start_changes_nothing(self):
+        self.start(point=None)
+        self.home.stop()
+        self.broken = 'meeting_random'
+        self.fails('meeting_random', self.start)
+        self.assertEqual((self.home.point, self.home.meets, self.home.enabled), (None, False, False))
+        self.assertFalse(self.home.path.with_name('meeting.json').exists())
+
+    def test_it_comes_back_the_same_way_and_an_earlier_version_can_read_its_file(self):
+        self.start(autostart=True)
+        saved = json.loads(self.home.path.read_text(encoding='utf-8'))
+        self.assertEqual(set(saved), {'schema', 'enabled', 'settings', 'plan', 'internal', 'guests'})
+        self.assertNotIn('forwarded', saved['settings'])
+        name = self.home.point.name
+        self.home.close()
+        self.home = self.make()
+        self.assertTrue(self.home.resume())
+        self.assertEqual((self.home.point.name, self.home.meets, self.doors[-1].point.name), (name, True, name))
+
+    def test_a_damaged_name_is_an_error_and_not_another_home(self):
+        self.start()
+        self.home.stop()
+        self.home.path.with_name('meeting.json').write_text('{"schema":1,"on":true,"url":"http://x","token":"","name":"","stun":[]}')
+        self.fails('storage_failed', self.make)
+
+
+class Actions(fixture.Case):
+    def setUp(self):
+        super().setUp()
+        for name, value in dict(own_networks=lambda outside: (ipaddress.ip_network(outside),), _ORDINARY=(),
+                                tunnelled=lambda local: False).items():
+            self.enterContext(patch.object(portmap, name, value))
+        self.ports = FakePorts()
+        more = dict(ports=self.ports, core=lambda data: FakeCore(), door=FakeDoor, tick=3600)
+        self.service._home_exit = self.home = home_exit.HomeExit(self.data, **more)
+        self.service._friend = self.friend = friend.Sharing(self.data, **more)
+        self.state = 'ready'
+        self.enterContext(patch.object(meeting, 'look', lambda point: dict(
+            state=self.state, host=point.place[0], own=point.own, only_ipv6=False)))
+
+    def tool(self, name='homeexit'):
+        return self.ok('state')['tools'][name]
+
+    def codes(self):
+        return [row['code'] for row in self.ok('state')['events']]
+
+    def begin(self, agree=False, **terms):
+        shown = self.ok('homeexit.preview', **{'name': 'Phone', 'meeting': True, **terms})
+        return shown, self.ok('homeexit.start', confirm=shown['confirm'], **(dict(agree=True) if agree else {}))
+
+    def test_the_whole_way_without_a_port(self):
+        self.assertEqual(self.ok('homeexit.meeting')['state'], 'ready')
+        self.assertEqual((self.home.point, self.ports.log), (None, []))
+        shown, reply = self.begin()
+        self.assertEqual((shown['meeting'], shown['router'], len(shown['computer']), shown['open']), ('realm.hy2.io', [], 1, False))
+        self.assertTrue(reply['code']['link'].startswith('hysteria2+realm://'))
+        self.assertEqual(self.tool()['meeting'], dict(host='realm.hy2.io', own=False, silent=False))
+        self.assertEqual(self.ok('homeexit.saved')['meeting'], dict(on=True, own=''))
+
+    def test_an_own_meeting_point_is_remembered_without_showing_its_token(self):
+        self.begin(address='meet.example.org:8443', token='sekret')
+        saved = self.ok('homeexit.saved')
+        self.assertEqual(saved['meeting'], dict(on=True, own='meet.example.org:8443'))
+        self.assertNotIn('sekret', json.dumps([saved, self.ok('state')]))
+        name = self.home.point.name
+        self.ok('homeexit.stop')
+        self.ok('homeexit.preview', name='Phone', meeting=True, address='meet.example.org:8443')
+        self.assertEqual((self.home.next_point.name, self.home.next_point.token), (name, 'sekret'))
+
+    def test_a_hidden_address_is_a_question_before_anything_opens(self):
+        self.service.save_options(dict(hide_address=True))
+        self.assertEqual(self.act('homeexit.meeting')['code'], 'shows_address')
+        self.assertEqual(self.ok('homeexit.meeting', agree=True)['state'], 'ready')
+        shown = self.ok('homeexit.preview', name='Phone')
+        self.assertTrue(shown['open'])
+        self.assertEqual(self.act('homeexit.start', confirm=shown['confirm'])['code'], 'shows_address')
+        self.assertEqual((self.ports.log, self.tool()['running']), ([], False))
+        self.ok('homeexit.start', confirm=shown['confirm'], agree=True)     # The same confirmation is still good.
+        self.assertEqual((self.tool()['running'], self.tool()['asks'], self.tool()['hidden']), (True, False, True))
+
+    def test_the_answer_lasts_over_a_power_cut(self):
+        self.service.save_options(dict(hide_address=True))
+        self.begin(agree=True, autostart=True)
+        self.service.loop.run(self.service.drop('homeexit'))
+        with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
+            self.service.loop.run(home_exit_actions.come_back(self.service))
+        self.assertTrue(self.tool()['running'])
+
+    def test_a_protection_that_came_later_is_told_and_waits_for_an_answer_after_a_restart(self):
+        self.begin(autostart=True)
+        self.assertNotIn('door_open', self.codes())
+        self.service.save_options(dict(shield='two'))
+        self.assertTrue(self.tool()['running'])
+        self.assertEqual((self.tool()['asks'], self.codes()[-1]), (True, 'door_open'))
+        self.service.loop.run(self.service.drop('homeexit'))
+        with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
+            back = self.service.loop.submit(home_exit_actions.come_back(self.service))
+            until(lambda: getattr(self.service, '_wake_waiters', None))
+            self.assertEqual((self.tool()['running'], self.ok('homeexit.saved')['asks']), (False, True))
+            self.ok('homeexit.answer', open=True)
+            back.result(20)
+        self.assertEqual((self.tool()['running'], self.ok('homeexit.saved')['asks']), (True, False))
+
+    def test_a_protection_that_is_off_again_opens_the_way_too(self):
+        self.begin(autostart=True)
+        self.service.save_options(dict(hide_address=True))
+        self.service.loop.run(self.service.drop('homeexit'))
+        with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
+            back = self.service.loop.submit(home_exit_actions.come_back(self.service))
+            until(lambda: getattr(self.service, '_wake_waiters', None))
+            self.service.save_options(dict(hide_address=False))
+            back.result(20)
+        self.assertTrue(self.tool()['running'])
+
+    def test_an_exit_from_before_the_question_comes_back_as_it_did(self):
+        self.begin(autostart=True)
+        self.service.private.set(homeexit_visible=None)
+        self.service.save_options(dict(hide_address=True))
+        self.service.loop.run(self.service.drop('homeexit'))
+        with patch.object(home_exit_actions, '_AGAIN', (0, 0)):
+            self.service.loop.run(home_exit_actions.come_back(self.service))
+        self.assertEqual((self.tool()['running'], self.tool()['asks']), (True, True))
+
+    def test_sharing_takes_the_same_way_after_the_check(self):
+        self.assertEqual(self.ok('sharing.way'), dict(ok=True, on=False, own='', next=None, open=False))
+        self.state = 'meeting_random'
+        self.assertEqual(self.ok('sharing.meeting')['state'], 'meeting_random')
+        self.assertIsNone(self.friend.next_point)
+        self.state = 'ready'
+        self.ok('sharing.meeting')
+        self.assertEqual(self.ok('sharing.way')['next'], dict(host='realm.hy2.io', own=False))
+        shown = self.ok('sharing.preview')
+        self.assertEqual((shown['router'], [row.rpartition('/')[2] for row in shown['computer']]), ([], ['udp']))
+        reply = self.ok('sharing.start', confirm=shown['confirm'])
+        self.assertTrue(reply['invite'].startswith('hysteria2+realm://'))
+        self.assertEqual(self.tool('sharing')['meeting'], dict(host='realm.hy2.io', own=False, silent=False))
+        self.ok('sharing.stop')
+        self.ok('sharing.router')
+        self.assertEqual(self.ok('sharing.preview')['router'], ['443/tcp', '443/udp'])
+
+    def test_sharing_asks_too_and_says_so_in_its_review(self):
+        self.service.save_options(dict(hide_address=True))
+        shown = self.ok('sharing.preview')
+        self.assertIn('address_open', shown['warnings'])
+        self.assertEqual(self.act('sharing.start', confirm=shown['confirm'])['code'], 'shows_address')
+        self.assertEqual(self.ports.log, [])
+        self.ok('sharing.start', confirm=shown['confirm'], agree=True)
+        self.assertTrue(self.tool('sharing')['running'])
+
+
+class Family(Case):
+    def test_a_code_through_a_meeting_point_can_be_handed_over(self):
+        plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
+        node = meeting.node(meeting.Point(), plan, 'g1')
+        text = family_links.encode(node)
+        self.assertEqual(family_links.decode(text).key, links.parse_link(text).key)
+        self.assertEqual(family_links.decode(text).options['realm-opts'], node.options['realm-opts'])
+        shown = family_links.delivery(node)
+        self.assertEqual((shown['server'], shown['link']), ('realm.hy2.io', text))
+        for change in (dict(stun=(LOCAL + ':3478', 'stun.example.org:3478')), dict(url='https://nas:8443')):
+            with self.subTest(change):
+                self.fails('local_server', family_links.encode, meeting.node(meeting.Point(**change), plan, 'g1'))
+
+
+if __name__ == '__main__':
+    unittest.main()

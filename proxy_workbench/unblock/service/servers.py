@@ -320,6 +320,7 @@ def cloud_forget(service, id):
 def sharing_preview(service, limit_mb, days, guests, title, names):
     """What will open and where. The guests see `title` as the name of the connection."""
     from ..sharing.friend import MAX_GUESTS, Limits, Settings
+    from ..sharing.meeting_actions import conflict
     if not 1 <= guests <= MAX_GUESTS:
         raise UnblockError('invalid_limits')
     limits, friend = Limits(mb_per_day=limit_mb, days=days), service.friend()
@@ -333,7 +334,7 @@ def sharing_preview(service, limit_mb, days, guests, title, names):
         rows = [row for row in shown['ports'] if row['port'] and row['where'] in places]
         return list(dict.fromkeys(f'{row["port"]}/{row["protocol"]}' for row in rows))
     return dict(ports=ports('router', 'this_computer'), router=ports('router'), computer=ports('this_computer'),
-                warnings=shown['warnings'], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
+                warnings=[*shown['warnings'], *(['address_open'] if conflict(service) else [])], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
 
 
 def _invites(friend):
@@ -343,8 +344,10 @@ def _invites(friend):
     return rows, '\n\n'.join('\n'.join([row['name'], *row['links']]) for row in rows)
 
 
-@job('sharing.start', wait=True, key='sharing', confirm=(str, None))
-async def sharing_start(service, job, confirm):
+@job('sharing.start', wait=True, key='sharing', confirm=(str, None), agree=(bool, False))
+async def sharing_start(service, job, confirm, agree):
+    from ..sharing import meeting, meeting_actions
+    meeting_actions.ask_open(service, agree)
     offer, limits, names = service.confirm.take('sharing', confirm)
     friend, revoked = service.friend(), []
 
@@ -366,7 +369,7 @@ async def sharing_start(service, job, confirm):
     def view():
         found = friend.state()
         return dict(guests=len(found['guests']), online=found['online'], used=found['used'], phase=found['phase'],
-                    notes=found['notes'], events=found['events'][-10:], revoked=list(revoked),
+                    meeting=meeting.shown(friend), hidden=meeting_actions.conflict(service), notes=found['notes'], events=found['events'][-10:], revoked=list(revoked),
                     list=[dict(id=row['id'], name=row['name'], used=row['used_total'], expires=row['expires'],
                                status=row['status'], outdated=row['invite_outdated']) for row in found['guests']])
 
