@@ -53,7 +53,7 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Install the TV app from your computer](../start/android-tv.md). Find an Android TV, Google TV or Fire TV device and confirm APK installation. Local discovery and transfer bypass the VPN with your permission. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV → Install on the TV`
 - [Share your VPN with a console from Windows 11](../start/xbox.md). Use Windows 11 24H2 or later with a whole-computer VPN and the kill switch on. Set DNS manually on the console. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Share VPN over Wi-Fi`
 - [Go online through your home while travelling](../start/home-exit.md). The app checks whether your home can be reached from outside, explains the reason in plain words, opens a port, gives each of your devices a QR code and shows which of them are online. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network`
-- [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Choose Java or Bedrock, share a link and QR code for a single game port, see when your friend connects and close access with one button. · `Internet → Games → Invite a friend to Minecraft`
+- [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Choose Java or Bedrock and give your friend a WireGuard link or QR code. Close the other ports in the firewall. One button revokes the invitations. · `Internet → All ways and settings → Games → Invite a friend to Minecraft`
 
 **Access for others**
 
@@ -178,7 +178,7 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
-- [Assign different exit countries to websites](../vpn/site-country.md). Choose up to four countries for up to 20 sites and their subdomains. If you also pin a server for a site, both rules must select the same available server or the site will stay closed. · `Internet → All ways and settings → Which sites go through the connection → Open a site from a country`
+- [Assign different exit countries to websites](../vpn/site-country.md). Choose up to four countries for up to 20 sites and their subdomains. If you also pin a server for a site, both rules must select the same available server or the site will stay closed. · `Internet → All ways and settings → Choose which sites go through the connection → Open a site from a country`
 - [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
 - [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.
 - [Begin with the servers that have opened the site](../vpn/connection-rules.md). For the sites you need the app remembers the servers that worked and tries them first. The list stays on your computer.
@@ -281,10 +281,10 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Explain a Windows VPN error code](../start/fix-internet.md). Explains common Windows VPN error codes (628, 691, 720, 789, 806, 809, 868) offline and lists what to check.
 - [Spot another VPN or proxy before connecting](../vpn/network-modes.md). The app checks local settings and suggests where to look for another connection. · `Internet → Home screen before connecting`
 - [Understand a certificate error](../vpn/certificate-errors.md). Suggests when to check the clock, expiry date, site name or possible certificate replacement. · `Internet → All ways and settings → Find out why a site does not open`
-- [Check a server before a game](../vpn/game-mode.md). Test whether UDP gets through and how NAT maps your port. You can look for a more suitable server. · `Internet → Games → Check NAT`
-- [Compare ping before and after connecting](../vpn/game-mode.md). See latency, jitter and packet loss. A direct test reveals your IP and requires your permission. · `Internet → Games → Measure ping`
-- [Keep the same server in Game mode](../vpn/game-mode.md). Game mode keeps you on the same server. If it stops responding, you can wait, switch servers or disconnect. Drop protection stays in effect. · `Internet → Games → Game mode`
-- [Allow Minecraft to connect directly](../vpn/game-mode.md). Once you confirm, the game bypasses the VPN and the server sees your IP. Stronger protection takes priority. · `Internet → Games → Minecraft direct rule`
+- [Check a server before a game](../vpn/game-mode.md). Test whether UDP gets through and how NAT maps your port. You can look for a more suitable server. · `Internet → All ways and settings → Games → Check NAT`
+- [Compare ping before and after connecting](../vpn/game-mode.md). See latency, jitter and packet loss. A direct test reveals your IP and requires your permission. · `Internet → All ways and settings → Games → Measure ping`
+- [Keep the same server in Game mode](../vpn/game-mode.md). Game mode keeps you on the same server. If it stops responding, you can wait, switch servers or disconnect. Drop protection stays in effect. · `Internet → All ways and settings → Games → Game mode`
+- [Allow Minecraft to connect directly](../vpn/game-mode.md). Once you confirm, the game bypasses the VPN and the server sees your IP. Stronger protection takes priority. · `Internet → All ways and settings → Games → Minecraft direct rule`
 - [Find a connection method for this network](../vpn/network-modes.md). With your permission, the app contacts servers and encrypted DNS directly and opens the site through the server being tested. You can use the suggestion once or forget it. · `Internet → All ways and settings → Choose which sites go through the connection → More settings → Find a way through this network`
 - [Encrypt DNS queries inside the VPN](../vpn/protected-dns.md). Choose and test a DNS resolver for the VPN or restore the default. System DNS settings stay the same. · `Internet → All ways and settings → Protect site addresses (encrypted DNS)`
 
@@ -722,7 +722,7 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Use Simple view on Android](../start/phone-android.md). Keeps one large button and the connection status. Tap All features to return. · `More → Phone → Phone settings → Simple view`
 - [Remember a server for each network](../start/phone-android.md). The phone tries the previous server first. It remembers up to 24 networks for 30 days. Turning this setting off clears the records. · `More → Phone → Phone settings → Remember a server for each network`
 - [Save mobile data](../start/phone-android.md). Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings. · `More → Phone → Phone settings → Save mobile data`
-- [Backup download places on Android](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own address when GitHub does not respond, checking signatures and checksums strictly. The source appears on Is everything all right. · `More → Updates → More → Backup download places`
+- [Backup download places on Android](../start/without-internet.md). Optionally looks for server lists and new versions at your own address too. A file is accepted only with our signature. The backup addresses of the project have no updates yet. The source appears on Is everything all right. · `More → For experienced people → Update → More details → Backup download places`
 - [Use the app on Android 8 and 9](../phone/old-android.md). The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings. · `More → Turn on automatically → Open the Android settings`
 
 **Rules for sites and apps**
@@ -875,7 +875,7 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
 - [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
-- [Backup download places on desktop](../start/without-internet.md). Optionally tries GitHub raw, jsDelivr, proxyworkbench.com and your own HTTPS address when GitHub does not respond, checking the signature and SHA-256 equally strictly. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
+- [Backup download places on desktop](../start/without-internet.md). Optionally looks for server lists at your own HTTPS address too when GitHub does not respond. Only lists with our signature are accepted. For now updates are only on GitHub. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
 
 **Finding a fault**
 
@@ -939,7 +939,7 @@ Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Verify and open a received .pwopen file](kits-and-safety.md). Checks the password, integrity, and installers inside a received .pwopen file and adds its keys or settings.
 - [Share app and keys over Wi-Fi](kits-and-safety.md). Opens a temporary local page with a QR code, public Wi-Fi warning, and resumable downloads without internet.
 - [Share project link and QR with friend](about-page.md). Shows the GitHub link, QR code, and ready text without an account, plus an offline handover link.
-- [Build a travel kit in one click](../start/before-a-trip.md). Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language. · `Internet → All ways and settings → Travel kit before a trip (or proxy-workbench unblock tripkit)`
+- [Build a travel kit in one click](../start/before-a-trip.md). Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language. · `Tools → Travel kit (or proxy-workbench unblock tripkit)`
 
 **Damaged data**
 

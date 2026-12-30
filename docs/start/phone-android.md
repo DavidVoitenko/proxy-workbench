@@ -105,7 +105,7 @@ Google introduced [Android Developer Verification](https://developer.android.com
 1. If Android offers the advanced installation flow for unverified apps, complete the one-time setup in Developer options (including its waiting period) and install the `.apk` from our download page. Always check SHA-256 there, and never turn off malware warnings.
 2. To install over a USB cable from a computer without that waiting period, follow the steps below. Google keeps `adb` USB installation available as before.
 
-In Proxy Workbench on your computer, open **All ways and settings → Phone and other devices → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
+In Proxy Workbench on your computer, open **All ways and settings → Connect a phone, a TV, a console or a router → Android phone**, then press **Install on the phone by cable**. The card watches the phone and shows which step you are on.
 
 1. **Connect the phone with the cable.** Use a USB cable that carries data, not only power.
 2. **Turn on USB debugging.**
