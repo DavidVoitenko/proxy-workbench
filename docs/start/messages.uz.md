@@ -585,7 +585,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - O‘rnatish bekor qilindi.
 - Kutilmagan xato. Kabelni qayta ulang va qayta tekshiring.
 - USB orqali o‘rnatish uchun bu kompyuterda Android Platform Tools (adb) kerak. Google’dan ZIP arxivini yuklab olib, “Yuklamalar”ga oching va “Qayta tekshirish”ni bosing.
-- Bu telefonda Android …, ilova uchun esa Android 10 yoki yangirog‘i kerak.
+- Bu telefonda Android …, ilova uchun esa Android 8 yoki yangirog‘i kerak.
 
 <a id="files"></a>
 

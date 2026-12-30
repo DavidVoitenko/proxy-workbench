@@ -585,7 +585,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Đã hủy cài đặt.
 - Lỗi bất ngờ. Hãy cắm lại cáp và kiểm tra lại.
 - Máy tính này cần Android Platform Tools (adb) để cài qua USB. Hãy tải tệp ZIP từ Google, giải nén vào thư mục Tải xuống rồi nhấn Kiểm tra lại.
-- Điện thoại đang chạy Android …, nhưng ứng dụng cần Android 10 trở lên.
+- Điện thoại đang chạy Android …, nhưng ứng dụng cần Android 8 trở lên.
 
 <a id="files"></a>
 

@@ -260,7 +260,7 @@ class _FakeTvServer:
                 if self.drop_before_install and exec_cmd.startswith(b'cmd package install'):
                     return
                 await self._send_raw(writer, b'OKAY', remote_id, local_id)
-                if exec_cmd.startswith(b'cmd package install -R --user 0 -S '):
+                if re.match(rb'cmd package install (?:-R )?--user 0 -S \d', exec_cmd):
                     expected_len = int(exec_cmd.split(b'-S ')[1].split(b' ')[0])
                     self.received_apk.clear()
                     sent_failure = False
@@ -656,6 +656,32 @@ def _fake_download_fn(apk: bytes, cert_sha: str, name: str, *, called: list | No
 
 
 class AdbProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_an_old_box_gets_only_the_words_that_it_knows(self):
+        apk, cert_sha = _build_signed_apk('arm64-v8a')
+        name = cable_install.apk_name(branding.PRODUCT_VERSION, 'arm64-v8a')
+        for sdk, words in (('27', f'cmd package install --user 0 -S {len(apk)}'),
+                           ('28', f'cmd package install -R --user 0 -S {len(apk)}'),
+                           ('29', f'cmd package install -R --user 0 -S {len(apk)} -')):
+            with self.subTest(sdk=sdk):
+                tv = _FakeTvServer(props={'ro.build.version.sdk': sdk})
+                await tv.start()
+                self.addAsyncCleanup(tv.close)
+                service, job = _FakeService(), _FakeJob()
+                with (patch.object(android_tv, '_place', return_value=PLACE),
+                      patch.object(android_tv, 'discover', return_value=[
+                          {'address': TV_IP, 'name': 'Box', 'port': 5555, 'pairing': False}]),
+                      _patch_stream(tv.port),
+                      patch.object(android_tv, 'getproxies', return_value={}),
+                      patch.object(cable_install, 'ANDROID_CERT_SHA256', cert_sha),
+                      patch.object(handoff, 'download', _fake_download_fn(apk, cert_sha, name)),
+                      patch.object(handoff, 'fetcher', lambda proxy=None, timeout=90: ('fetcher', proxy))):
+                    await android_tv.find(service, job, True)
+                    result = await asyncio.wait_for(
+                        android_tv.install(service, _FakeJob(), TV_IP, job.answer['confirm'], 0, ''), 10)
+                self.assertTrue(result['installed'])
+                self.assertEqual([c for c in tv.commands if b'install' in c], [words.encode('ascii')])
+                self.assertEqual(bytes(tv.received_apk), apk)
+
     async def test_full_install_waits_for_tv_approval_and_uses_fresh_keys(self):
         apk, cert_sha = _build_signed_apk('arm64-v8a')
         approved = asyncio.Event()
@@ -832,8 +858,8 @@ class AdbProtocolTests(unittest.IsolatedAsyncioTestCase):
         await run_case({'corrupt_checksum': True}, 'invalid_reply')
         # Non-TV phone -> invalid_target.
         await run_case({'props': {'ro.build.characteristics': 'default'}, 'features': set()}, 'invalid_target')
-        # SDK 28 -> android_too_old.
-        await run_case({'props': {'ro.build.version.sdk': '28'}}, 'android_too_old')
+        # Android 7.1 is too old, Android 8 is not.
+        await run_case({'props': {'ro.build.version.sdk': '25'}}, 'android_too_old')
         # Unsupported ABI -> unsupported_abi.
         await run_case({'props': {'ro.product.cpu.abilist': 'x86'}}, 'unsupported_abi')
         # Secondary user -> primary_user_required.

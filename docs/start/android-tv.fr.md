@@ -13,13 +13,13 @@ order: 20
 
 Sur Android TV, Google TV, les boîtiers TV et Fire TV (si l’installation de fichiers APK y est possible), l’application s’installe directement sur le téléviseur. Pour les téléviseurs sans Android et Apple TV, utilisez un routeur, la recopie de l’écran entier, un câble HDMI ou un réglage de proxy s’il existe.
 
-Vous ne savez pas quel système utilise votre téléviseur ? [Quelle méthode convient à ma télé](tv-brands.fr.md). Pour une clé Fire TV Stick, consultez [Fire TV](fire-tv.fr.md) (il faut Fire OS 8 ou plus récent). Pour Tizen et webOS, consultez [Samsung et LG](tv-samsung-lg.fr.md).
+Vous ne savez pas quel système utilise votre téléviseur ? [Quelle méthode convient à ma télé](tv-brands.fr.md). Pour une clé Fire TV Stick, consultez [Fire TV](fire-tv.fr.md) (il faut Fire OS 7 ou plus récent). Pour Tizen et webOS, consultez [Samsung et LG](tv-samsung-lg.fr.md).
 
 **Le bouton qu’il vous faut : Se connecter**
 
 ## Sur Android TV, Google TV, un boîtier ou Fire TV
 
-Il vous faut Android 10 ou une version ultérieure. Prenez `android-arm64.apk`. Si le téléviseur le refuse, prenez `android-armv7.apk`. Consultez [quel fichier choisir](../phone/personal-vpn-android.md#which-file-to-take).
+Il vous faut Android 8 ou une version ultérieure. Prenez `android-arm64.apk`. Si le téléviseur le refuse, prenez `android-armv7.apk`. Consultez [quel fichier choisir](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Transférer l’APK sur le téléviseur
 
@@ -56,7 +56,7 @@ La plupart des téléviseurs Samsung (Tizen) et LG (webOS) grand public n’ont 
 
 ## Si ça n’a pas marché
 
-- **L’APK ne s’installe pas.** Essayez `android-armv7.apk` et vérifiez que l’appareil utilise Android 10 ou une version ultérieure.
+- **L’APK ne s’installe pas.** Essayez `android-armv7.apk` et vérifiez que l’appareil utilise Android 8 ou une version ultérieure.
 - **Le boîtier n’affiche pas la demande d’autorisation VPN d’Android.** Certains boîtiers TV suppriment cette fenêtre et l’application vous le signale. Utilisez plutôt un câble HDMI ou un routeur.
 - **Le téléviseur Samsung, LG ou Apple TV n’a pas de menu de proxy.** C’est normal sur les modèles grand public sous Tizen, webOS et tvOS. Utilisez un routeur, la recopie de l’écran entier ou un câble HDMI.
 - **Le téléviseur n’a plus internet après l’arrêt du partage.** Désactivez le proxy manuel dans les paramètres réseau du téléviseur.

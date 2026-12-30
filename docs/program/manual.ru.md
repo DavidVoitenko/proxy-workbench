@@ -7,7 +7,7 @@ description: Установка, первая проверка личного с
 
 # Первые шаги в Proxy Workbench
 
-[Версия 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
+[Версия 4.7.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
 В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -23,26 +23,26 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.ru.md). Сверка суммы не подтверждает издателя.
 
-- **Android 10+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
+- **Android 8+ (телефоны, планшеты, Android TV)** · [APK (ARM64, большинство телефонов)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/workbench-vpn-4.7.0-android-arm64.apk) · [ARMv7](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/workbench-vpn-4.7.0-android-armv7.apk) · [x86-64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/workbench-vpn-4.7.0-android-x86_64.apk) · [Инструкция по шагам](../start/phone-android.ru.md)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.6.1-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.7.0-py3-none-any.whl
 proxy-workbench
 ```
 
 На компьютере с Python 3.11+, Git и pipx можно также установить версию из тега и запустить приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.7.0
 proxy-workbench
 ```
 
@@ -89,7 +89,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/workbench-vpn-4.6.1-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски): с неё открываются сайт, бот и канал в Telegram, YouTube, TikTok, Instagram и GitHub. Владельцев iPhone **Поделиться приложением** и **Раздать VPN** ведут к боту и на страницу для iPhone, а о новой версии есть ссылка на канал. Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.0/workbench-vpn-4.6.0-android-arm64.apk) работает на устройствах с Android 8 и новее ([версии 4.6.1 нужен Android 10](../phone/old-android.ru.md)): телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски): с неё открываются сайт, бот и канал в Telegram, YouTube, TikTok, Instagram и GitHub. Владельцев iPhone **Поделиться приложением** и **Раздать VPN** ведут к боту и на страницу для iPhone, а о новой версии есть ссылка на канал. Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -304,7 +304,7 @@ proxy-workbench
 - Можно выбрать до четырёх стран для 20 сайтов. Если для этого же сайта закреплён сервер, оба правила должны выбрать один и тот же выход. Иначе сайт не откроется. Tor и усиленная защита сохраняют приоритет.
 - В разделе **Какие сайты идут через подключение → Ещё настройки** выберите [режим сети](../vpn/network-modes.ru.md) и подключитесь заново. «Слабая связь» сокращает фоновые проверки, «Строгая сеть» ищет серверы на портах 443 и 80, а «Два пути» сравнивает два сервера для нужных сайтов.
 - Сначала все три режима выключены. Если программа предложит изменить режим, можно отказаться, и она запомнит ваш выбор.
-- В версиях после 4.6.0 программа может при первом открытии сайта сравнить прямой путь и VPN и помнить лучший 6 часов. Сначала это выключено, а то, что отправляете вы, уходит один раз. [Лучший путь для каждого нового сайта](../vpn/network-modes.ru.md#лучший-путь-для-каждого-нового-сайта)
+- С версии 4.7.0 программа может при первом открытии сайта сравнить прямой путь и VPN и помнить лучший 6 часов. Сначала это выключено, а то, что отправляете вы, уходит один раз. [Лучший путь для каждого нового сайта](../vpn/network-modes.ru.md#лучший-путь-для-каждого-нового-сайта)
 - **Защищённый DNS.** Раздел **Защитить адреса сайтов (шифрованный DNS)**. Узнаёт адреса сайтов по защищённому каналу. Действует на весь компьютер и требует прав администратора. Кнопка **Вернуть прежние настройки** всё отменяет.
 - **Сменить IP-адрес.** Раздел **Получить другой IP-адрес**. Программа возьмёт другой сервер, вызовет ссылку вашего мобильного прокси, переподключит ваш модем или телефон или попросит новый адрес у провайдера вашего облачного сервера. Провайдер может взять за это плату.
 

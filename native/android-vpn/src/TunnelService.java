@@ -24,6 +24,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.PatternMatcher;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -54,6 +55,7 @@ import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.session.LinkCallback;
 import org.proxyworkbench.vpn.session.PowerBudget;
 import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.session.TunnelRoutes;
@@ -62,6 +64,7 @@ import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Discreet;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.OldAndroid;
 import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Phone;
 import org.proxyworkbench.vpn.state.Rotate;
@@ -247,6 +250,7 @@ public final class TunnelService extends VpnService {
         boolean woke = service != null && service.darkSince > 0
             && SystemClock.elapsedRealtime() - service.darkSince >= SLEPT_MS;
         if (current != null) {
+            if (!tellsLockdown() && current.phase() == Recovery.Phase.WAITING) current.reconsider(false);
             if (current.checkNow() && current.session != null) current.session.look();
             if (woke) current.woke();
         }
@@ -722,6 +726,21 @@ public final class TunnelService extends VpnService {
     /** What the settings of Android say about this app. Only a running session may ask, so without one both are false. */
     public static boolean alwaysOn() { return live != null && live.always(); }
     public static boolean lockdown() { return live != null && live.locked(); }
+    /** Whether Android tells about them at all. On Android 8 and 9 the screen may not promise what lockdown() says. */
+    public static boolean tellsLockdown() { return OldAndroid.tells(Build.VERSION.SDK_INT); }
+
+    private boolean stays() { return tellsLockdown() ? isAlwaysOn() : OldAndroid.always(row(OldAndroid.VPN_ROW), getPackageName()); }
+
+    private boolean locks() {
+        return tellsLockdown() ? isLockdownEnabled()
+            : OldAndroid.blocks(row(OldAndroid.VPN_ROW), row(OldAndroid.BLOCK_ROW), getPackageName());
+    }
+
+    /** Null where a maker keeps it elsewhere. */
+    private String row(String name) {
+        try { return Settings.Secure.getString(getContentResolver(), name); }
+        catch (RuntimeException closed) { return null; }
+    }
 
     private static void visible(Context context, String why) { visible(context, "note_visible", why); }
 
@@ -852,7 +871,7 @@ public final class TunnelService extends VpnService {
                 if (quiet) builder.addAction(action(this, "discreet_act_next", OTHER));
                 else builder.addAction(action(this, "face_other", OTHER));
             }
-            if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
+            if (PauseTimer.canPause(true, true, locks())) {
                 if (connection.nodes != null && (connection.nodes.hide || protectsSession(this))) {
                     PendingIntent ask = PendingIntent.getActivity(this, 3,
                         new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE).putExtra(PAUSE_TOKEN, pauseNonce),
@@ -869,7 +888,7 @@ public final class TunnelService extends VpnService {
     private String notificationKey(String message) {
         boolean good = connection != null && connection.request.open && health.good();
         boolean canOther = good && !alone();
-        boolean canPause = good && PauseTimer.canPause(true, true, isLockdownEnabled());
+        boolean canPause = good && PauseTimer.canPause(true, true, locks());
         boolean hide = connection != null && connection.nodes != null && (connection.nodes.hide || protectsSession(this));
         Discreet.Appearance appearance = DiscreetStore.appearance(this);
         String body = appearance.disguised() ? Discreet.neutralNotificationKey(active >= 0, health.state) : message;
@@ -981,18 +1000,18 @@ public final class TunnelService extends VpnService {
             return kept();
         }
         if (PAUSE.equals(action) && connection != null && connection.request.open && health.good()
-                && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide && !protectsSession(this)) {
+                && !locks() && connection.nodes != null && !connection.nodes.hide && !protectsSession(this)) {
             PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
             return kept();
         }
-        if (STOP_PAUSED.equals(action) && (isLockdownEnabled() || !QuickStore.timer(this).paused(System.currentTimeMillis()))) {
+        if (STOP_PAUSED.equals(action) && (locks() || !QuickStore.timer(this).paused(System.currentTimeMillis()))) {
             if (connection == null && !starting()) stopSelf(startId);
             return kept();
         }
         if (PauseAlarm.AUTO_OFF.equals(action)) {
             // The alarm may already be queued when a rule change blocks the tunnel.
             if (connection == null || !connection.request.open || connection.phase() == Recovery.Phase.HALTED
-                    || isLockdownEnabled() || QuickStore.timer(this).kind != PauseTimer.Kind.NONE) {
+                    || locks() || QuickStore.timer(this).kind != PauseTimer.Kind.NONE) {
                 if (connection == null && !starting()) stopSelf(startId);
                 return kept();
             }
@@ -1108,11 +1127,11 @@ public final class TunnelService extends VpnService {
         Builder builder = tunnelBuilder().addDnsServer(request.open ? CORE_DNS : account.dns);
         // Devices of the same network, such as a TV, stay reachable past the open mode. Under "Block connections
         // without VPN" Android would close them, so there the core takes them, without UDP when all sites use a key.
-        if (request.open && !isLockdownEnabled()) TunnelRoutes.add(builder::addRoute);
+        if (request.open && !locks()) TunnelRoutes.add(builder::addRoute);
         else builder.addRoute("0.0.0.0", 0).addRoute("::", 0);
         // Android calls every VPN metered, and then photos and updates wait for Wi-Fi that is there already.
         if (request.open && Build.VERSION.SDK_INT >= 29) builder.setMetered(false);
-        if (isLockdownEnabled()) request.keepInside();
+        if (locks()) request.keepInside();
         else if (request.open && !Phone.names(request.passing()).isEmpty())
             request.retainPassing(PassingStore.apps(this, nodes.state));
         Connection next = new Connection(account, nodes == null ? null : nodes.state, selection, request);
@@ -1237,7 +1256,7 @@ public final class TunnelService extends VpnService {
         memory(this).edit().putBoolean("on", false).apply();
         hidden(this);
         // "Block connections without VPN" goes on without this service.
-        if (isLockdownEnabled()) {
+        if (tellsLockdown() && locks()) {
             stopped = Arrays.copyOf(stopped, stopped.length + 1);
             stopped[stopped.length - 1] = "note_blocked";
         }
@@ -1314,7 +1333,19 @@ public final class TunnelService extends VpnService {
             recheck();
             if (checkBeside) checkBesideNow();
             selectDefault();
+            lookAgain();
         };
+        private int looks; // since the last word about networks
+
+        /**
+         * Android tells that a network is lost before it has chosen the next one, and the question comes too early. When the next one
+         * was there all the time, nobody says anything more about it: Android 9 calls our own VPN the default network of this app.
+         * The wait would never end, so before Android 10 the same question comes again a few times.
+         */
+        private void lookAgain() {
+            if (tellsLockdown() || phase() != Phase.WAITING || looks >= 6) return;
+            main.postDelayed(reconcile, 500L << looks++);
+        }
 
         private void selectDefault() {
             if (live != this || revoked) return;
@@ -1326,6 +1357,7 @@ public final class TunnelService extends VpnService {
 
         private void reconsider(boolean checkBeside) {
             if (checkBeside) checkBesidePending = true;
+            looks = 0;
             main.removeCallbacks(reconcile);
             main.post(reconcile);
         }
@@ -1353,7 +1385,7 @@ public final class TunnelService extends VpnService {
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { reconsider(false); }
         };
 
-        private final ConnectivityManager.NetworkCallback links = new ConnectivityManager.NetworkCallback() {
+        private final ConnectivityManager.NetworkCallback links = new LinkCallback() {
             @Override public void onAvailable(Network network) {
                 asleepRetries = 0;
                 foundLink(network);
@@ -1388,6 +1420,7 @@ public final class TunnelService extends VpnService {
                     if (phase() == Phase.WORKS && session != null) session.look();
                     else if (phase() == Phase.FAILED) checkNow();
                 }
+                super.onLinkPropertiesChanged(network, linkProperties);
                 reconsider(true);
             }
         };
@@ -1528,7 +1561,7 @@ public final class TunnelService extends VpnService {
         /** The interface was opened for other apps outside or for another "Block connections without VPN". */
         private boolean moved() {
             return (!nodes.only || !Phone.names(request.passing()).isEmpty())
-                && request.outdated(PassingStore.apps(TunnelService.this, nodes), isLockdownEnabled());
+                && request.outdated(PassingStore.apps(TunnelService.this, nodes), locks());
         }
 
         /**
@@ -1536,7 +1569,7 @@ public final class TunnelService extends VpnService {
          * it whenever something else happens, and once for every change: a second try would not go better than the first.
          */
         void recheck() {
-            boolean now = isLockdownEnabled();
+            boolean now = locks();
             if (live != this || now == blocked) return;
             blocked = now;
             main.post(TunnelService::settle);
@@ -1563,8 +1596,8 @@ public final class TunnelService extends VpnService {
             networks.registerDefaultNetworkCallback(defaults, main);
         }
 
-        boolean always() { return isAlwaysOn(); }
-        boolean locked() { return isLockdownEnabled(); }
+        boolean always() { return stays(); }
+        boolean locked() { return locks(); }
 
         // Whoever removes one of the chosen apps still wants the VPN for the others. Android itself forgets the removed one.
         @Override public void checkApps() throws Exception { if (!request.open) request.checkApps(apps); }
@@ -1641,7 +1674,7 @@ public final class TunnelService extends VpnService {
                 else if (beside.hasPendingResume() && health.state == Health.State.CONNECTED
                         && SystemClock.elapsedRealtime() >= retryBesideAt) checkBesideNow();
             }
-            Safety.state(TunnelService.this, health, isLockdownEnabled());
+            Safety.state(TunnelService.this, health, tellsLockdown() ? locks() : null);
             recheck();
             updateRotate();
             publish(index, words);

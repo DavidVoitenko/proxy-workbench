@@ -16,7 +16,7 @@ Konsol atau TV tidak selalu bisa memasang VPN. Proxy adalah alamat ponsel atau k
 | Perangkat | Yang membantu | Apakah komputer harus tetap menyala? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.id.md), [Nintendo Switch dan Switch 2](nintendo-switch.id.md), TV dengan setelan proxy | Alamat dan port dari ponsel Android atau komputer | Ya (atau ponsel) |
-| [Ponsel Android lebih lama dari 10](#old-phone) | Alamat dan port dari komputer | Ya |
+| [Ponsel Android lebih lama dari 8](#old-phone) | Alamat dan port dari komputer | Ya |
 | [Android TV, Google TV, TV box, Fire TV](android-tv.id.md) | Aplikasi kami langsung di TV | Tidak |
 | [Xbox (Series X, Series S, One)](xbox.id.md) | Hotspot Windows, kabel Ethernet dari Windows, router, atau [gateway Linux berkabel](home-gateway.id.md) | Ya, atau router / Linux |
 | [Apple TV (tvOS)](apple-tv.id.md) | Aplikasi gratis di App Store (tvOS 17+), [gateway Linux berkabel](home-gateway.id.md), router, pencerminan AirPlay, atau HDMI | Tidak (aplikasi/router) / Linux |
@@ -42,7 +42,7 @@ Toko aplikasi, video, dan unduhan akan melewati komputer. Permainan daring sebag
 
 <a id="old-phone"></a>
 
-## Ponsel Android lebih lama dari 10
+## Ponsel Android lebih lama dari 8
 
 1. Ikuti langkah 1 sampai 3 di atas pada komputer untuk mendapatkan **Address** (Alamat) dan **Port**.
 2. Di ponsel, buka **Setelan → Wi-Fi** (atau **Jaringan & internet → Wi-Fi**). Ketuk dan tahan jaringan Wi-Fi rumah Anda, atau ketuk ikon setelannya, lalu pilih **Ubah jaringan**.

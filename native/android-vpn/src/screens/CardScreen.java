@@ -9,6 +9,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.view.Gravity;
@@ -87,7 +88,7 @@ final class CardScreen extends Screen {
             });
         }
         LinearLayout more = p.group(page);
-        p.deed(more, "picture", Parts.GREEN, t("card_save"), this::save);
+        p.deed(more, "picture", Parts.GREEN, t(Build.VERSION.SDK_INT < 29 ? "save" : "card_save"), this::save);
         p.deed(more, "copy", Parts.AZURE, t("card_copy"), () -> file(uri -> copy(ClipData.newUri(app.getContentResolver(), title(), uri))));
         p.deed(more, "link", Parts.BLUE, t("card_copy_text"), () -> copy(ClipData.newPlainText(title(), card.text(country))));
         LinearLayout words = p.details(page, false);
@@ -135,9 +136,16 @@ final class CardScreen extends Screen {
         };
     }
 
-    /** Into the gallery. Android asks nothing for a picture that the app itself adds. */
+    /**
+     * Into the gallery. Android asks nothing for a picture that the app itself adds. Before Android 10 that took the permission for
+     * all files, so there the person chooses the place and the app sees nothing else.
+     */
     private void save() {
         Bitmap now = picture;
+        if (Build.VERSION.SDK_INT < 29) {
+            if (now != null) app.place(ShareFiles.PICTURE, name());
+            return;
+        }
         ContentResolver gallery = app.getContentResolver();
         if (now != null) run(() -> {
             byte[] bytes = packed(now);
@@ -160,6 +168,18 @@ final class CardScreen extends Screen {
             gallery.update(place, row, null, null);
             return place;
         }, null, answer(place -> app.notice(t("card_saved"))));
+    }
+
+    @Override public void picked(Uri place) {
+        Bitmap now = picture;
+        ContentResolver files = app.getContentResolver();
+        if (now != null) run(() -> {
+            try (OutputStream file = files.openOutputStream(place)) {
+                if (file == null) throw new IOException();
+                file.write(packed(now));
+            }
+            return place;
+        }, null, answer(done -> app.notice(t("saved"))));
     }
 
     /** Its word is a small window near the finger, because the message line of the page is far above. */

@@ -584,7 +584,7 @@ order: 1.7
 - 설치가 취소됐어요.
 - 예기치 않은 오류가 발생했어요. 케이블을 다시 연결하고 다시 확인하세요.
 - USB 설치를 위해 이 컴퓨터에 Android Platform Tools(adb)가 필요해요. Google에서 ZIP을 받아 다운로드 폴더에 압축을 푼 뒤 ‘다시 확인’을 누르세요.
-- 이 휴대전화는 Android …이지만 앱에는 Android 10 이상이 필요해요.
+- 이 휴대전화는 Android …이지만 앱에는 Android 8 이상이 필요해요.
 
 <a id="files"></a>
 

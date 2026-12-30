@@ -584,7 +584,7 @@ Encontre as palavras que você vê. Ao lado está o que fazer.
 - Instalação cancelada.
 - Erro inesperado. Reconecte o cabo e verifique novamente.
 - Este computador precisa do Android Platform Tools (adb) para instalar por USB. Baixe o arquivo do Google, extraia em Downloads e clique em “Verificar novamente”.
-- Este celular tem Android …, mas o aplicativo precisa de Android 10 ou mais recente.
+- Este celular tem Android …, mas o aplicativo precisa de Android 8 ou mais recente.
 
 <a id="files"></a>
 

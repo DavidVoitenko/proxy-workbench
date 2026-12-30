@@ -57,7 +57,7 @@ home:
   more_items: "Mostra altri {n}"
   caution_short: "I server gratuiti sono di sconosciuti: niente password né banca"
   cartridge_linux: "Un file AppImage · o pacchetto Python"
-  cartridge_android: "App Workbench VPN · Android 10+ e TV"
+  cartridge_android: "App Workbench VPN · Android 8+ e TV"
   copy_curl: "Copia comando curl"
   copy_cli: "Copia comando proxy-workbench"
   show:
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 e versioni successive, oltre ad Android TV, Google TV e Fire TV. Il file è firmato con la chiave del progetto."
+    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 8 e versioni successive, oltre ad Android TV, Google TV e Fire TV. Il file è firmato con la chiave del progetto."
     permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
     apk: "Scarica per Android"
     most: "Quasi tutti i telefoni"
     trouble: "Il file non si installa?"
-    old: "Questo telefono ha Android {version}. L’app richiede Android 10 o successivo, quindi il file non si installerà. Puoi collegare il telefono tramite un computer."
+    old: "Questo telefono ha Android {version}. L’app richiede Android 8 o successivo, quindi il file non si installerà. Puoi collegare il telefono tramite un computer."
     old_link: "Come fare"
     tv_setup: "Guida per Android TV"
     other_summary: "Telefono vecchio, TV box o Chromebook?"

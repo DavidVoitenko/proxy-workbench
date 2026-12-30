@@ -180,7 +180,7 @@
     <string name="routes_hide">Luôn ẩn địa chỉ của tôi</string>
     <string name="routes_hide_hint">Không có máy chủ hoạt động thì không mở được trang web</string>
     <string name="share_app">Đang chia sẻ: ứng dụng</string>
-    <string name="share_app_hint">Dành cho điện thoại chạy Android 10 trở lên</string>
+    <string name="share_app_hint">Dành cho điện thoại chạy Android 8 trở lên</string>
     <string name="share_both">Đang chia sẻ: ứng dụng và máy chủ (%1$s)</string>
     <string name="share_change">Đổi</string>
     <string name="share_code">Mã chứa liên kết đến ứng dụng</string>

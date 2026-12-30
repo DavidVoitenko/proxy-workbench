@@ -585,7 +585,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Quraşdırma ləğv edildi.
 - Gözlənilməz xəta. Kabeli yenidən qoşub yoxlayın.
 - USB ilə quraşdırmaq üçün bu kompüterə Android Platform Tools (adb) lazımdır. Google-dan ZIP yükləyin, Yükləmələr qovluğuna çıxarın və “Yenidən yoxla” düyməsini basın.
-- Bu telefonda Android … var, tətbiqə isə Android 10 və ya daha yenisi lazımdır.
+- Bu telefonda Android … var, tətbiqə isə Android 8 və ya daha yenisi lazımdır.
 
 <a id="files"></a>
 

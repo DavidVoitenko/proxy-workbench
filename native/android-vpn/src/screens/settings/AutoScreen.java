@@ -30,7 +30,8 @@ public final class AutoScreen extends Screen {
         p.lead(page, t("auto_lead"), false);
         // Only a running session knows the switches, so without one nothing is claimed.
         boolean always = TunnelService.alwaysOn(), locked = TunnelService.lockdown();
-        if (always) p.hint(page, "check", t(locked ? "auto_is_locked" : "auto_is_on"), Parts.GREEN);
+        if (!TunnelService.tellsLockdown()) p.hint(page, "help", t("old_block"), Parts.AMBER); // Android 8 and 9 tell neither
+        else if (always) p.hint(page, "check", t(locked ? "auto_is_locked" : "auto_is_on"), Parts.GREEN);
         LinearLayout steps = p.group(page);
         p.step(steps, 1, t("auto_step_gear"));
         p.step(steps, 2, t("auto_step_switch"));

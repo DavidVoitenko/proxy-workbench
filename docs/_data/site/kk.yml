@@ -56,7 +56,7 @@ home:
   more_items: "Тағы {n} көрсету"
   caution_short: "Тегін серверлер бөтен адамдардікі: құпиясөзсіз, банксіз"
   cartridge_linux: "Бір AppImage файлы · не Python пакеті"
-  cartridge_android: "Workbench VPN қолданбасы · Android 10+ және TV"
+  cartridge_android: "Workbench VPN қолданбасы · Android 8+ және TV"
   copy_curl: "curl пәрменін көшіру"
   copy_cli: "proxy-workbench көшіру"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Дәл сол түймесі бар Workbench VPN деген бөлек қолданба. Android 10 не жаңасына, сондай-ақ Android TV, Google TV және Fire TV-ге арналған. Файлға жобаның кілтімен қол қойылған."
+    text: "Дәл сол түймесі бар Workbench VPN деген бөлек қолданба. Android 8 не жаңасына, сондай-ақ Android TV, Google TV және Fire TV-ге арналған. Файлға жобаның кілтімен қол қойылған."
     permission: "Android браузерден қолданба орнатуға рұқсат сұрайды. Рұқсат беріп, кейін алып тастаңыз."
     apk: "Android үшін жүктеп алу"
     most: "Телефондардың көбі"
     trouble: "Файл орнатылмай ма?"
-    old: "Бұл телефонда Android {version} орнатылған. Қолданбаға Android 10 не одан кейінгі нұсқа керек, сондықтан файл орнатылмайды. Оның орнына телефонды компьютер арқылы қосуға болады."
+    old: "Бұл телефонда Android {version} орнатылған. Қолданбаға Android 8 не одан кейінгі нұсқа керек, сондықтан файл орнатылмайды. Оның орнына телефонды компьютер арқылы қосуға болады."
     old_link: "Қалай істеу керек"
     tv_setup: "Android TV нұсқаулығы"
     other_summary: "Ескі телефон, ТВ-приставка, Chromebook?"

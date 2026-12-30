@@ -585,7 +585,7 @@ Find the words that you see. Next to them is what to do.
 - Installation cancelled.
 - Unexpected error. Reconnect the cable and check again.
 - This computer needs Android Platform Tools (adb) to install over USB. Download the ZIP from Google, unpack it in Downloads, and press Check again.
-- This phone runs Android …, but the app needs Android 10 or newer.
+- This phone runs Android …, but the app needs Android 8 or newer.
 
 <a id="files"></a>
 

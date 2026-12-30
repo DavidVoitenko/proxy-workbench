@@ -321,8 +321,8 @@ class SiteSources(unittest.TestCase):
     def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
         oldest = int(re.search(r'minSdkVersion="(\d+)"', (ROOT / 'native/android-vpn/AndroidManifest.xml').read_text(encoding='utf-8'))[1])
-        self.assertEqual(oldest, 29)                    # Android 10
-        self.assertIn('version < 10', page)
+        self.assertEqual(oldest, 26)                    # Android 8
+        self.assertIn('version < 8)', page)
         self.assertIn('lang == "en" or lang == "ru" or url_foreign', page)
         self.assertIn('#old-phone', page)
         for guide_name in ('start/tv-console-router.md', 'start/tv-console-router.ru.md'):
@@ -334,7 +334,7 @@ class SiteSources(unittest.TestCase):
             with self.subTest(code):
                 android = words['download']['android']
                 self.assertEqual(android['old'].count('{version}'), 1)
-                self.assertIn('10', android['old'])
+                self.assertIn('8', android['old'])
                 self.assertTrue(android['old_link'] and android['trouble'])
                 suffix = '' if code == 'en' else f'.{code}'
                 guide = (DOCS / f'start/phone-android{suffix}.md').read_text(encoding='utf-8')

@@ -128,7 +128,7 @@ def inspect(apk, aapt, tag, kind='arm64'):
             not re.search(rf'android:targetActivity(?:\([^)]*\))?="{re.escape(PACKAGE)}\.MainActivity"', tree) or
             not re.search(r'android:allowBackup(?:\([^)]*\))?=false$', tree, re.M) or
             not re.search(r'android:dataExtractionRules(?:\([^)]*\))?=@0x[0-9a-f]+$', tree, re.M) or
-            f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'29'" not in badging or
+            f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'26'" not in badging or
             "targetSdkVersion:'35'" not in badging or 'android:testOnly' in tree or
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):
         raise ValueError('Unexpected Android manifest')

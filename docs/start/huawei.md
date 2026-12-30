@@ -19,12 +19,12 @@ Check Settings → About phone (see [Huawei Support](https://consumer.huawei.com
 
 | System version | Can run Workbench VPN? | What to do |
 | --- | --- | --- |
-| EMUI 10 to 14 | If the device supports Android 10 or newer | Install Workbench VPN directly below |
-| HarmonyOS 2 to 4 with Android app support | If the device supports Android 10 or newer | Install Workbench VPN directly below |
-| EMUI 9 or older (Android 9 or older) | No | Use Wi-Fi proxy from a [computer](tv-console-router.md#old-phone) or [another phone](share-from-phone.md) |
+| EMUI 8 to 14 | If the device supports Android 8 or newer | Install Workbench VPN directly below |
+| HarmonyOS 2 to 4 with Android app support | If the device supports Android 8 or newer | Install Workbench VPN directly below |
+| EMUI 5 or older (Android 7 or older) | No | Use Wi-Fi proxy from a [computer](tv-console-router.md#old-phone) or [another phone](share-from-phone.md) |
 | HarmonyOS NEXT / HarmonyOS 5+ | No | Does not run Android `.apk` files; use a proxy from a [computer](tv-console-router.md), [another phone](share-from-phone.md), or a [router](home-router.md) |
 
-## Install on EMUI 10+ or HarmonyOS 2 to 4 (Android)
+## Install on EMUI 8+ or HarmonyOS 2 to 4 (Android)
 
 1. Open the [download page](https://proxyworkbench.com/download.html#android) and download the `ARM64` `.apk` file.
 2. Open Settings → Security (or Security & privacy) → More settings → Install apps from external sources, and allow your browser.
@@ -36,7 +36,7 @@ Free servers belong to strangers, who can see which sites you visit. Avoid banki
 
 ## If it did not work
 
-- The file does not open or says incompatible. Your device may run HarmonyOS NEXT (5+) or EMUI 9 or older. Use a Wi-Fi proxy from a [computer](tv-console-router.md) or [Android phone](share-from-phone.md), or a [router with your own server](home-router.md).
+- The file does not open or says incompatible. Your device may run HarmonyOS NEXT (5+) or EMUI 5 or older. Use a Wi-Fi proxy from a [computer](tv-console-router.md) or [Android phone](share-from-phone.md), or a [router with your own server](home-router.md).
 - The system reports malware or a virus. Stop immediately and do not bypass the warning; verify the file’s SHA-256 on the download page.
 - VPN disconnects when the screen turns off. Check the App launch battery setting from step 5.
 

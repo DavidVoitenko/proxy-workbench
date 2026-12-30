@@ -236,7 +236,7 @@ public abstract class Recovery<N> {
         boolean wasOnline = online();
         network = current;
         capable = validated = validationLost = false;
-        // API 29+ supplies the initial blocked status after onAvailable.
+        // API 29+ supplies the initial blocked status after onAvailable, LinkCallback before that.
         blocked = true;
         if (wasOnline) pause();
     }

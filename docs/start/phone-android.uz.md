@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hisob ham kerak emas. U Android 10 yoki undan yangi versiyali telefonlar va [planshetlar](tablet.uz.md) uchun mo‘ljallangan.
+Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hisob ham kerak emas. U Android 8 yoki undan yangi versiyali telefonlar va [planshetlar](tablet.uz.md) uchun mo‘ljallangan.
 
 **Kerakli tugma: Ulanish**
 
@@ -78,7 +78,7 @@ Faylni hech qachon iborasi bilan birga yubormang. Eski ilova yangi ko‘chirish 
 
 Telefonda nima yozilganiga qarang.
 
-- **“Paketni tahlil qilishda muammo yuz berdi”.** Ko‘pincha telefon juda eski bo‘ladi. **Sozlamalar**, keyin **Telefon haqida** bo‘limini oching: Android 10 yoki undan yangi versiya kerak. Eski versiyada ilova ishlamaydi, lekin telefonni [kompyuter orqali ulash](tv-console-router.uz.md) mumkin. Agar Android versiyasi mos kelsa, fayl to‘liq yuklanmagan: uni o‘chirib, qayta yuklab oling.
+- **“Paketni tahlil qilishda muammo yuz berdi”.** Ko‘pincha telefon juda eski bo‘ladi. **Sozlamalar**, keyin **Telefon haqida** bo‘limini oching: Android 8 yoki undan yangi versiya kerak. Eski versiyada ilova ishlamaydi, lekin telefonni [kompyuter orqali ulash](tv-console-router.uz.md) mumkin. Agar Android versiyasi mos kelsa, fayl to‘liq yuklanmagan: uni o‘chirib, qayta yuklab oling.
 - **“Ilova telefoningizga mos kelmaganligi uchun uni o‘rnatib bo‘lmadi”.** Bu noto‘g‘ri fayl. [Yuklab olish sahifasidagi](https://proxyworkbench.com/download.uz.html#android) katta tugmani bosing: u fayl deyarli barcha telefonlarga tushadi. U ham o‘rnatilmasa, telefon eski yoki TV pristavka bo‘lsa, tugma ostidagi boshqa fayllarni ochib `ARMv7` ni tanlang. Chromebook yoki emulyator uchun `x86-64` kerak.
 - **“Paket mavjud paket bilan zid kelganligi uchun ilovani o‘rnatib bo‘lmadi”.** Telefonda boshqa joydan olingan Workbench VPN allaqachon bor. Uni o‘chirib, bizning sahifamizdagi faylni o‘rnating.
 - **Samsung telefoni o‘rnatishga yoki yangilashga ruxsat bermayapti.** Auto Blocker himoyasi xalaqit beryapti. **Sozlamalar**, keyin **Xavfsizlik va maxfiylik**, keyin **Auto Blocker** bo‘limini oching. Uni o‘chiring, ilovani o‘rnating va yana yoqib qo‘ying.
@@ -109,7 +109,7 @@ Kompyuteringizdagi Proxy Workbench’da **All ways and settings → Phone and ot
 
 Kompyuterda Android Platform Tools (`adb`) bo‘lmasa, karta rasmiy Google havolasini ko‘rsatadi ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP arxivni yuklab oling, ichida `platform-tools` papkasi bo‘ladigan qilib **Downloads** (Yuklanmalar) papkasiga oching va **Check again** (Qayta tekshirish) tugmasini bosing (yoki `platform-tools` papkasini standart Android SDK papkasiga joylashtiring: Windows’da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’da `~/Library/Android/sdk/`, Linux’da `~/Android/Sdk/`). Dastur `adb` ni hech qachon yashirincha yuklab olmaydi.
 
-Telefonda Android 10 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki undan yangiroq versiya allaqachon o‘rnatilgan bo‘lsa, karta bu haqda aytadi. Boshqa birov imzolagan nusxa hech qachon avtomatik o‘chirilmaydi. Ilova o‘rnatilib, telefonda ochilgach, **Dasturchi parametrlari**da **USB orqali nosozliklarni tuzatish**ni yana o‘chirib qo‘ying.
+Telefonda Android 8 yoki undan yangi versiya bo‘lishi kerak. Xuddi shu yoki undan yangiroq versiya allaqachon o‘rnatilgan bo‘lsa, karta bu haqda aytadi. Boshqa birov imzolagan nusxa hech qachon avtomatik o‘chirilmaydi. Ilova o‘rnatilib, telefonda ochilgach, **Dasturchi parametrlari**da **USB orqali nosozliklarni tuzatish**ni yana o‘chirib qo‘ying.
 
 ## Ishlamasa
 

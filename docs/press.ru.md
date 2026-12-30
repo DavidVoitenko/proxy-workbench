@@ -20,7 +20,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 | Репозиторий | [github.com/DavidVoitenko/proxy-workbench](https://github.com/DavidVoitenko/proxy-workbench) |
 | Сайт и инструкции | [proxyworkbench.com](https://proxyworkbench.com/index.ru.html) |
 | Демо в браузере (без установки, примерные данные) | [proxyworkbench.com/try.ru.html](https://proxyworkbench.com/try.ru.html) |
-| Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 10+ (ARM64, ARMv7, x86_64, Android TV и Google TV), Docker, Python 3.11+ |
+| Платформы | Windows x64, macOS (Apple Silicon и Intel), Linux (x86_64 и ARM64), Android 8+ (ARM64, ARMv7, x86_64, Android TV и Google TV), Docker, Python 3.11+ |
 | iPhone | Без компьютера: [наш профиль](https://proxyworkbench.com/iphone.ru.html) в бесплатном sing-box или встроенный VPN. Своего приложения в App Store нет |
 | Бот в Telegram | [@ProxyWorkbenchBot](https://t.me/ProxyWorkbenchBot): по шагам настраивает VPN на iPhone, Android и компьютере, даёт прокси для Telegram |
 | Канал в Telegram | [@ProxyWorkbench](https://t.me/ProxyWorkbench): новые версии и новости |

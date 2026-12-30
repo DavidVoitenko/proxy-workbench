@@ -56,7 +56,7 @@ home:
   more_items: "နောက်ထပ် {n} ခုပြရန်"
   caution_short: "အခမဲ့ဆာဗာများကို သူစိမ်းများ စီမံသည်- စကားဝှက်၊ ဘဏ် မသုံးပါနှင့်"
   cartridge_linux: "AppImage ဖိုင်တစ်ခု · သို့မဟုတ် Python ပက်ကေ့ချ်"
-  cartridge_android: "Workbench VPN အက်ပ် · Android 10+ နှင့် TV"
+  cartridge_android: "Workbench VPN အက်ပ် · Android 8+ နှင့် TV"
   copy_curl: "curl အမိန့်ကို ကူးယူရန်"
   copy_cli: "proxy-workbench အမိန့်ကို ကူးယူရန်"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "ခလုတ်တူညီသည့် Workbench VPN သီးခြားအက်ပ်။ Android 10 နှင့်အထက်၊ Android TV၊ Google TV နှင့် Fire TV တို့အတွက် ဖြစ်သည်။ ဖိုင်ကို ဤပရောဂျက်၏ သော့ဖြင့် လက်မှတ်ထိုးထားသည်။"
+    text: "ခလုတ်တူညီသည့် Workbench VPN သီးခြားအက်ပ်။ Android 8 နှင့်အထက်၊ Android TV၊ Google TV နှင့် Fire TV တို့အတွက် ဖြစ်သည်။ ဖိုင်ကို ဤပရောဂျက်၏ သော့ဖြင့် လက်မှတ်ထိုးထားသည်။"
     permission: "အက်ပ်ထည့်သွင်းခွင့်ရှိမရှိ Android က မေးလိမ့်မည်။ ခွင့်ပြုပြီးနောက် ခွင့်ပြုချက်ကို ပြန်ပိတ်ပါ။"
     apk: "Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်"
     most: "ဖုန်းအများစု"
     trouble: "ဖိုင်ထည့်သွင်းမရဘူးလား။"
-    old: "ဤဖုန်းတွင် Android {version} ရှိသည်။ အက်ပ်အတွက် Android 10 နှင့်အထက် လိုအပ်သဖြင့် ဖိုင်ထည့်သွင်းမရပါ။ ယင်းအစား ဖုန်းကို ကွန်ပျူတာမှတစ်ဆင့် သုံးနိုင်သည်။"
+    old: "ဤဖုန်းတွင် Android {version} ရှိသည်။ အက်ပ်အတွက် Android 8 နှင့်အထက် လိုအပ်သဖြင့် ဖိုင်ထည့်သွင်းမရပါ။ ယင်းအစား ဖုန်းကို ကွန်ပျူတာမှတစ်ဆင့် သုံးနိုင်သည်။"
     old_link: "လုပ်ဆောင်နည်း"
     tv_setup: "Android TV လမ်းညွှန်"
     other_summary: "ဖုန်းအဟောင်း၊ TV box၊ Chromebook လား။"

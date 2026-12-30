@@ -585,7 +585,7 @@ Cerca le parole che vedi. Accanto è scritto che cosa fare.
 - Installazione annullata.
 - Errore imprevisto. Ricollega il cavo e ricontrolla.
 - Questo computer ha bisogno di Android Platform Tools (adb) per installare via USB. Scarica l’archivio da Google, estrailo in Download (Downloads) e premi «Ricontrolla».
-- Questo telefono usa Android …, ma l’app richiede Android 10 o successivo.
+- Questo telefono usa Android …, ma l’app richiede Android 8 o successivo.
 
 <a id="files"></a>
 

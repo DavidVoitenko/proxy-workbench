@@ -145,7 +145,7 @@ class Device:
                 "Only a disposable Android emulator is allowed")
         self.emulator = True
         self.api = int(await sh("getprop", "ro.build.version.sdk"))
-        require(self.api in (29, 36) and await sh("am", "get-current-user") == "0", "Unexpected phone or user")
+        require(self.api in (26, 27, 28, 29, 36) and await sh("am", "get-current-user") == "0", "Unexpected phone or user")
         print(f"Emulator | API {self.api}, adbd UID {uid}", flush=True)
         packages = (await sh("pm", "list", "packages", "-u")).splitlines()
         require("package:android" in packages and not any("package:" + p in packages for p in (APP, RUNNER)),
@@ -156,7 +156,9 @@ class Device:
         print("Firewall access |", "su 0" if self.privileged else "adbd UID 0", flush=True)
         for pkg, apk in ((APP, "app.apk"), (RUNNER, "runner.apk")):
             self.begin("install " + apk)
-            result = await self.adb("install", "-R", "-t", str(folder / apk), timeout=45)
+            # Without -R later versions replace an app that is there. Android 8 does not know the word and never does it.
+            only_new = ("-R",) if self.api >= 28 else ()
+            result = await self.adb("install", *only_new, "-t", str(folder / apk), timeout=45)
             require("Success" in result.splitlines(), "Cannot install " + pkg)
             stack.push_async_callback(self.adb, "uninstall", pkg)
         self.begin("VPN permission and app UIDs")
@@ -179,8 +181,8 @@ class Device:
         self.begin("enable Wi-Fi and mobile data")
         for radio, setting in (("wifi", "wifi_on"), ("data", "mobile_data")):
             old = await sh("settings", "get", "global", setting)
-            stack.push_async_callback(sh, "svc", radio, "disable" if old == "0" else "enable")
-            await sh("svc", radio, "enable")
+            stack.push_async_callback(self.radio, radio, old != "0")
+            await self.radio(radio, True)
         stack.push_async_callback(self.flight, False)
         # Some AOSP images ship with deep idle disabled. force-idle can still exit zero.
         self.begin("check deep idle support")
@@ -288,12 +290,17 @@ class Device:
         require(int.from_bytes(reported, "big") == uid, "Wrong instrumentation process")
         return reader, writer
 
+    async def radio(self, name, on):
+        # Android 8 lets nobody but the system change Wi-Fi, not even adb.
+        await self.shell(*(self.privileged if self.api < 28 else ()), "svc", name, "enable" if on else "disable")
+
     async def flight(self, on):
         value = "1" if on else "0"
-        if self.api == 29:
+        if self.api <= 29:
             await self.shell("settings", "put", "global", "airplane_mode_on", value)
-            await self.shell(*self.privileged, "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state",
-                             "true" if on else "false")
+            # The answer comes after the last of all receivers, and an image with the services of Google has many.
+            await self.adb("shell", *self.privileged, "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state",
+                           "true" if on else "false", timeout=60)
         else:
             await self.shell("cmd", "connectivity", "airplane-mode", "enable" if on else "disable")
         require(await self.shell("settings", "get", "global", "airplane_mode_on") == value,
@@ -558,19 +565,19 @@ class Exercise:
         traffic, device = self.traffic, self.device
         traffic.begin(f"{number} Wi-Fi to data")
         start = time.monotonic()
-        await device.shell("svc", "wifi", "disable")
+        await device.radio("wifi", False)
         await self.state("data")
         await traffic.recovered(start)
 
         traffic.begin(f"{number} Data off, flight")
-        await device.shell("svc", "data", "disable")
+        await device.radio("data", False)
         await self.state("none", "WAITING", 20)
         await device.flight(True)
         await traffic.sample(blocked=True)
         start = time.monotonic()
         await device.flight(False)
-        await device.shell("svc", "data", "enable")
-        await device.shell("svc", "wifi", "enable")
+        await device.radio("data", True)
+        await device.radio("wifi", True)
         await self.state("wifi")
         await traffic.recovered(start)
 
@@ -622,8 +629,8 @@ class Exercise:
         if traffic.peer.server is None:
             await traffic.peer.up()
         await device.flight(False)
-        await device.shell("svc", "data", "enable")
-        await device.shell("svc", "wifi", "enable")
+        await device.radio("data", True)
+        await device.radio("wifi", True)
         await self.state("wifi")
         await traffic.recovered(start)
 

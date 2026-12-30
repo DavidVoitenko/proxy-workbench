@@ -180,7 +180,7 @@
     <string name="routes_hide">Ocultar siempre mi dirección</string>
     <string name="routes_hide_hint">Sin un servidor que funcione no se abre ningún sitio</string>
     <string name="share_app">Se comparte: la aplicación</string>
-    <string name="share_app_hint">Para teléfonos con Android 10 o posterior</string>
+    <string name="share_app_hint">Para teléfonos con Android 8 o posterior</string>
     <string name="share_both">Se comparten: aplicación y servidores (%1$s)</string>
     <string name="share_change">Cambiar</string>
     <string name="share_code">Código con el enlace a la aplicación</string>

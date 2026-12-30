@@ -181,7 +181,7 @@
     <string name="routes_hide">Всегда скрывать мой адрес</string>
     <string name="routes_hide_hint">Без рабочего сервера сайты не откроются</string>
     <string name="share_app">Передаём: приложение</string>
-    <string name="share_app_hint">Для телефонов с Android 10 и новее</string>
+    <string name="share_app_hint">Для телефонов с Android 8 и новее</string>
     <string name="share_both">Передаём: приложение и серверы (%1$s)</string>
     <string name="share_change">Изменить</string>
     <string name="share_code">Код со ссылкой на приложение</string>

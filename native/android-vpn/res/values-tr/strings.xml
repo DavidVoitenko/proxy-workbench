@@ -180,7 +180,7 @@
     <string name="routes_hide">Adresimi her zaman gizle</string>
     <string name="routes_hide_hint">Çalışan sunucu yoksa siteler açılmaz</string>
     <string name="share_app">Paylaşılan: uygulama</string>
-    <string name="share_app_hint">Android 10 veya üstü telefonlar için</string>
+    <string name="share_app_hint">Android 8 veya üstü telefonlar için</string>
     <string name="share_both">Paylaşılan: uygulama ve sunucular (%1$s)</string>
     <string name="share_change">Değiştir</string>
     <string name="share_code">Uygulama bağlantısını içeren kod</string>

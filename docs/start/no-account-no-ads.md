@@ -47,7 +47,7 @@ No. Whoever runs a free server still sees your IP address and the names of the s
 
 ## Can I use it on a phone without an account too?
 
-Yes. On Android 10 or newer, install **Workbench VPN** from the download page and connect with one tap without creating a profile ([Android guide](phone-android.md)).
+Yes. On Android 8 or newer, install **Workbench VPN** from the download page and connect with one tap without creating a profile ([Android guide](phone-android.md)).
 
 ## If it did not work
 
