@@ -585,7 +585,7 @@ Gördüğünüz kelimeleri bulun. Ne yapacağınız yanında yazar.
 - Yükleme iptal edildi.
 - Beklenmeyen hata. Kabloyu yeniden takıp “Tekrar denetle”ye basın.
 - USB üzerinden kurmak için bu bilgisayarda Android Platform Tools (adb) gerekir. Google’dan arşivi indirip İndirilenler (Downloads) klasörüne çıkarın ve “Tekrar denetle”ye basın.
-- Bu telefonda Android … var; uygulama için Android 10 veya yenisi gerekir.
+- Bu telefonda Android … var; uygulama için Android 8 veya yenisi gerekir.
 
 <a id="files"></a>
 

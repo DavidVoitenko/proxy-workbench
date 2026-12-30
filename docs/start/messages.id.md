@@ -585,7 +585,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Instalasi dibatalkan.
 - Kesalahan tidak terduga. Sambungkan ulang kabel lalu periksa lagi.
 - Komputer ini memerlukan Android Platform Tools (adb) untuk menginstal lewat USB. Unduh ZIP dari Google, ekstrak ke Unduhan, lalu tekan “Periksa lagi”.
-- Ponsel ini memakai Android …, sedangkan aplikasi membutuhkan Android 10 atau lebih baru.
+- Ponsel ini memakai Android …, sedangkan aplikasi membutuhkan Android 8 atau lebih baru.
 
 <a id="files"></a>
 

@@ -584,7 +584,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Instalacja anulowana.
 - Nieoczekiwany błąd. Podłącz kabel ponownie i sprawdź jeszcze raz.
 - Do instalacji przez USB na tym komputerze potrzebne są Android Platform Tools (adb). Pobierz archiwum od Google, rozpakuj je w folderze Pobrane (Downloads) i naciśnij „Sprawdź ponownie”.
-- Ten telefon ma Androida …, a aplikacja wymaga Androida 10 lub nowszego.
+- Ten telefon ma Androida …, a aplikacja wymaga Androida 8 lub nowszego.
 
 <a id="files"></a>
 

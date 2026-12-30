@@ -584,7 +584,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Installation abgebrochen.
 - Unerwarteter Fehler. Stecken Sie das Kabel neu ein und prüfen Sie erneut.
 - Dieser Computer braucht Android Platform Tools (adb) für die Installation über USB. Laden Sie das Archiv bei Google herunter, entpacken Sie es in Downloads und drücken Sie „Neu prüfen“.
-- Auf diesem Handy läuft Android …, die App braucht aber Android 10 oder neuer.
+- Auf diesem Handy läuft Android …, die App braucht aber Android 8 oder neuer.
 
 <a id="files"></a>
 

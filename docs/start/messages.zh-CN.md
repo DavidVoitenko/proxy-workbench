@@ -585,7 +585,7 @@ order: 1.7
 - 安装已取消。
 - 出现意外错误。请重新插拔数据线并重新检查。
 - 通过 USB 安装需要此电脑上有 Android Platform Tools（adb）。请从 Google 下载压缩包，解压到“下载”（Downloads）文件夹，然后点击“重新检查”。
-- 这部手机运行 Android …，应用需要 Android 10 或更高版本。
+- 这部手机运行 Android …，应用需要 Android 8 或更高版本。
 
 <a id="files"></a>
 
