@@ -11,6 +11,41 @@ from unittest.mock import patch
 from proxy_workbench.desktop import host as desktop, platform_tray
 
 
+@unittest.skipIf(os.name == 'nt', 'paths of Linux')
+class ReplacedAppImage(unittest.TestCase):
+    """The name of an AppImage has its version. A newer one that a person downloads is another file."""
+
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.layout = desktop.resolve_layout({desktop.DATA_ENV: str(self.home / 'data')})
+        self.enterContext(patch.object(desktop, 'frozen', return_value=True))
+        self.old, self.new = (self.home / f'proxy-workbench-{version}-linux-x86_64.AppImage' for version in ('4.6.1', '4.7.0'))
+        self.args = dict(platform='linux', environ={'HOME': str(self.home)})
+        self.path = desktop.autostart_path(**self.args)
+
+    def test_the_new_one_turns_its_start_on_and_off_again(self):
+        for again in (True, False):
+            self.old.touch()
+            desktop.set_autostart(self.layout, True, executable=self.old, **self.args)
+            status = desktop.autostart_status(self.layout, executable=self.new, **self.args)
+            self.assertFalse(status.supported)                      # The old one is still there and starts.
+            self.old.unlink()
+            status = desktop.autostart_status(self.layout, executable=self.new, **self.args)
+            self.assertEqual((status.supported, status.enabled), (True, False))
+            self.assertEqual(desktop.set_autostart(self.layout, again, executable=self.new, **self.args).enabled, again)
+            self.assertEqual(self.path.exists(), again)
+            if again:
+                self.assertIn(str(self.new), self.path.read_text())
+                desktop.set_autostart(self.layout, False, executable=self.new, **self.args)
+
+    def test_a_disk_that_is_away_and_a_foreign_entry_stay(self):
+        self.path.parent.mkdir(parents=True)
+        for line in ('"/media/me/stick/pw.AppImage" "--background"', '"/run/media/me/pw.AppImage" "--background"',
+                     '"/gone/other-program"', '"relative/pw.AppImage" "--background"', '"/gone/\\\\$x" "--background"', '"'):
+            self.path.write_text('[Desktop Entry]\nExec=' + line + '\n')
+            self.assertFalse(desktop.autostart_status(self.layout, executable=self.new, **self.args).supported, line)
+
+
 class SourceLogin(unittest.TestCase):
     def test_script_imports_stdlib_secrets_from_an_arbitrary_cwd(self):
         # --print-paths alone misses a shadowed secrets module. Constructing
