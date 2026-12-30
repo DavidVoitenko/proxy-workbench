@@ -25,7 +25,7 @@ import time
 
 from proxy_workbench.network.dns import guard
 from ..nodes import profile
-from .elevated_host import FOLDER, MAX_REQUEST, Channel
+from .elevated_host import FOLDER, MAX_REQUEST, Channel, recover_parts
 from ..nodes.model import UnblockError
 
 
@@ -640,6 +640,7 @@ class Host:
             self._lock = None
             raise UnblockError('device_busy')
         self.folder, self.wall = folder, Wall(folder / 'core.exe')
+        recover_parts(folder)                       # Nobody does it right after a kill here, only the next start.
         for item in folder.iterdir():
             if item.name != 'lock':
                 shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink()
