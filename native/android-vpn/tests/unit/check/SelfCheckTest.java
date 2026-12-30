@@ -458,6 +458,9 @@ public final class SelfCheckTest {
         report = SelfCheck.evaluate(in);
         expect(!report.plainText.contains("private.example"), "no raw custom url in report");
         expect(report.plainText.contains("update_source = custom\n"), "custom label in report");
+        Texts.use("zh");
+        expect(!find(SelfCheck.evaluate(in), SelfCheck.Item.UPDATE).message.contains("。 "), "no space between Chinese sentences");
+        Texts.use("en");
     }
 
     public static void main(String[] args) throws Exception {

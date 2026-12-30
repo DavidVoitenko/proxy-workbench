@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Mobil veri gelene kadar duraklatıldı.</string>
     <string name="note_wait_network">Ağ bekleniyor.</string>
     <string name="other_address">Başka adres al</string>
-    <string name="page_app">Uygulamayı indirip dosyayı açın. Android, tarayıcının uygulama kurup kuramayacağını sorar. Android 10 veya üstü ARM64 bir telefon gerekir.</string>
+    <string name="page_app">Uygulamayı indirip dosyayı açın. Android, tarayıcının uygulama kurup kuramayacağını sorar. Android 8 veya üstü ARM64 bir telefon gerekir.</string>
     <string name="page_app_button">Uygulama</string>
     <string name="page_keys">Sunucu dosyasını indirin. Uygulamada açın ve telefon sahibinin söyleyeceği parolayı girin.</string>
     <string name="page_keys_button">Sunucular</string>

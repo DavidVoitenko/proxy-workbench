@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">تا وصل شدن اینترنت همراه مکث شد.</string>
     <string name="note_wait_network">در انتظار شبکه.</string>
     <string name="other_address">گرفتن آدرس دیگر</string>
-    <string name="page_app">برنامه را بارگیری و فایل را باز کنید. Android می‌پرسد آیا مرورگر اجازه نصب برنامه دارد. گوشی باید ARM64 و دارای Android 10 یا جدیدتر باشد.</string>
+    <string name="page_app">برنامه را بارگیری و فایل را باز کنید. Android می‌پرسد آیا مرورگر اجازه نصب برنامه دارد. گوشی باید ARM64 و دارای Android 8 یا جدیدتر باشد.</string>
     <string name="page_app_button">برنامه</string>
     <string name="page_keys">فایل سرورها را بارگیری کنید. آن را در برنامه باز و رمزی را که صاحب گوشی به شما می‌گوید وارد کنید.</string>
     <string name="page_keys_button">سرورها</string>

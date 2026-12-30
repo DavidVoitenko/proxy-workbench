@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Mobil internet qayıdana qədər dayandırılıb.</string>
     <string name="note_wait_network">Şəbəkə gözlənilir.</string>
     <string name="other_address">Başqa ünvan seçin</string>
-    <string name="page_app">Tətbiqi yükləyin və faylı açın. Android brauzerdən tətbiq quraşdırmağa icazə istəyəcək. Android 10 və ya daha yeni versiyalı ARM64 telefon lazımdır.</string>
+    <string name="page_app">Tətbiqi yükləyin və faylı açın. Android brauzerdən tətbiq quraşdırmağa icazə istəyəcək. Android 8 və ya daha yeni versiyalı ARM64 telefon lazımdır.</string>
     <string name="page_app_button">Tətbiq</string>
     <string name="page_keys">Serverlər olan faylı yükləyin. Tətbiqdə açın və telefonun sahibi sizə deyən parolu daxil edin.</string>
     <string name="page_keys_button">Serverlər</string>

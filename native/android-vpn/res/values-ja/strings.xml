@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">モバイルデータが戻るまで一時停止中です。</string>
     <string name="note_wait_network">ネットワークを待っています。</string>
     <string name="other_address">別のアドレスにする</string>
-    <string name="page_app">アプリをダウンロードしてファイルを開いてください。ブラウザからのインストールを許可するか Android が尋ねます。Android 10 以降の ARM64 スマホが必要です。</string>
+    <string name="page_app">アプリをダウンロードしてファイルを開いてください。ブラウザからのインストールを許可するか Android が尋ねます。Android 8 以降の ARM64 スマホが必要です。</string>
     <string name="page_app_button">アプリ</string>
     <string name="page_keys">サーバーのファイルをダウンロードしてください。アプリで開き、スマホの持ち主から聞いたパスワードを入力します。</string>
     <string name="page_keys_button">サーバー</string>

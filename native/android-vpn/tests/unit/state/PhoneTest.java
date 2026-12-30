@@ -614,6 +614,19 @@ public final class PhoneTest {
         same(taken.mirror.kind, "jsdelivr");
         same(taken.apk.version, "3.4.0");
         fbTarget.delete();
+        // While GitHub answers, nobody else sees this phone. A file that GitHub then does not give comes from the spare place.
+        List<Updates.Mirror> spare = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR, Updates.PROXYWORKBENCH);
+        fbWeb.pages.put(Updates.GITHUB.latest, Updates.PROJECT + "/releases/tag/v3.4.0");
+        fbWeb.asked.clear();
+        Updates.Found answered = Updates.check(installed.code, spare, fbWeb);
+        same(fbWeb.asked, Collections.singletonList(Updates.GITHUB.latest));
+        same(answered.version + " " + answered.source, "3.4.0 github");
+        same(Updates.downloadFrom(answered, installed, fbTarget, fbWeb, fbWeb).mirror.kind, "jsdelivr");
+        fbTarget.delete();
+        fbWeb.pages.put(Updates.GITHUB.latest, Updates.PROJECT + "/releases/tag/v3.0.0");
+        fbWeb.asked.clear();
+        Updates.Found newest = Updates.check(installed.code, spare, fbWeb);
+        same(fbWeb.asked.size() + " " + newest.version + " " + newest.mirrors.size() + " " + newest.answered, "1 null 0 1");
         System.out.println("Updates OK");
     }
 

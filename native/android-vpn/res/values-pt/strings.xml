@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Em pausa até os dados móveis voltarem.</string>
     <string name="note_wait_network">Aguardando uma rede.</string>
     <string name="other_address">Usar outro endereço</string>
-    <string name="page_app">Baixe o aplicativo e abra o arquivo. O Android vai perguntar se o navegador pode instalar aplicativos. É preciso um celular ARM64 com Android 10 ou mais novo.</string>
+    <string name="page_app">Baixe o aplicativo e abra o arquivo. O Android vai perguntar se o navegador pode instalar aplicativos. É preciso um celular ARM64 com Android 8 ou mais novo.</string>
     <string name="page_app_button">O aplicativo</string>
     <string name="page_keys">Baixe o arquivo com os servidores. Abra no aplicativo e digite a senha que o dono do celular disser.</string>
     <string name="page_keys_button">Servidores</string>

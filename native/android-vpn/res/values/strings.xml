@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Paused until mobile data is back.</string>
     <string name="note_wait_network">Waiting for a network.</string>
     <string name="other_address">Take another address</string>
-    <string name="page_app">Download the app and open the file. Android asks whether the browser may install apps. It needs an ARM64 phone with Android 10 or later.</string>
+    <string name="page_app">Download the app and open the file. Android asks whether the browser may install apps. It needs an ARM64 phone with Android 8 or later.</string>
     <string name="page_app_button">The app</string>
     <string name="page_keys">Download the file with servers. Open it in the app and enter the password that the owner of the phone tells you.</string>
     <string name="page_keys_button">Servers</string>

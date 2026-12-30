@@ -4,7 +4,7 @@ The recipe with which F-Droid builds `org.proxyworkbench.vpn` from this source, 
 
 ## What F-Droid gets
 
-- A package for `arm64-v8a`, Android 10 and later, under `GPL-3.0-only`. F-Droid signs it with its own key.
+- A package for `arm64-v8a`, Android 8 and later, under `GPL-3.0-only`. F-Droid signs it with its own key.
 - **Everything is compiled from source**: Go itself (the version of `engine/go.mod`), the engine with its Go libraries, and the Java code. Only the Android SDK is taken ready-made, as F-Droid allows.
 - **No Tor program.** The packages of the project bring the one that the Tor Project has compiled. The app does not offer that way without it.
 - **No updates of its own.** F-Droid updates the app, so this package neither looks for a new version nor may install a file. The rows about updates are not shown. The switch is one constant, [`Delivery.STORE`](../../native/android-vpn/src/update/Delivery.java), and `release/release.py store` sets it and takes two permissions out of the manifest.

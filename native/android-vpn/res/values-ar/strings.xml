@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">متوقف مؤقتًا حتى عودة بيانات الهاتف.</string>
     <string name="note_wait_network">بانتظار الشبكة.</string>
     <string name="other_address">استخدم عنوانًا آخر</string>
-    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا لتثبيت التطبيقات عبر المتصفح. يلزم هاتف ARM64 يعمل بنظام Android 10 أو أحدث.</string>
+    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا لتثبيت التطبيقات عبر المتصفح. يلزم هاتف ARM64 يعمل بنظام Android 8 أو أحدث.</string>
     <string name="page_app_button">التطبيق</string>
     <string name="page_keys">نزّل ملف الخوادم. افتحه في التطبيق وأدخل كلمة المرور التي يخبرك بها مالك الهاتف.</string>
     <string name="page_keys_button">الخوادم</string>
