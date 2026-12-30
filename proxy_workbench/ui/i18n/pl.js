@@ -12126,7 +12126,7 @@
     'workspace.unblock.tripkit.item.memo': "Krótka instrukcja w Twoim języku i lista sum",
     'workspace.unblock.tripkit.iphoneSkipped': "Nie udało się utworzyć plików konfiguracji dla iPhone’a dla tych serwerów — zostały pominięte.",
     'workspace.unblock.tripkit.publicRisk': "Zestaw zawiera publiczne serwery należące do nieznajomych. Mogą widzieć odwiedzane strony. Nie używaj ich do haseł ani bankowości. Sprawdź lokalne przepisy przed włączeniem VPN.",
-    'workspace.unblock.tripkit.ready': "Zestaw sprawdzony i zapisany ({size}, serwery: {servers}, dla {country}: {countryCount}).",
+    'workspace.unblock.tripkit.ready': "Zestaw sprawdzony i zapisany ({size}, serwery: {servers}, {country}: {countryCount}).",
     'workspace.unblock.tripkit.memoHint': "Notatka w środku: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Wybierz poprawny dwuliterowy kod kraju.",
     'workspace.unblock.tripkit.err.noServers': "Nie udało się pobrać świeżej podpisanej listy serwerów. Sprawdź połączenie i spróbuj ponownie.",

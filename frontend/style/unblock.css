@@ -1555,11 +1555,6 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   #page-unblock #ob-game .ob-facts { grid-template-columns: minmax(0, 1fr); }
   #page-unblock #ob-game .ob-facts dd { text-align: start; }
 }
-@layer tools {
-  html[dir="rtl"] #ob-panel #ob-game-invite-preset {
-    background-position: left 13px center !important;
-  }
-}
 
 #page-unblock .ob-net-choice { min-width: 0; gap: 10px; overflow-wrap: anywhere; }
 #page-unblock .ob-net-choice .hint { margin: 0; }

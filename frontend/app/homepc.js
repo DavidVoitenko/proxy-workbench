@@ -363,7 +363,10 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
     part('active').hidden = !hasActiveSection;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
-    part('summary').textContent = livePeers.length
+    // While access is open, the line above already says how many devices there are.
+    const told = !showProtected && state.running && livePeers.length > 0;
+    part('summary').hidden = told || !livePeers.length;
+    part('summary').textContent = livePeers.length && !told
       ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
       : '';
     if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {

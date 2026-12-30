@@ -173,6 +173,12 @@ html[dir="rtl"] :is(input[type="url"], input[type="number"], input[type="email"]
   text-align: start;
 }
 
+/* An address as the example stays readable: https://…, not …//:https. */
+html[dir="rtl"] input[type="url"][dir="ltr"]:not(#_):placeholder-shown {
+  direction: ltr;
+  text-align: left;
+}
+
 html[dir="rtl"] :is(input[type="url"], input[type="number"], input[type="email"], #quick-url):not(:placeholder-shown) {
   text-align: left;
 }
