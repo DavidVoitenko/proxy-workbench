@@ -34,6 +34,7 @@ class FeatureMap(unittest.TestCase):
                     self.assertEqual(item['number'], number)
                     self.assertEqual(item['status'], STATES[status])
                     self.assertTrue(item['title'].strip() and item['now'].strip())
+                    self.assertEqual(item['status'] == 'deferred', bool(item.get('waits', '').strip()), 'What waits says for what')
                     if item['status'] in {'review', 'partial', 'open'}:
                         self.assertTrue(item['todo'].strip())
                     if 'guide' in item:

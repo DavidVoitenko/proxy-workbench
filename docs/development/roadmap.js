@@ -22,9 +22,10 @@ const states = {
   done: ['Готово', 'Уже есть в программе, можно пользоваться.'],
   now: ['Делаем сейчас', 'Над этими пунктами работаем сейчас.'],
   next: ['Дальше по версиям', 'Стоит в очереди. Версии идут по порядку, дат нет.'],
+  later: ['Пока отложено', 'Не отменено. Нужно устройство, аккаунт или люди, которых у нас пока нет. В каждой строке написано, чего она ждёт.'],
 };
 // Addresses that were shared while the page still had six marks.
-const formerStates = {have: 'done', verified: 'done', review: 'done', partial: 'next', open: 'next'};
+const formerStates = {have: 'done', verified: 'done', review: 'done', partial: 'next', open: 'next', deferred: 'later'};
 // Guides excluded from the built HTML site live on GitHub.
 
 // The areas of the complete list, in the order of packaging/functions/build.py.
@@ -41,18 +42,21 @@ const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim
 // The order of the next versions: {id of an idea: [its version, its place]}.
 const versionOf = new Map(nextVersions.flatMap((step, place) => step.ideas.map((id, n) => [id, [step, place * 1000 + n]])));
 const finished = item => ['have', 'verified', 'review'].includes(item.status);
-const unfinished = new Set(allItems.filter(item => !finished(item)).map(item => item.id));
+const waiting = item => item.status === 'deferred';
+const unfinished = new Set(allItems.filter(item => !finished(item) && !waiting(item)).map(item => item.id));
 const currentStep = nextVersions.find(step => step.ideas.some(id => unfinished.has(id)));
-const stateOf = item => finished(item) ? 'done' : versionOf.get(item.id)?.[0] === currentStep ? 'now' : 'next';
-const planned = item => versionOf.has(item.id) && !finished(item);
+const stateOf = item => finished(item) ? 'done' : waiting(item) ? 'later' : versionOf.get(item.id)?.[0] === currentStep ? 'now' : 'next';
+const planned = item => versionOf.has(item.id) && !finished(item) && !waiting(item);
 // A finished idea is a function or a page by now. It is not counted twice, but it has its own list, and the search finds it.
 const made = item => source(item) === 'idea' && finished(item);
-const counted = item => source(item) === 'fn' || planned(item);
-const matchesList = (item, key) => !key ? counted(item) : key === 'idea' ? planned(item) : key === 'made' ? made(item) :
+const counted = item => source(item) === 'fn' || planned(item) || waiting(item);
+const matchesList = (item, key) => !key ? counted(item) : key === 'idea' ? planned(item) || waiting(item) : key === 'made' ? made(item) :
   key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
+// What waits stands after the versions, and the functions that are ready come last.
+const placeOf = item => waiting(item) ? 1e6 : versionOf.get(item.id)?.[1] ?? 1e7;
 const versionNamed = name => nextVersions.find(step => step.version === name);
 const searchIndex = new Map(allItems.map(item => [
-  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : '', versionOf.has(item.id) ? 'версия ' + versionOf.get(item.id)[0].version : ''].join(' ')),
+  item.id, terms([item.number, item.title, item.now, item.todo, item.waits, topics[item.topic], item.group, item.guide, item.next ? 'новое в версии ' + item.next : '', versionOf.has(item.id) ? 'версия ' + versionOf.get(item.id)[0].version : ''].join(' ')),
 ]));
 function node(tag, text, cls) {
   const element = document.createElement(tag);
@@ -157,6 +161,7 @@ function row(item) {
     const subhead = state !== 'done' ? 'Что сделаем' : item.id.startsWith('mob-') ? 'Как помочь' : 'Что ещё проверим';
     body.append(node('h3', subhead), node('p', item.todo));
   }
+  if (item.waits) body.append(node('h3', 'Чего ждём'), node('p', item.waits));
   const refs = node('div', '', 'references');
   const page = guidePages[item.guide];
   if (page?.startsWith('!')) refs.append(link('Документ ↗', page.slice(1)));
@@ -178,15 +183,16 @@ function draw() {
   const step = versionNamed(current.version);
   const list = allItems.filter(x => step ? versionOf.get(x.id)?.[0] === step : matchesList(x, current.list));
   const byVersion = !current.list || current.list === 'idea' || step;
-  if (byVersion) list.sort((a, b) => (versionOf.get(a.id)?.[1] ?? 1e6) - (versionOf.get(b.id)?.[1] ?? 1e6));
+  if (byVersion) list.sort((a, b) => placeOf(a) - placeOf(b));
   const group = list.filter(x => !current.topic || x.topic === current.topic);
   const count = key => group.filter(x => stateOf(x) === key).length;
   byId('scope').textContent = (step && 'Версия ' + step.version) || topics[current.topic] || sources[current.list]?.[0] || 'Всё вместе';
-  byId('fraction').textContent = 'Готово ' + count('done') + ', впереди ' + (count('now') + count('next'));
+  byId('fraction').textContent = 'Готово ' + count('done') + ', впереди ' + (count('now') + count('next')) + (count('later') ? ', отложено ' + count('later') : '');
   byId('stripe').replaceChildren();
   byId('statuses').replaceChildren();
   for (const key of Object.keys(states)) {
     const total = count(key);
+    if (key === 'next' && !total && current.state !== key) continue;     // With one version ahead nothing stands behind it.
     const b = button('', () => select('state',key), current.state === key);
     b.className = 'is-' + key;
     b.dataset.filter = 'state-' + key;
@@ -235,9 +241,10 @@ function draw() {
   const wanted = visible.findIndex(item => '#' + item.id === location.hash);
   if (wanted >= limit) limit = wanted + 1;
   let last = null;
+  const later = {version: 'Пока отложено', name: 'нужны устройства, аккаунты или люди', person: 'Мы ничего не отменили. Как только появится то, чего ждёт строка, продолжим.'};
   const ready = {version: 'Готово', name: 'все функции программы', person: 'Это уже есть, можно пользоваться.'};
   rows.replaceChildren(...visible.slice(0, limit).flatMap(item => {
-    const now = byVersion && (step || (planned(item) ? versionOf.get(item.id)[0] : !current.list && ready));
+    const now = byVersion && (step || (waiting(item) ? later : planned(item) ? versionOf.get(item.id)[0] : !current.list && ready));
     if (!now || now === last) return [row(item)];
     last = now;
     const head = node('header', '', 'rm-version');

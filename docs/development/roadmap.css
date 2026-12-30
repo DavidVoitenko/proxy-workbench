@@ -6,9 +6,11 @@
 .rm .is-done { --tone: var(--pw-open); }
 .rm .is-now { --tone: #0b588c; }
 .rm .is-next { --tone: #632da3; }
+.rm .is-later { --tone: #6a5a1e; }
 @media (prefers-color-scheme: dark) {
   .rm .is-now { --tone: #82c4ff; }
   .rm .is-next { --tone: #d2abff; }
+  .rm .is-later { --tone: #e2cf86; }
 }
 
 .rm button, .rm input { color: inherit; background: none; font: inherit; border: 0; min-width: 0; }
