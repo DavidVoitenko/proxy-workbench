@@ -54,7 +54,7 @@ public final class Updates {
 
         public String file(String version) { return folder.replace("{version}", version) + fileName(version); }
         public String catalog() { return catalogUrl != null ? catalogUrl : folder + "updates.json"; }
-        String sums(String version) { return folder.replace("{version}", version) + SUMS; }
+        public String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
 
     public static final Mirror GITHUB = new Mirror("github.com", "github", PROJECT + "/releases/latest",
