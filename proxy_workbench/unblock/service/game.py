@@ -543,34 +543,26 @@ class Game:
         self.holds = False
         self._peer_lock = threading.RLock()
         self._peer_store = None
-        self._peer_stamp = None
         self._peer_session = None
 
     def _peers_path(self):
         return self._service.data / 'vpn-peers' / 'peers.json'
 
-    def _peers_stat(self):
-        path = self._peers_path()
-        try:
-            info = path.stat()
-            return (info.st_mtime_ns, info.st_size)
-        except OSError:
-            return None
+    @property
+    def inviting(self):
+        """Whether a friend can come in now. Somebody has to watch the time and the protection then."""
+        session = self._peer_session
+        return session is not None and session.running
 
     def _get_peer_store(self, *, create=False):
-        from proxy_workbench.vpn import peers as vpn_peers
         from proxy_workbench.vpn.exits import VpnError
         with self._peer_lock:
-            stamp = self._peers_stat()
-            if not create and self._peer_store is None and stamp is None:
+            if not create and self._peer_store is None and not self._peers_path().exists():
                 return None
-            running = self._peer_session is not None and self._peer_session.running
-            if self._peer_store is None or (not running and stamp != self._peer_stamp):
-                try:
-                    self._peer_store = vpn_peers.PeerStore(self._service.data)
-                    self._peer_stamp = self._peers_stat()
-                except VpnError as exc:
-                    raise UnblockError(exc.code) from None
+            try:
+                self._peer_store = self._service.peers()    # The same object as for the computer at home.
+            except VpnError as exc:
+                raise UnblockError(exc.code) from None
             return self._peer_store
 
     def _ensure_peer_session(self, store, protection):
@@ -585,7 +577,7 @@ class Game:
                 state = self._peer_session.start(protection=protection)
             except VpnError as exc:
                 raise UnblockError(exc.code) from None
-            self._peer_stamp = self._peers_stat()
+            self._service.wake()
             return state
 
     def _stop_peer_session_if_idle(self, store, *, clear_stopped_flag=False):
@@ -599,7 +591,6 @@ class Game:
                 self._peer_session.stop()
                 if clear_stopped_flag:
                     self._peer_session.stopped_by_protection = False
-            self._peer_stamp = self._peers_stat()
 
     def enforce_invite_protection(self):
         with self._peer_lock:
@@ -723,6 +714,7 @@ class Game:
             store = self._peer_store
             if session is not None and session.running and store is not None:
                 with suppress(Exception):
+                    store.sync()
                     store.sweep()
                     self._stop_peer_session_if_idle(store)
         connection = self._service.connection
