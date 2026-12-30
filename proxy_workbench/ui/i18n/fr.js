@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "Durée d’accès, en heures",
     'workspace.unblock.homepc.h1': "1 heure",
     'workspace.unblock.homepc.h6': "6 heures",
-    'workspace.unblock.homepc.ends': "Une heure d’expiration est requise. L’accès prendra fin automatiquement.",
+    'workspace.unblock.homepc.ends': "Une heure d’expiration est requise. Une fois le délai écoulé, désactivez aussi le profil dans WireGuard.",
     'workspace.unblock.homepc.address': "Adresse accessible (facultatif)",
     'workspace.unblock.homepc.endpoint': "Adresse du domicile (HOST:51820)",
     'workspace.unblock.homepc.relay': "Relais personnel (facultatif)",

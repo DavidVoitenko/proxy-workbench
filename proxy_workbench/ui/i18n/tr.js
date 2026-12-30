@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "Erişim süresi, saat",
     'workspace.unblock.homepc.h1': "1 saat",
     'workspace.unblock.homepc.h6': "6 saat",
-    'workspace.unblock.homepc.ends': "Bitiş zamanı zorunludur. Erişim otomatik olarak sona erer.",
+    'workspace.unblock.homepc.ends': "Bitiş zamanı zorunludur. Süre dolduğunda profili WireGuard’da da kapatın.",
     'workspace.unblock.homepc.address': "Erişilebilir adres (isteğe bağlı)",
     'workspace.unblock.homepc.endpoint': "Ev adresi (HOST:51820)",
     'workspace.unblock.homepc.relay': "Kendi aktarıcınız (isteğe bağlı)",

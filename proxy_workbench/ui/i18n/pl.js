@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "Czas dostępu (godziny)",
     'workspace.unblock.homepc.h1': "1 godzina",
     'workspace.unblock.homepc.h6': "6 godzin",
-    'workspace.unblock.homepc.ends': "Ustawienie czasu wygaśnięcia jest wymagane. Dostęp zakończy się automatycznie.",
+    'workspace.unblock.homepc.ends': "Ustawienie czasu wygaśnięcia jest wymagane. Gdy czas minie, wyłącz profil także w WireGuard.",
     'workspace.unblock.homepc.address': "Dostępny adres (opcjonalnie)",
     'workspace.unblock.homepc.endpoint': "Adres domowy (HOST:51820)",
     'workspace.unblock.homepc.relay': "Własny przekaźnik (opcjonalnie)",

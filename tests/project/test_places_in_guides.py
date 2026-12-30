@@ -66,7 +66,7 @@ class PlacesInGuides(unittest.TestCase):
             table = words(lang)
             for name in ('unblock.homepc.reviewClosed', 'gameUi.invite.hint', 'gameUi.invite.agree', 'gameUi.invite.scopeValue'):
                 self.assertIn(firewall, table['workspace.' + name], name)
-            for name in ('unblock.homepc.stopped', 'unblock.homepc.disconnected', 'gameUi.invite.closed', 'gameUi.invite.revoked'):
+            for name in ('unblock.homepc.stopped', 'unblock.homepc.disconnected', 'unblock.homepc.ends', 'gameUi.invite.closed', 'gameUi.invite.revoked'):
                 self.assertIn('WireGuard', table['workspace.' + name], name)
         for guide, firewall in (('home-pc-remote.md', 'firewall'), ('home-pc-remote.ru.md', 'сетевом экране'),
                                 ('minecraft-with-friend.md', 'firewall'), ('minecraft-with-friend.ru.md', 'сетевом экране')):

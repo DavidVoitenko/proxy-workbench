@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "アクセス期間（時間）",
     'workspace.unblock.homepc.h1': "1時間",
     'workspace.unblock.homepc.h6': "6時間",
-    'workspace.unblock.homepc.ends': "有効期限の設定が必要です。アクセスは自動的に終了します。",
+    'workspace.unblock.homepc.ends': "有効期限の設定が必要です。期限が切れたら、WireGuardでもプロファイルをオフにしてください。",
     'workspace.unblock.homepc.address': "接続可能なアドレス（任意）",
     'workspace.unblock.homepc.endpoint': "自宅のアドレス（HOST:51820）",
     'workspace.unblock.homepc.relay': "自分のリレー（任意）",

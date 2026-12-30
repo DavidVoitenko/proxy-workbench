@@ -9590,7 +9590,7 @@ export default {
     'workspace.unblock.homepc.hours': "Срок действия, часов",
     'workspace.unblock.homepc.h1': "1 час",
     'workspace.unblock.homepc.h6': "6 часов",
-    'workspace.unblock.homepc.ends': "Срок обязателен. Доступ закроется сам.",
+    'workspace.unblock.homepc.ends': "Срок обязателен. Когда срок закончится, выключите профиль и в WireGuard.",
     'workspace.unblock.homepc.address': "Доступный адрес (необязательно)",
     'workspace.unblock.homepc.endpoint': "Домашний адрес (HOST:51820)",
     'workspace.unblock.homepc.relay': "Свой посредник (необязательно)",

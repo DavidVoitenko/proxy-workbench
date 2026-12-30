@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "Duración del acceso, horas",
     'workspace.unblock.homepc.h1': "1 hora",
     'workspace.unblock.homepc.h6': "6 horas",
-    'workspace.unblock.homepc.ends': "Debe establecer una hora de caducidad. El acceso finalizará automáticamente.",
+    'workspace.unblock.homepc.ends': "Debe establecer una hora de caducidad. Cuando termine el plazo, desactive el perfil también en WireGuard.",
     'workspace.unblock.homepc.address': "Dirección accesible (opcional)",
     'workspace.unblock.homepc.endpoint': "Dirección de casa (HOST:51820)",
     'workspace.unblock.homepc.relay': "Relay propio (opcional)",

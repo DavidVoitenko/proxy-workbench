@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "访问时长（小时）",
     'workspace.unblock.homepc.h1': "1 小时",
     'workspace.unblock.homepc.h6': "6 小时",
-    'workspace.unblock.homepc.ends': "必须设置到期时间。访问会自动结束。",
+    'workspace.unblock.homepc.ends': "必须设置到期时间。到期后，请在 WireGuard 中也关闭该配置。",
     'workspace.unblock.homepc.address': "可访问地址（可选）",
     'workspace.unblock.homepc.endpoint': "家庭地址（HOST:51820）",
     'workspace.unblock.homepc.relay': "自有中继（可选）",

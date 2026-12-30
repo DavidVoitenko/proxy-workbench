@@ -12156,7 +12156,7 @@
     'workspace.unblock.homepc.hours': "Тривалість доступу, годин",
     'workspace.unblock.homepc.h1': "1 година",
     'workspace.unblock.homepc.h6': "6 годин",
-    'workspace.unblock.homepc.ends': "Потрібно задати термін дії. Доступ завершиться автоматично.",
+    'workspace.unblock.homepc.ends': "Потрібно задати термін дії. Коли термін закінчиться, вимкніть профіль і у WireGuard.",
     'workspace.unblock.homepc.address': "Адреса для підключення (необов’язково)",
     'workspace.unblock.homepc.endpoint': "Домашня адреса (HOST:51820)",
     'workspace.unblock.homepc.relay': "Власний ретранслятор (необов’язково)",

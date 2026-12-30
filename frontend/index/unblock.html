@@ -554,7 +554,7 @@
 
         <section class="ob-net-card ob-game-card" id="ob-game-invite-card" aria-labelledby="ob-game-invite-title">
           <h3 id="ob-game-invite-title" data-i18n="workspace.gameUi.invite.title">Invite a friend to Minecraft</h3>
-          <p class="hint" data-i18n="workspace.gameUi.invite.hint">Creates a one-port invitation for Minecraft Java or Bedrock. Only the chosen game port is open; other ports, your home network and the internet stay closed.</p>
+          <p class="hint" data-i18n="workspace.gameUi.invite.hint">Creates a one-port invitation for Minecraft Java or Bedrock. WireGuard itself does not limit ports. Before connecting, allow only the chosen ports in the firewall of this computer.</p>
           <div class="ob-fields">
             <label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.preset">Game edition</span>
               <select id="ob-game-invite-preset" autocomplete="off">
@@ -569,7 +569,7 @@
           <label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.endpoint">WireGuard address host:port (optional)</span>
             <input type="text" id="ob-game-invite-endpoint" dir="ltr" maxlength="265" placeholder="host.example:51820" autocomplete="off">
           </label>
-          <label class="check-label"><input type="checkbox" id="ob-game-invite-agree" autocomplete="off"><span data-i18n="workspace.gameUi.invite.agree">I understand the direct game connection runs outside the current VPN, my friend will see my computer’s address, and only this game port is open</span></label>
+          <label class="check-label"><input type="checkbox" id="ob-game-invite-agree" autocomplete="off"><span data-i18n="workspace.gameUi.invite.agree">I understand that the direct game connection runs outside the current VPN, my friend will see my computer’s address, and I limit the other ports in the firewall myself</span></label>
           <div class="ob-actions">
             <button type="button" class="button primary ob-net-btn" id="ob-game-invite-create" data-i18n="workspace.gameUi.invite.create">Create invitation</button>
             <button type="button" class="button light ob-net-btn" id="ob-game-invite-close" hidden data-i18n="workspace.gameUi.invite.close">Close access</button>

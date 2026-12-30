@@ -9590,7 +9590,7 @@ export default {
     'workspace.unblock.homepc.hours': "Access lifetime, hours",
     'workspace.unblock.homepc.h1': "1 hour",
     'workspace.unblock.homepc.h6': "6 hours",
-    'workspace.unblock.homepc.ends': "Expiry is required. Access ends automatically.",
+    'workspace.unblock.homepc.ends': "Expiry is required. When the time is over, turn the profile off in WireGuard too.",
     'workspace.unblock.homepc.address': "Reachable address (optional)",
     'workspace.unblock.homepc.endpoint': "Home address (HOST:51820)",
     'workspace.unblock.homepc.relay': "Own relay (optional)",
