@@ -117,6 +117,46 @@ class Picture(unittest.TestCase):
         self.assertIn('place.bottomMargin = bar;', foot)
 
 
+class OtherDevice(unittest.TestCase):
+    """A phone holds only its own package. The one for a TV box comes by a tap and with the checks of the updates."""
+
+    def setUp(self):
+        self.page = read('src/screens/keys/GiveScreen.java')
+        self.files = read('src/update/ApkFiles.java')
+
+    def test_whoever_chooses_nothing_gets_the_file_of_this_device_as_before(self):
+        self.assertIn('private OtherDevice.Kind kind = OtherDevice.here();', self.page)
+        self.assertIn('if (kind == null || kind == OtherDevice.here()) return file();', self.files)
+        self.assertIn('if (kind == OtherDevice.here()) {', method(self.page, 'private void checked('))
+        # A store signs the package itself, so a file of the project beside it could not be updated by that store.
+        self.assertIn('if (!Delivery.STORE && !device(p)) return;', self.page)
+
+    def test_the_other_file_comes_only_by_a_tap_and_says_what_it_needs(self):
+        self.assertEqual(self.page.count('.fetch(wanted, network)'), 1)
+        self.assertIn('() -> UpdateScreen.agreed(app, this::fetch)', self.page)
+        device = method(self.page, 'private boolean device(')
+        self.assertLess(device.index('Look.link(app) == null'), device.index('give_other_get'))
+        self.assertLess(device.index('files.roomFor(about)'), device.index('give_other_get'))
+        self.assertIn('t("give_space"', device)
+
+    def test_a_fetched_file_is_checked_again_before_it_leaves(self):
+        self.assertIn('OtherDevice.genuine(found, kind, own(), this)', method(self.files, 'public File checked('))
+        self.assertIn('checked(() -> app.launch(', method(self.page, 'private void sendApp('))
+        self.assertIn('checked(() ->', method(self.page, 'private void page('))
+        core = read('src/update/OtherDevice.java')
+        fits = method(core, 'static boolean fits(')
+        self.assertIn('Updates.judge(own, file) == Updates.Verdict.OTHER_DEVICE && file.code == own.code', fits)
+        self.assertIn('update.OtherDeviceTest', read('build.sh'))
+
+    def test_the_files_go_with_the_version(self):
+        self.assertIn('new ApkFiles(context).clean();', read('src/Restarted.java'))
+
+    def test_the_page_names_the_device_and_no_processor(self):
+        for folder in ('values', 'values-ru'):
+            words = {row.get('name'): row.text for row in ET.parse(PHONE / 'res' / folder / 'strings.xml').getroot()}
+            self.assertNotRegex(words['page_app'], '(?i)arm|x86')
+
+
 class Typing(unittest.TestCase):
     def test_the_keyboard_does_not_lead_to_the_cross_that_empties_the_field(self):
         ui = read('src/ui/Ui.java')
