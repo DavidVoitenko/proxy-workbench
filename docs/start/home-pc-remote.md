@@ -36,6 +36,8 @@ Open **Internet → All ways and settings → Home computer from another city** 
 5. **Connect your second device.** Send the one-time code privately, or select **Prepare WireGuard profile** and import the `.conf` file (or QR code) in WireGuard on your second device. You can also redeem an existing one-time code from the terminal under **Activate an existing one-time code**.
 6. **See who is connected and turn off.** The device list shows which devices are waiting for activation, active, or connected right now with live connection counts. Select **Disconnect** on any row to revoke one device, or **Turn off access** to revoke all devices and close the session. Use **Profile for this computer** to view the host WireGuard profile.
 
+**The WireGuard tunnel runs apart from the app.** When the time is over or you have closed the access in the window, turn the tunnel off in WireGuard too, or put the new profile there: the old one works until you remove it. The other ports are closed by the firewall of this computer, so set it up before you connect.
+
 Active protection modes (kill switch, Always hide, double protection or Tor) block new access and stop running sessions immediately. Behind provider NAT direct incoming connections may fail; in that case use your own reachable relay (`HOST:PORT`).
 
 ## From the terminal

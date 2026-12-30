@@ -29,6 +29,8 @@ The short path is in **Internet → All ways and settings → Games → Invite a
 4. When your friend connects through the local gate, the invitation list shows **Friend connected**.
 5. Press **Close access** to immediately revoke every Minecraft invitation and close the gate. Active protection modes (kill switch, Always hide my address, extra protection or Tor) always take priority and block invitations.
 
+**The WireGuard tunnel runs apart from the app.** When the time is over or you have closed the access in the window, turn the tunnel off in WireGuard too, or put the new profile there: the old one works until you remove it. The other ports are closed by the firewall of this computer, so set it up before you connect.
+
 ## 1. WireGuard · UDP 51820
 
 Keep the home computer awake. Replace HOST with a reachable WireGuard address. Behind CGNAT you may need an existing relay (`--relay HOST:PORT` instead of `--endpoint`). Preview checks your inputs without opening ports or testing reachability. With no address, the default is local to this computer.

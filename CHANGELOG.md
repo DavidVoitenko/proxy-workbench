@@ -4,7 +4,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-## [4.7.0] — 2026-12-30
+## [4.7.0] — 2026-12-31
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
 
@@ -20,8 +20,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **[Близкие](docs/start/family.ru.md).** Адрес общего сервера сменился? Отправьте всем одно подписанное сообщение. Тем, у кого Proxy Workbench или наше приложение для Android, новые приглашения не понадобятся. Гостей и их лимиты можно открыть на телефоне или планшете, а последнее изменение вернуть.
 - **[Находки на двух устройствах](docs/start/family.ru.md#поделиться-находками-по-домашнему-wi-fi).** Компьютер и телефон с Android передают друг другу общедоступные серверы, которые сегодня работали. Нужны одна домашняя сеть и одноразовый код.
-- **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** Выберите в окне рабочий стол, файлы, игры или один свой порт, и программа подготовит профили WireGuard для обоих компьютеров. Их нужно добавить в WireGuard, а домашний адрес должен быть доступен снаружи. Закончили? Выключите доступ в окне и туннель в WireGuard.
-- **[Minecraft с другом](docs/start/minecraft-with-friend.ru.md).** В разделе «Игры» выберите Java или Bedrock, и программа сделает для друга ссылку и QR-код. Вы оба подключаетесь через WireGuard. Ваш адрес должен быть доступен снаружи, и друг его увидит.
+- **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** Выберите в окне рабочий стол, файлы, игры или один свой порт, и программа подготовит профили WireGuard для обоих компьютеров. Добавьте их в WireGuard, а остальные порты закройте в сетевом экране. Домашний адрес должен быть доступен снаружи. Закончили? Выключите доступ в окне и туннель в WireGuard.
+- **[Minecraft с другом](docs/start/minecraft-with-friend.ru.md).** В разделе «Игры» выберите Java или Bedrock, и программа сделает для друга ссылку и QR-код. Вы оба подключаетесь через WireGuard. Ваш адрес должен быть доступен снаружи, и друг его увидит. Остальные порты закройте в сетевом экране, а после игры выключите туннель.
 
 **Подключение и обновления**
 
@@ -70,8 +70,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **[Family and friends](docs/start/family.md).** The address of your shared server has changed? Send everybody one signed message. People with Proxy Workbench or our Android app need no new invitation. Guests and their limits can be opened on a phone or tablet, and the last change can be taken back.
 - **[Finds on two devices](docs/start/family.md#share-finds-on-home-wi-fi).** A computer and an Android phone pass each other public servers that worked today. You need one home network and a one-time code.
-- **[Your home computer from another town](docs/start/home-pc-remote.md).** Choose the desktop, files, games or one port of your own in the window, and the app prepares WireGuard profiles for both computers. You add them to WireGuard, and your home address has to be reachable from outside. Finished? Turn off the access in the window and the tunnel in WireGuard.
-- **[Minecraft with a friend](docs/start/minecraft-with-friend.md).** Choose Java or Bedrock under Games, and the app makes a link and a QR code for your friend. You both connect through WireGuard. Your address has to be reachable from outside, and your friend will see it.
+- **[Your home computer from another town](docs/start/home-pc-remote.md).** Choose the desktop, files, games or one port of your own in the window, and the app prepares WireGuard profiles for both computers. Add them to WireGuard and close the other ports in the firewall. Your home address has to be reachable from outside. Finished? Turn off the access in the window and the tunnel in WireGuard.
+- **[Minecraft with a friend](docs/start/minecraft-with-friend.md).** Choose Java or Bedrock under Games, and the app makes a link and a QR code for your friend. You both connect through WireGuard. Your address has to be reachable from outside, and your friend will see it. Close the other ports in the firewall, and turn the tunnel off after the game.
 
 **Connection and updates**
 
