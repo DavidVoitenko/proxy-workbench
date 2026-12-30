@@ -17,6 +17,10 @@ from proxy_workbench.base import offers
 from proxy_workbench.web import app, later
 
 ROOT = Path(__file__).resolve().parents[2]
+#: Parts of the program that nobody needs before the page is there. Each of them loads a hundred others or stands for them.
+HEAVY = {'proxies.checks.engine', 'proxies.checks.probes', 'proxies.own.desk', 'proxies.jobs.runner',
+         'base.storage.db', 'web.api.server', 'gateway.server', 'unblock.service.service', 'vpn.core',
+         'vpn.exits', 'vpn.clients.node_port', 'vpn.ssh.port_panel', 'unblock.connection.handover'}
 PANELS = ['_node_port', '_ssh_port'] + ([] if sys.platform == 'win32' else ['_wireguard_port'])
 
 # The real desktop host in a folder of its own. It opens loopback ports of the system's choice, and the browser is a function.
@@ -103,10 +107,7 @@ class WholeStart(unittest.TestCase):
         # 90 modules on a Mac, where 368 were loaded before this order. The other systems have a few of their own.
         before = {name.removeprefix('proxy_workbench.') for name in self.report['before']}
         self.assertLessEqual(len(before), 110, sorted(before))
-        heavy = {'proxies.checks.engine', 'proxies.checks.probes', 'proxies.own.desk', 'proxies.jobs.runner',
-                 'base.storage.db', 'web.api.server', 'gateway.server', 'unblock.service.service', 'vpn.core',
-                 'vpn.exits', 'vpn.clients.node_port', 'vpn.ssh.port_panel', 'unblock.connection.handover'}
-        self.assertEqual(before & heavy, set())
+        self.assertEqual(before & HEAVY, set())
         self.assertEqual(self.report['outside'], [])
         self.assertEqual(self.report['offered'], ['_unblock', *PANELS])
 
@@ -121,6 +122,19 @@ class WholeStart(unittest.TestCase):
 
     def test_a_panel_that_nobody_opened_stays_an_offer(self):
         self.assertEqual(self.report['later'], PANELS)
+
+
+class TheWatchers(unittest.TestCase):
+    def test_the_listener_of_each_system_is_light(self):
+        # Sleep and the network are watched from the first moment, by another file on each system. All of them are read here.
+        for name in ('linux_events', 'windows_events', 'macos_events'):
+            with self.subTest(name):
+                run = subprocess.run([sys.executable, '-c', f'import sys, proxy_workbench.desktop.{name}\nprint(*sys.modules)'],
+                                     cwd=ROOT, text=True, capture_output=True, timeout=60)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                loaded = {item.removeprefix('proxy_workbench.') for item in run.stdout.split() if item.startswith('proxy_workbench.')}
+                self.assertEqual(loaded & HEAVY, set())
+                self.assertLess(len(loaded), 20, sorted(loaded))
 
 
 class FirstScreen(unittest.TestCase):

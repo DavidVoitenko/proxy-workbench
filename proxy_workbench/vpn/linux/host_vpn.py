@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from ..exits import VpnError
+from proxy_workbench.base.errors import VpnError
 
 
 _NM = 'org.freedesktop.NetworkManager'
