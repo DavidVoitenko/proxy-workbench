@@ -8,7 +8,7 @@ title: "707 functions for experienced people"
 
 [Русский](functions-expert.ru.md)
 
-These are the advanced tools of version 4.6.0: 707 functions. The everyday ones are on the page [All functions](functions.md).
+These are the advanced tools of version 4.6.1: 707 functions. The everyday ones are on the page [All functions](functions.md).
 
 - [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
 
