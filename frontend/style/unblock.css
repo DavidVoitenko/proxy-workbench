@@ -1605,3 +1605,5 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 #page-unblock .ob-wg-server .hint { margin: 0; }
 #page-unblock .ob-wg-actions { flex-direction: column; align-items: stretch; gap: 8px; }
 #page-unblock .ob-wg-actions > button { width: 100%; }
+/* A place for a card of another file, see `kit` in unblock.js. An empty one takes no room. */
+#page-unblock .ob-slot { display: contents; }
