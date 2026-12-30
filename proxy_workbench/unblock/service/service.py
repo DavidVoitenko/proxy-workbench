@@ -155,7 +155,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
-        self._home_exit = None
+        self._home_exit = self._peers = None
         self._core_held = None                  # Since when the core cannot be read.
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._spread_seed = None
@@ -505,6 +505,19 @@ class Service:
                 from ..sharing.home_exit import HomeExit
                 self._home_exit = HomeExit(self.data)
             return self._home_exit
+
+    def peers(self):
+        """The one list of devices that may come in, for the computer at home and for Minecraft with a friend.
+
+        Both windows write the same file. With a copy for each of them a removed device would come back.
+        """
+        from proxy_workbench.vpn.peers import PeerStore
+        with self._life:
+            if self._peers is None or not self._peers.in_use and not self._peers.path.exists():
+                self._peers = PeerStore(self.data)
+            store = self._peers
+        store.sync()
+        return store
 
     def volunteer(self):
         with self._life:
@@ -1046,7 +1059,8 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active and not self.auto.hoping and not self.notices.pending):
+                        and not self.auto.active and not self.auto.hoping and not self.notices.pending
+                        and not self.game.inviting):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return

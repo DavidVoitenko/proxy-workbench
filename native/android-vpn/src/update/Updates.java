@@ -54,7 +54,7 @@ public final class Updates {
 
         public String file(String version) { return folder.replace("{version}", version) + fileName(version); }
         public String catalog() { return catalogUrl != null ? catalogUrl : folder + "updates.json"; }
-        String sums(String version) { return folder.replace("{version}", version) + SUMS; }
+        public String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
 
     public static final Mirror GITHUB = new Mirror("github.com", "github", PROJECT + "/releases/latest",
@@ -132,16 +132,28 @@ public final class Updates {
         }
     }
 
-    /** Asks every mirror, so one that hides a new version is not believed alone. */
+    /** A place of the project beside GitHub, which only somebody who has switched it on gets. */
+    private static boolean spare(Mirror mirror) { return mirror.requireSums && mirror != GITHUB; }
+
+    /**
+     * Asks every mirror, so one that hides a new version is not believed alone. The spare places see the address of this phone, and
+     * the page promises that they are asked only when GitHub does not answer. When it does, they stay for a download that fails there.
+     */
     public static Found check(long installed, List<Mirror> mirrors, Source source) {
         String best = null;
         String firstAnswered = "";
         List<Mirror> places = new ArrayList<>();
         int answered = 0;
+        boolean github = false;
         for (Mirror mirror : mirrors) {
+            if (github && spare(mirror)) {
+                if (places.contains(GITHUB)) places.add(mirror);
+                continue;
+            }
             String version = newest(mirror, source);
             if (version == null) continue;
             answered++;
+            github |= mirror == GITHUB;
             if (firstAnswered.isEmpty() && mirror.kind != null) firstAnswered = mirror.kind;
             // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
             if (code(version) <= installed || places.contains(GITHUB) && code(version) > code(best)) continue;

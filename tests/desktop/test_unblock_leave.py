@@ -521,13 +521,24 @@ class PlaceTests(unittest.TestCase):
     def test_a_folder_of_the_persons_choice_keeps_his_files(self):
         found = layout(self.home, 'environment', 'Documents')
         ours = ('unblock/nodes.json', 'proxies.sqlite3-wal', 'gui-settings.json', 'desktop-preferences.json', 'personal.pwv',
-                'vpn-core/mihomo', 'logs/x', 'cache/y')
+                'vpn-core/mihomo', 'vpn-peers/peers.json', 'logs/x', 'cache/y')
         self.fill(found.data, *ours, 'thesis.docx', 'photos/1.jpg', 'personality.txt', 'guide.pdf')
         places = removal.places(found, home=self.home, environ={}, platform='linux')
         shown = removal.plan(places)
         self.assertEqual(sorted(Path(path).name for path in shown['strange']), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
         self.assertEqual(removal.wipe(places), [])
         self.assertEqual(sorted(path.name for path in found.data.iterdir()), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
+
+    def test_what_checks_and_updates_leave_in_the_data_folder_goes_too(self):
+        from proxy_workbench.delivery import handover, rollout
+        found = layout(self.home, 'environment', 'Documents')
+        ours = ('run-inputs/7.txt', 'offline-pack/history.json', 'page-check.lock', rollout.LOCAL, rollout._RESTRICTED,
+                handover.TICKET_NAME)
+        self.fill(found.data, *ours, 'letter.txt')
+        places = removal.places(found, home=self.home, environ={}, platform='linux')
+        self.assertEqual([Path(path).name for path in removal.plan(places)['strange']], ['letter.txt'])
+        self.assertEqual(removal.wipe(places), [])
+        self.assertEqual([path.name for path in found.data.iterdir()], ['letter.txt'])
 
     def test_a_folder_named_backups_keeps_what_is_not_ours(self):
         found = layout(self.home, 'environment', 'Documents')

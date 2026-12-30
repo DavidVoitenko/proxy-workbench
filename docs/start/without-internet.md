@@ -65,10 +65,12 @@ With `--allow-backup`, the command tries GitHub first, then any backup addresses
 
 ### Backup places on desktop and Android
 
-By default the app contacts GitHub only. You can enable backup places for server lists and updates yourself:
+Without any setting the app reads server lists from GitHub and, if it does not respond, from its copies on jsDelivr and other sites. Updates come only from GitHub by default. Backup places add proxyworkbench.com and your own HTTPS address.
 
-- **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. If GitHub does not respond, the app tries GitHub raw, jsDelivr, proxyworkbench.com and your address in order. The Ed25519 signature and SHA-256 checksum are verified equally strictly for every place: unsigned or altered files are rejected. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
-- **On Android:** open **More → Updates → More → Backup download places**. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
+**For now updates are only on GitHub.** The backup addresses of the project do not have them yet, so the switch gives no new version while GitHub is closed. Ask somebody who can open GitHub for the file, or pass it on [over Wi-Fi](#you-are-in-one-room-over-wi-fi) or [on a USB stick](#you-carry-it-on-a-usb-stick). The setting is useful when you have a place of your own to which you copy the lists.
+
+- **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. Our lists from another address are accepted only with our signature. An update is accepted only with the signature of the publisher and the right SHA-256. An ordinary installation has no publisher key, so it takes no updates from backup places. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
+- **On Android:** open **More → For experienced people → Update → More details → Backup download places**. The app turns to the places of the project only when GitHub does not answer, or when GitHub names a new version and does not give its file. It asks your own address at every check. A place that it asks sees your IP address. A file is accepted only with the signature of our app. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
 
 ## You are in one room: over Wi-Fi
 

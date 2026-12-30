@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Пауза до появления мобильного интернета.</string>
     <string name="note_wait_network">Ожидание сети.</string>
     <string name="other_address">Взять другой адрес</string>
-    <string name="page_app">Скачайте приложение и откройте файл. Android спросит, можно ли ставить приложения из браузера. Нужен телефон ARM64 с Android 10 или новее.</string>
+    <string name="page_app">Скачайте приложение и откройте файл. Android спросит, можно ли ставить приложения из браузера. Нужен телефон ARM64 с Android 8 или новее.</string>
     <string name="page_app_button">Приложение</string>
     <string name="page_keys">Скачайте файл с серверами. Откройте его в приложении и введите пароль, который вам назовёт хозяин телефона.</string>
     <string name="page_keys_button">Серверы</string>

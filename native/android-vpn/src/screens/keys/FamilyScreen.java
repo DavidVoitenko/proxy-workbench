@@ -187,6 +187,7 @@ public final class FamilyScreen extends Screen {
     @Override public void leave() {
         still();
         asking = false;
+        AddScreen.given = false; // the next text may come from another app
         super.leave();
     }
 

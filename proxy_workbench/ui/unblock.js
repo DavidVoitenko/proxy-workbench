@@ -8021,7 +8021,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
           size: size(made.size),
           servers: made.servers || 0,
           countryCount: made.country_servers || 0,
-          country: made.country || params.country,
+          country: getCountryName(made.country || params.country),
         })),
         copyPath(made.path, true, 'tripkit'),
         ...(params.iphone && made.has_iphone === false ? [node('p', 'hint', label('tripkit.iphoneSkipped'))] : []),

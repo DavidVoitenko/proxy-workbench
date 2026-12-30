@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">موبائل ڈیٹا واپس آنے تک رکا ہوا ہے۔</string>
     <string name="note_wait_network">نیٹ ورک کا انتظار ہے۔</string>
     <string name="other_address">دوسرا پتہ لیں</string>
-    <string name="page_app">ایپ ڈاؤن لوڈ کر کے فائل کھولیں۔ Android پوچھے گا کہ کیا براؤزر ایپس انسٹال کر سکتا ہے۔ Android 10 یا اس کے بعد والا ARM64 فون چاہیے۔</string>
+    <string name="page_app">ایپ ڈاؤن لوڈ کر کے فائل کھولیں۔ Android پوچھے گا کہ کیا براؤزر ایپس انسٹال کر سکتا ہے۔ Android 8 یا اس کے بعد والا ARM64 فون چاہیے۔</string>
     <string name="page_app_button">ایپ</string>
     <string name="page_keys">سروروں والی فائل ڈاؤن لوڈ کریں۔ اسے ایپ میں کھولیں اور فون کے مالک کا بتایا ہوا پاس ورڈ لکھیں۔</string>
     <string name="page_keys_button">سرور</string>

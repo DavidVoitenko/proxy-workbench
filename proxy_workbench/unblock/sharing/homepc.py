@@ -16,6 +16,7 @@ import time
 from proxy_workbench.vpn import peer_tunnel, peers
 from proxy_workbench.vpn.exits import VpnError
 from . import share
+from ..service.game import MINECRAFT_INVITE_PRESETS
 from ..service.jobs import action, blocking
 from ..service.tools import Tool
 
@@ -53,16 +54,18 @@ def _offer_hash(token: str) -> str:
 def _protection(service) -> dict:
     opts = service.options()
     promised = service.promise.options()
-    opt_shield = opts.get('shield', 'one')
-    prom_shield = promised.get('shield', 'one')
-    shield = prom_shield if prom_shield != 'one' else opt_shield
+    connection = service.connection
+    # A connection for one time can have a chain or Tor that is not saved. Its kill switch may belong to the card of the
+    # whole computer and is no wish of the person, see `Promise.options`.
+    now = connection.settings if connection.session is not None or connection.starting else {}
+    shield = next((level for source in (promised, opts, now) if (level := source.get('shield', 'one')) != 'one'), 'one')
     return {
         'kill_switch': bool(opts.get('kill_switch') or promised.get('kill_switch')),
-        'always_hide': bool(opts.get('hide_address') or promised.get('hide_address')),
-        'strict_network': bool(opts.get('strict_network')),
+        'always_hide': bool(opts.get('hide_address') or promised.get('hide_address') or now.get('hide_address')),
+        'strict_network': bool(opts.get('strict_network') or now.get('strict_network')),
         'shield': shield,
-        'chain': list(opts.get('chain') or ()),
-        'use_tor': bool(opts.get('use_tor')),
+        'chain': list(opts.get('chain') or now.get('chain') or ()),
+        'use_tor': bool(opts.get('use_tor') or now.get('use_tor')),
         'tor_active': 'tor' in service.tools,
     }
 
@@ -92,20 +95,21 @@ def _session_of(service) -> peer_tunnel.PeerSession | None:
     return getattr(tool, 'session', None) if tool is not None else None
 
 
-def _synced_store(service) -> peers.PeerStore:
-    session = _session_of(service)
-    if session is not None:
-        session.store.reload()
-        return session.store
-    return peers.PeerStore(service.data)
+def _own(store: peers.PeerStore) -> list[dict]:
+    """The devices of this window. A friend in Minecraft is in the same list and has a window of its own."""
+    return [row for row in store.status()['peers'] if row['preset'] not in MINECRAFT_INVITE_PRESETS]
+
+
+def _live(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if row['state'] in ('pending', 'active')]
 
 
 def _format_view(service, store: peers.PeerStore, session: peer_tunnel.PeerSession | None) -> dict:
-    summary = store.status()
+    summary, own = store.status(), _own(store)
     live = session.connected_peers() if session is not None and session.running else {}
     rows = []
     connected_count = 0
-    for item in summary['peers']:
+    for item in own:
         info = live.get(item['peer_id'])
         tcp = int(info['tcp']) if info else 0
         udp = int(info['udp']) if info else 0
@@ -118,12 +122,13 @@ def _format_view(service, store: peers.PeerStore, session: peer_tunnel.PeerSessi
             'live_connections': tcp + udp,
             'last_seen': info['last_seen'] if info else None,
         })
-    counts = dict(summary['counts'], connected=connected_count)
+    counts = {state: sum(row['state'] == state for row in own) for state in summary['counts']}
+    counts['connected'] = connected_count
     running = bool(session is not None and session.running)
     stopped = bool(getattr(service, _FLAG, False) or (session is not None and session.stopped_by_protection))
     conflicts = list(peers.protection_conflicts(_protection(service), bypasses_vpn=True))
     return {
-        'enabled': bool(summary['enabled']),
+        'enabled': bool(summary['enabled'] and _live(own)),
         'running': running,
         'stopped_by_protection': stopped,
         'host_tunnel_ip': summary['host_tunnel_ip'],
@@ -140,8 +145,7 @@ def view(service, *, safe: bool = False) -> dict:
     if session is None and not _store_path(service).exists():
         return _empty_view(service)
     try:
-        store = _synced_store(service)
-        return _format_view(service, store, session)
+        return _format_view(service, service.peers(), session)
     except VpnError:
         if safe:
             return {**_empty_view(service), 'storage_error': True}
@@ -194,11 +198,11 @@ def _make_tool(service, session: peer_tunnel.PeerSession) -> Tool:
 
     def refresh():
         with _LOCK:
-            session.store.sweep()
             if enforce_protection(service):
                 return
-            summary = session.store.status()
-            if summary['counts']['active'] == 0 and summary['counts']['pending'] == 0:
+            session.store.sync()
+            session.store.sweep()
+            if not _live(_own(session.store)):
                 if _session_of(service) is session:
                     session.stop()
                     service.loop.submit(service.drop(_TOOL))
@@ -291,8 +295,7 @@ def preview(service, preset, scope, label, port, protocol, ports, ttl_seconds, i
         relay_endpoint=relay,
     )
     with _LOCK:
-        store = _synced_store(service) if _store_path(service).exists() else peers.PeerStore(service.data)
-        result = store.preview(
+        result = service.peers().preview(
             chosen_preset,
             label=label,
             port=chosen_port,
@@ -330,7 +333,7 @@ def enable(service, confirm):
             conflicts = tuple(sorted(set(offer['conflicts']) | set(peers.protection_conflicts(prot, bypasses_vpn=True))))
             if conflicts:
                 raise VpnError('blocked_by_protection')
-            store = _synced_store(service)
+            store = service.peers()
             params = offer['params']
             internal = store.preview(
                 params['preset'],
@@ -347,7 +350,7 @@ def enable(service, confirm):
             )
             issued = store.create_invite(internal['confirm'], protection=prot)
         elif _store_path(service).exists():
-            store = _synced_store(service)
+            store = service.peers()
             issued = store.create_invite(confirm, protection=prot)
         else:
             raise VpnError('confirmation_required')
@@ -370,7 +373,7 @@ def claim(service, ticket):
     with _LOCK:
         if peers.protection_conflicts(_protection(service), bypasses_vpn=True):
             raise VpnError('blocked_by_protection')
-        store = _synced_store(service)
+        store = service.peers()
         claimed = store.claim(ticket)
         try:
             session = _ensure_session(service, store)
@@ -390,7 +393,7 @@ def claim(service, ticket):
 @action('homepc.wg_host')
 def wg_host(service):
     with _LOCK:
-        store = _synced_store(service)
+        store = service.peers()
         config = store.active_wg_config()
         info = store.status()
         return {
@@ -403,16 +406,9 @@ def wg_host(service):
 @action('homepc.revoke', peer_id=str)
 def revoke(service, peer_id):
     with _LOCK:
-        session = _session_of(service)
-        if session is not None:
-            session.store.reload()
-            store = session.store
-            revoked = session.revoke(peer_id)
-        else:
-            store = peers.PeerStore(service.data)
-            revoked = store.revoke(peer_id)
-        summary = store.status()
-        if summary['counts']['active'] == 0 and summary['counts']['pending'] == 0:
+        session, store = _session_of(service), service.peers()
+        revoked = store.revoke(peer_id)
+        if not _live(_own(store)):
             _drop_tool(service)
             session = None
         return {
@@ -430,8 +426,8 @@ def stop(service):
         if session is None and not _store_path(service).exists():
             setattr(service, _FLAG, False)
             return {'revoked_count': 0, 'status': _empty_view(service)}
-        store = _synced_store(service)
-        count = store.revoke_all()
+        store = service.peers()
+        count = sum(store.revoke(row['peer_id']) for row in _live(_own(store)))
         _drop_tool(service)
         setattr(service, _FLAG, False)
         return {

@@ -130,7 +130,8 @@ function setupGameUi(refresh) {
         const name = typeof silent.name === 'string' && silent.name ? silent.name : label('silent.unknownServer');
         write(silentText, label(silent.waiting ? 'silent.waiting' : 'silent.text', {name}));
         banner.hidden = false;
-        section.open = true;
+        // In the side sheet an open section is a shown one: there it must not stand over the section that a person opened.
+        if (!section.closest('#ob-panel-body')) section.open = true;
       } else {
         banner.hidden = true;
         write(silentText, '');

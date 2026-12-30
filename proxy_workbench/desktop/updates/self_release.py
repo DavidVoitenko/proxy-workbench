@@ -1,8 +1,10 @@
 """Read the newest release of the project and fetch one of its files.
 
 The version comes from GitHub, the file from the same release over HTTPS, and the file counts only when its
-SHA-256 is the one in `SHA256SUMS` of that release. Mirrors take no part. A download that was cut goes on from
-where it stopped.
+SHA-256 is the one in `SHA256SUMS` of that release. A download that was cut goes on from where it stopped.
+
+Spare places are asked only after a yes and only while GitHub is silent. There the version and the SHA-256 come
+from the catalog with the Ed25519 signature of the project.
 """
 from __future__ import annotations
 
@@ -65,6 +67,7 @@ class Release:
         self._fallback_origins = tuple(fallback_origins or ())
         self._public_key = public_key
         self._mirror_catalog = None
+        self._proved = None             # The version, file and digest whose signature was checked, see `signed`.
         self.last_source = ('', '')
         self.last_verified = ''
         self.data, self.current, self.port = None, PRODUCT_VERSION, None
@@ -127,7 +130,7 @@ class Release:
         from proxy_workbench.delivery import update_preflight as check
         key_hex = self._publisher_key()
         if not key_hex:
-            raise Problem('not_signed')
+            raise Problem('offline')        # Nobody is asked and nothing has come, so no file was wrong either.
         base = base_url.rstrip('/')
         parsed = urlsplit(base)
         if parsed.scheme != self._scheme or not parsed.netloc:
@@ -157,7 +160,7 @@ class Release:
         if not isinstance(found_version, str) or not VERSION.fullmatch(found_version):
             raise Problem('not_signed')
         if version is not None and found_version != version:
-            raise Problem('not_signed')
+            raise Problem('not_ready')      # The signature is right. This place is behind or ahead.
         if rollout.stopped(self.data, found_version):
             return self.current, {}, used_base
         return found_version, verified, used_base
@@ -233,7 +236,8 @@ class Release:
                 if isinstance(primary_err, Problem):
                     raise
                 raise Problem('offline') from None
-        saw_bad = False
+        # A place that is behind has a right signature as well. So all of them are asked, and the newest one counts.
+        saw_bad, best = False, None
         try:
             with self._client(proxy) as client:
                 for kind, base_url in self._fallback_origins:
@@ -245,14 +249,15 @@ class Release:
                         continue
                     except (httpx.HTTPError, OSError):
                         continue
-                    host = (urlsplit(base_url).hostname or kind).lower()
-                    self._mirror_catalog = (version, verified, kind, host, used_base)
-                    self.last_source = (kind, host)
-                    self.last_verified = 'ed25519'
-                    return version, ''
+                    if best is None or desktop.compare_versions(version, best[0]) > 0:
+                        best = version, verified, kind, (urlsplit(base_url).hostname or kind).lower(), used_base
         except (httpx.HTTPError, OSError):
             pass
-        raise Problem('not_signed' if saw_bad else 'offline')
+        if best is None:
+            raise Problem('not_signed' if saw_bad else 'offline')
+        self._mirror_catalog = best
+        self.last_source, self.last_verified = best[2:4], 'ed25519'
+        return best[0], ''
 
     def _from_api(self, client):
         prior = rollout.stop_snapshot(self.data)
@@ -361,6 +366,7 @@ class Release:
             candidate = self._mirror_catalog[1].get(name)
             if candidate is None or (candidate.version, candidate.sha256) != (version, digest):
                 raise Problem('not_signed')
+            self._proved = version, name, digest
             return
         try:
             with self._client(proxy) as client:
@@ -380,6 +386,7 @@ class Release:
         else:
             if (found, candidate.version, candidate.sha256) != (name, version, digest):
                 raise Problem('not_signed')
+            self._proved = version, name, digest
             return
         saw_bad = False
         with self._client(proxy) as client:
@@ -396,6 +403,7 @@ class Release:
                 if candidate is not None and (candidate.version, candidate.sha256) == (version, digest):
                     host = (urlsplit(base_url).hostname or kind).lower()
                     self._mirror_catalog = (version, verified, kind, host, used_base)
+                    self._proved = version, name, digest
                     return
                 saw_bad = True
         raise Problem('not_signed') if saw_bad else primary_err
@@ -405,6 +413,7 @@ class Release:
         import httpx
         folder = Path(folder)
         target, part = folder / name, folder / (name + '.part')
+        verified = 'ed25519+sha256' if self._proved == (version, name, digest) else 'sha256'
         try:
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             if _cached(target) is not None:
@@ -419,7 +428,7 @@ class Release:
                     raise Problem('wrong_checksum')
                 os.replace(part, target)
                 self.last_source = ('github', 'github.com')
-                self.last_verified = 'ed25519+sha256' if self._publisher_key() else 'sha256'
+                self.last_verified = verified
                 return target
             except Problem as primary_err:
                 if not self._fallback_origins or primary_err.code not in ('offline', 'cut', 'not_ready'):
@@ -429,40 +438,40 @@ class Release:
                 if not self._fallback_origins:
                     raise Problem('cut' if part.is_file() and part.stat().st_size else 'offline') from None
                 fallback_err = Problem('offline')
-            saw_bad = False
+            # What GitHub has sent stays: the next try goes on from there when no spare place has the file.
+            saw_bad, spare = False, folder / (name + '.spare')
             for kind, base_url in self._fallback_origins:
                 base = base_url.rstrip('/')
                 parsed = urlsplit(base)
                 if parsed.scheme != self._scheme or not parsed.netloc:
                     continue
                 for url in (f'{base}/v{version}/{name}', f'{base}/{name}'):
-                    part.unlink(missing_ok=True)
+                    spare.unlink(missing_ok=True)
                     try:
-                        self._receive(url, part, proxy, active, progress, mirror_host=parsed.netloc)
+                        self._receive(url, spare, proxy, active, progress, mirror_host=parsed.netloc)
                         active()
-                        if file_digest(part) != digest:
-                            part.unlink(missing_ok=True)
+                        if file_digest(spare) != digest:
+                            spare.unlink(missing_ok=True)
                             saw_bad = True
                             break
-                        os.replace(part, target)
+                        os.replace(spare, target)
                         host = (parsed.hostname or kind).lower()
                         self.last_source = (kind, host)
-                        self.last_verified = ('ed25519+sha256' if (
-                            self._mirror_catalog and self._mirror_catalog[0] == version or self._publisher_key())
-                            else 'sha256')
+                        self.last_verified = verified
+                        part.unlink(missing_ok=True)
                         return target
                     except Problem as exc:
-                        part.unlink(missing_ok=True)
+                        spare.unlink(missing_ok=True)
                         if exc.code == 'stopped':
                             raise
                         if exc.code == 'wrong_checksum':
                             saw_bad = True
-                        fallback_err = exc
                         if exc.code == 'not_ready':
-                            continue
+                            continue        # What GitHub has said is the news, not that a spare place has no file.
+                        fallback_err = exc
                         break
                     except httpx.HTTPError:
-                        part.unlink(missing_ok=True)
+                        spare.unlink(missing_ok=True)
                         fallback_err = Problem('offline')
                         break
             raise Problem('wrong_checksum') if saw_bad else fallback_err

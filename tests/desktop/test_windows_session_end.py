@@ -218,6 +218,24 @@ class DoubleClick(unittest.TestCase):
         self.assertIn('Proxy Workbench', printed.getvalue())
         self.show.assert_called_once()                            # A terminal has the text already.
 
+    @unittest.skipIf(os.name == 'nt' or not hasattr(os, 'geteuid') or os.geteuid() == 0, 'file modes of a person')
+    def test_a_file_of_another_owner_is_no_running_copy(self):
+        layout = desktop.resolve_layout({desktop.DATA_ENV: str(self.root / 'data')})
+        desktop.ensure_layout(layout)
+        host = desktop.DesktopHost(layout, ['--no-browser'], tray=False)
+        host.lock.path.touch(0o400)                               # As a start with sudo leaves it: not ours to write.
+        self.assertFalse(host.claim())
+        begun = time.monotonic()
+        with contextlib.redirect_stderr(io.StringIO()) as printed:
+            self.assertEqual(host.forward(), 2)
+        self.assertLess(time.monotonic() - begun, 5)              # Nobody can make room, so nobody is waited for.
+        self.assertIn(str(host.lock.path), printed.getvalue())
+        self.assertNotIn(desktop.unverified_gui(), printed.getvalue())
+        host.lock.path.chmod(0o600)
+        self.assertTrue(host.claim())
+        self.assertFalse(host.lock.denied)
+        host.release()
+
     def test_a_program_opened_inside_the_zip_asks_first(self):
         temporary, home = self.root / 'Temp', self.root / 'Программа'
         inside = temporary / 'Temp1_proxy-workbench.zip'

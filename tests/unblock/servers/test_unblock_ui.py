@@ -22,12 +22,12 @@ SCRIPT = UI / 'unblock.js'
 LANGUAGES = 'en ru uk de es fr pt it pl tr zh ja fa ar hi id vi ko ur bn uz kk az my'.split()
 SECRET = 'vless://11111111-2222-3333-4444-555555555555@secret-host.test:443?security=reality#Mine'
 SUBSCRIPTION = 'https://provider.test/sub/very-secret-token'
-INVITE = 'vless://invite-secret@home.test:8443#Home'
+INVITE = 'vless://guest-secret@home.test:8443#Home'
 CORE = bytes(range(256)) * 20
 QR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><path fill="#fff" d="M0 0h29v29H0z"/>'
       '<path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2zM12 4h3v5h-3zM12 13h9v3h-9zM21 20h5v6h-5z"/></svg>')
 # No state of the page may ever hold one of these.
-HIDDEN = ('secret-host.test', '11111111-2222', 'very-secret-token', 'telegram-secret', 'invite-secret')
+HIDDEN = ('secret-host.test', '11111111-2222', 'very-secret-token', 'telegram-secret', 'guest-secret')
 HOSTILE = '<img src=x onerror="window.pwned=1"> \u202eevil ' + 'long-name-' * 11
 
 
@@ -784,7 +784,7 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.open()
         rows = self.page.locator('#page-unblock > details:not([hidden])')
-        expect(rows).to_have_count(5)                           # Protection waits until the service says that it knows the levels.
+        expect(rows).to_have_count(8)                           # Protection waits until the service says that it knows the levels.
         self.assertEqual(rows.evaluate_all('rows => rows.filter(row => row.open).length'), 0)
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
@@ -2825,7 +2825,7 @@ class Desktop(unittest.TestCase):
         self.assertNotRegex(ways.inner_text(), words)
         expect(ways.locator('.ob-promo')).to_contain_text('Share the app')
         group.locator('summary').click()
-        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'own', 'invite', 'help', 'tor', 'warp', 'last', 'more'])
+        self.assertEqual(group.locator('button').evaluate_all('rows => rows.map(row => row.dataset.obOpen)'), ['keys', 'own', 'invite', 'help', 'homeexit', 'tor', 'warp', 'last', 'more'])
         for name, title in (('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
             group.locator(f'[data-ob-open={name}]').click()
             expect(self.page.locator('#ob-panel-title')).to_contain_text(title)
@@ -3018,7 +3018,7 @@ class Desktop(unittest.TestCase):
         # A closed panel keeps nothing of the codes.
         self.page.locator('#ob-close').click()
         self.until("!document.querySelector('#ob-panel').open")
-        self.assertEqual(area.locator('.ob-qr-stage img[src]').count(), 0)
+        self.assertEqual(area.locator('.ob-qr-stage:not([data-project-qr]) img[src]').count(), 0)      # The address of the project is no secret.
 
     def lend(self, **changes):
         """The connection of this computer as `share_home.WifiProxy` shows it."""
@@ -3637,7 +3637,7 @@ class Desktop(unittest.TestCase):
         for _ in range(4):
             self.page.keyboard.press('Tab')
             order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
-        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-why', 'ob-free'])
+        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-nearby', 'ob-homepc'])
         self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
 
 

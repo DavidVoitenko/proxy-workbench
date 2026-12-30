@@ -218,7 +218,8 @@ def _packaged(updates):
 
         def latest(self, proxy=None):
             self.rule = None
-            self.redirected = False
+            # A spare place does not know the rollout. What an earlier answer said about it does not count here.
+            self.redirected = self.unrestricted = False
             version, notes = super().latest(proxy)
             self.route = proxy
             if self.rule or self.redirected:

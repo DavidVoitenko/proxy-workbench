@@ -20,7 +20,7 @@
 
 | Action | Destination and controls |
 | --- | --- |
-| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. |
+| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. If you turned on **Backup download places**, `raw.githubusercontent.com`, `cdn.jsdelivr.net`, `proxyworkbench.com` and your own address see the request too when GitHub does not respond or does not give the file. On Android your own address is asked at every check. |
 | Links to GitHub | Discussions, releases and report forms open `github.com` in your browser. Nothing is posted until you submit it. |
 | Block ads and trackers | Only after you switch it on: downloads the public list from `adguardteam.github.io`, again once every 7 days while connected. |
 | Collect and check proxies | List hosts from your selected sources see your IP. Disable downloads or pass `--no-sources` to check local files only. Checks target `https://example.com/` by default; use `--no-gateway` to leave the local gateway off. |
@@ -64,6 +64,7 @@ Each address is contacted only after you press the matching button, except for u
 - **Sealed and Double protection** keep sites hidden from the first server (and your address hidden from the second server or Cloudflare WARP).
 - **Android app** stores recent crash notes locally for 14 days without sites, servers or addresses, and sends nothing to the project.
 - **Live servers page** shows charts from our own checks on GitHub every three hours (`history.json`: up to 90 days, under 200 KB) and from voluntary public GitHub reports once at least five people stand behind a number. The app itself sends nothing about its users and counts nobody.
+- **Exit through your home while travelling.** After **Check my home network** the app asks the router and `stun.cloudflare.com` for the address of your home. While the exit is on, it repeats this question from time to time to notice a new address.
 - **Helping others get online.** The button **Open the Snowflake site** opens `snowflake.torproject.org` in the browser. The app itself never contacts this site.
 - **VPN check** starts only when you press a button. The browser asks `www.cloudflare.com` (`/cdn-cgi/trace`) for your visible address and country and may also use `1.1.1.1` or `2606:4700:4700::1111`. It contacts `stun.cloudflare.com` for WebRTC. **Check deeper** adds a DNS check through `bash.ws` and six temporary names. These services see the address used for the request. The page does not store the result.
 - **iPhone and iPad**. On `iphone.html` you can add our profile to the free sing-box app or install an unsigned VPN Gate profile in Settings. We are not responsible for the servers. The page loads no `telegram.org` script and never reads your Telegram name or phone number. Choosing a country or a profile with controls loads a list from `raw.githubusercontent.com` or `cdn.jsdelivr.net`. **Show last check** retrieves check details and the VPN Gate file from GitHub.

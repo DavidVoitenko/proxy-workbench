@@ -328,5 +328,37 @@ class TheTrial(unittest.TestCase):
         self.assertIs(self.options(False)['defer_start'], True)
 
 
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+class TheWait(unittest.TestCase):
+    """What a person sees between the page and the first answer of the connection."""
+
+    def setUp(self):
+        from tests.unblock.servers.test_unblock_ui import Desktop
+        self.held, self.until = [], lambda condition: Desktop.until(self, condition)
+        self.answer = lambda route: Desktop.route(self, route)
+        Desktop.setUp(self)
+
+    def route(self, route):
+        if route.request.url == self.url + 'api/unblock' and self.held is not None:
+            return self.held.append(route)
+        self.answer(route)
+
+    def shown(self):
+        return self.page.evaluate("""() => [...document.querySelectorAll('#page-unblock > :not(.page-heading), #ob-state')]
+            .filter(node => node.checkVisibility({visibilityProperty: true})).map(node => node.id)""")
+
+    def test_a_slow_start_is_named_and_shows_no_single_section(self):
+        self.page.goto(self.url + '#unblock', wait_until='domcontentloaded')
+        self.until("document.querySelector('#page-unblock').classList.contains('active')")
+        self.until("getComputedStyle(document.querySelector('#ob-state')).visibility === 'visible'")
+        self.assertEqual(self.shown(), ['ob-state'])
+        self.assertEqual(self.page.locator('#ob-state').inner_text(), 'Checking the state…')
+        held, self.held = self.held, None
+        for route in held:
+            self.answer(route)
+        self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
+        self.assertIn('ob-main', self.shown())
+
+
 if __name__ == '__main__':
     unittest.main()

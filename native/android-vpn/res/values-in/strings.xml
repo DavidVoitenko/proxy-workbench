@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Dijeda sampai data seluler tersedia lagi.</string>
     <string name="note_wait_network">Menunggu jaringan.</string>
     <string name="other_address">Gunakan alamat lain</string>
-    <string name="page_app">Unduh aplikasi lalu buka filenya. Android akan menanyakan apakah browser boleh menginstal aplikasi. Ponsel harus mendukung ARM64 dan menjalankan Android 10 atau versi lebih baru.</string>
+    <string name="page_app">Unduh aplikasi lalu buka filenya. Android akan menanyakan apakah browser boleh menginstal aplikasi. Ponsel harus mendukung ARM64 dan menjalankan Android 8 atau versi lebih baru.</string>
     <string name="page_app_button">Aplikasi</string>
     <string name="page_keys">Unduh file berisi server. Buka di aplikasi, lalu masukkan kata sandi yang diberikan pemilik ponsel.</string>
     <string name="page_keys_button">Server</string>

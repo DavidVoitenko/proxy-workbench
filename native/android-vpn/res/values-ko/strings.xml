@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">모바일 데이터가 다시 연결될 때까지 일시 중지돼요.</string>
     <string name="note_wait_network">네트워크 기다리는 중.</string>
     <string name="other_address">다른 주소 사용</string>
-    <string name="page_app">앱을 다운로드하고 파일을 여세요. Android에서 브라우저의 앱 설치를 허용할지 물어봐요. ARM64 및 Android 10 이상 휴대전화가 필요해요.</string>
+    <string name="page_app">앱을 다운로드하고 파일을 여세요. Android에서 브라우저의 앱 설치를 허용할지 물어봐요. ARM64 및 Android 8 이상 휴대전화가 필요해요.</string>
     <string name="page_app_button">앱</string>
     <string name="page_keys">서버 파일을 다운로드하세요. 앱에서 파일을 열고 휴대전화 소유자가 알려준 비밀번호를 입력하세요.</string>
     <string name="page_keys_button">서버</string>

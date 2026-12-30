@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">মোবাইল ডেটা ফিরে না আসা পর্যন্ত থামানো আছে।</string>
     <string name="note_wait_network">নেটওয়ার্কের জন্য অপেক্ষা হচ্ছে।</string>
     <string name="other_address">অন্য ঠিকানা নিন</string>
-    <string name="page_app">অ্যাপটি ডাউনলোড করে ফাইলটি খুলুন। ব্রাউজার থেকে অ্যাপ বসানোর অনুমতি আছে কি না Android জিজ্ঞেস করবে। Android 10 বা পরের সংস্করণসহ ARM64 ফোন লাগবে।</string>
+    <string name="page_app">অ্যাপটি ডাউনলোড করে ফাইলটি খুলুন। ব্রাউজার থেকে অ্যাপ বসানোর অনুমতি আছে কি না Android জিজ্ঞেস করবে। Android 8 বা পরের সংস্করণসহ ARM64 ফোন লাগবে।</string>
     <string name="page_app_button">অ্যাপ</string>
     <string name="page_keys">সার্ভারসহ ফাইলটি ডাউনলোড করুন। অ্যাপে খুলে ফোনের মালিকের দেওয়া পাসওয়ার্ড লিখুন।</string>
     <string name="page_keys_button">সার্ভার</string>

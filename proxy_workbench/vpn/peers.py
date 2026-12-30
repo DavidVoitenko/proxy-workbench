@@ -837,6 +837,7 @@ class PeerStore:
         self._journal: deque[dict] = deque(maxlen=JOURNAL_MAX)
         self._offer: _PreviewOffer | None = None
         self._revoke_listeners: list = []
+        self._stamp: tuple | None = None        # The file as this object has read or written it last.
         self._load()
 
     def __repr__(self) -> str:
@@ -873,7 +874,19 @@ class PeerStore:
         stamp = int(self._high_water if now is None else now)
         self._journal.append({'at': stamp, 'peer_id': peer_id, 'event': event})
 
+    def _stat(self) -> tuple | None:
+        try:
+            info = self.path.stat()
+        except OSError:
+            return None
+        return info.st_ino, info.st_mtime_ns, info.st_size
+
     def _load(self) -> None:
+        stamp = self._stat()                    # Before the reading: a change in between is noticed then.
+        self._read()
+        self._stamp = stamp
+
+    def _read(self) -> None:
         if self.path.exists() or self.path.is_symlink():
             try:
                 info = self.path.lstat()
@@ -1030,6 +1043,7 @@ class PeerStore:
             portmap.save_private(self.path, document, owner_only=True)
         except UnblockError:
             raise VpnError('storage_failed') from None
+        self._stamp = self._stat()
 
     def reload(self) -> None:
         """Reload peer storage from disk without losing listeners or clock state."""
@@ -1076,6 +1090,27 @@ class PeerStore:
                     self._offer,
                 ) = snapshot
                 raise
+
+    def sync(self) -> None:
+        """Take over what another process has changed in the file. Whom it has shut out loses the connection now."""
+        with self._lock:
+            stamp = self._stat()
+            if stamp is None or stamp == self._stamp:
+                return
+            before = {pid for pid, record in self._peers.items() if record.state == 'active'}
+            try:
+                self.reload()
+            except VpnError:
+                if not self.in_use:
+                    raise
+                return                          # An open gate keeps the list it has: its time still ends, and it can be closed.
+            gone = [pid for pid in before if pid not in self._peers or self._peers[pid].state != 'active']
+        self._notify_revoked(gone)
+
+    @property
+    def in_use(self) -> bool:
+        """Whether a running gate asks this object who may come in."""
+        return bool(self._revoke_listeners)
 
     def add_revoke_listener(self, callback) -> None:
         with self._lock:

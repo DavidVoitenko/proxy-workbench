@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">已暂停，等待移动数据恢复。</string>
     <string name="note_wait_network">正在等待网络。</string>
     <string name="other_address">换一个地址</string>
-    <string name="page_app">下载应用并打开文件。Android 会询问是否允许浏览器安装应用。需要 Android 10 或更高版本的 ARM64 手机。</string>
+    <string name="page_app">下载应用并打开文件。Android 会询问是否允许浏览器安装应用。需要 Android 8 或更高版本的 ARM64 手机。</string>
     <string name="page_app_button">应用</string>
     <string name="page_keys">请下载服务器文件。在应用中打开，并输入机主告诉您的密码。</string>
     <string name="page_keys_button">服务器</string>
