@@ -118,6 +118,8 @@ class Ruled:
             return options
         if getattr(options, 'two_paths', False):
             options = replace(options, two_paths=False, site_paths=())
+        if getattr(options, 'first_login', '') or getattr(options, 'first_direct', ()) or getattr(options, 'first_vpn', ()):
+            options = replace(options, first_login='', first_direct=(), first_vpn=())
         if getattr(options, 'site_countries', None) or getattr(options, 'country_exits', ()):
             options = replace(options, site_countries={}, country_exits=())
         if getattr(options, 'site_pins', None):
@@ -396,7 +398,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
 
     def stop(self):
         """Give back the system proxy first, then stop the core and close the port."""
-        if self._system is not None and not self._handed_over:
+        if self._system is not None:
+            # Also when the core goes on in the next program: only this process can return these settings, and the next
+            # one asks for them again, see `Connection.take_over`.
             self._system.disable()
         self._stop.set()
         self._kick.set()
@@ -670,6 +674,11 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         """Bytes of each open flow of datagrams, see `Controller.datagrams`."""
         core = self._core
         return core.controller.datagrams() if core is not None else {}
+
+    def open_pages(self):
+        """Private: the sites that programs have open now, see `Controller.pages`."""
+        core = self._core
+        return core.controller.pages() if core is not None else {}
 
     # -- helpers -----------------------------------------------------------
 
@@ -1117,6 +1126,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
     def _turn(self, pool, live, options, finish):
         core, before_mode = self._core, getattr(self._loaded, 'mode', None)
         before_sites = site_rules(self._loaded)
+        before_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
         old_groups = self._groups
         some = before_mode in ('blocked', 'except')
         with self._lock:
@@ -1160,6 +1170,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         changed = {site for site, route in after_sites.items() if before_sites.get(site) != route}
         if changed:
             core.controller.close_sites(changed)
+        after_first = {*getattr(self._loaded, 'first_direct', ()), *getattr(self._loaded, 'first_vpn', ())}
+        if back := before_first - after_first:
+            core.controller.close_sites(back, exact=True)   # They belong to the server again, also the pages that are open.
         for name, group in old_groups.items():
             if name.startswith(('From-', 'Pin-')) and (
                     before_sites != after_sites or name not in groups or groups[name].members != group.members

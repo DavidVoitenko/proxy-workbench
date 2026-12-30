@@ -172,7 +172,7 @@
     <string name="own_line">Collez un lien ou une ligne</string>
     <string name="own_paste">Coller le lien</string>
     <string name="own_yours">Vos propres serveurs</string>
-    <string name="review_add">Ajouter et connecter</string>
+    <string name="review_add">Ajouter et se connecter</string>
     <string name="review_checking">Vérification en cours…</string>
     <string name="review_silent">Ne répond pas pour l’instant</string>
     <string name="review_works">Fonctionne</string>
@@ -180,7 +180,7 @@
     <string name="routes_hide">Toujours masquer mon adresse</string>
     <string name="routes_hide_hint">Sans serveur qui fonctionne, aucun site ne s’ouvre</string>
     <string name="share_app">Partagé : l’application</string>
-    <string name="share_app_hint">Pour les téléphones avec Android 10 ou plus récent</string>
+    <string name="share_app_hint">Pour les téléphones avec Android 8 ou plus récent</string>
     <string name="share_both">Partagés : application et serveurs (%1$s)</string>
     <string name="share_change">Modifier</string>
     <string name="share_code">Code avec le lien vers l’application</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">En pause jusqu’au retour des données mobiles.</string>
     <string name="note_wait_network">En attente d’un réseau.</string>
     <string name="other_address">Prendre une autre adresse</string>
-    <string name="page_app">Téléchargez l’application et ouvrez le fichier. Android demandera si le navigateur peut installer des applications. Il faut un téléphone ARM64 avec Android 10 ou plus récent.</string>
+    <string name="page_app">Téléchargez l’application et ouvrez le fichier. Android demandera si le navigateur peut installer des applications. Il faut un téléphone ARM64 avec Android 8 ou plus récent.</string>
     <string name="page_app_button">L’application</string>
     <string name="page_keys">Téléchargez le fichier des serveurs. Ouvrez-le dans l’application et saisissez le mot de passe que vous dira le propriétaire du téléphone.</string>
     <string name="page_keys_button">Serveurs</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Téléchargé : %1$s</string>
     <string name="update_loading_start">Téléchargement de l’application…</string>
     <string name="update_mirror">Autre adresse de téléchargement, si le site du projet est fermé</string>
+    <string name="update_fallback">Emplacements de téléchargement de secours</string>
+    <string name="update_fallback_hint">Essaie GitHub raw, jsDelivr, proxyworkbench.com et votre adresse si GitHub ne répond pas. Ces sites voient votre IP sans VPN ; les signatures et les sommes de contrôle sont vérifiées partout.</string>
     <string name="update_new_ready">Une nouvelle version est prête</string>
     <string name="update_no_installer">Android n’a pas ouvert le programme d’installation. Réessayez ou installez l’application depuis le fichier.</string>
     <string name="update_none">Il n’y a rien de plus récent que votre version.</string>

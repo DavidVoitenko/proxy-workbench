@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 import re
+from runpy import run_path
 import unicodedata
 import unittest
 from xml.etree import ElementTree
@@ -12,6 +13,7 @@ from proxy_workbench.unblock.sharing.share_words import WORDS
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 
 ROOT = Path(__file__).resolve().parents[3]
+TREE = run_path(str(ROOT / 'packaging/help_tree.py'))
 DOCS = ROOT / 'docs'
 STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
 #: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, of Hiddify 5.9 and Karing 1.2, of the page with
@@ -39,8 +41,8 @@ ELSEWHERE = dict(
         |Device Options|System Updates|Security & Privacy|Apps from Unknown Sources
         |System type|More info|Run anyway|Extract all|Privacy & Security|Open Anyway|GNOME|KDE Plasma|Services
         |Advertise exit node|Exit Node|Open to LAN|Multiplayer|Direct Connection|Storage and data|New Profile|Scan QR Code
-        |Import|Create|Install Network Extension|On Demand Rules|Always On''',
-    ru='''Импорт|Создать|Установить сетевое расширение|Запуск по требованию|Всегда запускать|Новая конфигурация|Сканировать QR-код|Автообновление|Группы|Режим
+        |Import|Create|Install Network Extension|On Demand Rules|Always On|Always Allow|Login Items|Moonlight|Steam Link''',
+    ru='''Открыть|Заменить|Разрешать всегда|Объекты входа|Извлечь все|Moonlight|Steam Link|Импорт|Создать|Установить сетевое расширение|Запуск по требованию|Всегда запускать|Новая конфигурация|Сканировать QR-код|Автообновление|Группы|Режим
         |Дополнительные параметры|Очистить данные для входа|Безопасность|Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
@@ -85,7 +87,7 @@ def stars(line):
 def plain(text):
     """One spelling of spaces and hyphens, without a full stop and without the place for a name at the end."""
     text = text.replace('\u2011', '-').replace('\xa0', ' ')
-    return re.sub(r'\s*(?:\{\w+\}|%\d\$s)$', '', text).strip().rstrip('.:')
+    return re.sub(r'\s*(?:\{\w+\}|\(\{\w+\}\)|%\d\$s)$', '', text).strip().rstrip('.:')
 
 
 def shown(code):
@@ -100,6 +102,10 @@ def shown(code):
     # The page that the phone shows to a television or a computer beside it.
     words = json.loads((ROOT / 'native/android-vpn/engine/beside_words.json').read_text(encoding='utf-8'))[code]
     found |= {f'phone.page.{key}': text for key, text in words.items()}
+    # The tree of questions of the page "How it works" keeps its few own words beside itself.
+    tree = TREE['tree']()['words'][code]
+    found |= {f'tree.{key}': text for key, text in tree.items() if isinstance(text, str)}
+    found['tree.all'] = TREE['head'](TREE['page']('messages', code), 'title')
     # The button of the page of the site that checks any VPN.
     found['site.check'] = loads_own_texts((DOCS / '_data/vpn_check_deep.yml').read_bytes())[code]['btn_run']
     return {key: plain(text) for key, text in found.items()}

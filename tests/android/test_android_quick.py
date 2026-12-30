@@ -121,7 +121,7 @@ class QuickPurityAndWiring(unittest.TestCase):
         self.assertIn('if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);', button)
         self.assertIn('PauseAlarm.boot(context)', src)
         self.assertIn('connection.nodes.hide', src)
-        self.assertIn('isLockdownEnabled()', src)
+        self.assertIn('PauseTimer.canPause(true, true, locks())', src)
         self.assertIn('QuickStore.recordCountry(', src)
         self.assertIn('Widget.changed(this)', src)
 

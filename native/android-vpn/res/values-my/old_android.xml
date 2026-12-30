@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">ဤခလုတ်ကို ကိုယ်တိုင် စစ်ဆေးပါ</string>
+    <string name="old_block">“VPN မပါသော ချိတ်ဆက်မှုများကို ပိတ်ရန်” ဖွင့်ထားခြင်း ရှိမရှိကို Android 8 နှင့် 9 က အက်ပ်များအား မပြောပါ။ ထို့ကြောင့် VPN ရပ်သွားလျှင် ဝဘ်ဆိုက်များ ပိတ်လျက်ရှိမည် မရှိမည်ကို အက်ပ်က မသိနိုင်ပါ။ Android ဆက်တင်များကို ဖွင့်ပြီး ကြည့်ပါ။</string>
+</resources>

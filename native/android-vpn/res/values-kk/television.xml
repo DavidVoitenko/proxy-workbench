@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Телефонда теру</string>
+    <string name="tv_phone_hint">Пультпен әріп таңдаудың қажеті жоқ</string>
+    <string name="tv_phone_wifi">Телефонды осы теледидар қосылған Wi-Fi желісіне қосыңыз</string>
+    <string name="tv_phone_paste">Серверіңізді бетке қойып, жіберіңіз</string>
+    <string name="tv_phone_safe">Мәтін Wi-Fi арқылы шифрланбай жіберіледі. Мұны тек үй желісінде жасаңыз.</string>
+    <string name="tv_phone_send">Теледидарға жіберу</string>
+    <string name="tv_phone_sent">Жіберілді. Теледидарға қараңыз.</string>
+</resources>

@@ -318,7 +318,7 @@ class UndoCase(Case):
         super().setUp()
         self.dns = Dns('off')
         self.service.dns_switch = lambda: self.dns
-        self.login = SimpleNamespace(enabled=False, supported=True, path=None)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=None)
 
         def off(layout):
             self.login.enabled = False
@@ -418,7 +418,7 @@ class StepTests(UndoCase):
     def test_the_login_item_of_another_copy_is_named(self):
         path = self.home / 'proxy-workbench.desktop'
         path.write_text('x')
-        self.login = SimpleNamespace(enabled=False, supported=False, path=path)
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=False, path=path)
         self.assertEqual(self.steps()['login'], ('failed', 'login_other'))
         there = self.home / 'Workbench 2%.AppImage'
         there.write_text('x')
@@ -428,6 +428,27 @@ class StepTests(UndoCase):
         self.assertEqual((self.steps()['login'], path.exists()), (('done', None), False))
         path.write_text('[Desktop Entry]\nExec="/gone/\\\\$x" "--background"\n')
         self.assertFalse(service_undo._orphan(path))        # A path that could be read wrongly is not judged.
+
+    def test_a_login_item_that_starts_nothing_is_taken_out_too(self):
+        """macOS blocked it, or its copy of the application is gone. Without a second look at the file it would stay."""
+        path = self.home / 'com.proxy-workbench.desktop.plist'
+        path.write_text('x')
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=path)
+        self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'on')
+        self.assertTrue(path.exists())
+        with mock.patch.object(service_undo, '_login_off', lambda layout: path.unlink()):
+            self.assertEqual(self.steps()['login'], ('done', None))
+        self.assertFalse(path.exists())
+
+    def test_a_dangling_login_symlink_is_not_treated_as_ours(self):
+        path = self.home / 'proxy-workbench.desktop'
+        path.symlink_to(self.home / 'missing')
+        self.login = SimpleNamespace(enabled=False, refused=False, supported=True, path=path)
+        self.assertEqual({row['step']: row['state'] for row in self.ok('undo.look')['steps']}['login'], 'off')
+        with mock.patch.object(service_undo, '_login_off') as off:
+            self.assertEqual(self.steps()['login'], ('done', None))
+        off.assert_not_called()
+        self.assertTrue(path.is_symlink())
 
     @unittest.skipIf(os.name == 'nt', 'paths of Linux')
     def test_an_appimage_starts_by_its_own_file(self):
@@ -489,16 +510,35 @@ class PlaceTests(unittest.TestCase):
                 self.assertFalse(path.exists(), path)
             self.assertTrue((self.home / 'Documents/letter.txt').exists() and (data.parent / 'other-program/file').exists())
 
+    def test_what_macos_keeps_about_the_window_and_the_icon_goes_too(self):
+        library = self.home / 'Library'
+        ours = ('Preferences/org.proxyworkbench.app.plist', 'Preferences/proxy-workbench-tray.plist',
+                'Saved Application State/org.proxyworkbench.app.savedState/data')
+        self.fill(library, *ours, 'Preferences/org.example.other.plist')
+        self.assertEqual(removal.wipe(removal.places(layout(self.home), home=self.home, environ={}, platform='darwin')), [])
+        self.assertEqual([path.name for path in library.rglob('*') if path.is_file()], ['org.example.other.plist'])
+
     def test_a_folder_of_the_persons_choice_keeps_his_files(self):
         found = layout(self.home, 'environment', 'Documents')
         ours = ('unblock/nodes.json', 'proxies.sqlite3-wal', 'gui-settings.json', 'desktop-preferences.json', 'personal.pwv',
-                'vpn-core/mihomo', 'logs/x', 'cache/y')
+                'vpn-core/mihomo', 'vpn-peers/peers.json', 'logs/x', 'cache/y')
         self.fill(found.data, *ours, 'thesis.docx', 'photos/1.jpg', 'personality.txt', 'guide.pdf')
         places = removal.places(found, home=self.home, environ={}, platform='linux')
         shown = removal.plan(places)
         self.assertEqual(sorted(Path(path).name for path in shown['strange']), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
         self.assertEqual(removal.wipe(places), [])
         self.assertEqual(sorted(path.name for path in found.data.iterdir()), ['guide.pdf', 'personality.txt', 'photos', 'thesis.docx'])
+
+    def test_what_checks_and_updates_leave_in_the_data_folder_goes_too(self):
+        from proxy_workbench.delivery import handover, rollout
+        found = layout(self.home, 'environment', 'Documents')
+        ours = ('run-inputs/7.txt', 'offline-pack/history.json', 'page-check.lock', rollout.LOCAL, rollout._RESTRICTED,
+                handover.TICKET_NAME)
+        self.fill(found.data, *ours, 'letter.txt')
+        places = removal.places(found, home=self.home, environ={}, platform='linux')
+        self.assertEqual([Path(path).name for path in removal.plan(places)['strange']], ['letter.txt'])
+        self.assertEqual(removal.wipe(places), [])
+        self.assertEqual([path.name for path in found.data.iterdir()], ['letter.txt'])
 
     def test_a_folder_named_backups_keeps_what_is_not_ours(self):
         found = layout(self.home, 'environment', 'Documents')

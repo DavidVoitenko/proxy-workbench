@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 
+from proxy_workbench.base.offers import seen
 from .documents import loaded_errors
 from .http import MAX_BODY
 
@@ -56,26 +57,26 @@ _OWNER_JSON_LIMITS = {
 class OwnerPanelsMixin:
     def _ssh_port_enabled(self):
         from .app import sys
-        panel = getattr(self.app, '_ssh_port', None)
+        panel = seen(self.app, '_ssh_port')
         return (sys.platform in ('darwin', 'linux', 'win32') and panel is not None
                 and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
     def _node_port_enabled(self):
-        panel = getattr(self.app, '_node_port', None)
+        panel = seen(self.app, '_node_port')
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
     def _unblock_enabled(self):
-        panel = getattr(self.app, '_unblock', None)
+        panel = seen(self.app, '_unblock')
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)
 
     def _wireguard_port_enabled(self):
-        panel = getattr(self.app, '_wireguard_port', None)
+        panel = seen(self.app, '_wireguard_port')
         return (panel is not None and panel.host.server is self.server and panel.host.app is self.app
                 and self.server.server_address[0] == '127.0.0.1' and self.server.server_port == self.app._gui_port
                 and not panel.host._quitting and not panel.closed)

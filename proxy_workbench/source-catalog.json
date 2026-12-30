@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "catalog_id": "proxy-workbench.sources",
-  "revision": 2026122401,
-  "published_at": "2026-12-24T00:00:00Z",
+  "revision": 2026122901,
+  "published_at": "2026-12-29T00:00:00Z",
   "minimum_app_version": "2.3.0",
   "sources": [
     {
@@ -181,21 +181,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2025-06-26, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2025-06-26. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 4 из 3641 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2025-06-26. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-01"
@@ -223,15 +219,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:36Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -622,21 +618,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2023-03-02, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2023-03-02. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 409 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2023-03-02. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-05"
@@ -664,15 +656,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:36Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -736,23 +728,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2026-11-14, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2026-11-14. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "quick",
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2026-11-14. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-06"
@@ -780,15 +766,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:36Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -1193,22 +1179,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2026-09-24, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2026-09-24. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2026-09-24. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-10"
@@ -1236,15 +1217,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:36Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -1419,21 +1400,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2026-10-19, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2026-10-19. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2026-10-19. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-12"
@@ -1461,15 +1438,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:36Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:36Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -1975,20 +1952,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2025-09-05, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2025-09-05. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 4 из 1982 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2025-09-05. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-17"
@@ -2016,15 +1990,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:40Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:40Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:40Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -2762,21 +2736,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2023-08-11, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2023-08-11. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2023-08-11. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-24"
@@ -2804,15 +2774,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:47Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:47Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:47Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -2870,20 +2840,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2023-03-24, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2023-03-24. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 399 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2023-03-24. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-25"
@@ -2911,15 +2878,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:48Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:48Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:48Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -2981,21 +2948,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2023-04-15, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2023-04-15. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 525 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2023-04-15. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-26"
@@ -3023,15 +2986,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:49Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:49Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:49Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -3208,21 +3171,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2026-11-14, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2026-11-14. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2026-11-14. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-28"
@@ -3250,15 +3209,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:51Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:51Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:51Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -3320,21 +3279,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2026-02-07, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2026-02-07. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 406 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2026-02-07. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-29"
@@ -3362,15 +3317,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:52Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:52Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:52Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -3982,21 +3937,17 @@
         "account_required": false,
         "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed."
       },
-      "access_note": "Credential-free public URL. The dated 2026-09-25 verification fetched a nonempty body; no proxy-liveness check was performed.",
+      "access_note": "Has not changed since 2024-04-13, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific numeric quota was established by this one-time check; no repeated request or authenticated API test was performed.",
-      "update_claim": "No source-specific cadence was established by the single 2026-09-25 fetch; ETag/Last-Modified and payload presence are point-in-time observations only.",
+      "update_claim": "The file has not changed since 2024-04-13. Looked up on 2026-12-29.",
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2024-04-13. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-35"
@@ -4024,15 +3975,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:23:56Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:23:56Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:23:56Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -9021,10 +8972,10 @@
         "account_required": false,
         "quota_text": "No quota is stated. The card reports 1,519 observations; the public tree reports all.json 956327 bytes and all.csv 344186 bytes. The snapshot timestamp is 2026-09-15T19:36:14.715Z."
       },
-      "access_note": "The public Hugging Face dataset page and repository tree are readable without login, and the direct provenance.json and schema.json resolve URLs returned public JSON during this audit. The full all.json/all.csv bodies were not downloaded. The dataset README describes a fixed public historical snapshot and mentions no account, token or registration requirement.",
+      "access_note": "Has not changed since 2026-09-16, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No quota is stated. The card reports 1,519 observations; the public tree reports all.json 956327 bytes and all.csv 344186 bytes. The snapshot timestamp is 2026-09-15T19:36:14.715Z.",
-      "update_claim": "No refresh schedule. The README explicitly calls it a fixed historical snapshot, says it is not a live feed, and says it has no freshness badge. Verify future reuse against the recorded source commit and SHA-256 values rather than treating the snapshot as current.",
+      "update_claim": "The file has not changed since 2026-09-16. Looked up on 2026-12-29.",
       "license_status": "The dataset card and LICENSE identify CC0-1.0. The underlying litportnet/free-proxy-list data license is also CC0-1.0; its code license is MIT, which is separate from the data terms.",
       "metadata_fields": [
         "protocol",
@@ -9047,17 +8998,11 @@
         "first_seen",
         "last_checked"
       ],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Off: this file has not changed since 2026-09-16. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-025"
@@ -9085,15 +9030,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:18Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:18Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:18Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -9173,10 +9118,10 @@
         "account_required": false,
         "quota_text": "No request or row quota is stated. The API metadata reports 11 downloads, 16 views and 0 votes; the subtitle claims approximately 3,900 rows, and the file-list API reports proxies.csv at 164585 bytes."
       },
-      "access_note": "Kaggle's public view and file-list APIs report isPrivate=false, owner Charles1995, one public 164585-byte proxies.csv, and CC0. A public request to the exact per-file URL returned HTTP 302 to a signed Google Storage object rather than an account/login challenge; the signed query was not retained and the CSV body was not downloaded. The bulk URL without a filename returned 404, so the per-file URL is the one to check.",
+      "access_note": "Has not changed since 2026-06-22, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No request or row quota is stated. The API metadata reports 11 downloads, 16 views and 0 votes; the subtitle claims approximately 3,900 rows, and the file-list API reports proxies.csv at 164585 bytes.",
-      "update_claim": "The title says Daily Refreshed, but the current version 2 notes say weekly refresh, expectedUpdateFrequency is not specified, and lastUpdated is 2026-06-22T06:39:22.133Z. This is an unresolved publisher claim, not a verified schedule; no recurrence was observed in this audit.",
+      "update_claim": "The file has not changed since 2026-06-22. Looked up on 2026-12-29.",
       "license_status": "Kaggle metadata identifies CC0: Public Domain (CC0-1.0). No separate dataset license text or source attribution URL was exposed in the API response; the general Kaggle terms URL is recorded separately.",
       "metadata_fields": [
         "ip",
@@ -9187,18 +9132,11 @@
         "uptime",
         "last_checked"
       ],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 2 из 1208 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2026-06-22. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-026"
@@ -9226,15 +9164,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:18Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:18Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:18Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10117,21 +10055,17 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented. A HEAD response exposed Forgejo host limits (git_op q=250,w=600; baseline q=2000,w=600), but these are host-wide headers, not a promise about list downloads."
       },
-      "access_note": "The public Codeberg raw file needs no account. README calls it a 'Sample Only' rotating sample pulled from the live system at https://proxysniper.com/; the repository does not state that the upstream service or its data is free beyond this sample. MIT text covers 'Software and associated documentation files' and contains no separate data-license terms.",
+      "access_note": "Has not changed since 2025-07-16, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented. A HEAD response exposed Forgejo host limits (git_op q=250,w=600; baseline q=2000,w=600), but these are host-wide headers, not a promise about list downloads.",
-      "update_claim": "README claims that thousands of proxies are tested every hour and calls the full upstream list 'always fresh'. The repository itself is a static sample: commits ended on 2025-07-16, and the data file's Last-Modified header is 2025-07-16. No current upstream freshness is established.",
+      "update_claim": "The file has not changed since 2025-07-16. Looked up on 2026-12-29.",
       "license_status": "Repository LICENSE is MIT, copyright dbarker 2025. It refers to software and associated documentation, not specifically to proxy data; upstream ProxySniper data terms are unknown.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Off: this file has not changed since 2025-07-16. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-034"
@@ -10159,15 +10093,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:23Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:23Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:23Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10229,21 +10163,17 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented; no availability or rate-limit behavior was tested."
       },
-      "access_note": "The raw data.txt path is present in Codeberg's public contents API and the repository is public and non-empty. No account or key is shown; no README or terms file exists.",
+      "access_note": "Has not changed since 2026-04-02, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented; no availability or rate-limit behavior was tested.",
-      "update_claim": "No cadence is claimed. The path-filtered commit API shows only two data.txt commits about seven minutes apart on 2026-04-02; repository updated_at is also 2026-04-02T07:42:22+02:00.",
+      "update_claim": "The file has not changed since 2026-04-02. Looked up on 2026-12-29.",
       "license_status": "No LICENSE file, README license statement, or data terms were found. Reuse rights are unknown.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 440 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2026-04-02. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-035"
@@ -10271,15 +10201,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:23Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:23Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:23Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10341,23 +10271,19 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented. A HEAD response on country/DE.txt exposed GitLab's unauthenticated web limit header `rate-limit-limit: 500`, but no reset window was supplied in the observed response and this is not a list-specific quota."
       },
-      "access_note": "GitLab repository and raw files are public without login. README advertises a free HTTPS proxy list but supplies no separate terms or license. The repository tree exposes all.txt plus 61 two-letter country files.",
+      "access_note": "Has not changed since 2024-12-01, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented. A HEAD response on country/DE.txt exposed GitLab's unauthenticated web limit header `rate-limit-limit: 500`, but no reset window was supplied in the observed response and this is not a list-specific quota.",
-      "update_claim": "README claims 'updated every 1h' and displays 470 proxies, average latency 4.167s, 57 countries, and last update Sun Dec 1 10:35:57 UTC 2024. The visible country-file history contains one 'Update proxy list' commit dated 2024-12-01, so the hourly claim is not current evidence.",
+      "update_claim": "The file has not changed since 2024-12-01. Looked up on 2026-12-29.",
       "license_status": "No LICENSE file or data license was found. README has no reuse terms; data rights are unknown.",
       "metadata_fields": [
         "country"
       ],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 402 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2024-12-01. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-036"
@@ -10385,15 +10311,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:24Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:24Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:24Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10568,23 +10494,17 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented; availability was not tested."
       },
-      "access_note": "The GitLab mirror and four raw text files are public without login. README provides direct curl commands but no data license or separate terms.",
+      "access_note": "Has not changed since 2024-12-01, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented; availability was not tested.",
-      "update_claim": "README points to an upstream 'Proxy Updater' workflow but gives no fixed interval. Visible mirror commits from ProxyUpdater[bot] run from 2024-11-29 through 2024-12-01 at roughly three-hour intervals; README's last-update stamp is 2024-12-01. No later data activity was established.",
+      "update_claim": "The file has not changed since 2024-12-01. Looked up on 2026-12-29.",
       "license_status": "No LICENSE file in this repository. The README also supplies no data license for the zevtyardt source; reuse rights remain unknown.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 4 из 2036 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2024-12-01. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-038"
@@ -10612,15 +10532,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:25Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:25Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:25Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10685,23 +10605,17 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented; availability was not tested."
       },
-      "access_note": "The GitLab files are public without login. README says the author collected them from the Internet, is not in charge of the proxies, and asks for credit; that request is not a license.",
+      "access_note": "Has not changed since 2024-12-19, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented; availability was not tested.",
-      "update_claim": "README only says 'updated from time to time' and displays last update 2024-12-19 15:13:40 UTC with 8,361 total proxies. Visible history contains 'Updated Proxies' commits by TheSpeedX every few hours from 2024-12-17 through 2024-12-19; no current activity is established.",
+      "update_claim": "The file has not changed since 2024-12-19. Looked up on 2026-12-29.",
       "license_status": "No LICENSE file. README asks users to give credits, stars and follow, but supplies no formal data license; upstream terms are unknown.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 1 из 885 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2024-12-19. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-039"
@@ -10729,15 +10643,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:25Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:25Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:25Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -10803,23 +10717,17 @@
         "account_required": false,
         "quota_text": "No source-specific quota is documented; availability was not tested."
       },
-      "access_note": "Gitea contents API lists the raw files publicly and the repository metadata declares no license. The project is a mirror, so public forge access does not imply independent rights to the underlying data.",
+      "access_note": "Has not changed since 2025-11-10, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No source-specific quota is documented; availability was not tested.",
-      "update_claim": "Repository description claims hourly updates, while README says checked every minute before inclusion and shows its newest changelog entry on 2024-08-21. Gitea metadata says the repository was created 2025-11-10T03:10:13Z and updated 50 seconds later; the commit API returned HTTP 500, so a continuing schedule was not established.",
+      "update_claim": "The file has not changed since 2025-11-10. Looked up on 2026-12-29.",
       "license_status": "Gitea metadata reports license null and the repository has no LICENSE file. README gives no data license; reuse rights are unknown.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Off: this file has not changed since 2025-11-10. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-040"
@@ -10847,15 +10755,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:26Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:26Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:26Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -12486,22 +12394,17 @@
         "account_required": false,
         "quota_text": "No quota is declared. README claims an update every 5 minutes; no public workflow or source list was found in the repository tree."
       },
-      "access_note": "README gives direct curl/raw links and no account, key or registration step (README:1-19). A HEAD check of the SOCKS5 URL was run in this session.",
+      "access_note": "Has not changed since 2026-08-15, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No quota is declared. README claims an update every 5 minutes; no public workflow or source list was found in the repository tree.",
-      "update_claim": "README title says updated every 5 minutes (README:1). The repository metadata shows a 2026-08-15 push, but the generation mechanism is not public in the inspected tree.",
+      "update_claim": "The file has not changed since 2026-08-15. Looked up on 2026-12-29.",
       "license_status": "GitHub metadata reports NO_ASSERTED_LICENSE. No data license or terms statement was found.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Off: this file has not changed since 2026-08-15. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-054"
@@ -12529,15 +12432,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:31Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:31Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:31Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -12722,22 +12625,17 @@
         "account_required": false,
         "quota_text": "No quota is declared. README claims a ten-minute refresh (README:1-3)."
       },
-      "access_note": "README provides direct curl commands for both files and does not mention registration or a key (README:6-12).",
+      "access_note": "Has not changed since 2026-01-03, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "No quota is declared. README claims a ten-minute refresh (README:1-3).",
-      "update_claim": "README says the HTTP/S lists are updated every 10 minutes (README:1-3). No public generator/workflow was present in the inspected tree.",
+      "update_claim": "The file has not changed since 2026-01-03. Looked up on 2026-12-29.",
       "license_status": "GitHub metadata reports NO_ASSERTED_LICENSE. No data reuse terms were found; the README also advertises customization services, but that is not a data license.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: ни один из 439 проверенных адресов не работает.",
+      "priority_reason": "Off: this file has not changed since 2026-01-03. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-056"
@@ -12765,15 +12663,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:33Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:33Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:33Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -14950,10 +14848,10 @@
         "account_required": false,
         "quota_text": "Не заявлено. Описание репозитория: «Checked continuously, updated every 5 minutes!»."
       },
-      "access_note": "Публичный репозиторий без аккаунта. Лицензия в GitHub API отсутствует (лицензионный файл не обнаружен) — это единственный найденный структурированный источник без какой-либо лицензии, см. unknowns.",
+      "access_note": "Has not changed since 2026-09-24, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "Не заявлено. Описание репозитория: «Checked continuously, updated every 5 minutes!».",
-      "update_claim": "Заявлено непрерывное обновление раз в 5 минут. Проверяемо по last_checked в CSV: значения 2026-09-24T17:34:49.2216485Z и 2026-09-24T17:38:30.2061616Z при pushed_at=2026-09-24T17:40:07Z — согласуется между собой, но это снимок на ~18:40 UTC предыдущих суток, то есть на момент моей проверки файл был суточной давности, а не пятиминутной. Заявление о 5 минутах по этому снимку не подтверждается.",
+      "update_claim": "The file has not changed since 2026-09-24. Looked up on 2026-12-29.",
       "license_status": "Лицензия не указана (SPDX none). Использование данных охранительное право не урегулировано — риск выше, чем у MIT/CC0 находок.",
       "metadata_fields": [
         "country",
@@ -14970,18 +14868,11 @@
         "last_checked",
         "last_alive"
       ],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 1 из 395 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2026-09-24. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-076"
@@ -15009,15 +14900,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:38Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:38Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:38Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -15576,10 +15467,10 @@
         "account_required": false,
         "quota_text": "Не заявлено."
       },
-      "access_note": "MIT, публичный репозиторий. Уже подключён в sources.json через online-proxies/txt/proxies-http.txt.",
+      "access_note": "Has not changed since 2023-04-15, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "Не заявлено.",
-      "update_claim": "Описание репозитория обещает «An automatic updated list», но ФАКТИЧЕСКИ РЕПОЗИТОРИЙ ПРОСТОЯЛ: pushed_at=2023-04-15T01:53:53Z, то есть более трёх лет без коммитов на момент проверки. Заявленная автоматическая актуальность не подтверждается и, судя по дате, не выполняется. Формально файлы отдаются с HTTP 200, но их содержимое давно не обновлялось.",
+      "update_claim": "The file has not changed since 2023-04-15. Looked up on 2026-12-29.",
       "license_status": "MIT (SPDX MIT).",
       "metadata_fields": [
         "country",
@@ -15597,18 +15488,11 @@
         "detection",
         "provider"
       ],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Читается последним: 2 из 1031 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Off: this file has not changed since 2023-04-15. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-081"
@@ -15636,15 +15520,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:42Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:42Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:42Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -16064,23 +15948,17 @@
         "account_required": false,
         "quota_text": "Не заявлено."
       },
-      "access_note": "MIT, публичный репозиторий. Входит в список кандидатов прошлого аудита, ещё не подключённых.",
+      "access_note": "Has not changed since 2024-05-08, so it is off by default. You can still choose it by hand.",
       "account_required": false,
       "quota_text": "Не заявлено.",
-      "update_claim": "Заявленная свежесть не подтверждается: pushed_at=2025-10-22T09:33:30Z, то есть последний коммит почти 11 месяцев назад относительно проверки 2026-09-25.",
+      "update_claim": "The file has not changed since 2024-05-08. Looked up on 2026-12-29.",
       "license_status": "MIT (SPDX MIT).",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Off: this file has not changed since 2024-05-08. On 2026-12-29 every address in it that our check on GitHub had found working was also in a list that is still renewed. It can still be chosen by hand.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-085"
@@ -16108,15 +15986,15 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:44Z"
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "format_confirmed": {
           "state": "not_run",
           "checked_at": "2026-09-25T12:24:44Z"
         },
         "data_looks_refreshable": {
-          "state": "validator_present",
-          "checked_at": "2026-09-25T12:24:44Z"
+          "state": "unknown",
+          "checked_at": "2026-12-29T19:45:00Z"
         },
         "proxy_liveness": {
           "state": "not_run",
@@ -18587,6 +18465,650 @@
       "collection_allowed": true,
       "checked_at": "2026-12-22T17:45:00Z",
       "verification_level": "documented"
+    },
+    {
+      "id": "new-115",
+      "name": "proxy-scraper — two sites and an unchanged page, checked every hour",
+      "publisher": {
+        "id": "maximilianfeix",
+        "name": "Maximilian Feix"
+      },
+      "family_id": "github:maximilianfeix/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/maximilianfeix/free-proxy-list",
+      "documentation_url": "https://github.com/maximilianfeix/free-proxy-list",
+      "terms_url": "https://github.com/maximilianfeix/free-proxy-list/blob/main/LICENSE",
+      "data_urls": [
+        "https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/all.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/maximilianfeix/free-proxy-list@main/all.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/all.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/maximilianfeix/free-proxy-list@main/all.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-29.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The readme promises a new check every hour; the commits agree.",
+      "license_status": "MIT, by the licence file of the repository of the lists.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "On 2026-12-29, 43 of its 816 addresses were among the 446 proxies that our check on GitHub had found working within three hours.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-115"
+      ],
+      "legacy_specs": [
+        "auto https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/all.txt"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "https://github.com/maximilianfeix/free-proxy-list/blob/main/LICENSE",
+        "code_license": "MIT",
+        "data_license": "MIT",
+        "checked_at": "2026-12-29T19:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-29T19:45:00Z",
+          "refs": [
+            "new-115"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-29T19:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-116",
+      "name": "proxy.monster — tested, renewed every 15 minutes",
+      "publisher": {
+        "id": "proxy-monster",
+        "name": "proxy.monster"
+      },
+      "family_id": "github:proxy-monster/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/proxy-monster/free-proxy-list",
+      "documentation_url": "https://github.com/proxy-monster/free-proxy-list",
+      "terms_url": "https://github.com/proxy-monster/free-proxy-list/blob/main/LICENSE",
+      "data_urls": [
+        "https://raw.githubusercontent.com/proxy-monster/free-proxy-list/main/all.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/proxy-monster/free-proxy-list@main/all.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/proxy-monster/free-proxy-list/main/all.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/proxy-monster/free-proxy-list@main/all.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-29.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The readme promises a new check every 15 minutes; by its commits it is every five.",
+      "license_status": "MIT, by the licence file of the repository of the lists.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "On 2026-12-29, 71 of its 1,052 addresses were among the 446 proxies that our check on GitHub had found working within three hours.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-116"
+      ],
+      "legacy_specs": [
+        "auto https://raw.githubusercontent.com/proxy-monster/free-proxy-list/main/all.txt"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "https://github.com/proxy-monster/free-proxy-list/blob/main/LICENSE",
+        "code_license": "MIT",
+        "data_license": "MIT",
+        "checked_at": "2026-12-29T19:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-29T19:45:00Z",
+          "refs": [
+            "new-116"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-29T19:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-117",
+      "name": "free-proxy-list.net — official export with a licence",
+      "publisher": {
+        "id": "didsoft",
+        "name": "Didsoft"
+      },
+      "family_id": "github:didsoft-ltd/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/didsoft-ltd/free-proxy-list",
+      "documentation_url": "https://github.com/didsoft-ltd/free-proxy-list",
+      "terms_url": "https://github.com/didsoft-ltd/free-proxy-list/blob/main/LICENSE",
+      "data_urls": [
+        "https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/free-proxy-list-protocol.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/didsoft-ltd/free-proxy-list@main/proxies/free-proxy-list-protocol.txt",
+        "https://free-proxy-list.net/api/free-proxy-list-protocol.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/free-proxy-list-protocol.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/didsoft-ltd/free-proxy-list@main/proxies/free-proxy-list-protocol.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        },
+        {
+          "id": "fallback-1",
+          "url": "https://free-proxy-list.net/api/free-proxy-list-protocol.txt",
+          "role": "fallback",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-29.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The site renews it every minute; the copy on GitHub changes about once an hour by its commits.",
+      "license_status": "CC BY 4.0, attribution needed.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "On 2026-12-29, 17 of its 300 addresses were among the 446 proxies that our check on GitHub had found working within three hours.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-117"
+      ],
+      "legacy_specs": [
+        "auto https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/free-proxy-list-protocol.txt"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "https://github.com/didsoft-ltd/free-proxy-list/blob/main/LICENSE",
+        "code_license": "unknown",
+        "data_license": "CC-BY-4.0",
+        "checked_at": "2026-12-29T19:45:00Z",
+        "attribution": "Free Proxy List, https://free-proxy-list.net/, https://github.com/didsoft-ltd/free-proxy-list, CC BY 4.0"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-29T19:45:00Z",
+          "refs": [
+            "new-117"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-29T19:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-118",
+      "name": "free-proxy-list.net — official SOCKS export with a licence",
+      "publisher": {
+        "id": "didsoft",
+        "name": "Didsoft"
+      },
+      "family_id": "github:didsoft-ltd/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/didsoft-ltd/free-proxy-list",
+      "documentation_url": "https://github.com/didsoft-ltd/free-proxy-list",
+      "terms_url": "https://github.com/didsoft-ltd/free-proxy-list/blob/main/LICENSE",
+      "data_urls": [
+        "https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/socks-proxy-protocol.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/didsoft-ltd/free-proxy-list@main/proxies/socks-proxy-protocol.txt",
+        "https://free-proxy-list.net/api/socks-proxy-protocol.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/socks-proxy-protocol.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/didsoft-ltd/free-proxy-list@main/proxies/socks-proxy-protocol.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        },
+        {
+          "id": "fallback-1",
+          "url": "https://free-proxy-list.net/api/socks-proxy-protocol.txt",
+          "role": "fallback",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-29.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The site renews it every minute; the copy on GitHub changes about once an hour by its commits.",
+      "license_status": "CC BY 4.0, attribution needed.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "On 2026-12-29, 14 of its 300 addresses were among the 446 proxies that our check on GitHub had found working within three hours.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-118"
+      ],
+      "legacy_specs": [
+        "auto https://raw.githubusercontent.com/didsoft-ltd/free-proxy-list/main/proxies/socks-proxy-protocol.txt"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "https://github.com/didsoft-ltd/free-proxy-list/blob/main/LICENSE",
+        "code_license": "unknown",
+        "data_license": "CC-BY-4.0",
+        "checked_at": "2026-12-29T19:45:00Z",
+        "attribution": "Free Proxy List, https://free-proxy-list.net/, https://github.com/didsoft-ltd/free-proxy-list, CC BY 4.0"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-29T19:45:00Z",
+          "refs": [
+            "new-118"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-29T19:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-119",
+      "name": "Dahono — live-tested, with country and latency",
+      "publisher": {
+        "id": "dahono",
+        "name": "Dahono"
+      },
+      "family_id": "github:dahono-com/free-proxy-list",
+      "category": "structured-export",
+      "homepage": "https://github.com/Dahono-com/free-proxy-list",
+      "documentation_url": "https://github.com/Dahono-com/free-proxy-list",
+      "terms_url": "https://github.com/Dahono-com/free-proxy-list/blob/main/LICENSE",
+      "data_urls": [
+        "https://raw.githubusercontent.com/Dahono-com/free-proxy-list/main/proxies/proxies.json"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/Dahono-com/free-proxy-list@main/proxies/proxies.json"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/Dahono-com/free-proxy-list/main/proxies/proxies.json",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/Dahono-com/free-proxy-list@main/proxies/proxies.json",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-29.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The readme promises a new list every three hours; by its commits it is about every eight.",
+      "license_status": "MIT, the readme names the list data too.",
+      "metadata_fields": [
+        "anonymity",
+        "country",
+        "latency_ms"
+      ],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "On 2026-12-29, 181 of its 4,025 addresses were among the 446 proxies that our check on GitHub had found working within three hours.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-119"
+      ],
+      "legacy_specs": [
+        "json-records https://raw.githubusercontent.com/Dahono-com/free-proxy-list/main/proxies/proxies.json"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "https://github.com/Dahono-com/free-proxy-list/blob/main/LICENSE",
+        "code_license": "MIT",
+        "data_license": "MIT",
+        "checked_at": "2026-12-29T19:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-29T19:45:00Z",
+          "refs": [
+            "new-119"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-29T19:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-29T19:45:00Z",
+      "verification_level": "documented"
     }
   ],
   "sets": [
@@ -18594,7 +19116,7 @@
       "id": "quick",
       "name": "Базовый быстрый",
       "kind": "system",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "proxy-workbench-fresh",
         "new-031",
@@ -18604,7 +19126,7 @@
         "cur-32",
         "new-023",
         "new-110",
-        "cur-06",
+        "new-115",
         "new-103",
         "new-086",
         "new-109",
@@ -18617,7 +19139,7 @@
       "id": "all-supported",
       "name": "Все поддерживаемые",
       "kind": "system",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "proxy-workbench-fresh",
         "new-031",
@@ -18627,7 +19149,7 @@
         "cur-32",
         "new-023",
         "new-110",
-        "cur-06",
+        "new-115",
         "new-103",
         "new-086",
         "new-109",
@@ -18635,12 +19157,15 @@
         "cur-22",
         "new-102",
         "new-104",
+        "new-116",
         "new-107",
         "new-108",
         "new-114",
         "new-105",
+        "new-117",
+        "new-118",
+        "new-119",
         "new-077",
-        "cur-24",
         "new-041",
         "new-048",
         "new-044",
@@ -18664,7 +19189,6 @@
         "cur-40",
         "cur-46",
         "new-079",
-        "cur-10",
         "new-061",
         "new-022",
         "cur-09",
@@ -18674,7 +19198,6 @@
         "cur-03",
         "cur-13",
         "cur-31",
-        "new-025",
         "new-074",
         "new-080",
         "cur-20",
@@ -18683,45 +19206,24 @@
         "new-032",
         "cur-07",
         "cur-08",
-        "cur-12",
         "cur-27",
-        "cur-28",
-        "cur-35",
         "cur-53",
         "new-011",
         "new-016",
         "new-029",
         "new-033",
-        "new-034",
-        "new-040",
         "new-042",
         "new-051",
         "new-052",
-        "new-054",
         "new-057",
-        "new-085",
         "new-024",
         "cur-42",
-        "new-076",
         "cur-16",
-        "cur-01",
-        "cur-17",
         "cur-21",
         "cur-41",
         "cur-47",
-        "new-026",
-        "new-038",
-        "new-039",
-        "new-081",
-        "cur-05",
-        "cur-25",
-        "cur-26",
-        "cur-29",
         "cur-33",
         "cur-55",
-        "new-035",
-        "new-036",
-        "new-056",
         "cur-43",
         "cur-52",
         "cur-54",
@@ -18739,16 +19241,13 @@
       "id": "extended",
       "name": "Расширенный",
       "kind": "system",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "cur-03",
-        "cur-06",
         "cur-07",
         "cur-08",
         "cur-09",
-        "cur-10",
         "cur-11",
-        "cur-12",
         "cur-13",
         "cur-14",
         "cur-15",
@@ -18756,14 +19255,11 @@
         "cur-20",
         "cur-22",
         "cur-23",
-        "cur-24",
         "cur-27",
-        "cur-28",
         "cur-30",
         "cur-31",
         "cur-32",
         "cur-34",
-        "cur-35",
         "cur-36",
         "cur-39",
         "cur-40",
@@ -18780,7 +19276,6 @@
         "new-042",
         "new-044",
         "new-048",
-        "new-054",
         "new-055",
         "new-060",
         "new-061",
@@ -18801,21 +19296,22 @@
         "new-105",
         "cur-37",
         "new-023",
-        "new-025",
         "new-029",
         "new-031",
-        "new-034",
-        "new-040",
         "new-074",
         "new-079",
-        "new-085",
         "new-086",
         "new-016",
         "new-022",
         "new-051",
         "new-011",
         "new-052",
-        "new-057"
+        "new-057",
+        "new-115",
+        "new-116",
+        "new-117",
+        "new-118",
+        "new-119"
       ],
       "auto_add_new": false
     },
@@ -18823,30 +19319,16 @@
       "id": "experimental",
       "name": "Читаются последними",
       "kind": "system",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "new-024",
         "cur-42",
-        "new-076",
         "cur-16",
-        "cur-01",
-        "cur-17",
         "cur-21",
         "cur-41",
         "cur-47",
-        "new-026",
-        "new-038",
-        "new-039",
-        "new-081",
-        "cur-05",
-        "cur-25",
-        "cur-26",
-        "cur-29",
         "cur-33",
         "cur-55",
-        "new-035",
-        "new-036",
-        "new-056",
         "cur-43",
         "cur-52",
         "cur-54",
@@ -18864,20 +19346,15 @@
       "id": "protocol:http",
       "name": "HTTP",
       "kind": "protocol",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "proxy-workbench-fresh",
-        "cur-01",
         "cur-02",
         "cur-03",
-        "cur-05",
-        "cur-06",
         "cur-07",
         "cur-08",
         "cur-09",
-        "cur-10",
         "cur-11",
-        "cur-12",
         "cur-13",
         "cur-14",
         "cur-15",
@@ -18888,14 +19365,9 @@
         "cur-21",
         "cur-22",
         "cur-23",
-        "cur-24",
-        "cur-26",
         "cur-27",
-        "cur-28",
-        "cur-29",
         "cur-32",
         "cur-33",
-        "cur-35",
         "cur-36",
         "cur-37",
         "cur-38",
@@ -18909,15 +19381,10 @@
         "new-022",
         "new-023",
         "new-024",
-        "new-025",
-        "new-026",
         "new-029",
         "new-031",
         "new-032",
         "new-033",
-        "new-034",
-        "new-038",
-        "new-039",
         "new-041",
         "new-042",
         "new-043",
@@ -18925,9 +19392,7 @@
         "new-048",
         "new-051",
         "new-052",
-        "new-054",
         "new-055",
-        "new-056",
         "new-057",
         "new-060",
         "new-061",
@@ -18935,12 +19400,9 @@
         "new-067",
         "new-074",
         "new-075",
-        "new-076",
         "new-077",
         "new-079",
         "new-080",
-        "new-081",
-        "new-085",
         "new-086",
         "new-101",
         "new-102",
@@ -18951,7 +19413,11 @@
         "new-110",
         "new-112",
         "new-114",
-        "new-105"
+        "new-105",
+        "new-115",
+        "new-116",
+        "new-117",
+        "new-119"
       ],
       "auto_add_new": false
     },
@@ -18959,12 +19425,10 @@
       "id": "protocol:https",
       "name": "HTTPS",
       "kind": "protocol",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
-        "cur-06",
         "cur-08",
         "cur-09",
-        "cur-10",
         "cur-19",
         "cur-27",
         "cur-33",
@@ -18974,12 +19438,9 @@
         "new-010",
         "new-022",
         "new-024",
-        "new-026",
         "new-029",
         "new-032",
         "new-033",
-        "new-036",
-        "new-040",
         "new-041",
         "new-042",
         "new-043",
@@ -18987,21 +19448,19 @@
         "new-048",
         "new-051",
         "new-052",
-        "new-054",
-        "new-056",
         "new-060",
         "new-061",
         "new-067",
         "new-074",
         "new-075",
-        "new-076",
         "new-077",
         "new-080",
-        "new-081",
         "new-102",
         "new-104",
         "new-107",
-        "new-114"
+        "new-114",
+        "new-116",
+        "new-119"
       ],
       "auto_add_new": false
     },
@@ -19009,7 +19468,7 @@
       "id": "protocol:socks4",
       "name": "SOCKS4",
       "kind": "protocol",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "cur-47",
         "cur-48",
@@ -19022,14 +19481,9 @@
         "new-010",
         "new-022",
         "new-024",
-        "new-025",
-        "new-026",
         "new-029",
         "new-032",
         "new-033",
-        "new-038",
-        "new-039",
-        "new-040",
         "new-041",
         "new-042",
         "new-043",
@@ -19041,18 +19495,20 @@
         "new-067",
         "new-074",
         "new-075",
-        "new-076",
         "new-077",
         "new-079",
-        "new-081",
-        "new-085",
         "new-086",
         "new-102",
         "new-103",
         "new-104",
         "new-107",
         "new-108",
-        "new-114"
+        "new-114",
+        "new-115",
+        "new-116",
+        "new-117",
+        "new-118",
+        "new-119"
       ],
       "auto_add_new": false
     },
@@ -19060,7 +19516,7 @@
       "id": "protocol:socks5",
       "name": "SOCKS5",
       "kind": "protocol",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [
         "proxy-workbench-fresh",
         "cur-41",
@@ -19075,16 +19531,10 @@
         "new-010",
         "new-022",
         "new-024",
-        "new-025",
-        "new-026",
         "new-029",
         "new-031",
         "new-032",
         "new-033",
-        "new-035",
-        "new-038",
-        "new-039",
-        "new-040",
         "new-041",
         "new-042",
         "new-043",
@@ -19097,11 +19547,8 @@
         "new-067",
         "new-074",
         "new-075",
-        "new-076",
         "new-077",
         "new-079",
-        "new-081",
-        "new-085",
         "new-086",
         "new-102",
         "new-103",
@@ -19110,7 +19557,12 @@
         "new-108",
         "new-109",
         "new-111",
-        "new-114"
+        "new-114",
+        "new-115",
+        "new-116",
+        "new-117",
+        "new-118",
+        "new-119"
       ],
       "auto_add_new": false
     },
@@ -19118,7 +19570,7 @@
       "id": "custom",
       "name": "Пользовательские",
       "kind": "custom",
-      "catalog_revision": 2026122401,
+      "catalog_revision": 2026122901,
       "members": [],
       "auto_add_new": false
     }

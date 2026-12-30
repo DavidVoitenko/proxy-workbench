@@ -71,18 +71,18 @@
       "nodes": 29
     },
     {
-      "id": "kneta",
-      "url": "https://raw.githubusercontent.com/koffecito/Kneta_v0.1/main/sub/working.txt",
+      "id": "metafetch",
+      "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.txt",
       "format": "links",
-      "homepage": "https://github.com/koffecito/Kneta_v0.1",
-      "checked": "2026-12-22",
+      "homepage": "https://github.com/lanzm/MetaFetch",
+      "checked": "2026-12-29",
       "mirrors": [
-        "https://raw.githack.com/koffecito/Kneta_v0.1/main/sub/working.txt",
-        "https://cdn.jsdelivr.net/gh/koffecito/Kneta_v0.1@main/sub/working.txt"
+        "https://raw.githack.com/lanzm/MetaFetch/master/list.txt",
+        "https://cdn.jsdelivr.net/gh/lanzm/MetaFetch@master/list.txt"
       ],
-      "region": "ru",
+      "region": "any",
       "purpose": "blocked",
-      "nodes": 100
+      "nodes": 212
     },
     {
       "id": "barabama",
@@ -285,6 +285,21 @@
       "late": true
     },
     {
+      "id": "freedom-v2ray",
+      "url": "https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/mix.txt",
+      "format": "links",
+      "homepage": "https://github.com/MahanKenway/Freedom-V2Ray",
+      "checked": "2026-12-29",
+      "mirrors": [
+        "https://raw.githack.com/MahanKenway/Freedom-V2Ray/main/configs/mix.txt",
+        "https://cdn.jsdelivr.net/gh/MahanKenway/Freedom-V2Ray@main/configs/mix.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1483,
+      "late": true
+    },
+    {
       "id": "proxycollector",
       "url": "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
       "format": "links",
@@ -404,7 +419,9 @@
     "matin-vless": {"spdx": "MIT", "url": "https://github.com/MatinGhanbari/v2ray-configs/blob/main/LICENSE"},
     "morpheus-verified": {"spdx": "MIT", "url": "https://github.com/morpheusadam/v2ray-config/blob/main/LICENSE"},
     "barry-far-sub1": {"spdx": "MIT", "url": "https://github.com/barry-far/V2ray-Config/blob/main/LICENSE"},
-    "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"}
+    "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"},
+    "metafetch": {"spdx": "MIT", "url": "https://github.com/lanzm/MetaFetch/blob/master/LICENSE"},
+    "freedom-v2ray": {"spdx": "MIT", "url": "https://github.com/MahanKenway/Freedom-V2Ray/blob/main/LICENSE"}
   },
   "countries": [
     {

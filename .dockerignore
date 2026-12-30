@@ -63,9 +63,6 @@ proxy_workbench/integrations/scrapoxy/**
 !proxy_workbench/integrations/telegram/
 proxy_workbench/integrations/telegram/**
 !proxy_workbench/integrations/telegram/*.py
-!proxy_workbench/repair/
-proxy_workbench/repair/**
-!proxy_workbench/repair/*.py
 !proxy_workbench/network/
 proxy_workbench/network/**
 !proxy_workbench/network/*.py
@@ -114,6 +111,9 @@ proxy_workbench/proxies/results/**
 !proxy_workbench/proxies/sources/
 proxy_workbench/proxies/sources/**
 !proxy_workbench/proxies/sources/*.py
+!proxy_workbench/repair/
+proxy_workbench/repair/**
+!proxy_workbench/repair/*.py
 !proxy_workbench/reports/
 proxy_workbench/reports/**
 !proxy_workbench/reports/*.py
@@ -141,6 +141,9 @@ proxy_workbench/unblock/servers/**
 !proxy_workbench/unblock/service/
 proxy_workbench/unblock/service/**
 !proxy_workbench/unblock/service/*.py
+!proxy_workbench/unblock/service/one_site/
+proxy_workbench/unblock/service/one_site/**
+!proxy_workbench/unblock/service/one_site/*.py
 !proxy_workbench/unblock/sharing/
 proxy_workbench/unblock/sharing/**
 !proxy_workbench/unblock/sharing/*.py

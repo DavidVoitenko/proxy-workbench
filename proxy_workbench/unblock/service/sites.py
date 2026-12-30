@@ -84,7 +84,7 @@ def clean(sites):
         if (short := ai_services.expand(text)) is not None:
             found.update(dict.fromkeys(short))
             continue
-        from . import fit_more
+        from .one_site import fit_more
         if (media := fit_more.expand(text)) is not None:
             found.update(dict.fromkeys(media))
             continue
@@ -260,7 +260,7 @@ async def visits(network, sites, timeout, found=None):
 
     async def ask(site):
         preset = ai_services.service(site)
-        from . import fit_more
+        from .one_site import fit_more
         media = None if preset is not None else fit_more.media_service(site)
         async with gate:
             if preset is not None:
@@ -288,7 +288,7 @@ def row(site, ok, code):
     preset = ai_services.service(site)
     if preset is not None:
         return dict(site=site, ok=ok, code=code, service=preset.preset_id)
-    from . import fit_more
+    from .one_site import fit_more
     media = fit_more.media_service(site)
     return dict(site=site, ok=ok, code=code, **({} if media is None else dict(service=media.id)))
 
@@ -578,6 +578,10 @@ class Sites:
         """Whether every site opened through the node at its last look in this network, however long ago."""
         _, found = self._known.get((self._service.network(), node.key), (0.0, None))
         return found is not None and not any(found.values())
+
+    def asked(self):
+        """The sites that the looks at this connection ask through it."""
+        return self._sites
 
     def active_paths(self, sites=()):
         session = self._service.connection.session
@@ -1065,11 +1069,11 @@ class Sites:
                 await connection.replace()
         return self.rows()
 
-    async def _silent(self, port):
+    async def _silent(self, port, login=None):
         url = urlsplit(self._service.extra.get('test_url') or controller.TEST_URL)
         if url.scheme != 'https':
             return False
-        visit = await self.network(port).visit(url.hostname, url.port or 443, url.hostname, timeout=8.0)
+        visit = await self.network(port, login).visit(url.hostname, url.port or 443, url.hostname, timeout=8.0)
         return visit.tls != 'ok'
 
     async def _more(self, connection, settings):

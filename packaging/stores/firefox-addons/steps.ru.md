@@ -1,26 +1,27 @@
 # Firefox Add-ons (AMO): шаги для публикации
 
-Сверено с официальной документацией Extension Workshop (`extensionworkshop.com`).
+Сверено с официальной документацией 29.12.2026: [отправка](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/), [правила](https://extensionworkshop.com/documentation/publish/add-on-policies/), [данные](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/).
 
 ## Что уже готово
 
-- Архив: `../packages/proxy-workbench-extension-firefox-store.zip` (MV2, `gecko.id = browser-proxy@proxy-workbench.org`, добавлено обязательное поле `data_collection_permissions: {"required": ["none"]}`, без тестовых адресов в CSP, прошёл проверку `lint_extension.py`).
-- Тексты (24 языка, имя до 50, краткое описание до 250 знаков): `listings.json`.
-- Скриншоты `1280×800` (4 шт.): `../assets/extension/shot-01-connected-1280x800.png`, `shot-02-countries-1280x800.png`, `shot-03-site-rules-1280x800.png`, `shot-04-gateway-privacy-1280x800.png`.
-- Ответы на вопросы формы и пояснения по `<all_urls>`: `answers.md`.
+- Архив `../packages/proxy-workbench-extension-firefox-store.zip`: Manifest V2, Firefox 109 и новее, номер расширения `browser-proxy@proxy-workbench.org`, отметка о данных `none`.
+- Описания `listings.json`. Каталог показывает 15 языков из 24, поле `store_language` говорит, какой пункт выбрать.
+- Пять снимков 1280×800 в `../assets/extension/`, русские в `ru/`.
+- Текст политики и заметка для проверяющего на английском: `answers.md`.
 
-## Шаги на addons.mozilla.org
+Удобнее всего собрать папку с кнопками «Скопировать»: `python3 packaging/stores/forms.py --ready dist/stores`, затем открыть `dist/stores/index.html`.
 
-1. Войдите в Developer Hub на `https://addons.mozilla.org/developers/`.
-2. Нажмите **Submit a New Add-on** и выберите **On this site** (публикация в каталоге AMO).
-3. Загрузите `../packages/proxy-workbench-extension-firefox-store.zip`.
-4. На вопрос о минифицированном коде выберите **No** (все файлы внутри архива читаются без сборки и минификации).
-5. На странице описания:
-   - Добавьте `title`, `summary` и `description` из `listings.json` для нужных языков.
-   - Выберите категорию **Privacy & Security** и лицензию **AGPL-3.0-only**.
-   - Укажите домашнюю страницу `https://proxyworkbench.com` и страницу политики `https://proxyworkbench.com/privacy.html`.
-   - Загрузите 4 скриншота `1280×800`.
-6. В поле **Notes to Reviewer** вставьте пояснение про `<all_urls>` для `proxy.onRequest`, опциональные права `webRequest`/`webRequestBlocking` и команду сборки из `answers.md`.
-7. Отправьте дополнение на проверку. По желанию локально можно дополнительно прогнать официальный `npx web-ext lint -s <распакованный_архив>`.
+## Отправка
+
+1. Войдите в [Developer Hub](https://addons.mozilla.org/developers/) учётной записью Mozilla. Регистрация бесплатная. Прочитайте и примите соглашение. В профиле укажите имя `Proxy Workbench`.
+2. **Submit a New Add-on**, затем **On this site**.
+3. Загрузите архив. Из платформ оставьте **Firefox**, без Android. Проверка покажет четыре предупреждения и ни одной ошибки, это ожидаемо. Два о том, что ключ `data_collection_permissions` появился позже Firefox 109: старые версии его пропускают. Два о `storage.session`: в старых версиях расширение хранит эти данные в памяти.
+4. На вопрос об исходном коде ответьте **No**.
+5. Заполните описание: краткое и полное, категория **Privacy & Security**, почта и адрес поддержки, лицензия **AGPL-3.0-only**. Отметки об экспериментальном и платном дополнении не ставьте.
+6. Отметьте **This add-on has a privacy policy** и вставьте текст политики из `answers.md`: здесь нужен сам текст, а не адрес.
+7. Вставьте **Notes for Reviewers** и нажмите **Submit Version**.
+8. Откройте страницу дополнения, раздел **Images**, и добавьте снимки. Русское описание добавляется там же, если переключить язык.
+
+Сначала дополнение проверяет программа. Позже его может посмотреть человек и задать вопрос по почте.
 
 Если что-то не сработало, спросите ИИ или напишите проекту.

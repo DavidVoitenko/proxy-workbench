@@ -68,11 +68,7 @@ class BuildExtensionTests(unittest.TestCase):
                         self.assertEqual(manifest['browser_specific_settings']['gecko']['strict_min_version'], '109.0')
                         self.assertNotIn('host_permissions', manifest)
                         self.assertEqual(manifest['permissions'], [
-                            'proxy', 'storage', 'alarms', 'privacy',
-                            'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*',
-                            'https://raw.githack.com/DavidVoitenko/proxy-workbench/*',
-                            'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*',
-                            'https://www.gstatic.com/generate_204', '<all_urls>',
+                            'proxy', 'storage', 'alarms', 'privacy', '<all_urls>',
                         ])
                         self.assertEqual(manifest['optional_permissions'], ['webRequest', 'webRequestBlocking'])
                         for script in manifest['background']['scripts']:
@@ -104,7 +100,8 @@ class BuildExtensionTests(unittest.TestCase):
                 if target == 'chrome':
                     self.assertEqual(manifest['minimum_chrome_version'], '108')
                     self.assertIn('activeTab', manifest['permissions'])
-                    self.assertNotIn('<all_urls>', manifest['host_permissions'])
+                    # The addresses of the list answer every origin, so only the check page needs a permission.
+                    self.assertEqual(manifest['host_permissions'], ['https://www.gstatic.com/generate_204'])
                     self.assertIn('<all_urls>', manifest['optional_host_permissions'])
                     self.assertEqual(set(manifest['optional_permissions']), {'webRequest', 'webRequestAuthProvider'})
                 for lang in builder.EXPECTED_LOCALES:

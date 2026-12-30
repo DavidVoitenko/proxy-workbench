@@ -15,7 +15,7 @@
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
   let bypassed = '', telegramLink = '', invitation = '', invited = [], helpConfirm = '', ownConfirm = '';
   let everConnected = false, desktopInfo = null, desktopLoading = false, desktopBusy = false;
-  let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false;
+  let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false, wgConfPreview = null, wgConfGen = 0;
   const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
 
   // ---- Small DOM helpers ------------------------------------------------------
@@ -153,7 +153,7 @@
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
     browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
-    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
+    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable destination_exists destination_unavailable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
     exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
@@ -170,7 +170,9 @@
     noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent',
     unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked', otherVpnOn: 'other_vpn', noCalls: 'no_calls_server',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
+      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series conf_extension_required ' +
+      'wg_not_conf wg_missing_interface wg_missing_peer wg_missing_endpoint wg_invalid_preshared_key ' +
+      'invalid_kit file_mismatch unexpected_file invalid_list_signature invalid_pack invalid_pack_signature invalid_pack_size incomplete_pack unexpected_container',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
@@ -215,10 +217,13 @@
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
     'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
+  for (const name of 'ext empty large manyFiles notConf noInterface noPeer privateKey publicKey presharedKey address endpoint settings'.split(' ')) theirs.add('wgConf.err.' + name);
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
-    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
+    ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
   const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
@@ -279,7 +284,28 @@
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
     ads: () => adsAsked ? 'ads.failed' : '',
-    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
+    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : '',
+    'wg-conf': (key, code) => ({
+      conf_extension_required: 'wgConf.err.ext',
+      empty_file: 'wgConf.err.empty',
+      file_too_large: 'wgConf.err.large',
+      too_many_files: 'wgConf.err.manyFiles',
+      wg_not_conf: 'wgConf.err.notConf',
+      wg_missing_interface: 'wgConf.err.noInterface',
+      wg_missing_peer: 'wgConf.err.noPeer',
+      invalid_private_key: 'wgConf.err.privateKey',
+      invalid_public_key: 'wgConf.err.publicKey',
+      wg_invalid_preshared_key: 'wgConf.err.presharedKey',
+      invalid_address: 'wgConf.err.address',
+      wg_missing_endpoint: 'wgConf.err.endpoint',
+      invalid_server: 'wgConf.err.endpoint',
+      invalid_port: 'wgConf.err.endpoint',
+      invalid_dns: 'wgConf.err.settings',
+      invalid_mtu: 'wgConf.err.settings',
+      invalid_field: 'wgConf.err.settings',
+      unsupported_amnezia: 'wgConf.err.settings',
+      invalid_credentials: 'wgConf.err.settings'
+    }[code] || '')
   };
   const broken = {address_visible: ['bare.hide', 'hide'], kill_switch_needs_server: ['bare.kill', 'kill'], device_needs_server: ['bare.device', 'hide']};
   let bareWish = false;                         // Sites are to be opened without a server.
@@ -312,16 +338,33 @@
     const own = areaErrors[area]?.(errorKeys.get(code), code, error.reason), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
+    const hasGateway = Boolean(document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])'));
     const buttons = {
       'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
-      'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.nothingWorked': [['addKey', openAdd]],
+      'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
+      'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
+      'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
+      'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
+      'err.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'tor.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
+      'err.system': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.pac': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.noResolver': [['addKey', openAdd]],
+      'err.systemBusy': hasGateway ? [['firstrun.openGateway', () => { if (homeReady && (sheet || inWays)) goTo('', false, true); showTab('gateway'); }]] : [],
+      'err.noProxies': [['addKey', openAdd]],
+      'err.noReserve': area === 'entry' ? [] : [['entry.title', () => openSection('entry')]],
+      'err.program': area === 'volunteer' && remembers() ? [['program.choose', () => el('volunteer-program-choose')?.click()]] : [],
       'programs.needOne': [['programs.add', () => openSection('routes', 'programs-add')]],
-      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]]
+      'programs.needDevice': view?.capabilities?.device === false ? [] : [['programs.turnDevice', () => connect({device: true}, true)]],
+      'wgConf.err.notConf': [['own.link', () => goTo('more-keys')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
   }
@@ -3359,7 +3402,7 @@
     delete el('add').querySelector('label').dataset.i18n;
     delete el('text-hint').dataset.i18n;
     // These belong to experienced people, so they stand with the server and the log.
-    el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
+    el('more').append(el('invite'), el('tor'), el('help'), el('homeexit'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
     el('since').append(el('public-mark'));       // How long and through whose server, in one line.
@@ -3393,7 +3436,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'nearby', 'repair']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'wg-conf', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';
@@ -3464,6 +3507,7 @@
     }
     const previous = sheet, switched = inWays !== ways;
     if (previous === 'more-keys' && previous !== id) stopQr();
+    if (previous === 'wg-conf' && previous !== id) clearWgConf(true);
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
@@ -3506,6 +3550,7 @@
         if (!focus) el('text').focus({preventScroll: true});
         loadOwnProxies();
       }
+      if (id === 'wg-conf') renderWgConf();
     } else {
       if (panel.open) panel.close();
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
@@ -4054,6 +4099,7 @@
     // Another network does not help against a server that forges sites.
     el('helps').hidden = !pictured || gone || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock';
     el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
+    el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-more').hidden = limitedHere || !untried().length;
@@ -4266,7 +4312,7 @@
     }
   }
   const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'wifi', 'family'].some(name => tools()[name]?.running);
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {
@@ -5083,6 +5129,8 @@
     'strong.install': 'server', 'strong.preview': 'server', 'stealth.find': 'test',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
+  // Place home exit inside the page before wiring [data-ob-job] slots.
+  el('help').before(el('homeexit'));
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
     const text = node('span'), bar = node('progress'), stop = button('', () => {
       if (stop.dataset.job) act('cancel', {job: stop.dataset.job}).catch(error => report('main', error));
@@ -5180,6 +5228,14 @@
     goTo('country');
     loadCountryServers(code);
   }
+  const NON_COUNTRY_CODES = new Set(['XX', 'T1', 'AP', 'EU', 'UN', 'ZZ']);
+  const validProxyCountry = code => {
+    const clean = String(code || '').trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(clean) && !NON_COUNTRY_CODES.has(clean) ? clean : '';
+  };
+  function openCountryProxies(code) {
+    if (typeof window.openProxiesForCountry === 'function') window.openProxiesForCountry(code);
+  }
   function checkedAgo(at) {
     if (!Number.isFinite(at) || at <= 0) return '';
     const minutes = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
@@ -5218,16 +5274,33 @@
   }
   function countryRow(item) {
     const row = placeRow(item);
-    if (!item.open) return row;
-    const box = node('div', 'ob-country-row'), open = node('button', 'ob-country-open');
-    open.type = 'button';
-    open.title = label('places.openCountry', {country: item.title});
-    open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
-    const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
-    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
-    open.append(icon);
-    open.addEventListener('click', item.open);
-    box.append(row, open);
+    if (!item.open && !item.proxies) return row;
+    const box = node('div', 'ob-country-row' + (item.open && item.proxies ? ' ob-has-two' : ''));
+    box.append(row);
+    if (item.proxies) {
+      const proxiesBtn = node('button', 'ob-country-proxies');
+      proxiesBtn.type = 'button';
+      proxiesBtn.dataset.countryProxies = item.code || '';
+      const proxiesLabel = label('places.countryProxies', {country: item.title});
+      proxiesBtn.title = proxiesLabel;
+      proxiesBtn.setAttribute('aria-label', proxiesLabel);
+      const layersIcon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      layersIcon.append(elSvg('path', {d: 'm12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'}));
+      proxiesBtn.append(layersIcon);
+      proxiesBtn.addEventListener('click', item.proxies);
+      box.append(proxiesBtn);
+    }
+    if (item.open) {
+      const open = node('button', 'ob-country-open');
+      open.type = 'button';
+      open.title = label('places.openCountry', {country: item.title});
+      open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
+      const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
+      open.append(icon);
+      open.addEventListener('click', item.open);
+      box.append(open);
+    }
     return box;
   }
   /** One checked server. The star and ban are buttons beside the row, so none hides another. */
@@ -5398,7 +5471,8 @@
     const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
     const usualRows = list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null}));
     const toRow = item => ({code: item.code, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.code,
-      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null});
+      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null,
+      proxies: validProxyCountry(item.code) ? () => openCountryProxies(item.code) : null});
     const allMerged = [...rows, ...usualRows];
     if (countryOrder === 'name') {
       allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
@@ -5419,12 +5493,22 @@
       block('countries.checked', checked.map(toRow));
       block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
     }
-    if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    if (places && !allMerged.length && !groups.length) {
+      groups.push(node('p', 'hint', label('countries.none')));
+      if (typed) groups.push(button('firstrun.clearSearch', () => {
+        el('country-find').value = '';
+        renderCountries();
+        el('country-find').focus({preventScroll: true});
+      }, 'button light'));
+    }
     const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
     if (hintBox.dataset.signature !== hintSig) {
       hintBox.dataset.signature = hintSig;
       if (readingLists) write(hintBox, label('countries.reading'));
-      else if (places && !allowPublic) write(hintBox, label('countries.ask'));
+      else if (places && !allowPublic) hintBox.replaceChildren(label('countries.ask'), ' ', button('firstrun.allowFree', () => {
+        goTo('', false, true);
+        openAuto(true);
+      }, 'ob-link'));
       else if (places?.read_asks) hintBox.replaceChildren(label('countries.hidden'), ' ', button('countries.readNow', () => readCountryLists(true), 'ob-link'));
       else write(hintBox, '');
     }
@@ -5476,6 +5560,11 @@
     const stopMoreId = (moreJobId && moreCountry === activeCountry ? moreJobId : null) || runningMore?.id || null;
     if (stopMoreId || (morePending && moreCountry === activeCountry)) actions.push(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountrySheet(); renderNowLines(); } }, 'ob-quiet'));
     else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
+    if (validProxyCountry(activeCountry)) {
+      const proxiesBtn = button('places.proxiesOfCountry', () => openCountryProxies(activeCountry), 'ob-quiet');
+      proxiesBtn.dataset.countryProxies = activeCountry;
+      actions.push(proxiesBtn);
+    }
     el('country-actions').replaceChildren(...actions);
     const listBox = el('country-servers'), rows = list(data?.servers);
     if (rows.length) {
@@ -5665,6 +5754,154 @@
     show('own-art', 'server', sheet === 'more-keys');
     write(el('add').querySelector('label'), label('own.paste'));
     write(el('text-hint'), label('own.example', {line: quoted('203.0.113.5:8080:login:password')}));
+  }
+
+  // ---- WireGuard .conf file preview and import ----------------------------------
+
+  const WG_CONF_LIMIT = 256 * 1024;
+  async function readConfText(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!bytes.byteLength) throw fault('empty_file');
+    if (bytes.byteLength > WG_CONF_LIMIT) throw fault('file_too_large');
+    if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes);
+    }
+    if (bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be').decode(bytes);
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  function clearWgConf(discardOnServer = false) {
+    wgConfGen += 1;
+    const token = wgConfPreview?.confirm || '';
+    wgConfPreview = null;
+    el('wg-conf-drop').hidden = false;
+    el('wg-conf-preview').hidden = true;
+    el('wg-conf-servers').replaceChildren();
+    el('wg-conf-file').value = '';
+    el('wg-conf-drop').classList.remove('ob-wg-drop-over');
+    el('wg-conf-preview').classList.remove('ob-wg-drop-over');
+    if (discardOnServer && token) act('wireguard.cancel', {confirm: token}).catch(() => {});
+  }
+  function renderWgConf() {
+    const preview = wgConfPreview;
+    el('wg-conf-preview').hidden = !preview;
+    el('wg-conf-drop').hidden = Boolean(preview);
+    if (!preview) {
+      el('wg-conf-servers').replaceChildren();
+      return;
+    }
+    const items = list(preview.servers), children = [];
+    if (items.length > 1) children.push(node('p', 'hint', label('wgConf.serverCount', {count: items.length})));
+    for (const server of items) {
+      const card = node('div', 'ob-wg-server');
+      const code = typeof server.country === 'string' && /^[A-Z]{2}$/.test(server.country) ? server.country : '';
+      const place = code ? countryName(code) : label('wgConf.countryUnknown');
+      const countryWrap = node('span', 'ob-wg-country');
+      const flag = node('span', 'ob-flag');
+      putFlag(flag, code);
+      flag.classList.toggle('ob-globe', !code);
+      countryWrap.append(flag, node('span', '', place));
+      if (server.name && server.name !== server.address) {
+        const head = node('div', 'ob-wg-server-head');
+        const title = node('strong', '', server.name);
+        title.dir = 'auto';
+        head.append(title);
+        card.append(head);
+      }
+      const listEl = node('dl', 'ob-facts');
+      const addrVal = node('dd');
+      const addrText = node('span', 'ob-wg-addr', String(server.address || ''));
+      addrText.dir = 'ltr';
+      addrVal.append(addrText);
+      const countryVal = node('dd');
+      countryVal.append(countryWrap);
+      const kindVal = node('dd', '', server.amnezia ? 'AmneziaWG' : 'WireGuard');
+      listEl.append(
+        node('dt', '', label('home.country')), countryVal,
+        node('dt', '', label('d.server')), addrVal,
+        node('dt', '', label('d.kind')), kindVal
+      );
+      card.append(listEl);
+      if (server.duplicate) card.append(node('p', 'hint', label('wgConf.alreadyAdded')));
+      children.push(card);
+    }
+    const skipped = list(preview.skipped).filter(item => item && item.code !== 'duplicate');
+    if (skipped.length) {
+      children.push(node('p', 'hint', label('wgConf.err.settings') + ' (' + skipped.length + ')'));
+    }
+    el('wg-conf-servers').replaceChildren(...children);
+    write(el('wg-conf-connect'), withSize('connect')());
+  }
+  async function inspectWgFile(fileList) {
+    notice('wg-conf');
+    if (!fileList || !fileList.length) { clearWgConf(true); return report('wg-conf', fault('no_file')); }
+    if (fileList.length > 1) { clearWgConf(true); return report('wg-conf', fault('too_many_files')); }
+    const file = fileList[0];
+    if (!/\.conf$/i.test(file.name || '')) { clearWgConf(true); return report('wg-conf', fault('conf_extension_required')); }
+    if (!file.size) { clearWgConf(true); return report('wg-conf', fault('empty_file')); }
+    if (file.size > WG_CONF_LIMIT) { clearWgConf(true); return report('wg-conf', fault('file_too_large')); }
+    clearWgConf(false);
+    const gen = wgConfGen;
+    let text;
+    try {
+      text = await readConfText(file);
+    } catch (error) {
+      if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+      return report('wg-conf', error?.code ? error : fault('file_unreadable'));
+    }
+    if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+    return work('wg-conf', async () => {
+      if (gen !== wgConfGen || sheet !== 'wg-conf') return;
+      const reply = await act('wireguard.preview', {text, name: file.name || ''});
+      if (gen !== wgConfGen || sheet !== 'wg-conf') {
+        if (reply?.confirm) act('wireguard.cancel', {confirm: reply.confirm}).catch(() => {});
+        return;
+      }
+      wgConfPreview = reply;
+      renderWgConf();
+    });
+  }
+  async function connectAddedWg(ids, shieldOn) {
+    if (!shieldOn && ids.length >= 1) {
+      await act('select', {id: ids[0]});
+      goTo('', false, true);
+      await connect({country: '', strategy: 'manual', chain: []}, true);
+    } else if (running()) {
+      return;
+    } else {
+      goTo('', false, true);
+      await connect({country: ''}, true);
+    }
+  }
+  function saveWgConf(shouldConnect) {
+    const current = wgConfPreview;
+    if (!current?.confirm) return;
+    return work('wg-conf', async () => {
+      let reply;
+      try {
+        reply = await act('wireguard.add', {confirm: current.confirm});
+      } catch (error) {
+        if (error?.code === 'confirm_expired' || error?.code === 'confirm_required') clearWgConf(false);
+        throw error;
+      }
+      clearWgConf(false);
+      const ids = list(reply.ids);
+      const shieldOn = (view?.options?.shield && view.options.shield !== 'one') || (view?.shield?.level && view.shield.level !== 'one');
+      if (!shouldConnect) {
+        notice('wg-conf', reply.added
+          ? {key: 'added', values: {count: reply.added}, tone: 'good', buttons: running() ? [] : [[withSize('connect'), () => work('wg-conf', () => connectAddedWg(ids, shieldOn))]]}
+          : {key: 'addedDuplicate', buttons: running() ? [] : [[withSize('connect'), () => work('wg-conf', () => connectAddedWg(ids, shieldOn))]]});
+        return;
+      }
+      if (shieldOn && running()) {
+        notice('wg-conf', reply.added
+          ? {key: 'added', values: {count: reply.added}, tone: 'good'}
+          : {key: 'addedDuplicate'});
+        return;
+      }
+      await connectAddedWg(ids, shieldOn);
+    });
   }
 
   // ---- Which sites ------------------------------------------------------------
@@ -6246,6 +6483,7 @@
       if (focused?.isConnected) focused.focus({preventScroll: true});
     }
     el('keys-empty').hidden = items.length > 0;
+    if (el('keys-empty-actions')) el('keys-empty-actions').hidden = items.length > 0;
     el('search').hidden = items.length < 10 && !query;
     el('test-all').hidden = !items.length;
     el('show-more').hidden = matching.length <= limit;
@@ -6670,8 +6908,14 @@
   }
   const family = createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
     notice, copy, saveFile, openSection, day});
+  const homeExit = createHomeExitPage({el, label, node, button, write, picture, tools, task, look, work,
+    notice, copy, openSection, moment, size});
+  const homepc = createHomePcPage({el, label, node, button, picture, tools, task, work,
+    notice, copy, saveFile, openSection, day});
   function renderTools() {
     family.render();
+    homeExit.render();
+    homepc.render();
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
     const whole = bypassing() && session().system_proxy === true;
@@ -7677,11 +7921,117 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     return paths;
   }
-  function secretLine(password) {
+  function secretLine(password, area = 'handoff') {
     const box = node('div', 'ob-copy');
-    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy('handoff', password), 'button light compact'));
+    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy(area, password), 'button light compact'));
     return [box, node('div', 'ob-risk', label('handoff.passwordHint'))];
   }
+  // ---- One-click travel kit before a trip ----------------------------------------
+
+  let tripkitPlan = null, tripkitSeq = 0;
+  function fillTripkitCountries() {
+    const select = el('tripkit-country');
+    if (!select) return;
+    const chosen = select.value;
+    const sorted = [...COUNTRIES_LIST].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
+    const empty = node('option', '', label('tripkit.chooseCountry'));
+    empty.value = '';
+    select.replaceChildren(empty, ...sorted.map(item => {
+      const option = node('option', '', getCountryName(item.code));
+      option.value = item.code;
+      return option;
+    }));
+    if (chosen && sorted.some(item => item.code === chosen)) select.value = chosen;
+  }
+  function tripkitSelection() {
+    const apps = el('tripkit-apps');
+    return {
+      country: el('tripkit-country').value,
+      format: el('tripkit-format').value || 'zip',
+      platforms: apps ? [...apps.querySelectorAll('input:checked')].map(box => box.value) : [],
+      iphone: Boolean(el('tripkit-iphone')?.checked),
+      language: lang,
+    };
+  }
+  function tripkitPlatformName(id) {
+    const box = el('tripkit-apps')?.querySelector(`input[value="${id}"]`);
+    return box?.parentElement?.querySelector('span')?.textContent || id;
+  }
+  function tripkitItemName(item) {
+    if (item.kind === 'servers') return label('tripkit.item.servers');
+    if (item.kind === 'iphone') return label('tripkit.item.iphone');
+    if (item.kind === 'memo') return label('tripkit.item.memo');
+    if (item.kind === 'installer') return tripkitPlatformName(item.platform || item.name);
+    return item.name;
+  }
+  function forgetTripkit() {
+    tripkitSeq += 1;
+    tripkitPlan = null;
+    if (!el('tripkit-review')) return;
+    el('tripkit-review').hidden = true;
+    el('tripkit-build').disabled = true;
+    el('tripkit-items').replaceChildren();
+    el('tripkit-result').hidden = true;
+    el('tripkit-result').replaceChildren();
+  }
+  function previewTripkit() {
+    forgetTripkit();
+    const params = tripkitSelection();
+    if (!params.country) {
+      notice('tripkit', {key: 'tripkit.err.invalidCountry', tone: 'bad'});
+      el('tripkit-country').focus();
+      return;
+    }
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const plan = await task('tripkit.plan', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = params;
+      write(el('tripkit-summary'), label('tripkit.summary', {
+        total: size(plan.total_bytes),
+        download: size(plan.download_bytes),
+        kind: label(plan.exact ? 'tripkit.exact' : 'tripkit.estimate'),
+      }));
+      el('tripkit-items').replaceChildren(...list(plan.items).map(item => {
+        const row = node('li', '');
+        row.append(node('bdi', '', tripkitItemName(item)), ' · ', node('bdi', '', size(item.bytes)));
+        if (item.cached) row.append(' · ', node('bdi', '', label('tripkit.cached')));
+        return row;
+      }));
+      const checksText = String(plan.verification || '').startsWith('pwpack')
+        ? label('tripkit.checksPack') : label('tripkit.checksOnline');
+      write(el('tripkit-checks'), label('tripkit.checks', {checks: checksText}));
+      el('tripkit-review').hidden = false;
+      el('tripkit-build').disabled = false;
+      el('tripkit-build').focus({preventScroll: true});
+    });
+  }
+  function buildTripkit() {
+    if (!tripkitPlan) return;
+    const params = {...tripkitPlan, consent: true};
+    const seq = tripkitSeq;
+    return work('tripkit', async () => {
+      const made = await task('tripkit.build', params);
+      if (seq !== tripkitSeq) return;
+      tripkitPlan = null;
+      el('tripkit-review').hidden = true;
+      el('tripkit-build').disabled = true;
+      el('tripkit-result').replaceChildren(
+        node('p', '', label('tripkit.ready', {
+          size: size(made.size),
+          servers: made.servers || 0,
+          countryCount: made.country_servers || 0,
+          country: getCountryName(made.country || params.country),
+        })),
+        copyPath(made.path, true, 'tripkit'),
+        ...(params.iphone && made.has_iphone === false ? [node('p', 'hint', label('tripkit.iphoneSkipped'))] : []),
+        ...(made.memo ? [node('p', 'hint', label('tripkit.memoHint', {memo: made.memo}))] : []),
+        ...(made.password ? secretLine(made.password, 'tripkit') : []),
+      );
+      el('tripkit-result').hidden = false;
+    });
+  }
+
   function showHandoff(...parts) {
     el('handoff-result').replaceChildren(...parts);
     el('handoff-result').hidden = false;
@@ -7700,11 +8050,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
         ...(made.password ? secretLine(made.password) : []));
     });
   }
-  function copyPath(path, onDisk = false) {
+  function copyPath(path, onDisk = false, area = 'handoff') {
     const box = node('div', 'ob-copy'), text = node('code', '', path);
     text.dir = 'ltr';
-    box.append(text, button('copy', () => copy('handoff', path), 'button light compact'));
-    if (onDisk) box.append(button('reveal', () => work('handoff', () => reveal(path)), 'button light compact'));
+    box.append(text, button('copy', () => copy(area, path), 'button light compact'));
+    if (onDisk) box.append(button('reveal', () => work(area, () => reveal(path)), 'button light compact'));
     return box;
   }
   function giveWifi(accept = false) {
@@ -8159,6 +8509,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
     el('volunteer-form').hidden = on;
     el('volunteer-stop').hidden = !on;
+    if (el('volunteer-get')) el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
     if (!on) return write(el('volunteer-now'), '');
     const limit = bridge.settings?.daily_mb, today = size((bridge.today_mb || 0) * 1e6);
     write(el('volunteer-now'), [label(bridgePhases.has(bridge.phase) ? 'volunteer.p.' + bridge.phase : errorKeys.get(bridge.phase) || 'volunteer.p.waiting'),
@@ -8229,6 +8580,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (!opened('log')) return;
     const events = list(view?.events).slice(-30).reverse(), area = el('log-list'), signature = lang + JSON.stringify(events);
     el('log-empty').hidden = events.length > 0;
+    if (el('log-empty-actions')) el('log-empty-actions').hidden = events.length > 0;
     if (area.dataset.signature === signature) return;
     area.dataset.signature = signature;
     area.replaceChildren(...events.map(event => {
@@ -8265,6 +8617,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    if (sheet === 'wg-conf') renderWgConf();
     renderBuy();
     homeDevices.renderTile();
     if (opened('phone')) {
@@ -8278,11 +8631,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPageState();
     renderDns();
     const current = session().current;
-    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
+    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : running() ? '' : label('firstrun.ipNeedConnect'));
+    if (el('ip-connect')) el('ip-connect').hidden = running() || bypassing();
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     window.pwbVault?.sync(view, leaveBridge);
-    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+    for (const name of ['main', 'wg-conf', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'homeexit', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
@@ -8334,6 +8688,33 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
+  click('wg-conf-pick', () => el('wg-conf-file').click());
+  el('wg-conf-file').addEventListener('change', () => {
+    const files = el('wg-conf-file').files;
+    inspectWgFile(files ? [...files] : []);
+  });
+  for (const zoneId of ['wg-conf-drop', 'wg-conf-preview']) {
+    const zone = el(zoneId);
+    for (const kind of ['dragenter', 'dragover']) {
+      zone.addEventListener(kind, event => {
+        event.preventDefault();
+        zone.classList.add('ob-wg-drop-over');
+      });
+    }
+    zone.addEventListener('dragleave', event => {
+      if (!zone.contains(event.relatedTarget)) zone.classList.remove('ob-wg-drop-over');
+    });
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      zone.classList.remove('ob-wg-drop-over');
+      const files = event.dataTransfer?.files;
+      if (!files || !files.length) return;
+      inspectWgFile([...files]);
+    });
+  }
+  click('wg-conf-connect', () => saveWgConf(true));
+  click('wg-conf-add-only', () => saveWgConf(false));
+  click('wg-conf-other', () => { clearWgConf(true); notice('wg-conf'); el('wg-conf-file').click(); });
   for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', () => mainButton());
   const alsoWarp = () => withWarp ? {use_warp: el('find-warp').checked} : {};
@@ -8475,7 +8856,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
   el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', event => {
-    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries')) return;     // Saved at once.
+    if (event.target?.name === 'ob-apps-mode' || event.target?.closest('#ob-networks') || event.target?.closest('#ob-site-countries') ||
+        event.target?.closest('#ob-first-way')) return;     // Saved at once.
     routesDirty = true;
     notice('routes');
     if (event.target !== el('set-agree')) el('set-agree').checked = false;
@@ -8699,10 +9081,19 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const name of ['tunnel', 'psiphon']) click(name + '-run', () => runProgram(name));
   for (const name of ['tunnel', 'turn', 'psiphon']) click(name + '-stop', () => work(name, () => act(name + '.stop')));
   submit('volunteer-form', previewBridge);
-  el('volunteer-form').addEventListener('input', forgetBridge);
+  el('volunteer-form').addEventListener('input', () => {
+    forgetBridge();
+    if (el('volunteer-get')) {
+      const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
+      el('volunteer-get').hidden = on || Boolean(savedPath('volunteer')) || Boolean(el('volunteer-program').value.trim());
+    }
+  });
   el('volunteer-agree').addEventListener('change', () => { el('volunteer-run').disabled = !el('volunteer-agree').checked; });
   click('volunteer-run', startBridge);
   click('volunteer-stop', () => work('volunteer', () => task('volunteer.stop')));
+  if (el('keys-empty-connect')) click('keys-empty-connect', () => { showState(); });
+  if (el('log-empty-connect')) click('log-empty-connect', () => { showState(); });
+  if (el('ip-connect')) click('ip-connect', () => { showState(); });
   modemChanged();
   cloudChanged();
   el('dns-switch').addEventListener('change', switchDns);
@@ -8729,6 +9120,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
   el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  if (el('tripkit-form')) {
+    submit('tripkit-form', previewTripkit);
+    el('tripkit-form').addEventListener('change', forgetTripkit);
+    click('tripkit-build', buildTripkit);
+    fillTripkitCountries();
+  }
   for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
     el('help-days').value = choice.dataset.obDays;
     forgetHelp();
@@ -8781,6 +9178,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     hideCode();
     forgetHandoff();
     forgetReport();
+    homepc.clear();
   });
   document.addEventListener('visibilitychange', () => {
     syncLens();
@@ -8800,10 +9198,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderEntry();
     fillReport();
     forgetHandoff();
+    fillTripkitCountries();
+    forgetTripkit();
     closeDnsReview();
     render();
     if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
+    if (sheet === 'wg-conf') renderWgConf();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();
   });

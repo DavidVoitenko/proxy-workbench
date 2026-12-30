@@ -94,6 +94,8 @@ def _left(service):
         found.append('access_keys')
     if (service.folder / 'friend.json').exists():
         found.append('guests')
+    if (service.folder / 'home-exit' / 'unblock' / 'friend.json').exists():
+        found.append('home_exit')
     if service.private.get('programs', {}) or service.private.get('tor'):
         found.append('programs')
     if service.private.get('server'):

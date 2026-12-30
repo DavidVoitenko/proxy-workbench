@@ -12,8 +12,6 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 
-from proxy_workbench.workspace.yaml import loads_yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 STORES = ROOT / 'packaging' / 'stores'
 PACKAGES = STORES / 'packages'
@@ -31,6 +29,7 @@ build_extension = _load('_t_build_extension', ROOT / 'packaging' / 'build_extens
 png_check = _load('_t_png_check', STORES / 'png_check.py')
 lint_extension = _load('_t_lint_extension', STORES / 'lint_extension.py')
 generate_listings = _load('_t_generate_listings', STORES / 'generate_listings.py')
+forms = _load('_t_store_forms', STORES / 'forms.py')
 
 
 def _repack_zip(src_zip: Path, mutator) -> bytes:
@@ -60,7 +59,7 @@ class StoreExtensionBuildTests(unittest.TestCase):
                 self.assertTrue(zip_path.is_file(), f'missing {zip_path}')
                 actual_bytes = zip_path.read_bytes()
                 fresh_bytes = build_extension.build_zip_bytes(
-                    build_extension.collect_target_payloads(target, store=True), store=True
+                    build_extension.collect_target_payloads(target, store=True)
                 )
                 self.assertEqual(actual_bytes, fresh_bytes)
                 with zipfile.ZipFile(zip_path) as archive:
@@ -161,6 +160,34 @@ class StoreExtensionBuildTests(unittest.TestCase):
         def corrupt_icon(items):
             items['icons/icon-128.png'] = b'not-a-png'
 
+        def unused_permission(items):
+            for name in items:
+                if name.endswith('.js'):
+                    items[name] = items[name].replace(b'alarms.create', b'alarms.get')
+
+        def api_without_permission(items):
+            items['shared/popup.js'] += b'\nchrome.cookies.getAll({});\n'
+
+        def new_power(items):
+            m = json.loads(items['manifest.json'])
+            m['content_scripts'] = [{'matches': ['https://example.org/*'], 'js': ['shared/popup.js']}]
+            items['manifest.json'] = json.dumps(m).encode('utf-8')
+
+        def covered_hosts(items):
+            m = json.loads(items['manifest.json'])
+            m['host_permissions'].append('<all_urls>')
+            items['manifest.json'] = json.dumps(m).encode('utf-8')
+
+        def key_twice(items):
+            items['_locales/en/messages.json'] = items['_locales/en/messages.json'].replace(
+                b'{', b'{ "connect": { "message": "x" },', 1)
+
+        def reserved_name(items):
+            items['_notes.json'] = b'{}'
+
+        def foreign_file(items):
+            items['shared/tool.wasm'] = b'x'
+
         for label, mutator, expected_fragment in (
             ('eval', add_eval, 'eval'),
             ('innerHTML', add_inner_html, 'inner_html'),
@@ -170,6 +197,13 @@ class StoreExtensionBuildTests(unittest.TestCase):
             ('test_csp', add_test_csp, 'test-only origin'),
             ('oversized_name', oversized_name, 'ext_name length'),
             ('corrupt_icon', corrupt_icon, 'Invalid icon PNG'),
+            ('unused_permission', unused_permission, 'Permission alarms is not used'),
+            ('api_without_permission', api_without_permission, 'uses cookies without its permission'),
+            ('new_power', new_power, 'Unexpected key in manifest.json: content_scripts'),
+            ('covered_hosts', covered_hosts, 'already covers https://www.gstatic.com/generate_204'),
+            ('key_twice', key_twice, 'is written twice'),
+            ('reserved_name', reserved_name, 'keep names that start with "_"'),
+            ('foreign_file', foreign_file, 'Unexpected type of file'),
         ):
             with self.subTest(label):
                 bad = _repack_zip(chrome_zip, mutator)
@@ -245,6 +279,85 @@ class StoreListingsTests(unittest.TestCase):
         self.assertTrue(any('missing locales' in e for e in errs2), errs2)
 
 
+    def test_extension_descriptions_are_sentences_of_the_translated_guide(self):
+        for store_name in generate_listings.EXTENSION_STORES:
+            data = json.loads((STORES / store_name / 'listings.json').read_text(encoding='utf-8'))
+            for readme_code, ext_code, _ in generate_listings.LOCALES:
+                with self.subTest(store=store_name, lang=ext_code):
+                    lead, use, know = generate_listings._guide(readme_code)
+                    text = data[ext_code]['description']
+                    for line in (lead, *use, *know[:5], *know[6:]):
+                        self.assertIn(line, text)
+
+    def test_edge_refuses_short_texts_other_browsers_and_long_search_words(self):
+        data = json.loads((STORES / 'edge-addons' / 'listings.json').read_text(encoding='utf-8'))
+        for field, value, fragment in (
+            ('description', 'Too short. ' * 9, 'must be 250..10000'),
+            ('description', 'Works in Firefox as well. ' * 12, 'no other browser'),
+            ('search_terms', ['x' * 31], 'at most 7 terms'),
+            ('store_language', '', 'say which language of the store'),
+        ):
+            with self.subTest(field=field, fragment=fragment):
+                bad = json.loads(json.dumps(data))
+                bad['en'][field] = value
+                self.assertTrue(any(fragment in e for e in generate_listings.validate_listings('edge-addons', bad)))
+
+    def test_the_store_languages_are_known(self):
+        known = {code: sum(1 for entry in json.loads((STORES / code / 'listings.json').read_text(encoding='utf-8')).values()
+                           if entry['store_language']) for code in generate_listings.EXTENSION_STORES}
+        self.assertEqual(known, {'chrome-web-store': 19, 'firefox-addons': 15, 'edge-addons': 24})
+
+
+class StoreFormsTests(unittest.TestCase):
+    def test_forms_fit_the_manifests_and_answers_are_written_from_them(self):
+        self.assertEqual(forms.check(), [])
+        for store, (folder, _, _) in forms.STORES.items():
+            with self.subTest(store):
+                self.assertEqual((STORES / folder / 'answers.md').read_text(encoding='utf-8'), forms.answers(store),
+                                 'Run python3 packaging/stores/forms.py')
+
+    def test_a_permission_without_a_reason_and_a_long_text_are_refused(self):
+        for change, fragment in (
+            (lambda f: f['permissions'].pop('alarms'), 'has no reason for it'),
+            (lambda f: f['permissions'].update(tabs={'chrome': 'x', 'ru': 'x'}), 'does not ask for it'),
+            (lambda f: f['hosts']['chrome'].pop('<all_urls>'), 'only in one of'),
+            (lambda f: f['purpose'].update(en='x' * 1001), 'the form takes 1000'),
+            (lambda f: f['permissions']['proxy'].update(ru=''), 'no Russian meaning'),
+        ):
+            with self.subTest(fragment):
+                bad = forms.load()
+                change(bad)
+                self.assertTrue(any(fragment in e for e in forms.check(bad)), forms.check(bad))
+
+    def test_answers_admit_what_the_extension_keeps_and_sends(self):
+        types = forms.load()['data']['types']
+        self.assertEqual({name for name, (yes, _) in types.items() if yes},
+                         {'Authentication information', 'Location', 'Web history'})
+        self.assertEqual(len(types), 9)
+        for page, heading in (('privacy.md', '## Browser extension'), ('privacy.ru.md', '<a id="browser-extension"></a>')):
+            text = (ROOT / 'docs' / page).read_text(encoding='utf-8')
+            self.assertIn(heading, text)
+            section = text.split(heading, 1)[1]
+            for word in ('Limited Use', 'raw.githubusercontent.com', 'raw.githack.com', 'cdn.jsdelivr.net',
+                         'www.gstatic.com', 'api64.ipify.org', 'contact@proxyworkbench.com'):
+                self.assertIn(word, section)
+
+    def test_the_folder_for_sending_holds_everything_and_asks_nothing_from_the_network(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = forms.write_ready(Path(tmp) / 'stores')
+            text = page.read_text(encoding='utf-8')
+            self.assertNotRegex(text, r'(?:src|href)="https?:')
+            for store, (_, browser, _) in forms.STORES.items():
+                here = page.parent / store
+                name = f'proxy-workbench-extension-{browser}-store.zip'
+                self.assertEqual((here / name).read_bytes(), (PACKAGES / name).read_bytes())
+                for picture in forms.PICTURES[store]:
+                    self.assertTrue((here / picture).is_file(), picture)
+                self.assertTrue((here / 'texts' / 'ru.txt').is_file())
+            for link in re.findall(r'(?:src|href)="([^"#]+)"', text):
+                self.assertTrue((page.parent / link).exists(), link)
+
+
 class StoreAssetsTests(unittest.TestCase):
     def test_png_checker_rejects_corrupt_bytes(self):
         with self.assertRaises(ValueError):
@@ -262,10 +375,7 @@ class StoreAssetsTests(unittest.TestCase):
             (ext_dir / 'logo-300.png', 300, 300, None, 5_000_000),
             (ext_dir / 'promo-small-440x280.png', 440, 280, False, 5_000_000),
             (ext_dir / 'promo-marquee-1400x560.png', 1400, 560, False, 5_000_000),
-            (ext_dir / 'shot-01-connected-1280x800.png', 1280, 800, False, 5_000_000),
-            (ext_dir / 'shot-02-countries-1280x800.png', 1280, 800, False, 5_000_000),
-            (ext_dir / 'shot-03-site-rules-1280x800.png', 1280, 800, False, 5_000_000),
-            (ext_dir / 'shot-04-gateway-privacy-1280x800.png', 1280, 800, False, 5_000_000),
+            *((folder / name, 1280, 800, False, 5_000_000) for folder in (ext_dir, ext_dir / 'ru') for name in forms.SHOTS),
             (desk_dir / 'logo-300.png', 300, 300, None, 50_000_000),
             (desk_dir / 'shot-01-vpn-1366x768.png', 1366, 768, False, 50_000_000),
             (desk_dir / 'shot-02-proxies-1366x768.png', 1366, 768, False, 50_000_000),
@@ -317,15 +427,10 @@ class StoreConfigsAndDocsTests(unittest.TestCase):
             name = el.attrib[f'{ns}name']
             self.assertIn(name, android_ans, f'Google Play answers missing {name}')
 
-    def test_fdroid_yaml_and_ms_store_config_parse(self):
-        text = (STORES / 'fdroid' / 'org.proxyworkbench.vpn.yml').read_text(encoding='utf-8')
-        # The workspace reader requires shell commands and regular expressions to be quoted.
-        text = re.sub(r'(?m)^( +\- |UpdateCheckMode: )((?:echo |export |Tags ).+)$',
-                      lambda m: m[1] + json.dumps(m[2]), text)
-        recipe = loads_yaml(text)
-        self.assertEqual(recipe['License'], 'GPL-3.0-only')
-        self.assertEqual(recipe['RepoType'], 'git')
-        self.assertIn('export WITHOUT_TOR=1', recipe['Builds'][0]['build'])
+    def test_ms_store_config_parses_and_fdroid_has_one_recipe(self):
+        # The recipe itself is checked in test_fdroid_recipe.py. A second one beside the texts would grow old.
+        self.assertEqual([path.relative_to(ROOT).as_posix() for path in (ROOT / 'packaging').rglob('org.proxyworkbench.vpn.yml')],
+                         ['packaging/fdroid/metadata/org.proxyworkbench.vpn.yml'])
 
         ms_cfg = json.loads((STORES / 'microsoft-store' / 'package-config.json').read_text(encoding='utf-8'))
         self.assertEqual(ms_cfg['installer_type'], 'exe')
@@ -340,7 +445,8 @@ class StoreConfigsAndDocsTests(unittest.TestCase):
             *(STORES / name / 'steps.ru.md' for name in generate_listings.LIMITS),
             *(STORES / name / 'answers.md' for name in generate_listings.LIMITS),
         ]
-        email_re = re.compile(r'[A-Za-z0-9._%+-]+@(?!proxy-workbench\.org)[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+        # The number of the extension and the public address of the project are not personal.
+        email_re = re.compile(r'(?!contact@proxyworkbench\.com)\b[A-Za-z0-9._%+-]+@(?!proxy-workbench\.org)[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
         for path in guide_paths:
             with self.subTest(path=path.relative_to(ROOT).as_posix()):
                 text = path.read_text(encoding='utf-8')

@@ -43,6 +43,7 @@ import org.proxyworkbench.vpn.qr.Qr;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Television;
 
 /**
  * What every page outside of the main one is made of: the sign of the app, one headline, a picture, panes of
@@ -90,7 +91,7 @@ public final class Parts {
         if (!whole) return;
         page.setClipChildren(false);
         page.setClipToPadding(false);
-        edges(app.getResources().getDisplayMetrics().widthPixels);
+        edges(ui.room());
         // The phone is turned without a new page, and what was typed stays.
         page.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> { if (oldR > oldL && r - l != oldR - oldL) page.post(() -> edges(r - l)); });
     }
@@ -319,7 +320,7 @@ public final class Parts {
         box.setBackground(new Pane(this, Pane.LIT, Ui.RADIUS_CARD, null));
         box.setTag(CARD);
         android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
-        int side = flat() ? Math.min(dp(160), screen.heightPixels - dp(180))
+        int side = ui.tv ? Math.min(dp(Television.CODE), screen.heightPixels - dp(240)) : flat() ? Math.min(dp(160), screen.heightPixels - dp(180))
             : shortScreen() ? Math.min(dp(188), screen.widthPixels - dp(96))
             : Math.min(dp(240), screen.widthPixels - dp(96));
         QrView code = new QrView(this, Qr.draw(text));
@@ -371,7 +372,7 @@ public final class Parts {
     private TextView plain(String text, float size, int weight, int color) {
         TextView view = new TextView(app);
         view.setText(Ui.tidy(text));
-        view.setTextSize(size);
+        view.setTextSize(Television.letters(size, ui.tv));
         view.setTextColor(color);
         view.setIncludeFontPadding(false);
         view.setTypeface(Ui.weight(weight));
@@ -986,6 +987,7 @@ public final class Parts {
                 edit.setSingleLine(true);
             }
             Ui.guard(edit);
+            if (!lines) ui.done(edit);
             row.addView(edit, Ui.share());
             clear = image("close", 16, ui.text());
             clear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);

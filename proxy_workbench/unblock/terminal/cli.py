@@ -217,6 +217,27 @@ def _parser():
     item.add_argument('--accept-public', action='store_true', help=tr('разрешить общую сеть Wi-Fi', 'allow a shared Wi-Fi network'))
     item.add_argument('--output', metavar='FILE', help=tr('сохранить в файл вместо вывода', 'save to a file instead of printing'))
 
+    sub = group('tripkit', 'собрать набор перед поездкой в один клик', 'build a one-click travel kit before a trip')
+    for action_name, ru_desc, en_desc in (
+        ('plan', 'показать размер и состав набора до скачивания', 'show kit size and contents before downloading'),
+        ('build', 'собрать и проверить набор перед поездкой', 'build and verify a travel kit before a trip'),
+    ):
+        item = command(action_name, ru_desc, en_desc, sub)
+        item.add_argument('country', help=tr('код страны из двух букв ISO', 'two-letter ISO country code'))
+        item.add_argument('--platform', action='append', default=[],
+                          help=tr('добавить установщик (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)',
+                                  'include an installer (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)'))
+        item.add_argument('--no-iphone', action='store_true', help=tr('не добавлять профили для iPhone', 'do not include iPhone profiles'))
+        item.add_argument('--format', choices=('zip', 'folder'), default='zip', help=tr('архив zip или папка', 'zip archive or folder'))
+        item.add_argument('--lang', default='en', help=tr('язык памятки (код из двух букв)', 'memo language (two-letter code)'))
+        item.add_argument('--pack', metavar='FILE', help=tr('готовый файл .pwpack вместо загрузки', 'use a local .pwpack file instead of downloading'))
+        if action_name == 'build':
+            item.add_argument('--yes', action='store_true', help=yes)
+    item = command('verify', 'проверить набор перед поездкой без интернета', 'verify a travel kit offline', sub)
+    item.add_argument('path', help=tr('путь к папке или архиву .zip', 'path to a folder or .zip archive'))
+    item.add_argument('--password-stdin', action='store_true',
+                      help=tr('прочитать пароль от .pwopen из стандартного ввода', 'read the .pwopen password from standard input'))
+
     sub = group('handoff', 'передать приложение и ключи без интернета', 'hand over the application and keys without internet')
     item = command('create', 'собрать файл .pwopen', 'make a .pwopen file', sub)
     item.add_argument('id', nargs='*', help=tr('ключи из list', 'keys from list'))
@@ -663,6 +684,49 @@ def _recover(args):
         }.get(result['state'], tr('Возвращать нечего.', 'There is nothing to give back.')))
 
 
+def _tripkit(args):
+    with Client(args) as client:
+        if args.what == 'verify':
+            password = None
+            if args.password_stdin:
+                password = secret(None, tr('Пароль (Enter, если его нет):', 'Password (Enter if there is none):'))
+            reply = client.act('tripkit.verify', path=args.path, password=password or None)
+            return client.show(
+                {key: value for key, value in reply.items() if key != 'ok'},
+                tr(f'Набор проверен ({reply["country"]}, файлов: {reply["files_checked"]}).',
+                   f'Kit verified ({reply["country"]}, files: {reply["files_checked"]}).'),
+            )
+        common = dict(country=args.country, platforms=args.platform, iphone=not args.no_iphone,
+                      format=args.format, language=args.lang, pack=args.pack)
+        if args.what == 'plan':
+            reply = client.act('tripkit.plan', **common)
+            lines = [
+                tr(f'Страна: {reply["country"]}, формат: {reply["format"]}, всего: {reply["total_bytes"]} Б, '
+                   f'к загрузке: {reply["download_bytes"]} Б ({"точно" if reply["exact"] else "оценка"})',
+                   f'Country: {reply["country"]}, format: {reply["format"]}, total: {reply["total_bytes"]} B, '
+                   f'to download: {reply["download_bytes"]} B ({"exact" if reply["exact"] else "estimate"})'),
+                *(f'  - {row["name"]}: {row["bytes"]} B' for row in reply['items']),
+            ]
+            return client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
+        consent = args.yes
+        if not consent and sys.stdin.isatty() and not client.json:
+            prompt = (
+                tr('Собрать набор из файла .pwpack? [y/N]: ', 'Build the kit from the .pwpack file? [y/N]: ')
+                if args.pack else
+                tr('Скачать файлы и собрать набор? [y/N]: ', 'Download files and build the kit? [y/N]: ')
+            )
+            answer = input(prompt)
+            consent = answer.strip().lower() in ('y', 'yes', 'д', 'да')
+        reply = client.act('tripkit.build', consent=consent, **common)
+        lines = [
+            tr(f'Готово: {reply["path"]} ({reply["size"]} Б, серверов: {reply["servers"]})',
+               f'Ready: {reply["path"]} ({reply["size"]} B, servers: {reply["servers"]})'),
+            tr(f'Пароль от .pwopen: {reply["password"]}. Сохраните его отдельно.',
+               f'Password for .pwopen: {reply["password"]}. Keep it separately.'),
+        ]
+        return client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
+
+
 def _handoff(args):
     with Client(args) as client:
         if args.what == 'create':
@@ -1093,7 +1157,7 @@ def _report(args):
         client.show(dict(text=reply['text'], file=reply['file']['name'], github=reply['github']), *lines)
 
 
-_COMMANDS = dict(install=_install, recover=_recover, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, service=_service, down=_down, status=_status,
+_COMMANDS = dict(install=_install, recover=_recover, tripkit=_tripkit, handoff=_handoff, add=_add, subscribe=_subscribe, list=_list, test=_test, remove=_remove, up=_up, service=_service, down=_down, status=_status,
                  diagnose=_diagnose, desync=_desync, telegram=_telegram, server=_server, relay=_relay, share=_share,
                  sharing=_sharing, public=_public, tor=_tor, warp=_warp, dns=_dns, report=_report,
                  **service_commands.COMMANDS, **service_leave.COMMANDS, **service_vault.COMMANDS)

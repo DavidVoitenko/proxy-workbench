@@ -655,6 +655,8 @@ while True:
 
         self.init_stub = self._write_exec('init-stub', f'''#!/bin/sh
 printf '%s\\n' "init $*" >> "{self.state_dir}/calls.log"
+# On a router procd ends the core here. Nobody else would, and it would run on this computer for ever.
+[ "$1" != stop ] || [ ! -f "{self.run_dir}/core.pid" ] || kill "$(cat "{self.run_dir}/core.pid")"
 exit 0
 ''')
 
@@ -938,8 +940,16 @@ start_service || exit 1
         self.assertIn('proxy_workbench_vpn', self._nft_tables())
         self.assertTrue(self.run_dir.exists())
         self.assertTrue(self.cache_dir.exists())
+        core = int((self.run_dir / 'core.pid').read_text())
+        os.kill(core, 0)
 
         subprocess.run(['sh', str(LIBEXEC / 'cleanup.sh'), 'prerm'], env=env, check=True)
+        for _ in range(100):
+            if not (self.state_dir / 'last_core_host').exists():       # The stand-in removes it as its last act.
+                break
+            time.sleep(.05)
+        else:
+            self.fail(f'the core {core} is still running')
         subprocess.run(['sh', str(LIBEXEC / 'cleanup.sh'), 'postrm'], env=env, check=True)
 
         calls = (self.state_dir / 'calls.log').read_text()

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "proxy-workbench"
 # Must equal proxy_workbench.base.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
-version = "4.6.1"
+version = "4.7.0"
 description = "Free VPN and free proxies in one open-source app: it finds servers and proxies in public lists, tests them from your own device and keeps the ones that work now. Desktop, command line, API, MCP"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -100,6 +100,7 @@ packages = [
   "proxy_workbench.unblock.nodes",
   "proxy_workbench.unblock.servers",
   "proxy_workbench.unblock.service",
+  "proxy_workbench.unblock.service.one_site",
   "proxy_workbench.unblock.sharing",
   "proxy_workbench.unblock.terminal",
   "proxy_workbench.unblock.ways",

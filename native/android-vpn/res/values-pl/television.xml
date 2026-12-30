@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Wpisz na telefonie</string>
+    <string name="tv_phone_hint">Bez wybierania liter pilotem</string>
+    <string name="tv_phone_wifi">Połącz telefon z tą samą siecią Wi-Fi co ten telewizor</string>
+    <string name="tv_phone_paste">Wklej swój serwer na stronie i wyślij</string>
+    <string name="tv_phone_safe">Tekst idzie przez Wi-Fi bez szyfrowania. Rób to tylko w sieci domowej.</string>
+    <string name="tv_phone_send">Wyślij do telewizora</string>
+    <string name="tv_phone_sent">Wysłano. Spójrz na telewizor.</string>
+</resources>

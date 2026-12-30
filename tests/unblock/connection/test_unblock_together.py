@@ -242,7 +242,8 @@ class OneRuleTests(unittest.TestCase):
     FOLDER = Path(service_promise.__file__).parent
 
     def lines(self, pattern, but=()):
-        return [f'{path.name}: {line.strip()}' for path in sorted(self.FOLDER.glob('*.py')) if path.name not in but
+        files = sorted((*self.FOLDER.rglob('*.py'), self.FOLDER.parent / 'sharing/homepc.py'), key=lambda path: path.name)
+        return [f'{path.name}: {line.strip()}' for path in files if path.name not in but
                 for line in path.read_text('utf-8').splitlines() if re.search(pattern, line) and not line.strip().startswith('#')]
 
     def test_the_rule(self):

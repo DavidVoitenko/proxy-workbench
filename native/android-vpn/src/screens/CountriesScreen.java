@@ -28,11 +28,13 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Polish;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Flags;
 import org.proxyworkbench.vpn.ui.Glass;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** Only the tab is restored by the shell. Search text and server names never go into a Bundle. */
@@ -78,7 +80,7 @@ public final class CountriesScreen extends Screen {
 
     @Override public void build() {
         p = new Parts(this, false);
-        edges(app.getResources().getDisplayMetrics().widthPixels);
+        edges(ui.room());
         page.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             if (oldR > oldL && r - l != oldR - oldL) page.post(() -> edges(r - l));
         });
@@ -233,6 +235,7 @@ public final class CountriesScreen extends Screen {
             Countries.Speed speed = Countries.Speed.of(delay == null ? Known.speed(node.key) : delay);
             String label = Lang.quoted(plain);
             LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> app.open(new KeyScreen(node.key)));
+            Remote.mark(row,"own " + node.key);
             Flags.add(row,ui,code,ui.large() ? 36 : Parts.TILE);
             LinearLayout words = Face.words(ui,row);
             ui.type(words,label,18,600);
@@ -386,6 +389,9 @@ public final class CountriesScreen extends Screen {
         }
         if (selected) Glass.apply(ui,row,Glass.SELECTED,Ui.RADIUS_CARD);
         row.setSelected(selected);
+        // For a remote control: the page begins at the choice of now, and the light stays on a country whose numbers change.
+        row.setFocusedByDefault(selected);
+        Remote.mark(row,"country " + code);
         int size = ui.dp(ui.large() ? 36 : Parts.TILE);
         if (auto) row.addView(ui.image("flash",30,selected ? ui.text() : ui.emerald()),new LinearLayout.LayoutParams(size,ui.dp(30)));
         else Flags.add(row,ui,code,ui.large() ? 36 : Parts.TILE);
@@ -423,7 +429,7 @@ public final class CountriesScreen extends Screen {
         if (!word.isEmpty()) {
             TextView label = new TextView(ui.activity);
             label.setText(word);
-            label.setTextSize(12);
+            label.setTextSize(Television.letters(12, ui.tv));
             label.setSingleLine(true);
             label.setIncludeFontPadding(false);
             label.setPadding(0, ui.dp(2), 0, 0);

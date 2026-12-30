@@ -60,6 +60,19 @@
   "guide_ok": true
  },
  {
+  "id": "system-47-page-first",
+  "group": "Автозапуск и фон",
+  "level": "simple",
+  "ru": "Быстрее открывать программу на слабом компьютере",
+  "en": "Open the app faster on a weak computer",
+  "what_ru": "Сначала появляется страница с настройками, а подключение, шлюз и локальное API загружаются следом.",
+  "what_en": "The page with your settings appears first, while the connection, the gateway and the local API load behind it.",
+  "where": "Работает само при каждом запуске",
+  "where_en": "Works by itself at every start",
+  "guide": "docs/program/start-and-background.md",
+  "guide_ok": true
+ },
+ {
   "id": "choose-start-page",
   "group": "Вид и интерфейс",
   "level": "simple",
@@ -798,8 +811,8 @@
   "level": "simple",
   "ru": "Установить приложение Workbench VPN на Android",
   "en": "Install Workbench VPN app on Android",
-  "what_ru": "Ставит отдельное приложение на устройства с Android 10 и новее со встроенным движком подключений и поиском прокси.",
-  "what_en": "Installs a standalone app on Android 10 and newer devices with built-in connection engine and proxy finder.",
+  "what_ru": "Ставит отдельное приложение на устройства с Android 8 и новее со встроенным движком подключений и поиском прокси.",
+  "what_en": "Installs a standalone app on Android 8 and newer devices with built-in connection engine and proxy finder.",
   "where": "Скачать и установить workbench-vpn-*-android-arm64.apk со страницы загрузки или релизов GitHub",
   "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
@@ -812,7 +825,7 @@
   "en": "Install the app via pip or pipx",
   "what_ru": "Ставит командную строку и локальный веб-интерфейс в окружение Python 3.11 или новее, при желании со значком трея.",
   "what_en": "Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.",
-  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1",
+  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.7.0",
   "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
@@ -2185,13 +2198,13 @@
  {
   "id": "system-46-handover",
   "group": "Обновления",
-  "level": "expert",
-  "ru": "Передать работающее ядро VPN новой версии",
-  "en": "Hand the running VPN engine to an update",
-  "what_ru": "На Mac и Linux для совместимого подключения можно включить передачу ядра при обновлении. По умолчанию она выключена.",
-  "what_en": "On Mac and Linux you can enable handover during an update for compatible connections. It is off by default.",
-  "where": "Действие обновления self-keep-connection",
-  "where_en": "Update action self-keep-connection",
+  "level": "simple",
+  "ru": "Не прерывать связь при обновлении",
+  "en": "Keep the connection during an update",
+  "what_ru": "На Mac и Linux новая версия принимает работающее подключение, поэтому загрузки и открытые страницы не обрываются. Сначала это выключено.",
+  "what_en": "On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first.",
+  "where": "Как это работает → Обновления → Не прерывать связь при обновлении",
+  "where_en": "How it works → Updates → Keep the connection during an update",
   "guide": "docs/program/auto-update.ru.md",
   "guide_ok": true
  },
@@ -2206,6 +2219,45 @@
   "where": "GitHub → servers → reliable.txt",
   "where_en": "GitHub → servers → reliable.txt",
   "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-47-trip-kit",
+  "group": "Офлайн-комплект и передача",
+  "level": "simple",
+  "ru": "Собрать набор перед поездкой в один клик",
+  "en": "Build a travel kit in one click",
+  "what_ru": "Выберите страну, формат (папка или ZIP), нужные установщики и профили для iPhone. Программа покажет размер до скачивания, проверит подписи и суммы и добавит памятку на вашем языке.",
+  "what_en": "Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language.",
+  "where": "Инструменты → Набор перед поездкой (или proxy-workbench unblock tripkit)",
+  "where_en": "Tools → Travel kit (or proxy-workbench unblock tripkit)",
+  "guide": "docs/start/before-a-trip.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-47-repeat-build",
+  "group": "Обновления",
+  "level": "expert",
+  "ru": "Собрать файл выпуска самому и сравнить",
+  "en": "Build a release file yourself and compare it",
+  "what_ru": "Команда собирает архив исходников, пакет Python, расширение или AppImage из открытого кода и сравнивает с опубликованным файлом. Если есть отличия, она называет файлы внутри. То же может сделать GitHub в вашей копии проекта.",
+  "what_en": "The command builds the source archive, Python package, extension or AppImage from the public code and compares it with the published file. If something differs, it names the files inside. GitHub can do the same in your copy of the project.",
+  "where": "python packaging/repeat_build.py build wheel --into mine, затем compare; на GitHub: Actions → Repeat the build",
+  "where_en": "python packaging/repeat_build.py build wheel --into mine, then compare; on GitHub: Actions → Repeat the build",
+  "guide": "docs/development/repeat-build.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "system-47-fallback-places",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Запасные места для скачивания на компьютере",
+  "en": "Backup download places on desktop",
+  "what_ru": "По желанию программа ищет списки серверов и по вашему адресу HTTPS, если GitHub не отвечает. Принимаются только списки с нашей подписью. Обновления пока лежат только на GitHub. Источник виден в диагностике.",
+  "what_en": "Optionally looks for server lists at your own HTTPS address too when GitHub does not respond. Only lists with our signature are accepted. For now updates are only on GitHub. The source appears in Diagnostics.",
+  "where": "Как это работает → Обновления → Запасные места для скачивания",
+  "where_en": "How it works → Updates → Backup download places",
+  "guide": "docs/start/without-internet.ru.md",
   "guide_ok": true
  }
 ]

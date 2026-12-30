@@ -21,6 +21,7 @@ UPGRADE_STAGE_PREFIX = '.pwb-upgrade-'
 INCOMPLETE_PROFILE = INSTALL_STAGE_PREFIX + 'profile'
 #: The folders of the login session, None where unset. For a program that starts outside of the profile.
 login = {}
+_archive_confirmed = False
 
 
 def _plain(info):
@@ -266,11 +267,46 @@ def _incomplete_windows_copy(root):
         return any(entry.name.casefold().startswith(INSTALL_STAGE_PREFIX) for entry in entries)
 
 
+def _opened_in_archive(root):
+    """Whether this program lies alone in the temporary folder: it was opened inside the ZIP.
+
+    Windows and archivers unpack only the file with the double click. The network component stays in the ZIP, and the
+    folder is soon removed, also below an entry that starts the program with Windows.
+    """
+    if Path(sys.executable).name.casefold() != 'proxy-workbench-gui.exe' or (root / 'proxy-workbench-cli.exe').exists():
+        return False
+    with suppress(OSError):
+        return any(os.path.samefile(folder, tempfile.gettempdir()) for folder in root.parents)
+    return False
+
+
+def _open_there():
+    import ctypes as c
+    from ctypes import wintypes as w
+    from proxy_workbench.base.branding import PRODUCT_NAME
+    box = c.WinDLL('user32.dll', use_last_error=True, winmode=0x800).MessageBoxW
+    box.argtypes = [w.HWND, w.LPCWSTR, w.LPCWSTR, w.UINT]
+    # OK/Cancel, warning icon, default Cancel, bring in front of Explorer.
+    return box(None, tr(
+        'Вы открыли программу прямо в архиве ZIP. Без остальных файлов из него VPN может не подключиться, а Windows '
+        'скоро удалит и саму программу.\n\nНажмите «Отмена», щёлкните по ZIP правой кнопкой и выберите «Извлечь все». '
+        'Затем откройте proxy-workbench-gui.exe в новой папке.\n\nВсё равно запустить отсюда?',
+        'You opened the program inside the ZIP. Without the other files the VPN may not connect, and Windows soon '
+        'removes the program itself.\n\nPress Cancel, right-click the ZIP and choose Extract All. Then open '
+        'proxy-workbench-gui.exe in the new folder.\n\nStart it from here anyway?'), PRODUCT_NAME, 0x10131) == 1
+
+
 def prepare_windows(argv):
     """Return an exit code for adoption or refusal, None for normal routing."""
+    global _archive_confirmed
     if argv[:2] == ['--wireguard-guard', 'device']:
         return None     # The part for the administrator, see `unblock.elevated`. It must not write into this profile.
     root = desktop.portable_root()
+    if (not _archive_confirmed and not argv and sys.stderr is None
+            and 'PWB_STARTED_BY_UPDATE' not in os.environ and _opened_in_archive(root)):
+        if not _open_there():
+            return 2
+        _archive_confirmed = True
     marker = desktop.portable_marker(root)
     try:
         # A fresh install can be interrupted before its marker is published.

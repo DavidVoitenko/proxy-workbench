@@ -73,7 +73,7 @@ class Apps(unittest.TestCase):
             self.assertEqual(len(re.findall(r'SystemClock\.elapsedRealtime\(\)\)\.passing\(', source)), count, name)
         opening = method(self.service, 'private void establish(')
         # Outside the VPN Android would close these apps then.
-        self.assertIn('if (isLockdownEnabled()) request.keepInside();', opening)
+        self.assertIn('if (locks()) request.keepInside();', opening)
         self.assertLess(opening.index('request.keepInside()'), opening.index('builder::addDisallowedApplication'))
 
     def test_blocking_without_a_vpn_is_noticed_during_a_connection(self):
@@ -88,7 +88,7 @@ class Apps(unittest.TestCase):
         reconcile = self.service[self.service.index('Runnable reconcile = () -> {'):self.service.index('private void reconsider(boolean checkBeside)')]
         self.assertIn('recheck();', reconcile)
         self.assertIn('recheck();', method(self.service, 'public void status(int index, String... words)'))
-        self.assertIn('request.outdated(PassingStore.apps(TunnelService.this, nodes), isLockdownEnabled())', self.service)
+        self.assertIn('request.outdated(PassingStore.apps(TunnelService.this, nodes), locks())', self.service)
 
     def test_sharing_with_a_television_survives_a_new_interface(self):
         again = method(self.service, 'void restart(VpnRequest next)')

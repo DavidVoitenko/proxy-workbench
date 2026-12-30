@@ -744,6 +744,7 @@ public final class HomeScreen extends Screen {
             refresh();
         };
         ui.touch(card, dismiss);
+        card.setFocusable(false); // for a finger. The arrows would stop at the card and never reach the two buttons in it
         LinearLayout top = ui.horizontal(card, 0);
         if (summary.country != null) Flags.add(top, ui, summary.country, 28);
         else top.addView(ui.image("globe", 24, ui.emerald()), new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));

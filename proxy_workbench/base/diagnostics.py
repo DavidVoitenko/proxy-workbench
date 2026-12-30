@@ -1637,6 +1637,7 @@ def build_bundle(*, environment: Mapping[str, Any] | None = None, status: Mappin
                  rows: Iterable[Mapping[str, Any]] = (), sources: Iterable[Mapping[str, Any] | SourceReport] = (),
                  funnel: Funnel | None = None, job: Mapping[str, Any] | None = None,
                  control: ControlVerdict | None = None, zero: ZeroResult | None = None,
+                 download_sources: Mapping[str, Any] | None = None,
                  sample: int = DEFAULT_BUNDLE_SAMPLE, policy: Redaction = DEFAULT_REDACTION,
                  row_total: int | None = None,
                  now: float | None = None, version: int = BUNDLE_SCHEMA_VERSION) -> DiagnosticBundle:
@@ -1672,6 +1673,8 @@ def build_bundle(*, environment: Mapping[str, Any] | None = None, status: Mappin
         payload['control'] = control.to_dict()
     if zero is not None:
         payload['zero_result'] = zero.to_dict()
+    if download_sources is not None:
+        payload['download_sources'] = dict(download_sources)
     payload['rows'] = {'total': total, 'sampled': len(sampled), 'items': sampled}
     redacted, notes = redact_with_notes(payload, policy)
     return DiagnosticBundle(payload=redacted, redactions=notes, created_at=created_at,

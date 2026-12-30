@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">नया वर्ज़न उपलब्ध है: %1$s।</string>
     <string name="health_msg_update_auto_off">अपने आप नए वर्ज़न की जाँच बंद है।</string>
     <string name="health_msg_update_ok">इससे नया कोई वर्ज़न पता नहीं है।</string>
+    <string name="health_source_from">स्रोत: %1$s.</string>
+    <string name="health_source_custom">आपका अपना पता</string>
+    <string name="health_source_mirror">मिरर</string>
     <string name="health_msg_crash_none">हाल में ऐप बंद होने की कोई घटना दर्ज नहीं हुई।</string>
     <string name="health_msg_crash_recorded">इस फ़ोन पर हाल में ऐप बंद होने की घटना दर्ज हुई।</string>
     <string name="health_btn_networks">नेटवर्क सेटिंग खोलें</string>

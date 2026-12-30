@@ -16,6 +16,7 @@ from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
 from proxy_workbench.delivery.release_provenance import asset_names
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
+from tests.delivery.test_findable import image_size
 from tests.support import web_support as web
 
 
@@ -320,8 +321,8 @@ class SiteSources(unittest.TestCase):
     def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
         oldest = int(re.search(r'minSdkVersion="(\d+)"', (ROOT / 'native/android-vpn/AndroidManifest.xml').read_text(encoding='utf-8'))[1])
-        self.assertEqual(oldest, 29)                    # Android 10
-        self.assertIn('version < 10', page)
+        self.assertEqual(oldest, 26)                    # Android 8
+        self.assertIn('version < 8)', page)
         self.assertIn('lang == "en" or lang == "ru" or url_foreign', page)
         self.assertIn('#old-phone', page)
         for guide_name in ('start/tv-console-router.md', 'start/tv-console-router.ru.md'):
@@ -333,7 +334,7 @@ class SiteSources(unittest.TestCase):
             with self.subTest(code):
                 android = words['download']['android']
                 self.assertEqual(android['old'].count('{version}'), 1)
-                self.assertIn('10', android['old'])
+                self.assertIn('8', android['old'])
                 self.assertTrue(android['old_link'] and android['trouble'])
                 suffix = '' if code == 'en' else f'.{code}'
                 guide = (DOCS / f'start/phone-android{suffix}.md').read_text(encoding='utf-8')
@@ -559,7 +560,7 @@ setImmediate(() => {
         for marker in ('role="tablist"', 'role="tab"', 'role="tabpanel"', 'aria-live="polite"',
                        'class="ws-fallback"', '<table class="ws-table">', '<caption>', 'ws-lamp'):
             self.assertIn(marker, inc, marker)
-        site_css = (DOCS / 'site.css').read_text(encoding='utf-8')
+        site_css = (DOCS / 'who-sees.css').read_text(encoding='utf-8')
         for marker in ('.ws-fallback', 'html:not(.js) .ws-interactive', 'html.js .ws-fallback',
                        '[dir="rtl"] .ws-svg', '@media (prefers-reduced-motion: reduce)'):
             self.assertIn(marker, site_css, marker)
@@ -835,6 +836,7 @@ class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
         self.links, self.ids, self.alternates, self.meta, self.title, self.lang, self.dir = [], set(), {}, {}, '', '', ''
+        self.sizes = []
         self.headings = 0
         self._title = False
         self.feed(text)
@@ -857,7 +859,12 @@ class Page(HTMLParser):
         elif tag == 'link' and attrs.get('hreflang'):
             self.alternates[attrs['hreflang']] = attrs['href']
         if tag in {'a', 'img', 'script', 'source'} or tag == 'link' and attrs.get('rel') in {'stylesheet', 'canonical'}:
-            self.links.extend(attrs[key] for key in ('href', 'src', 'srcset') if attrs.get(key))
+            self.links.extend(attrs[key] for key in ('href', 'src') if attrs.get(key))
+        # A list of one picture in several sizes: "small.webp 360w, large.webp 520w".
+        for key in ('srcset', 'data-srcset', 'imagesrcset'):
+            for part in filter(None, map(str.split, (attrs.get(key) or '').split(','))):
+                self.links.append(part[0])
+                self.sizes.append((part[0], part[1] if len(part) > 1 else ''))
 
     def handle_data(self, data):
         if self._title:
@@ -907,6 +914,19 @@ class BuiltSite(unittest.TestCase):
                 elif anchor and target.endswith('.html') and anchor not in self.pages[target].ids:
                     broken.append(f'{name}: no section {link}')
         self.assertEqual(broken, [])
+
+    def test_every_size_of_a_picture_exists_and_is_as_wide_as_the_page_says(self):
+        widths = {}
+        for name, page in self.pages.items():
+            for link, width in page.sizes:
+                found = self.local(name, link)
+                self.assertIsNotNone(found, f'{name}: {link}')
+                path = self.folder / found[0]
+                self.assertTrue(path.is_file(), f'{name}: {link}')
+                if width.endswith('w') and path.suffix == '.webp':
+                    if path not in widths:
+                        widths[path] = image_size(path)[0]
+                    self.assertEqual(int(width[:-1]), widths[path], f'{name}: {link}')
 
     def test_no_page_leads_out_of_the_site_by_a_relative_link(self):
         # _includes/doc-links.html turns "x.md" into an address. A document that the site has not is read on GitHub.

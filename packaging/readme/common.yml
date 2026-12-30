@@ -428,6 +428,8 @@ links:
     default: docs/start/help-relatives.md
   start_trouble:
     default: docs/start/it-does-not-work.md
+  start_messages:
+    default: docs/start/messages.md
   start_fixinternet:
     default: docs/start/fix-internet.md
   start_nothing:

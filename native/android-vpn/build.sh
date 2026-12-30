@@ -17,7 +17,7 @@ cd "$(dirname "$0")"
 : "${OUT_DIR:?Set OUT_DIR to a private absolute build directory}"
 case "$OUT_DIR" in /*) ;; *) echo 'OUT_DIR must be absolute' >&2; exit 1 ;; esac
 ABIS=${ABIS:-arm64-v8a}
-api=29
+api=26  # Android 8, the oldest version that the app supports
 ndk=
 for abi in $ABIS; do
   case "$abi" in
@@ -88,7 +88,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.PowerGuideTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.PowerBudgetTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.LinksTest state.SupportReportTest; do
+for name in state.TextsTest state.PhoneOptionsTest state.PassingTest search.SealTest search.TaskTest state.CallsTest state.PacketLossTest state.PauseTimerTest state.RotateTest state.AutoNetTest state.DiscreetTest state.PhoneMoveTest state.WidgetFaceTest state.PowerGuideTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.WakeGraceTest session.PowerBudgetTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest check.SelfCheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.LinksTest state.SupportReportTest servers.FamilyTest state.TelevisionTest state.OldAndroidTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" PWB_DIRECT_SITES="$out/direct_sites.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 java -cp "$out/jvm" org.proxyworkbench.vpn.servers.LocalPageTest
@@ -178,9 +178,9 @@ PY
 
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$out/android.jar" -d "$out/classes" $(find src -name '*.java')
 jar cf "$out/classes.jar" -C "$out/classes" .
-java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$out/android.jar" \
+java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$out/android.jar" \
   --output "$out" "$out/classes.jar"
-# A method that Android 10 does not have ends the app at its first use, and the stubs above are those of Android 15.
+# A method that Android 8 does not have ends the app at its first use, and the stubs above are those of Android 15.
 mkdir "$out/levels"
 javac -cp "$OUT_DIR/r8.jar" -d "$out/levels" tests/levels/Levels.java
 java -cp "$OUT_DIR/r8.jar:$out/levels" Levels "$out/android.jar" "$out/classes.jar" "$out/levels"

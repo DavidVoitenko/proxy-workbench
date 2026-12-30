@@ -22,7 +22,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     public_network: 'badWifi', network_unclear: 'badWifi', port_map_failed: 'badWifi',
     nothing_to_share: 'noneFound', public_nodes_need_consent: 'needPublic', shield_on: 'protected',
     stop_first: 'stopFirst', in_use: 'changed', review_changed: 'changed', expired: 'expired',
-    link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
+    plan_outdated: 'moveOld', server_not_found: 'moveForeign', link_too_long: 'badLink', invalid_link: 'badLink', local_server: 'badLink', unsupported_link: 'badLink',
     not_encrypted: 'badLink', invalid_reply: 'badCode'
   };
   const run = fn => work('family', async () => {
@@ -33,7 +33,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     if (!part('message').matches(':empty')) part('message').scrollIntoView({block: 'nearest'});
   });
-  let undo = '', pairing = '', choices = '', revision = 0, preview = 0;
+  let undo = '', pairing = '', choices = '', revision = 0, preview = 0, onPhone = false, noteKind = '';
   const forget = () => {
     revision++;
     clear(part('output'));
@@ -49,6 +49,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     part('until').textContent = info.expires ? text('until', {date: day(info.expires)}) : '';
     part('until').hidden = !info.expires;
     part('limits').hidden = false;
+    part('restore').hidden = !info.undo;
   }
   function loadGuest() {
     const selected = guest();
@@ -66,6 +67,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const guest = () => tools().sharing?.list?.find(row => 'guest:' + row.id === source.value);
   const destination = row => row.kind.toUpperCase() + ' · ' + (row.server.includes(':') ? '[' + row.server + ']' : row.server) + ':' + row.port;
   click('share', () => openSection('help'));
+  click('send-share', () => openSection('help'));
   click('keys', () => openSection('keys'));
   click('ask', () => run(async () => {
     const answer = await task('family.report');
@@ -82,16 +84,17 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     if (!panel.open || current !== preview) return;
     const box = part('review'), rows = node('ul');
     rows.append(...answer.servers.map(row => node('li', '', destination(row))));
-    const actions = line(button('family.cancel', cancel));
-    if (answer.confirm) actions.prepend(button('family.apply', () => run(async () => {
+    const actions = line(button('family.cancel', cancel)), move = answer.move;
+    if (answer.confirm) actions.prepend(button(move ? 'family.moveApply' : 'family.apply', () => run(async () => {
       if (current !== preview || !panel.open) return;
       const result = await task('family.apply', {confirm: answer.confirm});
       cancel();
       undo = result.undo;
-      part('saved').hidden = false;
-      part('saved').scrollIntoView({block: 'nearest'});
+      part('saved').hidden = Boolean(move);
+      part('moved').hidden = !move;
+      part(move ? 'moved' : 'saved').scrollIntoView({block: 'nearest'});
     }), 'button primary'));
-    show(box, node('p', '', text(!answer.confirm ? 'known' : answer.public ? 'newPublic' : 'newOwn')),
+    show(box, node('p', '', text(!answer.confirm ? 'known' : move ? 'moveReview' : answer.public ? 'newPublic' : 'newOwn', move)),
       rows, node('p', 'hint', answer.skipped ? text('skipped', {count: answer.skipped}) : ''), actions);
     box.scrollIntoView({block: 'nearest'});
   }
@@ -116,10 +119,32 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
   click('undo', () => run(async () => {
-    await task('family.undo', {confirm: undo});
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('saved').hidden = true;
+      }
+      throw error;
+    }
     undo = '';
     part('saved').hidden = true;
     notice('family', {key: 'family.undone', tone: 'good'});
+  }));
+  click('move-undo', () => run(async () => {
+    try {
+      await task('family.undo', {confirm: undo});
+    } catch (error) {
+      if (error.code === 'confirm_expired') {
+        undo = '';
+        part('moved').hidden = true;
+      }
+      throw error;
+    }
+    undo = '';
+    part('moved').hidden = true;
+    notice('family', {key: 'family.moveUndone', tone: 'good'});
   }));
 
   source.addEventListener('change', () => { forget(); render(); loadGuest(); });
@@ -154,11 +179,69 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     });
   });
 
+  click('restore', () => {
+    const selected = guest(), current = revision;
+    if (!selected) return;
+    run(async () => {
+      try {
+        await task('family.restore', {guest: selected.id});
+      } catch (error) {
+        if (error.code === 'nothing_to_restore') {
+          part('restore').hidden = true;
+          throw Object.assign(error, {code: 'confirm_expired'});
+        }
+        throw error;
+      }
+      const info = await task('family.guest', {guest: selected.id});
+      if (current === revision && panel.open && part('send').open) showLimits(info);
+      notice('family', {key: 'family.limitsUndone', tone: 'good'});
+    });
+  });
+  const note = part('note'), hide = () => { noteKind = ''; clear(note); };
+  click('move', () => run(async () => {
+    let made;
+    try {
+      made = await task('family.address', {consent: true});
+    } catch (error) {
+      if (error.code === 'nothing_to_share') {
+        notice('family', {key: 'family.moveCount', values: {guests: 0, left: (tools().sharing?.list || []).length}, tone: 'bad'});
+        return;
+      }
+      if (error.code === 'not_started_yet') throw Object.assign(error, {code: 'not_running'});
+      throw error;
+    }
+    if (!panel.open || !part('send').open) return;
+    noteKind = 'move';
+    show(note, node('p', '', text('moveCount', made)), line(button('copy', () => copy('family', made.text)),
+      button('phone.file', () => saveFile({name: 'new-address.txt', content: made.text})), button('phone.hide', hide)));
+    if (made.qr_svg) note.append(picture(made.qr_svg, text('moveMake')));
+  }));
+  click('members', () => run(async () => {
+    const page = await task('family.members', {consent: true});
+    if (!panel.open || !part('send').open) return task('family.members_stop');
+    onPhone = true;
+    noteKind = 'members';
+    show(note, node('p', '', text('onPhoneHint')), picture(page.qr_svg, text('onPhone')),
+      Object.assign(node('p', 'hint', page.address + ' · ' + page.code), {dir: 'ltr'}));
+    render();
+  }));
+  function closeMembers() {
+    if (onPhone) run(() => task('family.members_stop'));
+    onPhone = false;
+    if (noteKind === 'members') hide();
+  }
+  click('members-stop', () => {
+    onPhone = false;
+    if (noteKind === 'members') hide();
+    run(() => task('family.members_stop'));
+  });
+
   click('offer', () => run(async () => {
     if (!panel.open || !part('lan').open) return;
     const result = await task('family.offer', {consent: true});
     if (!panel.open || !part('lan').open) return task('family.stop');
     pairing = result.pairing;
+    part('code-qr').replaceChildren(picture(result.qr_svg, text('copyCode')));
     render();
   }));
   click('copy-code', () => { if (pairing) copy('family', pairing); });
@@ -180,10 +263,15 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
   }
   part('lan').addEventListener('toggle', () => { if (!part('lan').open) closeLan(); });
-  part('send').addEventListener('toggle', () => { if (!part('send').open) forget(); else loadGuest(); });
+  part('send').addEventListener('toggle', () => {
+    if (part('send').open) return loadGuest();
+    forget();
+    closeMembers();
+  });
   panel.addEventListener('toggle', () => {
     if (panel.open) return render();
     closeLan();
+    closeMembers();
     forget();
     cancel();
     clear(part('report'));
@@ -207,10 +295,22 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (source.value !== current) forget();
     }
     part('make').disabled = !source.value;
+    if (part('send-empty')) part('send-empty').hidden = items.length > 0;
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
+    part('guests').hidden = !guests.length;
+    const page = tools().members;
+    if (!page?.running && onPhone) {
+      onPhone = false;
+      if (noteKind === 'members') hide();
+    }
+    part('members').hidden = Boolean(page?.running);
+    part('members-stop').hidden = !page?.running;
     const active = tools().family;
-    if (!active?.running) pairing = '';
+    if (!active?.running) {
+      pairing = '';
+      part('code-qr').replaceChildren();
+    }
     part('wait').hidden = !pairing;
     part('offer').hidden = part('receive').hidden = Boolean(active?.running);
     part('stop').hidden = !active?.running;

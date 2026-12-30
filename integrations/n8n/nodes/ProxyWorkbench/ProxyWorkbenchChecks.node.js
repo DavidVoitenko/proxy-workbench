@@ -360,7 +360,8 @@ class ProxyWorkbenchChecks {
 			const { state, phase, total, finished, unfinished, eta } = progress(job, id, scope);
 			return { state, phase, total, finished, unfinished, eta };
 		} catch (error) {
-			throw new Error(error instanceof CheckError ? error.message : ProxyWorkbench.requestError(error));
+			const code = error instanceof CheckError ? error.message : ProxyWorkbench.requestError(error);
+			throw ProxyWorkbench.nodeError(context, code, 0, new Error(code));
 		}
 	}
 
@@ -440,7 +441,7 @@ class ProxyWorkbenchChecks {
 			const delay = ProxyWorkbench.requestDelay(error);
 			if (delay !== undefined) details.retry_after_s = delay;
 			if (this.continueOnFail()) return [[{ json: { error: code, ...details }, pairedItem: { item: 0 } }]];
-			throw new Error(code);
+			throw ProxyWorkbench.nodeError(this, code, 0, new Error(code));
 		}
 	}
 }

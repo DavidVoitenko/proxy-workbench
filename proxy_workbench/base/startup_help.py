@@ -264,6 +264,21 @@ def show_native(caption, text, platform=None):
         return False
 
 
+def tell(text, *, quiet=False):
+    """Why this launch goes no further, when no exception says so. After a double click there is only the alert.
+
+    ``quiet`` is a start nobody waits for, such as the one at login: it may print, but opens no window.
+    """
+    utf8_output()
+    if sys.stderr is not None:
+        try:
+            print(text, file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
+    if not quiet and not has_console(sys.stderr):
+        show_native(title(), text)
+
+
 def report(exc, argv=(), stream=None):
     """Explain ``exc`` and return :data:`EXIT_CODE`, or return ``None``.
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">نوشتن با گوشی</string>
+    <string name="tv_phone_hint">بدون انتخاب حروف با کنترل</string>
+    <string name="tv_phone_wifi">گوشی را به همان Wi-Fi این تلویزیون وصل کنید</string>
+    <string name="tv_phone_paste">سرور خود را در صفحه جای‌گذاری کنید و بفرستید</string>
+    <string name="tv_phone_safe">متن بدون رمزگذاری از Wi-Fi می‌گذرد. این کار را فقط در شبکهٔ خانگی انجام دهید.</string>
+    <string name="tv_phone_send">فرستادن به تلویزیون</string>
+    <string name="tv_phone_sent">فرستاده شد. به تلویزیون نگاه کنید.</string>
+</resources>

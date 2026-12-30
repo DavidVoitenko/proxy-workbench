@@ -73,13 +73,38 @@ class ServiceSiteCountryTests(Case):
         self.assertEqual([node.key for node in nodes], [one.key, two.key])
 
     def test_retry_cannot_send_a_country_site_to_arbitrary_guests(self):
-        from proxy_workbench.unblock.service import fit
+        from proxy_workbench.unblock.service.one_site import fit
         self.connect('One', 'Two', site_countries={'a.test': 'DE'})
         with mock.patch.object(fit, '_ask', return_value={'www.a.test': 'site_unreachable'}), \
                 mock.patch.object(fit, '_beside', return_value=[]) as attempt:
             row = self.job('sites.retry', site='www.a.test')
         attempt.assert_not_called()
         self.assertEqual(row['code'], 'shield_on')
+
+    def test_a_press_right_after_connected_waits_for_the_end_of_the_start(self):
+        # The page says "connected" before the start has written everything down. "Not running" would be wrong there.
+        from proxy_workbench.unblock.service.one_site import fit
+        recorded, release = self.service.connected, threading.Event()
+        self.addCleanup(release.set)
+
+        async def finish(port):
+            if port:
+                await asyncio.to_thread(release.wait, 10)
+            await recorded(port)
+
+        self.enterContext(mock.patch.object(self.service, 'connected', finish))
+        self.connect('One', 'Two', site_countries={'a.test': 'DE'})
+        connection = self.service.connection
+        self.assertTrue(connection.starting)
+        acquire = connection._turn.acquire
+
+        async def attempted():
+            release.set()
+            return await acquire()
+
+        with mock.patch.object(connection._turn, 'acquire', attempted), \
+                mock.patch.object(fit, '_ask', return_value={'www.a.test': 'site_unreachable'}):
+            self.assertEqual(self.job('sites.retry', site='www.a.test')['code'], 'shield_on')
 
     def test_check_attributes_a_subdomain_to_its_country_and_ignores_a_closed_route(self):
         from proxy_workbench.unblock.service import sites

@@ -30,6 +30,7 @@ import java.io.IOException;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.session.LinkCallback;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -314,7 +315,7 @@ public final class UsbPanel {
             UsbSession<Network> session = new UsbSession<>(proxy, selected,
                 () -> TunnelService.active < 0 && !TunnelService.starting()
                     && CoreSession.current(networks, selected, true), SystemClock::elapsedRealtime);
-            callback = new ConnectivityManager.NetworkCallback() {
+            callback = new LinkCallback() {
                 @Override public void onAvailable(Network current) {
                     session.available(current);
                 }

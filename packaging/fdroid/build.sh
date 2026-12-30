@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Source-only arm64-v8a build for F-Droid. Downloads nothing and includes no prebuilt binaries.
+# Source-only arm64-v8a build for F-Droid. Downloads nothing and includes no prebuilt binaries. The package has no Tor program
+# and cannot update itself, because F-Droid does that. The same source gives the same bytes.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
@@ -42,9 +43,10 @@ if [ ! -f "$android_jar" ]; then
   exit 1
 fi
 
-build_tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
-if [ -z "$build_tools" ]; then
-  echo "Missing Android SDK build-tools under $sdk/build-tools" >&2
+# The recipe installs exactly this version. Another one gives other bytes.
+build_tools="$sdk/build-tools/35.0.1"
+if [ ! -d "$build_tools" ]; then
+  echo "Missing Android SDK build-tools: $build_tools" >&2
   exit 1
 fi
 
@@ -69,7 +71,7 @@ mkdir -p "$OUT_DIR"
 work=$(mktemp -d "$OUT_DIR/.fdroid-work.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-python3 -I -B "$android_dir/release/release.py" manifest "$tag" "$work"
+python3 -I -B "$android_dir/release/release.py" store "$tag" "$work"
 
 desktop_seeds="$root/proxy_workbench/unblock/seed_servers.json"
 if [ ! -f "$desktop_seeds" ]; then
@@ -84,18 +86,23 @@ python3 -I -B "$android_dir/release/direct_sites.py" "$work/direct_sites.json"
 mkdir -p "$work/arm64-v8a" "$work/classes"
 (
   cd "$android_dir/engine"
-  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,with_low_memory,no_fake_tcp
+  # One line for both builds, so that the engine from F-Droid is the engine of the releases.
+  tags=$(sed -n 's/^  tags=//p' ../build.sh)
+  case "$tags" in
+    *no_naive*) ;;
+    *) echo 'The tags of the engine are no longer in native/android-vpn/build.sh' >&2; exit 1 ;;
+  esac
   GOTOOLCHAIN=local CGO_ENABLED=0 GOOS=android GOARCH=arm64 \
     go build -mod=readonly -buildvcs=false -trimpath \
     -tags "$tags" -ldflags '-s -w -buildid= -checklinkname=0' \
     -o "$work/arm64-v8a/libowned.so" .
 )
 
-java_sources=()
+java_sources=("$work/Delivery.java")
 while IFS= read -r src; do
   java_sources+=("$src")
-done < <(find "$android_dir/src" -name '*.java' | sort)
-if [ "${#java_sources[@]}" -eq 0 ]; then
+done < <(find "$android_dir/src" -name '*.java' ! -path '*/update/Delivery.java' | sort)
+if [ "${#java_sources[@]}" -lt 2 ]; then
   echo "No Java source files found under $android_dir/src" >&2
   exit 1
 fi
@@ -103,9 +110,9 @@ fi
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$android_jar" -d "$work/classes" "${java_sources[@]}"
 jar cf "$work/classes.jar" -C "$work/classes" .
 if [ -x "$d8_bin" ]; then
-  "$d8_bin" --min-api 29 --lib "$android_jar" --output "$work" "$work/classes.jar"
+  "$d8_bin" --min-api 26 --lib "$android_jar" --output "$work" "$work/classes.jar"
 else
-  java -cp "$d8_jar" com.android.tools.r8.D8 --min-api 29 --lib "$android_jar" --output "$work" "$work/classes.jar"
+  java -cp "$d8_jar" com.android.tools.r8.D8 --min-api 26 --lib "$android_jar" --output "$work" "$work/classes.jar"
 fi
 
 python3 -I -B "$root/packaging/notices.py" android \
@@ -120,8 +127,8 @@ staged="$work/workbench-vpn-arm64-unsigned.apk"
 cp "$work/base.apk" "$staged"
 
 python3 -I -B - "$staged" "$work" "$root" <<'PY'
-import hashlib
 from pathlib import Path
+import runpy
 import struct
 import sys
 import zipfile
@@ -152,20 +159,13 @@ with zipfile.ZipFile(apk, 'a', compression=zipfile.ZIP_DEFLATED, compresslevel=9
     for name in ('seed_servers.json', 'proxy_lists.json', 'direct_sites.json', 'THIRD_PARTY_NOTICES.txt'):
         archive.write(work / name, 'assets/' + name)
 
-with zipfile.ZipFile(apk) as archive:
-    if archive.testzip() is not None:
-        raise SystemExit('Damaged APK archive')
-    if not archive.read('classes.dex').startswith(b'dex\n'):
-        raise SystemExit('Invalid classes.dex header')
-    table = archive.getinfo('resources.arsc')
-    archive.fp.seek(table.header_offset + 26)
-    lengths = struct.unpack('<HH', archive.fp.read(4))
-    if table.compress_type != zipfile.ZIP_STORED or (archive.fp.tell() + sum(lengths)) % 4:
-        raise SystemExit('Invalid resources.arsc alignment')
-    digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-    print(f'{digest}  workbench-vpn-arm64-unsigned.apk')
+# Exactly the files of a release without Tor, in one order and without the time of this build.
+repro = runpy.run_path(str(root / 'packaging' / 'android_repro.py'))
+digest = repro['normalize'](apk, repro['RELEASE']['contents']('arm64', tor=False))
+print(f'{digest}  workbench-vpn-arm64-unsigned.apk')
 PY
 
+python3 -I -B "$root/packaging/fdroid/check_recipe.py" --apk "$staged" --aapt2 "$aapt2" --tag "$tag"
 target="$OUT_DIR/workbench-vpn-arm64-unsigned.apk"
 mv -f "$staged" "$target"
 echo "Built $target"

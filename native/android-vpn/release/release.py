@@ -19,6 +19,9 @@ PACKAGE = 'org.proxyworkbench.vpn'
 APKSIG = 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89'
 COMPILED = b'\x03\x00\x08\x00'         # the head of an XML file that aapt2 has compiled
 MAX_SEEDS = 2 << 20                  # ReserveKeeper.asset and OpenNodes.MAX_BYTES
+#: What only the updates of the app by itself need. The package for a store that updates it has none of these, see Delivery.java.
+SELF_UPDATE = {'android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION',
+               '.UpdateJob', '.Installed'}
 
 
 def packed(folder):
@@ -39,9 +42,9 @@ PICTURES |= {f'{name.rpartition("/")[0]}/${path.stem}__{number}.xml': path for n
 ABIS = {'arm64': 'arm64-v8a', 'armv7': 'armeabi-v7a', 'x86_64': 'x86_64'}
 
 
-def contents(kind):
+def contents(kind, *, tor=True):
     """Exactly these files are in a package, so the core of another processor cannot come along."""
-    tor = {'lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt'} if kind == 'arm64' else set()      # see build.sh
+    tor = {'lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt'} if tor and kind == 'arm64' else set()      # see build.sh
     return {'AndroidManifest.xml', 'classes.dex', f'lib/{ABIS[kind]}/libowned.so', 'resources.arsc', 'assets/LICENSE',
             'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json', 'assets/seed_servers.json',
             'assets/proxy_lists.json', 'assets/direct_sites.json', 'assets/contacts.json', 'assets/THIRD_PARTY_NOTICES.txt'} | tor | set(PICTURES)
@@ -60,7 +63,7 @@ def version(tag):
     return tag[1:], code
 
 
-def manifest(tag, target):
+def manifest(tag, target, *, store=False):
     name, code = version(tag)
     doc = ET.parse(HERE.parent / 'AndroidManifest.xml')
     root = doc.getroot()
@@ -68,8 +71,27 @@ def manifest(tag, target):
         raise ValueError('Refusing to release a test app')
     root.set(f'{{{NS}}}versionName', name)
     root.set(f'{{{NS}}}versionCode', str(code))
+    if store:
+        left = set(SELF_UPDATE)
+        for parent in (root, root.find('application')):
+            for item in list(parent):
+                if (word := item.get(f'{{{NS}}}name')) in left:
+                    parent.remove(item)
+                    left.remove(word)
+        if left:
+            raise ValueError(f'The manifest no longer names {", ".join(sorted(left))}. Look at SELF_UPDATE again')
     ET.register_namespace('android', NS)
     doc.write(target, encoding='utf-8', xml_declaration=True)
+
+
+def for_store(tag, build):
+    """The manifest and Delivery.java of a package that a store builds and updates itself."""
+    manifest(tag, build / 'AndroidManifest.xml', store=True)
+    source = (HERE.parent / 'src/update/Delivery.java').read_text(encoding='utf-8')
+    ours, theirs = 'boolean STORE = false;', 'boolean STORE = true;'
+    if source.count(ours) != 1:
+        raise ValueError('Delivery.java has changed')
+    (build / 'Delivery.java').write_text(source.replace(ours, theirs), encoding='utf-8')
 
 
 def seeded(data):
@@ -106,7 +128,7 @@ def inspect(apk, aapt, tag, kind='arm64'):
             not re.search(rf'android:targetActivity(?:\([^)]*\))?="{re.escape(PACKAGE)}\.MainActivity"', tree) or
             not re.search(r'android:allowBackup(?:\([^)]*\))?=false$', tree, re.M) or
             not re.search(r'android:dataExtractionRules(?:\([^)]*\))?=@0x[0-9a-f]+$', tree, re.M) or
-            f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'29'" not in badging or
+            f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'26'" not in badging or
             "targetSdkVersion:'35'" not in badging or 'android:testOnly' in tree or
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):
         raise ValueError('Unexpected Android manifest')
@@ -175,13 +197,15 @@ def sign(tag, build, destination):
 if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['manifest', 'seeds', 'sign'])
+    parser.add_argument('action', choices=['manifest', 'store', 'seeds', 'sign'])
     parser.add_argument('tag')
     parser.add_argument('build', type=Path)
     parser.add_argument('--dest', type=Path)
     opts = parser.parse_args()
     if opts.action == 'manifest':
         manifest(opts.tag, opts.build / 'AndroidManifest.xml')
+    elif opts.action == 'store':
+        for_store(opts.tag, opts.build)
     elif opts.action == 'seeds':
         with (opts.build / 'seed_servers.json').open('rb') as stream:
             seeded(stream.read(MAX_SEEDS + 1))

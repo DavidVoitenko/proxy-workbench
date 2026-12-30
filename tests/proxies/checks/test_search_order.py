@@ -25,7 +25,7 @@ class SearchOrderTest(unittest.TestCase):
         now = time.time() - age
         self.db.executemany('INSERT INTO membership_source VALUES (?,?,?,?,?,?)', [
             (schema.PUBLIC_COLLECTION_ID, schema.endpoint_id(address), name, 'public', now, now)
-            for name in (*(f'list-{n}' for n in range(lists)), *source_catalog.DEFAULT_LAST[:late])])
+            for name in (*(f'list-{n}' for n in range(lists)), *(*source_catalog.DEFAULT_LAST, *source_catalog.DEFAULT_STOPPED)[:late])])
         self.db.commit()
 
     def asked(self, want):

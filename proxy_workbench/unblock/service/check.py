@@ -360,7 +360,7 @@ async def video(service, job):
     """Measure sustained HD transfer through the current server. Never retry a broken stream on another route."""
     import httpx
 
-    from .fit import _held
+    from .one_site.fit import _held
 
     end = asyncio.get_running_loop().time() + _VIDEO_SECONDS
     async with _held(service, changing=False) as current:

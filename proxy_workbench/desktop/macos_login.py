@@ -51,6 +51,22 @@ def _read(path):
         return plistlib.loads(raw), _quarantined(fd)
 
 
+def _gone(found):
+    """Our own login item for a program that no longer exists: somebody moved the application or deleted that copy.
+
+    Nobody else can take such an item out, and it starts nothing. A disk that is not connected now proves nothing.
+    """
+    program = found.get('ProgramArguments')
+    if (found.get('Label') != login.AUTOSTART_ID or 'Program' in found
+            or found.get('RunAtLoad') is not True or found.get('KeepAlive') is not False
+            or type(program) is not list or '--background' not in program
+            or not all(type(part) is str for part in program)):
+        return False
+    path = Path(program[0])
+    return (path.is_absolute() and tuple(part.lower() for part in path.parts[1:2]) != ('volumes',)
+            and not os.path.lexists(path))
+
+
 def status(path, command):
     def result(supported, enabled, reason):
         return login.AutostartStatus('darwin', supported, enabled, path, command, reason)
@@ -62,9 +78,13 @@ def status(path, command):
         found, blocked = item
         # Older releases omitted --data and resolved symlinks in a virtual environment.
         old = list(command[:command.index('--background') + 1])
+        mine = list(command), old, [str(Path(old[0]).resolve()), *old[1:]]
+        if type(found) is dict and found.get('ProgramArguments') not in mine and _gone(found):
+            return result(True, False, tr('Автозапуск ведёт к программе, которой больше нет. Включите его заново.',
+                                          'The login item starts a copy that is gone. Turn it on again.'))
         if (type(found) is not dict or found.get('Label') != login.AUTOSTART_ID
-                or found.get('ProgramArguments') not in (list(command), old, [str(Path(old[0]).resolve()), *old[1:]])
-                or 'Program' in found or found.get('RunAtLoad') is not True or found.get('KeepAlive') is not False):
+                or found.get('ProgramArguments') not in mine or 'Program' in found
+                or found.get('RunAtLoad') is not True or found.get('KeepAlive') is not False):
             raise ValueError
     except (OSError, ValueError, TypeError, OverflowError, RecursionError, ExpatError, plistlib.InvalidFileException):
         return result(False, False, tr('Проверьте файл автозапуска. Возможно, он принадлежит другой установке.',

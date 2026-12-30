@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">가족 및 친구</string>
+    <string name="family_share">찾은 서버를 집 Wi-Fi로 공유</string>
+    <string name="family_local">본인의 Wi-Fi에서만 사용하세요. 두 기기에서 모두 공개 서버를 허용해야 해요. 데이터는 VPN을 거치지 않고 Wi-Fi로 직접 전송돼요. 개인 서버 정보는 보내지 않아요.</string>
+    <string name="family_how">지난 24시간 안에 검사를 통과한 공개 서버를 최대 8개까지 5분 동안 공유해요. 일회용 코드는 본인의 다른 기기에만 입력하세요.</string>
+    <string name="family_offer">한 번만 공유</string>
+    <string name="family_receive">한 번만 받아서 확인</string>
+    <string name="family_code">다른 기기에 표시된 코드</string>
+    <string name="family_left">서버 %1$s개를 공유하고 있어요. %2$s초 남았어요. 이 패널을 닫으면 전송이 끝나요.</string>
+    <string name="family_undo">추가 취소</string>
+    <string name="family_undone">추가를 취소했어요.</string>
+    <string name="family_none">지난 24시간 안에 검사를 통과한 공개 서버 중 조건에 맞는 서버가 없어요.</string>
+    <string name="family_bad_code">네트워크와 코드를 확인하세요. 코드가 만료됐거나 이미 사용한 코드라면 새 코드를 받으세요.</string>
+    <string name="family_wifi">두 기기를 집에 있는 같은 Wi-Fi에 연결하세요.</string>
+    <string name="family_protected">현재 보호 설정에서는 전송할 수 없어요.</string>
+    <string name="family_known">추가할 항목이 없어요. 목록은 바뀌지 않았어요.</string>
+    <string name="family_move">서버 소유자가 새 주소에 서명했어요: %1$s. 접근 권한, 한도, 보호는 그대로예요.</string>
+    <string name="family_move_apply">주소 변경</string>
+    <string name="family_move_saved">주소를 변경했어요. 10분 안에 이전 주소로 되돌릴 수 있어요.</string>
+    <string name="family_move_undo">이전 주소로 되돌리기</string>
+    <string name="family_move_undone">이전 주소로 되돌렸어요.</string>
+    <string name="family_move_old">오래된 메시지예요. 이미 더 새로운 주소가 있어요.</string>
+    <string name="family_move_foreign">이 메시지는 내 서버에 관한 것이 아니거나 이용 기간이 끝났어요. 소유자에게 새 초대를 요청하세요.</string>
+    <string name="family_need_public">찾은 서버를 공유하려면 두 기기에서 모두 공개 서버를 허용하세요.</string>
+</resources>

@@ -115,7 +115,7 @@
     <string name="give_place">Код %1$s з %2$s</string>
     <string name="give_sealing">Захищаємо сервери паролем…</string>
     <string name="give_served">Завантажено файлів: %1$s. Сторінка закриється через %2$s хв.</string>
-    <string name="give_stop">Припинити роздавати</string>
+    <string name="give_stop">Припинити роздачу</string>
     <string name="health_all_closed">Поки що сайти не відкриваються.</string>
     <string name="health_allowed_only">Тут відкриваються лише деякі сайти</string>
     <string name="health_allowed_only_more">Зараз у цій мережі відкриваються лише дозволені сайти. Спробуйте іншу мережу, наприклад домашній Wi-Fi, або сервер, розрахований на такі обмеження.</string>
@@ -180,7 +180,7 @@
     <string name="routes_hide">Завжди приховувати мою адресу</string>
     <string name="routes_hide_hint">Без робочого сервера сайти не відкриються</string>
     <string name="share_app">Передаємо: застосунок</string>
-    <string name="share_app_hint">Для телефонів з Android 10 і новіших</string>
+    <string name="share_app_hint">Для телефонів з Android 8 і новіших</string>
     <string name="share_both">Передаємо: застосунок і сервери (%1$s)</string>
     <string name="share_change">Змінити</string>
     <string name="share_code">Код із посиланням на застосунок</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Пауза до появи мобільного інтернету.</string>
     <string name="note_wait_network">Очікування мережі.</string>
     <string name="other_address">Взяти іншу адресу</string>
-    <string name="page_app">Завантажте застосунок і відкрийте файл. Android запитає, чи можна встановлювати застосунки з браузера. Потрібен телефон ARM64 з Android 10 чи новішим.</string>
+    <string name="page_app">Завантажте застосунок і відкрийте файл. Android запитає, чи можна встановлювати застосунки з браузера. Потрібен телефон ARM64 з Android 8 чи новішим.</string>
     <string name="page_app_button">Застосунок</string>
     <string name="page_keys">Завантажте файл із серверами. Відкрийте його в застосунку й введіть пароль, який вам назве власник телефону.</string>
     <string name="page_keys_button">Сервери</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Завантажено: %1$s</string>
     <string name="update_loading_start">Завантажуємо застосунок…</string>
     <string name="update_mirror">Інша адреса завантаження, якщо сайт проєкту закритий</string>
+    <string name="update_fallback">Резервні джерела завантаження</string>
+    <string name="update_fallback_hint">Якщо GitHub не відповідає, перевіряє GitHub raw, jsDelivr, proxyworkbench.com і вашу адресу. Без VPN ці сайти бачать вашу IP-адресу; підписи та контрольні суми перевіряються всюди.</string>
     <string name="update_new_ready">Нова версія готова</string>
     <string name="update_no_installer">Android не відкрив установник. Спробуйте ще раз або встановіть застосунок із файлу.</string>
     <string name="update_none">Новішої за вашу версії немає.</string>

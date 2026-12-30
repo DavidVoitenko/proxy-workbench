@@ -6,7 +6,8 @@ from unittest import mock
 from proxy_workbench.unblock.connection import runtime
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.model import Node
-from proxy_workbench.unblock.service import fit, rules, sites
+from proxy_workbench.unblock.service.one_site import fit
+from proxy_workbench.unblock.service import rules, sites
 from tests.unblock.service import test_unblock_auto as ladder
 from tests.unblock.service import test_unblock_service as base
 from tests.unblock.service import test_unblock_shield as shield

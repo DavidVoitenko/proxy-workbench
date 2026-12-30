@@ -305,6 +305,118 @@
     settings.scrollIntoView({block: 'center'});
   }
 
+  function ownSourceName(code) {
+    if (code === 'github') return 'GitHub';
+    if (code === 'github_raw') return 'GitHub raw';
+    if (code === 'jsdelivr') return 'jsDelivr';
+    if (code === 'proxyworkbench') return 'proxyworkbench.com';
+    if (code === 'custom') return t('diag.sourceCustom');
+    if (code === 'mirror') return t('diag.sourceMirror');
+    return '';
+  }
+
+  function validFallbackMirror(mirror) {
+    if (!mirror) return true;
+    if (/\s/.test(mirror) || mirror.length > 512) return false;
+    if (!/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9._~/-]*)?$/i.test(mirror)) return false;
+    const afterScheme = mirror.slice('https://'.length);
+    const slashAt = afterScheme.indexOf('/');
+    const host = slashAt === -1 ? afterScheme : afterScheme.slice(0, slashAt);
+    const rest = slashAt === -1 ? '' : afterScheme.slice(slashAt);
+    if (!host.includes('.') || /^\d+(?:\.\d+)*$/.test(host) || host.startsWith('.') || host.endsWith('.')) return false;
+    if (rest) {
+      const trimmed = rest.replace(/\/+$/, '');
+      if (trimmed && trimmed.slice(1).split('/').some(seg => !seg || seg === '.' || seg === '..')) return false;
+    }
+    return true;
+  }
+
+  function buildFallbackBox(fbState) {
+    const enabledVal = fallbackDraft ? fallbackDraft.enabled : Boolean(fbState.enabled);
+    const mirrorVal = fallbackDraft ? fallbackDraft.mirror : (fbState.custom_mirror || '');
+    const fallbackBox = node('details');
+    fallbackBox.id = 'self-fallback-box';
+    fallbackBox.open = fallbackOpen;
+    fallbackBox.style.marginTop = '10px';
+    fallbackBox.addEventListener('toggle', () => { fallbackOpen = fallbackBox.open; });
+    fallbackBox.append(node('summary', own('fallbackTitle')));
+    const hint = node('p', own('fallbackHint'), 'hint');
+    hint.style.marginTop = '6px';
+    const fbToggle = node('input');
+    fbToggle.type = 'checkbox';
+    fbToggle.id = 'self-fallback-enabled';
+    fbToggle.checked = enabledVal;
+    fbToggle.disabled = busy;
+    const fbLabel = node('label', '', 'check-label');
+    fbLabel.style.marginTop = '8px';
+    fbLabel.append(fbToggle, node('span', own('fallbackToggle')));
+    const mirrorLabel = node('label');
+    mirrorLabel.style.display = 'block';
+    mirrorLabel.style.marginTop = '8px';
+    mirrorLabel.append(node('span', own('customMirror')));
+    const mirrorInput = node('input');
+    mirrorInput.type = 'url';
+    mirrorInput.id = 'self-fallback-mirror';
+    mirrorInput.maxLength = 512;
+    mirrorInput.placeholder = 'https://…';
+    mirrorInput.spellcheck = false;
+    mirrorInput.dir = 'ltr';
+    mirrorInput.style.width = '100%';
+    mirrorInput.style.boxSizing = 'border-box';
+    mirrorInput.style.marginTop = '4px';
+    mirrorInput.value = mirrorVal;
+    mirrorInput.disabled = busy;
+    mirrorInput.addEventListener('input', () => {
+      fallbackDraft = {enabled: fbToggle.checked, mirror: mirrorInput.value};
+    });
+    mirrorLabel.append(mirrorInput);
+    const fbNote = node('p', fallbackMessage, 'hint');
+    fbNote.id = 'self-fallback-status';
+    fbNote.setAttribute('role', 'status');
+    fbNote.style.marginTop = '6px';
+    if (fallbackError && fallbackMessage) fbNote.style.color = 'var(--danger, var(--bad, #b42318))';
+    fbToggle.addEventListener('change', () => {
+      const mirror = mirrorInput.value.trim();
+      const nextEnabled = fbToggle.checked;
+      if (nextEnabled && !validFallbackMirror(mirror)) {
+        fallbackDraft = {enabled: Boolean(fbState.enabled), mirror: mirrorInput.value};
+        fallbackMessage = own('mirrorBad');
+        fallbackError = true;
+        fbToggle.checked = Boolean(fbState.enabled);
+        fbNote.textContent = fallbackMessage;
+        fbNote.style.color = 'var(--danger, var(--bad, #b42318))';
+        return;
+      }
+      const sendMirror = validFallbackMirror(mirror) ? mirror : (fbState.custom_mirror || '');
+      fallbackDraft = {enabled: nextEnabled, mirror: mirrorInput.value};
+      fallbackMessage = '';
+      fallbackError = false;
+      update({action: 'self-fallback', enabled: nextEnabled, mirror: sendMirror});
+    });
+    const fbActions = node('div', '', 'button-row');
+    fbActions.style.marginTop = '8px';
+    const fbSave = button(own('saveMirror'), () => {
+      const mirror = mirrorInput.value.trim();
+      if (!validFallbackMirror(mirror)) {
+        fallbackDraft = {enabled: fbToggle.checked, mirror: mirrorInput.value};
+        fallbackMessage = own('mirrorBad');
+        fallbackError = true;
+        fbNote.textContent = fallbackMessage;
+        fbNote.style.color = 'var(--danger, var(--bad, #b42318))';
+        return;
+      }
+      fallbackDraft = {enabled: fbToggle.checked, mirror};
+      fallbackMessage = '';
+      fallbackError = false;
+      update({action: 'self-fallback', enabled: fbToggle.checked, mirror});
+    });
+    fbSave.id = 'self-fallback-save';
+    fbSave.disabled = busy;
+    fbActions.append(fbSave);
+    fallbackBox.append(hint, fbLabel, mirrorLabel, fbActions, fbNote);
+    return fallbackBox;
+  }
+
   function renderOwn() {
     const state = data.own;
     const {phase, version} = state;
@@ -325,6 +437,9 @@
     const status = node('p', message || ownSentence(state));
     status.id = 'self-update-status';
     status.setAttribute('role', 'status');
+    const sourceName = ownSourceName(state.source);
+    const sourceLine = sourceName ? node('p', own('source', {source: sourceName}), 'hint') : null;
+    if (sourceLine) sourceLine.id = 'self-update-source';
     const actions = node('div', '', 'button-row');
     actions.style.margin = '12px 0';
     if (state.can_install && version && !waiting) {
@@ -345,7 +460,20 @@
     }
     actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'), status);
+      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
+    // Only where the system lets a running core pass from one program to the other.
+    if (state.can_install && state.handover_supported) {
+      const keep = node('input');
+      keep.type = 'checkbox';
+      keep.checked = state.keep_connection;
+      keep.disabled = busy;
+      keep.addEventListener('change', () => update({action: 'self-keep-connection', enabled: keep.checked}));
+      const keepLabel = node('label', '', 'check-label');
+      keepLabel.append(keep, node('span', own('keep')));
+      settings.append(keepLabel, node('p', own('keepHint'), 'hint'));
+    }
+    settings.append(status);
+    if (sourceLine) settings.append(sourceLine);
     if (state.command) {
       const line = node('pre');
       line.append(node('code', state.command));
@@ -353,18 +481,24 @@
       line.style.overflowWrap = 'anywhere';
       settings.append(node('p', own('command')), line);
     }
+    const fallbackBox = buildFallbackBox({
+      enabled: state.fallback_enabled,
+      custom_mirror: state.custom_mirror,
+      source: state.source,
+      source_verified: state.source_verified,
+    });
     const more = node('details');
     more.open = moreOpen;
     more.addEventListener('toggle', () => { moreOpen = more.open; });
     const tools = node('div', '', 'button-row');
     tools.append(button(downloadLabel('title'), checkDownloads));
     more.append(node('summary', own('more')), tools);
-    settings.append(actions, more);
+    settings.append(actions, fallbackBox, more);
     const catalog = data.catalog?.available ? header : node('span');
     globalThis.pwbDesktopUpdates?.({data: data.catalog, settings: more, header: catalog, button, node, busy, update, installFlow});
     document.dispatchEvent(new CustomEvent('pwb:self-update'));
   }
-  let moreOpen = false;
+  let moreOpen = false, fallbackOpen = false, fallbackMessage = '', fallbackError = false, fallbackDraft = null;
 
   // For the settings behind the gear.
   globalThis.pwbSelfUpdate = () => data?.own && {
@@ -400,6 +534,7 @@
     status.setAttribute('role', 'status');
     const title = uiLabel('notice.versionNotifications');
     settings.replaceChildren(node('h3', title + ' · ' + data.current_version), label, hint, actions, status);
+    if (data.fallback) settings.append(buildFallbackBox(data.fallback));
     globalThis.pwbDesktopUpdates?.({data: data.catalog, settings, header, button, node, busy, update, installFlow});
   }
 
@@ -424,6 +559,11 @@
       if (!payload && data?.checked_at !== result.checked_at) message = '';
       data = result;
       if (data.own) { message = ''; tellOnce(data.own); }
+      if (payload?.action === 'self-fallback') {
+        fallbackDraft = null;
+        fallbackMessage = own('mirrorSaved');
+        fallbackError = false;
+      }
       if (restarting && data.own?.phase === 'installing') return waitForNewVersion();
       if (payload?.action === 'refresh') {
         message = result.error ? uiLabel('notice.checkFailedTryAgainLater') :
@@ -431,13 +571,20 @@
             uiLabel('notice.versionSkipped') :
             uiLabel('notice.youHaveTheLatestVersion');
       }
-    } catch {
+    } catch (error) {
       delete installFlow.waiting;
       // `looking` as well: a file that is there already or comes fast is installed before the next question.
       if (restarting && ['looking', 'downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
       if (payload) {
         if (dialog.open) dialog.close();
-        message = uiLabel('notice.couldNotCompleteTheRequestTry');
+        if (payload.action === 'self-fallback') {
+          fallbackError = true;
+          fallbackMessage = error && error.status === 400
+            ? own('mirrorBad')
+            : uiLabel('notice.couldNotCompleteTheRequestTry');
+        } else {
+          message = uiLabel('notice.couldNotCompleteTheRequestTry');
+        }
         if (payload.action === 'configure' || payload.action.startsWith('catalog-')) {
           try { data = await api(path); } catch { /* retain the last known setting */ }
         }

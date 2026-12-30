@@ -25,10 +25,10 @@ SOCIAL = (('YouTube', 'https://www.youtube.com/@ProxyWorkbench'), ('TikTok', 'ht
 PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/readme/en/'
 FEW = 8         # News that fit on the page without folding.
 WORDS = dict(
-    en=dict(short='In short', main='The main things', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 10 or later',
+    en=dict(short='In short', main='The main things', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 8 or later',
             arm='Mac with an Apple chip', intel='Mac with Intel', which='which file do I need?', page='download.html', iphone='iphone.html',
             bot='Set up with the Telegram bot', channel='News in the Telegram channel'),
-    ru=dict(short='Коротко', main='Главное', all='Всё новое в {version}', new='Что нового в {version}', get='Скачать', phone='Android 10 и новее',
+    ru=dict(short='Коротко', main='Главное', all='Всё новое в {version}', new='Что нового в {version}', get='Скачать', phone='Android 8 и новее',
             arm='Mac с чипом Apple', intel='Mac с Intel', which='какой файл нужен мне?', page='download.ru.html', iphone='iphone.ru.html',
             bot='Настроить через бота в Telegram', channel='Новости в канале Telegram'))
 

@@ -296,15 +296,19 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(400)
         peer = self.client_address[0]
         try:
-            if self.path == '/open' and body.keys() == {'code', 'retry'}:
-                answer = page._open(body['code'], body['retry'], peer)
-            elif self.path == '/done' and body.keys() == {'token'}:
-                answer = page._done(body['token'], peer)
-            else:
+            answer = self._reply(page, body, peer)
+            if answer is None:
                 return self._send(404)
         except UnblockError as exc:
             return self._send(403, json.dumps({'code': exc.code}).encode())
         return self._send(200, json.dumps(answer, ensure_ascii=False).encode())
+
+    def _reply(self, page, body, peer):
+        if self.path == '/open' and body.keys() == {'code', 'retry'}:
+            return page._open(body['code'], body['retry'], peer)
+        if self.path == '/done' and body.keys() == {'token'}:
+            return page._done(body['token'], peer)
+        return None
 
 
 class SharePage:
@@ -316,6 +320,9 @@ class SharePage:
     renews itself, see `share_home.Feed`; the application then takes that instead of the keys.
     """
 
+    _gives = True                       # False for a page with nothing to fetch, see `family_page`.
+    _hold = HOLD                        # Seconds to keep waiting after opening; 0 keeps the original deadline.
+
     def __init__(self, export=None, *, files=(), title=share.TITLE, host=None, network=None, port=0,
                  minutes=MINUTES, device=None, settings=None, strangers=False, feed=None, profile_kind=None,
                  clock=time.monotonic):
@@ -325,7 +332,7 @@ class SharePage:
         self._strangers, self._feed, self._profile_kind = strangers, feed, profile_kind
         # The text on the page is enough for clients that take links, so there is nothing to fetch later.
         self._files = [*([export.file] if export is not None and export.file and not export.links else []), *files]
-        if (not self._files and not (export and export.links)) or len(self._files) > 8:
+        if (self._gives and not self._files and not (export and export.links)) or len(self._files) > 8:
             raise UnblockError('nothing_to_share')
         if settings is not None:
             host, port, network = settings.host, settings.port, None
@@ -366,7 +373,7 @@ class SharePage:
             if self._settings is None:
                 self._tls, self.fingerprint = _own_certificate(self._host)
             try:
-                server = self._server = _Server(self, (self._host, self._port))
+                server = self._server = self._serve((self._host, self._port))
             except OSError:
                 raise UnblockError('port_unavailable') from None
             self._port = server.server_port
@@ -374,6 +381,9 @@ class SharePage:
         for target, arguments in ((server.serve_forever, (.05,)), (self._watch, ())):
             threading.Thread(target=target, args=arguments, name='pwb-share-page', daemon=True).start()
         return self
+
+    def _serve(self, place):
+        return _Server(self, place)
 
     @property
     def address(self):
@@ -439,7 +449,8 @@ class SharePage:
                     raise UnblockError('already_used')
             else:
                 self._state, self._peer, self._retry = 'opened', peer, retry.encode()
-                self._deadline = max(self._deadline, self._clock() + HOLD)
+                if self._hold:
+                    self._deadline = max(self._deadline, self._clock() + self._hold)
             return self._payload()
 
     def _payload(self):

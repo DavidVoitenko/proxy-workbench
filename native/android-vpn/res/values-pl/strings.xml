@@ -180,7 +180,7 @@
     <string name="routes_hide">Zawsze ukrywaj mój adres</string>
     <string name="routes_hide_hint">Bez działającego serwera strony się nie otworzą</string>
     <string name="share_app">Przekazujesz: aplikację</string>
-    <string name="share_app_hint">Dla telefonów z Androidem 10 lub nowszym</string>
+    <string name="share_app_hint">Dla telefonów z Androidem 8 lub nowszym</string>
     <string name="share_both">Przekazujesz: aplikację i serwery (%1$s)</string>
     <string name="share_change">Zmień</string>
     <string name="share_code">Kod z linkiem do aplikacji</string>
@@ -236,9 +236,9 @@
     <string name="help_allow_others">Użyj serwerów publicznych</string>
     <string name="help_settings">Otwórz ustawienia VPN</string>
     <string name="help_reset">Usuń i zacznij od nowa</string>
-    <string name="step_network">Sprawdzamy sieć</string>
-    <string name="step_servers">Szukamy działających serwerów</string>
-    <string name="step_sites">Otwieramy strony</string>
+    <string name="step_network">Sprawdzanie sieci</string>
+    <string name="step_servers">Szukanie działających serwerów</string>
+    <string name="step_sites">Otwieranie stron</string>
     <string name="note_visible">Strony znów widzą twój adres</string>
     <string name="note_visible_more">Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.</string>
     <string name="note_visible_home">Serwer, który teraz działa, ma ten sam adres co ten telefon.</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Pauza do powrotu danych komórkowych.</string>
     <string name="note_wait_network">Oczekiwanie na sieć.</string>
     <string name="other_address">Weź inny adres</string>
-    <string name="page_app">Pobierz aplikację i otwórz plik. Android zapyta, czy przeglądarka może instalować aplikacje. Potrzebny jest telefon ARM64 z Androidem 10 lub nowszym.</string>
+    <string name="page_app">Pobierz aplikację i otwórz plik. Android zapyta, czy przeglądarka może instalować aplikacje. Potrzebny jest telefon ARM64 z Androidem 8 lub nowszym.</string>
     <string name="page_app_button">Aplikacja</string>
     <string name="page_keys">Pobierz plik z serwerami. Otwórz go w aplikacji i wpisz hasło, które poda ci właściciel telefonu.</string>
     <string name="page_keys_button">Serwery</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Pobrano: %1$s</string>
     <string name="update_loading_start">Pobieranie aplikacji…</string>
     <string name="update_mirror">Inny adres pobierania, jeśli strona projektu jest zamknięta</string>
+    <string name="update_fallback">Zapasowe miejsca pobierania</string>
+    <string name="update_fallback_hint">Jeśli GitHub nie odpowiada, próbuje GitHub raw, jsDelivr, proxyworkbench.com i Twojego adresu. Bez VPN te witryny widzą Twoje IP; podpisy i sumy kontrolne są sprawdzane wszędzie.</string>
     <string name="update_new_ready">Nowa wersja jest gotowa</string>
     <string name="update_no_installer">Android nie otworzył instalatora. Spróbuj ponownie lub zainstaluj aplikację z pliku.</string>
     <string name="update_none">Nie ma nic nowszego niż Twoja wersja.</string>

@@ -139,6 +139,17 @@ public final class QueueTest {
         PublicLists.Source de = PublicLists.ofCountry("DE");
         expect(de != null && de.addresses().size() >= 3 && de.addresses().get(0).endsWith("/servers/DE.txt"));
         expect(PublicLists.ofCountry("bad") == null && PublicLists.ofCountry(null) == null);
+        PublicLists.Source deFallback = PublicLists.ofCountry("DE", true, "https://files.example.org/pwb");
+        expect(deFallback.addresses().contains("https://proxyworkbench.com/gh/DavidVoitenko/proxy-workbench/servers/servers/DE.txt"));
+        expect(deFallback.addresses().contains("https://files.example.org/pwb/DavidVoitenko/proxy-workbench/servers/servers/DE.txt"));
+        expect("github".equals(PublicLists.sourceKind("https://github.com/DavidVoitenko/proxy-workbench", "")));
+        expect("jsdelivr".equals(PublicLists.sourceKind("https://cdn.jsdelivr.net/gh/x/y", "")));
+        expect("mirror".equals(PublicLists.sourceKind("https://evil.jsdelivr.net/gh/x/y", "")));
+        expect("proxyworkbench".equals(PublicLists.sourceKind("https://proxyworkbench.com/gh/x", "")));
+        expect("custom".equals(PublicLists.sourceKind("https://files.example.org/pwb/fresh.txt", "https://files.example.org/pwb")));
+        expect("custom".equals(PublicLists.sourceKind("HTTPS://FILES.EXAMPLE.ORG/pwb/fresh.txt", "https://files.example.org/pwb")));
+        expect(!PublicLists.ofCountry("DE", true, "https://127.0.0.1/pwb").addresses().contains("https://127.0.0.1/pwb/DavidVoitenko/proxy-workbench/servers/servers/DE.txt"));
+        expect(!PublicLists.ofCountry("DE", true, "https://router.local/pwb").addresses().contains("https://router.local/pwb/DavidVoitenko/proxy-workbench/servers/servers/DE.txt"));
 
         // Queue.order with seed keeps worked nodes first while varying unknown ones.
         List<OpenNodes.Node> all = nodes(KINDS);

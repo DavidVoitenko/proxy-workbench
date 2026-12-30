@@ -777,6 +777,20 @@ class Store:
             self._own(state, nodes, group)
             return _owned(state, group)
 
+    def move(self, pairs):
+        """Put servers with a new address in the place of the old ones. `pairs` is `(old, new)`; all of them or none.
+
+        The place in the list, the name and the switch stay. Checks belong to the old address.
+        """
+        moved = {old.key: new for old, new in pairs}
+        with self._edit() as state:
+            if (moved.keys() - state.nodes.keys() or len({new.key for new in moved.values()}) != len(moved)
+                    or any(new.key in state.nodes for new in moved.values())):
+                raise UnblockError('review_changed')
+            state.nodes = {moved[key].key if key in moved else key:
+                           _Record(moved[key].replace(name=record.node.name), record.owners, record.enabled, record.added)
+                           if key in moved else record for key, record in state.nodes.items()}
+
     def record(self, results, *, network=None):
         """Save check results: items with `key` (or `node`, `id`), `delay` in ms and `code` on failure.
 

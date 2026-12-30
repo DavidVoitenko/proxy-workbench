@@ -181,7 +181,7 @@
     <string name="routes_hide">ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်</string>
     <string name="routes_hide_hint">အလုပ်လုပ်တဲ့ ဆာဗာမရှိရင် ဝဘ်ဆိုက်ဖွင့်မရပါ</string>
     <string name="share_app">မျှဝေနေသည် - အက်ပ်</string>
-    <string name="share_app_hint">Android 10 နှင့်အထက် ဖုန်းများအတွက်</string>
+    <string name="share_app_hint">Android 8 နှင့်အထက် ဖုန်းများအတွက်</string>
     <string name="share_both">မျှဝေနေသည် - အက်ပ်နှင့် ဆာဗာများ (%1$s)</string>
     <string name="share_change">ပြောင်းရန်</string>
     <string name="share_code">အက်ပ်လင့်ခ်ပါ ကုဒ်</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">မိုဘိုင်းဒေတာ ပြန်ရမချင်း ခဏရပ်ထားသည်။</string>
     <string name="note_wait_network">ကွန်ရက်ကို စောင့်နေသည်။</string>
     <string name="other_address">အခြားလိပ်စာယူရန်</string>
-    <string name="page_app">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ပြီး ဖိုင်ကို ဖွင့်ပါ။ ဘရောက်ဇာမှ အက်ပ်ထည့်သွင်းခွင့်ပြုမပြု Android က မေးမည်။ Android 10 နှင့်အထက်ရှိသော ARM64 ဖုန်း လိုအပ်သည်။</string>
+    <string name="page_app">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ပြီး ဖိုင်ကို ဖွင့်ပါ။ ဘရောက်ဇာမှ အက်ပ်ထည့်သွင်းခွင့်ပြုမပြု Android က မေးမည်။ Android 8 နှင့်အထက်ရှိသော ARM64 ဖုန်း လိုအပ်သည်။</string>
     <string name="page_app_button">အက်ပ်</string>
     <string name="page_keys">ဆာဗာများပါသော ဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ အက်ပ်ထဲတွင် ဖွင့်ပြီး ဖုန်းပိုင်ရှင်ထံမှ စကားဝှက်ကို မေးထည့်ပါ။</string>
     <string name="page_keys_button">ဆာဗာများ</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">ဒေါင်းလုဒ်လုပ်ပြီး: %1$s</string>
     <string name="update_loading_start">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်နေသည်…</string>
     <string name="update_mirror">ပရောဂျက်ဝဘ်ဆိုက် မရပါက အသုံးပြုရန် အခြားဒေါင်းလုဒ်လိပ်စာ</string>
+    <string name="update_fallback">အရန်ဒေါင်းလုဒ်နေရာများ</string>
+    <string name="update_fallback_hint">GitHub က တုံ့ပြန်မှုမရှိလျှင် GitHub raw၊ jsDelivr၊ proxyworkbench.com နှင့် သင့်လိပ်စာကို စမ်းသပ်သည်။ VPN မရှိလျှင် ထိုဝဘ်ဆိုက်များက သင့် IP ကို မြင်နိုင်သည်။ လက်မှတ်များနှင့် စစ်ဆေးတန်ဖိုးများကို နေရာတိုင်းတွင် စစ်ဆေးသည်။</string>
     <string name="update_new_ready">ဗားရှင်းအသစ် အသင့်ဖြစ်ပြီ</string>
     <string name="update_no_installer">Android က ထည့်သွင်းကိရိယာကို မဖွင့်ပါ။ ထပ်စမ်းပါ၊ သို့မဟုတ် ဖိုင်မှ အက်ပ်ကို ထည့်သွင်းပါ။</string>
     <string name="update_none">သင့်ဗားရှင်းထက် ပိုသစ်သောဗားရှင်း မရှိပါ။</string>

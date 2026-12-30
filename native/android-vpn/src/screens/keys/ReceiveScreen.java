@@ -20,6 +20,7 @@ import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 import org.proxyworkbench.vpn.update.ApkFiles;
+import org.proxyworkbench.vpn.update.Delivery;
 import org.proxyworkbench.vpn.update.Updates;
 
 /**
@@ -82,9 +83,11 @@ public final class ReceiveScreen extends Screen {
         for (Handoff.Item item : bundle.files) {
             Updates.Verdict verdict = apps.get(item);
             boolean good = verdict == Updates.Verdict.NEWER || verdict == Updates.Verdict.SAME || verdict == Updates.Verdict.OLDER;
+            // A store signs its packages with another key, so the package of the project would look like that of a stranger there.
+            boolean plain = !opened || Delivery.STORE && item.apk();
             LinearLayout row = p.bare(card, null);
-            p.tile(row, item.apk() ? "phone" : "file", !opened ? Parts.GREEN : good ? Parts.GREEN : Parts.AMBER, p.large() ? 36 : Parts.TILE);
-            p.text(row, item.name, !opened ? Lang.size(item.size) : item.apk() ? verdict(verdict) : t("receive_other"));
+            p.tile(row, item.apk() ? "phone" : "file", plain || good ? Parts.GREEN : Parts.AMBER, p.large() ? 36 : Parts.TILE);
+            p.text(row, item.name, plain ? Lang.size(item.size) : item.apk() ? verdict(verdict) : t("receive_other"));
         }
     }
 
@@ -167,7 +170,7 @@ public final class ReceiveScreen extends Screen {
         list(p);
         if (bundle.hasKeys && keys == null) p.hint(page, "clock", t("receive_expired"), Parts.AMBER);
         if (keys != null) p.main(page, t("receive_add"), () -> app.open(new ReviewScreen(keys, null)));
-        if (installer == null) return;
+        if (installer == null || Delivery.STORE) return;
         String text = t("update_install", installerVersion);
         Runnable install = () -> UpdateScreen.install(app, installer);
         if (keys == null) p.main(page, text, install);

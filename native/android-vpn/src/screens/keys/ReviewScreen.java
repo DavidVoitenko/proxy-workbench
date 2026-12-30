@@ -15,6 +15,7 @@ import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.Flag;
+import org.proxyworkbench.vpn.servers.LastChange;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.state.Lang;
@@ -209,6 +210,7 @@ public final class ReviewScreen extends Screen {
         boolean only = alone && !two && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
         if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
         if (!app.save(next, !beside)) return;
+        if (address == null) LastChange.added(state, app.state(), android.os.SystemClock.elapsedRealtime());
         int count = 0, picked = app.state().index();
         for (OpenNodes.Node node : app.state().nodes) for (OpenNodes.Node added : list.nodes) if (added.key.equals(node.key)) count++;
         String done = t("review_added", count);

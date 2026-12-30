@@ -18,7 +18,7 @@ from unittest import mock
 
 from proxy_workbench.unblock.connection import runtime
 from proxy_workbench.unblock.nodes import profile
-from proxy_workbench.unblock.nodes.model import Node
+from proxy_workbench.unblock.nodes.model import Node, UnblockError
 from proxy_workbench.unblock.service import game as service_game
 from proxy_workbench.unblock.service import rules as service_rules
 from proxy_workbench.unblock.service import truth as service_truth
@@ -471,6 +471,209 @@ class GameServiceTests(base.Case):
             self.assertNotIn('direct_domains', after)
             self.assertNotIn('mode', after)
 
+    def test_minecraft_invite_defaults_inert_and_validates_protection(self):
+        import json as _json
+        peers_file = self.service.data / 'vpn-peers' / 'peers.json'
+        state = self.ok('state')
+        invite_view = state['game']['invite']
+        self.assertFalse(invite_view['running'])
+        self.assertEqual(invite_view['peers'], [])
+        self.assertEqual(invite_view['connected_count'], 0)
+        self.assertFalse(peers_file.exists())
+
+        # Requires explicit consent and allows only Minecraft presets.
+        self.assertEqual(self.act('game.invite.create', preset='minecraft_java', agree=False)['code'], 'consent_required')
+        self.assertEqual(self.act('game.invite.create', preset='home_exit', agree=True)['code'], 'invalid_preset')
+        self.assertEqual(self.act('game.invite.create', preset='minecraft_java', port=0, agree=True)['code'], 'invalid_port')
+        self.assertFalse(peers_file.exists())
+
+        # Active protection modes always block invitations.
+        for protection in (
+            dict(kill_switch=True),
+            dict(hide_address=True),
+            dict(strict_network=True),
+            dict(shield='two'),
+            dict(shield='sealed'),
+            dict(use_tor=True),
+        ):
+            with self.subTest(protection=protection):
+                self.service.private.set(options=protection)
+                self.assertTrue(self.ok('state')['game']['invite']['blocked_by_protection'])
+                self.assertEqual(
+                    self.act('game.invite.create', preset='minecraft_java', agree=True)['code'],
+                    'blocked_by_protection',
+                )
+        self.service.private.set(options={})
+
+        # Active one-shot connection settings and running Tor tool also block invitations.
+        orig_conn = self.service.connection
+        orig_session, orig_settings = orig_conn.session, orig_conn.settings
+        try:
+            orig_conn.session = object()
+            orig_conn.settings = dict(hide_address=True)
+            self.assertEqual(
+                self.act('game.invite.create', preset='minecraft_java', agree=True)['code'],
+                'blocked_by_protection',
+            )
+            orig_conn.settings = dict(chain=['a', 'b'])
+            self.assertEqual(
+                self.act('game.invite.create', preset='minecraft_java', agree=True)['code'],
+                'blocked_by_protection',
+            )
+        finally:
+            orig_conn.session, orig_conn.settings = orig_session, orig_settings
+        self.service.tools['tor'] = object()
+        try:
+            self.assertEqual(
+                self.act('game.invite.create', preset='minecraft_java', agree=True)['code'],
+                'blocked_by_protection',
+            )
+        finally:
+            self.service.tools.pop('tor', None)
+        self.assertFalse(peers_file.exists())
+
+        # If starting the session fails after claiming, the invite is rolled back cleanly.
+        with mock.patch.object(self.service.game, '_ensure_peer_session', side_effect=UnblockError('blocked_by_protection')):
+            self.assertEqual(
+                self.act('game.invite.create', preset='minecraft_java', port=51234, endpoint='198.51.100.8:51820', agree=True)['code'],
+                'blocked_by_protection',
+            )
+        self.assertEqual(self.ok('state')['game']['invite']['peers'], [])
+
+        # Verify no secrets leak in state() after creating a real invite.
+        reply = self.ok('game.invite.create', preset='minecraft_java', port=51234, endpoint='198.51.100.8:51820', agree=True)
+        self.addCleanup(lambda: self.act('game.invite.close'))
+        self.assertTrue(peers_file.exists())
+        self.assertNotIn('gate_token', reply)
+        self.assertEqual(reply['game_address'], '10.66.0.1:51234')
+        self.assertEqual(reply['ports'], [{'protocol': 'tcp', 'port': 51234}])
+        self.assertIn('<svg', reply['qr_svg'])
+        self.assertIn('AllowedIPs = 10.66.0.1/32', reply['client_wg'])
+        self.assertNotIn('0.0.0.0/0', reply['client_wg'])
+
+        from proxy_workbench.unblock.nodes import links as node_links
+        from proxy_workbench.vpn.wireguard import profile as wg_profile
+        wg_profile.parse(reply['client_wg'])
+        parsed = node_links.parse_link(reply['link'])
+        self.assertEqual(parsed.kind, 'wireguard')
+        self.assertEqual(parsed.server, '198.51.100.8')
+        self.assertEqual(parsed.port, 51820)
+        self.assertEqual(parsed.options['allowed-ips'], ['10.66.0.1/32'])
+        self.assertNotIn('0.0.0.0/0', parsed.options['allowed-ips'])
+        self.assertEqual(parsed.options['persistent-keepalive'], 25)
+
+        dumped_state = _json.dumps(self.ok('state'))
+        self.assertNotIn('wireguard://', dumped_state)
+        self.assertNotIn('PrivateKey', dumped_state)
+        self.assertNotIn(reply['link'], dumped_state)
+        self.assertNotIn(parsed.options['private-key'], dumped_state)
+        self.assertNotIn(parsed.options['pre-shared-key'], dumped_state)
+
+    def test_minecraft_invite_live_connection_protection_stop_and_close(self):
+        import time as _time
+        from proxy_workbench.vpn import peer_tunnel, peers as vpn_peers
+
+        # Add an unrelated CLI peer first to ensure game.invite.close never touches it.
+        cli_store = vpn_peers.PeerStore(self.service.data)
+        preview = cli_store.preview('single', label='CLI Desk', port=3389, endpoint='198.51.100.9:51820')
+        cli_issued = cli_store.create_invite(preview['confirm'])
+        cli_claimed = cli_store.claim(cli_issued.take())
+
+        # Start loopback fake Minecraft TCP server.
+        game_srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        game_srv.bind(('127.0.0.1', 0))
+        game_srv.listen(4)
+        self.addCleanup(game_srv.close)
+        game_port = game_srv.getsockname()[1]
+        stop_srv = threading.Event()
+
+        def serve():
+            game_srv.settimeout(0.2)
+            while not stop_srv.is_set():
+                try:
+                    conn, _ = game_srv.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                try:
+                    while not stop_srv.is_set():
+                        data = conn.recv(1024)
+                        if not data:
+                            break
+                        conn.sendall(data)
+                except OSError:
+                    pass
+                finally:
+                    conn.close()
+
+        threading.Thread(target=serve, daemon=True).start()
+        self.addCleanup(stop_srv.set)
+
+        created = self.ok('game.invite.create', preset='minecraft_java', port=game_port,
+                          endpoint='198.51.100.8:51820', agree=True)
+        peer_id = created['peer_id']
+        inv = created['invite']
+        self.assertTrue(inv['running'])
+        gate_tcp = inv['gate_tcp_port']
+
+        # Read gate token from store solely for the loopback PeerClientBridge fixture.
+        store = self.service.game._get_peer_store(create=False)
+        token = store._peers[peer_id].gate_token
+
+        with peer_tunnel.PeerClientBridge('127.0.0.1', gate_tcp, peer_id, token, game_port, protocol='tcp') as bridge:
+            with socket.create_connection(('127.0.0.1', bridge.local_port), timeout=2.0) as sock:
+                sock.sendall(b'mc-ping')
+                self.assertEqual(sock.recv(32), b'mc-ping')
+                live = self.ok('state')['game']['invite']
+                self.assertEqual(live['connected_count'], 1)
+                self.assertTrue(live['peers'][0]['connected'])
+                self.assertEqual(live['peers'][0]['game_address'], f'10.66.0.1:{game_port}')
+
+                # Enabling protection stops the running session immediately.
+                self.ok('save_options', hide_address=True)
+                stopped = self.ok('state')['game']['invite']
+                self.assertFalse(stopped['running'])
+                self.assertTrue(stopped['stopped_by_protection'])
+
+        # Clear protection, verify close stops the gate while CLI peer stays active,
+        # and no host private key is returned by revoke/close.
+        self.service.private.set(options={})
+        restarted = self.ok('game.invite.create', preset='minecraft_java', port=game_port,
+                            endpoint='198.51.100.8:51820', agree=True)
+        self.assertTrue(restarted['invite']['running'])
+        self.assertEqual(self.act('game.invite.revoke', peer_id=cli_claimed.peer_id)['code'], 'peer_not_found')
+        revoked_one = self.ok('game.invite.revoke', peer_id=peer_id)
+        self.assertTrue(revoked_one['revoked'])
+        self.assertNotIn('host_wg', revoked_one)
+        self.assertNotIn('PrivateKey', str(revoked_one))
+        self.assertTrue(revoked_one['invite']['running'])
+
+        closed = self.ok('game.invite.close')
+        self.assertEqual(closed['revoked'], 1)
+        self.assertNotIn('host_wg', closed)
+        self.assertNotIn('PrivateKey', str(closed))
+        self.assertFalse(closed['invite']['running'])
+        self.assertFalse(closed['invite']['stopped_by_protection'])
+        self.assertEqual(closed['invite']['peers'], [])
+
+        # tick() sweeps expired active peers and stops an idle session.
+        expiring = self.ok('game.invite.create', preset='minecraft_java', port=game_port,
+                           endpoint='198.51.100.8:51820', agree=True)
+        self.assertTrue(expiring['invite']['running'])
+        with self.service.game._peer_lock:
+            self.service.game._peer_store._peers[expiring['peer_id']].expires_at = 0.0
+        self.service.game.tick()
+        after_tick = self.ok('state')['game']['invite']
+        self.assertFalse(after_tick['running'])
+        self.assertEqual(after_tick['peers'], [])
+
+        # Unrelated CLI peer remains active.
+        reloaded = vpn_peers.PeerStore(self.service.data)
+        cli_row = next(r for r in reloaded.status()['peers'] if r['peer_id'] == cli_claimed.peer_id)
+        self.assertEqual(cli_row['state'], 'active')
+        _time.sleep(0.01)
+
 
 class RuntimeGameLockTests(unittest.TestCase):
     def _make_session(self, game_mode=True):
@@ -553,8 +756,12 @@ if (mode.checked) throw Error('stale game setting');
                            check=True, text=True, timeout=30)
 
     def test_unique_dom_ids(self):
-        ids = Counter(re.findall(r'\sid="([^"]+)"', (UI / 'index.html').read_text(encoding='utf-8')))
+        html = (UI / 'index.html').read_text(encoding='utf-8')
+        ids = Counter(re.findall(r'\sid="([^"]+)"', html))
         self.assertEqual([name for name, count in ids.items() if count > 1], [])
+        self.assertNotIn('id="ob-game-invite-link"', html)
+        self.assertIn('id="ob-game-invite-open-guard"', html)
+        self.assertIn('id="ob-game-invite-secret"', html)
 
     def test_game_ui_keys_parity_placeholders_and_no_em_dash(self):
         cats = self.catalogs()

@@ -46,7 +46,10 @@ from .truth import Truth
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
-              tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0))
+              tor=dict(running=False, progress=0), sharing=dict(running=False, guests=0, used=0),
+              homeexit=dict(running=False, waiting=False),
+              homepc=dict(enabled=False, running=False, stopped_by_protection=False,
+                          counts=dict(pending=0, active=0, revoked=0, expired=0, connected=0), peers=[]))
 _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
@@ -142,7 +145,7 @@ class Service:
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
         self._guard = self._shield = self._opens = self._opened = self._hours = None
-        self._game = self._pins = self._country_hours = None
+        self._game = self._pins = self._country_hours = self._first_way = None
         from ..connection.warm import WarmCore
         self.warm = WarmCore(self.data)
         self.strange = Strange(self)    # the VPN turns itself on in a network that is not the person's
@@ -152,6 +155,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
+        self._home_exit = self._peers = None
         self._core_held = None                  # Since when the core cannot be read.
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._spread_seed = None
@@ -188,11 +192,14 @@ class Service:
         with suppress(UnblockError):        # Without free space the next start does it.
             if self.store.repair():
                 self.event('keys_recovered')
-        if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+        if self._left_marks() or self._left_connected() or self.connection.adopted:
             self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
+        if self._want_control and self.home_exit_wanted():
+            from ..sharing.home_exit_actions import come_back as open_home_exit
+            self.loop.submit(open_home_exit(self))
         self.uploads.sweep()
         self.opened.clean()
         self.hours.clean()
@@ -229,11 +236,18 @@ class Service:
 
     def left_behind(self):
         """Whether an earlier process ended without giving the settings of the computer back."""
-        return self.marks.path.exists() and bool(self.marks.get('system_proxy') or self.marks.get('sharing'))
+        return self.marks.path.exists() and self._left_marks()
+
+    def _left_marks(self):
+        return any(self.marks.get(name) for name in ('system_proxy', 'sharing', 'homeexit'))
+
+    def home_exit_wanted(self):
+        from ..sharing.home_exit import wanted
+        return wanted(self.data)
 
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
-        return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
+        return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
                 or self._left_connected() or self.many.wanted() or self.strange.wanted())
 
     def _listen(self):
@@ -255,6 +269,7 @@ class Service:
         finally:
             self.restoring, self.coming = False, self._left_connected()
         try:
+            await self.connection.take_over()
             await self.close_ports()
             if self._left_connected():
                 await self._come_back()
@@ -310,6 +325,13 @@ class Service:
             if self.marks.get('sharing'):
                 await blocking(self.friend().ports.recover)
                 self.marks.forget('sharing')
+        with suppress(UnblockError):
+            # One that comes back takes its old rule away by itself.
+            if self.marks.get('homeexit') and 'homeexit' not in self.tools and not self.home_exit().wanted:
+                home = self.home_exit()
+                await blocking(home.recover)
+                if not home.left_open:
+                    self.marks.forget('homeexit')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -399,6 +421,8 @@ class Service:
             await service_fast.close_trace_clients()
         await self.guard.close()
         with suppress(Exception):
+            self.game.close()
+        with suppress(Exception):
             await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
         self.uploads.drop()
@@ -474,6 +498,26 @@ class Service:
                 from ..sharing.friend import Sharing
                 self._friend = Sharing(self.data)
             return self._friend
+
+    def home_exit(self):
+        with self._life:
+            if self._home_exit is None:
+                from ..sharing.home_exit import HomeExit
+                self._home_exit = HomeExit(self.data)
+            return self._home_exit
+
+    def peers(self):
+        """The one list of devices that may come in, for the computer at home and for Minecraft with a friend.
+
+        Both windows write the same file. With a copy for each of them a removed device would come back.
+        """
+        from proxy_workbench.vpn.peers import PeerStore
+        with self._life:
+            if self._peers is None or not self._peers.in_use and not self._peers.path.exists():
+                self._peers = PeerStore(self.data)
+            store = self._peers
+        store.sync()
+        return store
 
     def volunteer(self):
         with self._life:
@@ -610,7 +654,7 @@ class Service:
     def opened(self):
         with self._life:
             if self._opened is None:
-                from .opened import Opened
+                from .one_site.opened import Opened
                 self._opened = Opened(self)
             return self._opened
 
@@ -618,7 +662,7 @@ class Service:
     def hours(self):
         with self._life:
             if self._hours is None:
-                from .fit import Hours
+                from .one_site.fit import Hours
                 self._hours = Hours(self)
             return self._hours
 
@@ -626,9 +670,17 @@ class Service:
     def pins(self):
         with self._life:
             if self._pins is None:
-                from .fit_more import Pins
+                from .one_site.fit_more import Pins
                 self._pins = Pins(self)
             return self._pins
+
+    @property
+    def first_way(self):
+        with self._life:
+            if self._first_way is None:
+                from .one_site.first_way import FirstWay
+                self._first_way = FirstWay(self)
+            return self._first_way
 
     @property
     def country_hours(self):
@@ -995,6 +1047,7 @@ class Service:
                 await self.truth.tick()
                 self.game.tick()
                 await self.pins.tick()
+                await self.first_way.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if self.home is not None:
@@ -1006,7 +1059,8 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active and not self.auto.hoping and not self.notices.pending):
+                        and not self.auto.active and not self.auto.hoping and not self.notices.pending
+                        and not self.game.inviting):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -1177,6 +1231,10 @@ class Service:
                 raise
             vault_error = exc.code
             tools['proxies'] = {}
+        # A computer that has just started waits for its network and its router.
+        tools['homeexit']['waiting'] = 'homeexit' not in self.tools and self._home_exit is not None and self._home_exit.wanted
+        from ..sharing import homepc as service_homepc
+        tools['homepc'] = service_homepc.view(self, safe=True)
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
                            **({'id': tool.node.key[:16]} if tool.node is not None else {})}
@@ -1211,6 +1269,18 @@ class Service:
                     waits=None,
                     active=False,
                 ),
+                invite=dict(
+                    running=False,
+                    stopped_by_protection=False,
+                    blocked_by_protection=[],
+                    host_tunnel_ip='10.66.0.1',
+                    listen_port=51820,
+                    gate_tcp_port=None,
+                    gate_udp_port=None,
+                    counts=dict(pending=0, active=0, revoked=0, expired=0),
+                    connected_count=0,
+                    peers=[],
+                ),
                 unsuitable=[],
             )
             vault_info = dict(vault_info, state=exc.code.removeprefix('vault_'))
@@ -1220,7 +1290,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     networks=self.strange.view(),
-                    truth=self.truth.view(), pins=pins_view, shield=self.shield.view(), game=game_view,
+                    truth=self.truth.view(), pins=pins_view, first_way=self.first_way.view(), shield=self.shield.view(), game=game_view,
                     vault=vault_info,
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self),

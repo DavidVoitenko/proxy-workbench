@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">မိသားစုနှင့် မိတ်ဆွေများ</string>
+    <string name="family_share">တွေ့ထားသော ဆာဗာများကို အိမ်သုံး Wi-Fi ဖြင့် မျှဝေရန်</string>
+    <string name="family_local">ကိုယ်ပိုင် Wi-Fi တွင်သာ သုံးပါ။ စက်နှစ်လုံးစလုံးတွင် အများသုံးဆာဗာများကို ခွင့်ပြုထားရမည်။ ဒေတာကို VPN မဖြတ်ဘဲ Wi-Fi မှ တိုက်ရိုက်ပို့မည်။ ကိုယ်ပိုင်ဆာဗာ အချက်အလက်များ မပို့ပါ။</string>
+    <string name="family_how">ပြီးခဲ့သည့် ၂၄ နာရီအတွင်း စစ်ဆေးမှုအောင်မြင်သည့် အများသုံးဆာဗာ ၈ ခုအထိ ပါသောစာရင်းကို ၅ မိနစ်ကြာ မျှဝေမည်။ တစ်ကြိမ်သုံးကုဒ်ကို သင်၏ အခြားစက်တွင်သာ ထည့်ပါ။</string>
+    <string name="family_offer">တစ်ကြိမ်သာ မျှဝေရန်</string>
+    <string name="family_receive">တစ်ကြိမ်လက်ခံပြီး စာရင်းကြည့်ရန်</string>
+    <string name="family_code">သင်၏ အခြားစက်တွင် ပြထားသောကုဒ်</string>
+    <string name="family_left">ဆာဗာ %1$s ခု မျှဝေနေသည်။ %2$s စက္ကန့် ကျန်သည်။ ဤအကွက်ကို ပိတ်လျှင် ပေးပို့မှု ရပ်မည်။</string>
+    <string name="family_undo">ထည့်ထားသည်ကို ပြန်ဖျက်ရန်</string>
+    <string name="family_undone">နောက်ဆုံးထည့်ထားသည်ကို ပြန်ဖျက်ပြီးပါပြီ။</string>
+    <string name="family_none">ပြီးခဲ့သည့် ၂၄ နာရီအတွင်း စစ်ဆေးမှုအောင်မြင်သည့် သင့်တော်သော အများသုံးဆာဗာ မရှိပါ။</string>
+    <string name="family_bad_code">ကွန်ရက်နှင့် ကုဒ်ကို စစ်ပါ။ ကုဒ်သက်တမ်းကုန်သွားလျှင် သို့မဟုတ် သုံးပြီးသားဖြစ်လျှင် ကုဒ်အသစ်ရယူပါ။</string>
+    <string name="family_wifi">စက်နှစ်လုံးစလုံးကို အိမ်သုံး Wi-Fi တစ်ခုတည်းသို့ ချိတ်ပါ။</string>
+    <string name="family_protected">လက်ရှိကာကွယ်မှုဆက်တင်များဖြင့် ဤဒေတာကို မပို့နိုင်ပါ။</string>
+    <string name="family_known">ထပ်ထည့်စရာ မရှိပါ။ စာရင်းမပြောင်းပါ။</string>
+    <string name="family_move">သင့်ဆာဗာပိုင်ရှင်က လိပ်စာအသစ်ကို လက်မှတ်ထိုးထားသည်- %1$s။ အသုံးပြုခွင့်၊ ကန့်သတ်ချက်များနှင့် ကာကွယ်မှုတို့ မပြောင်းပါ။</string>
+    <string name="family_move_apply">လိပ်စာ ပြောင်းရန်</string>
+    <string name="family_move_saved">လိပ်စာ ပြောင်းပြီးပါပြီ။ ၁၀ မိနစ်အတွင်း ယခင်လိပ်စာကို ပြန်ယူနိုင်သည်။</string>
+    <string name="family_move_undo">ယခင်လိပ်စာကို ပြန်ယူရန်</string>
+    <string name="family_move_undone">ယခင်လိပ်စာကို ပြန်ယူပြီးပါပြီ။</string>
+    <string name="family_move_old">ဤစာသည် ဟောင်းနေပါပြီ။ သင့်တွင် ပိုသစ်သော လိပ်စာ ရှိပြီးသားဖြစ်သည်။</string>
+    <string name="family_move_foreign">ဤစာသည် သင့်ဆာဗာများနှင့် မသက်ဆိုင်ပါ သို့မဟုတ် သင့်အသုံးပြုခွင့် ကုန်ဆုံးသွားပါပြီ။ ပိုင်ရှင်ထံ ဖိတ်ခေါ်ချက်အသစ် တောင်းပါ။</string>
+    <string name="family_need_public">တွေ့ထားသော ဆာဗာများကို မျှဝေရန် စက်နှစ်လုံးစလုံးတွင် အများသုံးဆာဗာများကို ခွင့်ပြုပါ။</string>
+</resources>

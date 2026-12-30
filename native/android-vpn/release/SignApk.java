@@ -38,11 +38,11 @@ public final class SignApk {
         var signer = new ApkSigner.SignerConfig.Builder("workbench", key, List.of(cert)).build();
         var output = new File(args[1]);
         new ApkSigner.Builder(List.of(signer)).setInputApk(new File(args[0])).setOutputApk(output)
-            .setMinSdkVersion(29).setV1SigningEnabled(false).setV2SigningEnabled(true)
+            .setMinSdkVersion(26).setV1SigningEnabled(false).setV2SigningEnabled(true)
             .setV3SigningEnabled(true).setV4SigningEnabled(false).build().sign();
         var v2 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(24)
             .setMaxCheckedPlatformVersion(27).build().verify();
-        var v3 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(29).build().verify();
+        var v3 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(28).build().verify();
         if (!v2.isVerified() || !v2.isVerifiedUsingV2Scheme() || !v3.isVerified()
             || !v3.isVerifiedUsingV3Scheme() || !v2.getSignerCertificates().equals(List.of(cert))
             || !v3.getSignerCertificates().equals(List.of(cert))) {

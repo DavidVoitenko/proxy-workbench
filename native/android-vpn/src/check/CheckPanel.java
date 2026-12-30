@@ -29,6 +29,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.servers.Vault;
 import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.session.LinkCallback;
 import org.proxyworkbench.vpn.state.Lang;
 
 /** Approval, network callbacks, results and cancellation are serialized on main. */
@@ -75,7 +76,7 @@ public final class CheckPanel {
         pass.window.dismiss();
     }
 
-    private final class Pass extends ConnectivityManager.NetworkCallback {
+    private final class Pass extends LinkCallback {
         private final Vault account;
         private final boolean cellularOnly;
         private final IntConsumer select;

@@ -56,6 +56,21 @@ class DownloadGuidance(unittest.TestCase):
                     hashes = re.findall(rb'[0-9a-f]{64}', result.stdout.lower())
                     self.assertEqual(hashes, [hashlib.sha256(sample.read_bytes()).hexdigest().encode()])
 
+    def test_every_language_says_what_to_do_on_an_older_mac(self):
+        guides = sorted((ROOT / 'docs/start').glob('free-vpn-mac*.md'))
+        self.assertEqual(len(guides), 24)
+        for guide in guides:
+            lang = guide.name.removeprefix('free-vpn-mac.').removesuffix('.md').replace('md', 'en')
+            page = (ROOT / f'docs/_data/site/{lang}.yml').read_text(encoding='utf-8')
+            for text in (guide.read_text(encoding='utf-8'), page):
+                with self.subTest(lang=lang):
+                    self.assertTrue([line for line in text.splitlines()
+                                     if 'macOS 14' in line and re.search('Control|Ctrl|Contrôle', line)])
+        for name in ('download-warnings.md', 'download-warnings.ru.md'):
+            text = (ROOT / 'docs/program' / name).read_text(encoding='utf-8')
+            self.assertRegex(text, r'\| 15 .*\*\*(?:Open Anyway|Всё равно открыть)\*\*')
+            self.assertRegex(text, r'\| .*11 .*14 \| .*Control')
+
     def check_guidance(self, text, languages):
         # Include linked release badges, even when they precede the download button.
         # Only the list of checksums may come earlier: the guidance names it as the source to compare with.

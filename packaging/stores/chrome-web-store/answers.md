@@ -1,55 +1,120 @@
-# Chrome Web Store: ответы для формы (сверено по коду `extensions/browser/`)
+# Chrome Web Store: ответы для формы
 
-Пакет для загрузки: `packaging/stores/packages/proxy-workbench-extension-chrome-store.zip`
-Manifest: MV3, без тестовых адресов (`127.0.0.1`, `localhost`, `*.test`) в `content_security_policy`.
-Политика конфиденциальности: `https://proxyworkbench.com/privacy.html`
+<!-- Written by packaging/stores/forms.py from forms.json. Change the texts there. -->
 
-## Single Purpose (единственная цель)
+Английский текст вставляйте в форму как есть. Русский объясняет, что вы вставляете.
 
-> Route this browser's traffic through a user-selected proxy (checked free proxy, own HTTP/SOCKS5 proxy, or local Proxy Workbench gateway at 127.0.0.1:8899) with optional site rules and WebRTC leak mitigation.
+- Архив: `packaging/stores/packages/proxy-workbench-extension-chrome-store.zip`
+- Категория: Privacy & Security
+- Сайт: https://proxyworkbench.com/
+- Поддержка: https://github.com/DavidVoitenko/proxy-workbench/issues
+- Почта, которую видят люди: contact@proxyworkbench.com
+- Политика конфиденциальности: https://proxyworkbench.com/privacy.html#browser-extension
 
-## Обоснование прав (`manifest.chrome.json`)
+## Зачем нужно каждое право
 
-| Право | Где используется | Зачем нужно |
+| Право | Когда спрашивается | Зачем |
 | --- | --- | --- |
-| `proxy` | `chrome/adapter.js` (`chrome.proxy.settings.set/get/clear`, `chrome.proxy.onProxyError`) | Включает и выключает PAC-прокси только в этом браузере. |
-| `activeTab` | `shared/popup.js` (`chrome.tabs.query` при открытии окна) | Показывает кнопку «Только этот сайт» для текущей вкладки, не запрашивая широкое право `tabs`. |
-| `storage` | `chrome/adapter.js` (`chrome.storage.local`, `chrome.storage.session`) | Хранит настройки, кэш списка прокси и состояние подключения локально. |
-| `alarms` | `chrome/adapter.js` (`chrome.alarms.create/clear/onAlarm`) | Проверяет доступность бесплатного прокси. При сбое ищет замену. Если ничего не нашлось, основной путь остаётся на паузе. |
-| `privacy` | `chrome/adapter.js` (`chrome.privacy.network.webRTCIPHandlingPolicy`) | По выбору пользователя ограничивает UDP вне прокси в WebRTC, если браузер это позволяет. |
-| `optional_permissions`: `webRequest` | `chrome/adapter.js` (`chrome.webRequest.onAuthRequired`) | Запрашивается только по нажатию «Разрешить вход на прокси», чтобы передать логин и пароль собственному HTTP-прокси. |
-| `optional_permissions`: `webRequestAuthProvider` | `chrome/adapter.js` (`asyncBlocking` в `onAuthRequired`) | Необходимо в MV3 для ответа с учётными данными собственного HTTP-прокси. |
-| `host_permissions`: `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` (`PROXY_LIST_URLS`, `METADATA_URLS`) | Читает опубликованный список проверенных бесплатных прокси. |
-| `host_permissions`: `https://raw.githack.com/DavidVoitenko/proxy-workbench/*` | `shared/constants.js` | Зеркало того же списка. |
-| `host_permissions`: `https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*` | `shared/constants.js` | Второе зеркало того же списка. |
-| `host_permissions`: `https://www.gstatic.com/generate_204` | `shared/constants.js`, `shared/runtime.js` | Проверка доступности прокси (ожидается HTTP 204, тело не читается). |
-| `optional_host_permissions`: `<all_urls>` | `chrome/adapter.js` (только вместе с `webRequest`) | Запрашивается только по нажатию кнопки «Разрешить вход на прокси» для собственного HTTP-прокси с паролем. |
+| `proxy` | При установке | Включает и выключает прокси только в этом браузере и только по кнопке. |
+| `activeTab` | При установке | Показывает домен открытой вкладки в кнопке «Только этот сайт». Более широкое право tabs не нужно. |
+| `storage` | При установке | Хранит настройки, список прокси на полчаса и состояние подключения. Синхронизация не используется. |
+| `alarms` | При установке | Раз в минуту проверяет, отвечает ли прокси, пока он подключён. |
+| `privacy` | При установке | Ограничивает WebRTC на время подключения. В окне есть флажок, после отключения настройка возвращается. |
+| `webRequest` | По кнопке | Необязательное. Спрашивается по кнопке «Разрешить вход на прокси» и нужно только для входа на свой HTTP-прокси с паролем. |
+| `webRequestAuthProvider` | По кнопке | Необязательное. Без него расширение Manifest V3 не может ответить на запрос логина прокси. |
+| `https://www.gstatic.com/generate_204` | При установке | Единственный обязательный адрес. По нему видно, что прокси отвечает. |
+| `<all_urls>` | По кнопке | В Firefox без него прокси не работает вовсе. В Chrome и Edge это необязательное право, оно спрашивается вместе со входом на свой прокси. |
 
-## Remote Code (удалённый код)
+## Тексты для полей
 
-**Ответ: No.**
-Весь код JavaScript упакован внутри ZIP-архива. Нет `eval`, `new Function`, удалённых тегов `<script>` или загрузки исполняемого кода. Список прокси читается только как текстовые данные и разбирается парсером (`shared/list.js`).
+### Single purpose description
 
-## Privacy Practices (раздел данных пользователя)
+```text
+Route the traffic of this browser through one proxy that the person chooses: a free public proxy from a checked list, their own HTTP or SOCKS5 proxy, or the Proxy Workbench gateway on this computer. One button turns the proxy on and off. The site list, the country choice and the WebRTC limit only decide what goes through that proxy.
+```
 
-Расширение не требует аккаунта проекта и не отправляет аналитику разработчику. Все 9 категорий сбора данных разработчиком: **No (не собирается и не передаётся проекту)**.
+### proxy justification
 
-- Personally identifiable information: **No**
-- Health information: **No**
-- Financial and payment information: **No**
-- Authentication information: **No** (логин и пароль собственного прокси хранятся локально в `chrome.storage.local` и передаются только выбранному вами прокси)
-- Personal communications: **No**
-- Location: **No**
-- Web history: **No**
-- User activity: **No**
-- Website content: **No**
+```text
+This is the core of the extension. After the person clicks Connect, chrome.proxy.settings.set applies a PAC script built inside the extension from the chosen proxy, site list and exceptions. Disconnect calls chrome.proxy.settings.clear and the previous browser settings return. onProxyError shows when the browser cannot use the proxy.
+```
 
-### Сертификация Limited Use (все 3 пункта)
-- Data is not sold to third parties: **Yes**
-- Data is not used/transferred for unrelated purposes: **Yes**
-- Data is not used/transferred for creditworthiness/lending: **Yes**
+### activeTab justification
 
-### Примечание для ревьюера
-- Сторонние бесплатные прокси видят домены и IP пользователя; перед первым подключением расширение показывает явное предупреждение и пропускает через бесплатный прокси HTTPS и WSS (`shared/pac.js`).
-- Кнопка «Проверить IP и WebRTC» в разделе «Что видят сайты» запускается только вручную и делает один запрос к `https://api64.ipify.org/` без cookie и referrer (`shared/visibility.js`). Запрос может пойти напрямую, тогда ipify увидит исходный IP. Проверка WebRTC проходит локально.
-- Расширение меняет настройки только этого браузера и не является системным VPN.
+```text
+When the person opens the popup, the extension reads the address of the current tab to offer the button Only this site with its domain. The address stays in the popup unless the person selects that site. We use activeTab so that we do not need the broader tabs permission.
+```
+
+### storage justification
+
+```text
+Keeps the settings in this browser: proxy source, country, site list, exceptions, the person's own proxy, theme, language and the accepted warning. It also keeps a copy of the public proxy list for 30 minutes and the connection state, so the extension can restore them after its service worker sleeps. We do not use sync storage.
+```
+
+### alarms justification
+
+```text
+While a proxy is connected, an alarm runs once a minute and checks that the proxy still answers. If a free proxy stops, the extension looks for a replacement or pauses the traffic instead of sending it directly. Disconnect removes the alarm. An alarm is required because a service worker cannot keep a timer.
+```
+
+### privacy justification
+
+```text
+Used for one setting, network.webRTCIPHandlingPolicy. While connected, the extension sets disable_non_proxied_udp so that WebRTC does not reveal the address outside the proxy. The popup has a checkbox for it. Disconnect clears the setting. No other privacy setting is read or changed.
+```
+
+### webRequest justification
+
+```text
+Optional, not requested at install. Asked only when the person enters a login and password for their own HTTP proxy and clicks Allow proxy login. The extension listens to onAuthRequired and answers only the login request of that proxy host and port, once per request. It does not read or change pages or requests.
+```
+
+### webRequestAuthProvider justification
+
+```text
+Optional, requested together with webRequest by the button Allow proxy login. In Manifest V3 this permission is required to answer onAuthRequired asynchronously with the login and password of the person's own HTTP proxy.
+```
+
+### Host permission justification
+
+```text
+https://www.gstatic.com/generate_204: The only required address. The extension opens this small page through the chosen proxy to see that the proxy works. The answer has status 204 and no content, and reading that status needs access to the host.
+
+<all_urls>: Optional, not requested at install. Asked only with the button Allow proxy login, because the browser reports the login request of a proxy for the site being opened, whichever it is. The extension answers only the person's own proxy and reads no pages.
+```
+
+### Test instructions (optional)
+
+```text
+No account is needed. Open the popup and click Connect with the source Free checked. The extension first shows a warning that strangers run these proxies, and nothing goes through them until you click Got it, connect. It then tries up to 12 addresses. Free proxies come and go, so a search can end without a result. The public list is read by GET without cookies. To test without free proxies, choose My proxy and enter any HTTP proxy of yours. Disconnect restores the browser settings.
+```
+
+## Удалённый код
+
+Выберите **No, I am not using remote code**. Весь код лежит в архиве. Из сети приходит только список прокси, он читается как текст.
+
+## Какие данные отметить
+
+Вопрос формы: What user data do you plan to collect from users now or in the future?
+
+| Пункт | Отметить | Почему |
+| --- | --- | --- |
+| Personally identifiable information | нет | Расширение не спрашивает имя, почту и другие сведения о человеке. |
+| Health information | нет | Нет. |
+| Financial and payment information | нет | Нет. |
+| Authentication information | **да** | Логин и пароль своего прокси лежат в профиле браузера и уходят только этому прокси. |
+| Personal communications | нет | Нет. |
+| Location | **да** | Google относит сюда IP-адрес. Кнопка «Проверить IP и WebRTC» показывает его в окне и нигде не сохраняет. |
+| Web history | **да** | Истории посещений расширение не ведёт. Но адреса сайтов идут через прокси, который выбрал человек, а его список сайтов хранится в браузере. |
+| User activity | нет | Расширение не следит за действиями человека. |
+| Website content | нет | Расширение не читает страницы. |
+
+Правила Google требуют назвать и те данные, которые не покидают браузер (вопрос 3 в User Data FAQ). Похожие расширения, например FoxyProxy, пишут, что ничего не собирают. Отметить три пункта безопаснее: за неполный ответ расширение могут снять. Решаете вы, потому что подтверждение даёте вы.
+
+Ниже отметьте все три подтверждения:
+
+- I do not sell or transfer user data to third parties, outside of the approved use cases
+- I do not use or transfer user data for purposes that are unrelated to my item's single purpose
+- I do not use or transfer user data to determine creditworthiness or for lending purposes
+
+Если что-то не сработало, спросите ИИ или напишите проекту.

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Aile ve arkadaşlar</string>
+    <string name="family_share">Bulunan sunucuları evdeki Wi-Fi ağı üzerinden paylaş</string>
+    <string name="family_local">Yalnızca kendi Wi-Fi ağınızda kullanın. Her iki cihazda da herkese açık sunuculara izin verilmelidir. Aktarım VPN dışında, doğrudan Wi-Fi üzerinden yapılır. Özel sunucular gönderilmez.</string>
+    <string name="family_how">Son 24 saatte testi geçen, herkese açık en fazla 8 sunucu 5 dakikalığına paylaşılır. Tek kullanımlık kodu yalnızca diğer cihazınızda girin.</string>
+    <string name="family_offer">Bir kez paylaş</string>
+    <string name="family_receive">Bir kez al ve listeyi görüntüle</string>
+    <string name="family_code">Diğer cihazınızdaki kod</string>
+    <string name="family_left">Paylaşılan sunucu sayısı: %1$s. Kalan süre: %2$s sn. Bu paneli kapatırsanız aktarım sona erer.</string>
+    <string name="family_undo">Eklemeyi geri al</string>
+    <string name="family_undone">Ekleme geri alındı.</string>
+    <string name="family_none">Herkese açık ve uygun sunuculardan hiçbiri son 24 saatte testi geçmedi.</string>
+    <string name="family_bad_code">Ağı ve kodu kontrol edin. Kodun süresi dolduysa veya kod kullanıldıysa yeni bir kod alın.</string>
+    <string name="family_wifi">İki cihazı da evdeki aynı Wi-Fi ağına bağlayın.</string>
+    <string name="family_protected">Geçerli koruma ayarlarınız bu aktarıma izin vermiyor.</string>
+    <string name="family_known">Ekleyecek bir şey yok. Liste değişmedi.</string>
+    <string name="family_move">Sunucunuzun sahibi yeni bir adresi imzaladı: %1$s. Erişim, sınırlar ve koruma aynı kalır.</string>
+    <string name="family_move_apply">Adresi değiştir</string>
+    <string name="family_move_saved">Adres değişti. Eskisini 10 dakika içinde geri getirebilirsiniz.</string>
+    <string name="family_move_undo">Eski adresi geri getir</string>
+    <string name="family_move_undone">Eski adres geri geldi.</string>
+    <string name="family_move_old">Bu mesaj güncel değil. Sizde zaten daha yeni bir adres var.</string>
+    <string name="family_move_foreign">Bu mesaj sizin sunucularınızla ilgili değil veya erişiminiz sona erdi. Sahibinden yeni bir davet isteyin.</string>
+    <string name="family_need_public">Sonuçları paylaşmak için her iki cihazda da herkese açık sunuculara izin verin.</string>
+</resources>

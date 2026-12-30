@@ -210,14 +210,17 @@ class Lists:
             return False
         self._country_read[code] = time.time()
         try:
+            from proxy_workbench.delivery import fallback_sources
             source = public_nodes.fresh_country(code)
-            with public_nodes.seeded(self._service.spread_seed()):
+            with (public_nodes.seeded(self._service.spread_seed()),
+                  public_nodes.with_fallback(fallback_sources.list_backup_roots(self._service.data))):
                 found = await public_nodes.collect(
                     self._service.fetch(partial=True, strict=strict),
                     consent=True,
                     sources=[source],
                     limit=400,
                 )
+            fallback_sources.record_collected_lists(self._service.data, found.reports)
         except UnblockError:
             return False
         matched = [node for node in found.nodes if of(self._service, node) == code]
@@ -258,10 +261,13 @@ class Lists:
                     await early()
             try:
                 try:
+                    from proxy_workbench.delivery import fallback_sources
                     from ..nodes import opens as opens_mod
-                    with opens_mod.with_opens(self._service.opens):
+                    with (opens_mod.with_opens(self._service.opens),
+                          public_nodes.with_fallback(fallback_sources.list_backup_roots(self._service.data))):
                         found = await public_nodes.collect(self._service.fetch(partial=True, strict=strict), consent=True,
                                                            limit=public_nodes.MAX_LISTED, early=some)
+                    fallback_sources.record_collected_lists(self._service.data, found.reports)
                 except UnblockError:
                     if not self.nodes:
                         raise

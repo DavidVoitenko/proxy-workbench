@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: IPv4 nội bộ của Workbench
+    description: Địa chỉ IPv4 riêng nằm trong chứng chỉ HTTPS. Chỉ nhập địa chỉ.
+  port:
+    name: Cổng HTTPS
+    description: Cổng của dịch vụ HTTPS Workbench hiện có.
+  minimum:
+    name: Số lượng khả dụng tối thiểu
+    description: Hiển thị thiếu hụt khi có ít kết quả mới khả dụng hơn.

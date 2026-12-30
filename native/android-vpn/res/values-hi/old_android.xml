@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">यह स्विच खुद जाँच लें</string>
+    <string name="old_block">Android 8 और 9 ऐप्स को नहीं बताते कि “VPN के बिना कनेक्शन ब्लॉक करें” चालू है या नहीं। इसलिए ऐप नहीं जान सकता कि VPN रुकने पर साइटें बंद रहेंगी या नहीं। Android की सेटिंग खोलकर देख लें।</string>
+</resources>

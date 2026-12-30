@@ -47,6 +47,13 @@ BLOCKED = tuple((
     'grok.com x.ai perplexity.ai deepseek.com midjourney.com mistral.ai copilot.microsoft.com copilot.com '
     'spotify.com scdn.co notion.so notion.com canva.com grammarly.com').split())
 
+#: Sites that show the visitor his address. Past a server they would look like a broken connection, so they always go where
+#: the rules of the person send them. Nothing here is asked by the program.
+SHOW_ADDRESS = tuple((
+    'proxyworkbench.com cloudflare.com one.one.one.one ipify.org ifconfig.me checkip.amazonaws.com icanhazip.com ipinfo.io '
+    'ident.me ip.me myip.com whatismyip.com whatismyipaddress.com whoer.net browserleaks.com ipleak.net dnsleaktest.com '
+    '2ip.io 2ip.ru').split())
+
 
 def domains(sites):
     """The names that have to take the bypass so that the listed sites work."""

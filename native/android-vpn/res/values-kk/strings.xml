@@ -181,7 +181,7 @@
     <string name="routes_hide">Мекенжайымды әрдайым жасыру</string>
     <string name="routes_hide_hint">Жұмыс істейтін сервер болмаса, сайттар ашылмайды</string>
     <string name="share_app">Бөлісілетіні: қолданба</string>
-    <string name="share_app_hint">Android 10 не жаңарақ нұсқасы бар телефондарға</string>
+    <string name="share_app_hint">Android 8 не жаңарақ нұсқасы бар телефондарға</string>
     <string name="share_both">Бөлісілетіні: қолданба және серверлер (%1$s)</string>
     <string name="share_change">Өзгерту</string>
     <string name="share_code">Қолданба сілтемесі бар код</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Мобильді интернет қайта қосылғанша кідіртілді.</string>
     <string name="note_wait_network">Желі күтілуде.</string>
     <string name="other_address">Басқа мекенжай таңдау</string>
-    <string name="page_app">Қолданбаны жүктеп алып, файлды ашыңыз. Android браузерден қолданба орнатуға рұқсат сұрайды. Android 10 не одан кейінгі нұсқасы бар ARM64 телефон қажет.</string>
+    <string name="page_app">Қолданбаны жүктеп алып, файлды ашыңыз. Android браузерден қолданба орнатуға рұқсат сұрайды. Android 8 не одан кейінгі нұсқасы бар ARM64 телефон қажет.</string>
     <string name="page_app_button">Қолданба</string>
     <string name="page_keys">Серверлері бар файлды жүктеп алыңыз. Оны қолданбада ашып, телефон иесі айтқан құпиясөзді енгізіңіз.</string>
     <string name="page_keys_button">Серверлер</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">Жүктелді: %1$s</string>
     <string name="update_loading_start">Қолданба жүктеліп жатыр…</string>
     <string name="update_mirror">Жоба сайты жабық болса, жүктеп алатын басқа мекенжай</string>
+    <string name="update_fallback">Қосалқы жүктеу орындары</string>
+    <string name="update_fallback_hint">GitHub жауап бермесе, GitHub raw, jsDelivr, proxyworkbench.com және мекенжайыңызды тексереді. VPN болмаса, бұл сайттар IP мекенжайыңызды көреді; қолтаңбалар мен бақылау сомалары барлық жерде тексеріледі.</string>
     <string name="update_new_ready">Жаңа нұсқа дайын</string>
     <string name="update_no_installer">Android орнатқышты ашпады. Қайталап көріңіз немесе қолданбаны файлдан орнатыңыз.</string>
     <string name="update_none">Сіздегі нұсқадан жаңасы жоқ.</string>
@@ -595,9 +597,7 @@
     <string name="usb_time">Уақыт, с (1–300)</string>
     <string name="usb_title">USB арқылы мобильді прокси</string>
     <string name="usb_traffic_end">Прокси трафик шегіне жеткенде тоқтады</string>
-    <string name="usb_usage">Жіберілді: %1$s байт
-Қабылданды: %2$s байт
-Қалды: %3$s байт · %4$s с</string>
+    <string name="usb_usage">Жіберілді: %1$s байт\nҚабылданды: %2$s байт\nҚалды: %3$s байт · %4$s с</string>
     <string name="usb_waiting">Android мобильді интернетті растағанша күтіңіз…</string>
     <string name="vpn_no_window">Android рұқсат терезесін көрсетпеді: басқа VPN үнемі қосулы болуы мүмкін</string>
     <string name="vpn_not_started">VPN қосылмады. Қайталап көріңіз. Көмектеспесе, телефонды қайта іске қосыңыз.</string>

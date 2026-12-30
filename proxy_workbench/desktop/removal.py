@@ -23,6 +23,7 @@ import sys
 import time
 
 from . import profile as desktop_profile
+from .tray import TRAY_HELPER_NAME
 from proxy_workbench.base import maintenance
 
 
@@ -36,10 +37,11 @@ pool-alerts.json renewal-panel.json rotation-budget.json rotation-links.json gra
 history-cold.sqlite3 partition-manifest.json group-metrics-history.jsonl gateway-password.json export-templates.json
 personal-ca-approval.json dbip-country-lite.csv.gz dbip-asn-lite.csv.gz proxy-workbench-portable.json
 self-update.json update-publisher.pub region-publisher.pub signed-gallery .signed-country ip2proxy-px10.sha256
-history-archive group-plan-backups group-ports.json invite-guides pace.bin pace.json vpn-grants vpn-policy vpn-reach
+history-archive group-plan-backups group-ports.json invite-guides pace.bin pace.json vpn-grants vpn-peers vpn-policy vpn-reach
 vpn-device-usage ssh-profiles.json mcp-robots.json mcp-robots.blocked
 outage-pause.json trusted-networks.json network-snapshot.json pool-alerts.lock tailnet-exit.json migration-receipt.json
-orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json vault-state.json
+orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json vault-state.json fallback-sources.json
+offline-pack update-group update-rollout.json update-handover.json page-check.lock run-inputs
 '''.split()))
 _FAMILIES = re.compile(r'\.?(?:gui|desktop|personal|proxies\.sqlite3|grants\.sqlite3|device_usage\.sqlite3)(?:[-.].*)?|'
                        r'\.pwb-.*|.*\.vault|'
@@ -126,7 +128,8 @@ def places(layout, *, home=None, environ=None, platform=None, waiting=()):
     if platform == 'darwin' and not layout.portable:
         library = home / 'Library'
         for path in (library / 'Saved Application State' / f'{_BUNDLE}.savedState', library / 'Caches' / _BUNDLE,
-                     library / 'HTTPStorages' / _BUNDLE, library / 'Preferences' / f'{_BUNDLE}.plist'):
+                     library / 'HTTPStorages' / _BUNDLE, library / 'Preferences' / f'{_BUNDLE}.plist',
+                     library / 'Preferences' / f'{TRAY_HELPER_NAME}.plist'):     # The place of the icon in the menu bar.
             add(path, True)
     return result
 

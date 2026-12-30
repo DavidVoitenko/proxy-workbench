@@ -8,14 +8,7 @@ import json
 
 from proxy_workbench.proxies.own import desk as personal
 from proxy_workbench.base import secrets as vaults
-
-
-class VpnError(ValueError):
-    """Fixed codes only. Do not copy parser or subprocess messages into errors."""
-
-    def __init__(self, code: str):
-        self.code = code
-        super().__init__(code)
+from proxy_workbench.base.errors import VpnError
 
 
 class Trust(Enum):

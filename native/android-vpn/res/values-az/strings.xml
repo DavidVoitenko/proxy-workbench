@@ -3,7 +3,7 @@
 <resources>
     <string name="add">Əlavə et</string>
     <string name="add_file">Faylı aç</string>
-    <string name="add_key">Server əlavə edin</string>
+    <string name="add_key">Server əlavə et</string>
     <string name="add_scan">QR kodu skan et</string>
     <string name="advice_cdn_front">Server ünvanı bloklanıb, amma başqa ünvan həmin serverə apara bilər.</string>
     <string name="advice_chain">Birbaşa yol bağlıdırsa, aralıq server kömək edə bilər.</string>
@@ -181,7 +181,7 @@
     <string name="routes_hide">Ünvanımı həmişə gizlət</string>
     <string name="routes_hide_hint">İşləyən server yoxdursa, saytlar açılmır</string>
     <string name="share_app">Paylaşılır: tətbiq</string>
-    <string name="share_app_hint">Android 10 və ya daha yeni versiyalı telefonlar üçün</string>
+    <string name="share_app_hint">Android 8 və ya daha yeni versiyalı telefonlar üçün</string>
     <string name="share_both">Paylaşılır: tətbiq və serverlər (%1$s)</string>
     <string name="share_change">Dəyişin</string>
     <string name="share_code">Tətbiqə keçid olan kod</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Mobil internet qayıdana qədər dayandırılıb.</string>
     <string name="note_wait_network">Şəbəkə gözlənilir.</string>
     <string name="other_address">Başqa ünvan seçin</string>
-    <string name="page_app">Tətbiqi yükləyin və faylı açın. Android brauzerdən tətbiq quraşdırmağa icazə istəyəcək. Android 10 və ya daha yeni versiyalı ARM64 telefon lazımdır.</string>
+    <string name="page_app">Tətbiqi yükləyin və faylı açın. Android brauzerdən tətbiq quraşdırmağa icazə istəyəcək. Android 8 və ya daha yeni versiyalı ARM64 telefon lazımdır.</string>
     <string name="page_app_button">Tətbiq</string>
     <string name="page_keys">Serverlər olan faylı yükləyin. Tətbiqdə açın və telefonun sahibi sizə deyən parolu daxil edin.</string>
     <string name="page_keys_button">Serverlər</string>
@@ -430,7 +430,7 @@
     <string name="pool_unlock">Kilidi açın</string>
     <string name="pool_unlocked">Qorunan faylın kilidi açıldı.</string>
     <string name="pool_unreadable">Saxlanmış siyahı oxunmur. “Hovuzu silin” düyməsinə toxunun, sonra faylı yenidən açın.</string>
-    <string name="public_risk">Bu serverləri tanımadığınız adamlar işlədir. Sahib hansı saytları açdığınızı görür və qorunmayan səhifələri oxuya bilər. Bu serverlərdə parol yazmayın və bank saytını açmayın.</string>
+    <string name="public_risk">Bu serverləri tanımadığınız adamlar işlədir. Sahibi hansı saytları açdığınızı görür və qorunmayan səhifələri oxuya bilər. Onlarla parol yazmayın və bank saytını açmayın.</string>
     <string name="quic">Video daha tez başlaya bilər, amma server olmadan saytlar daha gec açılır</string>
     <string name="receive_add">Serverlərə baxın və əlavə edin</string>
     <string name="receive_check">Faylı yoxlayın</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">Yüklənib: %1$s</string>
     <string name="update_loading_start">Tətbiq yüklənir…</string>
     <string name="update_mirror">Layihənin saytı açılmasa, başqa yükləmə ünvanı</string>
+    <string name="update_fallback">Ehtiyat yükləmə yerləri</string>
+    <string name="update_fallback_hint">GitHub cavab verməsə, GitHub raw, jsDelivr, proxyworkbench.com və ünvanınızı yoxlayır. VPN olmadan bu saytlar IP ünvanınızı görə bilər; imzalar və yoxlama cəmləri hər yerdə yoxlanılır.</string>
     <string name="update_new_ready">Yeni versiya hazırdır</string>
     <string name="update_no_installer">Android quraşdırıcını açmadı. Yenidən cəhd edin və ya tətbiqi fayldan quraşdırın.</string>
     <string name="update_none">Sizdəki versiyadan yenisi yoxdur.</string>

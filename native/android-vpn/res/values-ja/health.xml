@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">新しいバージョンがあります: %1$s。</string>
     <string name="health_msg_update_auto_off">更新の自動確認はオフです。</string>
     <string name="health_msg_update_ok">新しいバージョンは見つかっていません。</string>
+    <string name="health_source_from">取得元: %1$s。</string>
+    <string name="health_source_custom">独自のアドレス</string>
+    <string name="health_source_mirror">ミラー</string>
     <string name="health_msg_crash_none">最近の停止は記録されていません。</string>
     <string name="health_msg_crash_recorded">このスマホで最近の停止が記録されています。</string>
     <string name="health_btn_networks">ネットワーク設定を開く</string>

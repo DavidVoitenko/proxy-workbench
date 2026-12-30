@@ -10,10 +10,13 @@ from .documents import atomic_write
 
 EVENTS_FILE = 'gui-events.jsonl'
 EVENT_RETENTION = 2000
+EVENT_BYTES = 512 * 1024
 
 
 class EventLogMixin:
     # -- real measurement events -------------------------
+
+    event_bytes = 0                 # The size of the log right after it was shortened.
 
     def _event_seq(self, stream):
         return self.event_seq.get(stream, 0)
@@ -37,8 +40,10 @@ class EventLogMixin:
         return written
 
     def _trim_events(self):
+        # The records that are kept can be larger than the limit themselves. Then every new one would write the whole
+        # file again, so the next time comes after as much news.
         try:
-            if self.events_path.stat().st_size <= 512 * 1024:
+            if self.events_path.stat().st_size <= self.event_bytes + EVENT_BYTES:
                 return
             with self.events_path.open('r', encoding='utf-8') as handle:
                 lines = handle.readlines()
@@ -47,16 +52,20 @@ class EventLogMixin:
         kept = lines[-EVENT_RETENTION:]
         try:
             atomic_write(self.events_path, ''.join(kept))
-            self.event_floor = min((json.loads(line).get('seq', 0) for line in kept
-                                    if line.strip()), default=0)
-        except (OSError, ValueError):
+            self.event_bytes = self.events_path.stat().st_size
+            rows = [json.loads(line) for line in kept if line.strip()]
+            self.event_floor = min((row.get('seq', 0) for row in rows), default=0)
+            # A job without a record in the file has nothing left to continue. A restart forgets it as well.
+            streams = {row.get('stream') for row in rows}
+            self.event_seq = {stream: seq for stream, seq in self.event_seq.items() if stream in streams}
+        except (OSError, ValueError, AttributeError):
             return
 
     def _load_events(self):
         if getattr(self, 'events_loaded', False):
             return
         self.event_seq = {}
-        self.event_floor = 0
+        self.event_floor = self.event_bytes = 0
         seen = set()
         try:
             with self.events_path.open('r', encoding='utf-8') as handle:
@@ -120,6 +129,7 @@ class EventLogMixin:
                         "AND json_extract(payload,'$.checked_at')>=? "
                         'ORDER BY json_extract(payload,\'$.checked_at\'), proxy',
                         (plan['profile'], self.event_mark))
+                known = self.event_mark     # Whatever is older has been reported, also when `event_seen` has let it go.
                 for proxy, payload in rows:
                     try:
                         body = json.loads(payload)
@@ -130,10 +140,12 @@ class EventLogMixin:
                         continue
                     code = self.event_code(body)
                     key = (proxy, float(checked_at), code)
-                    if key in self.event_seen:
+                    # Also for one that was reported before a restart. Without it the next question began at the
+                    # first measurement of the whole history and reported the old ones as new.
+                    self.event_mark = max(self.event_mark, float(checked_at))
+                    if key in self.event_seen or checked_at < known:
                         continue
                     self.event_seen.add(key)
-                    self.event_mark = max(self.event_mark, float(checked_at))
                     records.append(dict(stream=f'job:{job_id}', at=float(checked_at),
                                         type='item.observation', job_id=job_id, item_id=proxy,
                                         code=code,
@@ -146,6 +158,7 @@ class EventLogMixin:
                 pass
             finally:
                 conn.close()
+            self._forget_seen(job_id)
         if job.get('finished_at') and not job.get('state_reported'):
             self.event_seen.add(('job', job_id, 'finished', job.get('finished_at')))
             self.job['state_reported'] = True
@@ -154,6 +167,11 @@ class EventLogMixin:
                                 data=dict(state='succeeded' if job.get('exit_code') in (0, 130) else 'failed',
                                           exit_code=job.get('exit_code'))))
         return self._append_events(records)
+
+    def _forget_seen(self, job_id):
+        """The next question starts at `event_mark`, so what was measured before it cannot come back."""
+        self.event_seen = {key for key in self.event_seen
+                           if (key[1] == job_id if len(key) == 4 else (key[1] or 0) >= self.event_mark)}
 
     @staticmethod
     def event_code(body):

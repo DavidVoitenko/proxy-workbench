@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -23,6 +24,8 @@ from proxy_workbench.base.paths import PACKAGE
 AUTOSTART_ID = 'com.proxy-workbench.desktop'
 AUTOSTART_VALUE = 'ProxyWorkbench'
 WINDOWS_RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
+#: Where Task Manager and the settings of Windows keep their own switch for each entry of the Run key.
+WINDOWS_APPROVED_KEY = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 AUTOSTART_DESKTOP_NAME = 'proxy-workbench.desktop'
 
 
@@ -37,6 +40,7 @@ class AutostartStatus:
     command: tuple = ()
     reason: str = ''
     changed_at: float | None = None
+    refused: bool = False       # The entry is ours and still there, but it is switched off in Windows itself.
 
     def as_dict(self):
         return dict(platform=self.platform, supported=self.supported, enabled=self.enabled,
@@ -110,6 +114,48 @@ def _windows_run_value(key=None):
         return None
 
 
+def _windows_approved_value():
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_QUERY_VALUE) as key:
+            return winreg.QueryValueEx(key, AUTOSTART_VALUE)
+    except OSError:
+        return None
+
+
+def _is_windows_refused(item):
+    import winreg
+    return bool(item and item[1] == winreg.REG_BINARY and item[0] and item[0][0] & 1 == 1)
+
+
+def _windows_refused():
+    """Whether the person has switched our entry off in Task Manager. An odd first byte says so."""
+    return _is_windows_refused(_windows_approved_value())
+
+
+@contextlib.contextmanager
+def _windows_approved_allow():
+    """Clear a Task Manager disable flag before saving preferences, restoring it on rollback."""
+    import winreg
+    item = _windows_approved_value()
+    if not _is_windows_refused(item):
+        yield
+        return
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+        try:
+            winreg.DeleteValue(key, AUTOSTART_VALUE)
+        except FileNotFoundError:
+            yield
+            return
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError), winreg.CreateKeyEx(
+                winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, AUTOSTART_VALUE, 0, item[1], item[0])
+        raise
+
+
 def _windows_login_status(command, executable, value):
     import winreg
     if value is not None:
@@ -119,6 +165,10 @@ def _windows_login_status(command, executable, value):
             previous = autostart_command(platform='win32', executable=program)
             for candidate in ((str(program), *command[1:]), previous):
                 if value == (subprocess.list2cmdline(candidate), winreg.REG_SZ):
+                    if _windows_refused():
+                        return AutostartStatus('win32', True, False, None, candidate, tr(
+                            'Автозапуск выключен в Windows, в диспетчере задач или параметрах.',
+                            'Start at login is off in Windows, in Task Manager or Settings.'), refused=True)
                     return AutostartStatus('win32', True, True, None, candidate,
                                            tr('запуск при входе: ключ Run в профиле пользователя',
                                               'start at login: the Run key of the current user'))
@@ -158,6 +208,10 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
             previous = autostart_command(platform=platform, executable=executable)
             legacy = ' '.join(f'"{part}"' if ' ' in part else part for part in previous)
             if not any(f'Exec={line}' in lines for line in (_linux_exec(command), legacy)):
+                if _linux_gone(lines):
+                    return AutostartStatus(platform, True, False, path, command, tr(
+                        'Автозапуск ведёт к программе, которой больше нет. Включите его заново.',
+                        'The login item starts a copy that is gone. Turn it on again.'))
                 return AutostartStatus(platform, False, False, path, reason=tr(
                     'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
             if 'Hidden=true' in lines or 'X-GNOME-Autostart-enabled=false' in lines:
@@ -216,6 +270,22 @@ def _linux_exec(command):
         arg = re.sub(r'(["\x60$\\])', r'\\\1', arg)
         return '"' + arg.replace('\\', '\\\\').replace('%', '%%') + '"'
     return ' '.join(map(quote, command))
+
+
+def _linux_gone(lines):
+    """Our own entry for a program that no longer exists: each AppImage has its version in its name, and the old one went.
+
+    A line with escapes is not judged, because it could be read wrongly. A disk that is not connected now proves nothing.
+    """
+    line = next((line[5:] for line in lines if line.startswith('Exec=')), '')
+    try:
+        command = [part.replace('%%', '%') for part in shlex.split(line)]
+    except ValueError:
+        return False
+    if '\\' in line or '--background' not in command:
+        return False
+    path = Path(command[0])
+    return path.is_absolute() and path.parts[1:2] not in (('media',), ('mnt',), ('run',)) and not os.path.lexists(path)
 
 
 def _write_windows_run(key, value):
@@ -293,7 +363,12 @@ def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=F
                                          enabled=tray_enabled is True, changed_at=stamp)
 
         with _windows_run_change(previous, target):
-            save_preferences(layout, prefs)
+            with (_windows_approved_allow() if enabled else contextlib.nullcontext()):
+                save_preferences(layout, prefs)
+        if not enabled and previous is not None:
+            with contextlib.suppress(OSError), winreg.OpenKey(
+                    winreg.HKEY_CURRENT_USER, WINDOWS_APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, AUTOSTART_VALUE)
     if tray_enabled is not None:
         journal(layout, 'platform_tray.preference', enabled=tray_enabled is True)
     if enabled:

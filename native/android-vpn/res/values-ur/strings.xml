@@ -148,7 +148,7 @@
     <string name="key_unverified">یہ سرور ثابت نہیں کرتا کہ اس کا مالک کون ہے۔ دوسرا سرور زیادہ محفوظ ہو گا۔</string>
     <string name="key_use">صرف یہی استعمال کریں</string>
     <string name="key_use_hint">یہ سرور جواب دینا بند کر دے تب بھی ایپ دوسرے سرور پر نہیں جائے گی۔</string>
-    <string name="keys_auto">دوبارہ خودکار منتخب کریں</string>
+    <string name="keys_auto">دوبارہ خودکار انتخاب کریں</string>
     <string name="keys_automatic">ایپ خود کام کرنے والا سرور منتخب کرتی ہے۔</string>
     <string name="keys_check">سب کی جانچ کریں</string>
     <string name="keys_delete_all">تمام سرور حذف کریں</string>
@@ -173,7 +173,7 @@
     <string name="own_line">لنک یا سطر پیسٹ کریں</string>
     <string name="own_paste">لنک پیسٹ کریں</string>
     <string name="own_yours">آپ کے اپنے سرور</string>
-    <string name="review_add">شامل کریں اور کنیکٹ ہوں</string>
+    <string name="review_add">شامل کریں اور کنیکٹ کریں</string>
     <string name="review_checking">جانچ ہو رہی ہے کہ کام کرتا ہے یا نہیں…</string>
     <string name="review_silent">ابھی جواب نہیں دے رہا</string>
     <string name="review_works">کام کرتا ہے</string>
@@ -181,7 +181,7 @@
     <string name="routes_hide">میرا پتہ ہمیشہ چھپائیں</string>
     <string name="routes_hide_hint">کام کرنے والے سرور کے بغیر کوئی ویب سائٹ نہیں کھلے گی</string>
     <string name="share_app">شیئر ہو رہا ہے: ایپ</string>
-    <string name="share_app_hint">Android 10 یا اس کے بعد والے فونز کے لیے</string>
+    <string name="share_app_hint">Android 8 یا اس کے بعد والے فونز کے لیے</string>
     <string name="share_both">شیئر ہو رہا ہے: ایپ اور سرور (%1$s)</string>
     <string name="share_change">تبدیل کریں</string>
     <string name="share_code">ایپ کے لنک کا کوڈ</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">موبائل ڈیٹا واپس آنے تک رکا ہوا ہے۔</string>
     <string name="note_wait_network">نیٹ ورک کا انتظار ہے۔</string>
     <string name="other_address">دوسرا پتہ لیں</string>
-    <string name="page_app">ایپ ڈاؤن لوڈ کر کے فائل کھولیں۔ Android پوچھے گا کہ کیا براؤزر ایپس انسٹال کر سکتا ہے۔ Android 10 یا اس کے بعد والا ARM64 فون چاہیے۔</string>
+    <string name="page_app">ایپ ڈاؤن لوڈ کر کے فائل کھولیں۔ Android پوچھے گا کہ کیا براؤزر ایپس انسٹال کر سکتا ہے۔ Android 8 یا اس کے بعد والا ARM64 فون چاہیے۔</string>
     <string name="page_app_button">ایپ</string>
     <string name="page_keys">سروروں والی فائل ڈاؤن لوڈ کریں۔ اسے ایپ میں کھولیں اور فون کے مالک کا بتایا ہوا پاس ورڈ لکھیں۔</string>
     <string name="page_keys_button">سرور</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">ڈاؤن لوڈ ہو گیا: %1$s</string>
     <string name="update_loading_start">ایپ ڈاؤن لوڈ ہو رہی ہے…</string>
     <string name="update_mirror">اگر منصوبے کی ویب سائٹ بند ہو تو ڈاؤن لوڈ کا دوسرا پتہ</string>
+    <string name="update_fallback">متبادل ڈاؤن لوڈ مقامات</string>
+    <string name="update_fallback_hint">اگر GitHub جواب نہ دے تو GitHub raw، jsDelivr، proxyworkbench.com اور آپ کا پتہ آزماتا ہے۔ VPN کے بغیر یہ سائٹس آپ کا IP دیکھ سکتی ہیں؛ دستخط اور چیکسم ہر جگہ جانچے جاتے ہیں۔</string>
     <string name="update_new_ready">نیا ورژن تیار ہے</string>
     <string name="update_no_installer">Android نے انسٹالر نہیں کھولا۔ دوبارہ کوشش کریں یا فائل سے ایپ انسٹال کریں۔</string>
     <string name="update_none">آپ کے ورژن سے نیا کچھ نہیں ہے۔</string>

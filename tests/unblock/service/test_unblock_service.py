@@ -517,14 +517,15 @@ class JobTests(unittest.TestCase):
     def test_calls_fit_the_signatures_of_the_modules(self):
         """The modules change on their own. This finds a renamed function or argument without running it."""
         checked = set()
-        for path in sorted((ROOT / 'service').glob('*.py')):
+        for path in sorted((*(ROOT / 'service').rglob('*.py'), ROOT / 'sharing/homepc.py'), key=lambda path: path.name):
+            package = '.'.join(('proxy_workbench.unblock', *path.relative_to(ROOT).parent.parts))
             for scope in ast.walk(ast.parse(path.read_text('utf-8'))):
                 if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
                 names = {}
                 for node in ast.walk(scope):
                     if isinstance(node, ast.ImportFrom) and (node.level or node.module.startswith('proxy_workbench')):
-                        base = importlib.import_module('.' * node.level + (node.module or ''), f'{service.__package__}')
+                        base = importlib.import_module('.' * node.level + (node.module or ''), package)
                         for item in node.names:
                             if item.name == 'elevated' and not (ROOT / 'connection/elevated.py').exists():
                                 continue            # An optional part: `capabilities` says that it is not there.
@@ -586,7 +587,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'shield', 'game', 'vault'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'networks', 'truth', 'pins', 'first_way', 'shield', 'game', 'vault'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())

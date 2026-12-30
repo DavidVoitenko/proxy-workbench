@@ -42,11 +42,14 @@ import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
 import org.proxyworkbench.vpn.screens.MoveScreen;
+import org.proxyworkbench.vpn.screens.Pages;
 import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
+import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.LoadScreen;
+import org.proxyworkbench.vpn.screens.keys.MovedScreen;
 import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
@@ -55,6 +58,7 @@ import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.servers.FamilyAddress;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
 import org.proxyworkbench.vpn.servers.OpenLinks;
@@ -69,6 +73,7 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.ui.Haptics;
 import org.proxyworkbench.vpn.ui.Navigation;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -126,18 +131,20 @@ public final class MainActivity extends Activity {
         root.setClipToPadding(false);
         root.setClipChildren(false);
         remote = new Remote(ui, root);
-        boolean tv = Remote.tv(this);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             fit(view, insets);
             // Some televisions cut the edges of the picture off.
-            if (tv) view.setPadding(Math.max(view.getPaddingLeft(), ui.dp(48)), Math.max(view.getPaddingTop(), ui.dp(27)),
-                Math.max(view.getPaddingRight(), ui.dp(48)), Math.max(view.getPaddingBottom(), ui.dp(27)));
+            int x = ui.dp(Television.SAFE_X), y = ui.dp(Television.SAFE_Y);
+            if (ui.tv) view.setPadding(Math.max(view.getPaddingLeft(), x), Math.max(view.getPaddingTop(), y),
+                Math.max(view.getPaddingRight(), x), Math.max(view.getPaddingBottom(), y));
             cover();
             return insets;
         });
         // Below the bars of the system, as Android 15 does for every app. Before it, the light of the page ended there in a straight line.
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            // The style can ask for dark buttons of the system on light pages only since Android 8.1.
+            | (Build.VERSION.SDK_INT < 27 && !ui.dark ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
         setContentView(root);
         // The root paints the whole ground itself, so the one of the window goes, but not before the first page stands there.
         root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -345,7 +352,7 @@ public final class MainActivity extends Activity {
             heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
         } else {
             root.removeAllViews();
-            scroll = new ScrollView(this);
+            scroll = new Remote.Page(ui);
             scroll.setFillViewport(true);
             scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
             light.plain(false);
@@ -417,6 +424,9 @@ public final class MainActivity extends Activity {
 
     /** The main page has a sky of its own, or takes it away again. */
     public void sky(boolean own) { light.plain(own); }
+
+    /** The rows from this one on have just been added by a press on "Show more". */
+    public void more(android.view.ViewGroup list, int from) { remote.more(list, from); }
 
     public int place() { return scroll.getScrollY(); }
 
@@ -490,7 +500,7 @@ public final class MainActivity extends Activity {
         show(top());
     }
 
-    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || super.dispatchKeyEvent(event); }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || remote.aside(event) || super.dispatchKeyEvent(event); }
 
     void refresh() {
         AutoRun.changed(this);
@@ -518,6 +528,7 @@ public final class MainActivity extends Activity {
 
     /** Whoever opens a window by itself names it here. */
     public void shown(AlertDialog window) {
+        Remote.light(ui, window);
         windows.removeIf(earlier -> !earlier.isShowing());
         windows.add(window);
     }
@@ -728,7 +739,12 @@ public final class MainActivity extends Activity {
         refresh();
     }
 
-    public void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
+    /** Some televisions with Android 8 and 9 have no such page. There the settings open from the beginning. */
+    public void vpnSettings() {
+        Intent page = new Intent(Settings.ACTION_VPN_SETTINGS);
+        if (!TunnelService.tellsLockdown() && page.resolveActivity(getPackageManager()) == null) page = new Intent(Settings.ACTION_SETTINGS);
+        launch(page, -1, "error_generic");
+    }
 
     /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
 
@@ -765,11 +781,19 @@ public final class MainActivity extends Activity {
     public void pick(String type) {
         Intent chooser = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_LOCAL_ONLY, true);
-        launch(chooser, PICK, "no_file_app");
+        if (Remote.opens(this, chooser)) launch(chooser, PICK, "no_file_app");
+        else say(Lang.t("no_file_app"), Ui.BAD);
+    }
+
+    /** The person names the place for a new file. It comes to picked(), as one that was opened. */
+    public void place(String type, String name) {
+        launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_TITLE, name), PICK, "no_file_app");
     }
 
     /** Starts another app, or says why that did not work. A negative request expects no answer. */
     public boolean launch(Intent intent, int request, String problem) {
+        if (request < 0 && Pages.instead(this, intent)) return true;
         try {
             startActivityForResult(intent, request);
             return true;
@@ -910,14 +934,25 @@ public final class MainActivity extends Activity {
             return;
         }
         String[] clean = {raw};
+        OpenNodes current = state();
+        List<OpenNodes.Node> saved = new ArrayList<>();
+        for (OpenNodes.Node node : current.nodes)
+            if (current.personal(node.key)) saved.add(node);
         top().run(() -> {
             Incoming kind = Incoming.of(raw);
             if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
+            if (kind == Incoming.ADDRESS) {
+                FamilyAddress change = FamilyAddress.read(clean[0], saved);
+                change.check(OpenStore.secret(this, FamilyAddress.FILE));
+                return change;
+            }
             return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
+                else if (found instanceof FamilyAddress) go(new MovedScreen((FamilyAddress) found));
+                else if (found == Incoming.FINDS) go(new FamilyScreen(text));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
                 else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));

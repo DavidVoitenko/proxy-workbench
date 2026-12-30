@@ -180,7 +180,7 @@
     <string name="routes_hide">हमेशा मेरा पता छिपाएँ</string>
     <string name="routes_hide_hint">काम का सर्वर न हो तो कोई साइट नहीं खुलेगी</string>
     <string name="share_app">शेयर हो रहा है: ऐप</string>
-    <string name="share_app_hint">Android 10 या नए वर्शन वाले फ़ोन के लिए</string>
+    <string name="share_app_hint">Android 8 या नए वर्शन वाले फ़ोन के लिए</string>
     <string name="share_both">शेयर हो रहा है: ऐप और सर्वर (%1$s)</string>
     <string name="share_change">बदलें</string>
     <string name="share_code">ऐप के लिंक वाला कोड</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">मोबाइल डेटा वापस आने तक रुका हुआ है।</string>
     <string name="note_wait_network">नेटवर्क का इंतज़ार है।</string>
     <string name="other_address">दूसरा पता लें</string>
-    <string name="page_app">ऐप डाउनलोड करके फ़ाइल खोलें। Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। इसके लिए ARM64 फ़ोन और Android 10 या नया वर्शन चाहिए।</string>
+    <string name="page_app">ऐप डाउनलोड करके फ़ाइल खोलें। Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। इसके लिए ARM64 फ़ोन और Android 8 या नया वर्शन चाहिए।</string>
     <string name="page_app_button">ऐप</string>
     <string name="page_keys">सर्वर वाली फ़ाइल डाउनलोड करें। इसे ऐप में खोलें और फ़ोन के मालिक से मिला पासवर्ड डालें।</string>
     <string name="page_keys_button">सर्वर</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">डाउनलोड हुआ: %1$s</string>
     <string name="update_loading_start">ऐप डाउनलोड हो रहा है…</string>
     <string name="update_mirror">अगर प्रोजेक्ट की साइट बंद हो, तो डाउनलोड का दूसरा पता</string>
+    <string name="update_fallback">वैकल्पिक डाउनलोड स्थान</string>
+    <string name="update_fallback_hint">GitHub जवाब न दे तो GitHub raw, jsDelivr, proxyworkbench.com और आपका पता आज़माता है। VPN के बिना ये साइटें आपका IP देख सकती हैं; हर जगह हस्ताक्षर और चेकसम की जाँच होती है।</string>
     <string name="update_new_ready">नया वर्ज़न तैयार है</string>
     <string name="update_no_installer">Android ने इंस्टॉलर नहीं खोला। फिर कोशिश करें या फ़ाइल से ऐप इंस्टॉल करें।</string>
     <string name="update_none">आपके वर्ज़न से नया कुछ नहीं है।</string>

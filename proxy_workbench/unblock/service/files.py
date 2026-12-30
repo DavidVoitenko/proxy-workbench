@@ -847,15 +847,140 @@ async def handoff_download(service, job, name, version, gitlab, archive, own, ip
     return dict(found.item.public(), path=str(path), mirror=found.mirror, failures=found.failures)
 
 
+async def _head_size(proxy, url):
+    """Best-effort Content-Length probe with the same SSRF/HTTPS/redirect bounds as `public_nodes.fetcher`."""
+    import httpx
+    from proxy_workbench.delivery import offline_pack as pack
+    from proxy_workbench.network import pace
+    from ..nodes import public_nodes
+
+    token = public_nodes._quiet.set(True)
+    try:
+        current = httpx.URL(public_nodes.clean_url(url))
+        async with pace.paced(httpx.AsyncClient(
+            proxy=proxy,
+            verify=public_nodes._tls(),
+            trust_env=False,
+            follow_redirects=False,
+            timeout=public_nodes.CONNECT_TIMEOUT,
+        )) as client:
+            for _ in range(public_nodes.MAX_REDIRECTS + 1):
+                host = current.raw_host.decode('ascii')
+                clean_host = host.strip('[]')
+                req_headers = {'User-Agent': public_nodes.USER_AGENT}
+                if proxy:
+                    if not public_nodes.public_host(clean_host):
+                        return None
+                    response = await client.head(current, headers=req_headers)
+                else:
+                    addresses = await public_nodes._resolve(clean_host, current.port or 443, False)
+                    response = None
+                    for idx, address in enumerate(addresses, 1):
+                        try:
+                            response = await client.head(
+                                current.copy_with(host=address),
+                                headers={**req_headers, 'Host': current.netloc.decode('ascii')},
+                                extensions={'sni_hostname': host},
+                            )
+                            break
+                        except (httpx.ConnectError, httpx.ConnectTimeout):
+                            if idx == len(addresses):
+                                raise
+                if response is None:
+                    return None
+                if response.status_code in (301, 302, 303, 307, 308) and response.headers.get('location'):
+                    current = httpx.URL(public_nodes.clean_url(str(current.join(response.headers['location']))))
+                    continue
+                if response.status_code == 200:
+                    length = response.headers.get('content-length', '')
+                    if length.isdigit():
+                        value = int(length)
+                        if 0 < value <= pack.MAX_APP:
+                            return value
+                return None
+    except Exception:
+        return None
+    finally:
+        public_nodes._quiet.reset(token)
+    return None
+
+
+@job('tripkit.plan', wait=True, key='tripkit', country=str, platforms=(list, []), iphone=(bool, True),
+     format=(str, 'zip'), language=(str, 'en'), own_ids=(list, []), pack=(str, None), probe=(bool, True))
+async def tripkit_plan(service, job, country, platforms, iphone, format, language, own_ids, pack, probe):
+    """Preview travel kit contents and sizes before downloading anything."""
+    from ..sharing import handoff, trip_kit
+    proxy = through(service)
+    pack_path = local_path(pack) if pack else None
+    allow_probe = probe and not pack_path and not service.limits()
+    return await trip_kit.plan(
+        country,
+        platforms=platforms,
+        include_iphone=iphone,
+        output_format=format,
+        language=language,
+        cache_dir=_folder(service, 'received'),
+        pack_path=pack_path,
+        fetch=handoff.fetcher(proxy) if allow_probe else None,
+        head_fetch=(lambda url: _head_size(proxy, url)) if allow_probe else None,
+        sources=handoff.mirrors(),
+    )
+
+
+@job('tripkit.build', wait=True, key='tripkit', country=str, platforms=(list, []), iphone=(bool, True),
+     format=(str, 'zip'), language=(str, 'en'), own_ids=(list, []), pack=(str, None), consent=(bool, False))
+async def tripkit_build(service, job, country, platforms, iphone, format, language, own_ids, pack, consent):
+    """Build and verify a one-click travel kit as a folder or ZIP archive."""
+    from ..sharing import handoff, trip_kit
+    agreed(consent)
+    cc = trip_kit.clean_country(country)
+    fmt = trip_kit.clean_format(format)
+    own_nodes = _chosen(service, own_ids)[0] if own_ids else ()
+    pack_path = local_path(pack) if pack else None
+    suffix = '.zip' if fmt == 'zip' else ''
+    destination = _folder(service, 'handoff') / f'trip-kit-{cc.lower()}-{secrets.token_hex(4)}{suffix}'
+    built = await trip_kit.build(
+        cc,
+        destination,
+        platforms=platforms,
+        include_iphone=iphone,
+        output_format=fmt,
+        language=language,
+        cache_dir=_folder(service, 'received'),
+        pack_path=pack_path,
+        fetch=None if pack_path else handoff.fetcher(through(service)),
+        sources=handoff.mirrors(),
+        own_nodes=own_nodes,
+    )
+    built.pop('ok', None)
+    job.answer = dict(password=built.pop('password'))
+    return built
+
+
+@job('tripkit.verify', wait=True, key='tripkit', path=str, password=(str, None))
+async def tripkit_verify(service, job, path, password):
+    """Verify a travel kit folder or ZIP archive offline."""
+    from ..sharing import trip_kit
+    verified = await blocking(trip_kit.verify_kit, local_path(path), password=password)
+    verified.pop('ok', None)
+    return verified
+
+
 @action('handoff.reveal', path=str)
 def handoff_reveal(service, path):
-    """Show a file in the file manager of the system: only one that this service made or received."""
+    """Show a file or travel kit folder in the file manager: only one this service made or received."""
+    raw_path = local_path(path)
+    if raw_path.is_symlink():
+        raise UnblockError('not_allowed')
     try:
-        found = local_path(path).resolve(strict=True)
+        found = raw_path.resolve(strict=True)
     except (OSError, RuntimeError):
         raise UnblockError('not_found') from None
-    folders = [(service.folder / name).resolve() for name in ('handoff', 'received')]
-    if not found.is_file() or found.parent not in folders:
+    handoff_dir = (service.folder / 'handoff').resolve()
+    received_dir = (service.folder / 'received').resolve()
+    is_file_ok = found.is_file() and found.parent in (handoff_dir, received_dir)
+    is_tripkit_dir = found.is_dir() and found.parent == handoff_dir and found.name.startswith('trip-kit-')
+    if not (is_file_ok or is_tripkit_dir):
         raise UnblockError('not_allowed')
     _reveal(found)
 

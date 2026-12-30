@@ -29,7 +29,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
                block_ads=False, avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='',
                own_place='', checked_only=False, strange_on=False, home_off=False,
                weak_link=False, strict_network=False, two_paths=False, site_countries={},
-                game_mode=False, minecraft_direct=False, minecraft_servers=[])
+                game_mode=False, minecraft_direct=False, minecraft_servers=[],
+               first_way=False, first_way_blocked=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -91,6 +92,7 @@ class Connection:
         self._service, self.session, self._turn = service, None, asyncio.Lock()
         self.generation, self.starting, self.stopping = 0, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
+        self.adopted = False            # The session comes from the program before an update, see `take_over`.
         self._wanted = None                         # What the last start or search asked for.
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
@@ -199,6 +201,7 @@ class Connection:
             extras['game_mode'] = True
         if pin_opts := self._service.pins.options(settings, nodes, main=main):
             extras.update(pin_opts)
+        extras.update(self._service.first_way.options(settings, mode))
         return Options(strategy=settings['strategy'], mode=mode, domains=domains,
                        direct_domains=direct_domains, chain=settings['chain'],
                        pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
@@ -1317,6 +1320,20 @@ class Connection:
         elif system is not None and system.status()['state'] not in ('off', 'recovery'):
             await blocking(system.disable)
             await self._settled()
+
+    async def take_over(self):
+        """The core of the program before the update goes on here, but that program has returned the settings of the system.
+
+        Without this the page said "connected" while every browser that follows the system went past the connection.
+        """
+        if not self.adopted:
+            return
+        async with self._turn:
+            self.adopted = False
+            if self.session is not None and not self.stopping and self._system is None:
+                self.wants_system = self.settings['system_proxy'] and not self.settings['device'] and not self._refused
+                await self._switch()
+                self._notify_state()
 
     async def _settled(self, told=False):
         """Forget the note about the system settings, or keep it for `recover` if something of ours is left."""

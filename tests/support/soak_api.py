@@ -37,15 +37,27 @@ def percentile(values, fraction):
     return round(sorted(values)[math.ceil(len(values) * fraction) - 1], 2)
 
 
-def exercise(home, seconds):
+def checks(home):
+    """How many checks the history of this folder holds."""
+    path = home / db.DB_FILENAME
+    if not path.is_file():
+        return 0
+    with closing(sqlite3.connect(path)) as conn:
+        return conn.execute('SELECT count(*) FROM observations').fetchone()[0]
+
+
+def exercise(home, seconds, note=lambda name, value: None):
+    """Jobs and readers for so many seconds. A folder of an earlier run is continued. `note` gets every measured time."""
     hosts = [f'http://192.0.2.{i}:8080' for i in range(1, 25)]
     config = p.validate_targets([dict(url='https://service.invalid/check', contains='ok')],
                                 SimpleNamespace(attempts=1, timeout=3, max_bytes=1024))
-    with p.Workbench(home) as workbench:
-        store_profile(workbench.conn, 'local', config)
-        for host in hosts:
-            add_candidate(workbench.conn, host)
-        workbench.conn.commit()
+    earlier = checks(home)
+    if not earlier:
+        with p.Workbench(home) as workbench:
+            store_profile(workbench.conn, 'local', config)
+            for host in hosts:
+                add_candidate(workbench.conn, host)
+            workbench.conn.commit()
 
     def fixture(proxy, config):
         async def answer(request):
@@ -79,6 +91,7 @@ def exercise(home, seconds):
         with mutex:
             statuses[result.status_code] += 1
             timings[elapsed] += 1
+        note('api_ms', elapsed)
         if result.status_code != expected:
             raise AssertionError((method, result.status_code, result.text[:120]))
         return result.json()
@@ -117,7 +130,7 @@ def exercise(home, seconds):
                 while time.monotonic() < end:
                     tick = time.monotonic()
                     job = request(http, 'POST', '/v1/checks/recheck', 202,
-                                  headers={'Idempotency-Key': f'local-{count}'},
+                                  headers={'Idempotency-Key': f'local-{earlier}-{count}'},
                                   json={'profile_id': 'local', 'collection_id': db.PUBLIC_COLLECTION_ID,
                                         'workers': 4, 'rate': 50})
                     latest.append(job['job_id'])
@@ -128,6 +141,8 @@ def exercise(home, seconds):
                     if (done['passed'], done['requests'], done['progress']['finished']) != (len(hosts),) * 3:
                         raise AssertionError('incomplete job')
                     count += 1
+                    note('job_ms', round(1000 * (time.monotonic() - tick)))
+                    note('checks', len(hosts))
                     elapsed = round(time.monotonic() - started, 2)
                     memory.append((elapsed, rss_mib()))
                     if count == 1 or count % 10 == 0:
@@ -146,12 +161,12 @@ def exercise(home, seconds):
         thread.join()
     with closing(sqlite3.connect(home / db.DB_FILENAME)) as conn:
         observations = conn.execute('SELECT count(*) FROM observations').fetchone()[0]
-        if (observations != count * len(hosts) or list(conn.execute('PRAGMA foreign_key_check'))
+        if (observations != earlier + count * len(hosts) or list(conn.execute('PRAGMA foreign_key_check'))
                 or conn.execute('PRAGMA quick_check').fetchone()[0] != 'ok'):
             raise AssertionError('database verification failed')
     window = max(1, len(memory) // 5)
     latencies = list(timings.elements())
-    report = dict(seconds=round(time.monotonic() - started, 2), jobs=count, checks=observations,
+    report = dict(seconds=round(time.monotonic() - started, 2), jobs=count, checks=observations - earlier,
                   requests=sum(statuses.values()), statuses=dict(statuses), errors=dict(errors),
                   p50_ms=percentile(latencies, .50), p95_ms=percentile(latencies, .95),
                   p99_ms=percentile(latencies, .99), peak_mib=max(rss for _, rss in memory),

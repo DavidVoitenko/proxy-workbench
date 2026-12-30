@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Auf dem Handy eingeben</string>
+    <string name="tv_phone_hint">Ohne Buchstaben mit der Fernbedienung auszuwählen</string>
+    <string name="tv_phone_wifi">Verbinden Sie das Handy mit demselben WLAN wie diesen Fernseher</string>
+    <string name="tv_phone_paste">Fügen Sie Ihren Server auf der Seite ein und senden Sie ihn</string>
+    <string name="tv_phone_safe">Der Text geht unverschlüsselt über das WLAN. Tun Sie das nur in Ihrem Heimnetz.</string>
+    <string name="tv_phone_send">An den Fernseher senden</string>
+    <string name="tv_phone_sent">Gesendet. Schauen Sie auf den Fernseher.</string>
+</resources>

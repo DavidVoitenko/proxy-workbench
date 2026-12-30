@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench 内部 IPv4
+    description: HTTPS 证书覆盖的私有 IPv4 地址。请仅输入地址。
+  port:
+    name: HTTPS 端口
+    description: 现有 Workbench HTTPS 服务的端口。
+  minimum:
+    name: 最低可用数量
+    description: 可用的最新结果少于此数量时，会显示数量不足。

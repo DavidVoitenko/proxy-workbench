@@ -157,7 +157,7 @@ final class ConnectionScreen extends Screen {
             String facts = "";
             if (result.clean != null) facts = result.clean.facts() + "\n";
             if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
-            if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
+            if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(!ui.tv);
             p.note(more, t("check_asked"));
         }
         drawn = state();

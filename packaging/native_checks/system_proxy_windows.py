@@ -4,9 +4,9 @@ Runs desktop sessions of Proxy Workbench against the real registry and WinINet.
 The registry and "Automatically detect settings" are read separately, the route
 is asked for in a fresh process, and a WinINet client in another process has to
 reach the local gateway. The sessions start with detection on, as Windows sets
-it, and off. They end normally, by TerminateProcess while active, right after
-the registry commit before WinINet was told, and after that but before detection
-was turned off, and by an edit from outside.
+it, and off. They end normally, by TerminateProcess while active, at a sign-out
+of Windows, right after the registry commit before WinINet was told, and after
+that but before detection was turned off, and by an edit from outside.
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -46,6 +47,36 @@ def _connection(code, number=0):
     return win._Native(), items, win._Options(c.sizeof(win._Options), None, 1, 0, items)
 
 
+def end_session(*processes, leaves=False):
+    """Send what Windows sends at sign-out, restart and shutdown, and wait for the answers like Windows.
+
+    With `leaves` the program may already be gone instead of answering the last message.
+    """
+    from ctypes import wintypes as w
+    from proxy_workbench.network.session_end_windows import WINDOW
+    user, window, owner = c.WinDLL('user32', use_last_error=True), None, w.DWORD()
+    user.FindWindowExW.argtypes, user.FindWindowExW.restype = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR], w.HWND
+    user.GetWindowThreadProcessId.argtypes = [w.HWND, c.POINTER(w.DWORD)]
+    user.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT, c.POINTER(c.c_size_t)]
+    user.SendMessageTimeoutW.restype = c.c_ssize_t
+    deadline = time.monotonic() + 5.0
+    while True:
+        window = None
+        while window := user.FindWindowExW(None, window, WINDOW, None):
+            user.GetWindowThreadProcessId(window, c.byref(owner))
+            if owner.value in processes:
+                break
+        if window or time.monotonic() >= deadline:
+            break
+        time.sleep(0.05)
+    require(window, 'nobody_listens_for_the_sign_out', str(processes))
+    for message, sure, expected in ((0x11, 0, 1), (0x16, 1, 0)):        # WM_QUERYENDSESSION, WM_ENDSESSION
+        answer = c.c_size_t()
+        sent = user.SendMessageTimeoutW(window, message, sure, 0x80000000, 2, 5000, c.byref(answer))
+        require(sent and answer.value == expected or leaves and sure, 'sign_out_not_answered',
+                f'{message:#x}: {answer.value}, error {c.get_last_error()}')
+
+
 def _flags():
     """What Internet Options shows for the LAN connection."""
     native, items, options = _connection(_FLAGS_UI)
@@ -64,6 +95,8 @@ class Windows:
     title = 'System proxy on Windows'
     platform = 'win32'
     interruptions = ('unannounced', 'announced')
+    farewells = ('sign-out',)
+    say_goodbye = staticmethod(end_session)
     command = [sys.executable, '-B', str(Path(__file__).resolve())]
 
     @staticmethod

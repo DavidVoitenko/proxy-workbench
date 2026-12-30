@@ -29,13 +29,13 @@ public final class TestApk {
         cert.checkValidity();
         var signer = new ApkSigner.SignerConfig.Builder("test", key, List.of(cert)).build();
         new ApkSigner.Builder(List.of(signer)).setInputApk(input).setOutputApk(output)
-            .setMinSdkVersion(29).setV1SigningEnabled(false).setV2SigningEnabled(true)
+            .setMinSdkVersion(26).setV1SigningEnabled(false).setV2SigningEnabled(true)
             .setV3SigningEnabled(true).setV4SigningEnabled(false).build().sign();
-        // At API 29 the verifier selects v3. Independently validate the
+        // From API 28 on the verifier selects v3. Independently validate the
         // v2 block using a v2-only range, without changing the app minSdk.
         var v2 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(24)
             .setMaxCheckedPlatformVersion(27).build().verify();
-        var v3 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(29).build().verify();
+        var v3 = new ApkVerifier.Builder(output).setMinCheckedPlatformVersion(28).build().verify();
         if (!v2.isVerified() || !v2.isVerifiedUsingV2Scheme() || !v3.isVerified() || !v3.isVerifiedUsingV3Scheme()
                 || !v2.getSignerCertificates().equals(List.of(cert))
                 || !v3.getSignerCertificates().equals(List.of(cert)))

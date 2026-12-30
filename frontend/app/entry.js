@@ -36,6 +36,8 @@ const messages = {
 
 // @include shield.js
 // @include family.js
+// @include home-exit.js
+// @include homepc.js
 
 // @include start-choice.js
 
@@ -45,6 +47,7 @@ const messages = {
 
 // @include apple-home.js
 
+// @include first-way.js
 // @include network-ui.js
 // @include network-choices.js
 // @include game-ui.js
@@ -55,6 +58,10 @@ const messages = {
 // @include navigation-and-targets.js
 
 // @include all-tools.js
+
+// @include help-tree-data.js
+
+// @include help-tree.js
 
 // @include scan-control.js
 

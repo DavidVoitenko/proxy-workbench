@@ -22,6 +22,7 @@
     font: 500 16px/1.4 var(--font) !important; letter-spacing: normal !important;
   }
   #ob-panel select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-inline-end: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
+  html[dir="rtl"] #ob-panel select:not(#_) { background-position: left 13px center !important; }
   #ob-panel textarea { font-size: 16px !important; line-height: 1.5 !important; border-radius: 16px !important; }
   #ob-panel :is(input, select, textarea):is([hidden]) { display: none !important; }
   #ob-panel :is(input, select, textarea):focus-visible { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }

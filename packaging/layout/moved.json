@@ -885,6 +885,11 @@
 "proxy_workbench/unblock/server_install.py": "proxy_workbench/unblock/servers/install.py",
 "proxy_workbench/unblock/server_unit.py": "proxy_workbench/unblock/servers/unit.py",
 "proxy_workbench/unblock/service.py": "proxy_workbench/unblock/service/service.py",
+"proxy_workbench/unblock/service/first_way.py": "proxy_workbench/unblock/service/one_site/first_way.py",
+"proxy_workbench/unblock/service/fit.py": "proxy_workbench/unblock/service/one_site/fit.py",
+"proxy_workbench/unblock/service/fit_more.py": "proxy_workbench/unblock/service/one_site/fit_more.py",
+"proxy_workbench/unblock/service/homepc.py": "proxy_workbench/unblock/sharing/homepc.py",
+"proxy_workbench/unblock/service/opened.py": "proxy_workbench/unblock/service/one_site/opened.py",
 "proxy_workbench/unblock/service_actions.py": "proxy_workbench/unblock/service/actions.py",
 "proxy_workbench/unblock/service_auto.py": "proxy_workbench/unblock/service/auto.py",
 "proxy_workbench/unblock/service_check.py": "proxy_workbench/unblock/service/check.py",
@@ -3443,6 +3448,11 @@
 "tests/test_xjson190.py": "tests/vpn/clients/test_xjson190.py",
 "tests/test_xray_clients180.py": "tests/vpn/test_xray_clients180.py",
 "tests/test_xray_import179.py": "tests/vpn/clients/test_xray_import179.py",
+"tests/unblock/service/test_first_way.py": "tests/unblock/service/one_site/test_first_way.py",
+"tests/unblock/service/test_homepc.py": "tests/unblock/sharing/test_homepc.py",
+"tests/unblock/service/test_unblock_fit.py": "tests/unblock/service/one_site/test_unblock_fit.py",
+"tests/unblock/service/test_unblock_fit_more.py": "tests/unblock/service/one_site/test_unblock_fit_more.py",
+"tests/unblock/service/test_unblock_opened.py": "tests/unblock/service/one_site/test_unblock_opened.py",
 "tests/web_support.py": "tests/support/web_support.py",
 "tests/workbench_support.py": "tests/support/workbench_support.py"
 }

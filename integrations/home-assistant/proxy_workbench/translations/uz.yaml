@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Workbench ichki IPv4 manzili
+    description: HTTPS sertifikatida koʻrsatilgan xususiy IPv4 manzil. Faqat manzilni kiriting.
+  port:
+    name: HTTPS porti
+    description: Mavjud Workbench HTTPS xizmatining porti.
+  minimum:
+    name: Eng kam mavjud soni
+    description: Yangi natijalar bundan kam boʻlganda yetishmovchilikni koʻrsatadi.

@@ -58,6 +58,7 @@ class PostRoutesMixin:
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
+            self.wait_for_start(path)
             if (path.startswith('/api/personal/') or path in _OWNER_JSON_LIMITS or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',

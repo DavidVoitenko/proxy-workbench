@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">خاندان اور دوست</string>
+    <string name="family_share">گھر کے Wi-Fi پر ملنے والے سرورز شیئر کریں</string>
+    <string name="family_local">صرف اپنے Wi-Fi پر استعمال کریں۔ دونوں ڈیوائسز پر عوامی سرورز کی اجازت ہونی چاہیے۔ منتقلی براہ راست Wi-Fi پر VPN سے باہر ہوتی ہے۔ ذاتی سرورز نہیں بھیجے جاتے۔</string>
+    <string name="family_how">پچھلے 24 گھنٹوں میں جانچ میں کامیاب ہونے والے زیادہ سے زیادہ 8 عوامی سرورز کی فہرست 5 منٹ کے لیے شیئر کریں۔ ایک بار استعمال ہونے والا کوڈ صرف اپنی دوسری ڈیوائس پر درج کریں۔</string>
+    <string name="family_offer">ایک بار شیئر کریں</string>
+    <string name="family_receive">ایک بار وصول کریں اور فہرست کا جائزہ لیں</string>
+    <string name="family_code">دوسری ڈیوائس کا کوڈ</string>
+    <string name="family_left">شیئر کیے جانے والے سرورز: %1$s۔ باقی وقت: %2$s سیکنڈ۔ یہ پینل بند کرتے ہی منتقلی ختم ہو جائے گی۔</string>
+    <string name="family_undo">اضافہ واپس لیں</string>
+    <string name="family_undone">اضافہ واپس لے لیا گیا۔</string>
+    <string name="family_none">پچھلے 24 گھنٹوں میں کوئی موزوں عوامی سرور جانچ میں کامیاب نہیں ہوا۔</string>
+    <string name="family_bad_code">نیٹ ورک اور کوڈ جانچیں۔ اگر کوڈ استعمال ہو چکا ہے یا اس کی میعاد ختم ہو گئی ہے تو نیا کوڈ لیں۔</string>
+    <string name="family_wifi">دونوں ڈیوائسز کو گھر کے ایک ہی Wi-Fi سے جوڑیں۔</string>
+    <string name="family_protected">موجودہ حفاظتی ترتیبات کے ساتھ یہ منتقلی ممکن نہیں۔</string>
+    <string name="family_known">شامل کرنے کو کچھ نہیں ہے۔ فہرست نہیں بدلی۔</string>
+    <string name="family_move">آپ کے سرور کے مالک نے نئے پتے کی تصدیق کی ہے: %1$s۔ رسائی، حدود اور حفاظت ویسی ہی رہیں گی۔</string>
+    <string name="family_move_apply">پتہ بدلیں</string>
+    <string name="family_move_saved">پتہ بدل گیا۔ آپ 10 منٹ کے اندر پرانا پتہ واپس لا سکتے ہیں۔</string>
+    <string name="family_move_undo">پرانا پتہ واپس لائیں</string>
+    <string name="family_move_undone">پرانا پتہ واپس آ گیا۔</string>
+    <string name="family_move_old">یہ پیغام پرانا ہے۔ آپ کے پاس پہلے سے نیا پتہ موجود ہے۔</string>
+    <string name="family_move_foreign">یہ پیغام آپ کے سرورز کے بارے میں نہیں، یا آپ کی رسائی ختم ہو چکی ہے۔ مالک سے نئی دعوت مانگیں۔</string>
+    <string name="family_need_public">ملنے والے سرورز شیئر کرنے کے لیے دونوں ڈیوائسز پر عوامی سرورز کی اجازت دیں۔</string>
+</resources>

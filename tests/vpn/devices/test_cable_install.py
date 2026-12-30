@@ -400,9 +400,12 @@ class CableProbeAndInstallTests(unittest.TestCase):
         self.set_state(user=10)
         self.assertEqual(cable_install.probe(version='4.1.1', find=lambda: self.adb).code, 'primary_user_required')
 
-        self.set_state(sdk=28, release='9')
+        self.set_state(sdk=25, release='7.1.1')
         old = cable_install.probe(version='4.1.1', find=lambda: self.adb)
-        self.assertEqual((old.state, old.sdk_int), ('android_too_old', 28))
+        self.assertEqual((old.state, old.sdk_int), ('android_too_old', 25))
+        for sdk, release in ((26, '8.0.0'), (28, '9')):
+            self.set_state(sdk=sdk, release=release)
+            self.assertNotEqual(cable_install.probe(version='4.1.1', find=lambda: self.adb).state, 'android_too_old')
 
         self.set_state(abilist='mips')
         self.assertEqual(cable_install.probe(version='4.1.1', find=lambda: self.adb).code, 'unsupported_abi')
@@ -452,6 +455,20 @@ class CableProbeAndInstallTests(unittest.TestCase):
         result = cable_install.install_apk(plan, apk)
         self.assertEqual((result['installed'], result['action'], result['launched']), (True, 'update', False))
         self.assertIn('install -r --user 0', self.calls.read_text())
+
+    def test_android_8_and_9_get_only_the_words_that_they_know(self):
+        apk = self.signed_apk('arm64-v8a')
+        for sdk, before, words in ((26, None, 'install --user 0'), (27, 4000000, 'install -r --user 0'),
+                                   (28, None, 'install -R --user 0'), (29, None, 'install -R --user 0')):
+            with self.subTest(sdk=sdk):
+                (self.home / 'installed').unlink(missing_ok=True)
+                self.calls.write_text('')
+                self.set_state(sdk=sdk, installed_before=before, installed_after=4001001)
+                plan = cable_install.probe(version='4.1.1', find=lambda: self.adb).plan
+                self.assertTrue(cable_install.install_apk(plan, apk)['installed'])
+                call, = (line for line in self.calls.read_text().splitlines() if ' install ' in line)
+                self.assertIn(words + f' -S {len(apk)}', call)
+                self.assertEqual(call.rstrip().endswith(' -'), sdk >= 29)
 
     def test_install_refusals_never_uninstall(self):
         apk = self.signed_apk('arm64-v8a')
