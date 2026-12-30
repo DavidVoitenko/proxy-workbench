@@ -9553,7 +9553,7 @@ export default {
     'workspace.unblock.family.copyCode': "Copy pairing code",
     'workspace.unblock.family.code': "Code from your other device",
     'workspace.unblock.family.receive': "Receive once and review",
-    'workspace.unblock.family.left': "Sharing {count} servers. {seconds} seconds left. Closing this panel ends the transfer.",
+    'workspace.unblock.family.left': "Servers shared: {count}. Seconds left: {seconds}. Closing this panel ends the transfer.",
     'workspace.unblock.family.request': "I need help with the VPN in Proxy Workbench. If I need a different server, please send me a new link.",
     'workspace.unblock.family.issue.core': "The component that runs the VPN is missing.",
     'workspace.unblock.family.issue.login': "The server rejected the key.",
