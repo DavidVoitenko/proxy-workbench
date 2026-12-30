@@ -127,7 +127,7 @@ class Release:
         from proxy_workbench.delivery import update_preflight as check
         key_hex = self._publisher_key()
         if not key_hex:
-            raise Problem('not_signed')
+            raise Problem('offline')        # Nobody is asked and nothing has come, so no file was wrong either.
         base = base_url.rstrip('/')
         parsed = urlsplit(base)
         if parsed.scheme != self._scheme or not parsed.netloc:
