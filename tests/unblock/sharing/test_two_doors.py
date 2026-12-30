@@ -135,6 +135,30 @@ class TwoDoorsTests(unittest.TestCase):
             time.sleep(.05)
         self.assertFalse(self.service.game._peer_session.running)
 
+    def test_a_list_that_cannot_be_read_keeps_no_door_open(self):
+        """The time of an open line goes on, and the buttons that close still work."""
+        port = _echo(self)
+        self.home()
+        friend = self.friend(port)
+        gate = self.service.game._peer_session.state()['tcp_port']
+        with socket.create_connection(('127.0.0.1', gate), 5) as line:
+            line.settimeout(3)
+            line.sendall(peer_tunnel._encode_header(b'T', port, friend, self.token(friend)))
+            self.assertEqual(line.recv(2), b'OK')
+            (self.data / 'vpn-peers' / 'peers.json').write_text('{broken', 'utf-8')
+            store = self.service.game._peer_session.store
+            with store._lock:
+                store._peers[friend].expires_at = store._now()
+            self.service.game.tick()
+            self.assertEqual(line.recv(2), b'')
+        self.friend(port)
+        (self.data / 'vpn-peers' / 'peers.json').write_text('{broken', 'utf-8')
+        self.ok('game.invite.close')
+        self.assertFalse(self.service.game._peer_session.running)
+        (self.data / 'vpn-peers' / 'peers.json').write_text('{broken', 'utf-8')
+        self.assertEqual(self.ok('homepc.stop')['revoked_count'], 1)
+        self.assertNotIn('homepc', self.service.tools)
+
     def test_a_chain_for_one_time_closes_both_doors(self):
         self.home()
         self.friend()

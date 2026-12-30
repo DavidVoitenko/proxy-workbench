@@ -1098,7 +1098,12 @@ class PeerStore:
             if stamp is None or stamp == self._stamp:
                 return
             before = {pid for pid, record in self._peers.items() if record.state == 'active'}
-            self.reload()
+            try:
+                self.reload()
+            except VpnError:
+                if not self.in_use:
+                    raise
+                return                          # An open gate keeps the list it has: its time still ends, and it can be closed.
             gone = [pid for pid in before if pid not in self._peers or self._peers[pid].state != 'active']
         self._notify_revoked(gone)
 
