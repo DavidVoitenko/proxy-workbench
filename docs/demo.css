@@ -15559,6 +15559,8 @@ border-radius: var(--pw-bold-radius-sm, 6px) !important;
 background: var(--pw-bold-surface, #131a26) !important;
 border: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
+.results-tb-country .country-chips-list:has(.country-chip) { min-width: 64px; }
+.results-tb-country .country-chips-list:has(.country-chip) ~ .country-typeahead-input { min-width: 0; text-overflow: ellipsis; }
 .gateway-unified-card {
 background: var(--pw-bold-card, #0f1622) !important;
 border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -21013,7 +21015,9 @@ transition: transform 220ms var(--pw-ease);
 #page-unblock.ob-ready :focus-visible:not(.pw-lens) {
 outline: 3px solid var(--pw-accent) !important; outline-offset: 3px;
 }
-#page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, #ob-main) { visibility: hidden; }
+#page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, .ob-section, #ob-main) { visibility: hidden; }
+#page-unblock #ob-hero[data-phase="loading"] #ob-state { animation: ob-named 1ms .7s both; }
+@keyframes ob-named { from { visibility: hidden; } to { visibility: visible; } }
 #page-unblock[data-ob-disabled] #ob-home { display: none; }
 #page-unblock.ob-ready .page-heading { margin: 0 !important; padding: 0 !important; }
 #page-unblock.ob-ready #ob-main {
@@ -22029,11 +22033,6 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 @media (max-width: 480px) {
 #page-unblock #ob-game .ob-facts { grid-template-columns: minmax(0, 1fr); }
 #page-unblock #ob-game .ob-facts dd { text-align: start; }
-}
-@layer tools {
-html[dir="rtl"] #ob-panel #ob-game-invite-preset {
-background-position: left 13px center !important;
-}
 }
 #page-unblock .ob-net-choice { min-width: 0; gap: 10px; overflow-wrap: anywhere; }
 #page-unblock .ob-net-choice .hint { margin: 0; }
@@ -26452,6 +26451,7 @@ min-height: 50px !important; height: auto !important; padding: 10px 15px !import
 font: 500 16px/1.4 var(--font) !important; letter-spacing: normal !important;
 }
 #ob-panel select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-inline-end: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
+html[dir="rtl"] #ob-panel select:not(#_) { background-position: left 13px center !important; }
 #ob-panel textarea { font-size: 16px !important; line-height: 1.5 !important; border-radius: 16px !important; }
 #ob-panel :is(input, select, textarea):is([hidden]) { display: none !important; }
 #ob-panel :is(input, select, textarea):focus-visible { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }
@@ -27116,6 +27116,10 @@ unicode-bidi: isolate;
 html[dir="rtl"] :is(input[type="url"], input[type="number"], input[type="email"], #quick-url):placeholder-shown {
 direction: rtl;
 text-align: start;
+}
+html[dir="rtl"] input[type="url"][dir="ltr"]:not(#_):placeholder-shown {
+direction: ltr;
+text-align: left;
 }
 html[dir="rtl"] :is(input[type="url"], input[type="number"], input[type="email"], #quick-url):not(:placeholder-shown) {
 text-align: left;
