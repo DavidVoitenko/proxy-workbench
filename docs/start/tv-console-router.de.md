@@ -16,7 +16,7 @@ Auf einer Konsole oder einem Fernseher lässt sich nicht immer ein VPN installie
 | Gerät | Was hilft | Muss der Computer eingeschaltet bleiben? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.de.md), [Nintendo Switch und Switch 2](nintendo-switch.de.md), Fernseher mit Proxy-Einstellung | Eine Adresse und ein Port von einem Android-Handy oder Computer | Ja (oder ein Handy) |
-| [Ein Android-Handy älter als 8](#old-phone) | Eine Adresse und ein Port von einem Computer | Ja |
+| [Ein Android-Handy älter als 10](#old-phone) | Eine Adresse und ein Port von einem Computer | Ja |
 | [Android TV, Google TV, TV-Boxen, Fire TV](android-tv.de.md) | Unsere App direkt auf dem Fernseher | Nein |
 | [Xbox (Series X, Series S, One)](xbox.de.md) | Ein Windows-Hotspot, ein Ethernet-Kabel von Windows, ein Router oder ein [kabelgebundenes Linux-Gateway](home-gateway.de.md) | Ja, oder ein Router / Linux |
 | [Apple TV (tvOS)](apple-tv.de.md) | Eine kostenlose App-Store-App (tvOS 17+), ein [kabelgebundenes Linux-Gateway](home-gateway.de.md), ein Router, AirPlay mit Übertragung des ganzen Bildschirms oder ein HDMI-Kabel | Nein (App/Router) / Linux |
@@ -40,7 +40,7 @@ Der Store, Videos und Downloads laufen dann über den Computer. Online-Spiele um
 
 <a id="old-phone"></a>
 
-## Ein Android-Handy älter als 8
+## Ein Android-Handy älter als 10
 
 1. Folgen Sie den Schritten 1 bis 3 oben am Computer, um **Adresse** und **Port** zu erhalten.
 2. Öffnen Sie auf dem Handy **Einstellungen → WLAN** (oder **Netzwerk & Internet → WLAN**). Tippen und halten Sie Ihr Heim-WLAN oder tippen Sie auf dessen Einstellungssymbol und wählen Sie **Netzwerk ändern**.

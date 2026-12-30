@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Fire TV Stick: VPN uygulamamızı yükleyin"
-description: "Fire OS 7 veya daha yeni Fire TV’ye Workbench VPN yükleyin, kumandayla kullanın ve kaldırın."
+description: "Fire OS 8 veya daha yeni Fire TV’ye Workbench VPN yükleyin, kumandayla kullanın ve kaldırın."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Settings → My Fire TV (veya Device & Software) → About bölümünü açıp sistem sürümünü bulun.
 
-- **Fire OS 7 veya daha yeni:** uygulama yüklenebilir. [Amazon listesine](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) göre buna Fire TV Stick 4K (2023), 4K Max (2023) ve 4K Plus (2025) dahildir. Buna 3. nesil Stick, Stick Lite ve ilk 4K Max dahildir.
-- **Fire OS 6 veya daha eski:** yüklenmez, çünkü uygulamamız Android 8 gerektirir ve [Fire OS 6, Android 7.1’dir](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 veya daha yeni:** uygulama yüklenebilir. [Amazon listesine](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) göre buna Fire TV Stick 4K (2023), 4K Max (2023) ve 4K Plus (2025) dahildir.
+- **Fire OS 7 veya daha eski:** yüklenmez, çünkü uygulamamız Android 10 gerektirir ve [Fire OS 7, Android 9’dur](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Buna 3. nesil Stick, Stick Lite ve ilk 4K Max dahildir.
 - **Vega OS:** Android dosyamız burada yüklenmez. Örneğin 4K Select ve 2026 stick modelleri böyledir, [listeye bakın](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Uymuyorsa bilgisayardan bir HDMI kablosu veya [kendi sunucunuzla bir yönlendirici](tv-console-router.tr.md#deneyimli-kullanıcılar-için-yönlendirici) kullanın.

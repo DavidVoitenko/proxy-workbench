@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Usar a internet de casa em viagens"
-description: "Usar a internet de casa em viagens. O IPv4 passa por casa. O IPv6 pode sair diretamente. Configure o encaminhamento, o NAT e o DNS em casa."
+description: "Deixe o computador ligado. Substitua HOST por um endereço acessível de fora. A prévia não abre portas. Com CGNAT, talvez seja preciso um intermediário."
 entrance: open
 order: 34.3
 ---

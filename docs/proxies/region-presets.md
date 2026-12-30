@@ -531,7 +531,7 @@ country or configure system networking.
 
 ## Limit a protected private search
 
-**Since 3.3.0.** You can apply one installed country to one
+**After 3.2.0, from source.** You can apply one installed country to one
 [protected CLI search](quick-find.md#региональные-ограничения-для-защищённого-плана).
 Use an active private collection of your own approved entries and a saved
 HTTPS profile. Review the installed revision and its warning first. This

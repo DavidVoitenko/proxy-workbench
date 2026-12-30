@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "Android 向け無料 VPN（登録なし・広告なし）"
-description: "Android 8 以降に Workbench VPN を APK から直接インストール。アカウント不要、広告なし、最小限の権限だけで使えます。"
+description: "Android 10 以降に Workbench VPN を APK から直接インストール。アカウント不要、広告なし、最小限の権限だけで使えます。"
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-<b>Workbench VPN</b> は、Android 8 以降のスマートフォンやタブレット向けの無料オープンソースアプリ（GPL-3.0）です。アカウント登録も広告も不要で、パソコンを使わずタップ 1 つで接続できます。
+<b>Workbench VPN</b> は、Android 10 以降のスマートフォンやタブレット向けの無料オープンソースアプリ（GPL-3.0）です。アカウント登録も広告も不要で、パソコンを使わずタップ 1 つで接続できます。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ja.html">Proxy Workbench をダウンロード</a></p>
 
@@ -31,7 +31,7 @@ order: 63
 
 ## 対応する Android バージョンと必要な権限
 
-Android 8 以降が必要です。求める権限は VPN 権限、QR コードを読み取るときだけのカメラ権限、自身の更新をインストールする権限だけです。連絡先、位置情報、ファイル、メッセージを求めることはありません（[権限の説明](android-permissions.ja.md)）。
+Android 10 以降が必要です。求める権限は VPN 権限、QR コードを読み取るときだけのカメラ権限、自身の更新をインストールする権限だけです。連絡先、位置情報、ファイル、メッセージを求めることはありません（[権限の説明](android-permissions.ja.md)）。
 
 ## 銀行アプリを VPN の対象外にする方法
 
@@ -40,7 +40,7 @@ Android 8 以降が必要です。求める権限は VPN 権限、QR コード�
 ## うまくいかないとき
 
 - <b>Samsung でインストールがブロックされる。</b> インストール中だけ<b>設定 → セキュリティとプライバシー</b>の<b>自動ブロッカー</b>をオフにし、完了後にオンへ戻してください。
-- <b>「パッケージの解析中に問題が発生しました。」</b> <b>設定 → デバイス情報</b>を確認してください。Android 8 以降が必要です。古いスマートフォンは、パソコンから共有した VPN を使えます（[詳細](tv-console-router.ja.md)）。
+- <b>「パッケージの解析中に問題が発生しました。」</b> <b>設定 → デバイス情報</b>を確認してください。Android 10 以降が必要です。古いスマートフォンは、パソコンから共有した VPN を使えます（[詳細](tv-console-router.ja.md)）。
 - <b>「アプリに互換性がありません。」</b> ダウンロードページから `ARMv7` 版の APK（Chromebook やエミュレーターでは `x86-64` 版）を試してください。
 - <b>別の VPN が動いている。</b> Android では同時に 1 つの VPN しか使えません。先にほかのアプリを切断してください。
 

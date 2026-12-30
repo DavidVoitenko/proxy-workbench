@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "Fire TV Stick：VPN アプリをインストールする"
-description: "Fire OS 7 以降の Fire TV に Workbench VPN を入れ、リモコンで操作し、削除する方法です。"
+description: "Fire OS 8 以降の Fire TV に Workbench VPN を入れ、リモコンで操作し、削除する方法です。"
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 設定 → マイ Fire TV（またはデバイスとソフトウェア）→ バージョン情報を開き、システムバージョンを確認します。
 
-- <b>Fire OS 7 以降：</b>アプリをインストールできます。[Amazon の一覧](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)によると、Fire TV Stick 4K（2023）、4K Max（2023）、4K Plus（2025）などが該当します。第 3 世代 Stick、Stick Lite、初代 4K Max などが該当します。
-- <b>Fire OS 6 以前：</b>アプリには Android 8 が必要なため、[Android 7.1 の Fire OS 6](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html) には入りません。
+- <b>Fire OS 8 以降：</b>アプリをインストールできます。[Amazon の一覧](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)によると、Fire TV Stick 4K（2023）、4K Max（2023）、4K Plus（2025）などが該当します。
+- <b>Fire OS 7 以前：</b>アプリには Android 10 が必要なため、[Android 9 の Fire OS 7](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html) には入りません。第 3 世代 Stick、Stick Lite、初代 4K Max などが該当します。
 - <b>Vega OS：</b>Android 用ファイルはインストールできません。4K Select や 2026 年発売のスティックなどが該当します。[一覧](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)で確認してください。
 
 対応していない場合は、パソコンから HDMI ケーブルでつなぐか、[自分のサーバーを設定したルーター](tv-console-router.ja.md#上級者向けルーター)を使ってください。

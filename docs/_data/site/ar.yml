@@ -56,7 +56,7 @@ home:
   more_items: "عرض {n} أخرى"
   caution_short: "يدير الخوادم المجانية غرباء: تجنّب كلمات المرور والمصرف"
   cartridge_linux: "ملف AppImage واحد · أو حزمة Python"
-  cartridge_android: "تطبيق Workbench VPN · Android 8+ والتلفاز"
+  cartridge_android: "تطبيق Workbench VPN · Android 10+ والتلفاز"
   copy_curl: "نسخ أمر curl"
   copy_cli: "نسخ أمر proxy-workbench"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "تطبيق مستقل اسمه Workbench VPN بالزر نفسه. يعمل على Android 8 أو أحدث، وكذلك Android TV وGoogle TV وFire TV. الملف موقّع بمفتاح المشروع."
+    text: "تطبيق مستقل اسمه Workbench VPN بالزر نفسه. يعمل على Android 10 أو أحدث، وكذلك Android TV وGoogle TV وFire TV. الملف موقّع بمفتاح المشروع."
     permission: "يسألك Android إن كان مسموحًا للمتصفح بتثبيت التطبيقات. وافق، ثم ألغِ الإذن بعد ذلك."
     apk: "تنزيل لـ Android"
     most: "معظم الهواتف"
     trouble: "الملف لا يتثبّت؟"
-    old: "يعمل هذا الهاتف بنظام Android {version}. يحتاج التطبيق إلى Android 8 أو أحدث، لذلك لن يتثبّت الملف. يمكن توصيل الهاتف عبر كمبيوتر بدلًا من ذلك."
+    old: "يعمل هذا الهاتف بنظام Android {version}. يحتاج التطبيق إلى Android 10 أو أحدث، لذلك لن يتثبّت الملف. يمكن توصيل الهاتف عبر كمبيوتر بدلًا من ذلك."
     old_link: "كيف تفعل ذلك"
     tv_setup: "دليل Android TV"
     other_summary: "هاتف قديم أو جهاز تلفاز أو Chromebook؟"
@@ -386,7 +386,7 @@ download:
     open:
       title: "افتحه"
       windows: "شغّل الملف. في النافذة الزرقاء اختر **More info**، ثم **Run anyway**. في المثبّت اضغط **Next** ثم **Install** و**Finish**. يفتح التطبيق كصفحة في متصفحك، ويمكنك لاحقًا العثور عليه في قائمة Start. لا يظهر زر **Run anyway** بسبب ميزة Smart App Control؟ افتح الرابط أدناه."
-      mac: "افتح الملف الذي نزّلته واسحب Proxy Workbench إلى **Applications**. شغّله من هناك. في رسالة التحذير اضغط **Done**، وليس **Move to Trash**. ثم افتح **System Settings → Privacy & Security**، وانزل إلى الأسفل واختر **Open Anyway**. في macOS 14 أو إصدار أقدم اضغط **Cancel** بدلًا من ذلك، ثم انقر التطبيق مع الاستمرار في الضغط على Control واختر **Open**. يطلب Mac كلمة المرور، ولا يراها التطبيق."
+      mac: "افتح الملف الذي نزّلته واسحب Proxy Workbench إلى **Applications**. شغّله من هناك. في رسالة التحذير اضغط **Done**، وليس **Move to Trash**. ثم افتح **System Settings → Privacy & Security**، وانزل إلى الأسفل واختر **Open Anyway**. يطلب Mac كلمة المرور، ولا يراها التطبيق."
       android: "افتح ملف .apk الذي نزّلته. إذا طلب الهاتف الإذن، فاسمح للمتصفح بتثبيت التطبيقات، وثبّت Workbench VPN، ثم أوقف هذا الإذن مجددًا. إذا اعتبر الهاتف الملف فيروسًا، فتوقف."
       linux: "اسمح بتشغيل ملف AppImage من خصائصه، ثم افتحه. يفتح التطبيق كصفحة في متصفحك."
       more: "تفاصيل كل خطوة وما تفعله إن استمر النظام في منعك"

@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "VPN na tablet: Android i iPad"
-description: "Zainstaluj Workbench VPN na tablecie z Androidem (Android 8 lub nowszy) albo użyj darmowej aplikacji z App Store z naszą otwartą listą na iPadzie."
+description: "Zainstaluj Workbench VPN na tablecie z Androidem (Android 10 lub nowszy) albo użyj darmowej aplikacji z App Store z naszą otwartą listą na iPadzie."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-Tak, to działa na tabletach. Tablet z Androidem (Android 8 lub nowszy) uruchamia bezpośrednio naszą darmową aplikację **Workbench VPN**. iPad (iPadOS 15 lub nowszy) łączy się przez darmową aplikację z App Store z naszą otwartą listą serwerów albo przez komputer lub telefon z Androidem.
+Tak, to działa na tabletach. Tablet z Androidem (Android 10 lub nowszy) uruchamia bezpośrednio naszą darmową aplikację **Workbench VPN**. iPad (iPadOS 15 lub nowszy) łączy się przez darmową aplikację z App Store z naszą otwartą listą serwerów albo przez komputer lub telefon z Androidem.
 
 **Potrzebny przycisk: Połącz**
 
 ## Na tablecie z Androidem
 
-Potrzebujesz Androida 8 lub nowszego i żadnego konta.
+Potrzebujesz Androida 10 lub nowszego i żadnego konta.
 
 1. Na tablecie otwórz [stronę pobierania](https://proxyworkbench.com/download.pl.html#android) i naciśnij plik dla Androida (`.apk`). Najpierw pobierz `ARM64`; jeśli tablet go odrzuci, użyj `ARMv7` (albo `x86-64` na Chromebooku lub w emulatorze).
 2. Otwórz pobrany plik. Zezwól przeglądarce na instalowanie aplikacji, gdy system zapyta, a potem naciśnij **Zainstaluj**.

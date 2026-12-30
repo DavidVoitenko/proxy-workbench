@@ -2,7 +2,7 @@
 layout: guide
 lang: ko
 title: "친구와 Minecraft 즐기기"
-description: "친구와 Minecraft 즐기기: Java, Bedrock, LAN. 집 컴퓨터를 켜 두세요. CGNAT 환경에서는 중계 서버가 필요할 수 있습니다."
+description: "집 컴퓨터를 켜 두고 HOST를 외부에서 접속 가능한 주소로 바꾸세요. 미리보기는 포트를 열지 않습니다. CGNAT 환경에서는 중계 서버가 필요할 수 있습니다."
 entrance: open
 order: 34.5
 ---

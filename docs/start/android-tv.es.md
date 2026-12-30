@@ -13,13 +13,13 @@ order: 20
 
 En Android TV, Google TV, TV boxes y Fire TV, donde se pueden instalar archivos APK, la aplicación se instala directamente en el televisor. Para televisores sin Android y Apple TV, use un router, la duplicación de toda la pantalla, un cable HDMI o los ajustes de proxy cuando estén disponibles.
 
-¿No sabe qué sistema tiene su televisor? [Qué opción sirve para mi televisor](tv-brands.es.md). Para un Fire TV Stick consulte [Fire TV](fire-tv.es.md) (necesita Fire OS 7 o posterior). Para Tizen y webOS consulte [Samsung y LG](tv-samsung-lg.es.md).
+¿No sabe qué sistema tiene su televisor? [Qué opción sirve para mi televisor](tv-brands.es.md). Para un Fire TV Stick consulte [Fire TV](fire-tv.es.md) (necesita Fire OS 8 o posterior). Para Tizen y webOS consulte [Samsung y LG](tv-samsung-lg.es.md).
 
 **El botón que necesita: Conectar**
 
 ## En Android TV, Google TV, un TV box o Fire TV
 
-Necesita Android 8 o posterior. Descargue `android-arm64.apk`. Si el televisor no lo acepta, pruebe `android-armv7.apk`. Consulte [qué archivo elegir](../phone/personal-vpn-android.md#which-file-to-take).
+Necesita Android 10 o posterior. Descargue `android-arm64.apk`. Si el televisor no lo acepta, pruebe `android-armv7.apk`. Consulte [qué archivo elegir](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Cómo pasar el APK al televisor
 
@@ -56,7 +56,7 @@ La mayoría de los televisores domésticos Samsung (Tizen) y LG (webOS) no tiene
 
 ## Si no funciona
 
-- **El APK no se instala.** Pruebe `android-armv7.apk` y compruebe que el dispositivo tenga Android 8 o posterior.
+- **El APK no se instala.** Pruebe `android-armv7.apk` y compruebe que el dispositivo tenga Android 10 o posterior.
 - **El TV box no muestra el permiso de VPN de Android.** Algunos TV box eliminan ese diálogo y la aplicación lo indica. Use un cable HDMI o un router.
 - **Samsung, LG o Apple TV no tiene menú de proxy.** Es normal en los modelos domésticos con Tizen, webOS y tvOS. Use un router, duplique toda la pantalla o conecte un cable HDMI.
 - **El televisor se quedó sin internet al dejar de compartir la conexión.** Desactive el proxy manual en los ajustes de red del televisor.

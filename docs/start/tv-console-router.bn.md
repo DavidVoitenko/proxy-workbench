@@ -16,7 +16,7 @@ order: 16
 | ডিভাইস | কী সাহায্য করবে | কম্পিউটার চালু রাখতে হবে কি? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.bn.md), [Nintendo Switch ও Switch 2](nintendo-switch.bn.md), প্রক্সি সেটিং আছে এমন টিভি | Android ফোন বা কম্পিউটার থেকে পাওয়া ঠিকানা ও পোর্ট | হ্যাঁ (অথবা ফোন) |
-| [Android 8-এর চেয়ে পুরোনো ফোন](#old-phone) | কম্পিউটার থেকে পাওয়া ঠিকানা ও পোর্ট | হ্যাঁ |
+| [Android 10-এর চেয়ে পুরোনো ফোন](#old-phone) | কম্পিউটার থেকে পাওয়া ঠিকানা ও পোর্ট | হ্যাঁ |
 | [Android TV, Google TV, টিভি বক্স, Fire TV](android-tv.bn.md) | সরাসরি টিভিতেই আমাদের অ্যাপ | না |
 | [Xbox (Series X, Series S, One)](xbox.bn.md) | Windows হটস্পট, Windows থেকে Ethernet কেবল, রাউটার, অথবা [তারযুক্ত Linux গেটওয়ে](home-gateway.bn.md) | হ্যাঁ, অথবা রাউটার / Linux |
 | [Apple TV (tvOS)](apple-tv.bn.md) | App Store-এর বিনামূল্যের অ্যাপ (tvOS 17+), [তারযুক্ত Linux গেটওয়ে](home-gateway.bn.md), রাউটার, AirPlay মিররিং অথবা HDMI | না (অ্যাপ/রাউটার) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 8-এর চেয়ে পুরোনো ফোন
+## Android 10-এর চেয়ে পুরোনো ফোন
 
 1. **Address** (ঠিকানা) ও **Port** (পোর্ট) পেতে কম্পিউটারে ওপরের ১ থেকে ৩ নম্বর ধাপ করুন।
 2. ফোনে **Settings → Wi-Fi** (অথবা **Network & internet → Wi-Fi**) খুলুন। বাড়ির Wi-Fi নেটওয়ার্কটি চেপে ধরে রাখুন বা সেটিংস আইকনে চাপ দিয়ে **Modify network** বেছে নিন।

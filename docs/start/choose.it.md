@@ -49,7 +49,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 
 - **Si aprono solo pochi siti, per esempio le banche:** [si aprono solo i siti consentiti](allowed-sites-only.it.md).
 - **Non si apre un sito:** [scopri il motivo](site-does-not-open.it.md).
-- **L’app non funziona:** [trova il messaggio che vedi](messages.it.md) · [Tre domande, un passo](it-does-not-work.it.md#tree)
+- **L’app non funziona:** [trova il messaggio che vedi](it-does-not-work.it.md).
 - **Connesso, ma non si apre nulla:** [cinque motivi](connected-but-nothing-opens.it.md).
 
 ## Un’altra VPN

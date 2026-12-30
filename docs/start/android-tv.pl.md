@@ -13,13 +13,13 @@ order: 20
 
 Na Android TV, Google TV, przystawkach i Fire TV, na którym można instalować pliki APK, aplikację instaluje się bezpośrednio na telewizorze. W telewizorach bez Androida i Apple TV można użyć routera, wyświetlić cały ekran, podłączyć kabel HDMI albo skonfigurować proxy, jeśli jest dostępne.
 
-Nie wiesz, jaki system ma Twój telewizor? [Który sposób pasuje do mojego telewizora](tv-brands.pl.md). Dla Fire TV Stick zobacz [Fire TV](fire-tv.pl.md) (wymaga Fire OS 7 lub nowszego). Dla Tizen i webOS zobacz [Samsung i LG](tv-samsung-lg.pl.md).
+Nie wiesz, jaki system ma Twój telewizor? [Który sposób pasuje do mojego telewizora](tv-brands.pl.md). Dla Fire TV Stick zobacz [Fire TV](fire-tv.pl.md) (wymaga Fire OS 8 lub nowszego). Dla Tizen i webOS zobacz [Samsung i LG](tv-samsung-lg.pl.md).
 
 **Potrzebny przycisk: Połącz**
 
 ## Android TV, Google TV, przystawka lub Fire TV
 
-Potrzebny jest Android 8 lub nowszy. Pobierz plik `android-arm64.apk`. Jeśli telewizor go nie przyjmie, pobierz `android-armv7.apk`. Zobacz [który plik pobrać](../phone/personal-vpn-android.md#which-file-to-take).
+Potrzebny jest Android 10 lub nowszy. Pobierz plik `android-arm64.apk`. Jeśli telewizor go nie przyjmie, pobierz `android-armv7.apk`. Zobacz [który plik pobrać](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Jak przenieść APK na telewizor
 
@@ -56,7 +56,7 @@ W większości domowych telewizorów Samsung (Tizen) i LG (webOS) w ustawieniach
 
 ## Jeśli się nie udało
 
-- **Nie można zainstalować APK.** Spróbuj pliku `android-armv7.apk` i sprawdź, czy urządzenie ma Androida 8 lub nowszego.
+- **Nie można zainstalować APK.** Spróbuj pliku `android-armv7.apk` i sprawdź, czy urządzenie ma Androida 10 lub nowszego.
 - **Przystawka nie wyświetla prośby o uprawnienia VPN.** Niektóre przystawki TV usuwają to okno, a aplikacja o tym informuje. Użyj kabla HDMI albo routera.
 - **W telewizorze Samsung, LG lub Apple TV nie ma menu proxy.** W domowych modelach z Tizen, webOS i tvOS to normalne. Użyj routera, wyświetlania całego ekranu albo kabla HDMI.
 - **Po zakończeniu udostępniania telewizor stracił dostęp do internetu.** Wyłącz ręczne proxy w ustawieniach sieci telewizora.

@@ -16,7 +16,7 @@ Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Proxy, web trafiğini 
 | Cihaz | Gerekli olan | Bilgisayar açık kalmalı mı? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.tr.md), [Nintendo Switch ve Switch 2](nintendo-switch.tr.md), proxy ayarı bulunan bir TV | Android telefondan veya bilgisayardan bir adres ve bağlantı noktası | Evet (veya telefon) |
-| [8’den eski bir Android telefon](#old-phone) | Bilgisayardan bir adres ve bağlantı noktası | Evet |
+| [10’dan eski bir Android telefon](#old-phone) | Bilgisayardan bir adres ve bağlantı noktası | Evet |
 | [Android TV, Google TV, TV kutuları, Fire TV](android-tv.tr.md) | Uygulamamız doğrudan TV'de | Hayır |
 | [Xbox (Series X, Series S, One)](xbox.tr.md) | Windows erişim noktası, Windows bilgisayardan Ethernet kablosu, yönlendirici veya [kablolu Linux ağ geçidi](home-gateway.tr.md) | Evet ya da yönlendirici / Linux |
 | [Apple TV (tvOS)](apple-tv.tr.md) | Ücretsiz bir App Store uygulaması (tvOS 17+), [kablolu Linux ağ geçidi](home-gateway.tr.md), yönlendirici, AirPlay ile yansıtma veya HDMI | Hayır (uygulama/yönlendirici) / Linux |
@@ -40,7 +40,7 @@ Mağaza, video ve indirmeler bilgisayar üzerinden geçer. Çevrimiçi oyunlar �
 
 <a id="old-phone"></a>
 
-## 8’den eski bir Android telefon
+## 10’dan eski bir Android telefon
 
 1. Bilgisayarda **Adres** ve **Bağlantı noktası** bilgilerini almak için yukarıdaki 1–3. adımları izleyin.
 2. Telefonda **Ayarlar → Wi-Fi** (veya **Ağ ve internet → Wi-Fi**) bölümünü açın. Ev Wi-Fi ağınıza basılı tutun veya ayarlar simgesine dokunun ve **Ağı değiştir**’i seçin.

@@ -44,19 +44,6 @@ layout: base
       </figure>
       <figure class="handset">
         <div class="handset-body">{% include film.html %}</div>
-        <script>
-          // The film is the heaviest thing on this page, so it is fetched when the reader comes near it.
-          (() => {
-            const frame = document.currentScript.previousElementSibling;
-            if (!('IntersectionObserver' in window)) return;
-            frame.classList.add('is-waiting');
-            new IntersectionObserver(([entry], watcher) => {
-              if (!entry.isIntersecting) return;
-              watcher.disconnect();
-              frame.classList.remove('is-waiting');
-            }, { rootMargin: '40% 0px' }).observe(frame);
-          })();
-        </script>
       </figure>
     </div>
     <p class="small devices-caption">{{ f["top.sample"] }} {{ f["phone.film"] }}.</p>

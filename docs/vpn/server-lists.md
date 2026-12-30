@@ -9,10 +9,10 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 | When | What | Size |
 | --- | --- | --- |
 | You press **Connect** on a computer and allow public servers | Local reserves and the short signed `reliable.txt` list, then full lists as needed | Depends on the number of lists needed |
-| You choose a country on a computer | The pre-checked list from GitHub, these 19, 9 more lists and one small file for each of 45 countries | about 1.5 MB |
-| The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.5 MB at most |
+| You choose a country on a computer | The pre-checked list from GitHub, these 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
+| The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.25 MB at most |
 
-The numbers are compressed sizes on 29 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
+The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
 
 A list is only a list. The app opens your sites through a server first and connects after that.
 
@@ -116,15 +116,6 @@ All countries together: 5,488 different servers before, 6,071 after, counted aga
 | [chenzhihan1751-cyber/node-sub-zixf](https://github.com/chenzhihan1751-cyber/node-sub-zixf) | 163 of 1,344 | 22 of 40, twice, later 11 of 34 |
 
 `fastnodes-hysteria2` opened a page through 4 of 98 servers, so it is now read last.
-
-On 29 December 2026 the lists were looked through again. The repository of `kneta` no longer answers, and MetaFetch took its place. Freedom-V2Ray is read only when many servers are wanted. Both are renewed several times a day, and both have the MIT licence. Their servers were compared with those that the robot on GitHub had checked within three hours:
-
-| List | New servers | Of those already known, passed the check |
-| --- | --- | --- |
-| [lanzm/MetaFetch](https://github.com/lanzm/MetaFetch) | 26 of 195 | 121 of 169 |
-| [MahanKenway/Freedom-V2Ray](https://github.com/MahanKenway/Freedom-V2Ray) | 804 of 1,271 | 349 of 467 |
-
-Of the servers in all the earlier lists together, 2,954 of 8,400 had passed. The same robot checks the new servers along with the others.
 
 One list was tried and left out: 50 of the 57 new servers of HamoonSoleimani/Pr0xySh4rk are entrances of Cloudflare WARP. Their titles say United States, but WARP comes out near you.
 

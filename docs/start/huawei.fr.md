@@ -19,12 +19,12 @@ Regardez Paramètres → À propos du téléphone (voir l’[assistance Huawei](
 
 | Version du système | Peut lancer Workbench VPN ? | Que faire |
 | --- | --- | --- |
-| EMUI 8 à 14 | Si l’appareil prend en charge Android 8 ou plus récent | Installer Workbench VPN directement ci-dessous |
-| HarmonyOS 2 à 4 avec prise en charge des applications Android | Si l’appareil prend en charge Android 8 ou plus récent | Installer Workbench VPN directement ci-dessous |
-| EMUI 5 ou plus ancien (Android 7 ou plus ancien) | Non | Utiliser un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou [un autre téléphone](share-from-phone.fr.md) |
+| EMUI 10 à 14 | Si l’appareil prend en charge Android 10 ou plus récent | Installer Workbench VPN directement ci-dessous |
+| HarmonyOS 2 à 4 avec prise en charge des applications Android | Si l’appareil prend en charge Android 10 ou plus récent | Installer Workbench VPN directement ci-dessous |
+| EMUI 9 ou plus ancien (Android 9 ou plus ancien) | Non | Utiliser un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou [un autre téléphone](share-from-phone.fr.md) |
 | HarmonyOS NEXT / HarmonyOS 5+ | Non | N’exécute pas les fichiers Android `.apk` : utilisez un proxy depuis un [ordinateur](tv-console-router.fr.md), [un autre téléphone](share-from-phone.fr.md) ou un [routeur](home-router.fr.md) |
 
-## Installer sur EMUI 8+ ou HarmonyOS 2 à 4 (Android)
+## Installer sur EMUI 10+ ou HarmonyOS 2 à 4 (Android)
 
 1. Ouvrez la [page de téléchargement](https://proxyworkbench.com/download.fr.html#android) et téléchargez le fichier `.apk` `ARM64`.
 2. Ouvrez Paramètres → Sécurité (ou Sécurité et confidentialité) → Plus de paramètres → Installation d’applications provenant de sources externes, puis autorisez votre navigateur.
@@ -36,7 +36,7 @@ Les serveurs gratuits appartiennent à des inconnus qui peuvent voir quels sites
 
 ## Si ça n’a pas marché
 
-- Le fichier ne s’ouvre pas ou indique qu’il est incompatible. Votre appareil utilise peut-être HarmonyOS NEXT (5+) ou EMUI 5 ou plus ancien. Utilisez un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.fr.md), ou un [routeur avec votre propre serveur](home-router.fr.md).
+- Le fichier ne s’ouvre pas ou indique qu’il est incompatible. Votre appareil utilise peut-être HarmonyOS NEXT (5+) ou EMUI 9 ou plus ancien. Utilisez un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou un [téléphone Android](share-from-phone.fr.md), ou un [routeur avec votre propre serveur](home-router.fr.md).
 - Le système signale un logiciel malveillant ou un virus. Arrêtez immédiatement et ne contournez pas l’avertissement : vérifiez le SHA-256 du fichier sur la page de téléchargement.
 - Le VPN se coupe quand l’écran s’éteint. Vérifiez le réglage de batterie Lancement d’applications de l’étape 5.
 

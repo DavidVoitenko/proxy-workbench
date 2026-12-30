@@ -2,7 +2,7 @@
 layout: guide
 lang: uk
 title: "Гра в Minecraft із другом"
-description: "Гра в Minecraft із другом: Java, Bedrock, LAN. Залиште комп’ютер увімкненим. За CGNAT може знадобитися посередник."
+description: "Залиште комп’ютер увімкненим. Замість HOST укажіть доступну ззовні адресу. Перегляд не відкриває портів. За CGNAT може знадобитися посередник."
 entrance: open
 order: 34.5
 ---

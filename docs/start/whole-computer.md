@@ -20,7 +20,7 @@ At the start the VPN serves the browser and most programs. Some programs ignore 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Connect** and wait for **You are connected**.
 3. Press **All ways and settings** and turn on **Entire computer**. You see **On, without a server** and no such switch? The app works without a server now. Press **Connect through a server**, then turn on **Entire computer**. To go through a server every time, choose **All ways and settings → Choose which sites go through the connection**, tick **Always hide my address**, press **Save** and connect again.
-4. The system asks for permission. Enter your password on a Mac or Linux, or press **Yes** on Windows. If your Windows account has no administrator rights, Windows asks an administrator of this computer for a password. Without it the VPN still works for the browser. The window belongs to the system, and the app does not see the password.
+4. The system asks for permission. Enter your password on a Mac or Linux, or press **Yes** on Windows. The window belongs to the system, and the app does not see the password.
 5. Wait for the words **All browsers and apps** under the switch.
 
 ![The page All ways and settings with the switch Entire computer and the words All browsers and apps](../assets/screenshots/open/whole-computer.webp)

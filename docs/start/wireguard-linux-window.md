@@ -13,16 +13,13 @@ order: 37
 
 You have a WireGuard `.conf` file on Linux and want to connect from the Proxy Workbench window instead of running `wg-quick` by hand.
 
-Proxy Workbench can open a `.conf` file straight from the window using the **I have a .conf file** button on the **Internet** tab (supports both WireGuard and AmneziaWG), by pasting text, or by registering a temporary profile in NetworkManager.
+Proxy Workbench already supports two ways to use a `.conf` file on Linux: pasting it in the **Internet** window (supports both WireGuard and AmneziaWG), or registering a temporary profile in NetworkManager.
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Press **I have a .conf file**, then choose your `.conf` file or drop it onto the box.
-3. Review the country (when detected offline or from the file name) and the server address. The owner of this server will see which sites you open. Keys stay hidden and are never written to the log. If the file has an error, the app explains it in plain words.
-4. Press **Connect** to save the server and connect through the regular connection flow, or **Add only** to keep it in your list for later.
-5. Wait for **You are connected**. To send apps outside the browser through WireGuard too, open **All ways and settings** and turn on **Entire computer** (see [Choose what goes through the VPN](whole-computer.md)).
-6. Press **Disconnect** when you want your normal internet back.
-
-If you prefer pasting text by hand, open **I have my own proxy**, paste the contents of the file (both `[Interface]` and `[Peer]`), and press **Check and connect**. From a terminal you can also read the file once with `proxy-workbench unblock add --file tunnel.conf`.
+1. Open Proxy Workbench on Linux and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Open your `.conf` file in a text editor and copy all of it (both `[Interface]` and `[Peer]`). If you prefer to read the file once from a terminal, run `proxy-workbench unblock add --file tunnel.conf` and skip step 3.
+3. Press **I have my own proxy**, paste the contents into the field and press **Check and connect**.
+4. Wait for **You are connected**. To send apps outside the browser through WireGuard too, open **All ways and settings** and turn on **Entire computer** (see [Choose what goes through the VPN](whole-computer.md)).
+5. Press **Disconnect** when you want your normal internet back.
 
 ## Native NetworkManager mode (without pasting keys)
 

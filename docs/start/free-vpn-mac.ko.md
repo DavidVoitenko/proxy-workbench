@@ -43,7 +43,6 @@ Mac 빌드에는 아직 유료 Apple Developer 서명이 없어서 정품 파일
 
 - **Safari에 여전히 이전 국가가 표시돼요.** macOS 설정에서 iCloud 비공개 릴레이를 일시 중지하거나 [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md)를 켜세요([Safari 안내서](safari-mac.ko.md)).
 - **확인 없이 열기 버튼이 보이지 않아요.** 먼저 앱을 한 번 실행해 macOS가 시도를 기록하게 하세요. 버튼은 약 한 시간 동안 나타나요.
-- **완료 버튼이 없어요.** macOS 14 이하예요. **취소**를 누르고 **응용 프로그램** 폴더에서 Control 키를 누른 채 앱을 클릭해 **열기**를 선택한 다음 **열기**를 한 번 더 누르세요.
 - **다른 VPN이 켜져 있어요.** 먼저 다른 VPN 연결을 끊거나 [연결됐지만 아무것도 열리지 않을 때](connected-but-nothing-opens.ko.md)를 확인하세요.
 - **충돌 후 인터넷이 안 돼요.** Proxy Workbench를 다시 열어 프록시 설정을 복구하거나 [VPN 사용 후 인터넷 복구하기](fix-internet.ko.md)를 따르세요.
 

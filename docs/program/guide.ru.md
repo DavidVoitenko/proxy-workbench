@@ -1,22 +1,22 @@
 # Руководство по Proxy Workbench
 
-[Выпуск 4.7.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
+[Выпуск 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Быстрый старт](#быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
 
-**Установщики 4.7.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
+**Установщики 4.6.1 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
 
-**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
 
-**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
+**Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage)
 
 ## Что делает программа
 
 Открытые списки прокси быстро устаревают. Proxy Workbench превращает адреса-кандидаты в список, измеренный по вашим условиям:
 
-1. **Сбор:** выбирает из каталога **168 записей**; при новой установке включены **93 ленты** из 118, которые программа умеет читать. Можно импортировать свой список. Адреса приводятся к единому виду, дубликаты удаляются. Остальные записи программа только называет и никогда не читает: их показывает фильтр **Состояние → Другие сервисы, которые программа не читает**, у каждой указана причина.
+1. **Сбор:** выбирает из каталога **163 записей**; при новой установке включены все **113 лент, которые программа умеет читать**. Можно импортировать свой список. Адреса приводятся к единому виду, дубликаты удаляются. Остальные записи программа только называет и никогда не читает: их показывает фильтр **Состояние → Другие сервисы, которые программа не читает**, у каждой указана причина.
 2. **Проверка:** отправляет реальные запросы через каждый адрес к одному или нескольким URL. Можно задать HTTP-коды, текст или хеш ответа, порог успешных попыток, таймауты и дополнительные проверки репутации или анонимности.
 3. **Использование:** фильтры и экспорт, локальный ротирующий шлюз `127.0.0.1:8899` или API для последнего опубликованного списка. Пулы и расписания помогают обновлять результаты.
 
@@ -177,15 +177,15 @@
 
 ## Быстрый старт
 
-**Установщики 4.7.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
+**Установщики 4.6.1 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip) | Python не нужен |
-| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip) | Python не нужен |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
-| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.7.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip) | Python не нужен |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip) | Python не нужен |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) или [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его. | Python не нужен |
+| **Любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pipx.pypa.io/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../../compose.yml). | Docker; CLI/API/шлюз без GUI |
 
@@ -581,11 +581,7 @@ URL, содержимое, заголовки, request-профиль, поли�
 
 ## Встроенные источники
 
-Новая установка включает 93 ленты из 118, которые программа умеет читать. 22.12.2026 каждую ленту прочитали один раз и проверили 20 100 адресов на двух сайтах HTTPS. В 18 лентах не нашлось рабочих прокси, которых нет в остальных, или лента читается до минуты. Они читаются последними, адреса только из них проверяются в конце, и эти ленты не учитываются, когда первыми проверяются адреса из многих списков. Поэтому первые результаты они не задерживают. Полная проверка всех адресов с ними идёт в несколько раз дольше: только в них названы почти девять из каждых десяти адресов. Любую ленту можно отключить в разделе **Источники**. Выбор по умолчанию из прежних версий обновляется, если его не меняли; пользовательские наборы сохраняются. Набор **quick** содержит 14 лент для более короткого сбора: 22.12.2026 среди его 4 600 адресов был 71 из 83 рабочих прокси. Набор **all-supported / Все поддерживаемые** снова включает все 93 (`./run.sh source set all-supported`). Число публичных бесплатных записей — 134 — включает также документацию, Tor/MTProto и форматы или источники с ограничениями, которые не являются доступными для сбора HTTP/SOCKS-списками.
-
-29.12.2026 ленты просмотрели ещё раз. 25 из них не менялись от шести недель до почти четырёх лет, и теперь они выключены. Все их адреса, которые [проверка на GitHub](../vpn/server-lists.ru.md#предварительно-проверенный-список-с-github) нашла рабочими, были и в лентах, которые обновляются. Если вы сами выбрали такую ленту, программа продолжит её читать. [Включить её снова](../proxies/proxy-sources.ru.md#почему-часть-списков-выключена) можно в разделе **Источники**. В набор **quick** вместо одной остановившейся ленты вошла новая.
-
-Тогда же добавлены пять лент, которые обновляются несколько раз в день: [proxy-scraper](https://github.com/maximilianfeix/free-proxy-list), [proxy.monster](https://github.com/proxy-monster/free-proxy-list), [Dahono](https://github.com/Dahono-com/free-proxy-list) и две официальные выгрузки [free-proxy-list.net](https://github.com/didsoft-ltd/free-proxy-list). У первых трёх лицензия MIT, у выгрузок CC BY 4.0. В день добавления от 4 до 7 адресов из каждых 100 были среди тех, что проверка на GitHub нашла рабочими.
+Новая установка включает все 113 лент, которые программа умеет читать. 22.12.2026 каждую ленту прочитали один раз и проверили 20 100 адресов на двух сайтах HTTPS. В 32 лентах не нашлось рабочих прокси, которых нет в остальных, или лента читается до минуты. Они читаются последними, адреса только из них проверяются в конце, и эти ленты не учитываются, когда первыми проверяются адреса из многих списков. Поэтому первые результаты они не задерживают. Полная проверка всех адресов с ними идёт в несколько раз дольше: только в них названы пять из каждых шести адресов. Любую ленту можно отключить в разделе **Источники**. Выбор по умолчанию из прежних версий обновляется, если его не меняли; пользовательские наборы сохраняются. Набор **quick** содержит 13 лент для более короткого сбора: среди их 4 600 адресов был 71 из 83 рабочих прокси. Набор **all-supported / Все поддерживаемые** снова включает все 113 (`./run.sh source set all-supported`). Число публичных бесплатных записей — 129 — включает также документацию, Tor/MTProto и форматы или источники с ограничениями, которые не являются доступными для сбора HTTP/SOCKS-списками.
 
 Добавлены SOCKS5-ленты [hookzof](https://github.com/hookzof/socks5_list), [TheSpeedX](https://github.com/TheSpeedX/PROXY-List), [Proxifly](https://github.com/proxifly/free-proxy-list), [monosans](https://github.com/monosans/proxy-list), [IPLocate](https://github.com/iplocate/free-proxy-list), открытый ProxyScrape v4 и постраничный [Geonode](https://geonode.com/free-proxy-list). Доступность источников проверялась 20.09.2026; их объём и актуальность меняются. Число адресов из нескольких списков нельзя складывать без удаления дублей.
 
@@ -780,7 +776,7 @@ docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:889
 
 ## Команды для переноса данных и проверки настроек
 
-Для этого есть четыре команды.
+В локальной версии после 3.2.0b2 добавлены четыре команды.
 
 | Команда | Когда использовать |
 | --- | --- |
@@ -879,15 +875,6 @@ IP нет в вашем локальном denylist и (если включен�
 [AGPL-3.0-only](../../LICENSE). Встроенные списки источников принадлежат их авторам; содержимое, доступность и лицензии могут меняться.
 
 ## История изменений
-
-### Новое в 4.7.0
-
-- **[Домашний интернет в поездке](../start/home-exit.ru.md)** и **[набор перед поездкой](../start/before-a-trip.ru.md)** собираются в окне программы.
-- **[Android 8 и 9](../phone/old-android.ru.md).** Приложение ставится на старые телефоны и ТВ-приставки. На [телевизоре](../start/android-tv.ru.md) свой сервер можно ввести с телефона.
-- **[Помощь за три вопроса](../start/it-does-not-work.ru.md#tree)** и поиск по [сообщениям программы](../start/messages.ru.md).
-- **[Близкие](../start/family.ru.md).** Новый адрес сервера доходит до гостей одним сообщением. [Домашний компьютер](../start/home-pc-remote.ru.md) · [Minecraft с другом](../start/minecraft-with-friend.ru.md)
-- **Подключение.** [Файл WireGuard](../start/wireguard-linux-window.ru.md) · [Лучший путь для нового сайта](../vpn/network-modes.ru.md#лучший-путь-для-каждого-нового-сайта) · [Запасные места для скачивания](../start/without-internet.ru.md#запасные-места-на-компьютере-и-android) · [Обновление без обрыва связи](auto-update.ru.md#без-обрыва-связи)
-- **Windows и Mac.** После выключения компьютера и выхода из учётной записи прежние настройки интернета возвращаются сами.
 
 ### Новое в 4.6.1
 

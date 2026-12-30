@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Kayıtsız ücretsiz Android VPN (APK)"
-description: "Workbench VPN'yi Android 8 veya yenisine hesap, reklam ve gereksiz izin olmadan doğrudan APK ile yükleyin."
+description: "Workbench VPN'yi Android 10 veya yenisine hesap, reklam ve gereksiz izin olmadan doğrudan APK ile yükleyin."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN**, Android 8 veya daha yeni telefon ve tabletler için ücretsiz, açık kaynaklı (GPL-3.0) bir uygulamadır. Hesap istemez, reklam göstermez, bilgisayar gerektirmez ve tek dokunuşla bağlanmanızı sağlar.
+**Workbench VPN**, Android 10 veya daha yeni telefon ve tabletler için ücretsiz, açık kaynaklı (GPL-3.0) bir uygulamadır. Hesap istemez, reklam göstermez, bilgisayar gerektirmez ve tek dokunuşla bağlanmanızı sağlar.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.tr.html">Proxy Workbench’i indir</a></p>
 
@@ -31,7 +31,7 @@ Uygulama, GitHub Releases üzerinde SHA-256 sağlama toplamlarıyla birlikte imz
 
 ## Hangi Android sürümünü ve izinlerini gerektirir?
 
-Android 8 veya daha yenisi gerekir. Yalnızca VPN izni, QR kodu taradığınızda kamera izni ve kendi güncellemelerini yükleme izni ister. Kişiler, konum, dosyalar veya mesajlar için asla izin istemez ([izin açıklamaları](android-permissions.tr.md)).
+Android 10 veya daha yenisi gerekir. Yalnızca VPN izni, QR kodu taradığınızda kamera izni ve kendi güncellemelerini yükleme izni ister. Kişiler, konum, dosyalar veya mesajlar için asla izin istemez ([izin açıklamaları](android-permissions.tr.md)).
 
 ## Bankacılık uygulamamı VPN dışında nasıl tutarım?
 
@@ -40,7 +40,7 @@ Android 8 veya daha yenisi gerekir. Yalnızca VPN izni, QR kodu taradığınızd
 ## İşe yaramadıysa
 
 - **Samsung kurulumu engelliyor.** Kurulum sırasında **Ayarlar → Güvenlik ve gizlilik** bölümünde **Otomatik Engelleyici** seçeneğini kapatın, ardından yeniden açın.
-- **“Paket ayrıştırılırken bir sorun oluştu.”** **Ayarlar → Telefon hakkında** bölümünü kontrol edin: Android 8 veya daha yenisi gerekir. Daha eski telefonlar bir bilgisayardan paylaşılan VPN’i kullanabilir ([ayrıntılar](tv-console-router.tr.md)).
+- **“Paket ayrıştırılırken bir sorun oluştu.”** **Ayarlar → Telefon hakkında** bölümünü kontrol edin: Android 10 veya daha yenisi gerekir. Daha eski telefonlar bir bilgisayardan paylaşılan VPN’i kullanabilir ([ayrıntılar](tv-console-router.tr.md)).
 - **“Uygulama uyumlu değil.”** İndirme sayfasındaki `ARMv7` APK’sını (veya Chromebook ya da emülatör için `x86-64`) deneyin.
 - **Başka bir VPN çalışıyor.** Android aynı anda yalnızca tek bir VPN’e izin verir. Önce diğer uygulamanın bağlantısını kesin.
 

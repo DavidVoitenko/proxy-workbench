@@ -62,7 +62,7 @@ format. Use separate files if you want both views of the same history.
 
 ## Read saved private HTTPS digests
 
-**Since 3.3.0.** Choose 1–20 distinct job IDs from Jobs.
+**After 3.2.0, from source.** Choose 1–20 distinct job IDs from Jobs.
 Use an API key with `jobs.read`, `read.results` and `read.results.detail`
 for your collections and pools. To inspect one job, supply just one
 `--job`. To inspect several in the same snapshot, run
@@ -138,7 +138,7 @@ updates. Cancelling the task stops polling. Limits raise `WatchError`.
 
 ## Read interrupted paths for one service
 
-**Since 3.3.0.** Choose one interrupted private HTTPS job
+**After 3.2.0, from source.** Choose one interrupted private HTTPS job
 from Jobs. With the same key as for a digest, supply the one-based service
 number in profile order. For example, to inspect service 2 once, run
 
@@ -410,7 +410,7 @@ Match checkpoints require `--until-matches` or `--until-unique`. For continuous 
 
 ### Find addresses that passed every selected service
 
-**Since 3.3.0.** Suppose one private search checked your
+**After 3.2.0, from source.** Suppose one private search checked your
 calendar and another checked your document service. Use their job IDs
 to request addresses that still have a current pass in both selections.
 

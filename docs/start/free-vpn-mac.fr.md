@@ -41,7 +41,6 @@ Non. macOS n’indique pas de façon fiable à l’application quel programme a 
 
 - **Safari affiche encore votre ancien pays.** Mettez en pause **Relais privé iCloud** dans les réglages macOS ou activez [**Tout l’ordinateur**](whole-computer.fr.md) ([guide Safari](safari-mac.fr.md)).
 - **Le bouton Ouvrir quand même n’apparaît pas.** Lancez d’abord l’application une fois pour que macOS enregistre la tentative ; le bouton reste visible environ une heure.
-- **Il n’y a pas de bouton OK.** Vous avez macOS 14 ou une version antérieure. Cliquez sur **Annuler**, puis sur l’application dans **Applications** en maintenant la touche Contrôle, choisissez **Ouvrir** et encore **Ouvrir**.
 - **Un autre VPN est actif.** Déconnectez d’abord l’autre VPN, ou consultez [Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md).
 - **Plus d’internet après un plantage.** Rouvrez Proxy Workbench pour rétablir les réglages de proxy, ou suivez [Réparer internet après un VPN](fix-internet.fr.md).
 

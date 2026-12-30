@@ -88,22 +88,6 @@ another program has changed, whatever their format: `none`, `saved` or
 `active`. Detection that was on before the session and is off now counts as
 `saved`. `Switch` uses the answer to [give up a session](system-proxy.md#when-somebody-else-changed-the-proxy).
 
-### Sign-out, restart and shutdown
-
-Windows ends a program without a window as soon as the session ends. The
-process that changes the proxy therefore has a hidden window
-([`session_end_windows.py`](../../proxy_workbench/network/session_end_windows.py)).
-It answers `WM_QUERYENDSESSION` at once and changes nothing, because another
-program can still stop the shutdown. At `WM_ENDSESSION` it restores the previous
-settings before it answers. Then Desktop leaves the ordinary way within the four
-seconds that it takes at most. The process asks Windows for the first place in
-the shutdown order. Otherwise the launcher of the packed program would end it
-after one second. The recovery process comes later in that order and restores
-the settings if the time was not enough.
-
-Power loss stops all processes at once. The next launch restores the settings
-from the journal.
-
 ## Test coverage
 
 `python -m unittest tests.network.test_system_proxy tests.network.test_system_proxy_windows136 tests.network.test_system_proxy_windows_detect`
@@ -114,8 +98,7 @@ with detection on, for three ways in which Windows may treat the `AutoDetect`
 value.
 
 `packaging/native_checks/system_proxy_windows.py` repeats the sessions against
-the real registry and WinINet, with detection on and off, and sends the two
-messages of a sign-out. It runs only on a
+the real registry and WinINet, with detection on and off. It runs only on a
 GitHub-hosted machine and refuses any other. Its report contains the state that
 the machine was found in and whether Windows maintains `AutoDetect` by itself.
 Persistence across a real restart still requires validation on an isolated

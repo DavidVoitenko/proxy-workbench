@@ -43,7 +43,6 @@ Xeyr. macOS hansı proqramın bağlantı açdığını tətbiqə etibarlı şək
 
 - **Safari hələ köhnə ölkəni göstərir.** macOS ayarlarında iCloud Private Relay seçimini dayandırın və ya [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın ([Safari təlimatı](safari-mac.az.md)).
 - **Open Anyway düyməsi görünmür.** macOS cəhdi qeydə alsın deyə əvvəlcə tətbiqi bir dəfə açın; düymə təxminən bir saat görünür.
-- **Done düyməsi yoxdur.** Sizdə macOS 14 və ya daha köhnə versiyadır. **Cancel** basın, **Applications** qovluğunda Control düyməsini basılı saxlayıb tətbiqə klikləyin, **Open** və yenə **Open** seçin.
 - **Başqa VPN aktivdir.** Əvvəlcə digər VPN-i kəsin və ya baxın: [Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md).
 - **Çökmədən sonra internet yoxdur.** Proksi ayarlarını bərpa etmək üçün Proxy Workbench-i yenidən açın və ya [VPN-dən sonra interneti düzəldin](fix-internet.az.md) təlimatına əməl edin.
 

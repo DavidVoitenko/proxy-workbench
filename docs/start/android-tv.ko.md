@@ -13,13 +13,13 @@ order: 20
 
 Android TV, Google TV, TV 박스, Fire TV(APK 파일을 설치할 수 있는 기기)에서는 TV에 앱을 직접 설치할 수 있어요. Android가 없는 TV와 Apple TV에서는 공유기, 전체 화면 미러링, HDMI 케이블 또는 가능한 경우 프록시 설정을 사용하세요.
 
-TV의 운영체제를 잘 모르겠나요? [내 TV에 맞는 방법](tv-brands.ko.md)을 확인하세요. Fire TV Stick은 [Fire TV](fire-tv.ko.md)(Fire OS 7 이상 필요)를 보세요. Tizen과 webOS는 [Samsung과 LG](tv-samsung-lg.ko.md)를 보세요.
+TV의 운영체제를 잘 모르겠나요? [내 TV에 맞는 방법](tv-brands.ko.md)을 확인하세요. Fire TV Stick은 [Fire TV](fire-tv.ko.md)(Fire OS 8 이상 필요)를 보세요. Tizen과 webOS는 [Samsung과 LG](tv-samsung-lg.ko.md)를 보세요.
 
 **필요한 버튼: 연결**
 
 ## Android TV, Google TV, TV 박스 또는 Fire TV에서
 
-Android 8 이상이 필요해요. `android-arm64.apk`를 받으세요. TV에서 거부하면 `android-armv7.apk`를 받으세요. 자세한 내용은 [어떤 파일을 받아야 하나요](../phone/personal-vpn-android.md#which-file-to-take)를 확인하세요.
+Android 10 이상이 필요해요. `android-arm64.apk`를 받으세요. TV에서 거부하면 `android-armv7.apk`를 받으세요. 자세한 내용은 [어떤 파일을 받아야 하나요](../phone/personal-vpn-android.md#which-file-to-take)를 확인하세요.
 
 ### TV에 APK 넣는 방법
 
@@ -56,7 +56,7 @@ Android 8 이상이 필요해요. `android-arm64.apk`를 받으세요. TV에서 
 
 ## 작동하지 않을 때
 
-- **APK가 설치되지 않아요.** `android-armv7.apk`를 시도하고 기기가 Android 8 이상인지 확인하세요.
+- **APK가 설치되지 않아요.** `android-armv7.apk`를 시도하고 기기가 Android 10 이상인지 확인하세요.
 - **TV 박스가 Android VPN 권한 창을 띄우지 않아요.** 일부 TV 박스는 해당 대화상자를 제거해 두었고 앱이 이를 알려 줘요. 대신 HDMI 케이블이나 공유기를 사용하세요.
 - **Samsung, LG, Apple TV에 프록시 메뉴가 없어요.** 일반 Tizen, webOS, tvOS 모델에서는 정상이에요. 공유기, 전체 화면 미러링 또는 HDMI 케이블을 사용하세요.
 - **공유를 멈춘 뒤 TV 인터넷이 끊겼어요.** TV 네트워크 설정에서 수동 프록시를 끄세요.

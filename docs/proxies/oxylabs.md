@@ -79,7 +79,7 @@ cover the same API username across lists and storage modes.
 
 ## Resume an interrupted Oxylabs list
 
-Unlock the same encrypted file, wait for any provider
+**Source checkout.** Unlock the same encrypted file, wait for any provider
 pause to end and choose **Refresh Oxylabs**. An enabled schedule also
 retries when due. Preview, session storage and the system password store
 always download both responses again.

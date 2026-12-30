@@ -13,13 +13,13 @@ order: 20
 
 Android TV, Google TV, TV kutuları ve Fire TV'de (APK yüklenebilen modellerde) uygulamayı doğrudan TV'ye yükleyebilirsiniz. Android olmayan TV'lerde ve Apple TV'de, varsa yönlendirici, ekranın tamamını yansıtma, HDMI kablosu veya proxy ayarı kullanın.
 
-Televizyonunuzda hangi sistemin olduğunu bilmiyor musunuz? [Televizyonuma hangi yöntem uyar](tv-brands.tr.md). Fire TV Stick için [Fire TV](fire-tv.tr.md) sayfasına bakın (Fire OS 7 veya daha yeni bir sürüm gerekir). Tizen ve webOS için [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
+Televizyonunuzda hangi sistemin olduğunu bilmiyor musunuz? [Televizyonuma hangi yöntem uyar](tv-brands.tr.md). Fire TV Stick için [Fire TV](fire-tv.tr.md) sayfasına bakın (Fire OS 8 veya daha yeni bir sürüm gerekir). Tizen ve webOS için [Samsung ve LG](tv-samsung-lg.tr.md) sayfasına bakın.
 
 **Gereken düğme: Bağlan**
 
 ## Android TV, Google TV, TV kutusu veya Fire TV'de
 
-Android 8 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını indirin. TV kabul etmezse `android-armv7.apk` dosyasını indirin. [Hangi dosyayı indireceğinizi öğrenin](../phone/personal-vpn-android.md#which-file-to-take).
+Android 10 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını indirin. TV kabul etmezse `android-armv7.apk` dosyasını indirin. [Hangi dosyayı indireceğinizi öğrenin](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### APK'yı TV'ye nasıl aktarabilirsiniz
 
@@ -56,7 +56,7 @@ Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy a
 
 ## Çalışmadıysa
 
-- **APK yüklenmiyor.** `android-armv7.apk` dosyasını deneyin ve cihazda Android 8 veya daha yeni bir sürüm olduğundan emin olun.
+- **APK yüklenmiyor.** `android-armv7.apk` dosyasını deneyin ve cihazda Android 10 veya daha yeni bir sürüm olduğundan emin olun.
 - **TV kutusunda Android VPN izin isteği görünmüyor.** Bazı TV kutuları bu iletişim penceresini kaldırır ve uygulama bunu bildirir. Bunun yerine HDMI kablosu veya yönlendirici kullanın.
 - **Samsung, LG veya Apple TV'de proxy menüsü yok.** Tizen, webOS ve tvOS kullanan ev tipi modellerde bu normaldir. Yönlendirici, ekranın tamamını yansıtma veya HDMI kablosu kullanın.
 - **Paylaşım durduktan sonra TV internetini kaybetti.** TV'nin ağ ayarlarında elle girilen proxy'yi kapatın.

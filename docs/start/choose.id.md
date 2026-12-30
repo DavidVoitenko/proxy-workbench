@@ -61,7 +61,7 @@ Pilih baris yang paling cocok dengan situasi Anda. Setiap halaman berisi beberap
 
 - **Hanya beberapa situs yang jalan, seperti bank:** [hanya situs yang disetujui yang terbuka](allowed-sites-only.id.md).
 - **Satu situs tidak bisa dibuka:** [cari alasannya](site-does-not-open.id.md).
-- **Aplikasi tidak berfungsi:** [cari pesan yang muncul](messages.id.md) · [Tiga pertanyaan, satu langkah](it-does-not-work.id.md#tree)
+- **Aplikasi tidak berfungsi:** [cari pesan yang muncul](it-does-not-work.id.md).
 - **Terhubung, tetapi tidak ada yang terbuka:** [lima alasan](connected-but-nothing-opens.id.md).
 
 ## VPN lain

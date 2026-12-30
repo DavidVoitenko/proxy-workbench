@@ -49,7 +49,7 @@ Yo‘q. Bepul serverni kim yuritayotgan bo‘lsa, u sizning IP-manzilingiz va oc
 
 ## Telefonda ham hisobsiz ishlatsa bo‘ladimi?
 
-Ha. Android 8 yoki undan yangisida yuklab olish sahifasidan **Workbench VPN**ni o‘rnating va profil ochmasdan bitta bosish bilan ulaning ([Android qo‘llanmasi](phone-android.uz.md)).
+Ha. Android 10 yoki undan yangisida yuklab olish sahifasidan **Workbench VPN**ni o‘rnating va profil ochmasdan bitta bosish bilan ulaning ([Android qo‘llanmasi](phone-android.uz.md)).
 
 ## Ishlamasa
 

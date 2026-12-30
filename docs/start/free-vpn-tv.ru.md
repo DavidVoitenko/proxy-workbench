@@ -2,7 +2,7 @@
 layout: guide
 lang: ru
 title: "Бесплатный VPN для телевизора и ТВ-приставки"
-description: "Поставьте Workbench VPN прямо на Android TV, Google TV и Fire TV (Fire OS 7+) или выберите способ для Samsung, LG и Apple TV."
+description: "Поставьте Workbench VPN прямо на Android TV, Google TV и Fire TV (Fire OS 8+) или выберите способ для Samsung, LG и Apple TV."
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-На Android TV, Google TV (Android 8+) и Fire TV (Fire OS 7+) можно поставить **Workbench VPN** прямо на телевизор бесплатно и без аккаунта. На Samsung (Tizen), LG (webOS), Apple TV (tvOS) и Roku наше приложение не ставится: там помогут HDMI, зеркалирование экрана или роутер.
+На Android TV, Google TV (Android 10+) и Fire TV (Fire OS 8+) можно поставить **Workbench VPN** прямо на телевизор бесплатно и без аккаунта. На Samsung (Tizen), LG (webOS), Apple TV (tvOS) и Roku наше приложение не ставится: там помогут HDMI, зеркалирование экрана или роутер.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ru.html">Скачать Proxy Workbench</a></p>
 
 ## Как установить на Android TV, Google TV или Fire TV
 
-1. Узнайте систему телевизора в разделе **Настройки → О системе** ([таблица по маркам](tv-brands.ru.md)). Нужен Android 8 и новее или Fire OS 7 и новее ([инструкция для Fire TV](fire-tv.ru.md)).
+1. Узнайте систему телевизора в разделе **Настройки → О системе** ([таблица по маркам](tv-brands.ru.md)). Нужен Android 10 и новее или Fire OS 8 и новее ([инструкция для Fire TV](fire-tv.ru.md)).
 2. Передайте APK (`android-arm64.apk`, а при отказе `android-armv7.apk`) через браузер или Downloader со [страницы загрузки](https://proxyworkbench.com/download.ru.html), с флешки или через **Раздать по Wi-Fi** с телефона Android ([подробнее](android-tv.ru.md)).
 3. Включите режим разработчика (7 раз ОК по сборке или имени устройства) и разрешите установку неизвестных приложений для браузера, Downloader или файлового менеджера.
 4. Установите и откройте **Workbench VPN**. Фокус сразу на кнопке **Подключить**: нажмите **ОК**, выберите **Понятно, подключить** или **Без чужих серверов** и подтвердите запрос Android на VPN.

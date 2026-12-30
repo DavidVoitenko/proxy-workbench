@@ -41,7 +41,6 @@ No. macOS non comunica in modo affidabile quale programma abbia aperto una conne
 
 - **Safari mostra ancora il tuo vecchio paese.** Metti in pausa iCloud Private Relay nelle impostazioni di macOS oppure attiva [**Tutto il computer**](whole-computer.it.md) ([guida Safari](safari-mac.it.md)).
 - **Manca il pulsante Apri comunque.** Avvia prima l’app una volta così macOS registra il tentativo; il pulsante compare per circa un’ora.
-- **Manca il pulsante Fine.** Hai macOS 14 o una versione precedente. Premi **Annulla**, poi in **Applicazioni** fai clic sull’app tenendo premuto Ctrl, scegli **Apri** e di nuovo **Apri**.
 - **È attiva un’altra VPN.** Disconnetti prima l’altra VPN, oppure leggi [Connesso, ma non si apre nulla](connected-but-nothing-opens.it.md).
 - **Niente internet dopo un arresto anomalo.** Riapri Proxy Workbench per ripristinare le impostazioni del proxy, oppure segui [Ripristina internet dopo una VPN](fix-internet.it.md).
 

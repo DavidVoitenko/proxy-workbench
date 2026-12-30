@@ -49,7 +49,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 
 - **Solo funcionan algunos sitios, como los bancos:** [solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **No se abre un sitio:** [averigüe por qué](site-does-not-open.es.md).
-- **La aplicación no funciona:** [busque el mensaje que aparece](messages.es.md) · [Tres preguntas, un paso](it-does-not-work.es.md#tree)
+- **La aplicación no funciona:** [busque el mensaje que aparece](it-does-not-work.es.md).
 - **Conectado, pero no se abre nada:** [cinco motivos](connected-but-nothing-opens.es.md).
 
 ## Otra VPN

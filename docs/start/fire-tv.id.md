@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Fire TV Stick: pasang aplikasi VPN kami"
-description: "Pasang Workbench VPN di Fire TV dengan Fire OS 7 atau lebih baru, gunakan dengan remote, lalu hapus jika perlu."
+description: "Pasang Workbench VPN di Fire TV dengan Fire OS 8 atau lebih baru, gunakan dengan remote, lalu hapus jika perlu."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Buka Settings → My Fire TV (atau Device & Software) → About, lalu cari versi sistem.
 
-- **Fire OS 7 atau lebih baru:** aplikasi dapat dipasang. Menurut [daftar Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), ini termasuk Fire TV Stick 4K (2023), 4K Max (2023), dan 4K Plus (2025). Ini termasuk Stick generasi ke-3, Stick Lite, dan 4K Max pertama.
-- **Fire OS 6 atau lebih lama:** tidak dapat dipasang karena aplikasi kami memerlukan Android 8 dan [Fire OS 6 berbasis Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 atau lebih baru:** aplikasi dapat dipasang. Menurut [daftar Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), ini termasuk Fire TV Stick 4K (2023), 4K Max (2023), dan 4K Plus (2025).
+- **Fire OS 7 atau lebih lama:** tidak dapat dipasang karena aplikasi kami memerlukan Android 10 dan [Fire OS 7 berbasis Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Ini termasuk Stick generasi ke-3, Stick Lite, dan 4K Max pertama.
 - **Vega OS:** file Android kami tidak dapat dipasang di sana. Contohnya adalah 4K Select dan stick keluaran 2026, lihat [daftarnya](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Jika tidak cocok, gunakan kabel HDMI dari komputer atau [router dengan server sendiri](tv-console-router.id.md#untuk-pengguna-berpengalaman-router).

@@ -405,15 +405,3 @@ EXE, неверном профиле, ошибке завершения или �
 Используйте только собственную доверенную сборку, поскольку проверка запускает файл.
 Фактические имена проверок на GitHub, нативные сборки и блокировку слияния
 подтверждает только прогон в репозитории после публикации изменений.
-
-## Команды в руководствах
-
-[test_doc_commands](../../tests/project/test_doc_commands.py) сверяет страницы с программой: каждую команду с настоящим разбором параметров, адреса и фильтры API, имена параметров, файлов, переменных и служб Docker, а ещё читает блоки JSON, YAML, Python, JavaScript и оболочки. Ни одна команда не выполняется: проверка идёт в отдельном процессе без сети, без запуска программ и без записи вне временной папки. Страницы `docs/development` в неё не входят.
-
-```sh
-python -m unittest tests.project.test_doc_commands
-```
-
-Если проверка назвала строку, исправьте команду на странице или саму программу. Параметр чужой программы, упомянутый в тексте, добавьте в `FOREIGN`.
-
-**In English.** The same test compares every command, API address and code block of the guides with the program. Nothing is carried out. If it names a line, repair the page or the program. An option of another program that the text mentions belongs to `FOREIGN`.

@@ -19,12 +19,12 @@ Huawei 端末で Workbench VPN を使いたいものの、`.apk` ファイルが
 
 | システムバージョン | Workbench VPN は動きますか？ | 対処方法 |
 | --- | --- | --- |
-| EMUI 8 から 14 | 端末が Android 8 以降に対応している場合 | 下の手順で Workbench VPN を直接インストール |
-| Android アプリ対応の HarmonyOS 2 から 4 | 端末が Android 8 以降に対応している場合 | 下の手順で Workbench VPN を直接インストール |
-| EMUI 5 以前（Android 7 以前） | いいえ | [パソコン](tv-console-router.ja.md#old-phone)または[別のスマホ](share-from-phone.ja.md)から Wi-Fi プロキシを使う |
+| EMUI 10 から 14 | 端末が Android 10 以降に対応している場合 | 下の手順で Workbench VPN を直接インストール |
+| Android アプリ対応の HarmonyOS 2 から 4 | 端末が Android 10 以降に対応している場合 | 下の手順で Workbench VPN を直接インストール |
+| EMUI 9 以前（Android 9 以前） | いいえ | [パソコン](tv-console-router.ja.md#old-phone)または[別のスマホ](share-from-phone.ja.md)から Wi-Fi プロキシを使う |
 | HarmonyOS NEXT / HarmonyOS 5+ | いいえ | Android の `.apk` ファイルは動きません。[パソコン](tv-console-router.ja.md)、[別のスマホ](share-from-phone.ja.md)、または[ルーター](home-router.ja.md)のプロキシを使う |
 
-## EMUI 8 以降または HarmonyOS 2 から 4（Android）にインストールする
+## EMUI 10 以降または HarmonyOS 2 から 4（Android）にインストールする
 
 1. [ダウンロードページ](https://proxyworkbench.com/download.ja.html#android)を開き、`ARM64` の `.apk` ファイルをダウンロードします。
 2. 設定 → セキュリティ（または セキュリティとプライバシー）→ その他の設定 → 外部ソースからアプリをインストール を開き、ブラウザーを許可します。
@@ -36,7 +36,7 @@ Huawei 端末で Workbench VPN を使いたいものの、`.apk` ファイルが
 
 ## うまくいかないとき
 
-- ファイルが開けない、または非対応と表示される。端末が HarmonyOS NEXT（5+）または EMUI 5 以前の可能性があります。[パソコン](tv-console-router.ja.md)や [Android スマホ](share-from-phone.ja.md)の Wi-Fi プロキシ、または[自分のサーバーを使ったルーター](home-router.ja.md)を使ってください。
+- ファイルが開けない、または非対応と表示される。端末が HarmonyOS NEXT（5+）または EMUI 9 以前の可能性があります。[パソコン](tv-console-router.ja.md)や [Android スマホ](share-from-phone.ja.md)の Wi-Fi プロキシ、または[自分のサーバーを使ったルーター](home-router.ja.md)を使ってください。
 - マルウェアやウイルスと警告される。すぐに中止し、警告を回避しないでください。ダウンロードページでファイルの SHA-256 を確認してください。
 - 画面が消えると VPN が切れる。手順 5 の電池のアプリ起動設定を確認してください。
 

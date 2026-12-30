@@ -61,7 +61,7 @@ O‘zingizga mos qatorni tanlang. Har bir sahifada bir nechta qisqa qadam bor.
 
 - **Faqat ayrim saytlar ishlaydi, masalan banklar:** [faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md).
 - **Bitta sayt ochilmayapti:** [sababini topish](site-does-not-open.uz.md).
-- **Ilova ishlamayapti:** [xabaringizni toping](messages.uz.md) · [Uchta savol, bitta qadam](it-does-not-work.uz.md#tree)
+- **Ilova ishlamayapti:** [xabaringizni toping](it-does-not-work.uz.md).
 - **Ulangan, lekin hech narsa ochilmayapti:** [beshta sabab](connected-but-nothing-opens.uz.md).
 
 ## Boshqa VPN

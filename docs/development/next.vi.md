@@ -10,6 +10,7 @@ Thứ tự ưu tiên có thể thay đổi.
 - Ký số bộ cài Windows và Mac, sau đó kiểm tra xem các cài đặt có được giữ lại khi cập nhật hay không.
 - Đưa Workbench VPN lên Google Play và F-Droid.
 - Thử chơi trực tuyến và trò chuyện bằng giọng nói trên máy chơi game dùng kết nối VPN chia sẻ từ điện thoại.
+- Đơn giản hóa việc đổi địa chỉ máy chủ chung cho cả gia đình.
 - Nhờ đơn vị độc lập đánh giá bảo mật của VPN và ứng dụng Android rồi công bố kết quả.
 
 [Bình chọn ưu tiên](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Đề xuất ý tưởng](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Bản đồ tương tác bằng tiếng Nga](https://proxyworkbench.com/roadmap.html)

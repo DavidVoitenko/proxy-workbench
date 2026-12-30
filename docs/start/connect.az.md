@@ -17,11 +17,13 @@ Bu, kompüteriniz üçün pulsuz VPN-dir. Bir düyməyə basırsınız və tətb
 
 ## Nə etməli
 
-1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Qoşul** düyməsini basın. İlk dəfə tətbiq pulsuz serverlər barədə soruşur. Onları tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görə bilirlər: saytlar və video üçün uyğundur, parollar və bank üçün yox. **Aydındır, qoşul** düyməsini basın, ya da onlarsız işləmək üçün **Yalnız başqalarının serverləri olmadan** seçin.
+Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+
+1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Connect** (Qoşul) düyməsini basın. İlk dəfə tətbiq pulsuz serverlər barədə soruşur. Onları tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görə bilirlər: saytlar və video üçün uyğundur, parollar və bank üçün yox. **Got it, connect** (Aydındır, qoşul) düyməsini basın, ya da onlarsız işləmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin.
 3. Gözləyin, adətən bir dəqiqədən az çəkir.
-4. **Qoşuldunuz** və ya **Aktivdir, serversiz** yazısını görəndə əvvəl açılmayan saytı açın.
-5. Bitirdiniz? **Bağlantını kəsin** düyməsini basın.
+4. **You are connected** (Qoşuldunuz) və ya **On, without a server** (Serversiz aktivdir) yazısını görəndə əvvəl açılmayan saytı açın.
+5. Bitirdiniz? **Disconnect** (Bağlantını kəsin) düyməsini basın.
 
 ![Tətbiq qoşulub: böyük dairəvi düymə, ölkə və sürət](../assets/screenshots/open/connected.webp)
 
@@ -29,25 +31,23 @@ Bu, kompüteriniz üçün pulsuz VPN-dir. Bir düyməyə basırsınız və tətb
 
 ## İşləmirsə
 
-[Üç sual, bir addım](it-does-not-work.az.md#tree)
-
-- **“Hələ yox”.** İnternet işləyir, amma bu şəbəkə tətbiqin tapdığı hər şeyi bağlayıb. **Yenidən cəhd et** düyməsini basın.
-- **Kömək etmədi.** Tətbiqi açıq saxlayın və başqa Wi-Fi şəbəkəsinə və ya telefonun paylaşdığı internetə qoşulun. Saat yarım ərzində tətbiq yeni şəbəkəni özü hiss edir və axtarışı yenidən başladır. Heç nə olmur? **Yenidən cəhd et** düyməsini basın.
-- **“Bu şəbəkə əvvəlcə daxil olmağı və ya ödəniş istəyir”.** Brauzerdə istənilən saytı açın və bunu edin. Axtarış özü davam edir.
+- **“Not yet” (Hələ yox).** İnternet işləyir, amma bu şəbəkə tətbiqin tapdığı hər şeyi bağlayıb. **Try again** (Yenidən cəhd edin) düyməsini basın.
+- **Kömək etmədi.** Tətbiqi açıq saxlayın və başqa Wi-Fi şəbəkəsinə və ya telefonun paylaşdığı internetə qoşulun. Saat yarım ərzində tətbiq yeni şəbəkəni özü hiss edir və axtarışı yenidən başladır. Heç nə olmur? **Try again** (Yenidən cəhd edin) düyməsini basın.
+- **“This network wants a sign-in or a payment first” (Bu şəbəkə əvvəlcə giriş və ya ödəniş tələb edir).** Brauzerdə istənilən saytı açın və bunu edin. Axtarış özü davam edir.
 - **Heç nə kömək etmir.** Daha sonra və ya başqa şəbəkədə yenidən cəhd edin: pulsuz serverlər gəlib-gedir. Proxy almısınızsa, [onunla qoşulun](own-proxy.az.md).
-- **Bir sayt yenə açılmır.** **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrən** düymələrini basın və [onun ünvanını yazın](site-does-not-open.az.md).
-- **Bir proqram VPN-dən keçmir.** [**Bütün kompüter**](whole-computer.az.md) seçimini yandırın.
-- **Bank işləməkdən imtina edir.** İstifadə edərkən **Bağlantını kəsin** düyməsini basın və ya [bankın VPN-dən yan keçməsinə icazə verin](whole-computer.az.md#yalnız-bəzi-saytlar).
+- **Bir sayt yenə açılmır.** **All ways and settings** (Bütün yollar və ayarlar), sonra **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin) düymələrini basın və [onun ünvanını yazın](site-does-not-open.az.md).
+- **Bir proqram VPN-dən keçmir.** [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın.
+- **Bank işləməkdən imtina edir.** İstifadə edərkən **Disconnect** (Bağlantını kəsin) düyməsini basın və ya [bankın VPN-dən yan keçməsinə icazə verin](whole-computer.az.md#yalnız-bəzi-saytlar).
 - **Çökmədən sonra internet kəsildi.** Tətbiqi yenidən başladın. [Bu barədə ətraflı](it-does-not-work.az.md#i̇nternet-tamamilə-kəsilib)
 
 ## Burada başqa nə edə bilərsiniz
 
-- **Ölkə seçin.** **Ölkə** düyməsini basın. Başlanğıcda **Ən sürətlisi** seçilib. Qoşulu olanda ölkənin adı olan karta basın.
+- **Ölkə seçin.** **Country** (Ölkə) düyməsini basın. Başlanğıcda **The fastest one** (Ən sürətlisi) seçilib. Qoşulu olanda ölkənin adı olan karta basın.
 - **Server dayananda heç nə etməyin.** Tətbiq özü növbəti serverə keçir. Öz serverlərinizdən və ya proxy-lərinizdən heç biri cavab vermirsə, tanımadığınız şəxsin serverinə keçməzdən əvvəl sizdən soruşur. Cavab verənə qədər heç bir sayt açılmır.
 - **Səhifəni bağlayın.** Bağlantı aktiv qalır. Bağlantını kəsmək üçün Proxy Workbench-i yenidən açın. Mac-də saatın yanındakı menyudan da kəsmək olar.
-- **Kompüteri yenidən başladın.** **Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seç** bölməsində **Kompüter yananda qoşul** seçimini işarələyin; tətbiq özü başlayıb yenidən qoşulur. **Bütün kompüter** aktivdirsə, **Qoşul** düyməsini özünüz basın: sistem hər dəfə icazə soruşur.
-- **Açılmalı olan saytları qeyd edin.** **Bütün üsullar və ayarlar**, sonra **Açılmalı olan saytları seç** və **Hansı saytlar açılmalıdır?** basın. Səkkizə qədər sayt yazıb **Saxlayın** basın. Tətbiq yalnız onların hamısını açan yolla qoşulur.
-- **Ünvanınızı həmişə gizlədin.** <a id="always-hide"></a>Bəzi üsullar saytı serversiz açır və onda sayt sizin öz ünvanınızı görür. **Bütün üsullar və ayarlar**, sonra **Bağlantıdan hansı saytların keçdiyini seç** basın, **Ünvanımı həmişə gizlət** seçimini işarələyib **Saxlayın** basın. Onda tətbiq bu üsulları ötürür. Brauzerdəki zənglər və bəzi proqramlar yenə VPN-dən yan keçə bilər: [**Bütün kompüter**](whole-computer.az.md) seçimini də yandırın.
+- **Kompüteri yenidən başladın.** **All ways and settings → Choose which sites go through the connection** (Bütün yollar və ayarlar → Bağlantıdan hansı saytların keçəcəyini seçin) bölməsində **Connect when the computer starts** (Kompüter başlayanda qoşul) seçimini işarələyin; tətbiq özü başlayıb yenidən qoşulur. **Entire computer** (Bütün kompüter) aktivdirsə, **Connect** (Qoşul) düyməsini özünüz basın: sistem hər dəfə icazə soruşur.
+- **Açılmalı olan saytları qeyd edin.** **All ways and settings** (Bütün yollar və ayarlar), sonra **Set which sites must open** (Hansı saytların açılmalı olduğunu təyin edin) və **Which sites must open?** (Hansı saytlar açılmalıdır?) basın. Səkkizə qədər sayt yazıb **Save** (Saxlayın) basın. Tətbiq yalnız onların hamısını açan yolla qoşulur.
+- **Ünvanınızı həmişə gizlədin.** <a id="always-hide"></a>Bəzi üsullar saytı serversiz açır və onda sayt sizin öz ünvanınızı görür. **All ways and settings** (Bütün yollar və ayarlar), sonra **Choose which sites go through the connection** (Bağlantıdan hansı saytların keçəcəyini seçin) basın, **Always hide my address** (Ünvanımı həmişə gizlət) seçimini işarələyib **Save** (Saxlayın) basın. Onda tətbiq bu üsulları ötürür. Brauzerdəki zənglər və bəzi proqramlar yenə VPN-dən yan keçə bilər: [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini də yandırın.
 
 <a id="one-command"></a>
 
@@ -77,8 +77,8 @@ Linux və macOS-da skript uğurlu olduğunu bildirməzdən əvvəl yeni tətbiqi
 
 ## Təcrübəlilər üçün
 
-- **Tor.** **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Tor** basın. Tətbiq təklif edərsə **Tor yüklə** basın, sonra **Yandırın**, ilk səhifəyə qayıdıb **Qoşul** basın. Tor yavaşdır və provayderiniz ondan istifadə etdiyinizi görə bilər, amma hansı saytları açdığınızı görmür.
-- **Cloudflare WARP.** Cloudflare şirkəti üzərindən daha bir pulsuz yol. **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Cloudflare WARP** basın. **Cloudflare şərtlərini qəbul edirəm** seçimini işarələyin və **Açar al** basın. Sonra yenidən **Qoşul** basın.
+- **Tor.** **All ways and settings** (Bütün yollar və ayarlar), sonra **For experienced people** (Təcrübəlilər üçün) və **Tor** basın. Tətbiq təklif edərsə **Download Tor** (Tor yüklə) basın, sonra **Turn on** (Yandır), ilk səhifəyə qayıdıb **Connect** (Qoşul) basın. Tor yavaşdır və provayderiniz ondan istifadə etdiyinizi görə bilər, amma hansı saytları açdığınızı görmür.
+- **Cloudflare WARP.** Cloudflare şirkəti üzərindən daha bir pulsuz yol. **All ways and settings** (Bütün yollar və ayarlar), sonra **For experienced people** (Təcrübəlilər üçün) və **Cloudflare WARP** basın. **I accept the Cloudflare terms** (Cloudflare şərtlərini qəbul edirəm) seçimini işarələyin və **Get a key** (Açar al) basın. Sonra yenidən **Connect** (Qoşul) basın.
 - **Daha çox.** [Öz serverinizi qoşun](i-have-a-key.az.md) və ya [internetinizi paylaşın](help-relatives.az.md).
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Arkadaşınızla Minecraft oynayın"
-description: "Arkadaşınızla Minecraft oynayın: Java, Bedrock, LAN. Bilgisayarı açık tutun. CGNAT için aracı gerekebilir."
+description: "Bilgisayarı açık tutun. HOST yerine dışarıdan erişilebilen bir adres yazın. Önizleme bağlantı noktası açmaz. CGNAT için aracı gerekebilir."
 entrance: open
 order: 34.5
 ---

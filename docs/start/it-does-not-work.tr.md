@@ -11,231 +11,22 @@ order: 1
 
 [English](it-does-not-work.md)
 
+**iPhone / iPad**. sing-box’ta seçili profili ve VPN anahtarını kontrol edin. Kestirme çalışmazsa VPN’i oradan açın. Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Ek ayarlar nasıl kullanılır?](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md)
+
 Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne olduğunu söyler. Android telefonda [Her şey yolunda mı](#her-şey-yolunda-mı) ile başlayın. Solda **İnternet** yok mu? [İndirme sayfasından](https://proxyworkbench.com/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
 **Size gereken düğme: Yeniden deneyin**
 
-<!-- help-tree: written by packaging/help_tree.py -->
-<a id="tree"></a>
-
-## Üç soru, tek adım
-
-**Hangi cihaz?**
-
-<a id="computer"></a>
-
-<details markdown="1">
-<summary>Bilgisayar</summary>
-
-**Ne görüyorsunuz?**
-
-<a id="off"></a>
-
-<details markdown="1">
-<summary>Bağlı değil</summary>
-
-Büyük yuvarlak düğmeye basın.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
-
-</details>
-
-<a id="search"></a>
-
-<details markdown="1">
-<summary>Üç dakikadan uzun süredir Sunucu aranıyor</summary>
-
-Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
-
-</details>
-
-<a id="not-yet"></a>
-
-<details markdown="1">
-<summary>Henüz olmadı</summary>
-
-**Hangi ağ?**
-
-- **Evde veya mobil internette**<br>Telefonun erişim noktasını açın, bilgisayarın Wi‑Fi listesinden seçin ve yeniden deneyin.<br>[Engelli siteleri tek düğmeyle açın](connect.tr.md)
-- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Tarayıcıda herhangi bir siteyi açıp gerekeni yapın; arama kendiliğinden devam eder.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
-- **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
-- **Burada yalnızca bazı siteler açılıyor**<br>Bu ağda şu anda yalnızca izin verilen siteler açılıyor. Evdeki Wi-Fi gibi başka bir ağı veya bu kısıtlamalara uygun bir anahtarı deneyin.<br>[Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
-
-</details>
-
-<a id="offline"></a>
-
-<details markdown="1">
-<summary>İnternet yok</summary>
-
-**Hangi ağ?**
-
-- **Evde veya mobil internette**<br>İnternet yok. Wi-Fi’yi veya kabloyu denetleyip yeniden deneyin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
-- **Otelde, kafede veya havalimanında**<br>Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor. Adresinizi gizlemek için internet bağlantısı kapatıldı. “Bağlantıyı kes”e basın, oturum açın, ardından yeniden bağlanın.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
-- **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
-
-</details>
-
-<a id="weak"></a>
-
-<details markdown="1">
-<summary>Zayıf bağlantı</summary>
-
-Bir şey yapmanız gerekmez: uygulama başka bir sunucu seçiyor<br>[Hızı ve adresi kontrol edin](check-connection.tr.md)
-
-</details>
-
-<a id="bare"></a>
-
-<details markdown="1">
-<summary>Açık, sunucusuz</summary>
-
-Bir sunucu üzerinden bağlanın<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
-
-</details>
-
-<a id="site"></a>
-
-<details markdown="1">
-<summary>Bir site açılmıyor mu?</summary>
-
-Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md)
-
-</details>
-
-<a id="nothing"></a>
-
-<details markdown="1">
-<summary>Bağlandı ama hiçbir şey açılmıyor</summary>
-
-Sunucu şu anda çalışmıyor. Daha sonra denetleyin veya başkasını seçin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
-
-</details>
-
-<a id="proxy"></a>
-
-<details markdown="1">
-<summary>Sunucunuz yanıt vermiyor.</summary>
-
-Bu proxy yanıt vermiyor. Adresi ve bağlantı noktasını denetleyin veya satıcıya sorun.<br>[Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md)
-
-</details>
-
-<a id="after-vpn"></a>
-
-<details markdown="1">
-<summary>VPN sonrası interneti düzelt</summary>
-
-Bir VPN’i kapattınız ama siteler açılmıyor mu? Bu bilgisayardaki ayarları hiçbir şeyi değiştirmeden ve site açmadan inceleyin. Uygulama adları ipucudur, neden farklı olabilir.<br>[VPN sonrası interneti düzelt](fix-internet.tr.md)<br>[İnternet tamamen kesildi](#gone)
-
-</details>
-
-<a id="start"></a>
-
-<details markdown="1">
-<summary>Sistem uygulamayı açmanıza izin vermiyor.</summary>
-
-[Uygulamayı güvenle nasıl açacağınıza](../program/download-warnings.md#if-your-system-warns-about-a-download) bakın.
-
-</details>
-
-[Uygulamanın tüm mesajları](messages.tr.md#computer)
-
-</details>
-
-<a id="android"></a>
-
-<details markdown="1">
-<summary>Android telefon</summary>
-
-**Ne görüyorsunuz?**
-
-[Her şey yolunda mı](#health)
-
-<a id="android-blocked"></a>
-
-<details markdown="1">
-<summary>İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor.</summary>
-
-**Hangi ağ?**
-
-- **Evde veya mobil internette**<br>Başka ağ seç<br>[Engelli siteleri Android telefonda açın](phone-android.tr.md)
-- **Otelde, kafede veya havalimanında**<br>Bu ağ önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.<br>[Otel, kafe veya havalimanı Wi-Fi ağı](hotel-wifi.tr.md)
-- **İşte veya okulda**<br>İş veya okul bilgisayarında yöneticiye sorun. Kendi cihazınızda mobil internete geçin.<br>[Bir site okul veya üniversite ağında engelli](school-or-university-block.tr.md)
-- **Burada yalnızca bazı siteler açılıyor**<br>Bu ağda şu an yalnızca izin verilen siteler açılıyor.<br>[Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md)
-
-</details>
-
-<a id="android-offline"></a>
-
-<details markdown="1">
-<summary>Ağ var ama internet yanıt vermiyor.</summary>
-
-İnternet yok. Wi-Fi’yi, mobil veriyi veya bakiyenizi denetleyip yeniden deneyin.<br>[Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md)
-
-</details>
-
-<a id="android-country"></a>
-
-<details markdown="1">
-<summary>Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</summary>
-
-En hızlı ülkeyi kullan<br>[Ülke seçin](choose-country.tr.md)
-
-</details>
-
-<a id="android-vpn"></a>
-
-<details markdown="1">
-<summary>Başka bir VPN açık ve bu uygulamayı engelliyor.</summary>
-
-VPN ayarlarını aç<br>[Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md)
-
-</details>
-
-<a id="android-permission"></a>
-
-<details markdown="1">
-<summary>Android, bağlanmak için izninizi bekliyor.</summary>
-
-Android VPN iznini almadı. Düğmeye yeniden dokunup Android penceresinde izin verin.<br>[Workbench VPN Android’de hangi izinleri ister?](android-permissions.tr.md)
-
-</details>
-
-<a id="android-site"></a>
-
-<details markdown="1">
-<summary>Bir site açılmıyor mu?</summary>
-
-Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md)
-
-</details>
-
-[Uygulamanın tüm mesajları](messages.tr.md#android)
-
-</details>
-
-<a id="iphone"></a>
-
-<details markdown="1">
-<summary>iPhone ve Apple TV</summary>
-
-**iPhone / iPad**. sing-box’ta seçili profili ve VPN anahtarını kontrol edin. Kestirme çalışmazsa VPN’i oradan açın. Sunucu listesini yenileyin, başka bir ülke deneyin ve tekrar kontrol edin. [Ek ayarlar nasıl kullanılır?](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md)
-
-</details>
-
-<a id="tv"></a>
-
-<details markdown="1">
-<summary>TV ve oyun konsolu</summary>
-
-- [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md)
-- [Android TV, Google TV, TV kutuları, Apple TV, Samsung ve LG](android-tv.tr.md)
-- [Fire TV Stick: VPN uygulamamızı yükleyin](fire-tv.tr.md)
-- [PlayStation: VPN ile PS5 ve PS4](playstation.tr.md)
-- [VPN ile Xbox: erişim noktası, kablo veya yönlendirici](xbox.tr.md)
-- [Nintendo Switch ve Switch 2 ile VPN bağlantısı](nintendo-switch.tr.md)
-
-</details>
-<!-- /help-tree -->
+## Yazıda ne yazıyor
+
+| Ne görüyorsunuz | Ne yapmalısınız |
+| --- | --- |
+| **Bağlı değil** | Büyük yuvarlak düğmeye basın. |
+| Üç dakikadan uzun süredir **Sunucu aranıyor** | Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın. |
+| **Bağlandınız** veya **Açık, sunucusuz**, ancak site hâlâ açılmıyor | Sayfayı yenileyin. Hâlâ açılmıyorsa **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basıp [adresini yazın](site-does-not-open.tr.md). |
+| **Zayıf bağlantı** | Bir dakika bekleyin. Uygulama başka bir sunucu seçiyor. |
+| **Henüz olmadı** | **Yeniden deneyin** düğmesine basın, sonra başka bir Wi-Fi ağı veya telefon erişim noktası deneyin. |
+| **İnternet yok** | Wi-Fi'yi veya kabloyu denetleyin. İnternet yoksa uygulama yardımcı olamaz. |
 
 ## Kendi proxy'niz yanıt vermiyor
 
@@ -244,8 +35,6 @@ Bağlantı zaten açık. Sitenin sayfasını yenileyin.<br>[Bir site veya mesajl
 3. Hepsinde **Çalışmıyor** mu yazıyor? Satıcıdan başka bir proxy isteyin. Ya da hepsini kaldırıp **İnternet** bölümüne dönün ve **Bağlan** düğmesine basın: uygulama ücretsiz sunucuları arar.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra sunucu listesi; yanıt süreleri ve Çalışmıyor işareti -->
-
-<a id="gone"></a>
 
 <a id="internet-tamamen-kesildi"></a>
 ## İnternet tamamen kesildi
@@ -256,8 +45,6 @@ Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsı
 2. Uygulama başlamıyor mu? Proxy'yi elle kapatın.
    - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın ve **El ile proxy kurulumu**'nu bulun. Windows 11'de **Proxy sunucusu kullan** seçeneğinin yanındaki düğmeye basın, anahtarı kapatın ve **Kaydet** düğmesine basın. Windows 10'da **Proxy sunucusu kullan** seçeneğini kapatın.
    - **Mac:** **Sistem Ayarları → Ağ** bölümünü açın, bağlantınızı seçin ve **Ayrıntılar → Proxy'ler** bölümüne gidin. **Web proxy'sini (HTTP)** ve **Güvenli web proxy'sini (HTTPS)** kapatıp **Tamam** düğmesine basın.
-
-<a id="health"></a>
 
 ## Her şey yolunda mı
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "免费智能电视与电视盒子 VPN"
-description: "直接在 Android TV、Google TV 和 Fire TV（Fire OS 7+）上安装 Workbench VPN，并说明 Samsung、LG 和 Apple TV 的可行方案。"
+description: "直接在 Android TV、Google TV 和 Fire TV（Fire OS 8+）上安装 Workbench VPN，并说明 Samsung、LG 和 Apple TV 的可行方案。"
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-在 Android TV、Google TV（Android 8+）和 Fire TV（Fire OS 7+）上，您可以直接免费安装 **Workbench VPN**，无需账号。在 Samsung（Tizen）、LG（webOS）、Apple TV（tvOS）和 Roku 上无法安装本应用，请使用下方介绍的 HDMI 投屏、路由器或其他方案。
+在 Android TV、Google TV（Android 10+）和 Fire TV（Fire OS 8+）上，您可以直接免费安装 **Workbench VPN**，无需账号。在 Samsung（Tizen）、LG（webOS）、Apple TV（tvOS）和 Roku 上无法安装本应用，请使用下方介绍的 HDMI 投屏、路由器或其他方案。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.zh-CN.html">下载 Proxy Workbench</a></p>
 
 ## 如何在 Android TV、Google TV 或 Fire TV 上安装
 
-1. 在电视的 **设置 → 关于** 中查看系统版本（[品牌指南](tv-brands.zh-CN.md)）。需要 Android 8 及以上，或 Fire OS 7 及以上（[Fire TV 指南](fire-tv.zh-CN.md)）。
+1. 在电视的 **设置 → 关于** 中查看系统版本（[品牌指南](tv-brands.zh-CN.md)）。需要 Android 10 及以上，或 Fire OS 8 及以上（[Fire TV 指南](fire-tv.zh-CN.md)）。
 2. 通过电视浏览器/Downloader 从[下载页面](https://proxyworkbench.com/download.zh-CN.html)获取 APK（`android-arm64.apk`；若被拒绝请用 `android-armv7.apk`），也可用 U 盘或从 Android 手机通过 **通过 Wi-Fi 分享** 传输（[详情](android-tv.zh-CN.md)）。
 3. 解锁开发者选项（在版本号/设备名称上连按 7 次 **确定**），并为浏览器、Downloader 或文件管理器允许安装未知应用。
 4. 安装并打开 **Workbench VPN**。焦点默认在 **连接** 上：按 **确定**，选择 **了解并连接** 或 **不使用他人的服务器**，然后确认 Android 的 VPN 提示。
@@ -39,7 +39,7 @@ order: 65
 
 ## 如果还是不行
 
-- **APK 无法安装。** 请确认系统为 Android 8 或更高版本，并尝试 `android-armv7.apk`。
+- **APK 无法安装。** 请确认系统为 Android 10 或更高版本，并尝试 `android-armv7.apk`。
 - **没有出现 Android VPN 提示框。** 部分电视盒子移除了系统 VPN 对话框。请改用 HDMI 线或路由器。
 - **停止手动代理共享后电视断网。** 请在电视网络设置中关闭手动代理。
 - **免费服务器看视频卡顿或停止。** 请切换到其他国家，或使用[自己的服务器](own-server.zh-CN.md)。

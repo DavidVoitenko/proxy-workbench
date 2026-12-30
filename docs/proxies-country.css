@@ -33,26 +33,12 @@
 .pxc-card {
   display: flex;
   flex-direction: column;
-  gap: .55rem;
-  color: inherit;
-  font: inherit;
-}
-.pxc-card-open {
-  display: flex;
-  flex-direction: column;
   gap: .3rem;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
   text-align: start;
   cursor: pointer;
   color: inherit;
   font: inherit;
 }
-.pxc-card-open:hover .pxc-card-name { color: var(--pw-accent); }
-.pxc-card-open:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 4px; border-radius: .35rem; }
-.pxc-card-copy { align-self: flex-start; margin-top: auto; padding: .32rem .7rem; font-size: .88rem; }
 .pxc-card-name { font-weight: 660; }
 .pxc-card-counts { color: var(--pw-muted); }
 .pxc-safety { margin-top: 2.5rem; }
@@ -61,5 +47,4 @@
 }
 @media (max-width: 48rem) {
   .pxc-file-links a, .pxc-links a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
-  .pxc-card-copy { min-height: 2.75rem; }
 }

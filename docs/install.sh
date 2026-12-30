@@ -172,18 +172,6 @@ install_proxy_workbench() (
                  'Программа осталась на месте: она не смогла вернуть все настройки системы. Откройте её, выберите «Интернет», «Все способы и настройки», «Убрать всё с этого компьютера» и нажмите «Вернуть всё как было». Затем повторите команду. Подробнее: https://proxyworkbench.com/start/remove-the-app.ru.html'
     }
 
-    # A copy that somebody has dragged out of a DMG. Two copies share one icon and one name, and any of them may open.
-    system_copy='/Applications/Proxy Workbench.app'
-    other_copy() { [ "$system" = Darwin ] && [ -d "$system_copy" ] && [ ! -L "$system_copy" ] && [ "$target" != "$system_copy" ] && is_bundle "$system_copy"; }
-    not_ours() {
-        if other_copy; then
-            say 'The copy in /Applications did not come from this command and stays. Before you delete it, open it, choose Internet, All ways and settings, Remove everything from this computer, and press Put everything back. More: https://proxyworkbench.com/start/remove-the-app.html' \
-                'Копия в /Applications поставлена не этой командой и остаётся на месте. Прежде чем удалить её, откройте её, выберите «Интернет», «Все способы и настройки», «Убрать всё с этого компьютера» и нажмите «Вернуть всё как было». Подробнее: https://proxyworkbench.com/start/remove-the-app.ru.html'
-        else
-            say 'This command has installed nothing here.' 'Этой командой здесь ничего не установлено.'
-        fi
-    }
-
     remove=0
     if [ "$#" -gt 0 ]; then
         [ "$#" -eq 1 ] && [ "$1" = --uninstall ] ||
@@ -245,7 +233,7 @@ install_proxy_workbench() (
     if [ "${PW_DRY_RUN:-}" = 1 ]; then exit 0; fi
     stopped
     if [ "$system" = Darwin ] && [ -L "$folder" ]; then foreign; fi
-    if [ "$remove" = 1 ] && [ ! -d "$folder" ]; then not_ours; exit 0; fi
+    if [ "$remove" = 1 ] && [ ! -d "$folder" ]; then exit 0; fi
     mkdir -p "$folder"
     stage=$(mktemp -d "$folder/.pw-install.XXXXXXXX")
     cleanup() {
@@ -279,9 +267,6 @@ install_proxy_workbench() (
             # The previous version, which an update of the app keeps until its next start.
             rm -rf "$folder/.${target##*/}.update"
             rm "$receipt"
-            if other_copy; then not_ours; fi
-        else
-            not_ours
         fi
         exit 0
     fi
@@ -339,10 +324,6 @@ install_proxy_workbench() (
     if [ "$system" = Darwin ]; then
         say 'Open Proxy Workbench in your Applications folder. If macOS blocks it, see https://proxyworkbench.com/download-warnings.html' \
             'Откройте Proxy Workbench в своей папке «Программы». Если macOS не пускает, см. https://proxyworkbench.com/download-warnings.ru.html'
-        if other_copy; then
-            say 'There is a second copy in /Applications. Your servers and settings are the same for both. Move that copy to the Trash, or the older one may open.' \
-                'В /Applications лежит ещё одна копия. Серверы и настройки у них общие. Переместите ту копию в Корзину, иначе может открыться старая.'
-        fi
     fi
 )
 install_proxy_workbench "$@"

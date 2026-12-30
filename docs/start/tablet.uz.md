@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Planshet uchun VPN: Android va iPad"
-description: "Android planshetga (Android 8 yoki yangisi) Workbench VPNni o‘rnating yoki iPad’da ochiq ro‘yxatimiz bilan bepul App Store ilovasidan foydalaning."
+description: "Android planshetga (Android 10 yoki yangisi) Workbench VPNni o‘rnating yoki iPad’da ochiq ro‘yxatimiz bilan bepul App Store ilovasidan foydalaning."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-Ha, planshetlarda ishlaydi. Android planshet (Android 8 yoki yangisi) bepul **Workbench VPN** ilovamizni bevosita ishga tushiradi. iPad (iPadOS 15 yoki yangisi) ochiq serverlar ro‘yxatimiz bilan bepul App Store ilovasi, kompyuter yoki Android telefon orqali ulanadi.
+Ha, planshetlarda ishlaydi. Android planshet (Android 10 yoki yangisi) bepul **Workbench VPN** ilovamizni bevosita ishga tushiradi. iPad (iPadOS 15 yoki yangisi) ochiq serverlar ro‘yxatimiz bilan bepul App Store ilovasi, kompyuter yoki Android telefon orqali ulanadi.
 
 **Kerakli tugma: Ulanish**
 
 ## Android planshetda
 
-Sizga Android 8 yoki undan yangisi kerak, hisob shart emas.
+Sizga Android 10 yoki undan yangisi kerak, hisob shart emas.
 
 1. Planshetda [yuklab olish sahifasini](https://proxyworkbench.com/download.uz.html#android) oching va Android faylini (`.apk`) bosing. Avval `ARM64` ni oling; planshet uni rad etsa, `ARMv7` (Chromebook yoki emulyatorda `x86-64`) dan foydalaning.
 2. Yuklab olingan faylni oching. So‘ralganda brauzerga ilovalar o‘rnatishga ruxsat bering, keyin **Install** (O‘rnatish)ni bosing.

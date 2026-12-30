@@ -19,12 +19,12 @@ Settings → About phone (ترتیبات ← فون کے بارے میں) دیک
 
 | سسٹم ورژن | کیا Workbench VPN چل سکتا ہے؟ | کیا کریں |
 | --- | --- | --- |
-| EMUI 8 سے 14 | اگر آلہ Android 8 یا اس سے نیا سپورٹ کرتا ہو | نیچے دیے گئے طریقے سے Workbench VPN براہ راست انسٹال کریں |
-| Android ایپ سپورٹ کے ساتھ HarmonyOS 2 سے 4 | اگر آلہ Android 8 یا اس سے نیا سپورٹ کرتا ہو | نیچے دیے گئے طریقے سے Workbench VPN براہ راست انسٹال کریں |
-| EMUI 5 یا پرانا (Android 7 یا پرانا) | نہیں | [کمپیوٹر](tv-console-router.ur.md#old-phone) یا [دوسرے فون](share-from-phone.ur.md) سے Wi-Fi پراکسی استعمال کریں |
+| EMUI 10 سے 14 | اگر آلہ Android 10 یا اس سے نیا سپورٹ کرتا ہو | نیچے دیے گئے طریقے سے Workbench VPN براہ راست انسٹال کریں |
+| Android ایپ سپورٹ کے ساتھ HarmonyOS 2 سے 4 | اگر آلہ Android 10 یا اس سے نیا سپورٹ کرتا ہو | نیچے دیے گئے طریقے سے Workbench VPN براہ راست انسٹال کریں |
+| EMUI 9 یا پرانا (Android 9 یا پرانا) | نہیں | [کمپیوٹر](tv-console-router.ur.md#old-phone) یا [دوسرے فون](share-from-phone.ur.md) سے Wi-Fi پراکسی استعمال کریں |
 | HarmonyOS NEXT / HarmonyOS 5+ | نہیں | Android `.apk` فائلیں نہیں چلاتا؛ [کمپیوٹر](tv-console-router.ur.md)، [دوسرے فون](share-from-phone.ur.md) یا [راؤٹر](home-router.ur.md) سے پراکسی استعمال کریں |
 
-## EMUI 8+ یا HarmonyOS 2 سے 4 (Android) پر انسٹال کریں
+## EMUI 10+ یا HarmonyOS 2 سے 4 (Android) پر انسٹال کریں
 
 1. [ڈاؤن لوڈ صفحہ](https://proxyworkbench.com/download.ur.html#android) کھولیں اور `ARM64` والی `.apk` فائل ڈاؤن لوڈ کریں۔
 2. Settings → Security (یا Security & privacy) → More settings → Install apps from external sources کھولیں اور اپنے براؤزر کو اجازت دیں۔
@@ -36,7 +36,7 @@ Settings → About phone (ترتیبات ← فون کے بارے میں) دیک
 
 ## کام نہ کرے تو
 
-- فائل نہیں کھلتی یا غیر مطابقت پذیر کہتی ہے۔ ہو سکتا ہے آپ کے آلے پر HarmonyOS NEXT (5+) یا EMUI 5 یا اس سے پرانا ورژن ہو۔ [کمپیوٹر](tv-console-router.ur.md) یا [Android فون](share-from-phone.ur.md) سے Wi-Fi پراکسی، یا [اپنے سرور والا راؤٹر](home-router.ur.md) استعمال کریں۔
+- فائل نہیں کھلتی یا غیر مطابقت پذیر کہتی ہے۔ ہو سکتا ہے آپ کے آلے پر HarmonyOS NEXT (5+) یا EMUI 9 یا اس سے پرانا ورژن ہو۔ [کمپیوٹر](tv-console-router.ur.md) یا [Android فون](share-from-phone.ur.md) سے Wi-Fi پراکسی، یا [اپنے سرور والا راؤٹر](home-router.ur.md) استعمال کریں۔
 - سسٹم میلویئر یا وائرس کی اطلاع دیتا ہے۔ فوراً رک جائیں اور تنبیہ کو نظرانداز نہ کریں؛ ڈاؤن لوڈ صفحے پر فائل کا SHA-256 جانچیں۔
 - اسکرین بند ہونے پر VPN کٹ جاتا ہے۔ قدم 5 کی App launch بیٹری ترتیب جانچیں۔
 

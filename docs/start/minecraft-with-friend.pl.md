@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Minecraft ze znajomym"
-description: "Minecraft ze znajomym: Java, Bedrock, LAN. Zostaw komputer włączony. Przy CGNAT może być potrzebny pośrednik."
+description: "Zostaw komputer włączony. Zastąp HOST adresem dostępnym z zewnątrz. Podgląd nie otwiera portów. Przy CGNAT może być potrzebny pośrednik."
 entrance: open
 order: 34.5
 ---

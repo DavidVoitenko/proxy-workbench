@@ -15,7 +15,7 @@ For launch failures, see [when the application does not start](#when-the-applica
 
 ## Plan an upgrade of a stopped database
 
-**Since 3.3.0.** Before running the new application on your
+**After 3.2.0, from source.** Before running the new application on your
 usual data folder, close Desktop, API servers and background writers.
 Use a trusted copy of the new code and name the existing local profile
 explicitly. A source checkout normally uses its own `data/`, even if

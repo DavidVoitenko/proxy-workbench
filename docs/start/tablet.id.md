@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "VPN untuk tablet: Android dan iPad"
-description: "Pasang Workbench VPN di tablet Android (Android 8 atau lebih baru) atau gunakan aplikasi gratis dari App Store dengan daftar terbuka kami di iPad."
+description: "Pasang Workbench VPN di tablet Android (Android 10 atau lebih baru) atau gunakan aplikasi gratis dari App Store dengan daftar terbuka kami di iPad."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-Ya, ini berfungsi di tablet. Tablet Android (Android 8 atau lebih baru) menjalankan aplikasi gratis **Workbench VPN** kami secara langsung. iPad (iPadOS 15 atau lebih baru) terhubung melalui aplikasi gratis dari App Store dengan daftar server terbuka kami, atau melalui komputer atau ponsel Android.
+Ya, ini berfungsi di tablet. Tablet Android (Android 10 atau lebih baru) menjalankan aplikasi gratis **Workbench VPN** kami secara langsung. iPad (iPadOS 15 atau lebih baru) terhubung melalui aplikasi gratis dari App Store dengan daftar server terbuka kami, atau melalui komputer atau ponsel Android.
 
 **Tombol yang Anda perlukan: Hubungkan**
 
 ## Di tablet Android
 
-Anda memerlukan Android 8 atau lebih baru dan tanpa akun.
+Anda memerlukan Android 10 atau lebih baru dan tanpa akun.
 
 1. Di tablet, buka [halaman unduhan](https://proxyworkbench.com/download.id.html#android) lalu ketuk file Android (`.apk`). Ambil `ARM64` dulu; jika tablet menolaknya, gunakan `ARMv7` (atau `x86-64` di Chromebook atau emulator).
 2. Buka file yang diunduh. Izinkan peramban menginstal aplikasi saat diminta, lalu ketuk **Instal**.

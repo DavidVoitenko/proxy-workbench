@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Akses komputer rumah dari jauh"
-description: "Akses komputer rumah dari jauh: Moonlight, Steam Link, TCP. Biarkan komputer menyala. CGNAT mungkin memerlukan relai."
+description: "Biarkan komputer menyala. Ganti HOST dengan alamat yang dapat dijangkau dari luar. Pratinjau tidak membuka port. CGNAT mungkin memerlukan relai."
 entrance: open
 order: 34.4
 ---

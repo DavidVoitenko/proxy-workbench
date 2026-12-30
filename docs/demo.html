@@ -203,7 +203,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <span class="first-run-arrow" aria-hidden="true"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
 </button>
 </div>
-<p class="hint first-run-note" data-i18n="workspace.unblock.first.note">Both are always in the menu. The start page can be changed at the bottom of the window.</p>
 </section>
 <section class="page" id="page-unblock">
 <div class="page-heading">
@@ -272,7 +271,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div class="ob-hero-text">
 <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
 <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
-<div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" dir="ltr" hidden aria-live="off"></span></div>
+<div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" hidden aria-live="off"></span></div>
 <p id="ob-note"></p>
 <ul id="ob-progress" class="ob-glass" hidden aria-live="polite"></ul>
 <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-place-speed"></small></span></button>
@@ -375,7 +374,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </div>
 <div class="ob-home-links">
 <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">I have my own proxy</button>
-<button type="button" class="ob-link" id="ob-home-conf" data-ob-open="wg-conf" data-i18n="workspace.unblock.wgConf.link">I have a .conf file</button>
 <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
 </div>
 </div>
@@ -431,25 +429,8 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
 <span data-i18n="workspace.unblock.torrents.tile">For torrents: hide my address from the others</span>
 </button>
-<button type="button" id="ob-ways-game" data-ob-open="game">
-<span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="4"/><path d="M8 10v4M6 12h4M15.5 11.5h.01M18 12.5h.01"/></svg></span>
-<span data-i18n="workspace.gameUi.title">Games</span>
-</button>
 </div>
 <div id="ob-ads-message" role="status"></div>
-</div>
-<div class="ob-ways-group" id="ob-ways-others">
-<h3 data-i18n="workspace.unblock.ways.g.share">With other people</h3>
-<div class="ob-tiles ob-ways-list">
-<button type="button" id="ob-ways-share-close" data-ob-open="help">
-<span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span>
-<span data-i18n="workspace.unblock.ways.w.shareClose">Share internet with someone close</span>
-</button>
-<button type="button" id="ob-ways-volunteer" data-ob-open="volunteer">
-<span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
-<span data-i18n="workspace.unblock.volunteer.title">Help people you do not know</span>
-</button>
-</div>
 </div>
 <div class="ob-ways-group">
 <h3 data-i18n="workspace.unblock.ways.g.help">If sites do not open</h3>
@@ -515,10 +496,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" data-ob-open="help">
 <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20v-.6a6.4 5.6 0 0 1 12.8 0v.6M16 4.7a3.6 3.6 0 0 1 0 6.7m2.2 2.9q3.2 1 3.2 5"/></svg></span>
 <span data-i18n="workspace.unblock.ways.w.help">Share my internet</span>
-</button>
-<button type="button" data-ob-open="homeexit">
-<span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.5l8.5 7.5M6 9.5V20h5m3-4.5h7m-2.6-2.6 2.6 2.6-2.6 2.6"/></svg></span>
-<span data-i18n="workspace.unblock.homeexit.title">Exit through your home while travelling</span>
 </button>
 <button type="button" data-ob-open="tor">
 <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><circle cx="12" cy="12" r="5.6"/><circle cx="12" cy="12" r="1.8"/></svg></span>
@@ -738,53 +715,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" class="button light ob-net-btn" id="ob-game-mc-disable" hidden data-i18n="workspace.gameUi.mc.disable">Turn off rule</button>
 </div>
 <p class="ob-net-verdict" id="ob-game-mc-status" role="status" aria-live="polite" hidden></p>
-</section>
-<section class="ob-net-card ob-game-card" id="ob-game-invite-card" aria-labelledby="ob-game-invite-title">
-<h3 id="ob-game-invite-title" data-i18n="workspace.gameUi.invite.title">Invite a friend to Minecraft</h3>
-<p class="hint" data-i18n="workspace.gameUi.invite.hint">Creates a one-port invitation for Minecraft Java or Bedrock. WireGuard itself does not limit ports. Before connecting, allow only the chosen ports in the firewall of this computer.</p>
-<p class="hint" data-i18n="workspace.unblock.homepc.tunnelStays">The profile for this computer works in WireGuard on its own. When you close access or the time is over, turn that tunnel off in WireGuard too, or apply the new profile.</p>
-<div class="ob-fields">
-<label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.preset">Game edition</span>
-<select id="ob-game-invite-preset" autocomplete="off">
-<option value="minecraft_java" data-i18n="workspace.gameUi.invite.java">Minecraft Java (TCP 25565)</option>
-<option value="minecraft_bedrock" data-i18n="workspace.gameUi.invite.bedrock">Minecraft Bedrock (UDP 19132)</option>
-</select>
-</label>
-<label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.port">Game port (optional)</span>
-<input type="number" id="ob-game-invite-port" dir="ltr" min="1" max="65535" placeholder="25565" autocomplete="off">
-</label>
-</div>
-<label class="ob-game-field"><span data-i18n="workspace.gameUi.invite.endpoint">WireGuard address host:port (optional)</span>
-<input type="text" id="ob-game-invite-endpoint" dir="ltr" maxlength="265" placeholder="host.example:51820" autocomplete="off">
-</label>
-<label class="check-label"><input type="checkbox" id="ob-game-invite-agree" autocomplete="off"><span data-i18n="workspace.gameUi.invite.agree">I understand that the direct game connection runs outside the current VPN, my friend will see my computer’s address, and I limit the other ports in the firewall myself</span></label>
-<div class="ob-actions">
-<button type="button" class="button primary ob-net-btn" id="ob-game-invite-create" data-i18n="workspace.gameUi.invite.create">Create invitation</button>
-<button type="button" class="button light ob-net-btn" id="ob-game-invite-close" hidden data-i18n="workspace.gameUi.invite.close">Close access</button>
-</div>
-<div class="ob-game-invite-blocked-wrap" id="ob-game-invite-blocked-wrap" hidden>
-<p class="hint" id="ob-game-invite-blocked" hidden></p>
-<button type="button" class="button light compact" id="ob-game-invite-open-guard" data-ob-open="guard" hidden data-i18n="workspace.gameUi.invite.openGuard">Open protection settings</button>
-</div>
-<p class="ob-net-verdict" id="ob-game-invite-status" role="status" aria-live="polite" hidden></p>
-<div class="ob-game-invite-box" id="ob-game-invite-box" hidden>
-<dl class="ob-facts" id="ob-game-invite-facts"></dl>
-<div class="ob-risk" id="ob-game-invite-secret" data-i18n="workspace.gameUi.invite.secret">This link, config and QR code contain a private key for your friend. Anyone who gets them can join this game port and see your computer’s address. Do not post them in public chats.</div>
-<div class="ob-actions">
-<button type="button" class="button primary ob-net-btn" id="ob-game-invite-copy-link" data-i18n="workspace.gameUi.invite.copyLink">Copy link</button>
-<button type="button" class="button light ob-net-btn" id="ob-game-invite-copy-wg" data-i18n="workspace.gameUi.invite.copyWg">Copy WireGuard config</button>
-<button type="button" class="button light ob-net-btn" id="ob-game-invite-hide" data-i18n="workspace.gameUi.invite.hide">Hide</button>
-</div>
-<div class="ob-qr-stage" id="ob-game-invite-qr-wrap"><img id="ob-game-invite-qr" alt="" hidden></div>
-<details id="ob-game-invite-host-wrap">
-<summary data-i18n="workspace.gameUi.invite.hostTitle">Host WireGuard config</summary>
-<p class="hint" data-i18n="workspace.gameUi.invite.hostHint">Keep this profile only on this computer and apply it in WireGuard together with your firewall rule. Do not send it to your friend.</p>
-<div class="ob-actions">
-<button type="button" class="button light ob-net-btn" id="ob-game-invite-copy-host" data-i18n="workspace.gameUi.invite.copyHost">Copy host config</button>
-</div>
-</details>
-</div>
-<ul class="ob-game-peers" id="ob-game-invite-peers" hidden></ul>
 </section>
 </details>
 <details class="card ob-group" id="ob-guard" hidden>
@@ -1177,9 +1107,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div id="ob-subs"></div>
 <div><input type="search" id="ob-search" autocomplete="off" hidden data-i18n-placeholder="workspace.unblock.keys.search" data-i18n-aria-label="workspace.unblock.keys.search" placeholder="Find by name" aria-label="Find by name"></div>
 <p class="hint" id="ob-keys-empty" data-i18n="workspace.unblock.keys.empty">No keys yet.</p>
-<div class="ob-actions" id="ob-keys-empty-actions">
-<button type="button" class="button primary" id="ob-keys-empty-connect" data-i18n="workspace.unblock.firstrun.goConnect">Connect without your own server</button>
-</div>
 <ul class="ob-nodes" id="ob-nodes"></ul>
 <div class="ob-actions ob-page"><span class="hint" id="ob-shown"></span><button type="button" class="button light" id="ob-show-more" hidden data-i18n="workspace.unblock.keys.more">Show more</button></div>
 </details>
@@ -1225,17 +1152,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" class="button light" id="ob-site-country-add" data-i18n="workspace.unblock.siteCountry.add">Add</button>
 </div>
 <div id="ob-site-countries-message" role="status"></div>
-</fieldset>
-<fieldset class="ob-choices" id="ob-first-way" hidden>
-<legend data-i18n="workspace.firstWay.title">The better way for each new site</legend>
-<label><input type="checkbox" id="ob-first-way-on" autocomplete="off"><span><b data-i18n="workspace.firstWay.on">Compare the direct way and the VPN</b><small data-i18n="workspace.firstWay.onHint">When you first open a site, the app asks for its front page both ways and remembers the better one for 6 hours. What you send goes out once.</small><small data-i18n="workspace.firstWay.risk">A site that opens directly sees your address, and your provider sees its name.</small></span></label>
-<div id="ob-first-way-more" hidden>
-<label id="ob-first-way-blocked-box"><input type="checkbox" id="ob-first-way-blocked" autocomplete="off"><span><b data-i18n="workspace.firstWay.blocked">Also compare sites that are often blocked</b><small data-i18n="workspace.firstWay.blockedHint">Your provider will see their names. Without this tick they stay in the VPN.</small></span></label>
-<p class="hint" id="ob-first-way-state" hidden></p>
-<ul id="ob-first-way-list" class="ob-programs" data-i18n-aria-label="workspace.firstWay.list" aria-label="List of ways" hidden></ul>
-<div class="ob-actions" hidden><button type="button" class="button light compact" id="ob-first-way-forget" data-i18n="workspace.firstWay.forget" hidden>Forget what was found</button></div>
-</div>
-<div id="ob-first-way-message" class="ob-programs-wait" role="alert" hidden></div>
 </fieldset>
 <fieldset class="ob-choices" id="ob-programs" hidden>
 <legend data-i18n="workspace.unblock.programs.heading">Programs</legend>
@@ -1336,7 +1252,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <summary><span data-i18n="workspace.unblock.ip.title">Change IP address</span></summary>
 <p class="hint" data-i18n="workspace.unblock.ip.hint">Sites see the server address instead of yours. Another key gives another address.</p>
 <p id="ob-ip-now"></p>
-<div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button><button type="button" class="button light" id="ob-ip-connect" hidden data-i18n="workspace.unblock.firstrun.openConnect">Go to Connect</button></div>
+<div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button></div>
 <div id="ob-ip-message" role="status"></div>
 <div id="ob-every" hidden></div>
 <details class="ob-fold" id="ob-mobile">
@@ -1613,7 +1529,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <details>
 <summary data-i18n="workspace.unblock.tvinstall.how">How to turn on debugging on the TV</summary>
 <p data-i18n="workspace.unblock.tvinstall.android">Android TV or Google TV. Open Settings → System → About. Press OK on Build 7 times. Go back to Developer options and turn on network or wireless debugging.</p>
-<p data-i18n="workspace.unblock.tvinstall.fire">Fire TV with Fire OS 7 or later. Open Settings → My Fire TV → About. Press Select on the device name 7 times. Go back to Developer Options and turn on ADB Debugging.</p>
+<p data-i18n="workspace.unblock.tvinstall.fire">Fire TV with Fire OS 8 or later. Open Settings → My Fire TV → About. Press Select on the device name 7 times. Go back to Developer Options and turn on ADB Debugging.</p>
 </details>
 <div class="ob-actions">
 <button type="button" class="button light" id="ob-tvinstall-find" data-i18n="workspace.unblock.tvinstall.find">Find a TV</button>
@@ -1635,7 +1551,7 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <p class="hint" data-i18n="workspace.unblock.tvinstall.off">When you finish, turn debugging off and forget this computer on the TV.</p>
 <h3 data-i18n="workspace.unblock.tvinstall.usb">Install with a USB stick</h3>
 <ol class="ob-plain-steps">
-<li data-i18n="workspace.unblock.devices.a1">Download the app to this computer and put it on a USB stick. The TV needs Android 8 or newer.</li>
+<li data-i18n="workspace.unblock.devices.a1">Download the app to this computer and put it on a USB stick. The TV needs Android 10 or newer.</li>
 <li data-i18n="workspace.unblock.devices.a2">Plug the stick into the TV, open the file and allow the installation.</li>
 <li data-i18n="workspace.unblock.devices.a3">Open Workbench VPN on the TV and press “Connect”.</li>
 </ol>
@@ -1799,53 +1715,10 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <div id="ob-receive-result" class="ob-review" hidden></div>
 </details>
 </details>
-<details class="ob-section" id="ob-tripkit">
-<summary><span data-i18n="workspace.unblock.tripkit.title">Travel kit before a trip</span></summary>
-<p class="hint" data-i18n="workspace.unblock.tripkit.hint">Choose a country to pack fresh signed servers, optional installers, iPhone profiles and a short memo into a folder or ZIP. Size is shown before downloading.</p>
-<form id="ob-tripkit-form" autocomplete="off" novalidate>
-<div class="ob-fields two">
-<label><span data-i18n="workspace.unblock.tripkit.country">Destination country</span><select id="ob-tripkit-country" required></select></label>
-<label><span data-i18n="workspace.unblock.tripkit.format">Save as</span>
-<select id="ob-tripkit-format">
-<option value="zip" data-i18n="workspace.unblock.tripkit.zip">ZIP archive</option>
-<option value="folder" data-i18n="workspace.unblock.tripkit.folder">Folder</option>
-</select></label>
-</div>
-<fieldset class="ob-choices" id="ob-tripkit-apps">
-<legend data-i18n="workspace.unblock.tripkit.apps">Installers to include</legend>
-<label><input type="checkbox" value="windows-x64"><span>Windows</span></label>
-<label><input type="checkbox" value="macos-arm64"><span>Mac (Apple M)</span></label>
-<label><input type="checkbox" value="macos-x86_64"><span>Mac (Intel)</span></label>
-<label><input type="checkbox" value="linux-x86_64"><span>Linux (x86_64)</span></label>
-<label><input type="checkbox" value="linux-arm64"><span>Linux (ARM64)</span></label>
-<label><input type="checkbox" value="android-arm64"><span>Android</span></label>
-</fieldset>
-<label class="check-label"><input type="checkbox" id="ob-tripkit-iphone" checked autocomplete="off"><span data-i18n="workspace.unblock.tripkit.iphone">Add iPhone setup files</span></label>
-<div class="ob-actions">
-<button type="submit" class="button primary" id="ob-tripkit-preview" data-i18n="workspace.unblock.tripkit.preview">Show size and contents</button>
-</div>
-</form>
-<div class="ob-job" data-ob-job="tripkit.plan tripkit.build tripkit.verify" hidden></div>
-<div id="ob-tripkit-message" role="status"></div>
-<div id="ob-tripkit-review" class="ob-review" hidden>
-<p id="ob-tripkit-summary"></p>
-<ul id="ob-tripkit-items"></ul>
-<p class="hint" id="ob-tripkit-checks"></p>
-<div class="ob-risk" data-i18n="workspace.unblock.tripkit.publicRisk">The kit includes public servers run by strangers. They may see which sites you visit. Do not use them for passwords or banking. Check local rules before turning VPN on.</div>
-<div class="ob-actions">
-<button type="button" class="button primary" id="ob-tripkit-build" disabled data-i18n="workspace.unblock.tripkit.build">Build travel kit</button>
-</div>
-</div>
-<div id="ob-tripkit-result" class="ob-review" hidden></div>
-</details>
 <details class="ob-section" id="ob-volunteer">
 <summary><span data-i18n="workspace.unblock.volunteer.title">Help people you do not know</span></summary>
 <p class="hint" data-i18n="workspace.unblock.volunteer.hint">Off by default.</p>
 <p id="ob-volunteer-now" role="status"></p>
-<div class="ob-review" id="ob-volunteer-get" hidden>
-<p class="hint" data-i18n="workspace.unblock.volunteer.noProgram">No snowflake-proxy yet? Download it from the Tor Project or help in your browser without installing it.</p>
-<div class="ob-actions"><a class="button light" href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.volunteer.openSite">Open the Snowflake site</a></div>
-</div>
 <form id="ob-volunteer-form" autocomplete="off">
 <div class="ob-fields two">
 <div class="ob-path"><label><span data-i18n="workspace.unblock.program.path">Full path to the program</span><input id="ob-volunteer-program" type="text" maxlength="4096" spellcheck="false" autocapitalize="off" autocomplete="off"><small data-i18n="workspace.unblock.volunteer.program">The snowflake-proxy program of the Tor Project.</small></label><button type="button" class="button light compact" id="ob-volunteer-program-choose" data-i18n="workspace.unblock.program.choose">Choose…</button></div>
@@ -1903,26 +1776,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <label class="check-label"><input type="checkbox" id="ob-sign-on" autocomplete="off" aria-describedby="ob-sign-hint"><span data-i18n="projectSign.label">Show the address of the project on pages and in files for others</span></label>
 <p class="hint" id="ob-sign-hint" data-i18n="projectSign.hint">One short line: what the app is and where it lives on GitHub. It says nothing about you. Turn it off if such a line could harm somebody.</p>
 <p class="hint" id="ob-sign-note" role="status"></p>
-</div>
-</details>
-<details class="card ob-group" id="ob-wg-conf" hidden>
-<summary><span><b data-i18n="workspace.unblock.wgConf.title">WireGuard file (.conf)</b></span></summary>
-<p class="ob-lead" data-i18n="workspace.unblock.wgConf.hint">Choose a WireGuard or AmneziaWG .conf file or drop it here. Keys stay hidden and are not written to the log.</p>
-<div class="ob-review ob-wg-drop" id="ob-wg-conf-drop">
-<p class="hint" id="ob-wg-conf-drop-text" data-i18n="workspace.unblock.wgConf.drop">Drop a .conf file here or choose one on this computer</p>
-<div class="ob-actions">
-<button type="button" class="button light ob-wg-pick" id="ob-wg-conf-pick" data-i18n="workspace.unblock.wgConf.choose">Choose .conf file</button>
-</div>
-</div>
-<input type="file" id="ob-wg-conf-file" class="ob-sr" accept=".conf" tabindex="-1" aria-labelledby="ob-wg-conf-pick">
-<div id="ob-wg-conf-message" role="status"></div>
-<div class="ob-review ob-wg-preview" id="ob-wg-conf-preview" hidden>
-<div id="ob-wg-conf-servers"></div>
-<div class="ob-actions ob-wg-actions">
-<button type="button" class="ob-go" id="ob-wg-conf-connect" data-i18n="workspace.unblock.connect">Connect</button>
-<button type="button" class="ob-quiet" id="ob-wg-conf-add-only" data-i18n="workspace.unblock.addOnly">Add only</button>
-<button type="button" class="ob-quiet" id="ob-wg-conf-other" data-i18n="workspace.unblock.wgConf.otherFile">Choose another file</button>
-</div>
 </div>
 </details>
 <details class="card ob-group" id="ob-more">
@@ -2074,9 +1927,6 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <details class="ob-section" id="ob-log">
 <summary><span data-i18n="workspace.unblock.log.title">What happened</span></summary>
 <p class="hint" id="ob-log-empty" data-i18n="workspace.unblock.log.empty">Nothing yet.</p>
-<div class="ob-actions" id="ob-log-empty-actions">
-<button type="button" class="button light" id="ob-log-empty-connect" data-i18n="workspace.unblock.firstrun.openConnect">Go to Connect</button>
-</div>
 <ul class="ob-log" id="ob-log-list"></ul>
 </details>
 </details>
@@ -2109,18 +1959,10 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 <button type="button" class="button light" id="ob-family-undo" data-i18n="workspace.unblock.family.undo">Undo addition</button>
 <button type="button" class="button light" id="ob-family-keys" data-i18n="workspace.unblock.keys.title">My servers</button>
 </div>
-<div class="ob-actions" id="ob-family-moved" hidden>
-<span class="hint" data-i18n="workspace.unblock.family.moveSaved">The address has changed. You can bring the old one back for 10 minutes.</span>
-<button type="button" class="button light" id="ob-family-move-undo" data-i18n="workspace.unblock.family.moveUndo">Bring back the old address</button>
-</div>
 <details id="ob-family-send">
 <summary data-i18n="workspace.unblock.family.send">Give a server or send a replacement</summary>
 <p class="hint" data-i18n="workspace.unblock.family.choose">Select a server you may share. For a separate key and limits, start sharing your internet above and select one guest here.</p>
 <label><span data-i18n="workspace.unblock.family.which">Server or guest</span><select id="ob-family-source" autocomplete="off"></select></label>
-<div class="ob-review" id="ob-family-send-empty" hidden>
-<p class="hint" data-i18n="workspace.unblock.firstrun.familyEmpty">No server to share yet. Share your own internet or add a server first.</p>
-<div class="ob-actions"><button type="button" class="button primary" id="ob-family-send-share" data-i18n="workspace.unblock.ways.w.shareClose">Share internet with someone close</button></div>
-</div>
 <p class="hint" id="ob-family-outdated" hidden data-i18n="workspace.unblock.help.outdated">The old invitation no longer works. Copy it again and send the new one.</p>
 <div class="ob-risk" data-i18n="workspace.unblock.family.risk">The link, QR code and file contain the key. Anyone who gets a copy can use it. Send it privately.</div>
 <div class="ob-actions"><button type="button" class="button primary" id="ob-family-make" data-i18n="workspace.unblock.family.make">Make a link and QR code</button></div>
@@ -2133,192 +1975,27 @@ aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-fin
 </div>
 <p class="hint" id="ob-family-until" hidden></p>
 <p class="hint" data-i18n="workspace.unblock.family.term">Only this guest changes. The term starts again today. Usage stays. Starting sharing again applies the common limits.</p>
-<div class="ob-actions">
-<button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button>
-<button type="button" class="button light" id="ob-family-restore" hidden data-i18n="workspace.unblock.family.limitsUndo">Bring back the previous limits</button>
-</div>
+<div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.change">Change this guest’s limits</button></div>
 </form>
-<div id="ob-family-guests" hidden>
-<p class="hint" data-i18n="workspace.unblock.family.moveHint">If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.</p>
-<div class="ob-actions">
-<button type="button" class="button light" id="ob-family-move" data-i18n="workspace.unblock.family.moveMake">Make a message with the new address</button>
-<button type="button" class="button light" id="ob-family-members" data-i18n="workspace.unblock.family.onPhone">Show the guests on a phone or tablet</button>
-<button type="button" class="button light" id="ob-family-members-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
-</div>
-<div class="ob-review" id="ob-family-note" hidden></div>
-</div>
 </details>
 <details id="ob-family-lan">
 <summary data-i18n="workspace.unblock.family.lan">Share finds on home Wi-Fi</summary>
-<p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
-<p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.</p>
+<p class="hint" data-i18n="workspace.unblock.family.local">Only on your own Wi-Fi. Both computers must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</p>
+<p class="hint" data-i18n="workspace.unblock.family.how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other computer.</p>
 <div class="ob-actions">
 <button type="button" class="button light" id="ob-family-offer" data-i18n="workspace.unblock.family.offer">Share once</button>
 <button type="button" class="button light" id="ob-family-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button>
 </div>
 <div id="ob-family-wait" class="ob-review" hidden>
 <p id="ob-family-left" role="status"></p>
-<div id="ob-family-code-qr"></div>
 <div class="ob-actions"><button type="button" class="button light" id="ob-family-copy-code" data-i18n="workspace.unblock.family.copyCode">Copy pairing code</button></div>
 </div>
 <form id="ob-family-receive" autocomplete="off">
-<label><span data-i18n="workspace.unblock.family.code">Code from your other device</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
+<label><span data-i18n="workspace.unblock.family.code">Code from your other computer</span><input type="password" autocomplete="off" id="ob-family-code" dir="ltr" spellcheck="false" maxlength="70" required></label>
 <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.family.receive">Receive once and review</button></div>
 </form>
 </details>
 <div id="ob-family-message" role="status"></div>
-</details>
-</div>
-<div hidden>
-<details class="ob-section" id="ob-homeexit">
-<summary><span data-i18n="workspace.unblock.homeexit.title">Exit through your home while travelling</span></summary>
-<p class="hint" data-i18n="workspace.unblock.homeexit.hint">Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.</p>
-<div class="ob-lines" id="ob-homeexit-setup">
-<div class="ob-actions"><button type="button" class="button primary" id="ob-homeexit-check" data-i18n="workspace.unblock.homeexit.check">Check my home network</button></div>
-<p class="hint" data-i18n="workspace.unblock.homeexit.checkHint">The app asks your router and the server stun.cloudflare.com for the address of your home. The check opens nothing.</p>
-<div class="ob-review" id="ob-homeexit-verdict" role="status" hidden></div>
-<form id="ob-homeexit-form" autocomplete="off" hidden>
-<label id="ob-homeexit-name-box"><span data-i18n="workspace.vpn.deviceName">Device name</span><input id="ob-homeexit-name" type="text" maxlength="40" required autocomplete="off"></label>
-<p class="hint" id="ob-homeexit-known" hidden></p>
-<label><span data-i18n="workspace.unblock.homeexit.host">Internet name of your home (DDNS), if you have one</span><input id="ob-homeexit-host" type="text" dir="ltr" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
-<p class="hint" data-i18n="workspace.unblock.homeexit.hostHint">Your provider may change the address of your home, and then every device needs a new code. A name follows the address.</p>
-<label class="check-label" id="ob-homeexit-myself-box" hidden><input type="checkbox" id="ob-homeexit-myself" autocomplete="off"><span data-i18n="workspace.unblock.homeexit.myself">I have opened the port on the router myself</span></label>
-<label class="check-label"><input type="checkbox" id="ob-homeexit-auto" autocomplete="off"><span data-i18n="workspace.unblock.homeexit.auto">Turn on by itself when the app starts</span></label>
-<div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.preview">See what will change</button></div>
-</form>
-<div class="ob-review" id="ob-homeexit-review" hidden>
-<p id="ob-homeexit-ports"></p>
-<p data-i18n="workspace.unblock.homeexit.terms">Everything your devices do online will look as if it was done from home. They do not get into the home network itself. Their traffic passes your provider twice, in and out.</p>
-<div class="ob-actions"><button type="button" class="button primary" id="ob-homeexit-start" data-i18n="workspace.unblock.turnOn">Turn on</button></div>
-</div>
-</div>
-<div class="ob-lines" id="ob-homeexit-live" hidden>
-<p id="ob-homeexit-now" role="status"></p>
-<div id="ob-homeexit-notes"></div>
-<ul class="ob-nodes" id="ob-homeexit-list" data-tool-exclude></ul>
-<form id="ob-homeexit-add" autocomplete="off">
-<div class="ob-inline">
-<label><span data-i18n="workspace.vpn.deviceName">Device name</span><input id="ob-homeexit-more" type="text" maxlength="40" required autocomplete="off"></label>
-<button type="submit" class="button light" data-i18n="workspace.unblock.homeexit.add">Add a device</button>
-</div>
-</form>
-<div class="ob-actions"><button type="button" class="button light" id="ob-homeexit-stop" data-i18n="workspace.unblock.turnOff">Turn off</button></div>
-</div>
-<div class="ob-review" id="ob-homeexit-code" hidden></div>
-<div class="ob-job" data-ob-job="homeexit.check homeexit.start homeexit.add homeexit.remove" hidden></div>
-<div id="ob-homeexit-message" role="status"></div>
-<p class="hint"><a id="ob-homeexit-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.homeexit.guide">How it works, step by step</a></p>
-</details>
-</div>
-<div hidden>
-<button type="button" id="ob-homepc-open" data-ob-open="homepc">
-<span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg></span>
-<span data-i18n="workspace.unblock.homepc.title">Home computer from another city</span>
-</button>
-<details class="ob-section" id="ob-homepc">
-<summary><span data-i18n="workspace.unblock.homepc.title">Home computer from another city</span></summary>
-<p class="hint" data-i18n="workspace.unblock.homepc.hint">Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.</p>
-<p class="hint" data-i18n="workspace.unblock.homepc.tunnelStays">The profile for this computer works in WireGuard on its own. When you close access or the time is over, turn that tunnel off in WireGuard too, or apply the new profile.</p>
-<p id="ob-homepc-status" class="hint" role="status"></p>
-<div class="ob-risk" id="ob-homepc-protected" hidden>
-<p id="ob-homepc-protected-text"></p>
-<div class="ob-actions">
-<button type="button" class="button light compact" id="ob-homepc-guard-btn" data-i18n="workspace.unblock.shield.title">Protection</button>
-</div>
-</div>
-<div id="ob-homepc-active" hidden>
-<p id="ob-homepc-summary" class="hint" role="status"></p>
-<ul class="ob-nodes" id="ob-homepc-list" data-tool-exclude></ul>
-<div class="ob-actions">
-<button type="button" class="button light" id="ob-homepc-host-btn" data-i18n="workspace.unblock.homepc.hostProfile">Profile for this computer</button>
-<button type="button" class="button light" id="ob-homepc-stop" data-i18n="workspace.unblock.homepc.turnOff">Turn off access</button>
-</div>
-<div class="ob-review" id="ob-homepc-host-box" hidden>
-<p class="hint" data-i18n="workspace.unblock.homepc.hostHint">Keep this profile on the home computer and apply it in WireGuard. Limit access with your firewall before connecting.</p>
-<pre class="ob-pre" id="ob-homepc-host-code" dir="ltr" translate="no"></pre>
-<div class="ob-actions">
-<button type="button" class="button light" id="ob-homepc-host-copy" data-i18n="workspace.unblock.homepc.copyProfile">Copy profile</button>
-<button type="button" class="button light" id="ob-homepc-host-save" data-i18n="workspace.unblock.phone.file">Save file</button>
-<button type="button" class="button light" id="ob-homepc-host-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
-</div>
-</div>
-</div>
-<form id="ob-homepc-form" autocomplete="off">
-<fieldset class="ob-choices">
-<legend data-i18n="workspace.unblock.homepc.what">What to open</legend>
-<label><input type="checkbox" id="ob-homepc-s-desktop" value="desktop"><span><b data-i18n="workspace.unblock.homepc.s.desktop">Desktop (RDP)</b><small>TCP 3389</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-vnc" value="desktop_vnc"><span><b data-i18n="workspace.unblock.homepc.s.vnc">Screen sharing (VNC)</b><small>TCP 5900</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-files" value="files"><span><b data-i18n="workspace.unblock.homepc.s.files">Files (SFTP / SSH)</b><small>TCP 22</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-smb" value="files_smb"><span><b data-i18n="workspace.unblock.homepc.s.smb">Shared folders (SMB)</b><small>TCP 445</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-moonlight" value="moonlight"><span><b>Moonlight</b><small>TCP 47984, 47989, 48010 · UDP 47998–48000</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-steam" value="steam_link"><span><b>Steam Link</b><small>TCP 27036 · UDP 27031, 27036</small></span></label>
-<label><input type="checkbox" id="ob-homepc-s-custom" value="custom"><span><b data-i18n="workspace.unblock.homepc.s.custom">Custom port</b><small data-i18n="workspace.unblock.homepc.s.customHint">One port of your choice</small></span></label>
-</fieldset>
-<div class="ob-fields two" id="ob-homepc-custom-fields" hidden>
-<label><span data-i18n="workspace.unblock.homepc.port">Port</span><input id="ob-homepc-port" type="number" min="1" max="65535" placeholder="3389" autocomplete="off"></label>
-<label><span data-i18n="workspace.unblock.homepc.protocol">Protocol</span>
-<select id="ob-homepc-protocol" autocomplete="off">
-<option value="tcp">TCP</option>
-<option value="udp">UDP</option>
-<option value="both">TCP + UDP</option>
-</select>
-</label>
-</div>
-<div class="ob-fields two">
-<label><span data-i18n="workspace.unblock.homepc.label">Device name</span><input id="ob-homepc-label" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="My laptop"></label>
-<label><span data-i18n="workspace.unblock.homepc.hours">Access lifetime, hours</span><input id="ob-homepc-hours" type="number" required min="1" max="720" value="24" autocomplete="off"></label>
-</div>
-<div class="ob-days" role="group" aria-describedby="ob-homepc-ends">
-<button type="button" class="button light compact" data-homepc-hours="1" data-i18n="workspace.unblock.homepc.h1">1 hour</button>
-<button type="button" class="button light compact" data-homepc-hours="6" data-i18n="workspace.unblock.homepc.h6">6 hours</button>
-<button type="button" class="button light compact" data-homepc-hours="24" data-i18n="workspace.unblock.help.day1">1 day</button>
-<button type="button" class="button light compact" data-homepc-hours="168" data-i18n="workspace.unblock.help.day7">7 days</button>
-<small id="ob-homepc-ends" data-i18n="workspace.unblock.homepc.ends">Expiry is required. When the time is over, turn the profile off in WireGuard too.</small>
-</div>
-<details id="ob-homepc-addr-box">
-<summary data-i18n="workspace.unblock.homepc.address">Reachable address (optional)</summary>
-<div class="ob-fields two">
-<label><span data-i18n="workspace.unblock.homepc.endpoint">Home address (HOST:51820)</span><input id="ob-homepc-endpoint" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="host.example:51820"></label>
-<label><span data-i18n="workspace.unblock.homepc.relay">Own relay (optional)</span><input id="ob-homepc-relay" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="relay.example:51820"></label>
-</div>
-<p class="hint" data-i18n="workspace.unblock.homepc.natNote">Behind provider NAT direct incoming connections may fail. Use your own reachable relay if needed.</p>
-</details>
-<div class="ob-actions">
-<button type="submit" class="button primary" id="ob-homepc-preview" data-i18n="workspace.unblock.preview">See what will change</button>
-</div>
-</form>
-<div class="ob-review" id="ob-homepc-review" role="status" hidden></div>
-<div class="ob-review" id="ob-homepc-invite" hidden>
-<p data-i18n="workspace.unblock.homepc.inviteReady">One-time code created. Send it privately to your second device or prepare the WireGuard profile now.</p>
-<div class="ob-risk" data-i18n="workspace.unblock.homepc.secret">This code and profile give access to this computer. Do not share them with strangers.</div>
-<code id="ob-homepc-ticket-code" dir="ltr" translate="no"></code>
-<div class="ob-actions">
-<button type="button" class="button light" id="ob-homepc-ticket-copy" data-i18n="workspace.unblock.homepc.copyCode">Copy one-time code</button>
-<button type="button" class="button primary" id="ob-homepc-claim-now" data-i18n="workspace.unblock.homepc.makeProfile">Prepare WireGuard profile</button>
-<button type="button" class="button light" id="ob-homepc-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
-</div>
-</div>
-<div class="ob-review" id="ob-homepc-client" hidden>
-<p data-i18n="workspace.unblock.homepc.clientReady">Import this profile in WireGuard on your second device.</p>
-<div class="ob-qr-stage" id="ob-homepc-qr"></div>
-<p class="hint" id="ob-homepc-no-qr" hidden data-i18n="workspace.unblock.homepc.noQr">This profile is too large for a QR code. Copy it or save the file.</p>
-<pre class="ob-pre" id="ob-homepc-client-code" dir="ltr" translate="no"></pre>
-<div class="ob-actions">
-<button type="button" class="button light" id="ob-homepc-client-copy" data-i18n="workspace.unblock.homepc.copyProfile">Copy profile</button>
-<button type="button" class="button light" id="ob-homepc-client-save" data-i18n="workspace.unblock.phone.file">Save file</button>
-<button type="button" class="button light" id="ob-homepc-client-hide" data-i18n="workspace.unblock.phone.hide">Hide</button>
-</div>
-</div>
-<details id="ob-homepc-claim-fold">
-<summary data-i18n="workspace.unblock.homepc.activate">Activate an existing one-time code</summary>
-<form id="ob-homepc-claim-form" autocomplete="off">
-<label><span data-i18n="workspace.unblock.homepc.codeInput">One-time code</span><input id="ob-homepc-claim-input" type="password" dir="ltr" autocomplete="off" spellcheck="false" maxlength="128" required></label>
-<div class="ob-actions">
-<button type="submit" class="button light" data-i18n="workspace.unblock.homepc.makeProfile">Prepare WireGuard profile</button>
-</div>
-</form>
-</details>
-<div id="ob-homepc-message" role="status"></div>
 </details>
 </div>
 <template id="ob-apple-template">
@@ -4677,7 +4354,6 @@ data-i18n="workspace.runForecast.compare">Compare forecasts</button>
 </div>
 </div>
 </div>
-<section class="card help-faq-card" id="help-tree"></section>
 <section class="card" id="version-settings"></section>
 <section class="card" id="issue-report" data-tool-destination
 data-i18n-aria-label="workspace.issue.title" aria-label="Report a problem"></section>
@@ -5198,7 +4874,7 @@ aria-label="Funnel: how many addresses entered each stage and what was lost">
 </section>
 </section>
 <footer>
-<span>PROXY WORKBENCH <b id="product-version">4.7.0</b></span>
+<span>PROXY WORKBENCH <b id="product-version">4.6.1</b></span>
 <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
 <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
 <select id="start-tab">
@@ -6177,9 +5853,6 @@ aria-controls="merge-views" data-i18n="workspace.mergeViews.title">Import from e
 <p data-i18n="workspace.github.closedText">Give the app itself: as a file on a USB stick or over Wi-Fi. No internet is needed to receive it.</p>
 <button type="button" class="gh-quiet" id="gh-handoff" data-i18n="workspace.github.closedRun">Give it without internet</button>
 </details>
-<div id="gh-share-close-box">
-<button type="button" class="gh-quiet" id="gh-share-internet" data-i18n="workspace.unblock.ways.w.shareClose">Share internet with someone close</button>
-</div>
 </div>
 <div data-gh-view="lists" hidden>
 <p class="gh-lead" data-i18n="workspace.github.listsWarn">Send only what is already open to everybody. No keys of your own and no links with a password.</p>

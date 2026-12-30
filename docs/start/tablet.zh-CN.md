@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "平板电脑 VPN：Android 和 iPad"
-description: "在 Android 平板（Android 8 或更新）上安装 Workbench VPN，或在 iPad 上使用免费的 App Store 应用配合我们的公开列表。"
+description: "在 Android 平板（Android 10 或更新）上安装 Workbench VPN，或在 iPad 上使用免费的 App Store 应用配合我们的公开列表。"
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-可以，它支持平板电脑。Android 平板（Android 8 或更新版本）可直接运行我们免费的 **Workbench VPN** 应用。iPad（iPadOS 15 或更新版本）可以通过免费的 App Store 应用配合我们的公开服务器列表连接，也可以通过电脑或 Android 手机连接。
+可以，它支持平板电脑。Android 平板（Android 10 或更新版本）可直接运行我们免费的 **Workbench VPN** 应用。iPad（iPadOS 15 或更新版本）可以通过免费的 App Store 应用配合我们的公开服务器列表连接，也可以通过电脑或 Android 手机连接。
 
 **需要的按钮：连接**
 
 ## 在 Android 平板上
 
-需要 Android 8 或更新版本，无需账号。
+需要 Android 10 或更新版本，无需账号。
 
 1. 在平板上打开[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)，点按 Android 安装文件（`.apk`）。优先选择 `ARM64`；如果平板拒绝安装，请改用 `ARMv7`（在 Chromebook 或模拟器上使用 `x86-64`）。
 2. 打开下载的文件。提示时允许浏览器安装应用，然后点按 **安装**。

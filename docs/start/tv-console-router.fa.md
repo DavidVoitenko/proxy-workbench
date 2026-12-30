@@ -16,7 +16,7 @@ order: 16
 | دستگاه | چه چیزی کمک می‌کند | آیا رایانه باید روشن بماند؟ |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.fa.md)، [Nintendo Switch و Switch 2](nintendo-switch.fa.md)، تلویزیونی با تنظیم پروکسی | نشانی و درگاه از گوشی Android یا رایانه | بله (یا گوشی) |
-| [گوشی Android قدیمی‌تر از نسخهٔ 8](#old-phone) | نشانی و درگاه از رایانه | بله |
+| [گوشی Android قدیمی‌تر از نسخهٔ 10](#old-phone) | نشانی و درگاه از رایانه | بله |
 | [Android TV، Google TV، تی‌وی باکس‌ها، Fire TV](android-tv.fa.md) | برنامهٔ ما روی خود تلویزیون | نه |
 | [Xbox (Series X، Series S، One)](xbox.fa.md) | نقطهٔ اتصال Windows، کابل Ethernet از Windows، روتر یا [دروازهٔ سیمی Linux](home-gateway.fa.md) | بله، یا روتر / Linux |
 | [Apple TV (tvOS)](apple-tv.fa.md) | برنامهٔ رایگان App Store (tvOS 17+)، [دروازهٔ سیمی Linux](home-gateway.fa.md)، روتر، انعکاس صفحهٔ AirPlay یا HDMI | نه (برنامه/روتر) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## گوشی Android قدیمی‌تر از نسخهٔ 8
+## گوشی Android قدیمی‌تر از نسخهٔ 10
 
 1. مراحل ۱ تا ۳ بالا را در رایانه انجام دهید تا **Address** (نشانی) و **Port** (درگاه) را بگیرید.
 2. در گوشی، **تنظیمات ← Wi-Fi** (یا **شبکه و اینترنت ← Wi-Fi**) را باز کنید. روی شبکهٔ Wi-Fi خانه انگشتتان را نگه دارید یا نماد تنظیماتش را بزنید و **ویرایش شبکه** را انتخاب کنید.

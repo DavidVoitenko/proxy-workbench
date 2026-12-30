@@ -147,7 +147,7 @@ no proof of authorship or encryption.
 
 ## Windows recovery without installing Python
 
-**Since 3.3.0, in the Windows x64 builds.** A separate, trusted
+**After 3.2.0, in new Windows x64 builds.** A separate, trusted
 [console EXE can manage a signed portable kit](../development/windows-kit-recovery.md).
 Check `proxy-workbench-cli.exe portable-kit --help`. For the four
 kit maintenance commands below, you can replace
@@ -325,7 +325,7 @@ If incomplete, restore from the intact backup to another unused folder.
 
 ## Manage a Linux AppImage without a Python installation
 
-**Since 3.3.0.** Run
+**After 3.2.0, from source or a newly built image.** Run
 `"$TOOL" appimage --help` with the absolute path of a trusted working
 Workbench AppImage in `TOOL`. The image includes the maintenance commands
 and their Python runtime. If you have the wheel installed, replace
@@ -575,7 +575,7 @@ take a new hash from an unverified copy.
 
 ## Build a private Linux copy with two publisher keys
 
-**Since 3.3.0.** Use a trusted Git checkout with the project
+**After 3.2.0, from source.** Use a trusted Git checkout with the project
 dependencies installed. Obtain separate Ed25519 public keys for the asset
 catalog and Desktop updates. Each local `.pub` file holds 64 hexadecimal
 digits. Use regular files with no links or `..` path components. Never
@@ -635,11 +635,11 @@ Keep the build receipt separately. Replace `ZIP_HASH` with its `zip_sha256`.
 The receipt also lists the archive size in `bytes`, the number of application
 `files` excluding the manifest and the `manifest_sha256` for the unpacked
 folder. On another machine, take a separately trusted copy of
-[`portable_verify.py`](../../proxy_workbench/delivery/portable_verify.py) and the independently
+[`delivery/portable_verify.py`](../../proxy_workbench/delivery/portable_verify.py) and the independently
 obtained ZIP digest. This one-file verifier requires only Python 3.11+.
 
 ```sh
-python3 -I -B portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+python3 -I -B delivery/portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
 ```
 
 The standalone verifier requires the digest and reads no Git checkout. It

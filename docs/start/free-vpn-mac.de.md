@@ -41,7 +41,6 @@ Nein. macOS meldet der App nicht zuverlässig, welches Programm eine Verbindung 
 
 - **Safari zeigt weiter Ihr altes Land.** Pausieren Sie iCloud Private Relay in den macOS-Einstellungen oder schalten Sie [**Ganzer Computer**](whole-computer.de.md) ein ([Safari-Anleitung](safari-mac.de.md)).
 - **Der Knopf Trotzdem öffnen fehlt.** Starten Sie die App zuerst einmal, damit macOS den Versuch vermerkt; der Knopf erscheint danach etwa eine Stunde lang.
-- **Es gibt keinen Knopf Fertig.** Sie haben macOS 14 oder älter. Klicken Sie auf **Abbrechen**, dann bei gedrückter Ctrl-Taste auf die App im Ordner **Programme**, wählen Sie **Öffnen** und noch einmal **Öffnen**.
 - **Ein anderes VPN ist aktiv.** Trennen Sie zuerst das andere VPN oder lesen Sie [Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md).
 - **Kein Internet nach einem Absturz.** Öffnen Sie Proxy Workbench erneut, um die Proxy-Einstellungen wiederherzustellen, oder folgen Sie [Internet nach einem VPN reparieren](fix-internet.de.md).
 

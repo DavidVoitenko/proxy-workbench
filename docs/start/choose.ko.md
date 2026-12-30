@@ -61,7 +61,7 @@ order: 0
 
 - **은행 같은 몇몇 사이트만 돼요:** [허용된 사이트만 열려요](allowed-sites-only.ko.md).
 - **사이트 하나가 안 열려요:** [이유 찾기](site-does-not-open.ko.md).
-- **앱이 작동하지 않아요:** [표시된 메시지 찾기](messages.ko.md) · [질문 세 개, 할 일 하나](it-does-not-work.ko.md#tree)
+- **앱이 작동하지 않아요:** [표시된 메시지 찾기](it-does-not-work.ko.md).
 - **연결됐는데 아무것도 안 열려요:** [다섯 가지 이유](connected-but-nothing-opens.ko.md).
 
 ## 다른 VPN

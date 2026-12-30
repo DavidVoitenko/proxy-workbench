@@ -430,17 +430,13 @@ so the line goes when nothing but names of languages is in it.
       const heading = prose.querySelector('h1');
       if (heading) heading.after(filterWrap);
       filterWrap.hidden = false;
+      const items = [...prose.querySelectorAll('ul > li')];
       const norm = s => s.toLocaleLowerCase().replaceAll('ё', 'е').trim();
-      let items, index, lists, subLabels, h3s, h2s;
-      const collect = () => {
-        items = [...prose.querySelectorAll('ul > li')];
-        index = items.map(li => [li, norm(li.textContent)]);
-        lists = [...prose.querySelectorAll('ul')];
-        subLabels = [...prose.querySelectorAll('p')].filter(p => p.children.length === 1 && p.firstElementChild.tagName === 'STRONG' && p.nextElementSibling?.tagName === 'UL');
-        h3s = [...prose.querySelectorAll('h3')];
-        h2s = [...prose.querySelectorAll('h2')];
-      };
-      collect();
+      const index = items.map(li => [li, norm(li.textContent)]);
+      const lists = [...prose.querySelectorAll('ul')];
+      const subLabels = [...prose.querySelectorAll('p')].filter(p => p.children.length === 1 && p.firstElementChild.tagName === 'STRONG' && p.nextElementSibling?.tagName === 'UL');
+      const h3s = [...prose.querySelectorAll('h3')];
+      const h2s = [...prose.querySelectorAll('h2')];
       const foundWord = countEl.dataset.found || 'Found:';
       const noneWord = countEl.dataset.none || 'Nothing matches.';
 
@@ -486,63 +482,6 @@ so the line goes when nothing but names of languages is in it.
         countEl.textContent = shown ? `${foundWord} ${shown}` : noneWord;
       };
       find.addEventListener('input', applyFilter);
-
-      // The functions for experienced people are a page of their own, so that this one opens fast. Their lists come in under their
-      // headings when the reader gets near, or searches. Without this script a link under each heading leads to them.
-      const rest = [...prose.querySelectorAll('p > a[href*="functions-expert"][href*="#expert-"]')];
-      let coming = null, aim = null;
-      const bringRest = async () => {
-        const answer = await fetch(rest[0].href.split('#')[0]);
-        if (!answer.ok) throw new Error(answer.status);
-        const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
-        const parts = rest.map(link => {
-          const mark = page.getElementById(link.hash.slice(1)), part = document.createDocumentFragment();
-          let node = mark?.parentElement.nextElementSibling?.nextElementSibling;       // after the mark and its heading
-          while (node && !node.querySelector(':scope > a[id^="expert-"]')) {
-            const next = node.nextElementSibling;
-            part.append(node);
-            node = next;
-          }
-          return part;
-        });
-        if (!parts.every(part => part.childElementCount)) throw new Error('empty');
-        // The reader stays where he is, also in a browser that does not hold the place by itself.
-        const near = [...h2s, ...h3s].filter(item => !item.hidden).sort((a, b) => Math.abs(a.getBoundingClientRect().top) - Math.abs(b.getBoundingClientRect().top))[0];
-        const root = document.documentElement, before = near?.getBoundingClientRect().top;
-        root.style.overflowAnchor = 'none';
-        rest.forEach((link, number) => link.parentElement.replaceWith(parts[number]));
-        if (aim) {
-          const to = aim, settle = () => { if (aim === to) to.scrollIntoView({ behavior: 'instant' }); };
-          settle();
-          // The smooth way to the old place may still be under way.
-          addEventListener('scrollend', settle, { once: true });
-          setTimeout(settle, 800);
-        }
-        else if (near) scrollBy({ top: near.getBoundingClientRect().top - before, behavior: 'instant' });
-        requestAnimationFrame(() => { root.style.overflowAnchor = ''; });
-        collect();
-        if (find.value) applyFilter();
-      };
-      const askRest = () => { coming ||= bringRest().catch(() => { coming = null; }); };
-      if (rest.length) {
-        const watch = new IntersectionObserver(entries => {
-          if (!entries.some(entry => entry.isIntersecting)) return;
-          watch.disconnect();
-          askRest();
-        }, { rootMargin: '1500px 0px' });
-        for (const link of rest) watch.observe(link);
-        for (const name of ['focus', 'input']) find.addEventListener(name, askRest);
-        // A link to one of these parts has to end there, though the lists above it are still on their way.
-        const border = h2s[h2s.length - 1];
-        const follow = () => {
-          const to = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-          aim = to && (to === border || border.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING) ? to : null;
-          if (aim) askRest();
-        };
-        follow();
-        addEventListener('hashchange', follow);
-        for (const name of ['wheel', 'touchmove', 'keydown']) addEventListener(name, () => { aim = null; }, { passive: true });
-      }
       clearBtn.addEventListener('click', () => { find.value = ''; applyFilter(); find.focus(); });
     }
   })();

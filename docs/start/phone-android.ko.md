@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-휴대전화에는 무료 앱 Workbench VPN이 있어요. 컴퓨터나 계정이 필요하지 않아요. Android 8 이상 휴대전화와 [태블릿](tablet.ko.md)용 앱이에요.
+휴대전화에는 무료 앱 Workbench VPN이 있어요. 컴퓨터나 계정이 필요하지 않아요. Android 10 이상 휴대전화와 [태블릿](tablet.ko.md)용 앱이에요.
 
 **눌러야 할 버튼: 연결**
 
@@ -78,7 +78,7 @@ order: 2
 
 휴대전화 화면에 나온 문구를 확인하세요.
 
-- **“패키지를 파싱하는 중 문제가 발생했습니다”.** 대부분 휴대전화가 너무 오래된 경우예요. **설정**에서 **휴대전화 정보**를 여세요. Android 8 이상이 필요해요. 이전 버전에서는 앱이 실행되지 않지만, [컴퓨터를 거치는 방법](tv-console-router.ko.md)은 쓸 수 있어요. Android 버전이 괜찮다면 파일이 끝까지 받아지지 않은 거예요. 파일을 삭제하고 다시 받으세요.
+- **“패키지를 파싱하는 중 문제가 발생했습니다”.** 대부분 휴대전화가 너무 오래된 경우예요. **설정**에서 **휴대전화 정보**를 여세요. Android 10 이상이 필요해요. 이전 버전에서는 앱이 실행되지 않지만, [컴퓨터를 거치는 방법](tv-console-router.ko.md)은 쓸 수 있어요. Android 버전이 괜찮다면 파일이 끝까지 받아지지 않은 거예요. 파일을 삭제하고 다시 받으세요.
 - **“앱이 휴대전화와 호환되지 않아서 설치되지 않았습니다”.** 잘못된 파일이에요. [다운로드 페이지](https://proxyworkbench.com/download.ko.html#android)에서 큰 버튼을 누르세요. 이 파일은 거의 모든 휴대전화에 맞아요. 이 파일도 설치되지 않고 휴대전화가 오래됐거나 TV 박스라면 버튼 아래의 다른 파일을 열어 `ARMv7`을 선택하세요. Chromebook이나 에뮬레이터는 `x86-64`가 필요해요.
 - **“패키지가 기존 패키지와 충돌하여 앱이 설치되지 않았습니다”.** 다른 곳에서 받은 Workbench VPN이 이미 설치돼 있어요. 기존 앱을 삭제하고 이 페이지의 파일로 설치하세요.
 - **Samsung 휴대전화에서 설치하거나 업데이트할 수 없어요.** 보안 기능인 Auto Blocker가 막고 있어요. **설정**, **보안 및 개인정보 보호**, **Auto Blocker**를 차례로 여세요. 기능을 끄고 앱을 설치한 다음 다시 켜세요.
@@ -109,7 +109,7 @@ Google은 [Android 개발자 인증](https://developer.android.com/developer-ver
 
 컴퓨터에 Android Platform Tools(`adb`)가 없으면 카드에 공식 Google 링크([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools))가 표시돼요. ZIP을 받아 **다운로드** 폴더 안에 `platform-tools`가 들어가도록 압축을 풀고 **Check again** (다시 확인)을 누르세요(또는 `platform-tools`를 표준 Android SDK 폴더에 두세요: Windows는 `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS는 `~/Library/Android/sdk/`, Linux는 `~/Android/Sdk/`). 프로그램은 `adb`를 몰래 다운로드하지 않아요.
 
-휴대전화는 Android 8 이상이어야 해요. 같은 버전이나 더 새 버전이 이미 설치돼 있으면 카드가 알려 줘요. 다른 사람이 서명한 사본은 자동으로 삭제하지 않아요. 휴대전화에 앱을 설치해 연 다음 **개발자 옵션**에서 **USB 디버깅**을 다시 끄세요.
+휴대전화는 Android 10 이상이어야 해요. 같은 버전이나 더 새 버전이 이미 설치돼 있으면 카드가 알려 줘요. 다른 사람이 서명한 사본은 자동으로 삭제하지 않아요. 휴대전화에 앱을 설치해 연 다음 **개발자 옵션**에서 **USB 디버깅**을 다시 끄세요.
 
 ## 작동하지 않을 때
 

@@ -19,12 +19,12 @@ order: 2.3
 
 | إصدار النظام | هل يشغّل Workbench VPN؟ | ما العمل |
 | --- | --- | --- |
-| EMUI 8 إلى 14 | إذا كان الجهاز يدعم Android 8 أو أحدث | ثبّت Workbench VPN مباشرة أدناه |
-| HarmonyOS 2 إلى 4 مع دعم تطبيقات Android | إذا كان الجهاز يدعم Android 8 أو أحدث | ثبّت Workbench VPN مباشرة أدناه |
-| EMUI 5 أو أقدم (Android 7 أو أقدم) | لا | استخدم بروكسي Wi-Fi من [كمبيوتر](tv-console-router.ar.md#old-phone) أو [هاتف آخر](share-from-phone.ar.md) |
+| EMUI 10 إلى 14 | إذا كان الجهاز يدعم Android 10 أو أحدث | ثبّت Workbench VPN مباشرة أدناه |
+| HarmonyOS 2 إلى 4 مع دعم تطبيقات Android | إذا كان الجهاز يدعم Android 10 أو أحدث | ثبّت Workbench VPN مباشرة أدناه |
+| EMUI 9 أو أقدم (Android 9 أو أقدم) | لا | استخدم بروكسي Wi-Fi من [كمبيوتر](tv-console-router.ar.md#old-phone) أو [هاتف آخر](share-from-phone.ar.md) |
 | HarmonyOS NEXT / HarmonyOS 5+ | لا | لا يشغّل ملفات Android بصيغة `.apk`، استخدم بروكسي من [كمبيوتر](tv-console-router.ar.md) أو [هاتف آخر](share-from-phone.ar.md) أو [موجّه](home-router.ar.md) |
 
-## التثبيت على EMUI 8+ أو HarmonyOS 2 إلى 4 (Android)
+## التثبيت على EMUI 10+ أو HarmonyOS 2 إلى 4 (Android)
 
 1. افتح [صفحة التنزيل](https://proxyworkbench.com/download.ar.html#android) ونزّل ملف `ARM64` بصيغة `.apk`.
 2. افتح الإعدادات ← الأمان (أو الأمان والخصوصية) ← مزيد من الإعدادات ← تثبيت التطبيقات من مصادر خارجية، واسمح لمتصفحك.
@@ -36,7 +36,7 @@ order: 2.3
 
 ## إذا لم يعمل
 
-- الملف لا يُفتح أو يظهر أنه غير متوافق. قد يعمل جهازك بنظام HarmonyOS NEXT (5+) أو EMUI 5 أو أقدم. استخدم بروكسي Wi-Fi من [كمبيوتر](tv-console-router.ar.md) أو [هاتف Android](share-from-phone.ar.md)، أو [موجّهًا مع خادمك الخاص](home-router.ar.md).
+- الملف لا يُفتح أو يظهر أنه غير متوافق. قد يعمل جهازك بنظام HarmonyOS NEXT (5+) أو EMUI 9 أو أقدم. استخدم بروكسي Wi-Fi من [كمبيوتر](tv-console-router.ar.md) أو [هاتف Android](share-from-phone.ar.md)، أو [موجّهًا مع خادمك الخاص](home-router.ar.md).
 - يبلّغ النظام عن برنامج ضار أو فيروس. توقف فورًا ولا تتجاوز التحذير، وتحقّق من SHA-256 للملف في صفحة التنزيل.
 - ينقطع VPN عند إطفاء الشاشة. تحقّق من إعداد البطارية «تشغيل التطبيقات» من الخطوة 5.
 

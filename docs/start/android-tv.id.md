@@ -13,13 +13,13 @@ order: 20
 
 Di Android TV, Google TV, TV box, dan Fire TV (yang mengizinkan pemasangan file APK), aplikasi dapat dipasang langsung di TV. Untuk TV tanpa Android dan Apple TV, gunakan router, pencerminan layar penuh, kabel HDMI, atau pengaturan proxy jika tersedia.
 
-Belum yakin sistem apa yang dipakai TV Anda? [Cara mana yang cocok untuk TV saya](tv-brands.id.md). Untuk Fire TV Stick lihat [Fire TV](fire-tv.id.md) (memerlukan Fire OS 7 atau lebih baru). Untuk Tizen dan webOS lihat [Samsung dan LG](tv-samsung-lg.id.md).
+Belum yakin sistem apa yang dipakai TV Anda? [Cara mana yang cocok untuk TV saya](tv-brands.id.md). Untuk Fire TV Stick lihat [Fire TV](fire-tv.id.md) (memerlukan Fire OS 8 atau lebih baru). Untuk Tizen dan webOS lihat [Samsung dan LG](tv-samsung-lg.id.md).
 
 **Tombol yang Anda perlukan: Hubungkan**
 
 ## Di Android TV, Google TV, TV box, atau Fire TV
 
-Anda memerlukan Android 8 atau lebih baru. Ambil `android-arm64.apk`. Jika TV menolaknya, ambil `android-armv7.apk`. Lihat [file mana yang harus diambil](../phone/personal-vpn-android.md#which-file-to-take).
+Anda memerlukan Android 10 atau lebih baru. Ambil `android-arm64.apk`. Jika TV menolaknya, ambil `android-armv7.apk`. Lihat [file mana yang harus diambil](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Cara memasukkan APK ke TV
 
@@ -56,7 +56,7 @@ Sebagian besar TV rumah Samsung (Tizen) dan LG (webOS) tidak punya pengaturan pr
 
 ## Jika tidak berhasil
 
-- **APK tidak terpasang.** Coba `android-armv7.apk` dan pastikan perangkat menjalankan Android 8 atau lebih baru.
+- **APK tidak terpasang.** Coba `android-armv7.apk` dan pastikan perangkat menjalankan Android 10 atau lebih baru.
 - **TV box tidak menampilkan permintaan izin VPN Android.** Sebagian TV box menghapus dialog tersebut, dan aplikasi akan melaporkannya. Gunakan kabel HDMI atau router sebagai gantinya.
 - **Samsung, LG, atau Apple TV tidak punya menu proxy.** Hal ini normal di model Tizen, webOS, dan tvOS rumahan. Gunakan router, pencerminan layar penuh, atau kabel HDMI.
 - **TV kehilangan internet setelah berbagi dihentikan.** Matikan proxy manual di pengaturan jaringan TV.

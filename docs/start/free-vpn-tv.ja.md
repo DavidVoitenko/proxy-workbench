@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "スマートテレビ・テレビボックス向け無料 VPN"
-description: "Android TV、Google TV、Fire TV（Fire OS 7 以降）に Workbench VPN を直接インストールする方法と、Samsung、LG、Apple TV での現実的な選択肢を紹介します。"
+description: "Android TV、Google TV、Fire TV（Fire OS 8 以降）に Workbench VPN を直接インストールする方法と、Samsung、LG、Apple TV での現実的な選択肢を紹介します。"
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-Android TV、Google TV（Android 8 以降）、Fire TV（Fire OS 7 以降）では、アカウントなしで <b>Workbench VPN</b> をテレビに直接無料でインストールできます。Samsung（Tizen）、LG（webOS）、Apple TV（tvOS）、Roku にはアプリを入れられないため、HDMI ミラーリングやルーターなど、下の方法を使ってください。
+Android TV、Google TV（Android 10 以降）、Fire TV（Fire OS 8 以降）では、アカウントなしで <b>Workbench VPN</b> をテレビに直接無料でインストールできます。Samsung（Tizen）、LG（webOS）、Apple TV（tvOS）、Roku にはアプリを入れられないため、HDMI ミラーリングやルーターなど、下の方法を使ってください。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ja.html">Proxy Workbench をダウンロード</a></p>
 
 ## Android TV・Google TV・Fire TV にインストールする手順
 
-1. テレビの<b>設定 → デバイス情報</b>でシステムを確認します（[メーカー別ガイド](tv-brands.ja.md)）。Android 8 以降、または Fire OS 7 以降が必要です（[Fire TV ガイド](fire-tv.ja.md)）。
+1. テレビの<b>設定 → デバイス情報</b>でシステムを確認します（[メーカー別ガイド](tv-brands.ja.md)）。Android 10 以降、または Fire OS 8 以降が必要です（[Fire TV ガイド](fire-tv.ja.md)）。
 2. テレビのブラウザーや Downloader で[ダウンロードページ](https://proxyworkbench.com/download.ja.html)から開くか、USB メモリ、または Android スマホの<b>Wi-Fi で共有</b>を使って、APK（`android-arm64.apk`、拒否されたら `android-armv7.apk`）をテレビに入れます（[詳細](android-tv.ja.md)）。
 3. 開発者向けオプションを有効にし（ビルド番号やデバイス名で OK を 7 回押す）、ブラウザー、Downloader、またはファイルマネージャーに不明なアプリのインストールを許可します。
 4. <b>Workbench VPN</b> をインストールして開きます。フォーカスは<b>接続</b>にあるので <b>OK</b> を押し、<b>同意して接続</b>または<b>他人のサーバーは使わない</b>を選んで、Android の VPN 確認画面を承認します。
@@ -39,7 +39,7 @@ Android TV、Google TV（Android 8 以降）、Fire TV（Fire OS 7 以降）で�
 
 ## うまくいかないとき
 
-- <b>APK がインストールできない。</b> Android 8 以降であることを確認し、`android-armv7.apk` を試してください。
+- <b>APK がインストールできない。</b> Android 10 以降であることを確認し、`android-armv7.apk` を試してください。
 - <b>Android の VPN 確認画面が出ない。</b> 一部のテレビボックスはシステムの VPN ダイアログを削除しています。HDMI ケーブルかルーターを使ってください。
 - <b>手動プロキシ共有を止めたあと、テレビのネットが切れた。</b> テレビのネットワーク設定で手動プロキシをオフにしてください。
 - <b>無料サーバーで動画が止まる・読み込みが続く。</b> 別の国に切り替えるか、[自分のサーバー](own-server.ja.md)を使ってください。

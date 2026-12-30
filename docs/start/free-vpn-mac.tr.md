@@ -41,7 +41,6 @@ Hayır. macOS, hangi programın bağlantı açtığını uygulamaya güvenilir b
 
 - **Safari hâlâ eski ülkenizi gösteriyor.** macOS ayarlarında iCloud Özel Geçiş’i duraklatın veya [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın ([Safari kılavuzu](safari-mac.tr.md)).
 - **Yine de aç düğmesi görünmüyor.** macOS’un denemeyi kaydetmesi için önce uygulamayı bir kez başlatın; düğme yaklaşık bir saat görünür.
-- **Bitti düğmesi yok.** macOS 14 veya daha eski bir sürüm kullanıyorsunuz. **Vazgeç** düğmesine tıklayın, **Uygulamalar** klasöründe Control tuşunu basılı tutarak uygulamaya tıklayın, **Aç** seçeneğini ve ardından yeniden **Aç** düğmesini seçin.
 - **Başka bir VPN etkin.** Önce diğer VPN’in bağlantısını kesin veya [Bağlandı ama hiçbir şey açılmıyor](connected-but-nothing-opens.tr.md) sayfasına bakın.
 - **Çökmeden sonra internet yok.** Proxy ayarlarını geri yüklemek için Proxy Workbench’i yeniden açın veya [VPN sonrası interneti düzelt](fix-internet.tr.md) adımlarını izleyin.
 

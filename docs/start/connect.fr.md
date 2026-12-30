@@ -29,8 +29,6 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ## Si ça n’a pas marché
 
-[Trois questions, une étape](it-does-not-work.fr.md#tree)
-
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
 - **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une heure et demie, l’application détecte un nouveau réseau et relance seule la recherche. Rien ne se passe ? Appuyez sur **Réessayer**.
 - **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement. »**

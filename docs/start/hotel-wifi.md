@@ -17,7 +17,7 @@ Hotel, café or airport Wi-Fi asks you to sign in on its own page, and a VPN can
 2. When the app says the network asks you to sign in first: on a computer open any ordinary site in your browser so the Wi-Fi sign-in page appears. On Android tap **Open sign-in page** (or **Sign in**): only that sign-in page goes past the VPN while your other apps stay protected.
 3. Complete the sign-in (room number, access code or accept button) and close the login page.
 4. Wait a few seconds. On a computer the search resumes by itself (the app watches for up to 30 minutes). On Android the search starts by itself after sign-in.
-5. For future trips on a computer, open **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**, mark your home Wi-Fi with **This network is mine**, and tick **Turn the VPN on in networks I have not marked as mine**. The first seconds in a new network still go without the VPN.
+5. For future trips on a computer, open **All ways and settings → Unfamiliar networks**, mark your home Wi-Fi with **This network is mine**, and tick **Turn the VPN on in networks I have not marked as mine**. The first seconds in a new network still go without the VPN.
 
 If **Always hide my address**, **Double** protection or Tor is on, the internet stays closed until connected. Press **Disconnect** first, sign in on the Wi-Fi page, then press **Connect** again ([Everything about the connection](../vpn/connection-control.md)).
 

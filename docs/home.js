@@ -18,16 +18,6 @@
   if (hero && orb) {
     const word = $('.orb-word', orb), state = $('.orb-state', hero), stages = $$('.stages li', hero);
     let run = 0, userToggled = false;
-    // The lit glass and the two other screens come after the page itself, on a slow network only when somebody reaches for the button.
-    const wake = () => hero.classList.add('is-awake');
-    const wakeAfterLoad = () => {
-      const net = navigator.connection;
-      const slow = net ? net.saveData || net.effectiveType !== '4g' : performance.now() > 5000;
-      if (!slow) wake();
-    };
-    if (document.readyState === 'complete') wakeAfterLoad();
-    else addEventListener('load', wakeAfterLoad, { once: true });
-    for (const name of ['pointerenter', 'focus']) orb.addEventListener(name, wake, { once: true });
     const face = (name, words, text) => {
       hero.dataset.state = name;
       word.textContent = words;
@@ -41,7 +31,6 @@
     };
     const switchOn = async quick => {
       const mine = run += 1;
-      wake();
       state.setAttribute('aria-live', quick ? 'off' : 'polite');       // Nobody hears of a connection that they did not ask for.
       face('search', orb.dataset.cancel || orb.dataset.server, orb.dataset.server);
       for (const [index, item] of stages.entries()) {
@@ -121,12 +110,6 @@
     calm.addEventListener('change', startCycle);
     new ResizeObserver(measure).observe(pin);
     new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; startCycle(); }, { threshold: .2 }).observe(vpn);
-    // The other two screens of the phone are fetched shortly before the first one is seen.
-    new IntersectionObserver(([entry], watcher) => {
-      if (!entry.isIntersecting) return;
-      watcher.disconnect();
-      vpn.classList.add('is-awake');
-    }, { rootMargin: '25% 0px' }).observe(vpn);
 
     for (const button of buttons) {
       button.addEventListener('click', () => {

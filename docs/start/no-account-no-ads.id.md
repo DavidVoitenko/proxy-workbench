@@ -49,7 +49,7 @@ Tidak. Siapa pun yang menjalankan server gratis tetap melihat alamat IP Anda dan
 
 ## Apakah bisa dipakai di ponsel tanpa akun juga?
 
-Ya. Di Android 8 atau lebih baru, pasang **Workbench VPN** dari halaman unduhan lalu hubungkan dengan satu ketukan tanpa membuat profil ([panduan Android](phone-android.id.md)).
+Ya. Di Android 10 atau lebih baru, pasang **Workbench VPN** dari halaman unduhan lalu hubungkan dengan satu ketukan tanpa membuat profil ([panduan Android](phone-android.id.md)).
 
 ## Jika tidak berhasil
 

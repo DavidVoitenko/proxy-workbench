@@ -31,11 +31,6 @@ This works on a computer and [on an Android phone](#on-an-android-phone).
 
 ![The app has found proxies that work](../assets/screenshots/open/quick-start-found.webp)
 
-## From the country table
-
-- **In the app.** Open **Internet → Countries** and press the proxies icon beside a country or **Proxies of this country** on the country page. **Proxies** opens with that country already selected. No search starts automatically: if the list is empty, the app offers a **Start search** button.
-- **On the website.** On the [proxies by country](https://proxyworkbench.com/proxies-country.html) page, the **Proxies of this country** button on a card copies that country's ready addresses in one click, one per line. Click the country name to open its full list and protocol filter.
-
 ## On an Android phone
 
 1. In [Workbench VPN](phone-android.md), tap **More**, then **Free proxies**.

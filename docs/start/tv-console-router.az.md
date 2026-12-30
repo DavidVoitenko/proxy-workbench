@@ -16,7 +16,7 @@ Konsola və ya televizora VPN-i həmişə quraşdırmaq olmur. Proxy telefonunuz
 | Cihaz | Nə kömək edir | Kompüter açıq qalmalıdır? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.az.md), [Nintendo Switch və Switch 2](nintendo-switch.az.md), proxy ayarı olan televizor | Android telefondan və ya kompüterdən ünvan və port | Bəli (və ya telefon) |
-| [8-dən köhnə Android telefon](#old-phone) | Kompüterdən ünvan və port | Bəli |
+| [10-dan köhnə Android telefon](#old-phone) | Kompüterdən ünvan və port | Bəli |
 | [Android TV, Google TV, TV pristavkalar, Fire TV](android-tv.az.md) | Birbaşa televizordakı tətbiqimiz | Xeyr |
 | [Xbox (Series X, Series S, One)](xbox.az.md) | Windows giriş nöqtəsi, Windows-dan Ethernet kabeli, yönləndirici və ya [kabelli Linux şlüzü](home-gateway.az.md) | Bəli, ya da yönləndirici / Linux |
 | [Apple TV (tvOS)](apple-tv.az.md) | Pulsuz App Store tətbiqi (tvOS 17+), [kabelli Linux şlüzü](home-gateway.az.md), yönləndirici, AirPlay ekran əks etdirməsi və ya HDMI | Xeyr (tətbiq/yönləndirici) / Linux |
@@ -40,7 +40,7 @@ Mağaza, video və yükləmələr bundan sonra kompüterdən keçir. Onlayn oyun
 
 <a id="old-phone"></a>
 
-## 8-dən köhnə Android telefon
+## 10-dan köhnə Android telefon
 
 1. **Address** (Ünvan) və **Port** almaq üçün yuxarıdakı 1-dən 3-dək addımları kompüterdə yerinə yetirin.
 2. Telefonda **Settings → Wi-Fi** (və ya **Network & internet → Wi-Fi**) bölməsini açın. Ev Wi-Fi şəbəkəsinə basıb saxlayın və ya onun ayarlar nişanına toxunun, sonra **Modify network** seçin.

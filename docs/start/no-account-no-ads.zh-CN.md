@@ -47,7 +47,7 @@ Proxy Workbench 是一款开源程序，它通过公开的第三方服务器与�
 
 ## 手机上也能免账号使用吗？
 
-可以。在 Android 8 及以上设备上，从下载页面安装 **Workbench VPN**，无需创建资料即可一键连接（[Android 指南](phone-android.zh-CN.md)）。
+可以。在 Android 10 及以上设备上，从下载页面安装 **Workbench VPN**，无需创建资料即可一键连接（[Android 指南](phone-android.zh-CN.md)）。
 
 ## 如果还是不行
 

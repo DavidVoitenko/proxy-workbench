@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Ev kompüterinə uzaqdan giriş"
-description: "Ev kompüterinə uzaqdan giriş: Moonlight, Steam Link, TCP. Kompüteri açıq saxlayın. CGNAT üçün vasitəçi lazım ola bilər."
+description: "Kompüteri açıq saxlayın. HOST yerinə kənardan əlçatan ünvan yazın. Ön baxış port açmır. CGNAT üçün vasitəçi lazım ola bilər."
 entrance: open
 order: 34.4
 ---

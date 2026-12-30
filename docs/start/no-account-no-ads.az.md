@@ -49,7 +49,7 @@ Xeyr. Pulsuz serveri kim işlədirsə, yenə IP ünvanınızı və açdığını
 
 ## Telefonda da hesabsız istifadə edə bilərəmmi?
 
-Bəli. Android 8 və ya daha yeni cihazlarda yükləmə səhifəsindən **Workbench VPN** quraşdırın və profil yaratmadan bir toxunuşla qoşulun ([Android təlimatı](phone-android.az.md)).
+Bəli. Android 10 və ya daha yeni cihazlarda yükləmə səhifəsindən **Workbench VPN** quraşdırın və profil yaratmadan bir toxunuşla qoşulun ([Android təlimatı](phone-android.az.md)).
 
 ## İşləmirsə
 

@@ -61,7 +61,7 @@ order: 0
 
 - <b>銀行など一部のサイトだけ開く：</b> [許可されたサイトしか開かない](allowed-sites-only.ja.md)。
 - <b>特定のサイトが開かない：</b> [原因を調べる](site-does-not-open.ja.md)。
-- <b>アプリが動かない：</b> [表示されたメッセージから対処する](messages.ja.md) · [3つの質問で、やることは1つ](it-does-not-work.ja.md#tree)
+- <b>アプリが動かない：</b> [表示されたメッセージから対処する](it-does-not-work.ja.md)。
 - <b>接続済みなのに何も開かない：</b> [5つの原因](connected-but-nothing-opens.ja.md)。
 
 ## 別のVPN

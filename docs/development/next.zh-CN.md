@@ -10,6 +10,7 @@
 - 为 Windows 和 Mac 安装程序签名，并检查更新后能否保留原有设置。
 - 在 Google Play 和 F-Droid 上发布 Workbench VPN。
 - 让游戏机使用手机共享的 VPN 连接，测试在线游戏和语音聊天。
+- 简化更换家庭共享服务器地址的步骤。
 - 委托独立机构对 VPN 和 Android 应用进行安全审计并公布结果。
 
 [投票决定优先顺序](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [提出建议](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [查看俄语互动路线图](https://proxyworkbench.com/roadmap.html)

@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "Fire TV Stick: cài ứng dụng VPN của chúng tôi"
-description: "Cài Workbench VPN trên Fire TV chạy Fire OS 7 trở lên, điều khiển bằng điều khiển từ xa và gỡ cài đặt."
+description: "Cài Workbench VPN trên Fire TV chạy Fire OS 8 trở lên, điều khiển bằng điều khiển từ xa và gỡ cài đặt."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Mở Settings → My Fire TV (hoặc Device & Software) → About rồi xem phiên bản hệ thống.
 
-- **Fire OS 7 trở lên:** có thể cài ứng dụng. Theo [danh sách của Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), các thiết bị này gồm Fire TV Stick 4K (2023), 4K Max (2023) và 4K Plus (2025). Nhóm này gồm Stick thế hệ 3, Stick Lite và 4K Max đời đầu.
-- **Fire OS 6 trở xuống:** không cài được vì ứng dụng cần Android 8 còn [Fire OS 6 là Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 trở lên:** có thể cài ứng dụng. Theo [danh sách của Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), các thiết bị này gồm Fire TV Stick 4K (2023), 4K Max (2023) và 4K Plus (2025).
+- **Fire OS 7 trở xuống:** không cài được vì ứng dụng cần Android 10 còn [Fire OS 7 là Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Nhóm này gồm Stick thế hệ 3, Stick Lite và 4K Max đời đầu.
 - **Vega OS:** tệp Android của chúng tôi không cài được ở đây. Ví dụ như 4K Select và các bản Stick năm 2026, xem [danh sách](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Nếu không tương thích, hãy dùng cáp HDMI từ máy tính hoặc [bộ định tuyến có máy chủ riêng](tv-console-router.vi.md#dành-cho-người-có-kinh-nghiệm-bộ-định-tuyến).

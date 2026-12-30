@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "免注册免费 Android VPN（APK 下载）"
-description: "在 Android 8 及以上设备上直接通过 APK 安装 Workbench VPN，无需注册账号、无广告、权限极少。"
+description: "在 Android 10 及以上设备上直接通过 APK 安装 Workbench VPN，无需注册账号、无广告、权限极少。"
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** 是一款适用于 Android 8 及以上手机和平板的免费开源应用（GPL-3.0）。它不需要注册账号，没有广告，不需要电脑，点一下就能连接。
+**Workbench VPN** 是一款适用于 Android 10 及以上手机和平板的免费开源应用（GPL-3.0）。它不需要注册账号，没有广告，不需要电脑，点一下就能连接。
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.zh-CN.html">下载 Proxy Workbench</a></p>
 
@@ -31,7 +31,7 @@ order: 63
 
 ## 需要哪个 Android 版本和哪些权限？
 
-需要 Android 8 及以上版本。它只申请 VPN 权限、仅在扫描二维码时申请相机权限，以及安装自身更新的权限。它绝不申请通讯录、位置、文件或短信权限（[权限说明](android-permissions.zh-CN.md)）。
+需要 Android 10 及以上版本。它只申请 VPN 权限、仅在扫描二维码时申请相机权限，以及安装自身更新的权限。它绝不申请通讯录、位置、文件或短信权限（[权限说明](android-permissions.zh-CN.md)）。
 
 ## 如何让银行应用不走 VPN？
 
@@ -40,7 +40,7 @@ order: 63
 ## 如果还是不行
 
 - **Samsung 阻止安装。** 安装期间请在 **设置 → 安全和隐私** 中关闭 **Auto Blocker**，安装完成后再重新打开。
-- **“解析软件包时出现问题。”** 请检查 **设置 → 关于手机**：需要 Android 8 或更高版本。旧手机可以使用电脑共享出来的 VPN（[详情](tv-console-router.zh-CN.md)）。
+- **“解析软件包时出现问题。”** 请检查 **设置 → 关于手机**：需要 Android 10 或更高版本。旧手机可以使用电脑共享出来的 VPN（[详情](tv-console-router.zh-CN.md)）。
 - **“应用不兼容。”** 请尝试下载页面上的 `ARMv7` APK（Chromebook 或模拟器请选 `x86-64`）。
 - **另一个 VPN 正在运行。** Android 同一时间只能运行一个 VPN。请先断开其他应用。
 

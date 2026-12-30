@@ -13,13 +13,13 @@ order: 20
 
 Android TV, Google TV, TV pristavkalar va Fire TV da (APK fayl o‘rnatish mumkin bo‘lgan joyda) ilova bevosita televizorga o‘rnatiladi. Androidsiz televizorlar va Apple TV uchun marshrutizator, butun ekranni aks ettirish, HDMI kabel yoki mavjud bo‘lsa proksi sozlamasidan foydalaning.
 
-Televizoringizda qaysi tizim borligini bilmaysizmi? [Mening televizorimga qaysi usul mos](tv-brands.uz.md). Fire TV Stick uchun [Fire TV](fire-tv.uz.md)ga qarang (Fire OS 7 yoki undan yangisi kerak). Tizen va webOS uchun [Samsung va LG](tv-samsung-lg.uz.md)ga qarang.
+Televizoringizda qaysi tizim borligini bilmaysizmi? [Mening televizorimga qaysi usul mos](tv-brands.uz.md). Fire TV Stick uchun [Fire TV](fire-tv.uz.md)ga qarang (Fire OS 8 yoki undan yangisi kerak). Tizen va webOS uchun [Samsung va LG](tv-samsung-lg.uz.md)ga qarang.
 
 **Kerakli tugma: Ulanish**
 
 ## Android TV, Google TV, pristavka yoki Fire TV da
 
-Android 8 yoki undan yangisi kerak. `android-arm64.apk` faylini oling. Televizor uni rad etsa, `android-armv7.apk` ni oling. [Qaysi faylni tanlash kerak](../phone/personal-vpn-android.md#which-file-to-take).
+Android 10 yoki undan yangisi kerak. `android-arm64.apk` faylini oling. Televizor uni rad etsa, `android-armv7.apk` ni oling. [Qaysi faylni tanlash kerak](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### APK faylni televizorga qanday o‘tkazish kerak
 
@@ -56,7 +56,7 @@ Aksariyat uy Samsung (Tizen) va LG (webOS) televizorlarining tarmoq menyusida pr
 
 ## Ishlamasa
 
-- **APK o‘rnatilmayapti.** `android-armv7.apk` faylini sinab ko‘ring va qurilmada Android 8 yoki undan yangisi ekanini tekshiring.
+- **APK o‘rnatilmayapti.** `android-armv7.apk` faylini sinab ko‘ring va qurilmada Android 10 yoki undan yangisi ekanini tekshiring.
 - **Pristavka Android VPN ruxsat so‘rovini ko‘rsatmayapti.** Ayrim TV pristavkalarda bu oyna olib tashlangan va ilova bu haqda xabar beradi. O‘rniga HDMI kabel yoki marshrutizatordan foydalaning.
 - **Samsung, LG yoki Apple TV da proksi menyusi yo‘q.** Oddiy Tizen, webOS va tvOS modellarida bu normal hol. Marshrutizator, butun ekranni aks ettirish yoki HDMI kabeldan foydalaning.
 - **Ulashish to‘xtagandan keyin televizorda internet yo‘qoldi.** Televizor tarmoq sozlamalarida qo‘lda proksini o‘chiring.

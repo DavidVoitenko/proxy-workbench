@@ -61,7 +61,7 @@ Chọn dòng đúng với bạn nhất. Mỗi trang chỉ có vài bước ngắ
 
 - **Chỉ vài trang hoạt động, như ngân hàng:** [chỉ mở được các trang được duyệt](allowed-sites-only.vi.md).
 - **Một trang web không mở được:** [tìm lý do](site-does-not-open.vi.md).
-- **Ứng dụng không hoạt động:** [tìm thông báo bạn thấy](messages.vi.md) · [Ba câu hỏi, một bước](it-does-not-work.vi.md#tree)
+- **Ứng dụng không hoạt động:** [tìm thông báo bạn thấy](it-does-not-work.vi.md).
 - **Đã kết nối nhưng không mở được gì:** [năm lý do](connected-but-nothing-opens.vi.md).
 
 ## Một VPN khác

@@ -24,7 +24,7 @@ Open **Results → Fresh** and expand a response. Check its time and target befo
 With Python 3.11+, Git and pipx available:
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.7.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1
 proxy-workbench --version
 proxy-workbench run --help
 ```
@@ -50,7 +50,7 @@ An echo service reporting an address is not proof that your target serves the ri
 
 ## Start from a source feed instead of a proxy list
 
-The **all-supported** set contains 93 supported feeds, not 93 guaranteed working proxies. This example starts from a feed rather than a local list. Replace both reserved example hostnames with a credential-free HTTPS fixture you own and an **authorized feed containing only test upstreams you may use**. Do not run these placeholders as-is.
+The **all-supported** set contains 113 supported feeds, not 113 guaranteed working proxies. This example starts from a feed rather than a local list. Replace both reserved example hostnames with a credential-free HTTPS fixture you own and an **authorized feed containing only test upstreams you may use**. Do not run these placeholders as-is.
 
 Create `target.json`:
 

@@ -31,7 +31,7 @@ SmartScreen may show “Unknown publisher” for an unsigned program. If the che
 
 ## How to run the ZIP without installing
 
-Choose **Extract all** and open `proxy-workbench-gui.exe` in the extracted folder. Keep all the files together, including the Mihomo archive. If you open the program inside the ZIP, it asks you to extract the files first. By default, the ZIP and installed app share the current Windows user's data in `%LOCALAPPDATA%\proxy-workbench`. Another user can sign in to their own Windows account for a separate profile.
+Choose **Extract all** and open `proxy-workbench-gui.exe` in the extracted folder. Keep all the files together, including the Mihomo archive. By default, the ZIP and installed app share the current Windows user's data in `%LOCALAPPDATA%\proxy-workbench`. Another user can sign in to their own Windows account for a separate profile.
 
 Want to keep data beside the program? Before the first launch, extract the ZIP to a private local folder outside OneDrive. Open PowerShell in that folder and run `.\proxy-workbench-cli.exe --portable`. The folder now holds your settings too. Keep it private. If OneDrive stores files online only, download the whole ZIP and extract it again to an empty local folder.
 
@@ -54,8 +54,7 @@ Yes. Under **All ways and settings → Choose which sites go through the connect
 - **The antivirus removes a file starting with `mihomo-`.** Check [the file name and the warning](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Keep antivirus protection on.
 - **Only the browser uses the VPN.** Turn on [**Entire computer**](whole-computer.md) and confirm the Windows permission dialog.
 - **After sleep or a Wi-Fi change.** Wait for the network to connect and check the status under **Internet**. If the network asks you to sign in, follow the app's instructions. Keep the kill switch on while troubleshooting.
-- **No internet after a crash or power loss.** When you sign out, restart or turn the computer off, the app puts the previous proxy back by itself. After a crash or power loss, reopen the same copy under the same Windows account. The app will try to restore the previous proxy for your connection. If it shows a recovery notice, choose **Check recovery** and review the settings before you press **Restore previous settings**. If another program changed the proxy, open [Fix internet after a VPN](fix-internet.md) and press **Inspect**. This changes nothing. You no longer have the app? In Windows open **Settings → Network & internet → Proxy → Use a proxy server**. If the address there is `127.0.0.1`, turn the proxy off.
-- **The app does not start with Windows.** Turn on [start at login](../program/windows-login.md) in the app again, even if you turned it off in Task Manager.
+- **No internet after a crash, power loss or Windows update.** Reopen the same copy under the same Windows account. The app will try to restore the previous proxy for your connection. If it shows a recovery notice, choose **Check recovery** and review the settings before you press **Restore previous settings**. If another program changed the proxy, open [Fix internet after a VPN](fix-internet.md) and press **Inspect**. This changes nothing.
 - **Work proxy and IPv6.** Leave company settings and IPv6 in place. If a policy or configuration script controls the proxy, ask your administrator how to use a VPN on that network.
 - **Sites open in Windows but fail in WSL 2.** On Windows 11 build 22621 or later you can [apply the WSL 2 settings](fix-internet.md#4-wsl-2-and-docker) separately and reverse them with **Undo**. Save your work and restart WSL after either change.
 

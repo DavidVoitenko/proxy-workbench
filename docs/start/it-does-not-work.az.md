@@ -11,241 +11,32 @@ order: 1
 
 [English](it-does-not-work.md)
 
-Kompüterdə solda **İnternet** bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
+**iPhone / iPad**. sing-box-da seçilmiş profili və VPN düyməsini yoxlayın. Qısayol işləmirsə, VPN-i oradan yandırın. Server siyahısını yeniləyin, başqa ölkə seçin və yenidən yoxlayın. [Parametrləri necə dəyişmək olar?](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md)
+
+Kompüterdə solda **Internet** (İnternet) bölməsini seçin və iri yazıya baxın: orada nə baş verdiyi göstərilir. Android telefonda [Hər şey qaydasındadır](#hər-şey-qaydasındadır) bölməsindən başlayın. Solda **Internet** (İnternet) yoxdur? [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) 4.0.0 və ya daha yeni versiyanı endirin.
+
+Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür. Böyük sətir: **Not connected** (Qoşulmayıb), **Looking for a server** (Server axtarılır), **You are connected** (Qoşulmusunuz), **On, without a server** (Aktivdir, serversiz), **Weak connection** (Zəif bağlantı), **Not yet** (Hələ yox), **No internet** (İnternet yoxdur). Düymələr və digər sözlər: **Internet** (İnternet), **Try again** (Yenidən yoxla), **All ways and settings** (Bütün üsullar və ayarlar), **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin), **For experienced people** (Təcrübəli istifadəçilər üçün), **My servers** (Serverlərim), **Check all** (Hamısını yoxlayın), **Does not work** (İşləmir), **Connect** (Qoşul), **Disconnect** (Bağlantını kəsin), **Details** (Ətraflı), **Restore the settings** (Ayarları bərpa edin), **How it works** (Necə işləyir), **It did not work? Write to us** (Alınmadı? Bizə yazın), **Copy and open Telegram** (Kopyala və Telegram aç), **Copy and open GitHub** (Kopyala və GitHub aç), **Only copy** (Yalnız kopyala).
 
 **Lazım olan düymə: Yenidən yoxla**
 
-<!-- help-tree: written by packaging/help_tree.py -->
-<a id="tree"></a>
-
-## Üç sual, bir addım
-
-**Hansı cihaz?**
-
-<a id="computer"></a>
-
-<details markdown="1">
-<summary>Kompüter</summary>
-
-**Nə görürsünüz?**
-
-<a id="off"></a>
-
-<details markdown="1">
-<summary>Qoşulmayıb</summary>
-
-Böyük dairəvi düyməyə basın.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
-
-</details>
-
-<a id="search"></a>
-
-<details markdown="1">
-<summary>Üç dəqiqədən çoxdur Server axtarılır yazılıb</summary>
-
-Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də basın.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
-
-</details>
-
-<a id="not-yet"></a>
-
-<details markdown="1">
-<summary>Hələ yox</summary>
-
-**Hansı şəbəkə?**
-
-- **Evdə və ya mobil internetdə**<br>Telefonunuzda internet paylaşımını yandırın, kompüterdəki Wi‑Fi siyahısından onu seçin və yenidən cəhd edin.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
-- **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
-- **Burada yalnız bəzi saytlar açılır**<br>Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Ev Wi-Fi-si kimi başqa şəbəkəni və ya belə məhdudiyyətlər üçün hazırlanmış açarı sınayın.<br>[Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md)
-
-</details>
-
-<a id="offline"></a>
-
-<details markdown="1">
-<summary>İnternet yoxdur</summary>
-
-**Hansı şəbəkə?**
-
-- **Evdə və ya mobil internetdə**<br>İnternet yoxdur. Wi-Fi və ya kabeli yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
-- **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
-
-</details>
-
-<a id="weak"></a>
-
-<details markdown="1">
-<summary>Zəif bağlantı</summary>
-
-Heç nə etmək lazım deyil: tətbiq başqa server seçir<br>[Sürəti və ünvanı yoxlayın](check-connection.az.md)
-
-</details>
-
-<a id="bare"></a>
-
-<details markdown="1">
-<summary>Aktivdir, serversiz</summary>
-
-Server vasitəsilə qoşul<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-
-</details>
-
-<a id="site"></a>
-
-<details markdown="1">
-<summary>Sayt açılmır?</summary>
-
-Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya messencer açılmır](site-does-not-open.az.md)
-
-</details>
-
-<a id="nothing"></a>
-
-<details markdown="1">
-<summary>Qoşulub, amma heç nə açılmır</summary>
-
-Server hazırda işləmir. Sonra yoxlayın və ya başqasını götürün.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-
-</details>
-
-<a id="proxy"></a>
-
-<details markdown="1">
-<summary>Serveriniz cavab vermir.</summary>
-
-Bu proxy cavab vermir. Ünvanı və portu yoxlayın və ya satıcıdan soruşun.<br>[Öz proxy serverimlə qoşulmaq](own-proxy.az.md)
-
-</details>
-
-<a id="after-vpn"></a>
-
-<details markdown="1">
-<summary>VPN-dən sonra interneti düzəldin</summary>
-
-VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç nəyi dəyişmədən və sayt açmadan yoxlayın. Tətbiq adları ipucudur, səbəb başqa ola bilər.<br>[VPN-dən sonra interneti düzəldin](fix-internet.az.md)<br>[İnternet tamamilə kəsilib](#gone)
-
-</details>
-
-<a id="start"></a>
-
-<details markdown="1">
-<summary>Sistem tətbiqi açmağa icazə vermir.</summary>
-
-[Tətbiqi təhlükəsiz açmaq qaydasına](../program/download-warnings.md#if-your-system-warns-about-a-download) baxın.
-
-</details>
-
-[Tətbiqin bütün mesajları](messages.az.md#computer)
-
-</details>
-
-<a id="android"></a>
-
-<details markdown="1">
-<summary>Android telefon</summary>
-
-**Nə görürsünüz?**
-
-[Hər şey qaydasındadır?](#health)
-
-<a id="android-blocked"></a>
-
-<details markdown="1">
-<summary>İnternet işləyir, amma bu şəbəkə yoxladığımız hər şeyi bloklayır.</summary>
-
-**Hansı şəbəkə?**
-
-- **Evdə və ya mobil internetdə**<br>Başqa şəbəkə seçin<br>[Android telefonda bloklanmış saytları açın](phone-android.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə öz səhifəsində daxil olmağınızı istəyir. Sonra axtarış özü başlayacaq.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
-- **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
-- **Burada yalnız bəzi saytlar açılır**<br>Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Mobil internetdə uçuş rejimini bir dəfə yandırıb-söndürmək kömək edə bilər.<br>[Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md)
-
-</details>
-
-<a id="android-offline"></a>
-
-<details markdown="1">
-<summary>Şəbəkə var, amma internet cavab vermir.</summary>
-
-İnternet yoxdur. Wi-Fi-ı, mobil məlumatı və ya balansınızı yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-
-</details>
-
-<a id="android-country"></a>
-
-<details markdown="1">
-<summary>Bu ölkədəki heç bir server hazırda cavab vermir.</summary>
-
-Ən sürətli ölkəni seçin<br>[Ölkə seçin](choose-country.az.md)
-
-</details>
-
-<a id="android-vpn"></a>
-
-<details markdown="1">
-<summary>Başqa VPN aktivdir və bu tətbiqin işləməsinə mane olur.</summary>
-
-VPN ayarlarını açın<br>[İstənilən VPN-i necə söndürmək və ya silmək olar](turn-off-vpn.az.md)
-
-</details>
-
-<a id="android-permission"></a>
-
-<details markdown="1">
-<summary>Qoşulmaq üçün Android-dən icazə verməyinizi gözləyir.</summary>
-
-Android VPN üçün icazənizi almadı. Düyməyə yenidən toxunun və Android pəncərəsində razılıq verin.<br>[Workbench VPN Android-də hansı icazələri istəyir?](android-permissions.az.md)
-
-</details>
-
-<a id="android-site"></a>
-
-<details markdown="1">
-<summary>Sayt açılmır?</summary>
-
-Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya messencer açılmır](site-does-not-open.az.md)
-
-</details>
-
-[Tətbiqin bütün mesajları](messages.az.md#android)
-
-</details>
-
-<a id="iphone"></a>
-
-<details markdown="1">
-<summary>iPhone və Apple TV</summary>
-
-**iPhone / iPad**. sing-box-da seçilmiş profili və VPN düyməsini yoxlayın. Qısayol işləmirsə, VPN-i oradan yandırın. Server siyahısını yeniləyin, başqa ölkə seçin və yenidən yoxlayın. [Parametrləri necə dəyişmək olar?](iphone-auto-switch.az.md) · [Tətbiqsiz və App Store olmadan](iphone-built-in-vpn.az.md)
-
-</details>
-
-<a id="tv"></a>
-
-<details markdown="1">
-<summary>Televizor və konsol</summary>
-
-- [Televizor, konsol və ya yönləndirici](tv-console-router.az.md)
-- [Android TV, Google TV, TV qutuları, Apple TV, Samsung və LG](android-tv.az.md)
-- [Fire TV Stick: VPN tətbiqimizi quraşdırın](fire-tv.az.md)
-- [PlayStation: PS5 və PS4 VPN üzərindən](playstation.az.md)
-- [VPN ilə Xbox: giriş nöqtəsi, kabel və ya yönləndirici](xbox.az.md)
-- [VPN vasitəsilə Nintendo Switch və Switch 2](nintendo-switch.az.md)
-
-</details>
-<!-- /help-tree -->
+## Yazıda nə göstərilir
+
+| Nə görürsünüz | Nə etməli |
+| --- | --- |
+| **Qoşulmayıb** | Böyük dairəvi düyməyə basın. |
+| Üç dəqiqədən çoxdur **Server axtarılır** yazılıb | Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də basın. |
+| **Qoşulmusunuz** və ya **Aktivdir, serversiz**, amma sayt açılmır | Səhifəni yeniləyin. Yenə açılmır? **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrənin** düyməsinə basın və [ünvanını daxil edin](site-does-not-open.az.md). |
+| **Zəif bağlantı** | Bir dəqiqə gözləyin. Tətbiq başqa server seçir. |
+| **Hələ yox** | **Yenidən yoxla** düyməsinə basın, sonra başqa Wi-Fi şəbəkəsini və ya telefonun giriş nöqtəsini sınayın. |
+| **İnternet yoxdur** | Wi-Fi-ni və ya kabeli yoxlayın. İnternet olmadıqda tətbiq kömək edə bilməz. |
 
 ## Öz proxy-niz cavab vermir
 
-1. **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Serverlərim** düymələrinə basın.
-2. **Hamısını yoxla** düyməsinə basın. İşləyən proxy-nin və ya serverin yanında, məsələn, **84 ms** görünür.
+1. **Bütün üsullar və ayarlar**, sonra **Təcrübəli istifadəçilər üçün** və **Serverlərim** düymələrinə basın.
+2. **Hamısını yoxlayın** düyməsinə basın. İşləyən proxy-nin və ya serverin yanında, məsələn, **84 ms** görünür.
 3. Hamısında **İşləmir** yazılıb? Satıcıdan başqa proxy istəyin. Yaxud onları silin, **İnternet** bölməsinə qayıdın və **Qoşul** düyməsinə basın: tətbiq pulsuz serverlər axtarır.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Yoxlamadan sonra serverlərin siyahısı, cavab vaxtları və İşləmir qeydi -->
-
-<a id="gone"></a>
 
 ## İnternet tamamilə kəsilib
 
@@ -255,8 +46,6 @@ Bu hissənin şəklini indi çəkin: internet olmayanda bu səhifəni aça bilm�
 2. Tətbiq başlamır? Proxy-ni əl ilə söndürün.
    - **Windows:** **Ayarlar → Şəbəkə və internet → Proxy** bölməsini açın və **Əl ilə proxy quraşdırması** hissəsini tapın. Windows 11-də **Proxy serverdən istifadə et** seçiminin yanındakı düyməyə basın, keçidi söndürün və **Saxla** düyməsinə basın. Windows 10-da **Proxy serverdən istifadə et** seçimini söndürün.
    - **macOS:** **Sistem ayarları → Şəbəkə** bölməsini açın, bağlantınızı seçin, sonra **Ətraflı → Proxy-lər** bölməsinə keçin. **Veb proxy (HTTP)** və **Təhlükəsiz veb proxy (HTTPS)** seçimlərini söndürüb **OK** düyməsinə basın.
-
-<a id="health"></a>
 
 ## Hər şey qaydasındadır?
 
@@ -271,9 +60,9 @@ Android tətbiqində **Daha çox**, sonra **Kömək** bölməsini açın və ilk
 
 ## Başqalarından soruşun
 
-1. Kompüterdə xəta kartında, bağlantı yoxlamasında və ya **Necə işləyir** bölməsində **Alınmadı? Bizə yazın** düyməsinə basın. Android telefonda **Hələ qoşulmaq olmadı** kartında və ya **Daha çox** bölməsində **Alınmadı? Bizə yazın** düyməsinə toxunun.
+1. Kompüterdə xəta kartında, bağlantı yoxlamasında və ya **How it works** (Necə işləyir) bölməsində **It did not work? Write to us** (Alınmadı? Bizə yazın) düyməsinə basın. Android telefonda **Hələ qoşulmaq olmadı** kartında və ya **Daha çox** bölməsində **Alınmadı? Bizə yazın** düyməsinə toxunun.
 2. Nəyi açmaq istədiyinizi və nə baş verdiyini yazın. Parolları, açarları və şəxsi ünvanları yazmayın. Qeydinizin altındakı hazır mətni oxuyun.
-3. **Kopyala və Telegram-ı aç** və ya **Kopyala və GitHub-ı aç** seçin, sonra mətni söhbətə və ya yeni müzakirəyə yapışdırın. Hazırda hər ikisi bloklanıbsa, **Yalnız kopyala** seçin və sonra göndərin. Tətbiq özü heç nə göndərmir.
+3. **Copy and open Telegram** (Kopyala və Telegram aç; GitHub hesabı lazım deyil) və ya **Copy and open GitHub** (Kopyala və GitHub aç) seçin, sonra mətni söhbətə və ya yeni müzakirəyə yapışdırın. Hazırda hər ikisi bloklanıbsa, **Only copy** (Yalnız kopyala) seçin və sonra göndərin. Tətbiq özü heç nə göndərmir.
 
 ## İşə yaramadısa
 

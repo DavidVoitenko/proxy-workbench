@@ -10,9 +10,6 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
 {%- assign app = front.app[lang] | default: front.app.en -%}
 {%- assign sd = site.data.servers[lang] | default: site.data.servers.en -%}
 {%- assign parts = "/assets/site/" | relative_url -%}
-{%- comment -%}A phone shows the glass button 234 points wide and the phone 116: packaging/site/pictures.py makes copies for that size.{%- endcomment -%}
-{%- assign parts_small = "/assets/small/site/" | relative_url -%}
-{%- assign phone = "(max-width: 48rem)" -%}
 {%- assign screens = "/assets/readme/" | relative_url -%}
 {%- capture own_computer -%}|/assets/readme/{{ lang }}/screen-listed.webp|{%- endcapture -%}
 {%- assign computer = "en" -%}{%- if shots contains own_computer -%}{%- assign computer = lang -%}{%- endif -%}
@@ -34,7 +31,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       </div>
       <div class="switch">
         <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-cancel="{{ p.cancel | default: 'Cancel' | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
-          <picture><source media="{{ phone }} and (prefers-color-scheme: dark)" srcset="{{ parts_small }}button-off-dark.webp"><source media="{{ phone }}" srcset="{{ parts_small }}button-off.webp"><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" loading="eager" fetchpriority="high" decoding="async"></picture><picture><source media="{{ phone }} and (prefers-color-scheme: dark)" srcset="{{ parts_small }}button-on-dark.webp"><source media="{{ phone }}" srcset="{{ parts_small }}button-on.webp"><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880" loading="lazy" decoding="async"></picture>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-off-dark.webp"><img class="orb-off" src="{{ parts }}button-off.webp" alt="" width="880" height="880" loading="eager" fetchpriority="high" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="{{ parts }}button-on-dark.webp"><img class="orb-on" src="{{ parts }}button-on.webp" alt="" width="880" height="880" loading="lazy" decoding="async"></picture>
           <span class="orb-word">{{ app.connect }}</span>
         </button>
         <i class="ferrule" aria-hidden="true"><i data-cable="down"></i></i>
@@ -65,7 +62,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         <figure class="handset">
           <div class="handset-body">
             {%- for state in steps %}{% case state %}{% when "1" %}{% capture file %}{{ screens }}{{ lang }}/screen-off.webp{% endcapture %}{% when "2" %}{% capture file %}{{ screens }}{{ lang }}/screen-searching.webp{% endcapture %}{% when "3" %}{% capture file %}{{ "/assets/screenshots/readme/android-on" | relative_url }}{% unless lang == "en" %}.{{ lang }}{% endunless %}.webp{% endcapture %}{% endcase %}
-            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" srcset="{{ file | replace_first: '/assets/', '/assets/small/' }} 360w, {{ file }} {% if state == "3" %}600{% else %}520{% endif %}w" sizes="{{ phone }} 116px, 255px" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
+            <img data-step="{{ state }}"{% if state == "1" %} class="is-now"{% endif %} src="{{ file }}" alt="{% if state == "3" %}{{ f["phone.alt_film"] | escape }}{% endif %}" width="520" height="1155" loading="lazy" decoding="async">
             {%- endfor %}
           </div>
           <figcaption class="site-hidden">{{ f["top.phone"] }}</figcaption>
@@ -150,7 +147,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
         {%- for number in steps %}{% assign index = forloop.index0 %}{% capture step %}proxies.step{{ number }}{% endcapture %}
         <li>
           <span class="trio-number" aria-hidden="true">{{ number }}</span>
-          <div class="display is-far"><img src="{{ screens }}{{ computer }}/screen-{{ shown[index] }}.webp" alt="{% if number == "3" %}{{ f["proxies.alt"] | escape }}{% endif %}" width="520" height="792" loading="lazy" decoding="async"></div>
+          <div class="display"><img src="{{ screens }}{{ computer }}/screen-{{ shown[index] }}.webp" alt="{% if number == "3" %}{{ f["proxies.alt"] | escape }}{% endif %}" width="520" height="792" loading="lazy" decoding="async"></div>
           <p>{% include line.html key=step %}</p>
         </li>
         {%- endfor %}
@@ -218,7 +215,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
       <ul class="trio is-open">
         {%- assign shown = "speed countries ai" | split: " " %}{%- assign told = "can.speed can.country can.ai" | split: " " %}
         {%- for name in shown %}{% assign words = told[forloop.index0] %}
-        <li class="rise" style="--n: {{ forloop.index0 }}"><div class="display is-far"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
+        <li class="rise" style="--n: {{ forloop.index0 }}"><div class="display"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
         {%- endfor %}
       </ul>
       <div class="trio-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
@@ -264,7 +261,7 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
           <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
           {% include system-sign.html id=system %}
           <b>{{ t.download[system].heading }}</b>
-          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ p.cartridge_linux | default: "Single-file AppImage · or Python package" }}{% when "android" %}{{ p.cartridge_android | default: "Workbench VPN app · Android 8+ and TV" }}{% when "iphone" %}sing-box · VPN Gate{% else %}Docker{% endcase %}</span>
+          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ p.cartridge_linux | default: "Single-file AppImage · or Python package" }}{% when "android" %}{{ p.cartridge_android | default: "Workbench VPN app · Android 10+ and TV" }}{% when "iphone" %}sing-box · VPN Gate{% else %}Docker{% endcase %}</span>
           {% if system == "iphone" %}<svg class="cartridge-get is-guide" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% else %}<svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>{% endif %}
         </a></li>
         {%- endfor %}

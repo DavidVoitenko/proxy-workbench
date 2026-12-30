@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "タブレット用 VPN：Android と iPad"
-description: "Android タブレット（Android 8 以降）には Workbench VPN を直接入れ、iPad では App Store の無料アプリと公開サーバー一覧を使います。"
+description: "Android タブレット（Android 10 以降）には Workbench VPN を直接入れ、iPad では App Store の無料アプリと公開サーバー一覧を使います。"
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-はい、タブレットでも使えます。Android タブレット（Android 8 以降）では、無料の <b>Workbench VPN</b> アプリをそのまま動かせます。iPad（iPadOS 15 以降）では、App Store の無料アプリと私たちの公開サーバー一覧を使うか、パソコンまたは Android スマホ経由で接続します。
+はい、タブレットでも使えます。Android タブレット（Android 10 以降）では、無料の <b>Workbench VPN</b> アプリをそのまま動かせます。iPad（iPadOS 15 以降）では、App Store の無料アプリと私たちの公開サーバー一覧を使うか、パソコンまたは Android スマホ経由で接続します。
 
 <b>使うボタン：接続</b>
 
 ## Android タブレットの場合
 
-Android 8 以降が必要です。アカウント登録は不要です。
+Android 10 以降が必要です。アカウント登録は不要です。
 
 1. タブレットで[ダウンロードページ](https://proxyworkbench.com/download.ja.html#android)を開き、Android 用ファイル（`.apk`）をタップします。まず `ARM64` を選び、拒否されたら `ARMv7` を使います（Chromebook やエミュレーターなら `x86-64`）。
 2. ダウンロードしたファイルを開きます。聞かれたらブラウザーからのアプリインストールを許可し、<b>インストール</b>をタップします。

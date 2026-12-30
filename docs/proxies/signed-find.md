@@ -1,6 +1,6 @@
 # Review and approve signed private searches from the terminal
 
-**Since 3.3.0.** Use `signed-find` against your trusted
+**After 3.2.0, from source.** Use `signed-find` against your trusted
 Workbench [control API](../automation/api.md#apply-signed-limits-to-one-private-search).
 The server must have a verified [signed release](region-presets.md#review-and-install)
 and the trusted publisher key. Choose your own private collection and

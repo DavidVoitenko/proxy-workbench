@@ -15,48 +15,7 @@ When you travel, you may want websites to see your home connection instead of a 
 
 Everything here starts turned off. You turn it on only when you review the preview and confirm it.
 
-## In the window of the app
-
-No commands, administrator rights or WireGuard are needed here. The app opens one port on the router, gives each of your devices a code of its own and shows who is connected.
-
-You need a home computer that stays on and awake, and the phone or laptop that travels with you. Start at home, before you leave.
-
-1. Open **Internet → All ways and settings → For experienced people → Exit through your home while travelling**.
-2. Press **Check my home network**. The app asks your router and the server `stun.cloudflare.com` for the address of your home. The check opens nothing. If a VPN for the whole computer is on, turn it off first.
-3. If your home can be reached from outside, name the device and press **See what will change**. The app shows the ports. Then press **Turn on**.
-4. A QR code appears. On the phone, scan it in Workbench VPN or another VPN app that knows VLESS. For a laptop, press **Copy invitation** and add it in Proxy Workbench as your own key.
-5. Try it before you leave: turn off Wi-Fi on the phone and connect over mobile internet. The window then says “Checked from outside”.
-
-Press **Add a device** for each further one. Your own devices have no traffic or time limit. One code works from two addresses at a time at most.
-
-The list shows which devices are online, when each was last connected and how much it has transferred. The app neither shows nor records the sites you open. If you lose a phone, press **Remove** next to it and its code stops working at once. **Turn off** disconnects everyone and closes the port on the router. The codes are kept for the next time.
-
-Tick **Turn on by itself when the app starts** if you worry about a power cut. After a restart the app waits for the network and the router and opens the way in again. The app itself has to start with the computer, which you turn on in its settings.
-
-### What others see
-
-- Websites see your home address. Everything your devices do looks as if it was done from home.
-- Your devices do not get into the home network, the router or this computer. Mail port 25 is closed.
-- The traffic passes your home provider twice: first to your home, then to the site. The upload speed of your home internet is the limit.
-
-### When your home cannot be reached
-
-| Answer of the check | What it means | What to do |
-| --- | --- | --- |
-| The router does not open ports by itself | UPnP and NAT-PMP are off in the router | Turn one of them on and check again. Or open the port by hand as described below |
-| Many homes behind one address (CGNAT) | The provider has not given you an IPv4 address of your own | Ask the provider for a public IPv4 address |
-| Double NAT | Your router stands behind a second router or the provider’s modem | Switch the outer device to bridge mode, or open the port on both |
-| Only networks with IPv6 | Your home cannot be reached over IPv4, but it can over IPv6 | Turn it on. Networks without IPv6, such as many hotels, will not connect |
-
-To open a port by hand, find “Port forwarding” on the page of your router. Enter the port number and the computer address that the app has named, with TCP and UDP. The number is the same outside and inside. Then tick “I have opened the port on the router myself” in the window. On the same router page, compare the internet address (WAN) with the one in the window. If they differ, the home is behind your provider’s address and an open port will not help.
-
-If you cannot change the network, two more ways work. [Tailscale](#way-2-tailscale-exit-node) gets through such networks by itself. [A server of your own](buy-own-vpn.md) does not depend on your home internet, but websites see the address of the server and not of your home.
-
-### When the address of your home changes
-
-Your provider may give your home another address. The old codes then stop working, and the device in the list asks for a new one. That is hard to do from a trip, so set up a name that follows the address (DDNS) beforehand: many routers can do it. Enter this name in **Internet name of your home (DDNS), if you have one** before you turn the exit on.
-
-## Way 1: commands for WireGuard
+## Way 1: Proxy Workbench home VPN
 
 You can lend your home computer's connection to yourself on a trip in two built-in ways:
 

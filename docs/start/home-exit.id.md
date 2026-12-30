@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "Internet rumah saat bepergian"
-description: "Internet rumah saat bepergian. IPv4 melewati rumah. IPv6 bisa keluar langsung. Atur penerusan paket, NAT, dan DNS di rumah."
+description: "Biarkan komputer menyala. Ganti HOST dengan alamat yang dapat dijangkau dari luar. Pratinjau tidak membuka port. CGNAT mungkin memerlukan relai."
 entrance: open
 order: 34.3
 ---

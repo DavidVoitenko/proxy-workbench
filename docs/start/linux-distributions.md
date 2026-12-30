@@ -13,7 +13,7 @@ What the first run from source needs on each distribution, from trying it there.
 
 | Distribution | Tested on | Install first | First run |
 |---|---|---|---|
-| Debian | 13 (trixie), x86_64, Python 3.13 | `sudo apt install git python3 python3-venv` | `./run.sh --version` prints `Proxy Workbench 4.7.0` |
+| Debian | 13 (trixie), x86_64, Python 3.13 | `sudo apt install git python3 python3-venv` | `./run.sh --version` prints `Proxy Workbench 4.6.1` |
 
 ## Debian
 
@@ -28,6 +28,6 @@ cd proxy-workbench
 
 Without `python3-venv`, Python says that `ensurepip is not available` and names the package, and `./run.sh` stops with `Could not create .venv.` The failed attempt leaves a `.venv` folder without pip. After installing the package, delete that folder (`rm -r .venv`) and run `./run.sh` again.
 
-After that, `./run.sh --version` creates `.venv`, installs the requirements and prints `Proxy Workbench 4.7.0`. Run `./run.sh` without `--version` to start the program: its window opens in your browser.
+After that, `./run.sh --version` creates `.venv`, installs the requirements and prints `Proxy Workbench 4.6.1`. Run `./run.sh` without `--version` to start the program: its window opens in your browser.
 
 `python3-tk` is optional. Only the small window that asks which browser to start in `./run.sh launch-local --choose-browser` uses it. Without it, that command says `Cannot open the dialog. Use --browser and --port.`

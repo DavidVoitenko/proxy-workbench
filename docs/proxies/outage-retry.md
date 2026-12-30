@@ -62,7 +62,7 @@ There is no automatic follow-up.
 
 ## Retry from the local API
 
-**Since 3.3.0.** Use a loopback-only Workbench API with the
+**After 3.2.0, from source.** Use a loopback-only Workbench API with the
 worker running. Supply an existing bearer key for the original collection
 with `jobs.control`, `jobs.read`, `jobs.submit`, `read.results` and
 `read.results.detail`. Keys restricted to pools cannot use this action.

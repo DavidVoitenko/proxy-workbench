@@ -724,7 +724,7 @@ Existing clipboard and app copies remain.
 
 ### Check the connection after activation
 
-**Owner in Desktop, since 3.3.0.** While VPN setup stays open,
+**Owner in Desktop, after 3.2.0.** While VPN setup stays open,
 **Check activation** keeps an unsaved device name and a draft number
 of minutes for the same grant, even when a profile update refreshes
 the list. A saved name change elsewhere replaces the old draft. A

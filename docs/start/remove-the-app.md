@@ -24,7 +24,7 @@ You no longer need Proxy Workbench? First let it give the computer its own setti
 5. You turned on Telegram here? In Telegram, choose **Settings → Advanced → Connection type** and **Disable proxy**.
 6. Quit the app and delete the program.
    - **Windows:** open **Settings → Apps → Installed apps**, find **Proxy Workbench** and press **Uninstall**. You use the portable version? Delete its folder.
-   - **Mac:** in **Applications**, drag **Proxy Workbench** to the Trash. It is not there? You installed it by command: in the Finder press `Shift + Command + G` and enter `~/Applications`.
+   - **Mac:** in **Applications**, drag **Proxy Workbench** to the Trash.
    - **Linux:** delete the AppImage file.
 
 Did the app set up a server for you? Before step 1, press **Remove from the server** as [described here](own-server.md#if-it-did-not-work). Then end the rent on the hosting site, or you will keep paying.

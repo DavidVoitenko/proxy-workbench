@@ -8,40 +8,18 @@ The installed app keeps itself up to date. You do not need an account, a key or 
 
 During a staged rollout the first group gets the release early. After 48 hours it opens to everyone. **Check now** can find it sooner. If distribution stops, the app hides the release once it learns of the withdrawal.
 
-An ordinary update interrupts the VPN for a few seconds. On macOS and Linux you can [keep the connection](#without-a-break).
+An update can interrupt your VPN. On macOS and Linux the optional handover is off by default. Integrations using the updater can send `{"action":"self-keep-connection","enabled":true}` to request it or use `false` to turn it off. Check the connection after restart.
 
 ## What happens
 
 1. Shortly after a start, and then once a day, the app asks GitHub for the newest release.
 2. It downloads the file for your system in the background. While your connection is on, the download goes through it.
-3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. By default mirrors take no part. The switch **Backup download places** under **How it works → Updates** lets the app look for an update in other places too when GitHub does not respond. An ordinary installation takes it from there only if the project has signed the release. [For now we publish updates only on GitHub](../start/without-internet.md#backup-places-on-desktop-and-android). Once they are in other places too, the app takes the newest signed version of all of them. A place that is behind does not replace an update the app already knows, and only GitHub can withdraw a release. The latest source is shown there and in **Diagnostics**.
+3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. Mirrors take no part.
 4. When you quit the app, it copies your data, exchanges the program and checks that the new version starts.
 
 You do not have to wait. Press **Update now** in **How it works → Updates**, **Update to VERSION** at the top of the page, or the same line in the menu near the clock. The app restarts, the page opens again by itself and a connection that was on comes back. A connection as a network adapter waits for you, because the system asks for a password.
 
 If the app starts together with the computer and an update is ready, it is installed before the app opens. Many people switch the computer off without quitting.
-
-## Without a break
-
-On macOS and Linux open **How it works → Updates** and tick **Keep the connection during an update**. It is off at first. The choice applies from the next connection.
-
-The new version then takes over the running VPN core. Downloads and open pages that go through the app are not cut. If the new version does not start, the same core goes back to the old one.
-
-- **System proxy.** The old program returns the system settings and the new one sets them again. In between, new pages can open without the VPN for a few seconds, as with an ordinary update.
-- **These reconnect as before:** the network adapter for the whole computer, Tor, ways without a server, and the system proxy together with “Stay offline if the connection drops”.
-- **On Windows** there is no such switch, because the system does not allow a running core to be handed over.
-
-An integration can send the same action itself: `{"action":"self-keep-connection","enabled":true}`, or `false` to turn it off.
-
-The longest break in ten updates in a row on GitHub computers, 29 December 2026:
-
-| System | Connection kept | New version did not start | Ordinary update |
-| --- | ---: | ---: | ---: |
-| Linux, Intel and AMD | 0.01 s | 0.01 s | 5.3 s |
-| Linux, ARM | 0.01 s | 0.01 s | 7.5 s |
-| macOS, Intel | 0.2 s | 0.2 s | 24 s |
-
-The update in this measurement is real. The VPN core and the server are imitated on the same computer. With a real server the time to connect is added to an ordinary update. To repeat it from a source checkout, run `python packaging/measure_update_break.py --out break.json`.
 
 ## By system
 

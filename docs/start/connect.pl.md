@@ -29,8 +29,6 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ## Jeśli się nie udało
 
-[Trzy pytania i jeden krok](it-does-not-work.pl.md#tree)
-
 - **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
 - **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. W ciągu półtorej godziny aplikacja zauważy nową sieć i sama ponowi wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
 - **„Ta sieć wymaga najpierw zalogowania lub opłaty”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Wyszukiwanie będzie kontynuowane automatycznie.

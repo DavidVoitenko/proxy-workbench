@@ -10,6 +10,7 @@ L’ordine può cambiare.
 - Firmare i programmi di installazione per Windows e Mac e verificare che gli aggiornamenti mantengano le impostazioni.
 - Pubblicare Workbench VPN su Google Play e F-Droid.
 - Provare i giochi online e la chat vocale su una console che usa la connessione VPN condivisa dal telefono.
+- Semplificare il cambio di indirizzo del server per tutta la famiglia.
 - Affidare a esperti indipendenti la verifica della sicurezza della VPN e dell’app Android e pubblicare i risultati.
 
 [Vota le priorità](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Proponi un’idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Mappa interattiva in russo](https://proxyworkbench.com/roadmap.html)

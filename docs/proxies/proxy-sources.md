@@ -27,14 +27,6 @@ Strangers who run public proxies can see which sites you visit. Never enter pass
 - **Pause download** keeps the list in your set. **Resume download** turns it back on.
 - **Remove from the set** stops future downloads. Addresses already collected stay in the database.
 
-### Why some lists are off
-
-On 29 December 2026 we looked up when the built-in lists were last renewed. 25 of them had not changed for six weeks to almost four years, so a new installation does not read them. If you never changed the choice of lists, an update brings yours to the same state. A choice of your own stays as it is.
-
-To get such a list back, find it in **Source catalog** and press **Add to the set**. Its row says **Has not changed since** and the date of the last change.
-
-There are 93 lists now. Five of them are new, and their authors allow the use of the lists: three have the MIT licence, and the two exports of [free-proxy-list.net](https://github.com/didsoft-ltd/free-proxy-list) have CC BY 4.0.
-
 ## Try a list by URL before adding it
 
 1. On **Sources**, find **Source catalog**.

@@ -2,7 +2,7 @@
 layout: guide
 lang: ko
 title: "태블릿용 VPN: Android와 iPad"
-description: "Android 태블릿(Android 8 이상)에 Workbench VPN을 설치하거나, iPad에서 공개 목록을 쓰는 무료 App Store 앱을 이용하세요."
+description: "Android 태블릿(Android 10 이상)에 Workbench VPN을 설치하거나, iPad에서 공개 목록을 쓰는 무료 App Store 앱을 이용하세요."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-네, 태블릿에서도 작동해요. Android 태블릿(Android 8 이상)은 무료 **Workbench VPN** 앱을 직접 실행할 수 있어요. iPad(iPadOS 15 이상)는 공개 서버 목록을 쓰는 무료 App Store 앱이나 컴퓨터, Android 휴대전화를 통해 연결할 수 있어요.
+네, 태블릿에서도 작동해요. Android 태블릿(Android 10 이상)은 무료 **Workbench VPN** 앱을 직접 실행할 수 있어요. iPad(iPadOS 15 이상)는 공개 서버 목록을 쓰는 무료 App Store 앱이나 컴퓨터, Android 휴대전화를 통해 연결할 수 있어요.
 
 **필요한 버튼: 연결**
 
 ## Android 태블릿에서
 
-Android 8 이상이 필요하며 계정은 필요 없어요.
+Android 10 이상이 필요하며 계정은 필요 없어요.
 
 1. 태블릿에서 [다운로드 페이지](https://proxyworkbench.com/download.ko.html#android)를 열고 Android 파일(`.apk`)을 누르세요. 먼저 `ARM64`를 받고, 태블릿에서 설치가 안 되면 `ARMv7`(Chromebook이나 에뮬레이터는 `x86-64`)을 쓰세요.
 2. 내려받은 파일을 여세요. 브라우저의 앱 설치 권한을 허용하라고 물으면 허용한 다음 **설치**를 누르세요.

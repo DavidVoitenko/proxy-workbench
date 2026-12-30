@@ -47,7 +47,7 @@ Hayır. Ücretsiz bir sunucuyu kim işletiyorsa IP adresinizi ve açtığınız 
 
 ## Telefonda da hesap olmadan kullanabilir miyim?
 
-Evet. Android 8 veya daha yenisinde **Workbench VPN** uygulamasını indirme sayfasından yükleyin ve profil oluşturmadan tek dokunuşla bağlanın ([Android kılavuzu](phone-android.tr.md)).
+Evet. Android 10 veya daha yenisinde **Workbench VPN** uygulamasını indirme sayfasından yükleyin ve profil oluşturmadan tek dokunuşla bağlanın ([Android kılavuzu](phone-android.tr.md)).
 
 ## İşe yaramadıysa
 

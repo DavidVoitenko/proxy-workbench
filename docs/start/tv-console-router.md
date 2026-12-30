@@ -16,7 +16,7 @@ A console or a TV cannot always install a VPN. A proxy is an address of your pho
 | Device | What helps | Does the computer have to stay on? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
-| [An Android phone older than 8](#old-phone) | An address and port from a computer | Yes |
+| [An Android phone older than 10](#old-phone) | An address and port from a computer | Yes |
 | [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
 | [Xbox (Series X, Series S, One)](xbox.md) | One-button temporary Wi-Fi on Windows 11 24H2+, a Windows hotspot or Ethernet cable, a router, or a [wired Linux gateway](home-gateway.md) | Yes, or a router / Linux |
 | [Apple TV (tvOS)](apple-tv.md) | A free App Store app (tvOS 17+), a [wired Linux gateway](home-gateway.md), a router, AirPlay mirroring or HDMI | No (app/router) / Linux |
@@ -40,7 +40,7 @@ The store, video and downloads then go through the computer. Online play mostly 
 
 <a id="old-phone"></a>
 
-## An Android phone older than 8
+## An Android phone older than 10
 
 1. Follow steps 1 to 3 above on the computer to get the **Address** and **Port**.
 2. On the phone, open **Settings → Wi-Fi** (or **Network & internet → Wi-Fi**). Tap and hold your home Wi-Fi network, or tap its settings icon, and choose **Modify network**.

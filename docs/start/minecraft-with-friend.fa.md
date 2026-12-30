@@ -2,7 +2,7 @@
 layout: guide
 lang: fa
 title: "بازی Minecraft با یک دوست"
-description: "بازی Minecraft با یک دوست: Java، Bedrock، LAN. رایانه را روشن بگذارید. پشت CGNAT ممکن است به واسطه نیاز داشته باشید."
+description: "رایانه را روشن بگذارید. به‌جای HOST نشانی قابل دسترس از بیرون را بنویسید. پیش‌نمایش درگاهی باز نمی‌کند. پشت CGNAT ممکن است به واسطه نیاز داشته باشید."
 entrance: open
 order: 34.5
 ---

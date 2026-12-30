@@ -41,7 +41,6 @@ No. macOS does not reliably tell the app which program opened a connection, so t
 
 - **Safari still shows your old country.** Pause iCloud Private Relay in macOS settings or turn on [**Entire computer**](whole-computer.md) ([Safari guide](safari-mac.md)).
 - **The Open Anyway button is missing.** Launch the app once first so macOS records the attempt; the button appears for about an hour.
-- **There is no Done button.** You have macOS 14 or earlier. Click **Cancel**, hold Control and click the app in **Applications**, choose **Open** and then **Open** again.
 - **Another VPN is active.** Disconnect the other VPN first, or see [Connected, but nothing opens](connected-but-nothing-opens.md).
 - **No internet after a crash.** Reopen Proxy Workbench to restore proxy settings, or follow [Fix internet after a VPN](fix-internet.md).
 

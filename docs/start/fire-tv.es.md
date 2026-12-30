@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Fire TV Stick: instale nuestra aplicación VPN"
-description: "Instale Workbench VPN en un Fire TV con Fire OS 7 o posterior, úsela con el mando y bórrela cuando quiera."
+description: "Instale Workbench VPN en un Fire TV con Fire OS 8 o posterior, úsela con el mando y bórrela cuando quiera."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Abra Configuración → Mi Fire TV (o Dispositivo y software) → Acerca de y mire la versión del sistema.
 
-- **Fire OS 7 o posterior:** la aplicación se puede instalar. Según la [lista de Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), incluye Fire TV Stick 4K (2023), 4K Max (2023) y 4K Plus (2025). Esto incluye el Stick de 3.ª generación, el Stick Lite y el primer 4K Max.
-- **Fire OS 6 o anterior:** no se instalará, porque nuestra aplicación necesita Android 8 y [Fire OS 6 es Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 o posterior:** la aplicación se puede instalar. Según la [lista de Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), incluye Fire TV Stick 4K (2023), 4K Max (2023) y 4K Plus (2025).
+- **Fire OS 7 o anterior:** no se instalará, porque nuestra aplicación necesita Android 10 y [Fire OS 7 es Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Esto incluye el Stick de 3.ª generación, el Stick Lite y el primer 4K Max.
 - **Vega OS:** nuestro archivo de Android no se instala ahí. Entre esos sticks están, por ejemplo, 4K Select y los sticks de 2026; consulte [la lista](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Si no sirve para el suyo, use un cable HDMI desde un ordenador o un [router con su propio servidor](tv-console-router.es.md#para-usuarios-con-experiencia-un-router).

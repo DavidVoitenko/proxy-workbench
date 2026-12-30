@@ -13,13 +13,13 @@ order: 20
 
 No Android TV, Google TV, TV Box e Fire TV (onde é possível instalar arquivos APK), o app é instalado diretamente na TV. Em TVs sem Android e na Apple TV, use um roteador, espelhamento da tela inteira, um cabo HDMI ou uma configuração de proxy, se disponível.
 
-Não tem certeza de qual sistema a sua TV usa? [Qual opção serve para a minha TV](tv-brands.pt.md). Para Fire TV Stick, veja [Fire TV](fire-tv.pt.md) (é preciso ter Fire OS 7 ou mais recente). Para Tizen e webOS, veja [Samsung e LG](tv-samsung-lg.pt.md).
+Não tem certeza de qual sistema a sua TV usa? [Qual opção serve para a minha TV](tv-brands.pt.md). Para Fire TV Stick, veja [Fire TV](fire-tv.pt.md) (é preciso ter Fire OS 8 ou mais recente). Para Tizen e webOS, veja [Samsung e LG](tv-samsung-lg.pt.md).
 
 **O botão que você precisa: Conectar**
 
 ## No Android TV, Google TV, TV Box ou Fire TV
 
-Você precisa do Android 8 ou mais novo. Baixe `android-arm64.apk`. Se a TV não aceitar, baixe `android-armv7.apk`. Veja [qual arquivo baixar](../phone/personal-vpn-android.md#which-file-to-take).
+Você precisa do Android 10 ou mais novo. Baixe `android-arm64.apk`. Se a TV não aceitar, baixe `android-armv7.apk`. Veja [qual arquivo baixar](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Como passar o APK para a TV
 
@@ -56,7 +56,7 @@ A maioria das TVs domésticas Samsung (Tizen) e LG (webOS) não tem configuraç�
 
 ## Se não funcionou
 
-- **O APK não instala.** Tente `android-armv7.apk` e confira se o dispositivo usa Android 8 ou mais novo.
+- **O APK não instala.** Tente `android-armv7.apk` e confira se o dispositivo usa Android 10 ou mais novo.
 - **O TV Box não mostra a solicitação de permissão da VPN do Android.** Alguns aparelhos removem essa janela, e o app avisa. Use um cabo HDMI ou um roteador.
 - **A Samsung, LG ou Apple TV não tem menu de proxy.** Isso é normal nos modelos domésticos Tizen, webOS e tvOS. Use um roteador, espelhamento da tela inteira ou um cabo HDMI.
 - **A TV ficou sem internet depois que o compartilhamento parou.** Desative o proxy manual nas configurações de rede da TV.

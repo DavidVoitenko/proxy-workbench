@@ -29,12 +29,12 @@ order: 34.6
 
 ## Как установить и подключиться
 
-1. Скачайте из выпуска 4.7.0 [`luci-app-proxy-workbench_4.7.0-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk) и [файл с суммой SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256). Скопируйте оба файла в `/tmp` на роутере, сохранив их имена.
+1. Скачайте из выпуска 4.6.1 [`luci-app-proxy-workbench_4.6.1-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk) и [файл с суммой SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256). Скопируйте оба файла в `/tmp` на роутере, сохранив их имена.
 2. Войдите на роутер по SSH и проверьте сумму.
 
    ```sh
    cd /tmp
-   sha256sum -c luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256
+   sha256sum -c luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256
    ```
 
    Продолжайте, только если видите точное имя файла `.ipk` из первого шага и `OK`. Иначе скачайте оба файла заново.
@@ -43,7 +43,7 @@ order: 34.6
    ```sh
    opkg update
    opkg install sing-box
-   opkg install /tmp/luci-app-proxy-workbench_4.7.0-r1_all.ipk
+   opkg install /tmp/luci-app-proxy-workbench_4.6.1-r1_all.ipk
    proxy-workbench-vpn status
    ```
 

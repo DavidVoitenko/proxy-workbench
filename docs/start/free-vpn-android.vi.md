@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "VPN miễn phí cho Android không cần đăng ký"
-description: "Cài đặt Workbench VPN trên Android 8 trở lên trực tiếp từ tệp APK, không cần tài khoản, không quảng cáo và chỉ xin ít quyền nhất."
+description: "Cài đặt Workbench VPN trên Android 10 trở lên trực tiếp từ tệp APK, không cần tài khoản, không quảng cáo và chỉ xin ít quyền nhất."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** là ứng dụng miễn phí, mã nguồn mở (GPL-3.0) dành cho điện thoại và máy tính bảng chạy Android 8 trở lên. Ứng dụng không đòi tài khoản, không hiện quảng cáo, không cần máy tính và cho phép kết nối chỉ bằng một lần chạm.
+**Workbench VPN** là ứng dụng miễn phí, mã nguồn mở (GPL-3.0) dành cho điện thoại và máy tính bảng chạy Android 10 trở lên. Ứng dụng không đòi tài khoản, không hiện quảng cáo, không cần máy tính và cho phép kết nối chỉ bằng một lần chạm.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.vi.html">Tải Proxy Workbench</a></p>
 
@@ -31,7 +31,7 @@ Xem hướng dẫn đầy đủ về **Quốc gia**, **Dùng cho: mọi việc**
 
 ## Ứng dụng cần phiên bản Android và quyền nào?
 
-Ứng dụng cần Android 8 trở lên. Ứng dụng chỉ xin quyền VPN, quyền máy ảnh khi bạn quét mã QR, và quyền tự cài đặt bản cập nhật của chính nó. Ứng dụng không bao giờ xin danh bạ, vị trí, tệp hay tin nhắn ([giải thích về các quyền](android-permissions.vi.md)).
+Ứng dụng cần Android 10 trở lên. Ứng dụng chỉ xin quyền VPN, quyền máy ảnh khi bạn quét mã QR, và quyền tự cài đặt bản cập nhật của chính nó. Ứng dụng không bao giờ xin danh bạ, vị trí, tệp hay tin nhắn ([giải thích về các quyền](android-permissions.vi.md)).
 
 ## Làm sao để giữ ứng dụng ngân hàng ngoài VPN?
 
@@ -40,7 +40,7 @@ Mở **Thêm → Ứng dụng nào dùng VPN** rồi tắt ứng dụng ngân h�
 ## Nếu không hoạt động
 
 - **Samsung chặn cài đặt.** Tắt **Auto Blocker** trong **Cài đặt → Bảo mật và riêng tư** trong lúc cài đặt, sau đó bật lại.
-- **“There was a problem parsing the package.” (Có sự cố khi phân tích cú pháp gói.)** Kiểm tra **Cài đặt → Giới thiệu về điện thoại**: cần Android 8 trở lên. Điện thoại cũ hơn có thể dùng VPN chia sẻ từ máy tính ([chi tiết](tv-console-router.vi.md)).
+- **“There was a problem parsing the package.” (Có sự cố khi phân tích cú pháp gói.)** Kiểm tra **Cài đặt → Giới thiệu về điện thoại**: cần Android 10 trở lên. Điện thoại cũ hơn có thể dùng VPN chia sẻ từ máy tính ([chi tiết](tv-console-router.vi.md)).
 - **“App isn’t compatible.” (Ứng dụng không tương thích.)** Thử tệp APK `ARMv7` trên trang tải xuống (hoặc `x86-64` cho Chromebook hoặc trình giả lập).
 - **Một VPN khác đang chạy.** Android chỉ cho phép một VPN cùng lúc. Hãy ngắt kết nối ứng dụng kia trước.
 

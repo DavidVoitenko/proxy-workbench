@@ -19,12 +19,12 @@ Settings → About phone দেখুন ([Huawei সহায়তা](https:/
 
 | সিস্টেম সংস্করণ | Workbench VPN চলবে? | কী করবেন |
 | --- | --- | --- |
-| EMUI 8 থেকে 14 | ডিভাইসটি Android 8 বা নতুন হলে | নিচের ধাপ অনুযায়ী সরাসরি Workbench VPN ইনস্টল করুন |
-| Android অ্যাপ সমর্থনসহ HarmonyOS 2 থেকে 4 | ডিভাইসটি Android 8 বা নতুন হলে | নিচের ধাপ অনুযায়ী সরাসরি Workbench VPN ইনস্টল করুন |
-| EMUI 5 বা পুরোনো (Android 7 বা পুরোনো) | না | [কম্পিউটার](tv-console-router.bn.md#old-phone) বা [অন্য ফোন](share-from-phone.bn.md) থেকে Wi-Fi প্রক্সি ব্যবহার করুন |
+| EMUI 10 থেকে 14 | ডিভাইসটি Android 10 বা নতুন হলে | নিচের ধাপ অনুযায়ী সরাসরি Workbench VPN ইনস্টল করুন |
+| Android অ্যাপ সমর্থনসহ HarmonyOS 2 থেকে 4 | ডিভাইসটি Android 10 বা নতুন হলে | নিচের ধাপ অনুযায়ী সরাসরি Workbench VPN ইনস্টল করুন |
+| EMUI 9 বা পুরোনো (Android 9 বা পুরোনো) | না | [কম্পিউটার](tv-console-router.bn.md#old-phone) বা [অন্য ফোন](share-from-phone.bn.md) থেকে Wi-Fi প্রক্সি ব্যবহার করুন |
 | HarmonyOS NEXT / HarmonyOS 5+ | না | Android `.apk` ফাইল চলে না; [কম্পিউটার](tv-console-router.bn.md), [অন্য ফোন](share-from-phone.bn.md), বা [রাউটার](home-router.bn.md) থেকে প্রক্সি ব্যবহার করুন |
 
-## EMUI 8+ বা HarmonyOS 2 থেকে 4 (Android)-এ ইনস্টল করুন
+## EMUI 10+ বা HarmonyOS 2 থেকে 4 (Android)-এ ইনস্টল করুন
 
 1. [ডাউনলোড পাতা](https://proxyworkbench.com/download.bn.html#android) খুলে `ARM64` `.apk` ফাইলটি ডাউনলোড করুন।
 2. Settings → Security (বা Security & privacy) → More settings → Install apps from external sources খুলে আপনার ব্রাউজারকে অনুমতি দিন।
@@ -36,7 +36,7 @@ Settings → About phone দেখুন ([Huawei সহায়তা](https:/
 
 ## কাজ না হলে
 
-- ফাইলটি খোলে না বা অসামঞ্জস্যপূর্ণ বলে। আপনার ডিভাইসে সম্ভবত HarmonyOS NEXT (5+) অথবা EMUI 5 বা পুরোনো চলছে। [কম্পিউটার](tv-console-router.bn.md) বা [Android ফোন](share-from-phone.bn.md) থেকে Wi-Fi প্রক্সি, অথবা [নিজস্ব সার্ভারসহ রাউটার](home-router.bn.md) ব্যবহার করুন।
+- ফাইলটি খোলে না বা অসামঞ্জস্যপূর্ণ বলে। আপনার ডিভাইসে সম্ভবত HarmonyOS NEXT (5+) অথবা EMUI 9 বা পুরোনো চলছে। [কম্পিউটার](tv-console-router.bn.md) বা [Android ফোন](share-from-phone.bn.md) থেকে Wi-Fi প্রক্সি, অথবা [নিজস্ব সার্ভারসহ রাউটার](home-router.bn.md) ব্যবহার করুন।
 - সিস্টেম ম্যালওয়্যার বা ভাইরাস জানায়। সাথে সাথে থামুন এবং সতর্কতাটি এড়িয়ে যাবেন না; ডাউনলোড পাতায় ফাইলটির SHA-256 যাচাই করুন।
 - স্ক্রিন বন্ধ হলে VPN বিচ্ছিন্ন হয়। পঞ্চম ধাপের App launch ব্যাটারি সেটিংস পরীক্ষা করুন।
 

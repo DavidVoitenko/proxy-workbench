@@ -41,7 +41,6 @@ Nie. macOS nie przekazuje aplikacji w pewny sposób informacji, który program o
 
 - **Safari nadal pokazuje poprzedni kraj.** Wstrzymaj iCloud Private Relay w ustawieniach macOS albo włącz [**Cały komputer**](whole-computer.pl.md) ([instrukcja dla Safari](safari-mac.pl.md)).
 - **Brakuje przycisku Otwórz mimo to.** Uruchom aplikację raz, aby macOS zapisał próbę; przycisk pojawia się na około godzinę.
-- **Nie ma przycisku Gotowe.** Masz macOS 14 lub starszy. Kliknij **Anuluj**, potem w folderze **Aplikacje** kliknij aplikację, trzymając klawisz Control, wybierz **Otwórz** i jeszcze raz **Otwórz**.
 - **Działa inny VPN.** Najpierw rozłącz drugi VPN albo zobacz [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md).
 - **Brak internetu po awarii.** Otwórz ponownie Proxy Workbench, aby przywrócił ustawienia proxy, albo zobacz [Napraw internet po VPN](fix-internet.pl.md).
 

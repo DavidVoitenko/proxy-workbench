@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "旅行时使用家里的网络"
-description: "旅行时使用家里的网络。IPv4 流量经过家里的网络，IPv6 可能直接联网。请在家里设置转发、NAT 和 DNS。"
+description: "让家里的电脑保持开机。将 HOST 换成外网可访问的地址。预览不会打开端口。使用运营商级 NAT 时可能需要中继。"
 entrance: open
 order: 34.3
 ---

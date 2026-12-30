@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "Dùng mạng ở nhà khi đi xa"
-description: "Dùng mạng ở nhà khi đi xa. IPv4 đi qua mạng ở nhà. IPv6 có thể đi thẳng. Thiết lập chuyển tiếp, NAT và DNS ở nhà."
+description: "Để máy tính ở nhà hoạt động. Thay HOST bằng địa chỉ truy cập được từ bên ngoài. Xem trước không mở cổng. Nếu dùng CGNAT, bạn có thể cần máy chủ trung gian."
 entrance: open
 order: 34.3
 ---

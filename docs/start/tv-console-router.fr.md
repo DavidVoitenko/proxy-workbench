@@ -16,7 +16,7 @@ Une console ou un téléviseur ne peut pas toujours installer un VPN. Un proxy e
 | Appareil | Solution | L’ordinateur doit-il rester allumé ? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse et un port fournis par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
-| [Un téléphone Android antérieur à la version 8](#old-phone) | Une adresse et un port fournis par un ordinateur | Oui |
+| [Un téléphone Android antérieur à la version 10](#old-phone) | Une adresse et un port fournis par un ordinateur | Oui |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
 | [Xbox (Series X, Series S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows, un routeur ou une [passerelle Linux filaire](home-gateway.fr.md) | Oui, ou un routeur / Linux |
 | [Apple TV (tvOS)](apple-tv.fr.md) | Une application gratuite de l’App Store (tvOS 17+), une [passerelle Linux filaire](home-gateway.fr.md), un routeur, la recopie AirPlay ou un câble HDMI | Non (appli/routeur) / Linux |
@@ -40,7 +40,7 @@ La boutique, les vidéos et les téléchargements passent alors par l’ordinate
 
 <a id="old-phone"></a>
 
-## Un téléphone Android antérieur à la version 8
+## Un téléphone Android antérieur à la version 10
 
 1. Suivez les étapes 1 à 3 ci-dessus sur l’ordinateur pour obtenir l’**Adresse** et le **Port**.
 2. Sur le téléphone, ouvrez **Paramètres → Wi-Fi** (ou **Réseau et Internet → Wi-Fi**). Maintenez le doigt sur votre réseau Wi-Fi domestique ou appuyez sur son icône de paramètres, puis choisissez **Modifier le réseau**.

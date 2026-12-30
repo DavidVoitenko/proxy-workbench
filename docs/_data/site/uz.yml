@@ -56,7 +56,7 @@ home:
   more_items: "Yana {n} ta ko‘rsatish"
   caution_short: "Bepul serverlar begonalarniki: parol kiritmang, bank ochmang"
   cartridge_linux: "Bitta AppImage fayli · yoki Python paketi"
-  cartridge_android: "Workbench VPN ilovasi · Android 8+ va TV"
+  cartridge_android: "Workbench VPN ilovasi · Android 10+ va TV"
   copy_curl: "curl buyrug‘ini nusxalash"
   copy_cli: "proxy-workbench buyrug‘ini nusxalash"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Xuddi shu tugmali alohida Workbench VPN ilovasi. Android 8 va yangiroq versiyalar, shuningdek Android TV, Google TV va Fire TV uchun. Loyiha kaliti bilan imzolangan."
+    text: "Xuddi shu tugmali alohida Workbench VPN ilovasi. Android 10 va yangiroq versiyalar, shuningdek Android TV, Google TV va Fire TV uchun. Loyiha kaliti bilan imzolangan."
     permission: "Android brauzerga ilova o‘rnatishga ruxsat so‘raydi. Ruxsat bering, keyin uni yana o‘chirib qo‘ying."
     apk: "Android uchun yuklab olish"
     most: "Aksar telefonlar"
     trouble: "Fayl o‘rnatilmayaptimi?"
-    old: "Bu telefonda Android {version} bor. Ilovaga Android 8 yoki undan yangi versiya kerak, shuning uchun fayl o‘rnatilmaydi. Buning o‘rniga telefonni kompyuter orqali ulash mumkin."
+    old: "Bu telefonda Android {version} bor. Ilovaga Android 10 yoki undan yangi versiya kerak, shuning uchun fayl o‘rnatilmaydi. Buning o‘rniga telefonni kompyuter orqali ulash mumkin."
     old_link: "Qanday qilish kerak"
     tv_setup: "Android TV qo‘llanmasi"
     other_summary: "Eski telefon, TV pristavka, Chromebook?"
@@ -386,7 +386,7 @@ download:
     open:
       title: "Ochish"
       windows: "Faylni ishga tushiring. Ko‘k oynada **Batafsil**, keyin **Baribir ishga tushirish**ni bosing. O‘rnatuvchi ingliz tilida: **Next**, **Install** va **Finish** tugmalarini bosing. Ilova brauzeringizda sahifa sifatida ochiladi. Keyin uni Start menyusidan topasiz. Aqlli ilovalar boshqaruvi (Smart App Control) sababli **Baribir ishga tushirish** tugmasi yo‘qmi? Quyidagi havolaga qarang."
-      mac: "Yuklab olingan faylni oching va Proxy Workbench’ni **Applications** papkasiga sudrab o‘tkazing. Uni o‘sha yerdan oching. Ogohlantirishda **Move to Trash** emas, **Done** tugmasini bosing. Keyin **System Settings → Privacy & Security** bo‘limini oching, pastga tushing va **Open Anyway** tugmasini bosing. macOS 14 va undan eski versiyalarda buning o‘rniga **Cancel** tugmasini bosing, keyin Control tugmasini bosib turib ilovani bosing va **Open** ni tanlang. Parolni Mac’ning o‘zi so‘raydi, ilova uni ko‘rmaydi."
+      mac: "Yuklab olingan faylni oching va Proxy Workbench’ni **Applications** papkasiga sudrab o‘tkazing. Uni o‘sha yerdan oching. Ogohlantirishda **Move to Trash** emas, **Done** tugmasini bosing. Keyin **System Settings → Privacy & Security** bo‘limini oching, pastga tushing va **Open Anyway** tugmasini bosing. Parolni Mac’ning o‘zi so‘raydi, ilova uni ko‘rmaydi."
       android: "Yuklab olingan .apk faylini oching. Telefon so‘rasa, brauzerga ilova o‘rnatishga ruxsat bering, Workbench VPN’ni o‘rnating va keyin ruxsatni yana o‘chirib qo‘ying. Agar telefon faylni virus desa — to‘xtang."
       linux: "AppImage fayli xususiyatlarida uni ishga tushirishga ruxsat bering, keyin oching. Ilova brauzeringizda sahifa sifatida ochiladi."
       more: "Har bir bosqich batafsil va tizim baribir ruxsat bermasa nima qilish haqida"

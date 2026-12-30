@@ -2,7 +2,7 @@
 layout: guide
 lang: ur
 title: "گھر کے کمپیوٹر تک دور سے رسائی"
-description: "گھر کے کمپیوٹر تک دور سے رسائی: Moonlight، Steam Link، TCP۔ کمپیوٹر آن رکھیں۔ CGNAT میں ریلے کی ضرورت پڑ سکتی ہے۔"
+description: "کمپیوٹر آن رکھیں۔ HOST کی جگہ باہر سے قابل رسائی پتہ لکھیں۔ پیش منظر کوئی پورٹ نہیں کھولتا۔ CGNAT میں ریلے کی ضرورت پڑ سکتی ہے۔"
 entrance: open
 order: 34.4
 ---

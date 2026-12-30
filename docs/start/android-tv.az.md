@@ -13,13 +13,13 @@ order: 20
 
 Android TV, Google TV, TV qutuları və Fire TV-də (APK faylları quraşdırıla bilən modellərdə) tətbiq birbaşa televizora quraşdırılır. Android olmayan televizorlar və Apple TV üçün yönləndirici, bütün ekranın yansıtılması, HDMI kabeli və ya mövcuddursa proxy ayarından istifadə edin.
 
-Televizorunuzda hansı sistemin olduğunu bilmirsiniz? [Televizoruma hansı yol uyğundur](tv-brands.az.md). Fire TV Stick üçün [Fire TV](fire-tv.az.md) səhifəsinə baxın (Fire OS 7 və ya daha yeni versiya lazımdır). Tizen və webOS üçün [Samsung və LG](tv-samsung-lg.az.md) səhifəsinə baxın.
+Televizorunuzda hansı sistemin olduğunu bilmirsiniz? [Televizoruma hansı yol uyğundur](tv-brands.az.md). Fire TV Stick üçün [Fire TV](fire-tv.az.md) səhifəsinə baxın (Fire OS 8 və ya daha yeni versiya lazımdır). Tizen və webOS üçün [Samsung və LG](tv-samsung-lg.az.md) səhifəsinə baxın.
 
 **Lazım olan düymə: Qoşul**
 
 ## Android TV, Google TV, TV qutusu və ya Fire TV-də
 
-Android 8 və ya daha yeni versiya lazımdır. `android-arm64.apk` faylını götürün. Televizor onu qəbul etməsə, `android-armv7.apk` götürün. Baxın: [hansı faylı götürməli](../phone/personal-vpn-android.md#which-file-to-take).
+Android 10 və ya daha yeni versiya lazımdır. `android-arm64.apk` faylını götürün. Televizor onu qəbul etməsə, `android-armv7.apk` götürün. Baxın: [hansı faylı götürməli](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### APK faylını televizora necə köçürməli
 
@@ -56,7 +56,7 @@ Tətbiqi quraşdırmaq istəmirsinizsə, Android TV və Google TV-də Settings �
 
 ## İşləmirsə
 
-- **APK quraşdırılmır.** `android-armv7.apk` faylını sınayın və cihazda Android 8 və ya daha yeni versiyanın olduğunu yoxlayın.
+- **APK quraşdırılmır.** `android-armv7.apk` faylını sınayın və cihazda Android 10 və ya daha yeni versiyanın olduğunu yoxlayın.
 - **TV qutusu Android VPN icazə pəncərəsini göstərmir.** Bəzi TV qutuları bu dialoqu silir və tətbiq bunu bildirir. Əvəzinə HDMI kabeli və ya yönləndirici istifadə edin.
 - **Samsung, LG və ya Apple TV-də proxy menyusu yoxdur.** Adi Tizen, webOS və tvOS modellərində bu normaldır. Yönləndirici, bütün ekranın yansıtılması və ya HDMI kabeli istifadə edin.
 - **Paylaşım dayanandan sonra televizorda internet itdi.** Televizorun şəbəkə ayarlarında əl ilə proxy-ni söndürün.

@@ -2,7 +2,7 @@
 layout: guide
 lang: ar
 title: "لعب Minecraft مع صديق"
-description: "لعب Minecraft مع صديق: Java، Bedrock، LAN. اترك الحاسوب يعمل. قد تحتاج إلى وسيط خلف CGNAT."
+description: "اترك الحاسوب يعمل واستبدل HOST بعنوان يمكن الوصول إليه من الخارج. المعاينة لا تفتح أي منفذ. قد تحتاج إلى وسيط خلف CGNAT."
 entrance: open
 order: 34.5
 ---

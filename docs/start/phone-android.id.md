@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komputer atau akun. Aplikasi ini dibuat untuk ponsel dan [tablet](tablet.id.md) dengan Android 8 atau versi lebih baru.
+Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komputer atau akun. Aplikasi ini dibuat untuk ponsel dan [tablet](tablet.id.md) dengan Android 10 atau versi lebih baru.
 
 **Tombol yang Anda perlukan: Hubungkan**
 
@@ -78,7 +78,7 @@ Jangan pernah mengirim file bersama frasanya. Aplikasi ponsel versi lama akan me
 
 Lihat pesan yang muncul di ponsel.
 
-- **“Ada masalah saat mengurai paket”.** Paling sering karena ponsel terlalu lama. Buka **Setelan**, lalu **Tentang ponsel**: diperlukan Android 8 atau yang lebih baru. Aplikasi tidak bisa berjalan di versi lebih lama, tetapi ponsel dapat [lewat komputer](tv-console-router.id.md). Jika versi Android sudah sesuai, unduhan belum lengkap: hapus file lalu unduh lagi.
+- **“Ada masalah saat mengurai paket”.** Paling sering karena ponsel terlalu lama. Buka **Setelan**, lalu **Tentang ponsel**: diperlukan Android 10 atau yang lebih baru. Aplikasi tidak bisa berjalan di versi lebih lama, tetapi ponsel dapat [lewat komputer](tv-console-router.id.md). Jika versi Android sudah sesuai, unduhan belum lengkap: hapus file lalu unduh lagi.
 - **“Aplikasi tidak diinstal karena aplikasi tidak kompatibel dengan ponsel Anda”.** File yang diambil salah. Di [halaman unduhan](https://proxyworkbench.com/download.id.html#android) ketuk tombol besar: file itu cocok untuk hampir semua ponsel. Jika tetap tidak bisa diinstal dan ponsel Anda model lama atau berupa TV box, buka file lain di bawah tombol lalu pilih `ARMv7`. Chromebook atau emulator memerlukan `x86-64`.
 - **“Aplikasi tidak diinstal karena paket ini bentrok dengan paket yang sudah ada”.** Di ponsel sudah ada Workbench VPN dari tempat lain. Hapus aplikasi itu lalu instal file dari halaman kami.
 - **Ponsel Samsung tidak mengizinkan instalasi atau pembaruan.** Perlindungan Auto Blocker menghalanginya. Buka **Setelan**, lalu **Keamanan dan privasi**, lalu **Auto Blocker**. Matikan, instal aplikasi, lalu nyalakan lagi.
@@ -109,7 +109,7 @@ Di Proxy Workbench pada komputer Anda, buka **All ways and settings → Phone an
 
 Jika komputer belum memiliki Android Platform Tools (`adb`), kartu menampilkan tautan resmi Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Unduh ZIP-nya, ekstrak di folder **Downloads** sehingga folder `platform-tools` berada di dalamnya, lalu tekan **Check again** (Periksa lagi) — atau letakkan `platform-tools` di folder Android SDK standar (`%USERPROFILE%\AppData\Local\Android\Sdk\` di Windows, `~/Library/Android/sdk/` di macOS, `~/Android/Sdk/` di Linux). Program tidak pernah mengunduh `adb` secara diam-diam.
 
-Ponsel memerlukan Android 8 atau yang lebih baru. Jika versi yang sama atau lebih baru sudah terpasang, kartu akan memberi tahu. Salinan yang ditandatangani pihak lain tidak pernah dihapus otomatis. Setelah aplikasi terpasang dan terbuka di ponsel, matikan kembali **Debugging USB** di **Opsi pengembang**.
+Ponsel memerlukan Android 10 atau yang lebih baru. Jika versi yang sama atau lebih baru sudah terpasang, kartu akan memberi tahu. Salinan yang ditandatangani pihak lain tidak pernah dihapus otomatis. Setelah aplikasi terpasang dan terbuka di ponsel, matikan kembali **Debugging USB** di **Opsi pengembang**.
 
 ## Jika tidak berhasil
 

@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 8 ve sonraki sürümlere sahip telefonlar ve [tabletler](tablet.tr.md) içindir.
+Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 10 ve sonraki sürümlere sahip telefonlar ve [tabletler](tablet.tr.md) içindir.
 
 **Size gereken düğme: Bağlan**
 
@@ -78,7 +78,7 @@ Dosyayı asla ifadeyle birlikte göndermeyin. Eski bir telefon uygulaması daha 
 
 Telefonun ne yazdığına bakın.
 
-- **“Paketin ayrıştırılmasında bir sorun oluştu”.** Çoğu zaman telefon çok eskidir. **Ayarlar**’ı, ardından **Telefon hakkında** bölümünü açın: Android 8 veya sonrası gerekir. Daha eski sürümde uygulama çalışmaz ama telefon [bilgisayar üzerinden](tv-console-router.tr.md) bağlanabilir. Android sürümü uygunsa indirme yarım kalmıştır: dosyayı silin ve yeniden indirin.
+- **“Paketin ayrıştırılmasında bir sorun oluştu”.** Çoğu zaman telefon çok eskidir. **Ayarlar**’ı, ardından **Telefon hakkında** bölümünü açın: Android 10 veya sonrası gerekir. Daha eski sürümde uygulama çalışmaz ama telefon [bilgisayar üzerinden](tv-console-router.tr.md) bağlanabilir. Android sürümü uygunsa indirme yarım kalmıştır: dosyayı silin ve yeniden indirin.
 - **“Telefonunuzla uyumlu olmadığından uygulama yüklenemedi”.** Bu yanlış dosyadır. [İndirme sayfasındaki](https://proxyworkbench.com/download.tr.html#android) büyük düğmeye dokunun: bu dosya neredeyse tüm telefonlara uyar. Bu da yüklenmiyorsa ve telefon eskiyse ya da bir TV kutusuysa düğmenin altındaki diğer dosyaları açıp `ARMv7` alın. Chromebook veya emülatör için `x86-64` gerekir.
 - **“Paket, mevcut bir paketle çakıştığından uygulama yüklenemedi”.** Telefonda başka bir yerden yüklenmiş Workbench VPN zaten var. Onu kaldırın ve sayfamızdaki dosyayı yükleyin.
 - **Samsung telefon yüklemeye veya güncellemeye izin vermiyor.** Auto Blocker koruması engelliyor. **Ayarlar**’ı, ardından **Güvenlik ve gizlilik** bölümünü, ardından **Auto Blocker**’ı açın. Kapatın, uygulamayı yükleyin ve yeniden açın.
@@ -109,7 +109,7 @@ Bilgisayarınızdaki Proxy Workbench’te **Tüm yöntemler ve ayarlar → Telef
 
 Bilgisayarda Android Platform Tools (`adb`) yoksa kart, Google’ın resmi bağlantısını ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)) gösterir. ZIP arşivini **İndirilenler** klasörüne, içinde `platform-tools` klasörü olacak biçimde çıkarın ve **Tekrar denetle** düğmesine basın (veya `platform-tools` klasörünü standart Android SDK klasörüne koyun: Windows’ta `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS’ta `~/Library/Android/sdk/`, Linux’ta `~/Android/Sdk/`). Program `adb` aracını asla sessizce indirmez.
 
-Telefonda Android 8 veya sonraki sürüm olmalıdır. Aynı veya daha yeni bir sürüm zaten yüklüyse kart bunu söyler. Başkası tarafından imzalanmış bir kopya hiçbir zaman kendiliğinden kaldırılmaz. Uygulama yüklenip telefonda açıldıktan sonra **Geliştirici seçenekleri** bölümünde **USB hata ayıklama**’yı yeniden kapatın.
+Telefonda Android 10 veya sonraki sürüm olmalıdır. Aynı veya daha yeni bir sürüm zaten yüklüyse kart bunu söyler. Başkası tarafından imzalanmış bir kopya hiçbir zaman kendiliğinden kaldırılmaz. Uygulama yüklenip telefonda açıldıktan sonra **Geliştirici seçenekleri** bölümünde **USB hata ayıklama**’yı yeniden kapatın.
 
 <a id="işe-yaramadıysa"></a>
 ## İşe yaramadıysa

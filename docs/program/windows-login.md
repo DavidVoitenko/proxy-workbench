@@ -20,11 +20,9 @@ own data folder, or omit `--data` and its argument for the default folder.
 .\proxy-workbench-cli.exe --data "C:\Users\Me\Мои данные" --autostart-status
 ```
 
-The check reads the current user's `ProxyWorkbench` Run value and the switch
-of Windows for it. If you turned the entry off in Task Manager or in
-**Settings → Apps → Startup**, the app shows start at login as off. Select
-**Start when I log in** and apply to allow it again. A policy of your
-organization can still prevent the start.
+The check reads the current user's `ProxyWorkbench` Run value. It cannot
+tell whether Windows will allow startup. If the entry is enabled but
+Desktop does not start, check **Settings → Apps → Startup** in Windows.
 
 To change the choice from the command line, replace `--autostart-status`
 with `--autostart on` for a quiet start with the gateway off, or

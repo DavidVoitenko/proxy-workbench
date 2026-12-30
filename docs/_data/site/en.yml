@@ -63,7 +63,7 @@ home:
   more_items: "Show {n} more"
   caution_short: "Strangers run the free servers: no passwords, no bank"
   cartridge_linux: "Single-file AppImage · or Python package"
-  cartridge_android: "Workbench VPN app · Android 8+ and TV"
+  cartridge_android: "Workbench VPN app · Android 10+ and TV"
   copy_curl: "Copy curl command"
   copy_cli: "Copy proxy-workbench command"
   show:
@@ -348,12 +348,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, with the same button. For Android 8 and newer, plus Android TV, Google TV and Fire TV. Signed with the project’s key."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer, plus Android TV, Google TV and Fire TV. Signed with the project’s key."
     permission: "Android asks whether the browser may install apps. Allow it, and take the permission back afterwards."
     apk: "Download for Android"
     most: "Most phones"
     trouble: "The file does not install?"
-    old: "This phone has Android {version}. The app needs Android 8 or later, so the file will not install. The phone can go through a computer instead."
+    old: "This phone has Android {version}. The app needs Android 10 or later, so the file will not install. The phone can go through a computer instead."
     old_link: "How to do it"
     tv_setup: "Android TV guide"
     other_summary: "Older phone, TV box, Chromebook?"
@@ -393,7 +393,7 @@ download:
     open:
       title: "Open it"
       windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. In the installer press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
-      mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 or earlier press **Cancel** instead, then hold Control, click the app and choose **Open**. It is the Mac that asks for your password. The app does not see it."
+      mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. It is the Mac that asks for your password. The app does not see it."
       android: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop."
       linux: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser."
       more: "Every step in detail, and what to do if the system still does not let you"

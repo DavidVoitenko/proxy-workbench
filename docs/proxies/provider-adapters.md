@@ -1,6 +1,6 @@
 # Provider adapter contract
 
-Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Webshare Dedicated, Proxy-Cheap, Proxy-Seller, Decodo Residential, IPRoyal Residential and Oxylabs Dedicated Datacenter Enterprise. Manual imports and refreshes run one at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
+Under **Sources → Providers**, pick a provider and storage mode first. Each storage mode can hold one account each for Webshare, Webshare Dedicated (source checkout), Proxy-Cheap, Proxy-Seller, Decodo Residential, IPRoyal Residential and Oxylabs Dedicated Datacenter Enterprise. Manual imports and refreshes run one at a time. Activating a second provider leaves the first provider’s key, rows and schedule in place.
 
 The [IPRoyal Datacenter adapter](iproyal.md#connect-a-local-export) reads a
 private file you maintain. It has its own schedule and confirmation. It
@@ -9,7 +9,7 @@ does not send an API key, contact the dashboard or count as a remote sync.
 | Provider | How to connect | Supported input |
 | --- | --- | --- |
 | [Webshare](https://apidocs.webshare.io/proxy-list/list) | API key | Direct list on the default plan. Every page must arrive with a consistent count. |
-| [Webshare Dedicated](webshare-dedicated.md) | API key and numeric plan ID | One active dedicated plan of subtype `default` with Auto-Refresh and Auto-Replace off. Every change needs approval. |
+| [Webshare Dedicated](webshare-dedicated.md) | API key and numeric plan ID | Source checkout. One active dedicated plan of subtype `default` with Auto-Refresh and Auto-Replace off. Every change needs approval. |
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
 | [IPRoyal Residential](iproyal.md#connect-iproyal-residential-by-api) | API token and protocol | Residential sub-users with traffic remaining. Choose HTTP or SOCKS5 for this connection. |
 | [Oxylabs Dedicated Datacenter Enterprise](oxylabs.md) | API username and password, one list UUID and separate proxy credentials | A complete list of public IPs for HTTP proxies on port 60000. Every change needs approval. |
@@ -261,7 +261,7 @@ and clears that account's previous retry offer.
 
 ### When several schedules are due
 
-If several providers are due when the computer wakes,
+**Source checkout.** If several providers are due when the computer wakes,
 Workbench reads their lists in parallel. Open **Sources → Provider refresh
 calendar** to check each result. A completed list can update while another
 provider is still responding. Manual changes stay unavailable until the
@@ -348,15 +348,15 @@ After an interrupted or incomplete download, reopen the calendar and choose
 **Retry failed accounts**. Review the provider and storage names in the
 confirmation. Each confirmed retry starts a new batch. With a compatible
 encrypted file checkpoint, Webshare can resume at the interrupted page.
-This also applies to Webshare Dedicated. Proxy-Cheap,
+In a source checkout this also applies to Webshare Dedicated. Proxy-Cheap,
 Proxy-Seller and Decodo can resume an interrupted list.
-[Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list)
+In a source checkout, [Oxylabs](oxylabs.md#resume-an-interrupted-oxylabs-list)
 can resume the selected IP list after checking the full account index.
 Other downloads restart from the beginning. The last successful list remains available
 until the full response passes validation. Removing a managed ID still
 requires separate review.
 
-The button includes eligible failures from completed
+**Source checkout.** The button includes eligible failures from completed
 manual batches and parallel scheduled reads in this session. Check the
 account names in the confirmation even if the last manual batch succeeded.
 When all accounts in a retry have different providers, Workbench reads them

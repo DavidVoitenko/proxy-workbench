@@ -47,7 +47,7 @@ Proxy Workbench は、第三者のサーバーやプロキシの公開一覧、�
 
 ## スマホでもアカウントなしで使えますか？
 
-はい。Android 8 以降なら、ダウンロードページから <b>Workbench VPN</b> をインストールし、プロフィールを作らずタップ 1 つで接続できます（[Android ガイド](phone-android.ja.md)）。
+はい。Android 10 以降なら、ダウンロードページから <b>Workbench VPN</b> をインストールし、プロフィールを作らずタップ 1 つで接続できます（[Android ガイド](phone-android.ja.md)）。
 
 ## うまくいかないとき
 

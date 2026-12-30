@@ -50,7 +50,7 @@ While the computer is off or has lost its connection, an iPhone goes online dire
 
 ## Android TV and Google TV
 
-The TV needs Android 8 or newer. Download the app on the computer, put it on a USB stick and open the file on the TV. Take the file with the word `android-arm64`. If the TV refuses it, take `android-armv7`.
+The TV needs Android 10 or newer. Download the app on the computer, put it on a USB stick and open the file on the TV. Take the file with the word `android-arm64`. If the TV refuses it, take `android-armv7`.
 
 <a id="no-proxy"></a>
 

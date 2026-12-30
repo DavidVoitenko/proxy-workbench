@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "VPN gratis para Android sin registro"
-description: "Instale Workbench VPN en Android 8 o superior sin cuenta, sin anuncios y con permisos mínimos, directamente desde el APK."
+description: "Instale Workbench VPN en Android 10 o superior sin cuenta, sin anuncios y con permisos mínimos, directamente desde el APK."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** es una aplicación gratuita y de código abierto (GPL-3.0) para teléfonos y tabletas con Android 8 o superior. No pide cuenta, no muestra anuncios, no necesita ordenador y le permite conectarse con un toque.
+**Workbench VPN** es una aplicación gratuita y de código abierto (GPL-3.0) para teléfonos y tabletas con Android 10 o superior. No pide cuenta, no muestra anuncios, no necesita ordenador y le permite conectarse con un toque.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.es.html">Descargar Proxy Workbench</a></p>
 
@@ -31,7 +31,7 @@ La aplicación se publica en GitHub Releases como un APK firmado con sumas de co
 
 ## ¿Qué versión de Android y qué permisos necesita?
 
-Necesita Android 8 o superior. Solo pide permiso de VPN, permiso de cámara únicamente al escanear un código QR y permiso para instalar sus propias actualizaciones. Nunca pide contactos, ubicación, archivos ni mensajes ([permisos explicados](android-permissions.es.md)).
+Necesita Android 10 o superior. Solo pide permiso de VPN, permiso de cámara únicamente al escanear un código QR y permiso para instalar sus propias actualizaciones. Nunca pide contactos, ubicación, archivos ni mensajes ([permisos explicados](android-permissions.es.md)).
 
 ## ¿Cómo dejo mi aplicación bancaria fuera de la VPN?
 
@@ -40,7 +40,7 @@ Abra **Más → Aplicaciones que usan la VPN** y desactive su aplicación bancar
 ## Si no ha funcionado
 
 - **Samsung bloquea la instalación.** Desactive **Auto Blocker** en **Ajustes → Seguridad y privacidad** durante la instalación y vuelva a activarlo después.
-- **«No se ha podido analizar el paquete».** Compruebe **Ajustes → Información del teléfono**: se requiere Android 8 o superior. Los teléfonos más antiguos pueden usar una VPN compartida desde un ordenador ([detalles](tv-console-router.es.md)).
+- **«No se ha podido analizar el paquete».** Compruebe **Ajustes → Información del teléfono**: se requiere Android 10 o superior. Los teléfonos más antiguos pueden usar una VPN compartida desde un ordenador ([detalles](tv-console-router.es.md)).
 - **«La aplicación no es compatible».** Pruebe el APK `ARMv7` de la página de descarga (o `x86-64` para un Chromebook o emulador).
 - **Hay otra VPN activa.** Android solo permite una VPN a la vez. Desconecte primero la otra aplicación.
 

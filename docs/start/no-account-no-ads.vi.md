@@ -47,7 +47,7 @@ Không. Người vận hành máy chủ miễn phí vẫn thấy địa chỉ IP
 
 ## Tôi có thể dùng trên điện thoại không cần tài khoản không?
 
-Có. Trên Android 8 trở lên, cài **Workbench VPN** từ trang tải xuống và kết nối chỉ bằng một chạm mà không cần tạo hồ sơ ([hướng dẫn Android](phone-android.vi.md)).
+Có. Trên Android 10 trở lên, cài **Workbench VPN** từ trang tải xuống và kết nối chỉ bằng một chạm mà không cần tạo hồ sơ ([hướng dẫn Android](phone-android.vi.md)).
 
 ## Nếu không hoạt động
 

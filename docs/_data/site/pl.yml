@@ -36,8 +36,8 @@ links:
   online: "Znajdź nas w sieci"
   bot: "Skonfiguruj z botem"
   channel: "Nowości na kanale"
-  bot_full: "Skonfiguruj z botem w Telegramie"
-  bot_help: "Masz problem? Bot w Telegramie krok po kroku pomoże skonfigurować VPN na iPhonie, Androidzie lub komputerze i poda proxy do Telegrama."
+  bot_full: "Skonfiguruj z botem Telegram"
+  bot_help: "Masz problem? Bot Telegram krok po kroku pomoże skonfigurować VPN na iPhonie, Androidzie lub komputerze i udostępni proxy do Telegrama."
   releases: "O nowych wersjach informujemy na kanale"
 
 common:
@@ -49,7 +49,7 @@ notfound:
 
 home:
   title: "Darmowy VPN i proxy w jednej aplikacji · Proxy Workbench"
-  description: "Darmowa aplikacja z otwartym kodem na Windows, Maca, Linuksa i Androida. Jeden przycisk otwiera zablokowane strony, bez konta. Znajduje też i sprawdza darmowe proxy."
+  description: "Darmowa aplikacja open source na Windows, Maca, Linuxa i Androida. Jeden przycisk otwiera zablokowane strony, bez konta. Aplikacja znajduje też darmowe proxy i je sprawdza."
   try: "Wypróbuj demo"
   download_for: "Pobierz na {system}"
   cancel: "Anuluj"
@@ -57,7 +57,7 @@ home:
   more_items: "Pokaż jeszcze {n}"
   caution_short: "Darmowe serwery należą do nieznajomych: bez haseł i banku"
   cartridge_linux: "Jeden plik AppImage · lub pakiet Pythona"
-  cartridge_android: "Aplikacja Workbench VPN · Android 8+ i TV"
+  cartridge_android: "Aplikacja Workbench VPN · Android 10+ i TV"
   copy_curl: "Kopiuj polecenie curl"
   copy_cli: "Kopiuj polecenie proxy-workbench"
   show:
@@ -76,7 +76,7 @@ home:
     items:
       - name: "API"
         path: api
-        text: "Uruchamiaj sprawdzenia i odczytuj wyniki przez lokalne HTTP."
+        text: "Uruchamianie sprawdzeń i odczyt wyników przez lokalny HTTP."
       - name: "MCP"
         path: mcp-status
         text: "Lokalny serwer dla agentów AI. Tylko odczytuje dane, dopóki nie pozwolisz na więcej."
@@ -85,7 +85,7 @@ home:
         text: "Węzły społeczności do sprawdzania proxy i monitorowania puli."
       - name: "Docker"
         path: docker
-        text: "Sprawdzanie proxy, API i brama na serwerze lub NAS-ie."
+        text: "Sprawdzanie proxy, API i gateway na serwerze lub NAS-ie."
       - name: "Wiersz poleceń"
         path: guide
         text: "`proxy-workbench` w pakiecie Pythona, `proxy-workbench-cli` w instalatorze dla Windows. Zacznij od `--help`."
@@ -95,18 +95,18 @@ open:
   title: "Darmowy VPN na komputer i telefon · Proxy Workbench"
   description: "Naciśnij jeden przycisk, a aplikacja poszuka działającego sposobu. Bez konta. Także z własnym proxy, na telefonie, dla Telegrama i usług AI."
   heading: "Darmowy VPN z jednym przyciskiem"
-  lead: "Naciśnij **Połącz**, a aplikacja poszuka sposobu na otwarcie Twoich stron. Gdy ten przestanie działać, przełączy się na następny. Nie potrzebujesz konta ani własnego serwera."
+  lead: "Naciśnij **Połącz**, a aplikacja poszuka sposobu na otwarcie Twoich stron. Gdy przestanie działać, przełączy się na następny. Nie potrzebujesz konta ani własnego serwera."
   download: "Pobierz aplikację"
   steps:
     heading: "Jak połączyć się w trzech krokach"
     notes:
-      - "Darmowe serwery należą do nieznajomych, a ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy. Nie wpisuj wtedy haseł ani nie korzystaj z banku."
+      - "Darmowe serwery należą do nieznajomych, a ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy. Nie wpisuj tam haseł ani nie korzystaj z banku."
       - "Po awarii lub przerwie w dostawie prądu nic się nie otwiera? Uruchom aplikację ponownie, naciśnij **Szczegóły**, a potem **Przywróć ustawienia**."
-    more: "To samo krok po kroku i co zrobić, jeśli się nie uda"
+    more: "To samo kliknięcie po kliknięciu i co zrobić, jeśli się nie uda"
   ways:
     heading: "W Twojej sytuacji"
     tv_title: "Telewizor, konsola lub router"
-    tv_text: "Na Android TV, Google TV i Fire TV aplikację instalujesz bezpośrednio na telewizorze i obsługujesz pilotem. Na PlayStation i Switcha możesz udostępnić VPN z telefonu albo komputera; na Xboksa przez hotspot Windows lub kabel; na Apple TV, Samsunga i LG przez router, klonowanie ekranu lub HDMI."
+    tv_text: "Na Android TV, Google TV i Fire TV aplikację instalujesz bezpośrednio na telewizorze i obsługujesz pilotem. Na PlayStation i Switcha możesz udostępnić VPN z telefonu albo komputera; na Xboxa przez hotspot Windows lub kabel; na Apple TV, Samsunga i LG przez router, klonowanie ekranu lub HDMI."
     tv_cta_android: "Instrukcja: Android TV"
     tv_cta_other: "TV, konsola lub router"
     items:
@@ -116,23 +116,23 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Usługa AI nie wpuszcza"
-        text: "Zaznacz ChatGPT, Claude, Gemini lub inną usługę. Aplikacja zapyta każdą, czy akceptuje Twój adres, i poszuka takiego, który zostanie przyjęty."
+        text: "Zaznacz ChatGPT, Claude, Gemini lub inną usługę. Aplikacja zapyta każdą, czy akceptuje Twój adres, i poszuka adresu, który zostanie przyjęty."
         path: start/ai-services
       - id: telegram
         title: "Zablokowany jest tylko Telegram"
-        text: "Gdy aplikacja działa, przywraca wiadomości Telegrama na tym komputerze bez serwera. Jeśli Twoja sieć blokuje też stronę Telegrama, ten sposób może nie zadziałać. Wtedy naciśnij **Połącz**."
+        text: "Gdy aplikacja działa, przywraca wiadomości Telegrama na tym komputerze bez serwera. Jeśli Twoja sieć blokuje też stronę Telegrama, ta metoda może nie zadziałać. Wtedy naciśnij **Połącz**."
         path: start/telegram
       - id: whole
         title: "Każdy program, nie tylko przeglądarka"
         text: "Jeden przełącznik: **Cały komputer**. Możesz też kierować przez VPN tylko wybrane strony albo zostawić bank poza nim."
         path: start/whole-computer
       - id: phone
-        title: "Potrzebujesz VPN na telefonie"
-        text: "Android ma własną aplikację z tym samym przyciskiem. iPhone: zainstaluj aplikację, dodaj profil i włącz VPN. Nie potrzebujesz komputera."
+        title: "Potrzebujesz tego na telefonie"
+        text: "Android ma własną aplikację z tym samym przyciskiem. iPhone: Zainstaluj aplikację, dodaj profil i włącz VPN. Nie potrzebujesz komputera."
         path: start/phone-android
         also: start/iphone
       - id: free-proxies
-        title: "Chcesz używać darmowych proxy jako VPN"
+        title: "Chcesz używać darmowych proxy jako VPN-u"
         text: "Aplikacja znajdzie proxy, sprawdzi, czy otwierają Twoje strony, i dopiero wtedy się połączy."
         path: start/free-proxies-vpn
       - id: allowlist
@@ -154,7 +154,7 @@ open:
     free_proxies: "Darmowe proxy"
     allowlist: "Sprawdź sieć"
     offline: "Przekaż bez internetu"
-    links: "Wklej link"
+    links: "Wklej klucz"
     own_server: "Skonfiguruj serwer"
   experts:
     items:
@@ -168,7 +168,7 @@ open:
         path: start/own-server
   why:
     heading: "Dowiedz się, dlaczego strona się nie otwiera"
-    text: "Wpisz adres strony w aplikacji, a ta sprawdzi kolejne etapy połączenia i wskaże prawdopodobną przyczynę."
+    text: "Wpisz w aplikacji adres strony, a sprawdzi ona każdy krok na drodze do niej i wskaże prawdopodobną przyczynę."
     found: "Co wykrywa aplikacja"
     helps: "Co może pomóc"
     items:
@@ -187,7 +187,7 @@ open:
   who:
     road: "Masz własny serwer? W podwójnej ochronie ustaw go jako ostatni. Darmowy serwer jest wtedy tylko drogą, a strony widzą Twój serwer."
     heading: "Kto co widzi"
-    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy to przeglądarki i innych programów korzystających z połączenia. Rozmowy w przeglądarce oraz niektóre programy mogą omijać VPN. Wtedy strony widzą Twój adres."
+    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy przeglądarki i innych programów korzystających z połączenia. Połączenia w przeglądarce i niektórych programach mogą omijać VPN. Wtedy strony widzą Twój adres."
     way: "Sposób"
     sees: "Kto widzi, jakie strony otwierasz"
     hides: "Czy strony widzą Twój adres IP?"
@@ -200,7 +200,7 @@ open:
       - way: "Własne proxy"
         sees: "Sprzedawca i Twój dostawca internetu"
         hides: "Nie, widzą adres serwera"
-        price: "Cena u sprzedawcy"
+        price: "Cena sprzedawcy"
       - way: "Bez serwera"
         sees: "Twój dostawca internetu, tak jak dotąd"
         hides: "Tak"
@@ -215,9 +215,9 @@ open:
         price: "Za darmo, wolno"
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
-        hides: "Nie, widzą adres Cloudflare blisko Twojego regionu"
+        hides: "Nie, widzą adres Cloudflare z okolic Twojego regionu"
         price: "Za darmo"
-    note: "Adres IP to numer Twojego połączenia. Wskazuje dostawcę internetu i w przybliżeniu miasto, ale nie ulicę ani mieszkanie."
+    note: "Adres IP to numer Twojego połączenia. Wskazuje dostawcę internetu i przybliżone miasto, ale nie ulicę ani mieszkanie."
     more: "Więcej o bezpieczeństwie i co zrobić po wpisaniu hasła"
   stuck:
     heading: "Nie działa?"
@@ -228,7 +228,7 @@ open:
 
 proxies:
   title: "Darmowe proxy: znajdź i sprawdź HTTP oraz SOCKS5 · Proxy Workbench"
-  description: "Zbierz darmowe proxy z {sources} publicznych list albo wklej własne. Sprawdź je na wybranej stronie, wyeksportuj listę albo używaj jednego lokalnego adresu."
+  description: "Zbierz darmowe proxy z {sources} publicznych list albo wklej własne. Sprawdź je na potrzebnej stronie, wyeksportuj listę albo używaj jednego lokalnego adresu."
   heading: "Darmowe proxy działające z wybraną stroną"
   lead: "Zbierz darmowe proxy z {sources} publicznych list albo wklej własne. Aplikacja wysyła przez nie prawdziwe zapytania do Twojej strony i zostawia te, które zwracają właściwą stronę."
   download: "Pobierz aplikację"
@@ -247,11 +247,11 @@ proxies:
       alt: "Jedno proxy: kraj, szybkość, informacja, czy ukrywa Twój adres, i czas ostatniego sprawdzenia"
     - id: use
       title: "Używaj"
-      text: "Skopiuj listę, zapisz ją jako plik albo włącz bramę. Wtedy Twojemu programowi wystarczy jeden adres, a proxy, które za nim stoją, zmienia aplikacja."
+      text: "Skopiuj listę, zapisz ją jako plik albo włącz gateway. Wtedy Twojemu programowi wystarczy jeden adres, a proxy, które za nim stoją, zmienia aplikacja."
       shot: open/gateway
       alt: "Strona Brama: włączona, z adresem, loginem i hasłem dla programów"
   uses:
-    heading: "Gdzie możesz użyć proxy"
+    heading: "Dokąd możesz przekazać proxy"
     items:
       - title: "Dowolny program"
         text: "Jeden adres, `127.0.0.1:8899`, dla HTTP i SOCKS5."
@@ -269,7 +269,7 @@ proxies:
         text: "Węzły społeczności do sprawdzania proxy i monitorowania puli."
         path: n8n
       - title: "Serwer lub NAS"
-        text: "W Dockerze sprawdzanie proxy, API i brama działają według harmonogramu."
+        text: "W Dockerze sprawdzanie proxy, API i gateway działają według harmonogramu."
         path: docker
   code:
     heading: "To samo w terminalu"
@@ -303,20 +303,20 @@ features:
   none_here: "W tej zakładce nic nie ma. We wszystkich funkcjach znaleziono:"
   none_hint: "Wpisz inne słowo, poszukaj we wszystkich działach albo otwórz instrukcje."
   show_all: "Pokaż wszystko"
-  map_heading: "Pełna lista, ponad 1300 pozycji"
+  map_heading: "Pełna lista, ponad 1 300 pozycji"
   map_text: "Wszystkie ustawienia, flagi i drobne funkcje aplikacji, po jednej w wierszu. Przydatne dla programistów."
   map: "Otwórz pełną listę"
 
 download:
-  title: "Pobierz Proxy Workbench na Windows, Maca, Linuksa i Androida"
-  description: "Darmowe pobieranie Proxy Workbench {version}: Windows, Mac (układ Apple M1+ i Intel), Linux, Android i Docker, ze sprawdzaniem sumy SHA-256."
+  title: "Pobierz Proxy Workbench na Windows, Mac, Linux i Android"
+  description: "Darmowe pobieranie Proxy Workbench {version}: Windows, Mac (układ Apple M1+ i Intel), Linux, Android i Docker, ze sprawdzaniem pliku po SHA-256."
   heading: "Pobierz Proxy Workbench"
   lead: "Za darmo i bez rejestracji. Wybierz plik dla swojego urządzenia."
   other_devices: "Inne urządzenia"
-  origin: "Pliki są pobierane z github.com."
+  origin: "Pliki pobierają się z github.com."
   copy_cmd: "Kopiuj polecenie"
   recommended: "Dla tego urządzenia"
-  notice: "**Wersje {version} dla Windows i Maca nie mają podpisu wydawcy**, dlatego system pokaże ostrzeżenie. To normalne. Najpierw sprawdź plik, a potem go otwórz: ta strona pomoże w jednym i drugim."
+  notice: "**Wersje {version} dla Windows i Maca nie mają podpisu wydawcy**, dlatego system pokaże ostrzeżenie. Tego należy się spodziewać. Najpierw sprawdź plik, a potem go otwórz: ta strona pomoże w jednym i drugim."
   notice_link: "Sprawdź plik"
   windows:
     heading: "Windows"
@@ -342,12 +342,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Dla Androida 8 i nowszego, a także Android TV, Google TV i Fire TV. Plik jest podpisany kluczem projektu."
+    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Dla Androida 10 i nowszego, a także Android TV, Google TV i Fire TV. Plik jest podpisany kluczem projektu."
     permission: "Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to, a po instalacji cofnij zezwolenie."
     apk: "Pobierz na Androida"
     most: "Prawie każdy telefon"
     trouble: "Plik się nie instaluje?"
-    old: "Ten telefon ma Androida {version}. Aplikacja wymaga Androida 8 lub nowszego, więc plik się nie zainstaluje. Zamiast tego telefon może łączyć się przez komputer."
+    old: "Ten telefon ma Androida {version}. Aplikacja wymaga Androida 10 lub nowszego, więc plik się nie zainstaluje. Zamiast tego telefon może łączyć się przez komputer."
     old_link: "Jak to zrobić"
     tv_setup: "Instrukcja dla Android TV"
     other_summary: "Starszy telefon, przystawka TV, Chromebook?"
@@ -356,14 +356,14 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone i iPad"
-    text: "Nie mamy własnej aplikacji w App Store. Zainstaluj darmową aplikację sing-box i dodaj nasz profil."
+    text: "Nie mamy własnej aplikacji w App Store. Zainstaluj bezpłatną aplikację sing-box i dodaj nasz profil."
     setup: "Jak połączyć iPhone’a"
     setup_path: start/iphone
     no_pc: "Bez komputera"
     for_computer: "Pobierz na komputer"
   docker:
     heading: "Serwer i NAS"
-    text: "Docker uruchamia sprawdzanie proxy, API i bramę. Ta wersja nie ma własnego okna."
+    text: "W Dockerze działają sprawdzanie proxy, API i gateway. Ta wersja nie ma własnego okna."
     setup: "Jak uruchomić w Dockerze"
     setup_path: docker
   check:
@@ -387,7 +387,7 @@ download:
     open:
       title: "Otwórz plik"
       windows: "Uruchom plik. W niebieskim oknie wybierz **Więcej informacji**, a potem **Uruchom mimo to**. Instalator jest po angielsku: naciskaj **Next**, **Install** i **Finish**. Aplikacja otworzy się jako strona w przeglądarce. Później znajdziesz ją w menu Start. Brak przycisku **Uruchom mimo to** przez Inteligentną kontrolę aplikacji? Zajrzyj do linku poniżej."
-      mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Uruchom aplikację stamtąd. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Następnie otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**. W macOS 14 i starszych kliknij zamiast tego **Anuluj**, potem kliknij aplikację, trzymając klawisz Control, i wybierz **Otwórz**. O hasło prosi sam Mac — aplikacja go nie widzi."
+      mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Uruchom ją stamtąd. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Następnie otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**. O hasło prosi sam Mac — aplikacja go nie widzi."
       android: "Otwórz pobrany plik .apk. Gdy telefon zapyta, zezwól przeglądarce na instalowanie aplikacji, zainstaluj Workbench VPN, a potem cofnij to zezwolenie. Jeśli telefon uzna plik za wirusa, przerwij."
       linux: "We właściwościach pliku AppImage zezwól na jego uruchamianie, a potem go otwórz. Aplikacja uruchomi się jako strona w przeglądarce."
       more: "Każdy krok dokładnie i co zrobić, jeśli system nadal na to nie pozwala"
@@ -455,7 +455,7 @@ doc:
 
 opens:
   heading: "Gdzie otwierają się ChatGPT i inne AI"
-  lead: "VPN jest włączony, a usługa wciąż nie wpuszcza? Kliknij ją: poniżej zostaną kraje, w których się otworzyła."
+  lead: "VPN jest włączony, a usługa wciąż nie wpuszcza? Naciśnij ją: poniżej zostaną kraje, w których się otworzyła."
   group_label: "Filtr krajów według usługi AI"
   opens_of_one: "Otwiera się w {open} z {total} kraju"
   opens_of_two: "Otwiera się w {open} z {total} krajów"
@@ -467,25 +467,25 @@ opens:
   more_few: "i jeszcze {n}"
   more_many: "i jeszcze {n}"
   filter_active: "Tylko kraje, w których otwiera się {service}"
-  note: "Robot sprawdzał z centrum danych bez logowania. U Ciebie usługa może odpowiedzieć inaczej. W Proxy Workbench wybierz **Dla usług AI**, a aplikacja sprawdzi ją przed połączeniem."
+  note: "Robot sprawdzał z centrum danych bez logowania. U Ciebie usługa może odpowiedzieć inaczej. Wybierz w aplikacji **Do usług AI**, a sprawdzi ją przed połączeniem."
 
 who_sees:
   heading: "Kto co widzi"
-  lead: "Wybierz sposób połączenia. Każda lampka i podpis pokazują, co widzi dany punkt po drodze."
+  lead: "Wybierz sposób połączenia. Każda lampka i podpis pokazują, co widzi ten uczestnik na linii."
   tablist: "Sposoby połączenia"
   legend_sees: "Widzi"
   legend_blind: "Nie widzi"
   legend_none: "Brak serwera"
-  guide_link: "Więcej o bezpieczeństwie: czy to bezpieczne?"
+  guide_link: "Bezpieczeństwo w pełni: czy to bezpieczne?"
   table_caption: "Kto co widzi przy każdym sposobie połączenia"
   col_way: "Sposób"
   col_summary: "W skrócie"
-  footnote: "Jeśli zalogujesz się na konto, strona zna Cię w każdym trybie. Przy darmowym proxy bez szyfrowania strony widzi też Twój dostawca internetu. Rozmowy w przeglądarce i niektóre aplikacje mogą omijać to połączenie, jeśli nie jest włączony „Cały komputer”."
+  footnote: "Jeśli zalogujesz się na konto, strona zna Cię w każdym trybie. Przy darmowym proxy bez szyfrowania strony widzi też Twój dostawca internetu. Niektóre połączenia w przeglądarce i aplikacje mogą omijać połączenie, jeśli nie jest włączony „Cały komputer”."
   actors:
     you: "Ty"
     provider: "Twój dostawca internetu"
     server: "Właściciel serwera"
-    server_double: "Dwa serwery po kolei"
+    server_double: "Dwa serwery z rzędu"
     server1: "1. serwer"
     server2: "2. serwer"
     site: "Strona"
@@ -518,7 +518,7 @@ who_sees:
       note_you_sites: "Twoja przeglądarka"
       note_you_https: "Twój ekran"
       note_you_http: "Twój ekran"
-      note_provider_ip: "Nadał Ci go"
+      note_provider_ip: "Przyznał Ci go"
       note_provider_sites: "Widzi każdą nazwę strony"
       note_provider_https: "Chronione przez https"
       note_provider_http: "Zwykły tekst bez https"
@@ -539,7 +539,7 @@ who_sees:
       note_you_sites: "Twoja przeglądarka"
       note_you_https: "Twój ekran"
       note_you_http: "Twój ekran"
-      note_provider_ip: "Nadał Ci go"
+      note_provider_ip: "Przyznał Ci go"
       note_provider_sites: "Widzi użycie VPN, ale nie strony"
       note_provider_https: "Chronione przez VPN i https"
       note_provider_http: "Chronione przez tunel VPN"
@@ -563,7 +563,7 @@ who_sees:
       note_you_sites: "Twoja przeglądarka"
       note_you_https: "Twój ekran"
       note_you_http: "Twój ekran"
-      note_provider_ip: "Nadał Ci go"
+      note_provider_ip: "Przyznał Ci go"
       note_provider_sites: "Widzi VPN do Twojego serwera, nie strony"
       note_provider_https: "Chronione przez VPN i https"
       note_provider_http: "Chronione przez tunel VPN"
@@ -587,7 +587,7 @@ who_sees:
       note_you_sites: "Twoja przeglądarka"
       note_you_https: "Twój ekran"
       note_you_http: "Twój ekran"
-      note_provider_ip: "Nadał Ci go"
+      note_provider_ip: "Przyznał Ci go"
       note_provider_sites: "Widzi użycie VPN, ale nie strony"
       note_provider_https: "Chronione przez VPN i https"
       note_provider_http: "Chronione przez tunel VPN"
@@ -606,7 +606,7 @@ who_sees:
     noserver:
       label: "Sposób bez serwera"
       short: "Bez serwera"
-      summary: "Sposób bez serwera otwiera strony blokowane według nazwy prosto z Twojego urządzenia. Niczego nie ukrywa przed dostawcą internetu, a strony widzą Twój prawdziwy adres."
+      summary: "Sposób bez serwera otwiera strony zablokowane po nazwie prosto z Twojego urządzenia. Nic nie ukrywa przed dostawcą internetu, a strony widzą Twój prawdziwy adres."
       role_you: "Twoje urządzenie"
       role_provider: "Bezpośrednio, bez VPN"
       role_server: "Brak serwera po drodze"
@@ -615,7 +615,7 @@ who_sees:
       note_you_sites: "Twoja przeglądarka"
       note_you_https: "Twój ekran"
       note_you_http: "Twój ekran"
-      note_provider_ip: "Nadał Ci go"
+      note_provider_ip: "Przyznał Ci go"
       note_provider_sites: "Nic nie jest ukryte przed dostawcą"
       note_provider_https: "Chronione przez https"
       note_provider_http: "Zwykły tekst bez https"
@@ -626,16 +626,16 @@ who_sees:
       note_site_http: "Łączysz się z nią"
 vpn_check:
   nav: "Czy VPN działa?"
-  title: "Czy VPN działa? Sprawdź, co widzą strony · Proxy Workbench"
+  title: "Czy VPN działa? Sprawdź widok stron · Proxy Workbench"
   description: "Sprawdź, jaki kraj i adres widzą strony, czy strefa czasowa pasuje i czy WebRTC pokazuje inny adres. Nic nie zapisujemy."
   heading: "Czy VPN jest włączony?"
-  lead: "Naciśnij jeden przycisk, aby zobaczyć, jaki kraj i adres widzą strony. Dopóki nie klikniesz, nic się nie wysyła."
+  lead: "Naciśnij jeden przycisk, aby zobaczyć kraj i adres widoczny dla stron. Do kliknięcia strona nic nie wysyła."
   btn_check: "Sprawdź"
   btn_again: "Sprawdź ponownie"
-  btn_checking: "Sprawdzanie…"
-  privacy_note: "Proxy Workbench nic nie wysyła ani nie zapisuje. Dopiero po kliknięciu **Sprawdź** przeglądarka pyta `www.cloudflare.com` (`1.1.1.1`) o kraj i adres oraz `stun.cloudflare.com` o WebRTC."
+  btn_checking: "Sprawdzanie..."
+  privacy_note: "Proxy Workbench nic nie wysyła ani nie zapisuje. Dopiero po kliknięciu **Sprawdź** przeglądarka pyta `www.cloudflare.com` (`1.1.1.1`) oraz `stun.cloudflare.com` o WebRTC."
   status_idle: "Nie wysłano jeszcze żadnego zapytania."
-  status_loading: "Łączenie z www.cloudflare.com i sprawdzanie WebRTC…"
+  status_loading: "Pytamy www.cloudflare.com i sprawdzamy WebRTC..."
   status_done: "Gotowe. Porównaj kraj poniżej z miejscem, w którym jesteś."
   err_network: "Nie udało się połączyć z www.cloudflare.com. Sprawdź internet lub VPN."
   err_timeout: "www.cloudflare.com nie odpowiedział na czas. Spróbuj ponownie."
@@ -648,24 +648,24 @@ vpn_check:
   btn_hide_ip: "Ukryj część adresu"
   card_tz_title: "Strefa czasowa urządzenia"
   tz_label: "Strefa czasowa przeglądarki"
-  tz_match: "Pasuje do kraju, który widzą strony"
-  tz_diff: "Różni się od kraju, który widzą strony"
+  tz_match: "Pasuje do kraju widzianego przez strony"
+  tz_diff: "Różni się od kraju widzianego przez strony"
   tz_unknown: "Nie udało się porównać tej strefy z krajem"
   tz_note: "Niektóre strony porównują czas urządzenia z krajem połączenia. Różnica jest częsta przy VPN w innym kraju."
   card_rtc_title: "WebRTC w przeglądarce"
   rtc_none: "WebRTC nie ujawnił innego publicznego adresu."
-  rtc_same: "WebRTC pokazał ten sam adres, który widzą strony."
+  rtc_same: "WebRTC zwrócił tylko ten sam adres, co strony."
   rtc_leak: "Przeglądarka ujawniła inny publiczny adres przez WebRTC."
   rtc_unavailable: "WebRTC jest wyłączony lub niedostępny."
-  rtc_note: "Rozmowy i niektóre strony używają WebRTC, który czasem omija proxy."
-  card_ask_title: "Czy to Twój kraj?"
-  ask_prompt: "Strona nie zgaduje Twojego położenia. Spójrz na kraj powyżej i odpowiedz samodzielnie."
+  rtc_note: "Rozmowy i niektóre strony używają WebRTC, które czasem omija proxy."
+  card_ask_title: "Czy to twój kraj?"
+  ask_prompt: "Strona nie zgaduje twojego położenia. Spójrz na kraj powyżej i odpowiedz samodzielnie."
   ask_yes: "Tak, to mój kraj"
   ask_no: "Nie, inny kraj"
-  answer_yes: "Strony widzą Twój kraj. VPN może być wyłączony, wstrzymany lub przeglądarka go omija."
+  answer_yes: "Strony widzą twój kraj. VPN może być wyłączony, wstrzymany lub przeglądarka go omija."
   answer_no: "Strony widzą inny kraj. Pamiętaj, że właściciel serwera widzi otwierane strony, i sprawdź kartę WebRTC powyżej."
   link_safety: "Czy to bezpieczne?"
   link_whole: "Cały komputer przez VPN"
   noscript_heading: "JavaScript wyłączony"
-  noscript_text: "Bez JavaScriptu sprawdzenie nie działa. Otwórz stronę Cloudflare bezpośrednio i odczytaj `loc` (kraj) oraz `ip` (adres). Proxy Workbench nic nie widzi."
+  noscript_text: "Bez JavaScript sprawdzenie nie działa. Otwórz stronę Cloudflare bezpośrednio i odczytaj `loc` (kraj) oraz `ip` (adres). Proxy Workbench nic nie dostaje."
   noscript_link: "Otwórz cloudflare.com/cdn-cgi/trace"

@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Free VPN for Android without registration"
-description: "Install Workbench VPN on Android 8 or newer with no account, no ads and minimal permissions, directly from an APK."
+description: "Install Workbench VPN on Android 10 or newer with no account, no ads and minimal permissions, directly from an APK."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [Русский](free-vpn-android.ru.md)
 
-**Workbench VPN** is a free, open-source app (GPL-3.0) for Android 8 or newer phones and tablets. It asks for no account, shows no ads, needs no computer and lets you connect with one tap.
+**Workbench VPN** is a free, open-source app (GPL-3.0) for Android 10 or newer phones and tablets. It asks for no account, shows no ads, needs no computer and lets you connect with one tap.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.html">Download Proxy Workbench</a></p>
 
@@ -31,7 +31,7 @@ The app is published on GitHub Releases as a signed APK with SHA-256 checksums, 
 
 ## Which Android version and permissions does it need?
 
-It needs Android 8 or newer. It asks only for VPN permission, camera permission only when you scan a QR code, and permission to install its own updates. It never asks for contacts, location, files or messages ([permissions explained](android-permissions.md)).
+It needs Android 10 or newer. It asks only for VPN permission, camera permission only when you scan a QR code, and permission to install its own updates. It never asks for contacts, location, files or messages ([permissions explained](android-permissions.md)).
 
 ## How do I keep my banking app outside the VPN?
 
@@ -40,7 +40,7 @@ Open **More → Which apps use the VPN** and turn off your banking app in the li
 ## If it did not work
 
 - **Samsung blocks the install.** Turn off **Auto Blocker** in **Settings → Security and privacy** during installation, then turn it back on.
-- **“There was a problem parsing the package.”** Check **Settings → About phone**: Android 8 or newer is required. Older phones can use a VPN shared from a computer ([details](tv-console-router.md)).
+- **“There was a problem parsing the package.”** Check **Settings → About phone**: Android 10 or newer is required. Older phones can use a VPN shared from a computer ([details](tv-console-router.md)).
 - **“App not installed as app isn’t compatible with your phone.”** Try the `ARMv7` APK from the download page (or `x86-64` for a Chromebook or emulator).
 - **Another VPN is running.** Android allows only one VPN at a time. Disconnect the other app first.
 

@@ -13,13 +13,13 @@ order: 20
 
 على أجهزة Android TV وGoogle TV وصناديق التلفاز وFire TV (التي تسمح بتثبيت ملفات APK)، يُثبَّت التطبيق مباشرة على التلفاز. أما أجهزة التلفاز التي لا تعمل بنظام Android وApple TV، فاستخدم فيها موجّهًا أو انعكاس الشاشة الكاملة أو كابل HDMI أو إعداد البروكسي إن كان متوفرًا.
 
-لست متأكدًا أي نظام يعمل به تلفازك؟ [أي طريقة تناسب تلفازي](tv-brands.ar.md). ولجهاز Fire TV Stick راجع [Fire TV](fire-tv.ar.md) (يحتاج إلى Fire OS 7 أو أحدث). ولنظامي Tizen وwebOS راجع [Samsung وLG](tv-samsung-lg.ar.md).
+لست متأكدًا أي نظام يعمل به تلفازك؟ [أي طريقة تناسب تلفازي](tv-brands.ar.md). ولجهاز Fire TV Stick راجع [Fire TV](fire-tv.ar.md) (يحتاج إلى Fire OS 8 أو أحدث). ولنظامي Tizen وwebOS راجع [Samsung وLG](tv-samsung-lg.ar.md).
 
 **الزر الذي تحتاج إليه: اتصال**
 
 ## على Android TV أو Google TV أو جهاز تلفاز أو Fire TV
 
-تحتاج إلى Android 8 أو أحدث. استخدم `android-arm64.apk`. وإذا رفضه التلفاز، فاستخدم `android-armv7.apk`. راجع [أي ملف تختار](../phone/personal-vpn-android.md#which-file-to-take).
+تحتاج إلى Android 10 أو أحدث. استخدم `android-arm64.apk`. وإذا رفضه التلفاز، فاستخدم `android-armv7.apk`. راجع [أي ملف تختار](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### كيف تنقل ملف APK إلى التلفاز
 
@@ -56,7 +56,7 @@ order: 20
 
 ## إذا لم يعمل
 
-- **ملف APK لا يتثبت.** جرّب `android-armv7.apk` وتأكد من أن الجهاز يعمل بنظام Android 8 أو أحدث.
+- **ملف APK لا يتثبت.** جرّب `android-armv7.apk` وتأكد من أن الجهاز يعمل بنظام Android 10 أو أحدث.
 - **الجهاز لا يعرض نافذة إذن VPN في Android.** تحذف بعض صناديق التلفاز تلك النافذة، ويبلّغ التطبيق بذلك. استخدم كابل HDMI أو موجّهًا بدلًا من ذلك.
 - **لا توجد قائمة بروكسي في Samsung أو LG أو Apple TV.** هذا طبيعي في الطرازات المنزلية من Tizen وwebOS وtvOS. استخدم موجّهًا أو انعكاس الشاشة الكاملة أو كابل HDMI.
 - **انقطع الإنترنت عن التلفاز بعد إيقاف المشاركة.** أوقف البروكسي اليدوي في إعدادات شبكة التلفاز.

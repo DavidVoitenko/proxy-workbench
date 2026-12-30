@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Zdalny dostęp do domowego komputera"
-description: "Zdalny dostęp do domowego komputera: Moonlight, Steam Link, TCP. Zostaw komputer włączony. Przy CGNAT może być potrzebny pośrednik."
+description: "Zostaw komputer włączony. Zastąp HOST adresem dostępnym z zewnątrz. Podgląd nie otwiera portów. Przy CGNAT może być potrzebny pośrednik."
 entrance: open
 order: 34.4
 ---

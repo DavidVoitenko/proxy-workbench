@@ -2,7 +2,7 @@
 layout: guide
 lang: ar
 title: "VPN لجهاز لوحي: Android وiPad"
-description: "ثبّت Workbench VPN على جهاز لوحي بنظام Android (Android 8 أو أحدث) أو استخدم تطبيقًا مجانيًا من App Store مع قائمتنا المفتوحة على iPad."
+description: "ثبّت Workbench VPN على جهاز لوحي بنظام Android (Android 10 أو أحدث) أو استخدم تطبيقًا مجانيًا من App Store مع قائمتنا المفتوحة على iPad."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-نعم، يعمل على الأجهزة اللوحية. يشغّل الجهاز اللوحي بنظام Android (Android 8 أو أحدث) تطبيقنا المجاني **Workbench VPN** مباشرةً. أما iPad (iPadOS 15 أو أحدث) فيتصل عبر تطبيق مجاني من App Store باستخدام قائمة خوادمنا المفتوحة، أو عبر كمبيوتر أو هاتف Android.
+نعم، يعمل على الأجهزة اللوحية. يشغّل الجهاز اللوحي بنظام Android (Android 10 أو أحدث) تطبيقنا المجاني **Workbench VPN** مباشرةً. أما iPad (iPadOS 15 أو أحدث) فيتصل عبر تطبيق مجاني من App Store باستخدام قائمة خوادمنا المفتوحة، أو عبر كمبيوتر أو هاتف Android.
 
 **الزر الذي تحتاج إليه: اتصال**
 
 ## على جهاز لوحي بنظام Android
 
-تحتاج إلى Android 8 أو أحدث ومن دون حساب.
+تحتاج إلى Android 10 أو أحدث ومن دون حساب.
 
 1. على الجهاز اللوحي، افتح [صفحة التنزيل](https://proxyworkbench.com/download.ar.html#android) واضغط ملف Android (`.apk`). اختر `ARM64` أولًا؛ وإذا رفضه الجهاز، فاستخدم `ARMv7` (أو `x86-64` على Chromebook أو محاكٍ).
 2. افتح الملف الذي تم تنزيله. اسمح للمتصفح بتثبيت التطبيقات عند الطلب، ثم اضغط **تثبيت**.

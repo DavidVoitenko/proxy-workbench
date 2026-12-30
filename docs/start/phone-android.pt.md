@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não precisa de computador nem de cadastro. Ele foi feito para celulares e [tablets](tablet.pt.md) com Android 8 ou mais recente.
+O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não precisa de computador nem de cadastro. Ele foi feito para celulares e [tablets](tablet.pt.md) com Android 10 ou mais recente.
 
 **O botão que você precisa: Conectar**
 
@@ -78,7 +78,7 @@ Nunca envie o arquivo junto com a frase. Uma versão antiga do aplicativo no cel
 
 Veja o que aparece na tela do celular.
 
-- **“Ocorreu um problema ao analisar o pacote”.** Na maioria das vezes, o celular é antigo demais. Abra **Configurações** e depois **Sobre o telefone**: é preciso ter Android 8 ou mais recente. Em versões anteriores o aplicativo não roda, mas o celular pode [passar pelo computador](tv-console-router.pt.md). Se a versão do Android estiver certa, o download ficou incompleto: apague o arquivo e baixe de novo.
+- **“Ocorreu um problema ao analisar o pacote”.** Na maioria das vezes, o celular é antigo demais. Abra **Configurações** e depois **Sobre o telefone**: é preciso ter Android 10 ou mais recente. Em versões anteriores o aplicativo não roda, mas o celular pode [passar pelo computador](tv-console-router.pt.md). Se a versão do Android estiver certa, o download ficou incompleto: apague o arquivo e baixe de novo.
 - **“Como o app não é compatível com seu smartphone, ele não foi instalado”.** Este é o arquivo errado. Na [página de download](https://proxyworkbench.com/download.pt.html#android), toque no botão grande: esse arquivo serve para quase todo celular. Se ele também não instalar e o aparelho for antigo ou uma TV box, abra os outros arquivos abaixo do botão e escolha `ARMv7`. Para Chromebook ou emulador, use `x86-64`.
 - **“Como o pacote tem um conflito com um pacote já existente, o app não foi instalado”.** O celular já tem um Workbench VPN vindo de outro lugar. Remova-o e instale o arquivo da nossa página.
 - **Um celular Samsung não deixa instalar ou atualizar.** A proteção Auto Blocker está bloqueando. Abra **Configurações**, depois **Segurança e privacidade**, depois **Auto Blocker**. Desative essa opção, instale o aplicativo e ative novamente.
@@ -109,7 +109,7 @@ No Proxy Workbench do computador, abra **Todos os métodos e ajustes → Celular
 
 Se o computador não tiver o Android Platform Tools (`adb`), o cartão mostra o link oficial do Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Baixe o ZIP, extraia na pasta **Downloads** de modo que `platform-tools` fique dentro dela e clique em **Verificar novamente** (ou coloque `platform-tools` na pasta padrão do Android SDK: `%USERPROFILE%\AppData\Local\Android\Sdk\` no Windows, `~/Library/Android/sdk/` no macOS, `~/Android/Sdk/` no Linux). O programa nunca baixa o `adb` em silêncio.
 
-O celular precisa de Android 8 ou mais recente. Se a mesma versão ou uma mais recente já estiver instalada, o cartão avisa. Uma cópia assinada por outra pessoa nunca é removida automaticamente. Depois que o aplicativo instalar e abrir no celular, desative a **Depuração USB** novamente em **Opções do desenvolvedor**.
+O celular precisa de Android 10 ou mais recente. Se a mesma versão ou uma mais recente já estiver instalada, o cartão avisa. Uma cópia assinada por outra pessoa nunca é removida automaticamente. Depois que o aplicativo instalar e abrir no celular, desative a **Depuração USB** novamente em **Opções do desenvolvedor**.
 
 ## Se não funcionar
 

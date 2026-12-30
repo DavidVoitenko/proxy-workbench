@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Fire TV Stick: unsere VPN-App installieren"
-description: "Installieren Sie Workbench VPN auf einem Fire TV mit Fire OS 7 oder neuer, bedienen Sie es mit der Fernbedienung und entfernen Sie es."
+description: "Installieren Sie Workbench VPN auf einem Fire TV mit Fire OS 8 oder neuer, bedienen Sie es mit der Fernbedienung und entfernen Sie es."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Öffnen Sie Einstellungen → Mein Fire TV (oder Gerät & Software) → Info und suchen Sie die Systemversion.
 
-- **Fire OS 7 oder neuer:** Die App lässt sich installieren. Laut [Amazons Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) zählen dazu Fire TV Stick 4K (2023), 4K Max (2023) und 4K Plus (2025). Dazu gehören der Stick der 3. Generation, Stick Lite und der erste 4K Max.
-- **Fire OS 6 oder älter:** Sie lässt sich nicht installieren, weil unsere App Android 8 braucht und [Fire OS 6 Android 7.1 ist](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 oder neuer:** Die App lässt sich installieren. Laut [Amazons Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) zählen dazu Fire TV Stick 4K (2023), 4K Max (2023) und 4K Plus (2025).
+- **Fire OS 7 oder älter:** Sie lässt sich nicht installieren, weil unsere App Android 10 braucht und [Fire OS 7 Android 9 ist](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Dazu gehören der Stick der 3. Generation, Stick Lite und der erste 4K Max.
 - **Vega OS:** Unsere Android-Datei lässt sich dort nicht installieren. Solche Sticks sind zum Beispiel 4K Select und die Sticks von 2026, siehe [die Liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Wenn es nicht passt, nutzen Sie ein HDMI-Kabel vom Computer oder einen [Router mit Ihrem eigenen Server](tv-console-router.de.md#für-erfahrene-ein-router).

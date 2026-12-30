@@ -38,7 +38,7 @@ Bảng trên chỉ là ví dụ, và cấu hình thực tế có thể khác nha
 ## 3. Chọn cách theo hệ điều hành của bạn
 
 - **Google TV hoặc Android TV:** từ phiên bản 10 trở lên, [cài ứng dụng của chúng tôi lên TV](android-tv.vi.md).
-- **Fire OS 7 trở lên:** [cài ứng dụng của chúng tôi lên Fire TV](fire-tv.vi.md). Fire OS 6 và Vega OS không chạy được; [trang đó](fire-tv.vi.md#có-phù-hợp-với-fire-tv-của-tôi-không) cho biết cần làm gì.
+- **Fire OS 8 trở lên:** [cài ứng dụng của chúng tôi lên Fire TV](fire-tv.vi.md). Fire OS 7 và Vega OS không chạy được; [trang đó](fire-tv.vi.md#có-phù-hợp-với-fire-tv-của-tôi-không) cho biết cần làm gì.
 - **Tizen hoặc webOS:** không thể cài ứng dụng của chúng tôi. Xem [Samsung và LG](tv-samsung-lg.vi.md).
 - **Titan OS hoặc VIDAA:** ứng dụng của chúng tôi dành cho Android nên không cài được trên đó. Hãy dùng cáp HDMI từ máy tính, [bộ định tuyến chạy máy chủ của riêng bạn](tv-console-router.vi.md#dành-cho-người-có-kinh-nghiệm-bộ-định-tuyến), hoặc [cổng mạng gia đình](home-gateway.vi.md) nếu TV cho phép nhập gateway và DNS thủ công.
 - **Roku:** không cài được ứng dụng của chúng tôi, và phần [thiết lập mạng](https://support.roku.com/en-us/article/connect-to-wifi) chỉ hỏi loại kết nối, mạng Wi-Fi và mật khẩu nên không có chỗ nhập gateway hay proxy. Hãy dùng [bộ định tuyến chạy máy chủ của riêng bạn](tv-console-router.vi.md#dành-cho-người-có-kinh-nghiệm-bộ-định-tuyến) hoặc [điểm phát sóng trên Windows](tv-samsung-lg.vi.md#through-a-windows-computer).

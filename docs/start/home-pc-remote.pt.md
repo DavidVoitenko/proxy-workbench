@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Acesso remoto ao computador de casa"
-description: "Acesso remoto ao computador de casa: Moonlight, Steam Link, TCP. Deixe o computador ligado. Com CGNAT, talvez seja preciso um intermediário."
+description: "Deixe o computador ligado. Substitua HOST por um endereço acessível de fora. A prévia não abre portas. Com CGNAT, talvez seja preciso um intermediário."
 entrance: open
 order: 34.4
 ---

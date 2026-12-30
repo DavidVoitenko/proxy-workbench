@@ -17,9 +17,16 @@ This local app uses the same container image as the gateway. Supervisor gives it
 
 ## Install locally
 
-1. On a computer with Proxy Workbench installed, run `python -m proxy_workbench.vpn.home_assistant pw_home` in a folder you can write to (pick a new folder name). Copy the entire folder, including `.dockerignore` and `translations`, to `/local_apps/pw_home` (formerly `/addons/pw_home`) on Home Assistant, for example via Samba. Keep keys out of this folder.
-2. Open **Settings → Apps → App store** (formerly **Add-ons**). Check for updates in the menu, find **Proxy Workbench Home** under local apps and select **Install**. The build needs the published image for your version. See the [Supervisor instructions](https://developers.home-assistant.io/docs/apps/tutorial/).
-3. Open **Configuration**. In `server` paste one personal VLESS link with TLS or Reality, and set `password` to a new random password of 12 to 255 printable ASCII characters without spaces. Protect access to the settings and backups; they contain both secrets. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free, set `enabled` to true, save and press **Start**. The app starts manually, and each start downloads the VPN component into a fresh temporary folder.
+1. On a computer with Proxy Workbench installed, run the following command in a folder you can write to. Choose a new folder name.
+
+   ```sh
+   python -m proxy_workbench.vpn.home_assistant pw_home
+   ```
+
+2. Copy the entire folder, including `.dockerignore`, to `/addons/pw_home` on Home Assistant, for example via the local Samba share. Keep keys out of this folder.
+3. Open **Settings → Apps → App store** (formerly **Add-ons**). Check for updates in the menu, find **Proxy Workbench Home** under local apps and select **Install**. The build needs the published image for your version. See the [Supervisor instructions](https://developers.home-assistant.io/docs/apps/tutorial/).
+4. Open **Configuration**. In `server` paste one personal VLESS link with TLS or Reality. Set `password` to a new random password of 12 to 255 printable ASCII characters without spaces. Protect access to the settings and backups. They contain both secrets.
+5. On a trusted home network only, set the host port for `7890/tcp` to `7890` if free. Set `enabled` to true, save and press **Start**. The app starts manually. Each start downloads the VPN component into a fresh temporary folder.
 
 ## Connect one app and check
 

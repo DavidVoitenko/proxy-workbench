@@ -16,7 +16,7 @@ Không phải lúc nào cũng cài được VPN lên máy chơi game hoặc TV. 
 | Thiết bị | Cách hỗ trợ | Máy tính có cần bật liên tục không? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.vi.md), [Nintendo Switch và Switch 2](nintendo-switch.vi.md), TV có cài đặt proxy | Địa chỉ và cổng từ điện thoại Android hoặc máy tính | Có (hoặc điện thoại) |
-| [Điện thoại Android cũ hơn Android 8](#old-phone) | Địa chỉ và cổng từ máy tính | Có |
+| [Điện thoại Android cũ hơn Android 10](#old-phone) | Địa chỉ và cổng từ máy tính | Có |
 | [Android TV, Google TV, đầu TV, Fire TV](android-tv.vi.md) | Ứng dụng của chúng tôi cài ngay trên TV | Không |
 | [Xbox (Series X, Series S, One)](xbox.vi.md) | Điểm phát sóng Windows, cáp Ethernet từ Windows, bộ định tuyến hoặc [cổng Linux cắm dây](home-gateway.vi.md) | Có, hoặc bộ định tuyến / Linux |
 | [Apple TV (tvOS)](apple-tv.vi.md) | Ứng dụng miễn phí trên App Store (tvOS 17+), [cổng Linux cắm dây](home-gateway.vi.md), bộ định tuyến, phản chiếu AirPlay hoặc HDMI | Không (ứng dụng/bộ định tuyến) / Linux |
@@ -42,7 +42,7 @@ Khi đó cửa hàng, video và tệp tải xuống đi qua máy tính. Hầu h�
 
 <a id="old-phone"></a>
 
-## Điện thoại Android cũ hơn Android 8
+## Điện thoại Android cũ hơn Android 10
 
 1. Làm theo bước 1 đến 3 ở trên trên máy tính để lấy **Address** (Địa chỉ) và **Port** (Cổng).
 2. Trên điện thoại, mở **Cài đặt → Wi-Fi** (hoặc **Mạng và Internet → Wi-Fi**). Chạm giữ mạng Wi-Fi gia đình của bạn, hoặc chạm biểu tượng cài đặt của mạng, rồi chọn **Sửa đổi mạng**.

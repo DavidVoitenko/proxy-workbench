@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Zugriff auf den Heimcomputer"
-description: "Zugriff auf den Heimcomputer: Moonlight, Steam Link, TCP. Lassen Sie den Rechner eingeschaltet. Bei CGNAT kann ein Relay nötig sein."
+description: "Lassen Sie den Rechner eingeschaltet. Ersetzen Sie HOST durch eine von außen erreichbare Adresse. Die Vorschau öffnet keine Ports. Bei CGNAT kann ein Relay nötig sein."
 entrance: open
 order: 34.4
 ---

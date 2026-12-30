@@ -19,12 +19,12 @@ order: 2.3
 
 | نسخهٔ سیستم | آیا Workbench VPN اجرا می‌شود؟ | چه‌کار کنید |
 | --- | --- | --- |
-| EMUI 8 تا 14 | اگر دستگاه از Android 8 یا جدیدتر پشتیبانی کند | Workbench VPN را مستقیم طبق مراحل زیر نصب کنید |
-| HarmonyOS 2 تا 4 با پشتیبانی از برنامه‌های Android | اگر دستگاه از Android 8 یا جدیدتر پشتیبانی کند | Workbench VPN را مستقیم طبق مراحل زیر نصب کنید |
-| EMUI 5 یا قدیمی‌تر (Android 7 یا قدیمی‌تر) | خیر | از پروکسی Wi-Fi از [رایانه](tv-console-router.fa.md#old-phone) یا [گوشی دیگر](share-from-phone.fa.md) استفاده کنید |
+| EMUI 10 تا 14 | اگر دستگاه از Android 10 یا جدیدتر پشتیبانی کند | Workbench VPN را مستقیم طبق مراحل زیر نصب کنید |
+| HarmonyOS 2 تا 4 با پشتیبانی از برنامه‌های Android | اگر دستگاه از Android 10 یا جدیدتر پشتیبانی کند | Workbench VPN را مستقیم طبق مراحل زیر نصب کنید |
+| EMUI 9 یا قدیمی‌تر (Android 9 یا قدیمی‌تر) | خیر | از پروکسی Wi-Fi از [رایانه](tv-console-router.fa.md#old-phone) یا [گوشی دیگر](share-from-phone.fa.md) استفاده کنید |
 | HarmonyOS NEXT / HarmonyOS 5+ | خیر | فایل‌های `.apk` مربوط به Android را اجرا نمی‌کند؛ از پروکسی یک [رایانه](tv-console-router.fa.md)، [گوشی دیگر](share-from-phone.fa.md) یا [مسیریاب](home-router.fa.md) استفاده کنید |
 
-## نصب در EMUI 8+ یا HarmonyOS 2 تا 4 (Android)
+## نصب در EMUI 10+ یا HarmonyOS 2 تا 4 (Android)
 
 1. [صفحهٔ بارگیری](https://proxyworkbench.com/download.fa.html#android) را باز کنید و فایل `.apk` نسخهٔ `ARM64` را بارگیری کنید.
 2. مسیر Settings → Security (یا Security & privacy) → More settings → Install apps from external sources را باز کنید و به مرورگر خودتان اجازه دهید.
@@ -36,7 +36,7 @@ order: 2.3
 
 ## اگر کار نکرد
 
-- فایل باز نمی‌شود یا می‌گوید ناسازگار است. ممکن است دستگاه شما HarmonyOS NEXT (5+) یا EMUI 5 یا قدیمی‌تر داشته باشد. از پروکسی Wi-Fi یک [رایانه](tv-console-router.fa.md) یا [گوشی Android](share-from-phone.fa.md) یا از یک [مسیریاب با سرور خودتان](home-router.fa.md) استفاده کنید.
+- فایل باز نمی‌شود یا می‌گوید ناسازگار است. ممکن است دستگاه شما HarmonyOS NEXT (5+) یا EMUI 9 یا قدیمی‌تر داشته باشد. از پروکسی Wi-Fi یک [رایانه](tv-console-router.fa.md) یا [گوشی Android](share-from-phone.fa.md) یا از یک [مسیریاب با سرور خودتان](home-router.fa.md) استفاده کنید.
 - سیستم از بدافزار یا ویروس خبر می‌دهد. فوری متوقف شوید و هشدار را دور نزنید؛ SHA-256 فایل را در صفحهٔ بارگیری بررسی کنید.
 - وقتی صفحه خاموش می‌شود VPN قطع می‌شود. تنظیم باتری App launch در مرحلهٔ ۵ را بررسی کنید.
 

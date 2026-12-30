@@ -2,7 +2,7 @@
 layout: guide
 lang: uk
 title: "Fire TV Stick: установіть наш застосунок VPN"
-description: "Установіть Workbench VPN на Fire TV із Fire OS 7 або новішою, керуйте пультом і видаліть його за потреби."
+description: "Установіть Workbench VPN на Fire TV із Fire OS 8 або новішою, керуйте пультом і видаліть його за потреби."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Відкрийте Settings → My Fire TV (або Device & Software) → About і знайдіть версію системи.
 
-- **Fire OS 7 або новіша:** застосунок можна встановити. За [списком Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) це, зокрема, Fire TV Stick 4K (2023), 4K Max (2023) і 4K Plus (2025). Сюди належать Stick 3-го покоління, Stick Lite і перший 4K Max.
-- **Fire OS 6 або старіша:** не встановиться, бо нашому застосунку потрібен Android 8, а [Fire OS 6 базується на Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 або новіша:** застосунок можна встановити. За [списком Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) це, зокрема, Fire TV Stick 4K (2023), 4K Max (2023) і 4K Plus (2025).
+- **Fire OS 7 або старіша:** не встановиться, бо нашому застосунку потрібен Android 10, а [Fire OS 7 базується на Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Сюди належать Stick 3-го покоління, Stick Lite і перший 4K Max.
 - **Vega OS:** наш файл для Android туди не встановлюється. Це, наприклад, 4K Select і приставки 2026 року, дивіться [список](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Якщо не підходить, скористайтеся кабелем HDMI від комп’ютера або [маршрутизатором із власним сервером](tv-console-router.uk.md#для-досвідчених-маршрутизатор).

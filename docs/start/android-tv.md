@@ -13,17 +13,17 @@ order: 20
 
 On Android TV, Google TV, TV boxes and Fire TV (where APK files can be installed), the app installs directly on the TV. For TVs without Android and Apple TV, use a router, whole-screen mirroring, an HDMI cable, or a proxy setting where available.
 
-Not sure which system your TV has? [Which way fits my TV](tv-brands.md). For a Fire TV Stick see [Fire TV](fire-tv.md) (it needs Fire OS 7 or newer). For Tizen and webOS see [Samsung and LG](tv-samsung-lg.md).
+Not sure which system your TV has? [Which way fits my TV](tv-brands.md). For a Fire TV Stick see [Fire TV](fire-tv.md) (it needs Fire OS 8 or newer). For Tizen and webOS see [Samsung and LG](tv-samsung-lg.md).
 
 **The button you need: Connect**
 
 ## On Android TV, Google TV, a box or Fire TV
 
-You need Android 8 or newer ([what is different on Android 8 and 9](../phone/old-android.md)). Take `android-arm64.apk`. If the TV refuses it, take `android-armv7.apk`. See [which file to take](../phone/personal-vpn-android.md#which-file-to-take).
+You need Android 10 or newer. Take `android-arm64.apk`. If the TV refuses it, take `android-armv7.apk`. See [which file to take](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### How to put the APK on the TV
 
-- **From a computer on your home network.** Connect both devices to the same trusted home network. Turn on network debugging (or wireless debugging on newer Android TV and Google TV, or ADB Debugging on Fire TV with Fire OS 7 or newer) in Developer options on the TV. Open Proxy Workbench on the computer and go to **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV**. Search and transfer go directly to local devices, outside the VPN. Wireless debugging with a pairing code uses Android Platform Tools (`adb`) installed on the computer. Check the TV address, press **Install on the TV** and approve debugging on the TV (choose allow once and leave "Always allow" off). The computer checks the SHA-256 and signature of the APK before sending it. After installation, turn debugging off and remove this computer from paired devices on the TV.
+- **From a computer on your home network.** Connect both devices to the same trusted home network. Turn on network debugging (or wireless debugging on newer Android TV and Google TV, or ADB Debugging on Fire TV with Fire OS 8 or newer) in Developer options on the TV. Open Proxy Workbench on the computer and go to **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV**. Search and transfer go directly to local devices, outside the VPN. Wireless debugging with a pairing code uses Android Platform Tools (`adb`) installed on the computer. Check the TV address, press **Install on the TV** and approve debugging on the TV (choose allow once and leave "Always allow" off). The computer checks the SHA-256 and signature of the APK before sending it. After installation, turn debugging off and remove this computer from paired devices on the TV.
 - **Through a browser or Downloader on the TV.** Open a browser or the Downloader app on the TV, go to the [download page](https://proxyworkbench.com/download.html), and download the Android APK.
 - **On a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV, and open the file with a file manager.
 - **From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN**, tap **More → Share the app → GitHub does not open? → Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone, enter the code number, and download the APK even without internet.
@@ -41,14 +41,6 @@ Menu labels differ slightly across system versions.
 4. After installation, turn off the unknown-apps installation permission for the browser or Downloader.
 5. To start with the TV after a restart, open **More → Turn on automatically** and enable Always-on VPN in Android settings.
 
-With the remote:
-
-- Small buttons inside a row, such as the star and the three dots of a server: press the right arrow on the row. The left arrow leads back.
-- Long pages, such as **Countries** and **More**: the left arrow leads from any row straight to the tabs at the bottom.
-- Long texts move with the down arrow, also where there is nothing to press.
-- **Links.** If the TV has no browser, it shows the address and a code for your phone.
-- **Your own server without typing.** Open **More → My own server or proxy → Type on a phone**. Connect the phone to the same Wi-Fi, scan the code, paste the link or the line and press **Send to the TV**. The TV shows what has arrived and asks before it saves anything. The text goes over Wi-Fi without encryption, so do this only in your home network. The page on the phone works while the code is on the screen, for 15 minutes at most.
-
 When the app runs directly on the TV, the store, video, downloads and apps go through the VPN. Apps turned off in **More → Which apps use the VPN** go directly. Online games over UDP work when the chosen server passes UDP.
 
 If you do not want to install the app, Android TV and Google TV also have a manual proxy under Settings → Network & Internet → your Wi-Fi network → Proxy settings → Manual. Share from a phone or computer as described in [a TV, a console or a router](tv-console-router.md), though installing the app directly is better.
@@ -65,7 +57,7 @@ Most home Samsung (Tizen) and LG (webOS) TVs have no proxy setting in their netw
 
 ## If it did not work
 
-- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 8 or newer.
+- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 10 or newer.
 - **The box does not show the Android VPN permission prompt.** Some TV boxes remove that dialog, and the app reports it. Use an HDMI cable or a router instead.
 - **Samsung, LG or Apple TV has no proxy menu.** That is normal on consumer Tizen, webOS and tvOS models. Use a router, whole-screen mirroring or an HDMI cable.
 - **The TV lost internet after sharing stopped.** Turn off the manual proxy in the TV network settings.

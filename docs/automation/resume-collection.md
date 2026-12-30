@@ -6,7 +6,7 @@ The collector skips remote lists that were fully processed and committed. In `so
 admission settings before reusing a completed file. The file is read to
 verify its contents but its rows are not parsed, inserted or charged a
 second time. The checkpoint stores the file position in the input list,
-the charged length and a fingerprint. Since 3.3.0, both forms of `run`
+the charged length and a fingerprint. After 3.2.0, both forms of `run`
 can also resume inside an incomplete regular TXT file. The CLI hashes the
 committed prefix again, checks the admission rules and continues on the
 next complete line. A new suffix is read normally. `resumed_bytes` and

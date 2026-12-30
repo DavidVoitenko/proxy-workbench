@@ -49,7 +49,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 
 - **Seuls quelques sites fonctionnent, comme les banques :** [les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 - **Un site ne s’ouvre pas :** [chercher pourquoi](site-does-not-open.fr.md).
-- **L’application ne fonctionne pas :** [trouver le message affiché](messages.fr.md) · [Trois questions, une étape](it-does-not-work.fr.md#tree)
+- **L’application ne fonctionne pas :** [trouver le message affiché](it-does-not-work.fr.md).
 - **Connecté, mais rien ne s’ouvre :** [cinq raisons](connected-but-nothing-opens.fr.md).
 
 ## Un autre VPN

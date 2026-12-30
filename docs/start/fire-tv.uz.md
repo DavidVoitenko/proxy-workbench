@@ -2,7 +2,7 @@
 layout: guide
 lang: uz
 title: "Fire TV Stick: VPN ilovamizni o‘rnatish"
-description: "Workbench VPN’ni Fire OS 7 yoki undan yangi Fire TV’ga o‘rnating, pult bilan ishlating va o‘chiring."
+description: "Workbench VPN’ni Fire OS 8 yoki undan yangi Fire TV’ga o‘rnating, pult bilan ishlating va o‘chiring."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Settings → My Fire TV (yoki Device & Software) → About bo‘limini oching va tizim versiyasini toping.
 
-- **Fire OS 7 yoki undan yangi:** ilovani o‘rnatish mumkin. [Amazon ro‘yxatiga](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) ko‘ra bular qatoriga Fire TV Stick 4K (2023), 4K Max (2023) va 4K Plus (2025) kiradi. Bunga 3-avlod Stick, Stick Lite va birinchi 4K Max kiradi.
-- **Fire OS 6 yoki eskiroq:** o‘rnatilmaydi, chunki ilovamizga Android 8 kerak, [Fire OS 6 esa Android 7.1 asosida](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
+- **Fire OS 8 yoki undan yangi:** ilovani o‘rnatish mumkin. [Amazon ro‘yxatiga](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) ko‘ra bular qatoriga Fire TV Stick 4K (2023), 4K Max (2023) va 4K Plus (2025) kiradi.
+- **Fire OS 7 yoki eskiroq:** o‘rnatilmaydi, chunki ilovamizga Android 10 kerak, [Fire OS 7 esa Android 9 asosida](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Bunga 3-avlod Stick, Stick Lite va birinchi 4K Max kiradi.
 - **Vega OS:** Android faylimiz u yerga o‘rnatilmaydi. Bunday qurilmalar, masalan, 4K Select va 2026-yilgi stiklar, [ro‘yxatga](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) qarang.
 
 Tushmasa, kompyuterdan HDMI kabeli yoki [o‘z serveringiz bor routerdan](tv-console-router.uz.md#tajribali-foydalanuvchilar-uchun-router) foydalaning.

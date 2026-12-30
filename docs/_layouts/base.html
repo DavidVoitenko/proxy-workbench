@@ -13,11 +13,6 @@
     {%- assign dots = plain | split: " · " -%}
     {%- if length > 50 and dots.size < 3 -%}{%- assign description = plain | truncate: 158 -%}{%- break -%}{%- endif -%}
   {%- endfor -%}
-  {%- unless description -%}
-    {%- comment -%}A page that is one list, such as "What's next", gets the beginning of this list.{%- endcomment -%}
-    {%- assign lists = content | split: "</h1>" | last | split: "<ul>" -%}
-    {%- if lists.size > 1 -%}{%- assign description = lists[1] | split: "</ul>" | first | strip_html | normalize_whitespace | strip | truncate: 158 -%}{%- endif -%}
-  {%- endunless -%}
 {%- endunless -%}
 {%- assign description = description | default: t.home.description | replace: "{version}", version | replace: "{sources}", site.release.sources | normalize_whitespace | strip -%}
 {%- assign title = title | default: site.title | normalize_whitespace | strip -%}
@@ -119,9 +114,6 @@
   {% include schema.html %}
   {%- endif %}
   <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
-  {%- if content contains 'class="ws plate' %}
-  <link rel="stylesheet" href="{{ '/who-sees.css' | relative_url }}?v={{ version }}">
-  {%- endif %}
   {%- assign sheet = page.layout -%}
   {%- case page.layout -%}{%- when "open" or "proxies" -%}{%- assign sheet = "entry" -%}{%- when "guide" or "manual" -%}{%- assign sheet = "doc" -%}{%- when "base" or "servers" or "demo" -%}{%- assign sheet = "" -%}{%- endcase -%}
   {%- unless sheet == "" %}
