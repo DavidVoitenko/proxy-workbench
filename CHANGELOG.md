@@ -21,13 +21,13 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Близкие](docs/start/family.ru.md).** Адрес общего сервера сменился? Отправьте всем одно подписанное сообщение. Тем, у кого Proxy Workbench или наше приложение для Android, новые приглашения не понадобятся. Гостей и их лимиты можно открыть на телефоне или планшете, а последнее изменение вернуть.
 - **[Находки на двух устройствах](docs/start/family.ru.md#поделиться-находками-по-домашнему-wi-fi).** Компьютер и телефон с Android передают друг другу общедоступные серверы, которые сегодня работали. Нужны одна домашняя сеть и одноразовый код.
 - **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** Выберите в окне рабочий стол, файлы, игры или один свой порт, и программа подготовит профили WireGuard для обоих компьютеров. Добавьте их в WireGuard, а остальные порты закройте в сетевом экране. Домашний адрес должен быть доступен снаружи. Закончили? Выключите доступ в окне и туннель в WireGuard.
-- **[Minecraft с другом](docs/start/minecraft-with-friend.ru.md).** В разделе «Игры» выберите Java или Bedrock, и программа сделает для друга ссылку и QR-код. Вы оба подключаетесь через WireGuard. Ваш адрес должен быть доступен снаружи, и друг его увидит. Остальные порты закройте в сетевом экране, а после игры выключите туннель.
+- **[Minecraft с другом](docs/start/minecraft-with-friend.ru.md).** В разделе «Все способы и настройки → Игры» выберите Java или Bedrock, и программа сделает для друга ссылку и QR-код. Вы оба подключаетесь через WireGuard. Ваш адрес должен быть доступен снаружи, и друг его увидит. Остальные порты закройте в сетевом экране, а после игры выключите туннель.
 
 **Подключение и обновления**
 
 - **[Файл WireGuard](docs/start/wireguard-linux-window.ru.md).** На вкладке **Интернет** появилась кнопка **Есть файл .conf**. Выберите или перетащите файл WireGuard или AmneziaWG, проверьте страну и адрес сервера и подключитесь. Ключи на экране не показываются.
 - **[Лучший путь для каждого нового сайта](docs/vpn/network-modes.ru.md#лучший-путь-для-каждого-нового-сайта).** Если включить сравнение, программа откроет главную страницу нового сайта напрямую и через VPN и на 6 часов запомнит лучший путь. Ваши формы, файлы и пароли повторно не отправляются. Сайты из ваших списков и сервисы ИИ не сравниваются, а часто блокируемые сайты сравниваются только с вашего разрешения.
-- **[Запасные места для списков и обновлений](docs/start/without-internet.ru.md#запасные-места-на-компьютере-и-android).** GitHub не отвечает? На компьютере и Android можно включить запасные адреса: jsDelivr, proxyworkbench.com или свой. Подпись файла проверяется одинаково строго, откуда бы он ни пришёл.
+- **[Запасное место для списков серверов](docs/start/without-internet.ru.md#запасные-места-на-компьютере-и-android).** GitHub не отвечает? На компьютере и Android можно включить запасные места или указать свой адрес, и программа поищет свежие списки там. Чужой или изменённый файл она не примет. Новые версии программы пока лежат только на GitHub.
 - **[Обновление без обрыва связи](docs/program/auto-update.ru.md#без-обрыва-связи).** На Mac и Linux в разделе «Обновления» есть переключатель. С ним загрузки и открытые страницы продолжают работать, пока запускается новая версия. Он действует со следующего подключения. Режим «Весь компьютер» и Tor подключаются заново, как раньше.
 
 **Каждый день**
@@ -56,12 +56,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Рецепт для F-Droid](packaging/stores/fdroid/steps.ru.md)** готов к заявке: Workbench VPN собирается целиком из исходного кода.
 - **Команды в инструкциях** теперь сверяются с программой при каждой проверке. Исправлены порт в [примере для Selenium](docs/automation/browsers-and-scrapers.ru.md), запуск [отдельной проверки комплектов](docs/proxies/offline-kit.md) и [пример кеша](docs/proxies/http-asset-cache.md).
 
-**Ещё новое**
-
-- **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** В окне можно выбрать рабочий стол (RDP, VNC), файлы (SFTP, SMB), игры или свой порт, задать обязательный срок и получить одноразовое приглашение и профиль WireGuard для второго устройства. Туннель вы запускаете в WireGuard сами и закрываете остальные порты в сетевом экране. По умолчанию доступа нет.
-- **[Приглашение в Minecraft из окна](docs/start/minecraft-with-friend.ru.md).** В разделе «Все способы и настройки → Игры» можно выбрать Minecraft Java или Bedrock (и при желании порт локального мира) и передать другу ссылку или QR-код WireGuard. Остальные порты закройте в сетевом экране: сам WireGuard их не ограничивает. Включённая защита блокирует приглашения.
-- **[Запасные места для скачивания](docs/start/without-internet.ru.md).** На компьютере и Android можно по желанию указать свой адрес HTTPS, где программа поищет списки серверов, если GitHub не отвечает. Чужой или изменённый файл она не примет. Обновления пока лежат только на GitHub. Источник показан в диагностике без вашего личного адреса.
-
 **Your home internet while travelling, a kit for the road, help in three questions and an app for Android 8. New functions stay off or wait until you choose them.**
 
 **The main things**
@@ -77,13 +71,13 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Family and friends](docs/start/family.md).** The address of your shared server has changed? Send everybody one signed message. People with Proxy Workbench or our Android app need no new invitation. Guests and their limits can be opened on a phone or tablet, and the last change can be taken back.
 - **[Finds on two devices](docs/start/family.md#share-finds-on-home-wi-fi).** A computer and an Android phone pass each other public servers that worked today. You need one home network and a one-time code.
 - **[Your home computer from another town](docs/start/home-pc-remote.md).** Choose the desktop, files, games or one port of your own in the window, and the app prepares WireGuard profiles for both computers. Add them to WireGuard and close the other ports in the firewall. Your home address has to be reachable from outside. Finished? Turn off the access in the window and the tunnel in WireGuard.
-- **[Minecraft with a friend](docs/start/minecraft-with-friend.md).** Choose Java or Bedrock under Games, and the app makes a link and a QR code for your friend. You both connect through WireGuard. Your address has to be reachable from outside, and your friend will see it. Close the other ports in the firewall, and turn the tunnel off after the game.
+- **[Minecraft with a friend](docs/start/minecraft-with-friend.md).** Choose Java or Bedrock under All ways and settings → Games, and the app makes a link and a QR code for your friend. You both connect through WireGuard. Your address has to be reachable from outside, and your friend will see it. Close the other ports in the firewall, and turn the tunnel off after the game.
 
 **Connection and updates**
 
 - **[A WireGuard file](docs/start/wireguard-linux-window.md).** The **Internet** tab has a new button, **I have a .conf file**. Choose or drop a WireGuard or AmneziaWG file, check the country and the address of the server, and connect. The keys are not shown on the screen.
 - **[The better way for each new site](docs/vpn/network-modes.md#the-better-way-for-each-new-site).** Switched on, the app asks for the front page of a new site directly and through the VPN, and remembers the better way for 6 hours. Your forms, files and passwords are not sent a second time. Sites from your lists and AI services are not compared, and sites that are often blocked only if you allow it.
-- **[Spare places for lists and updates](docs/start/without-internet.md#backup-places-on-desktop-and-android).** GitHub does not answer? On a computer and on Android you can switch on spare addresses: jsDelivr, proxyworkbench.com or your own. The signature of a file is checked just as strictly wherever it comes from.
+- **[A spare place for the lists of servers](docs/start/without-internet.md#backup-places-on-desktop-and-android).** GitHub does not answer? On a computer and on Android you can switch on spare places or name an address of your own, and the app looks for fresh lists there. It does not accept a foreign or changed file. New versions of the app are only on GitHub for now.
 - **[An update that does not cut the connection](docs/program/auto-update.md#without-a-break).** On Mac and Linux there is a switch under Updates. With it, downloads and open pages go on while the new version starts. It counts from the next connection. The mode for the whole computer and Tor connect again, as before.
 
 **Every day**
@@ -111,10 +105,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **[A build that anybody can repeat](docs/development/repeat-build.md).** The source archive, the Python package, the extension and the AppImage come out the same from the same code. Build a file yourself or in your own copy of the project on GitHub and compare it with the published one. For Mac and Windows the guide explains why the files will not match.
 - **[The recipe for F-Droid](packaging/fdroid/README.md)** is ready for a request: Workbench VPN is built entirely from source.
 - **Commands in the guides** are now compared with the app in every check. The port in the [Selenium example](docs/automation/browsers-and-scrapers.md), the start of the [separate kit verifiers](docs/proxies/offline-kit.md) and the [cache example](docs/proxies/http-asset-cache.md) are repaired.
-
-**More that is new**
-
-
 
 ## [4.6.1] — 2026-12-30
 
