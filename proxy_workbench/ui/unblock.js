@@ -16,7 +16,7 @@
   let bypassed = '', telegramLink = '', invitation = '', invited = [], helpConfirm = '', ownConfirm = '';
   let everConnected = false, desktopInfo = null, desktopLoading = false, desktopBusy = false;
   let connTimer = null, connTimerSince = 0, deviceSubText = null, addConnectMode = false, wgConfPreview = null, wgConfGen = 0;
-  const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
+  const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [], cards = [];
 
   // ---- Small DOM helpers ------------------------------------------------------
 
@@ -3436,6 +3436,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
+    for (const section of page.querySelectorAll('[data-ob-sheet]')) section.hidden = false;
     for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'wg-conf', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
@@ -8636,6 +8637,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     window.pwbVault?.sync(view, leaveBridge);
+    for (const card of cards) card.render();
     for (const name of ['main', 'wg-conf', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'homeexit', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'vault', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
@@ -9179,6 +9181,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     forgetReport();
     homepc.clear();
+    for (const card of cards) card.leave?.();
   });
   document.addEventListener('visibilitychange', () => {
     syncLens();
@@ -9186,6 +9189,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     else clearTimeout(timer);
   });
   document.addEventListener('pwb:language', () => {
+    for (const card of cards) card.language?.();
     rows.clear();
     subscriptionSignature = '';
     clients = null;
@@ -9208,6 +9212,19 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     updatePasteBadge();
     if (opened('phone-other')) loadClients();
   });
+  // ---- Cards of other files -----------------------------------------------------
+  // Each is made once and answers with an object:
+  //   render()    after every state, about every two seconds: it writes only what has changed;
+  //   language()  another language was chosen; leave() another tab was opened. Both are optional.
+  // `part(name)` is the element with `data-ob-part` of its own HTML file, `slot(name)` the empty place #ob-slot-<name> on
+  // the page. A page of its own is a `<details class="card ob-group" id="ob-<name>" data-ob-sheet hidden>` with a title in
+  // `summary b`. It has to be in `el('panel-body')` when the function returns. Any button with `data-ob-open="<name>"` opens it.
+  const kit = {el, label, node, button, write, picture, notice, report, fault, act, task, look, work, copy, saveFile, send, refresh, openSection, goTo,
+    openAdd, connect, siteName, siteNames, quoted, countryName, routeName, day, moment, size, span, speed, list, opened,
+    part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name),
+    state: () => view, session, options, nodes, tools, jobs, running, auto, busy: area => working.has(area)};
+  cards.push(...[createStayAllowed, createSiteDoctor, createHealthPage, createPurposePage, createHomeGateway, createOpenKit,
+    createDeskControls].map(create => create(kit)));
   // The results page leads here with the proxies that the application has found.
   window.openFoundProxies = () => openSection('proxies');
   countries();
