@@ -208,6 +208,30 @@ def busy(layout):
     return False
 
 
+# Outside of the folders -------------------------------------------------------
+
+def _start_entry():
+    from . import return_proxy
+    return return_proxy.left_over()
+
+
+#: What the application may have written into the system itself: a line at the sign-in, a registration. Each call takes its
+#: own thing out and returns the names of what is still there. The first word is the record that it belongs to.
+OUTSIDE = (('proxy', _start_entry),)
+
+
+def outside(waiting=()):
+    """Take these things out as well. One that a waiting record still needs stays with it."""
+    left = []
+    for record, clear in OUTSIDE:
+        if record not in waiting:
+            try:
+                left += clear()
+            except Exception:                   # The others go all the same, and the person hears about this one.
+                left.append(record)
+    return left
+
+
 # After the application has ended ----------------------------------------------
 
 @dataclass
@@ -234,7 +258,7 @@ class Farewell:
             return dict(done=False, code='session_busy', left=[str(self.layout.data)], strange=[])
         found = places(self.layout, home=home, waiting=self.waiting)
         strange = [str(item) for place in found for item in place.strange()][:50] + older(self.layout)
-        left = wipe(found)
+        left = wipe(found) + outside(self.waiting)
         return dict(done=not left, code=None if not left else 'file_unwritable', left=left, strange=strange)
 
 

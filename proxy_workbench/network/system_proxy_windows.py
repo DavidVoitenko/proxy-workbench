@@ -134,6 +134,14 @@ def _loopback_target(fields):
 class Operations:
     watch_required = True
 
+    def record_kept(self):
+        from proxy_workbench.desktop import return_proxy
+        return_proxy.keep(_Native().registry)
+
+    def record_gone(self):
+        from proxy_workbench.desktop import return_proxy
+        return_proxy.forget(_Native().registry)
+
     def read(self) -> Snapshot:
         state, _ = self._read()
         return state

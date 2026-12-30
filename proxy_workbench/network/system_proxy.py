@@ -290,6 +290,11 @@ class Switch:
         self.adapter.validate(state.fields)
         return replace(state, fields=state.fields.copy()), pending
 
+    def _tell(self, news):
+        """Let the system's own part know that the record of a session is there or gone. It may keep a way back at the next sign-in."""
+        with suppress(Exception):           # That is a help on top. Without it the session works as before.
+            getattr(self.operations, news, lambda: None)()
+
     def _exchange(self, expected, replacement, *, restoring=False, pending_port=None):
         try:
             options = {} if pending_port is None else {'pending_port': pending_port}
@@ -354,6 +359,7 @@ class Switch:
             raise ProxyError('journal_write_failed') from None
         if self._load() != record:
             raise ProxyError('invalid_recovery_journal')
+        self._tell('record_kept')
 
     def _retire(self, record):
         if self._load() != record:
@@ -363,6 +369,7 @@ class Switch:
             _sync_directory(self.directory)
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
+        self._tell('record_gone')
 
     def _plan(self, record, *, after_crash=False):
         # A dying owner can release its journal lock just before the OS
@@ -496,6 +503,7 @@ class Switch:
             _sync_directory(self.directory)
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
+        self._tell('record_gone')
         with suppress(OSError):
             for old in sorted(self.directory.glob(_ARCHIVE + '*.json'))[:-_ARCHIVED]:
                 old.unlink()
