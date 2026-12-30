@@ -22,7 +22,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 **Disconnect** (Bağlantını kəsin) düyməsini basın və istənilən saytı açın.
 
 - İndi də heç nə açılmır? Wi-Fi-ı, kabeli və ya tarif balansınızı yoxlayın.
-- Kafe, otel və ya vağzal şəbəkəsi əvvəlcə giriş və ya ödəniş tələb edə bilər. Bunu brauzerdə edin, sonra yenidən **Connect** (Qoşulun) düyməsini basın.
+- Kafe, otel və ya vağzal şəbəkəsi əvvəlcə giriş və ya ödəniş tələb edə bilər. Bunu brauzerdə edin, sonra yenidən **Connect** (Qoşul) düyməsini basın.
 
 ## 2. Tarix və saat
 

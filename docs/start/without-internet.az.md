@@ -38,7 +38,7 @@ Android telefondan daha qısadır: **Daha çox**, sonra **Tətbiqi paylaş**, **
 4. Həmin faylı fleş karta köçürün. Parolu kağıza yazın və ayrı saxlayın.
 5. Digər kompüterdə hər iki faylı fleş kartdan köçürün və [tətbiqi təhlükəsiz açın](../program/download-warnings.md#step-3-open-the-file).
 6. Oradakı tətbiqdə eyni yeri açın: **Share the app → GitHub does not open? → Give it without internet** (Tətbiqi paylaş → GitHub açılmır? → İnternetsiz ver). **I was given a file** (Mənə fayl verildi) düyməsinə basın, sonu `.pwopen` ilə bitən faylı seçin və parolu yazın.
-7. **Check the file** (Faylı yoxla), sonra **Add the servers and save the files** (Serverləri əlavə et və faylları saxla) düyməsinə basın. İndi **Connect** (Qoşulun) düyməsinə basın.
+7. **Check the file** (Faylı yoxla), sonra **Add the servers and save the files** (Serverləri əlavə et və faylları saxla) düyməsinə basın. İndi **Connect** (Qoşul) düyməsinə basın.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Fayl saxlanılıb və tətbiq onun parolunu göstərir -->
 

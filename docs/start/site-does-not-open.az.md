@@ -39,7 +39,7 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 ## Alınmadısa
 
 - **“The site opens from here”** (Sayt buradan açılır). Şəbəkəniz onu bloklamır. Səhifəni yeniləyin və ya brauzer əlavələrini söndürün.
-- **Sayt açılır, amma messencer açılmır.** Messencer başqa ünvanlardan da istifadə edir. [**Connect** (Qoşulun)](connect.az.md) düyməsinə basın.
+- **Sayt açılır, amma messencer açılmır.** Messencer başqa ünvanlardan da istifadə edir. [**Connect** (Qoşul)](connect.az.md) düyməsinə basın.
 - **“This is a guess”** (Bu bir ehtimaldır). Bəzi yoxlamalara cavab gəlmədi. Bir dəqiqə gözləyin və **Find out** (Öyrən) düyməsinə yenidən basın.
 - **Banklar kimi yalnız bir neçə sayt açılır.** [Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md) səhifəsini oxuyun.
 - **Süni intellekt xidməti sizi qəbul etmir.** [ChatGPT və digər süni intellekt xidmətləri](ai-services.az.md) səhifəsinə baxın.

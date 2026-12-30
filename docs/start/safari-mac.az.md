@@ -15,7 +15,7 @@ Mac-də Safari-dən istifadə edirsiniz və onu Proxy Workbench vasitəsilə iş
 
 Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
 
-1. Mac-də Proxy Workbench-i açın, solda **Internet** (İnternet) bölməsini seçin və **Connect** (Qoşulun) düyməsinə basın.
+1. Mac-də Proxy Workbench-i açın, solda **Internet** (İnternet) bölməsini seçin və **Connect** (Qoşul) düyməsinə basın.
 2. **You are connected** (Qoşuldunuz) və ya **On, without a server** (Serversiz aktivdir) yazısını gözləyin. Standart **Browser and most programs** (Brauzer və əksər proqramlar) rejimində Proxy Workbench aktiv şəbəkə xidmətinizdə macOS HTTP və HTTPS proksisini qurur və Safari onu avtomatik istifadə edir ([Apple proksi ayarları](https://support.apple.com/guide/mac-help/mchlp2591/mac)).
 3. macOS şəbəkə proksi ayarlarını dəyişmək üçün administrator parolunuzu istəsə, sistem pəncərəsində təsdiqləyin.
 4. Safari-ni açın və saytların hansı ünvanı gördüyünü yoxlayın ([Sürəti və ünvanı yoxlayın](check-connection.az.md)). Tətbiq **On, without a server** (Serversiz aktivdir) göstərəndə saytlar hələ də öz ünvanınızı görür.

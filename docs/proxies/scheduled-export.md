@@ -52,7 +52,7 @@ Rules enforced by the runner:
 - Commands run directly (`shell=False`) with an absolute executable path.
 - Network data (proxy addresses, URLs, responses, headers and logins) is never placed in arguments or environment variables.
 - The command only receives fixed local metadata: `PROXY_WORKBENCH_EXPORT_DIR`, `PROXY_WORKBENCH_EXPORT_GENERATION`, `PROXY_WORKBENCH_EXPORT_COUNT`, `PROXY_WORKBENCH_EXPORT_CSV` and optional `PROXY_WORKBENCH_EXPORT_TABLE`.
-- Symlinked, oversized, duplicate-key or world-writable config files are rejected.
+- Symlinked, oversized, duplicate-key or world-writable config files are rejected, and on macOS also files that an access list (`ls -le`) lets other accounts edit.
 
 You can also run an allowlisted command after checking a published export:
 

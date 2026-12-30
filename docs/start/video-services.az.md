@@ -19,14 +19,14 @@ Böyük yayım platformaları regional lisenziyalara görə məlum VPN və məlu
 
 1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Country** (Ölkə) düyməsinə basın və lazım olan ölkəni seçin ([Ölkə seçin](choose-country.az.md)).
-3. **All ways and settings** (Bütün üsullar və ayarlar) → **Set which sites must open** (Hansı saytların açılmalı olduğunu təyin et) → **Which sites must open?** (Hansı saytlar açılmalıdır?) bölməsini açın, saytın ünvanını yazın (məsələn `youtube.com`), **Save** (Saxla) və **Connect** (Qoşulun) düymələrinə basın.
+3. **All ways and settings** (Bütün üsullar və ayarlar) → **Set which sites must open** (Hansı saytların açılmalı olduğunu təyin et) → **Which sites must open?** (Hansı saytlar açılmalıdır?) bölməsini açın, saytın ünvanını yazın (məsələn `youtube.com`), **Save** (Saxla) və **Connect** (Qoşul) düymələrinə basın.
 4. Ötürmə sürətini və server ünvanının proxy kimi işarələnib-işarələnmədiyini yoxlamaq üçün **Speed and cleanliness** (Sürət və təmizlik) düyməsinə basın ([Sürəti və ünvanı yoxlayın](check-connection.az.md)).
 5. Brauzer əvəzinə kompüter video tətbiqindən istifadə edirsinizsə, **Entire computer** (Bütün kompüter) seçimini yandırın ([VPN-dən nəyin keçdiyini seçin](whole-computer.az.md)).
 
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** bölməsinə toxunun və tətbiqin daha sürətli, sabit serverlərə üstünlük verməsi üçün **Video** seçin.
-2. Lazımdırsa **Ölkələr** bölməsindən ölkə seçin və **Qoşulun** düyməsinə toxunun. Populyar saytları yoxlamaq üçün **Daha çox** → **Açılan saytlar** bölməsinə baxın.
+2. Lazımdırsa **Ölkələr** bölməsindən ölkə seçin və **Qoşul** düyməsinə toxunun. Populyar saytları yoxlamaq üçün **Daha çox** → **Açılan saytlar** bölməsinə baxın.
 
 ## İşləmirsə
 

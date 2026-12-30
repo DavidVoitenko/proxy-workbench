@@ -13,13 +13,13 @@ order: 2
 
 Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab lazım deyil. Android 10 və sonrakı versiyalı telefonlar və [planşetlər](tablet.az.md) üçündür.
 
-**Lazım olan düymə: Qoşulun**
+**Lazım olan düymə: Qoşul**
 
 ## Nə etməli
 
 1. Telefonda [yükləmə səhifəsini](https://proxyworkbench.com/download.az.html#android) açın və Android faylına, `.apk` faylına toxunun. Yalnız həmin səhifədən götürün, çatdan gələn faylı heç vaxt istifadə etməyin. Əsas fayl (`ARM64`) demək olar ki, bütün telefonlara uyğundur. Quraşdırılmır? [Nə etməli olduğuna baxın](#does-not-install).
 2. Faylı açın. Android brauzerinizin tətbiq quraşdırmasına icazə verib-vermədiyini soruşur. İcazə verin və **Quraşdır** düyməsinə toxunun.
-3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşulun** düyməsinə toxunun. Tətbiq tanımadığınız şəxslərin serverləri barədə məlumat verir: **Aydındır, qoşul** düyməsinə toxunun. Saytlarınızın onlardan keçməsini istəmirsinizsə, **Başqalarının serverləri olmadan** düyməsinə toxunun.
+3. **Workbench VPN** tətbiqini açın, **Başla**, sonra **Qoşul** düyməsinə toxunun. Tətbiq tanımadığınız şəxslərin serverləri barədə məlumat verir: **Aydındır, qoşul** düyməsinə toxunun. Saytlarınızın onlardan keçməsini istəmirsinizsə, **Başqalarının serverləri olmadan** düyməsinə toxunun.
 4. Android tətbiqin trafikinizə nəzarət edə biləcəyi barədə xəbərdarlıq edir. Hər VPN tətbiqi üçün bu xəbərdarlıq göstərilir, çünki bütün trafik tətbiqdən keçir. Pulsuz serverin sahibi hansı saytları açdığınızı görə bilər. Bu sizin üçün uyğundursa, razılaşın.
 5. **Qoşulub** yazısını görəndə əvvəllər açılmayan saytı açın.
 
@@ -44,7 +44,7 @@ Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab l
 - **Öz proxy-niz.** **Daha çox**, sonra **Öz serveriniz və ya proxy** bölməsinə toxunun. Satıcının göndərdiyi sətri yapışdırın və **Yoxlayın və qoşulun** düyməsinə toxunun. [Bu barədə ətraflı](own-proxy.az.md)
 - **ChatGPT və başqa süni intellekt xidmətləri.** **Daha çox**, sonra **Süni intellekt xidmətləri üçün** bölməsinə toxunun. Lazım olanları seçin, tətbiq onların qəbul etdiyi server axtaracaq. [Bu barədə ətraflı](ai-services.az.md)
 - **Özü yandır.** **Daha çox**, sonra **Avtomatik yandır** bölməsinə toxunun. Səhifədə Android ayarlarında etməli olduğunuz üç addım göstərilir.
-- **Tanımadığınız Wi-Fi-də yandır.** **Daha çox → Avtomatik yandır → Tanımadığınız Wi-Fi-də yandır** bölməsində (ilkin olaraq söndürülüb) VPN **Bura evdir** kimi qeyd edilməyən hər Wi-Fi şəbəkəsində son seçdiyiniz ölkə, qorunma və saytlarla avtomatik qoşulur. Mobil şəbəkələrin ayrıca açarı var. Şəbəkələr yer icazəsi və ya Wi-Fi adları olmadan tanınır, ona görə yönləndiricinizi dəyişsəniz, **Bura evdir** seçimini yenidən edin. Əllə söndürülən VPN şəbəkə dəyişənədək sönülü qalır, giriş səhifəsi olan Wi-Fi isə daxil olanadək gözləyir. Tətbiq bağlı olanda Android-in həmişə aktiv VPN ayarı daha etibarlıdır; batareya məhdudiyyəti olmadıqda arxa planda da başlaya bilər. Android buna mane olsa, **Qoşulun** düyməsi olan bildiriş çıxır.
+- **Tanımadığınız Wi-Fi-də yandır.** **Daha çox → Avtomatik yandır → Tanımadığınız Wi-Fi-də yandır** bölməsində (ilkin olaraq söndürülüb) VPN **Bura evdir** kimi qeyd edilməyən hər Wi-Fi şəbəkəsində son seçdiyiniz ölkə, qorunma və saytlarla avtomatik qoşulur. Mobil şəbəkələrin ayrıca açarı var. Şəbəkələr yer icazəsi və ya Wi-Fi adları olmadan tanınır, ona görə yönləndiricinizi dəyişsəniz, **Bura evdir** seçimini yenidən edin. Əllə söndürülən VPN şəbəkə dəyişənədək sönülü qalır, giriş səhifəsi olan Wi-Fi isə daxil olanadək gözləyir. Tətbiq bağlı olanda Android-in həmişə aktiv VPN ayarı daha etibarlıdır; batareya məhdudiyyəti olmadıqda arxa planda da başlaya bilər. Android buna mane olsa, **Qoşul** düyməsi olan bildiriş çıxır.
 - **Fasilə və avtomatik söndürmə.** Qoşulu olanda **Fasilə ver** düyməsinə toxunaraq VPN-i 5 dəqiqə, 15 dəqiqə və ya 1 saat söndürüb avtomatik yenidən yandıra, yaxud **Bir saata söndür** seçə bilərsiniz.
 - **Bildiriş düymələri.** Qoşulu olanda bildirişdə **Bağlantını kəsin**, **Başqa server** və **Fasilə ver** (15 dəqiqə) düymələri olur. Kilidli telefonda **Bağlantını kəsin** və **Fasilə ver** düymələri üçün PIN və ya barmaq izi lazımdır (Android 12 və sonrakı versiyalar).
 - **Əsas ekran düyməsi.** Vəziyyəti görmək, VPN-i yandırıb-söndürmək üçün **Daha çox → Avtomatik yandır → Əsas ekrana düymə qoyun** bölməsindən 2x1 düyməni əlavə edin.
