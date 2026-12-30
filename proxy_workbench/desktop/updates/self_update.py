@@ -297,7 +297,7 @@ class SelfUpdate:
     def _fetch(self, version, proxy):
         name = self.place.file(version)
         self._step('downloading')
-        self._clear(keep=(name, name + '.part'))
+        self._clear(keep=(name, name + '.part', name + '.spare'))    # `.spare` has the pieces of a spare place.
         digest = self.source.digests(version, proxy).get(name)
         if digest is None:
             raise Problem('not_ready')

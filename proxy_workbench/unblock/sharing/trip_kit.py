@@ -254,10 +254,10 @@ def _select_servers(country: str, country_nodes, fresh_nodes, own_nodes=()):
     return all_nodes, country_matched, country_count
 
 
-def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[dict, bytes]:
+def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> dict:
     """Read and Ed25519-verify ONLY the header line of a `.pwpack` file without unpacking."""
     try:
-        public = pack._publisher(public_key_file)
+        public = pack._keys(public_key_file)
         with dist._read(dist._local(pack_path), private=False) as (source, info):
             if not (64 < info.st_size <= pack.MAX_PACK):
                 raise VpnError('invalid_pack_size')
@@ -270,7 +270,7 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[di
             canonical, size = pack._inventory(document)
             if line != canonical or size != info.st_size:
                 raise VpnError('invalid_pack')
-        return document, public
+        return document
     except VpnError as exc:
         raise UnblockError(exc.code) from None
     except (OSError, ValueError, TypeError):
@@ -280,7 +280,7 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[di
 def _extract_pack_payload(pack_path: Path, public_key_file: Path | None, wanted_names: set[str]):
     """Verify the entire `.pwpack` file and extract `fresh.txt` and requested installers."""
     try:
-        public = pack._publisher(public_key_file)
+        public = pack._keys(public_key_file)
         report, nodes = pack._read_pack(pack_path, public, None)
         files = report['files']
         fresh_raw = b''
@@ -578,9 +578,8 @@ async def plan(
 
     pack_files: dict[str, dict] = {}
     if pack_path is not None:
-        pack_doc, public = _read_pack_header(Path(pack_path), public_key_file)
-        pack_files = pack_doc['files']
-        public_hex = public.hex()
+        pack_files = _read_pack_header(Path(pack_path), public_key_file)['files']
+        public_hex = None
         for name in asset_map.values():
             if name not in pack_files:
                 raise UnblockError('missing_or_unknown_file', name)

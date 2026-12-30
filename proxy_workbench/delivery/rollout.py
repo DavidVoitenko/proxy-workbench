@@ -137,6 +137,14 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
             _UNSAVED.pop(data, None)
 
 
+def withdraw(data, versions):
+    """Remember what a signed note of a spare place takes back, also for a place that has stayed behind."""
+    if data is not None:
+        for version in versions:
+            if not stopped(data, version):
+                _remember(data, version=version, stop=True)
+
+
 def unrestricted(release):
     return (_stable(release) and isinstance(body := release.get('body'), str)
             and '<!-- pwb-rollout-v1 ' not in body)

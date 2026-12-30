@@ -59,17 +59,30 @@ def _publisher(path):
     return bytes.fromhex(check._publisher_key(raw.strip().decode('ascii')))
 
 
-def _signature(public, line, signature):
+def _keys(path):
+    """Who may have signed a file: the key a person names, that of a provisioned build, or the keys of the lists.
+
+    The signed text begins with DOMAIN. So a list of servers or a note of the spare places never passes for this file.
+    """
+    if path is not None or check._BUILTIN_PUBLISHER is not None:
+        return (_publisher(path),)
+    return tuple(map(bytes.fromhex, signed_list.KEYS))
+
+
+def _signature(keys, line, signature):
     _require(len(signature) == 64, 'invalid_pack_signature')
-    try:
-        Ed25519PublicKey.from_public_bytes(public).verify(signature, DOMAIN + line)
-    except InvalidSignature:
-        raise VpnError('invalid_pack_signature') from None
+    for public in (keys,) if isinstance(keys, bytes) else keys:
+        try:
+            Ed25519PublicKey.from_public_bytes(public).verify(signature, DOMAIN + line)
+            return
+        except InvalidSignature:
+            continue
+    raise VpnError('invalid_pack_signature')
 
 
-def _version(version):
+def _version(version, oldest=None):
     _require(type(version) is str and check.VERSION.fullmatch(version), 'invalid_version')
-    _require(check.desktop.compare_versions(version, check.PRODUCT_VERSION) >= 0, 'version_rollback')
+    _require(check.desktop.compare_versions(version, oldest or check.PRODUCT_VERSION) >= 0, 'version_rollback')
 
 
 def platforms(version):
@@ -94,9 +107,9 @@ def _fresh(raw):
     return int(stamp), nodes
 
 
-def _inventory(document):
+def _inventory(document, *, oldest=None):
     _require(type(document) is dict and document.keys() == {'version', 'expires', 'files'}, 'invalid_pack')
-    _version(document['version'])
+    _version(document['version'], oldest)
     allowed = platforms(document['version'])
     files = document['files']
     _require(type(document['expires']) is int and type(files) is dict and _FRESH in files
@@ -281,7 +294,7 @@ def _stage(path):
 def receive(path, *, public_key_file=None, data=None, output=None, check_servers=False, consent=False):
     """Verify every byte before publishing any installer or testing a server."""
     _require(not check_servers or consent is True, 'network_consent_required')
-    public = _publisher(public_key_file)
+    public = _keys(public_key_file)
     data = dist._local(data or paths.default_data())
     with _history(data) as (history, state), (_network(data, consent) if check_servers else nullcontext()) as service:
         with _stage(output) if output is not None else nullcontext() as destination:
