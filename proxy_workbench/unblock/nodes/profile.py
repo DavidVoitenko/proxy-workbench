@@ -29,7 +29,7 @@ from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from ..connection import pins
-from . import modern
+from . import modern, openvpn
 from .model import CLOSED, MAX_NAME, Node, UnblockError, host, port, unique
 
 
@@ -90,7 +90,10 @@ BAD_ESCAPE = re.compile('%(?![0-9A-Fa-f]{2})')
 #: One name a line, alone or with all names below it.
 _PATTERN = r'(?:\+?\.)?[a-z0-9_](?:[a-z0-9_.-]{0,251}[a-z0-9_])?'
 _PATTERNS = re.compile(f'{_PATTERN}(?:\n{_PATTERN})*')
-_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard'})
+_UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard', 'openvpn',
+                         'trusttunnel', 'shadowquic', 'sudoku'})
+#: Kinds that carry addresses only, so they look up every site themselves.
+TUNNELS = frozenset({'wireguard', 'openvpn'})
 
 
 @dataclass(frozen=True)
@@ -644,6 +647,13 @@ def udp_default(node):
     return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
 
 
+def single_key(node):
+    """What only one connection at a time may use, or None. With two of them the server answers just the last one."""
+    if node.kind == 'wireguard':
+        return node.options.get('private-key')
+    return openvpn.account(node.options) if node.kind == 'openvpn' else None
+
+
 def _asked_for(node):
     """Whether the core itself looks up the name of this server as soon as a program sends datagrams through it.
 
@@ -676,7 +686,11 @@ def encrypted(node, shared=False):
         return False
     if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
-    if node.kind == 'mieru' and not shared:
+    if node.kind == 'openvpn':              # The core checks who signed the certificate, but not whose name it carries.
+        return not openvpn.public_authority(options)
+    if node.kind == 'sudoku' and options.get('server-key'):
+        return True
+    if node.kind in ('mieru', 'shadowquic', 'sudoku') and not shared:
         return True
     if node.kind == 'snell' and not shared:
         return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
@@ -708,7 +722,8 @@ def proven(node):
             return node.security == 'reality' or _certified(node)
         return node.security == 'reality' or _certified(node) or bool(
             _MODERN_SS.match(str(node.options.get('cipher', '')).lower()))
-    if node.source == 'public' and node.kind in ('vmess', 'snell', 'mieru'):
+    if node.source == 'public' and (node.kind in ('vmess', 'snell', 'mieru', 'shadowquic')
+                                    or node.kind == 'sudoku' and not node.options.get('server-key')):
         return node.security == 'reality' or _certified(node)
     return encrypted(node)
 
@@ -718,7 +733,8 @@ def way_encrypted(node):
     options = node.options
     if modern.unencrypted(node):
         return False
-    if node.security != 'none' or node.kind in ('wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls'):
+    if node.security != 'none' or node.kind in (
+            'wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls', 'openvpn', 'shadowquic', 'sudoku'):
         return True
     if node.kind == 'snell':
         return options.get('mode') != 'unsafe-raw'
@@ -836,13 +852,13 @@ def plan(nodes, options):
 
 
 def with_own_dns(proxy, dns=DEFAULT_DNS):
-    """Let a WireGuard outbound ask its DNS through its own tunnel.
+    """Let a WireGuard or OpenVPN outbound ask its DNS through its own tunnel.
 
     It carries addresses only, so it looks up every site itself, the address of the node test
     included. The core would send those questions through the main group. With the kill switch on,
     the group refuses everything until this very node has passed the test.
     """
-    if proxy.get('type') == 'wireguard':
+    if proxy.get('type') in TUNNELS:
         proxy.setdefault('udp', True)       # Off by default, and then a plain DNS server in the tunnel is out of reach.
         if not (proxy.get('remote-dns-resolve') and proxy.get('dns')):
             proxy.update({'remote-dns-resolve': True, 'dns': list(dns)})
@@ -950,13 +966,13 @@ def _no_core_check(route, options):
 
     A WireGuard peer replies only to the last endpoint that shook hands with its key, so
     health checks across sealed pairs or duplicate WireGuard keys steal replies from the
-    active tunnel.
+    active tunnel. An OpenVPN server throws out the first connection of an account in the same way.
     """
     exits = set(route.exits)
     wg_keys = [
-        link.node.options.get('private-key')
+        single_key(link.node)
         for link in route.links
-        if link.name in exits and link.node.kind == 'wireguard'
+        if link.name in exits and link.node.kind in TUNNELS
     ]
     if options.pairs and wg_keys:
         return True

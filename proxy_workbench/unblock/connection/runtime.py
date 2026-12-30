@@ -23,7 +23,7 @@ from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Clo
 from . import device_dns, pins
 from ..nodes import dns_guard
 from ..nodes.model import UnblockError, port as _port, unique
-from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed, site_rules
+from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, TUNNELS, captured, proven, sealed as _sealed, site_rules
 from .runtime_guests import Guests
 from .runtime_apart import SPARE, SPARE_PLAIN, Apart
 from .runtime_spare import Spare
@@ -1601,7 +1601,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
     def _sealed_keys(self, named=None):
         """Whether tests of `named` must stay strictly one at a time for WireGuard key safety."""
         rows = list((self._named if named is None else named).values())
-        wg_keys = [_wg_key(node) for node in rows if node.kind == 'wireguard']
+        wg_keys = [_wg_key(node) for node in rows if node.kind in TUNNELS]
         if getattr(self._options, 'pairs', ()) and wg_keys:
             return True
         non_empty = [key for key in wg_keys if key]

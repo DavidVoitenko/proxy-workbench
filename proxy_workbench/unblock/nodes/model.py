@@ -70,15 +70,32 @@ FIELDS = {
     'http': _COMMON | _CHECKED | {'username', 'password', 'tls', 'headers'},
 }
 
+_DIALED = _COMMON - {'smux'}
 # Keep FIELDS as the set available to clients using the pinned 1.19.35.
-IMPORT_FIELDS = {**FIELDS, 'naive': (_COMMON - {'smux'}) | {
+IMPORT_FIELDS = {**FIELDS, 'naive': _DIALED | {
     'username', 'password', 'protocol', 'sni', 'ech-opts', 'insecure-concurrency',
-    'idle-timeout', 'tunnel-timeout', 'udp-over-tcp', 'udp-over-tcp-version'}}
+    'idle-timeout', 'tunnel-timeout', 'udp-over-tcp', 'udp-over-tcp-version'},
+    'openvpn': _DIALED | {
+        'proto', 'dev', 'cipher', 'data-ciphers', 'data-ciphers-fallback', 'auth', 'comp-lzo', 'ca', 'cert', 'key',
+        'tls-auth', 'key-direction', 'tls-crypt', 'tls-crypt-v2', 'username', 'password', 'peer-info', 'ping',
+        'ping-restart', 'tran-window', 'handshake-timeout', 'mtu', 'remote-dns-resolve', 'dns'},
+    'trusttunnel': _DIALED | _CHECKED | {
+        'username', 'password', 'alpn', 'ech-opts', 'client-fingerprint', 'health-check', 'quic',
+        'congestion-controller', 'cwnd', 'bbr-profile', 'max-connections', 'min-streams', 'max-streams'},
+    'shadowquic': (_DIALED - {'tfo', 'mptcp'}) | {
+        'username', 'password', 'sni', 'alpn', 'quic-versions', 'udp-over-stream', 'zero-rtt', 'keep-alive-interval',
+        'congestion-controller', 'up', 'down', 'cwnd', 'bbr-profile', 'max-datagram-frame-size', 'max-open-streams',
+        'recv-window-conn', 'recv-window', 'disable-mtu-discovery'},
+    'sudoku': _DIALED | {
+        'key', 'aead-method', 'padding-rate', 'table-type', 'enable-pure-downlink', 'custom-table', 'custom-tables',
+        'multiplex', 'httpmask', 'server-key', 'udp-mode', 'conns'}}
 
 #: Fields that identify an account. They never reach `public()`, logs or errors.
 SECRETS = frozenset({'uuid', 'password', 'token', 'private-key', 'pre-shared-key', 'private-key-passphrase',
                      'obfs-password', 'username', 'encryption', 'auth', 'auth-str', 'psk', 'userkey',
-                     'protocol-param'})
+                     'protocol-param', 'key', 'cert', 'tls-auth', 'tls-crypt', 'tls-crypt-v2'})
+#: Texts of several lines: keys and certificates as files hold them.
+LINES = frozenset({'private-key', 'ca', 'cert', 'key', 'tls-auth', 'tls-crypt', 'tls-crypt-v2'})
 
 #: Control characters, and halves of surrogate pairs: those have no bytes, so neither the core nor `key` takes them.
 _UNSAFE = re.compile('[\x00-\x08\x0b-\x1f\ud800-\udfff]')
@@ -120,7 +137,7 @@ def _plain(value, depth=0, key=None):
     if value is None or type(value) in (bool, int):
         return
     if type(value) is str:
-        if len(value) > MAX_TEXT or _UNSAFE.search(value) or ('\n' in value and key != 'private-key'):
+        if len(value) > MAX_TEXT or _UNSAFE.search(value) or ('\n' in value and key not in LINES):
             raise UnblockError('invalid_field')
         return
     if type(value) is list and len(value) <= MAX_ITEMS:
@@ -152,7 +169,8 @@ class Node:
             raise UnblockError('unsupported_field', sorted(clean.keys() - IMPORT_FIELDS[clean['type']])[0])
         _plain(clean)
         # Saved lists enter here without the link parser. One damaged entry must not break public().
-        for key in ('xhttp-opts', 'shadow-tls-opts', 'reality-opts', 'ech-opts', 'amnezia-wg-option', 'plugin-opts'):
+        for key in ('xhttp-opts', 'shadow-tls-opts', 'reality-opts', 'ech-opts', 'amnezia-wg-option', 'plugin-opts',
+                    'httpmask', 'peer-info'):
             if key in clean and type(clean[key]) is not dict:
                 raise UnblockError('invalid_field', key)
         if type(clean.get('xhttp-opts', {}).get('download-settings', {})) is not dict:
@@ -183,14 +201,19 @@ class Node:
     def security(self):
         if self.options.get('reality-opts'):
             return 'reality'
-        if self.options.get('tls') or self.kind in ('trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'naive'):
+        if self.options.get('tls') or self.kind in ('trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'naive',
+                                                          'trusttunnel'):
             return 'tls'
         return 'none'
 
     @property
     def transport(self):
-        if self.kind in ('hysteria', 'hysteria2', 'tuic'):
+        if self.kind in ('hysteria', 'hysteria2', 'tuic', 'shadowquic') or self.kind == 'trusttunnel' and self.options.get('quic'):
             return 'quic'
+        if self.kind == 'openvpn':
+            return self.options.get('proto', 'udp')
+        if self.kind == 'sudoku' and self.options.get('udp-mode') == 'force':
+            return 'udp'
         if self.kind == 'naive' and self.options.get('protocol') == 'quic':
             return 'quic'
         if self.kind == 'wireguard':
