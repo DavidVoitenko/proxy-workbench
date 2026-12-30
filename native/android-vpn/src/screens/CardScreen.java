@@ -124,9 +124,42 @@ final class CardScreen extends Screen {
 
     /** The picture as a file that one chosen app may read. */
     private void file(Consumer<Uri> then) {
-        Bitmap now = picture;
+        Bitmap now = ready();
         MainActivity owner = app;
         if (now != null) run(() -> ShareFiles.save(owner, name(), packed(now)), null, answer(then));
+    }
+
+    /** The picture, or null and a word about it: a button that does nothing looks broken. */
+    private Bitmap ready() {
+        if (picture == null) app.notice(t("card_wait"));
+        if (picture == null && !working()) draw();
+        return picture;
+    }
+
+    /**
+     * Saves the picture and says how it ended, also when the person has gone to another page meanwhile. Nobody looks into the
+     * gallery at once, so a picture that is not there would be missed much later.
+     */
+    private void keep(Work<Uri> work, String good) {
+        MainActivity owner = app;
+        run(() -> {
+            String word = "card_not_saved";
+            try {
+                Uri place = work.run();
+                word = good;
+                return place;
+            } finally {
+                String end = word;
+                owner.runOnUiThread(() -> {
+                    if (owner.isDestroyed()) return;
+                    if (end.equals(good) || owner.top() != this) owner.notice(t(end));
+                    else owner.say(t(end), Ui.BAD);
+                });
+            }
+        }, null, new Look.Answer<Uri>() {
+            @Override public void done(Uri place) { /* said above */ }
+            @Override public void failed(String code) { /* said above */ }
+        });
     }
 
     private <T> Look.Answer<T> answer(Consumer<T> then) {
@@ -141,13 +174,14 @@ final class CardScreen extends Screen {
      * all files, so there the person chooses the place and the app sees nothing else.
      */
     private void save() {
-        Bitmap now = picture;
+        Bitmap now = ready();
+        if (now == null) return;
         if (Build.VERSION.SDK_INT < 29) {
-            if (now != null) app.place(ShareFiles.PICTURE, name());
+            app.place(ShareFiles.PICTURE, name());
             return;
         }
         ContentResolver gallery = app.getContentResolver();
-        if (now != null) run(() -> {
+        keep(() -> {
             byte[] bytes = packed(now);
             ContentValues row = new ContentValues();
             row.put(MediaStore.Images.Media.DISPLAY_NAME, name());
@@ -159,27 +193,34 @@ final class CardScreen extends Screen {
             try (OutputStream file = gallery.openOutputStream(place)) {
                 if (file == null) throw new IOException();
                 file.write(bytes);
-            } catch (IOException full) {
+                file.flush();
+            } catch (IOException | RuntimeException full) {
                 gallery.delete(place, null, null);
                 throw full;
             }
             row.clear();
             row.put(MediaStore.Images.Media.IS_PENDING, 0);
-            gallery.update(place, row, null, null);
+            // Without this the gallery would hide the picture and delete it after a week.
+            if (gallery.update(place, row, null, null) != 1) throw new IOException();
             return place;
-        }, null, answer(place -> app.notice(t("card_saved"))));
+        }, "card_saved");
     }
 
     @Override public void picked(Uri place) {
         Bitmap now = picture;
         ContentResolver files = app.getContentResolver();
-        if (now != null) run(() -> {
+        if (now == null) { // Android has stopped the app while the person chose the place
+            app.say(t("card_not_saved"), Ui.BAD);
+            return;
+        }
+        keep(() -> {
             try (OutputStream file = files.openOutputStream(place)) {
                 if (file == null) throw new IOException();
                 file.write(packed(now));
+                file.flush();
             }
             return place;
-        }, null, answer(done -> app.notice(t("saved"))));
+        }, "saved");
     }
 
     /** Its word is a small window near the finger, because the message line of the page is far above. */

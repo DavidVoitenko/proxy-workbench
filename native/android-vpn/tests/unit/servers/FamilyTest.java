@@ -83,6 +83,7 @@ public final class FamilyTest {
         OpenNodes back = last == null ? null : last.undone(next);
         expect(back != null && last.address && back.export().equals(state.export()) && back.picked.equals(state.picked), "the way back");
         expect(LastChange.of(1000 + LastChange.LIMIT_MS) == null && LastChange.of(999) == null, "ten minutes");
+        kept(last, next, state);
 
         // Two saved copies of the same server at different old addresses must not collapse into one target key.
         Map<String, Object> copyOptions = new LinkedHashMap<>(mine.get(0).options);
@@ -94,6 +95,24 @@ public final class FamilyTest {
         OpenNodes dupAfter = dupBefore.moved(dup.moved);
         expect(dupAfter.nodes.size() == 2, "neither copy lost");
         expect(dupAfter.moved(dup.back).export().equals(dupBefore.export()), "both restored");
+    }
+
+    /** Android stops the app, and the way back is still there when it opens again. */
+    private static void kept(LastChange last, OpenNodes next, OpenNodes state) {
+        String text = last.save(2000, 500_000);     // one second after the change, at the time of day 500 s
+        expect(text.chars().allMatch(sign -> sign < 128), "a sealed file holds ASCII");
+        long minute = 60_000;
+        long[][] late = {{1000 + LastChange.LIMIT_MS, 499_000 + LastChange.LIMIT_MS}, {900, 500_000}, {5000, 499_000 + 60 * minute}, {5000, 100}};
+        for (long[] row : late) { // ten minutes are over, the phone has started anew, and it did so days ago or with a wrong date
+            LastChange.forget();
+            expect(!LastChange.restore(text, row[0], row[1]) && LastChange.of(row[0]) == null, "Too late: " + row[0] + " " + row[1]);
+        }
+        expect(!LastChange.restore("{}", 2000, 500_000) && !LastChange.restore("broken", 2000, 500_000), "a damaged file");
+        expect(LastChange.restore(text, 1000 + 9 * minute, 499_000 + 9 * minute), "after nine minutes");
+        LastChange again = LastChange.of(1000 + 9 * minute);
+        OpenNodes back = again == null ? null : again.undone(next);
+        expect(back != null && again.address == last.address && again.count() == last.count() && back.export().equals(state.export()), "the same way back");
+        expect(LastChange.of(1000 + LastChange.LIMIT_MS) == null, "still ten minutes from the change");
     }
 
     private static void added() {
@@ -108,6 +127,9 @@ public final class FamilyTest {
             && back.nodes.stream().anyMatch(node -> node.options.get("server").equals("later.example.org"))
             && back.nodes.stream().anyMatch(node -> node.options.get("server").equals("old.example.org")), "what came later stays");
         expect(last.undone(back) == null, "nothing is left to take back");
+        String text = last.save(12, 900);
+        LastChange.forget();
+        expect(LastChange.restore(text, 13, 901) && LastChange.of(13).undone(later).export().equals(back.export()), "after the app was closed");
         LastChange.forget();
         expect(LastChange.of(12) == null, "forgotten");
     }

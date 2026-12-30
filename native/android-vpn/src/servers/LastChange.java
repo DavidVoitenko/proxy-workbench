@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.servers;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import org.proxyworkbench.vpn.state.Json;
 
-/** The servers that came last, or their new address, which the person can take back for ten minutes. Only in memory. */
+/** The servers that came last, or their new address, which the person can take back for ten minutes. Undo keeps it in a file. */
 public final class LastChange {
     public static final long LIMIT_MS = 10 * 60_000L;
     private static volatile LastChange latest;
@@ -45,6 +48,38 @@ public final class LastChange {
     }
 
     public static void forget() { latest = null; }
+
+    /** `wall` is the time of day. Together with `now` it tells ten minutes also after the phone has started anew. */
+    String save(long now, long wall) {
+        Map<String, Object> document = new LinkedHashMap<>(), nodes = new LinkedHashMap<>();
+        for (Map.Entry<String, OpenNodes.Node> row : back.entrySet()) nodes.put(row.getKey(), row.getValue().outbound());
+        document.put("address", address);
+        if (file != null) document.put("file", file);
+        document.put("added", new ArrayList<Object>(added));
+        document.put("back", nodes);
+        document.put("since", since);
+        document.put("wall", wall - (now - since));
+        return Json.text(document);
+    }
+
+    /** False when it is too old, from before a restart of the phone, or cannot be read. A newer change in memory stays. */
+    static boolean restore(String text, long now, long wall) {
+        if (latest != null) return true;
+        try {
+            Map<String, Object> document = Json.read(text), nodes = Json.object(document.get("back"));
+            long since = Json.number(document, "since"), age = wall - Json.number(document, "wall");
+            if (now < since || now - since >= LIMIT_MS || age < 0 || age >= LIMIT_MS) return false;
+            Map<String, OpenNodes.Node> back = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> row : nodes.entrySet()) {
+                Map<String, Object> raw = Json.object(row.getValue());
+                back.put(row.getKey(), OpenNodes.Node.build(raw, Json.string(raw, "name")));
+            }
+            latest = new LastChange(Json.flag(document, "address"), (String) document.get("file"), new HashSet<>(Json.strings(document, "added")), back, since);
+            return true;
+        } catch (RuntimeException damaged) {
+            return false;
+        }
+    }
 
     public int count() { return address ? back.size() : added.size(); }
 

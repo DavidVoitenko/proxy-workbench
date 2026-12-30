@@ -3,7 +3,6 @@ package org.proxyworkbench.vpn.screens.keys;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.net.InetAddress;
@@ -21,6 +20,7 @@ import org.proxyworkbench.vpn.servers.LastChange;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
+import org.proxyworkbench.vpn.servers.Undo;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -61,7 +61,7 @@ public final class FamilyScreen extends Screen {
             p.main(page, t("family_receive"), this::receive);
             return;
         }
-        LastChange last = LastChange.of(SystemClock.elapsedRealtime());
+        LastChange last = Undo.last(app);
         if (last != null) {
             p.hint(page, "check", last.address ? t("family_move_saved") : t("review_added", last.count()), Parts.GREEN);
             p.second(page, t(last.address ? "family_move_undo" : "family_undo"), () -> undo(last));
@@ -82,7 +82,7 @@ public final class FamilyScreen extends Screen {
         }
         OpenNodes next = last.undone(app.state());
         if (next != null && !app.save(next)) return;
-        LastChange.forget();
+        Undo.forget(app);
         if (next != null && last.address) {
             try { OpenStore.secret(app, FamilyAddress.FILE, last.file); }
             catch (Exception unwritable) { /* the message can then be used again only when it is newer */ }
