@@ -597,9 +597,7 @@
     <string name="usb_time">Уақыт, с (1–300)</string>
     <string name="usb_title">USB арқылы мобильді прокси</string>
     <string name="usb_traffic_end">Прокси трафик шегіне жеткенде тоқтады</string>
-    <string name="usb_usage">Жіберілді: %1$s байт
-Қабылданды: %2$s байт
-Қалды: %3$s байт · %4$s с</string>
+    <string name="usb_usage">Жіберілді: %1$s байт\nҚабылданды: %2$s байт\nҚалды: %3$s байт · %4$s с</string>
     <string name="usb_waiting">Android мобильді интернетті растағанша күтіңіз…</string>
     <string name="vpn_no_window">Android рұқсат терезесін көрсетпеді: басқа VPN үнемі қосулы болуы мүмкін</string>
     <string name="vpn_not_started">VPN қосылмады. Қайталап көріңіз. Көмектеспесе, телефонды қайта іске қосыңыз.</string>

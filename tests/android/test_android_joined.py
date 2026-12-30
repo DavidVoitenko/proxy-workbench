@@ -75,6 +75,12 @@ class Words(unittest.TestCase):
                 numbers = [str(int(number)) for number in re.findall(r'(?<![A-Za-z0-9])\d+', text)]
                 self.assertEqual(numbers, [oldest], f'{folder} {name}')
 
+    def test_no_text_has_a_break_that_android_drops(self):
+        # Android makes one space of every real line break. Only the two signs \n begin a new line.
+        for path in sorted((PHONE / 'res').glob('values*/*.xml')):
+            for row in ET.parse(path).getroot().findall('string'):
+                self.assertNotIn('\n', ''.join(row.itertext()), f'{path.parent.name} {row.get("name")}')
+
     def test_a_count_down_to_one_reads_well_in_english(self):
         self.assertNotRegex(texts('family_left')['values'], r'%\d\$s \w+s\b')
 

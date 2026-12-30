@@ -554,7 +554,7 @@ public final class SelfCheck {
 
     private static String withSource(String message, String sourceCode) {
         String label = sourceLabel(sourceCode);
-        return label.isEmpty() ? message : message + " " + Lang.t("health_source_from", label);
+        return label.isEmpty() ? message : Lang.join(message, Lang.t("health_source_from", label));
     }
 
     private static String plainText(Input in, List<Row> rows, Level overall, Row first) {
