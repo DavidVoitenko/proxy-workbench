@@ -41,7 +41,7 @@ from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure
 from .many import Many
 from .notices import Notices
 from .strange import Strange
-from . import rules as service_rules
+from . import rules as service_rules, stay as service_stay
 from .truth import Truth
 
 
@@ -285,16 +285,18 @@ class Service:
 
         After a login the network appears a little later than the application, so a few attempts follow.
         Any command of the person ends them. A VPN card for the whole computer needs the person, because the system
-        asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
+        asks for a password, unless he has allowed the lasting helper. Without it at least the browser is protected,
+        and `truth` says that it is no more.
         """
         from .shield import LATER
         from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
         connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
+        whole, pauses = True, deque(self.returns)
         await connection.obey()
         try:
-            for pause in self.returns:
-                await service_wake.wait(self, pause)
+            while pauses:
+                await service_wake.wait(self, pauses.popleft())
                 for _ in range(120):
                     if await blocking(self.network):
                         break
@@ -302,7 +304,7 @@ class Service:
                 if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
-                partly = self.options()['device']
+                partly = self.options()['device'] and not (whole and await blocking(service_stay.comes_back, self))
                 if self.returning.get('without_server') and not self.promise.back():
                     self.returning = dict(action='start')
                 reply = await blocking(self.act, {**self.returning, **(
@@ -314,6 +316,11 @@ class Service:
                 self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
+                if (not partly and whole and self.options()['device'] and (connection.session is None or connection.holding)
+                        and (connection.code or reply.get('code')) in service_stay.FAILED):
+                    whole = False           # The helper did not manage it. At least the browser, as without one.
+                    pauses.appendleft(0)
+                    continue
                 if not reply['ok'] or connection.session is not None or connection.code not in (
                         'no_working_node', 'nothing_worked', 'offline', *LATER):
                     return
@@ -873,6 +880,7 @@ class Service:
                           on_event=self._session_event, timing=self._timing,
                           device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
+        session.quiet = lambda: self.returning is not None or self.strange._calling      # No window for an empty chair.
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session
@@ -948,6 +956,7 @@ class Service:
         if port:
             with suppress(UnblockError):        # Programs keep the address, so the next start asks for it again.
                 self.private.set(port=port)
+            service_stay.used(self, self.connection.settings)
             self._keep_way(self.connection.settings)
             await self.connection.note(self.connection.health().values())
             current = self.connection.view()['current']

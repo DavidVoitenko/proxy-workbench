@@ -29,7 +29,7 @@ from proxy_workbench.network.trusted import networks as trusted, router
 from proxy_workbench.vpn.exits import VpnError
 from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
-from . import truth as service_truth
+from . import stay as service_stay, truth as service_truth
 from .jobs import blocking, job, report
 
 
@@ -268,7 +268,7 @@ class Strange:
                 or options['shield'] == 'tor' and options['use_tor']):
             return None
         action = 'auto.start' if options['auto'] or options['shield'] != 'one' else 'start'
-        partly = options['device']
+        partly = options['device'] and not service_stay.comes_back(service)
         return dict(action=action, loyal=own, **(
             dict(remember=False, device=False, system_proxy=True) if partly else {})), partly
 

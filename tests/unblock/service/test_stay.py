@@ -1,0 +1,194 @@
+"""The permission that stays, on the side of the service: when it is offered, given and taken back, and what comes back alone."""
+from __future__ import annotations
+
+import json
+from unittest import mock
+
+from proxy_workbench.unblock.connection import elevated_helper as helper
+from proxy_workbench.unblock.nodes.model import UnblockError
+from proxy_workbench.unblock.service import stay, undo
+from tests.desktop import test_unblock_leave as leave
+from tests.unblock.service import test_unblock_service as base
+
+
+class Helper:
+    """What `elevated_helper` would find on this computer."""
+
+    def __init__(self, case, state='absent'):
+        self.now, self.works, self.alive, self.log, self.refuse = state, True, True, [], None
+        case.addCleanup(stay._problem.cache_clear)
+        stay._problem.cache_clear()
+        for name, value in dict(state=self.state, problem=lambda: self.why, answers=self.answers, allow=self.allow,
+                                forget=self.forget).items():
+            case.enterContext(mock.patch.object(helper, name, value))
+        self.why = None
+
+    def state(self):
+        return dict(state=self.now, works=self.now in ('ready', 'old') and self.works)
+
+    def answers(self, seconds=0):
+        self.log.append('look')
+        return self.alive
+
+    def _change(self, word, state):
+        self.log.append(word)
+        if self.refuse:
+            raise UnblockError(self.refuse)
+        self.now = state
+
+    def allow(self, cancelled=None, ask=None):
+        self._change('allow', 'ready')
+
+    def forget(self, cancelled=None, ask=None):
+        self._change('forget', 'absent')
+
+
+class OfferTests(base.Case):
+    def setUp(self):
+        super().setUp()
+        self.service.application = base.SimpleNamespace()
+        self.helper = Helper(self)
+
+    def look(self):
+        return self.ok('stay.look')
+
+    def test_it_is_offered_only_after_the_whole_computer_was_used(self):
+        self.assertFalse(self.look()['offered'])
+        self.connect(device=False)
+        self.assertFalse(self.look()['offered'])
+        self.ok('start', device=True)
+        base.until(lambda: self.view()['device'])
+        base.until(lambda: self.look()['offered'])
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertTrue(self.look()['offered'])
+        self.assertEqual(self.helper.log, [])           # And nothing was installed or started for that.
+
+    def test_no_offer_where_it_cannot_work(self):
+        self.service.private.set(whole_used=True)
+        for code in ('helper_needs_app', 'helper_needs_systemd', 'helper_not_needed'):
+            stay._problem.cache_clear()
+            self.helper.why = code
+            self.assertEqual((self.look()['offered'], self.look()['problem']), (False, code))
+        for state in ('ready', 'old', 'other', 'broken'):
+            self.helper.now = state
+            self.assertEqual((self.look()['offered'], self.look()['state']), (False, state))
+        self.service.extra['gateway'] = True            # The container of the home gateway has no person and no window.
+        self.assertEqual(self.look()['state'], 'absent')
+
+    def test_nothing_happens_without_a_yes(self):
+        row = self.job('stay.allow')
+        self.assertEqual((row['state'], row['code'], self.helper.log), ('failed', 'confirm_required', []))
+        self.assertFalse(self.act('stay.allow', agree='yes')['ok'])
+        self.assertFalse(self.act('stay.allow', agree=True, path='/tmp/x')['ok'])
+        self.assertEqual(self.job('stay.allow', agree=True)['result']['state'], 'ready')
+        self.assertEqual(self.job('stay.forget')['result']['state'], 'absent')
+        self.assertEqual(self.helper.log, ['allow', 'forget'])
+
+    def test_a_refusal_and_another_account_are_told(self):
+        self.helper.refuse = 'device_refused'
+        self.assertEqual(self.job('stay.allow', agree=True)['code'], 'device_refused')
+        self.helper.now, self.helper.refuse = 'other', None
+        self.assertEqual(self.job('stay.allow', agree=True)['code'], 'helper_other')
+        self.assertEqual(self.helper.log, ['allow'])
+
+    def test_every_code_reaches_the_page(self):
+        import re
+        from proxy_workbench.unblock.service import jobs
+        from pathlib import Path
+        folder = Path(helper.__file__).parent
+        found = {code for name in ('elevated_helper', 'elevated_helper_windows', 'elevated')
+                 for code in re.findall(r"'(helper_[a-z_]+)'", (folder / f'{name}.py').read_text('utf-8'))}
+        self.assertGreater(len(found), 9)
+        self.assertEqual(found - jobs.CODES, set())
+
+
+class ReturnTests(base.ReturnTests):
+    """After a restart, with the permission: only what is new, the rest is tested there."""
+
+    def setUp(self):
+        super().setUp()
+        self.helper = Helper(self, 'ready')
+
+    def test_the_whole_computer_comes_back_by_itself(self):
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        for works in ('ready', 'old'):          # Also right after an update, when nobody can answer a question.
+            self.helper.now = works
+            self.assertTrue(self.again())
+            base.until(self.connected)
+            self.assertTrue(self.view()['device'])
+            self.assertFalse(self.ok('state')['truth']['partly'])
+            self.assertNotIn('noticePartly', self.truths.asked)
+            self.assertNotIn('only_browser', self.codes())
+
+    def test_a_helper_that_is_silent_or_too_old_leaves_the_browser_protected(self):
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        for change in (lambda: setattr(self.helper, 'alive', False), lambda: setattr(self.helper, 'works', False),
+                       lambda: setattr(self.helper, 'now', 'other')):
+            change()
+            self.assertTrue(self.again())
+            base.until(self.connected)
+            base.until(lambda: self.ok('state')['truth']['partly'])
+            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+
+    def test_a_card_that_fails_at_the_last_moment_too(self):
+        self.connect(device=True)
+        base.until(lambda: self.view()['device'])
+        start = base.Session.start
+
+        def fail(session, nodes, options=None):
+            if getattr(options, 'tun', False):
+                raise UnblockError('helper_silent')
+            return start(session, nodes, options)
+
+        with mock.patch.object(base.Session, 'start', fail):
+            self.assertTrue(self.again((0,)))
+            base.until(self.connected)
+        self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+        base.until(lambda: self.ok('state')['truth']['partly'])
+
+
+for name in [name for name in dir(base.ReturnTests) if name.startswith('test_') and name not in vars(ReturnTests)]:
+    setattr(ReturnTests, name, None)
+
+
+class UndoTests(leave.UndoCase):
+    def setUp(self):
+        super().setUp()
+        self.helper = Helper(self)
+
+    def names(self):
+        return [row['step'] for row in self.ok('undo.look')['steps']]
+
+    def test_the_step_is_there_only_with_a_helper_of_this_account(self):
+        self.assertEqual(self.names(), list(undo.STEPS))
+        self.helper.now = 'other'
+        self.assertEqual(self.names(), list(undo.STEPS))
+        for state in ('ready', 'old', 'broken'):
+            self.helper.now = state
+            self.assertEqual(self.names(), [*undo.STEPS, 'helper'])
+        row = self.ok('undo.step', step='helper')
+        self.assertEqual((row['state'], row['was'], row['code'], self.helper.log), ('done', True, None, ['forget']))
+        self.assertEqual(self.names(), list(undo.STEPS))
+
+    def test_no_tick_while_it_is_still_there(self):
+        self.helper.now, self.helper.refuse = 'broken', 'device_refused'
+        row = self.ok('undo.step', step='helper')
+        self.assertEqual((row['state'], row['code']), ('failed', 'device_refused'))
+
+    def test_the_uninstaller_takes_it_away_without_a_data_folder(self):
+        """What the uninstaller of Windows runs: `unblock undo --yes`."""
+        from proxy_workbench.unblock.terminal import cli
+        import contextlib
+        import io
+        self.helper.now, out = 'ready', io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(['undo', '--yes', '--json', '--data', str(self.data / 'nothing')])
+        rows = json.loads(out.getvalue())['steps']
+        self.assertEqual((code, rows[-1]['step'], rows[-1]['state'], self.helper.log), (0, 'helper', 'done', ['forget']))
+
+
+if __name__ == '__main__':
+    base.unittest.main()
