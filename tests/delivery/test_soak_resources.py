@@ -2,6 +2,7 @@
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import socket
@@ -20,10 +21,11 @@ BASE = dict(rss_kib=10000, threads=7, files=20)
 
 
 class Resources(unittest.TestCase):
-    def test_scheduled_hour_is_opt_in_and_manual_runs_remain_available(self):
+    def test_the_hour_of_a_night_is_opt_in_the_week_is_not_and_manual_runs_remain(self):
         text = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
         self.assertIn("if: inputs.what == 'hour' || github.event.schedule == '41 2 * * *' && vars.PWB_SOAK == 'enabled'", text)
-        self.assertEqual(text.count("github.event.schedule == "), text.count("&& vars.PWB_SOAK == 'enabled'"))
+        for what in ('day', 'update'):
+            self.assertIn(f"    if: inputs.what == '{what}' || github.event.schedule == '11 4 * * 6'\n", text)
         self.assertIn('default: hour', text)
         self.assertIn('permissions:\n  contents: read', text)
         self.assertNotIn('secrets.', text)
@@ -130,12 +132,9 @@ class DesktopWeek(unittest.TestCase):
 
     def test_process_counts_native_sockets_and_children(self):
         sample = soak['process_snapshot']
-        if sys.platform != 'darwin' and not sys.platform.startswith('linux'):
-            with self.assertRaises(OSError):
-                sample()
-            return
         before = sample()
-        with socket.socket() as sock, subprocess.Popen(
+        # Windows counts a socket only when it has an address.
+        with socket.create_server(('127.0.0.1', 0)) as sock, subprocess.Popen(
                 [sys.executable, '-B', '-c', 'import sys; sys.stdin.buffer.read(1)'], stdin=subprocess.PIPE) as child:
             try:
                 opened = sample()
@@ -148,6 +147,21 @@ class DesktopWeek(unittest.TestCase):
         closed = sample()
         for field in ('sockets', 'children', 'files'):
             self.assertEqual(closed[field], before[field])
+        release = threading.Event()
+        waiting = threading.Thread(target=release.wait)
+        waiting.start()
+        try:
+            self.assertEqual(sample()['threads'], before['threads'] + 1)
+        finally:
+            release.set()
+            waiting.join()
+        kept = bytearray(os.urandom(1) * (32 << 20))
+        self.assertGreater(sample()['rss_kib'], before['rss_kib'] + (24 << 10))
+        del kept
+
+    def test_an_unknown_system_is_refused(self):
+        with patch.object(sys, 'platform', 'plan9'), self.assertRaises(OSError):
+            soak['process_snapshot']()
 
     def test_gate_checks_each_resource_and_teardown_independently(self):
         check = soak['week_growth']

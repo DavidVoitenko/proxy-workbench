@@ -2,7 +2,6 @@
 from contextlib import redirect_stdout
 import io
 import json
-import os
 from pathlib import Path
 import re
 import runpy
@@ -106,9 +105,20 @@ class Report(unittest.TestCase):
             for line in lines:
                 self.assertEqual(line.count('M'), 3, 'the parts are different processes, so no line joins them')
             self.assertIn('over the limit', ET.tostring(tree.getroot(), encoding='unicode'))
+            page = (home / 'report/day.md').read_text('utf-8')
+            charts = re.findall(r'```mermaid\nxychart-beta\n    title "([^"]+)"\n    x-axis "Hours" 0 --> 3\n'
+                                r'    y-axis 0 --> ([\d.]+)\n    line (\[.+\])\n```', page)
+            self.assertEqual([title.partition(',')[0] for title, _, _ in charts],
+                             ['Memory', 'Open files', 'One job of 24 checks', 'Answer of the page'])
+            for _, high, values in charts:
+                self.assertGreater(len(json.loads(values)), 90)
+                self.assertGreaterEqual(float(high), max(json.loads(values)))
 
     def test_the_workflow_is_a_whole_day_and_each_part_waits_for_the_one_before(self):
-        text = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
+        start = (ROOT / '.github/workflows/soak.yml').read_text('utf-8')
+        self.assertIn('uses: ./.github/workflows/soak-day.yml\n', start)
+        self.assertIn('\'["ubuntu-24.04", "windows-2025"]\'', start)
+        text = (ROOT / '.github/workflows/soak-day.yml').read_text('utf-8')
         jobs = re.findall(r'^  part(\d):\n(.*?)(?=^  \w)', text, re.M | re.S)
         self.assertEqual([number for number, _ in jobs], list('12345'))
         for number, body in jobs:
@@ -117,14 +127,13 @@ class Report(unittest.TestCase):
             limit = int(re.search(r'timeout-minutes: (\d+)', body)[1])
             self.assertTrue(288 + 20 < limit < 360)
         self.assertEqual(5 * 288, 24 * 60)
-        self.assertIn("inputs.minutes || '288'", text)
+        self.assertIn("inputs.minutes || '288'", start)
         action = (ROOT / '.github/actions/soak-part/action.yml').read_text('utf-8')
         self.assertIn('--of 5', action)
-        self.assertNotIn('secrets.', text + action)
+        self.assertNotIn('secrets.', start + text + action)
 
 
 class Work(unittest.TestCase):
-    @unittest.skipIf(os.name == 'nt', 'the desktop session of the long check runs on Linux and macOS')
     def test_two_short_parts_go_on_with_one_folder(self):
         from tests.support import soak_day
         from tests.support.offline_guard import offline_network
