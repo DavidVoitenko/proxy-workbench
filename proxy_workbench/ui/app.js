@@ -32273,6 +32273,34 @@ function setupGameUi(refresh) {
     el(choice).addEventListener('click', () => run(choice));
   }
 })();
+// The one-time permission for the whole computer. `kit` is described in `unblock.js`, where the cards are made.
+function createStayAllowed(kit) {
+  return {render() {}};
+}
+// What opens now and what is wrong with one site. `kit` is described in `unblock.js`, where the cards are made.
+function createSiteDoctor(kit) {
+  return {render() {}};
+}
+// Is everything all right: one button. `kit` is described in `unblock.js`, where the cards are made.
+function createHealthPage(kit) {
+  return {render() {}};
+}
+// What the VPN is for, and a test call. `kit` is described in `unblock.js`, where the cards are made.
+function createPurposePage(kit) {
+  return {render() {}};
+}
+// A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
+function createHomeGateway(kit) {
+  return {render() {}};
+}
+// A kit from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
+function createOpenKit(kit) {
+  return {render() {}};
+}
+// Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
+function createDeskControls(kit) {
+  return {render() {}};
+}
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
 // what to do afterwards. The Internet page shows it as a panel. Everywhere else [data-safe-open] opens it in a dialog
