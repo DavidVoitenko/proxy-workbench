@@ -3,12 +3,14 @@
 Run with a Python environment that has Playwright and Pillow:
     /Users/main/youtube/.venv/bin/python packaging/stores/capture_assets.py
 
-All pages are served from local loopback (127.0.0.1:0). No real VPN, proxy, or
-external network requests are made. Every required RGB asset is written as a
+The desktop pages are served from local loopback (127.0.0.1:0). The extension is the
+store package itself, loaded into a throwaway profile of Chrome for Testing where every
+address leads nowhere. No real VPN, proxy, or external network requests are made. Every required RGB asset is written as a
 24-bit PNG without alpha channel.
 """
 from __future__ import annotations
 
+import argparse
 import base64
 from contextlib import contextmanager
 from functools import partial
@@ -36,6 +38,51 @@ CHROME_STORE_ZIP = HERE / 'packages' / 'proxy-workbench-extension-chrome-store.z
 
 VIEWPORT_DESKTOP = {'width': 1366, 'height': 768}
 EXT_SHOT_SIZE = (1280, 800)
+POPUP_SIZE = (360, 600)  # Chrome shows a popup no taller than 600
+# Words next to the popup: title, sentence, three points. The popup itself speaks 24 languages.
+EXT_WORDS = {
+    'en': {
+        '01-connected': ('One button in your browser',
+                         'Checked free proxies, your own proxy or the gateway of Proxy Workbench.',
+                         ('A warning before the first free proxy', 'WebRTC limit while connected', 'No account')),
+        '02-countries': ('Pick a country',
+                         'Fastest is chosen at first. If a free proxy stops answering, the extension looks for another one.',
+                         ('24 languages', 'Light and dark theme', 'Changes this browser only')),
+        '03-site-rules': ('Only the sites you list',
+                          'Everything else opens directly, without the proxy.',
+                          ('Buttons for video, AI and social media', 'A country for a single site',
+                           'Rules from SwitchyOmega and ZeroOmega')),
+        '04-own-proxy': ('Your own proxy',
+                         'Paste one line or fill in the fields: HTTP with a login or SOCKS5 without one.',
+                         ('The login goes only to your proxy', 'The extra permission is asked only for a login',
+                          'Never replaced by a stranger’s proxy')),
+        '05-gateway-privacy': ('Gateway and a check',
+                               'Use the gateway of Proxy Workbench on this computer and see what sites can see.',
+                               ('The IP check runs only when you click', 'The WebRTC check needs no outside server',
+                                'Settings stay in this browser')),
+    },
+    'ru': {
+        '01-connected': ('Одна кнопка в браузере',
+                         'Проверенные бесплатные прокси, свой прокси или шлюз Proxy Workbench.',
+                         ('Предупреждение перед первым бесплатным прокси', 'Ограничение WebRTC при подключении',
+                          'Без регистрации')),
+        '02-countries': ('Выберите страну',
+                         'Сначала стоит самая быстрая. Если бесплатный прокси замолчал, расширение ищет другой.',
+                         ('24 языка', 'Светлая и тёмная тема', 'Меняет только этот браузер')),
+        '03-site-rules': ('Только сайты из списка',
+                          'Всё остальное открывается напрямую, без прокси.',
+                          ('Кнопки для видео, нейросетей и соцсетей', 'Своя страна для сайта',
+                           'Правила из SwitchyOmega и ZeroOmega')),
+        '04-own-proxy': ('Свой прокси',
+                         'Вставьте одну строку или заполните поля: HTTP с логином или SOCKS5 без него.',
+                         ('Логин уходит только вашему прокси', 'Дополнительное право нужно только для логина',
+                          'Чужой прокси его не заменит')),
+        '05-gateway-privacy': ('Шлюз и проверка',
+                               'Подключите шлюз Proxy Workbench на этом компьютере и узнайте, что видят сайты.',
+                               ('Проверка IP только по нажатию', 'Проверка WebRTC без внешних серверов',
+                                'Настройки остаются в браузере')),
+    },
+}
 
 
 def _save_rgb_png(png_bytes: bytes, dest: Path, expected_size: tuple[int, int] | None = None) -> None:
@@ -166,59 +213,57 @@ def _capture_desktop(browser) -> None:
         shot(p, 'shot-04-gateway-1366x768.png')
 
 
-def _ext_shim_script(snapshot: dict) -> str:
-    snap_json = json.dumps(snapshot, ensure_ascii=False)
+def _sample_script(snapshot: dict) -> str:
+    """Give the real popup sample data. Its own page, code, styles and texts stay as they are in the package."""
     return f"""
 (() => {{
-  const baseUrl = location.origin + '/';
-  const snap = {snap_json};
-  const api = {{
-    runtime: {{
-      getURL: (p) => baseUrl + String(p || '').replace(/^\\/+/, ''),
-      sendMessage: async (msg) => {{
-        if (!msg || msg.action === 'getState') return JSON.parse(JSON.stringify(snap));
-        if (msg.action === 'saveSettings') {{
-          snap.settings = {{ ...snap.settings, ...(msg.settings || {{}}) }};
-          return JSON.parse(JSON.stringify(snap));
-        }}
-        if (msg.action === 'changeWebRTC') {{
-          snap.settings.protectWebRTC = Boolean(msg.enable);
-          snap.state.webrtcProtected = Boolean(msg.enable);
-          return JSON.parse(JSON.stringify(snap));
-        }}
-        return JSON.parse(JSON.stringify(snap));
-      }},
-      onMessage: {{ addListener: () => {{}} }},
-    }},
-    i18n: {{
-      getUILanguage: () => 'en',
-      getMessage: () => '',
-    }},
-    privacy: {{
-      network: {{ webRTCIPHandlingPolicy: {{ get() {{}}, set() {{}}, clear() {{}} }} }},
-    }},
-    tabs: {{
-      query: async () => [{{ id: 7, url: 'https://example.org/' }}],
-      onRemoved: {{ addListener: () => {{}} }},
-    }},
-    permissions: {{
-      contains: async () => false,
-      request: async () => true,
-    }},
-    storage: {{
-      local: {{
-        get: async () => ({{}}),
-        set: async () => {{}},
-      }},
-      onChanged: {{ addListener: () => {{}} }},
-    }},
+  if (location.protocol !== 'chrome-extension:' || !chrome.runtime?.id) return;
+  const snap = {json.dumps(snapshot, ensure_ascii=False)};
+  const answer = () => JSON.parse(JSON.stringify(snap));
+  chrome.runtime.sendMessage = async (msg) => {{
+    if (msg?.action === 'saveSettings') snap.settings = {{ ...snap.settings, ...(msg.settings || {{}}) }};
+    return answer();
   }};
-  globalThis.chrome = api;
+  chrome.tabs.query = async () => [{{ id: 7, url: 'https://example.org/' }}];
 }})();
 """
 
 
-def _compose_ext_slide(browser, popup_png: bytes, title: str, subtitle: str, bullets: list[str], dest: Path) -> None:
+@contextmanager
+def _real_extension(playwright):
+    """The store package in a throwaway profile of Chrome for Testing. Every address leads nowhere, so nothing connects."""
+    with tempfile.TemporaryDirectory(prefix='pwb-store-') as tmp:
+        unpacked, profile = Path(tmp).resolve() / 'extension', Path(tmp).resolve() / 'profile'
+        with zipfile.ZipFile(CHROME_STORE_ZIP, 'r') as zf:
+            zf.extractall(unpacked)
+        context = playwright.chromium.launch_persistent_context(
+            profile,
+            executable_path=playwright.chromium.executable_path,
+            ignore_default_args=['--disable-extensions'],
+            chromium_sandbox=True,
+            viewport={'width': POPUP_SIZE[0], 'height': POPUP_SIZE[1]},
+            device_scale_factor=2,
+            color_scheme='dark',
+            locale='en-US',
+            timezone_id='UTC',
+            reduced_motion='reduce',
+            args=['--headless=new', '--host-resolver-rules=MAP * ~NOTFOUND', '--no-first-run', '--no-default-browser-check',
+                  '--disable-sync', f'--disable-extensions-except={unpacked}', f'--load-extension={unpacked}'],
+        )
+        try:
+            page = context.new_page()
+            page.goto('chrome://extensions/')
+            card = page.locator('extensions-item').filter(has_text='Proxy Workbench')
+            ident = card.get_attribute('id', timeout=20000)
+            if card.locator('#errors-button').count() and card.locator('#errors-button').is_visible():
+                raise RuntimeError('Chrome reports errors in the package')
+            page.close()
+            yield context, f'chrome-extension://{ident}/shared/popup.html'
+        finally:
+            context.close()
+
+
+def _compose_ext_slide(browser, popup_png: bytes, title: str, subtitle: str, bullets: tuple[str, ...], dest: Path) -> None:
     popup_uri = _data_uri(popup_png, 'image/png')
     icon_uri = _data_uri((DOCS / 'assets' / 'icon-512.png').read_bytes(), 'image/png')
     bullet_html = ''.join(f'<li>{html.escape(b)}</li>' for b in bullets)
@@ -242,8 +287,8 @@ def _compose_ext_slide(browser, popup_png: bytes, title: str, subtitle: str, bul
   .canvas {{
     width: 1280px; height: 800px;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 58px 78px;
-    gap: 54px;
+    padding: 30px 62px 30px 72px;
+    gap: 48px;
   }}
   .copy {{
     flex: 1; max-width: 580px;
@@ -262,18 +307,18 @@ def _compose_ext_slide(browser, popup_png: bytes, title: str, subtitle: str, bul
     color: #ffffff;
   }}
   .sub {{
-    font-size: 22px; line-height: 1.48; color: #c7d6d4;
+    font-size: 26px; line-height: 1.42; color: #c7d6d4;
     margin-bottom: 30px;
   }}
   ul {{
     list-style: none; display: flex; flex-direction: column; gap: 14px;
   }}
   li {{
-    position: relative; padding-left: 26px;
-    font-size: 19px; line-height: 1.4; color: #e2ecea;
+    position: relative; padding-left: 28px;
+    font-size: 23px; line-height: 1.35; color: #e2ecea;
   }}
   li::before {{
-    content: ""; position: absolute; left: 0; top: 9px;
+    content: ""; position: absolute; left: 0; top: 11px;
     width: 10px; height: 10px; border-radius: 50%;
     background: #10b981;
   }}
@@ -287,9 +332,7 @@ def _compose_ext_slide(browser, popup_png: bytes, title: str, subtitle: str, bul
   }}
   .shot-wrap img {{
     display: block;
-    max-height: 676px;
-    max-width: 430px;
-    width: auto; height: auto;
+    width: 432px; height: 720px;
     border-radius: 14px;
   }}
 </style>
@@ -325,164 +368,77 @@ def _render_html_graphic(browser, html_text: str, size: tuple[int, int], dest: P
     _save_rgb_png(png, dest, size)
 
 
-def _capture_extension(browser) -> None:
+def _capture_extension(browser, playwright) -> None:
     EXT_OUT.mkdir(parents=True, exist_ok=True)
     _save_resized_icon(ROOT / 'extensions' / 'browser' / 'icons' / 'icon-128.png', EXT_OUT / 'icon-128.png', (128, 128))
     _save_resized_icon(DOCS / 'assets' / 'icon-512.png', EXT_OUT / 'logo-300.png', (300, 300))
 
-    base_settings = {
+    settings = {
         'source': 'free',
         'country': 'auto',
         'mode': 'all',
         'protectWebRTC': True,
-        'presets': ['video', 'ai'],
-        'customSites': ['example.org'],
-        'bypass': ['bank.example'],
+        'disableWebRTC': False,
+        'siteCountries': [],
+        'presets': [],
+        'customSites': [],
+        'bypass': [],
         'ownProxy': {'scheme': 'http', 'host': '', 'port': 8080, 'username': '', 'password': ''},
         'gateway': {'scheme': 'http', 'host': '127.0.0.1', 'port': 8899},
         'consentAccepted': True,
         'theme': 'dark',
-        'lang': 'en',
     }
-    countries = {'DE': 42, 'NL': 31, 'US': 28, 'GB': 19, 'SE': 14, 'JP': 11}
+    off = {
+        'status': 'off',
+        'source': 'free',
+        'isStranger': False,
+        'latencyMs': 0,
+        'currentProxy': None,
+        'webrtcProtected': True,
+        'countryUnverified': False,
+        'listCount': 145,
+        'countries': {'DE': 42, 'NL': 31, 'US': 28, 'GB': 19, 'SE': 14, 'JP': 11},
+        'route': {'mode': 'all', 'bypass': []},
+    }
+    # Name of the shot, what differs in the state, what differs in the settings, what to open and scroll to.
+    shots = (
+        ('01-connected', {'status': 'connected', 'isStranger': True, 'latencyMs': 84,
+                          'currentProxy': {'kind': 'http', 'address': '198.51.100.24:8080', 'country': 'DE'}},
+         {'country': 'DE'}, ''),
+        ('02-countries', {}, {'theme': 'light'}, ''),
+        ('03-site-rules', {'route': {'mode': 'sites', 'bypass': []}},
+         {'mode': 'sites', 'presets': ['video', 'ai'], 'customSites': ['example.org', 'example.net']},
+         "document.getElementById('settings-details').open = true;"
+         "document.getElementById('settings-details').scrollIntoView({block: 'start'});"),
+        ('04-own-proxy', {'source': 'own'},
+         {'source': 'own', 'ownProxy': {'scheme': 'http', 'host': 'proxy.example.org', 'port': 8080, 'username': 'user',
+                                        'password': 'sample'}},
+         "document.getElementById('source-card').scrollIntoView({block: 'start'});"),
+        ('05-gateway-privacy', {'source': 'gateway'}, {'source': 'gateway'},
+         "document.querySelectorAll('details.card')[1].open = true;"
+         "document.getElementById('source-card').scrollIntoView({block: 'start'});"),
+    )
 
-    states = [
-        (
-            {
-                'state': {
-                    'status': 'connected',
-                    'source': 'free',
-                    'isStranger': True,
-                    'latencyMs': 84,
-                    'currentProxy': {'kind': 'http', 'address': '198.51.100.24:8080', 'country': 'DE'},
-                    'webrtcProtected': True,
-                    'countryUnverified': False,
-                    'listCount': 145,
-                    'countries': countries,
-                    'route': {'mode': 'all', 'bypass': ['bank.example']},
-                },
-                'settings': {**base_settings, 'country': 'DE'},
-                'supportsAuthPermission': True,
-            },
-            None,
-            'One button in your browser',
-            'Connect through checked free proxies, your own proxy, or the local Proxy Workbench gateway.',
-            [
-                'A warning before you use free proxies',
-                'Optional WebRTC limits where supported',
-                'No account, settings stay in this browser',
-            ],
-            'shot-01-connected-1280x800.png',
-        ),
-        (
-            {
-                'state': {
-                    'status': 'off',
-                    'source': 'free',
-                    'isStranger': False,
-                    'latencyMs': 0,
-                    'currentProxy': None,
-                    'webrtcProtected': True,
-                    'countryUnverified': False,
-                    'listCount': 145,
-                    'countries': countries,
-                    'route': {'mode': 'all', 'bypass': ['bank.example']},
-                },
-                'settings': {**base_settings, 'country': 'auto'},
-                'supportsAuthPermission': True,
-            },
-            None,
-            'Choose a country or use Fastest',
-            'If a free proxy stops responding, the extension looks for another one.',
-            [
-                '24 built-in interface languages',
-                'Light, dark, or system theme',
-                'Proxy settings apply only to this browser',
-            ],
-            'shot-02-countries-1280x800.png',
-        ),
-        (
-            {
-                'state': {
-                    'status': 'off',
-                    'source': 'free',
-                    'isStranger': False,
-                    'latencyMs': 0,
-                    'currentProxy': None,
-                    'webrtcProtected': True,
-                    'countryUnverified': False,
-                    'listCount': 145,
-                    'countries': countries,
-                    'route': {'mode': 'sites', 'bypass': ['bank.example']},
-                },
-                'settings': {**base_settings, 'mode': 'sites', 'presets': ['video', 'ai']},
-                'supportsAuthPermission': True,
-            },
-            "document.getElementById('settings-details').open = true;"
-            "document.getElementById('settings-details').scrollIntoView({block: 'start'});",
-            'Route only listed sites',
-            'Choose individual sites or groups. Sites you exclude connect directly and can see your IP address.',
-            [
-                'Quick buttons for Video, AI, and Social media',
-                'Choose a country per site with free proxies',
-                'SwitchyOmega, ZeroOmega, and AutoProxy import',
-            ],
-            'shot-03-site-rules-1280x800.png',
-        ),
-        (
-            {
-                'state': {
-                    'status': 'off',
-                    'source': 'gateway',
-                    'isStranger': False,
-                    'latencyMs': 0,
-                    'currentProxy': None,
-                    'webrtcProtected': True,
-                    'countryUnverified': False,
-                    'listCount': 145,
-                    'countries': countries,
-                    'route': {'mode': 'all', 'bypass': ['bank.example']},
-                },
-                'settings': {**base_settings, 'source': 'gateway'},
-                'supportsAuthPermission': True,
-            },
-            "document.querySelectorAll('details.card')[1].open = true;"
-            "document.getElementById('source-card').scrollIntoView({block: 'start'});",
-            'Local gateway & visibility',
-            'Pair with Proxy Workbench running on 127.0.0.1:8899 and inspect what sites can see.',
-            [
-                'Works with your own HTTP or SOCKS5 proxy',
-                'Optional proxy login permission on demand',
-                'Optional IP check via ipify and local WebRTC check',
-            ],
-            'shot-04-gateway-privacy-1280x800.png',
-        ),
-    ]
-
-    with tempfile.TemporaryDirectory() as tmp:
-        unpacked = Path(tmp)
-        with zipfile.ZipFile(CHROME_STORE_ZIP, 'r') as zf:
-            zf.extractall(unpacked)
-        with _serve_dir(unpacked) as origin:
-            for snap, post_js, title, sub, bullets, out_name in states:
-                page = browser.new_page(
-                    viewport={'width': 380, 'height': 660},
-                    device_scale_factor=2,
-                    color_scheme='dark',
-                    locale='en-US',
-                    timezone_id='UTC',
-                    reduced_motion='reduce',
-                )
-                _block_external(page, origin)
-                page.add_init_script(_ext_shim_script(snap))
-                page.goto(f'{origin}/shared/popup.html')
-                page.locator('#browser-info').filter(has_text='UTC · en-US').wait_for(state='attached')
-                if post_js:
-                    page.evaluate(post_js)
-                    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))")
+    with _real_extension(playwright) as (context, popup):
+        for lang, words in EXT_WORDS.items():
+            folder = EXT_OUT if lang == 'en' else EXT_OUT / lang
+            for name, state, chosen, script in shots:
+                page = context.new_page()
+                failures: list[str] = []
+                page.on('pageerror', lambda error: failures.append(str(error)))
+                page.add_init_script(_sample_script({
+                    'state': {**off, **state}, 'settings': {**settings, 'lang': lang, **chosen}, 'supportsAuthPermission': True,
+                }))
+                page.goto(popup)
+                page.locator('#browser-info').filter(has_text='UTC').wait_for(state='attached')
+                if script:
+                    page.evaluate(script)
+                page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))")
                 popup_png = page.screenshot(type='png', full_page=False)
                 page.close()
-                _compose_ext_slide(browser, popup_png, title, sub, bullets, EXT_OUT / out_name)
+                if failures:
+                    raise RuntimeError(f'{name}: ' + '; '.join(failures))
+                _compose_ext_slide(browser, popup_png, *words[name], folder / f'shot-{name}-1280x800.png')
 
     icon_uri = _data_uri((DOCS / 'assets' / 'icon-512.png').read_bytes(), 'image/png')
 
@@ -626,15 +582,21 @@ def _capture_android(browser) -> None:
     _render_html_graphic(browser, feature_html, (1024, 500), en_images / 'featureGraphic.png')
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description='Take the store pictures from the real programs with sample data.')
+    parser.add_argument('--only', choices=('desktop', 'extension', 'android'), action='append')
+    only = parser.parse_args(argv).only or ('desktop', 'extension', 'android')
     if not CHROME_STORE_ZIP.is_file():
         raise SystemExit(f'Missing {CHROME_STORE_ZIP}; run packaging/stores/build.py first.')
     with sync_playwright() as playwright:
         browser = _launch_chrome(playwright)
         try:
-            _capture_desktop(browser)
-            _capture_extension(browser)
-            _capture_android(browser)
+            if 'desktop' in only:
+                _capture_desktop(browser)
+            if 'extension' in only:
+                _capture_extension(browser, playwright)
+            if 'android' in only:
+                _capture_android(browser)
         finally:
             browser.close()
     print(json.dumps({'ok': True, 'desktop': str(DESK_OUT), 'extension': str(EXT_OUT), 'fastlane': str(FASTLANE)}, indent=2))

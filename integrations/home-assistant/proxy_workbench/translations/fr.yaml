@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: IPv4 interne de Workbench
+    description: Adresse IPv4 privée couverte par le certificat HTTPS. Saisissez uniquement l’adresse.
+  port:
+    name: Port HTTPS
+    description: Port du service HTTPS Workbench existant.
+  minimum:
+    name: Minimum disponible
+    description: Affiche un manque lorsqu’il y a moins de résultats récents disponibles.

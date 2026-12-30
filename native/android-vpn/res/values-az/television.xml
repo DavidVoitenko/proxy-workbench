@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Telefonda yazın</string>
+    <string name="tv_phone_hint">Pultla hərf seçməyə ehtiyac yoxdur</string>
+    <string name="tv_phone_wifi">Telefonu bu televizorla eyni Wi-Fi-yə qoşun</string>
+    <string name="tv_phone_paste">Serverinizi səhifəyə yapışdırıb göndərin</string>
+    <string name="tv_phone_safe">Mətn Wi-Fi ilə şifrələnmədən keçir. Bunu yalnız ev şəbəkənizdə edin.</string>
+    <string name="tv_phone_send">Televizora göndər</string>
+    <string name="tv_phone_sent">Göndərildi. Televizora baxın.</string>
+</resources>

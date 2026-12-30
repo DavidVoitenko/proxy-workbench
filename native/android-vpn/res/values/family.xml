@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Family and friends</string>
+    <string name="family_share">Share finds on home Wi-Fi</string>
+    <string name="family_local">Only on your own Wi-Fi. Both devices must allow public servers. This transfer goes directly over Wi-Fi outside the VPN. No personal servers are sent.</string>
+    <string name="family_how">Open access for 5 minutes to up to 8 public servers that passed a check in the last day. Give the one-use code only to your other device.</string>
+    <string name="family_offer">Share once</string>
+    <string name="family_receive">Receive once and review</string>
+    <string name="family_code">Code from your other device</string>
+    <string name="family_left">Servers shared: %1$s. Seconds left: %2$s. Closing this panel ends the transfer.</string>
+    <string name="family_undo">Undo addition</string>
+    <string name="family_undone">Addition undone.</string>
+    <string name="family_none">No eligible public servers passed a check in the last day.</string>
+    <string name="family_bad_code">Check your network and code. Get a fresh code if this one expired or was used.</string>
+    <string name="family_wifi">Use the same home Wi-Fi on both devices.</string>
+    <string name="family_protected">This transfer is unavailable with your current protection.</string>
+    <string name="family_known">Nothing to add. The list is unchanged.</string>
+    <string name="family_move">The owner of your server has signed a new address: %1$s. Your access, limits and protection stay the same.</string>
+    <string name="family_move_apply">Change the address</string>
+    <string name="family_move_saved">The address has changed. You can bring the old one back for 10 minutes.</string>
+    <string name="family_move_undo">Bring back the old address</string>
+    <string name="family_move_undone">The old address is back.</string>
+    <string name="family_move_old">This message is out of date. You already have a newer address.</string>
+    <string name="family_move_foreign">This message is not about your servers, or your access has ended. Ask the owner for a new invitation.</string>
+    <string name="family_need_public">Allow public servers on both devices to share finds.</string>
+</resources>

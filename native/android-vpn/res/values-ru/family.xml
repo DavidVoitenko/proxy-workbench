@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Близкие</string>
+    <string name="family_share">Поделиться находками по домашнему Wi-Fi</string>
+    <string name="family_local">Только в своей сети. На обоих устройствах нужно разрешить общедоступные серверы. Передача идёт напрямую по Wi-Fi в обход VPN. Личные серверы остаются у вас.</string>
+    <string name="family_how">На 5 минут откроется доступ к списку из 8 или менее общедоступных серверов, прошедших проверку за последние сутки. Передайте одноразовый код только на своё второе устройство.</string>
+    <string name="family_offer">Поделиться один раз</string>
+    <string name="family_receive">Получить один раз и посмотреть</string>
+    <string name="family_code">Код со второго устройства</string>
+    <string name="family_left">Серверов в списке %1$s. Осталось %2$s с. Если закрыть окно, передача прекратится.</string>
+    <string name="family_undo">Отменить добавление</string>
+    <string name="family_undone">Добавление отменено.</string>
+    <string name="family_none">Нет подходящих общедоступных серверов с успешной проверкой за последние сутки.</string>
+    <string name="family_bad_code">Проверьте сеть и код. Если код уже использован или истёк, получите новый.</string>
+    <string name="family_wifi">Нужна одна домашняя сеть Wi-Fi на обоих устройствах.</string>
+    <string name="family_protected">При выбранной защите передача недоступна.</string>
+    <string name="family_known">Нечего добавлять. Список не изменился.</string>
+    <string name="family_move">Владелец вашего сервера подписал новый адрес: %1$s. Доступ, лимиты и защита останутся прежними.</string>
+    <string name="family_move_apply">Сменить адрес</string>
+    <string name="family_move_saved">Адрес сменён. Прежний можно вернуть в течение 10 минут.</string>
+    <string name="family_move_undo">Вернуть прежний адрес</string>
+    <string name="family_move_undone">Прежний адрес возвращён.</string>
+    <string name="family_move_old">Это сообщение устарело. У вас уже есть адрес новее.</string>
+    <string name="family_move_foreign">Это сообщение не о ваших серверах, или ваш доступ закончился. Попросите у владельца новое приглашение.</string>
+    <string name="family_need_public">Для обмена находками разрешите общедоступные серверы на обоих устройствах.</string>
+</resources>

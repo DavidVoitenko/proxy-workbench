@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Telefonda yozish</string>
+    <string name="tv_phone_hint">Pult bilan harf tanlash shart emas</string>
+    <string name="tv_phone_wifi">Telefonni shu televizor ulangan Wi-Fi’ga ulang</string>
+    <string name="tv_phone_paste">Serveringizni sahifaga qo‘ying va yuboring</string>
+    <string name="tv_phone_safe">Matn Wi-Fi orqali shifrlanmasdan o‘tadi. Buni faqat uy tarmog‘ingizda qiling.</string>
+    <string name="tv_phone_send">Televizorga yuborish</string>
+    <string name="tv_phone_sent">Yuborildi. Televizorga qarang.</string>
+</resources>

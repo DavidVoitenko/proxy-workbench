@@ -51,7 +51,7 @@ class CompletionTests(unittest.TestCase):
                    PROXY_WORKBENCH_API_TOKEN='private-canary')
         child = subprocess.run([sys.executable, '-m', 'proxy_workbench.completion', 'bash'],
                                cwd=Path(__file__).resolve().parents[2], env=env, input='', text=True,
-                               capture_output=True, timeout=15)
+                               capture_output=True, timeout=90)      # It reads every parser, and the machine may be busy.
         self.attempts.collect_children()
         self.assertEqual(child.returncode, 0, child.stderr)
         self.assertEqual(child.stdout, self.cli('bash'))

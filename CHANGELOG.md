@@ -4,6 +4,108 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [4.7.0] — 2026-12-30
+
+**Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
+
+**Главное**
+
+- **[Домашний интернет в поездке](docs/start/home-exit.ru.md).** Телефон или ноутбук выходит в сеть через ваш домашний компьютер, и сайты видят домашний адрес. Программа проверит, можно ли подключиться к дому снаружи, назовёт помеху простыми словами, откроет порт на роутере и даст QR-код каждому устройству. Потерянный телефон отключается одной кнопкой. Домашний компьютер должен оставаться включённым.
+- **[Набор перед поездкой](docs/start/before-a-trip.ru.md).** Выберите страну, и программа соберёт в папку или архив свежие серверы, установщики, файлы для iPhone и памятку на вашем языке. Размер виден до скачивания, подписи и суммы проверяются. С ним программу можно поставить с флешки, даже если страница загрузки не открывается.
+- **Телевизоры, ТВ-приставки и старые телефоны.** Приложение теперь ставится и на [Android 8 и 9](docs/phone/old-android.ru.md), об этом [попросили на GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues/242). Там система не говорит приложению, закрыт ли интернет без VPN. Приложение предупредит и откроет настройки Android, чтобы вы проверили сами. На [телевизоре](docs/start/android-tv.ru.md#разрешить-установку-и-подключиться-с-пульта) ссылку на свой сервер можно вставить с телефона по коду на экране. Стрелки пульта достают и до маленьких кнопок в строке.
+- **[Помощь за три вопроса](docs/start/it-does-not-work.ru.md#tree).** VPN не подключается? Выберите устройство, надпись на экране и сеть, и программа подскажет один следующий шаг. Это есть в разделе «Как это работает» и на сайте, на 24 языках. Там же [любое сообщение программы](docs/start/messages.ru.md) находится по его словам.
+- **Windows и Mac: интернет возвращается сам.** Раньше после выключения компьютера с включённым VPN сайты могли не открываться, пока вы снова не запустите программу. Теперь при выключении, перезагрузке и выходе из учётной записи прежние настройки возвращаются и в [Windows](docs/start/free-vpn-windows.ru.md#если-не-получилось), и на [Mac](docs/start/mac.ru.md). На Mac нажатие на программу в Dock снова открывает закрытую страницу, а **Завершить** закрывает программу.
+
+**Дом и близкие**
+
+- **[Близкие](docs/start/family.ru.md).** Адрес общего сервера сменился? Отправьте всем одно подписанное сообщение. Тем, у кого Proxy Workbench или наше приложение для Android, новые приглашения не понадобятся. Гостей и их лимиты можно открыть на телефоне или планшете, а последнее изменение вернуть.
+- **[Находки на двух устройствах](docs/start/family.ru.md#поделиться-находками-по-домашнему-wi-fi).** Компьютер и телефон с Android передают друг другу общедоступные серверы, которые сегодня работали. Нужны одна домашняя сеть и одноразовый код.
+- **[Домашний компьютер из другого города](docs/start/home-pc-remote.ru.md).** Выберите в окне рабочий стол, файлы, игры или один свой порт, и программа подготовит профили WireGuard для обоих компьютеров. Добавьте их в WireGuard, а остальные порты закройте в сетевом экране. Домашний адрес должен быть доступен снаружи. Закончили? Выключите доступ в окне и туннель в WireGuard.
+- **[Minecraft с другом](docs/start/minecraft-with-friend.ru.md).** В разделе «Все способы и настройки → Игры» выберите Java или Bedrock, и программа сделает для друга ссылку и QR-код. Вы оба подключаетесь через WireGuard. Ваш адрес должен быть доступен снаружи, и друг его увидит. Остальные порты закройте в сетевом экране, а после игры выключите туннель.
+
+**Подключение и обновления**
+
+- **[Файл WireGuard](docs/start/wireguard-linux-window.ru.md).** На вкладке **Интернет** появилась кнопка **Есть файл .conf**. Выберите или перетащите файл WireGuard или AmneziaWG, проверьте страну и адрес сервера и подключитесь. Ключи на экране не показываются.
+- **[Лучший путь для каждого нового сайта](docs/vpn/network-modes.ru.md#лучший-путь-для-каждого-нового-сайта).** Если включить сравнение, программа откроет главную страницу нового сайта напрямую и через VPN и на 6 часов запомнит лучший путь. Ваши формы, файлы и пароли повторно не отправляются. Сайты из ваших списков и сервисы ИИ не сравниваются, а часто блокируемые сайты сравниваются только с вашего разрешения.
+- **[Запасное место для списков серверов](docs/start/without-internet.ru.md#запасные-места-на-компьютере-и-android).** GitHub не отвечает? На компьютере и Android можно включить запасные места или указать свой адрес, и программа поищет свежие списки там. Чужой или изменённый файл она не примет. Новые версии программы пока лежат только на GitHub.
+- **[Обновление без обрыва связи](docs/program/auto-update.ru.md#без-обрыва-связи).** На Mac и Linux в разделе «Обновления» есть переключатель. С ним загрузки и открытые страницы продолжают работать, пока запускается новая версия. Он действует со следующего подключения. Режим «Весь компьютер» и Tor подключаются заново, как раньше.
+
+**Каждый день**
+
+- **[Окно открывается сразу](docs/program/start-and-background.ru.md#быстро-запускать-программу-на-слабом-компьютере).** Сначала появляется страница с вашими настройками, а подключение и всё остальное загружаются следом. Заметнее всего это на слабых компьютерах.
+- **Первые шаги.** На первом экране сказано, где сменить стартовую страницу. Если список пуст или что-то не получилось, рядом есть кнопка со следующим шагом.
+- **Запуск при входе** снова включается в самой программе, даже если вы выключили его в диспетчере задач Windows или перенесли программу на Mac. Если открыть программу для Windows прямо в архиве ZIP, окно объяснит, что делать.
+- **Программа, открытая целыми днями,** больше не копит в памяти старые адреса и измерения. [Как мы это проверяем](docs/development/day-check.ru.md).
+
+**Прокси**
+
+- **[Прокси нужной страны в одно нажатие](docs/start/find-free-proxies.ru.md#из-таблицы-стран).** Нажмите на значок прокси в таблице стран, и откроется раздел **Прокси** с этой страной. Поиск начнётся, только когда вы нажмёте кнопку. На [сайте](https://proxyworkbench.com/proxies-country.ru.html) одна кнопка копирует готовые адреса страны.
+- **[Списки прокси пересмотрены](docs/proxies/proxy-sources.ru.md#почему-часть-списков-выключена).** 25 давно заброшенных списков выключены, а пять новых обновляются несколько раз в день. Если вы выбирали списки сами, ваш выбор остаётся прежним.
+
+**Языки, сайт и расширение**
+
+- **Понятные слова на 22 языках.** Исправлено около 7900 текстов программы. Инструкции называют кнопки так же, как они подписаны на экране.
+- **[Сайт](https://proxyworkbench.com/index.ru.html) стал легче.** При открытии на телефоне главная страница загружает 125 КБ вместо 451 КБ. Остальные картинки появляются, когда вы прокручиваете страницу.
+- **[Расширение для браузера](docs/start/extension.ru.md)** просит меньше прав: в Chrome и Edge ему нужен один адрес вместо четырёх.
+
+**Для автоматизации и разработчиков**
+
+- **[Home Assistant](docs/automation/home-assistant.ru.md).** Настройки обоих наших приложений переведены на 24 языка, а установка описана в три шага.
+- **[n8n](docs/automation/n8n-proxy-workflow.ru.md).** В готовой схеме адрес страницы и порт собраны в одном узле **Settings**. Если рабочих прокси нет, схема останавливается с понятной ошибкой, а узлы подсказывают следующий шаг.
+- **[Сборка, которую может повторить каждый](docs/development/repeat-build.ru.md).** Архив исходников, пакет Python, расширение и AppImage из одного кода получаются одинаковыми. Соберите файл сами или в своей копии проекта на GitHub и сравните с опубликованным. Для Mac и Windows инструкция объясняет, почему файлы не совпадут.
+- **[Рецепт для F-Droid](packaging/stores/fdroid/steps.ru.md)** готов к заявке: Workbench VPN собирается целиком из исходного кода.
+- **Команды в инструкциях** теперь сверяются с программой при каждой проверке. Исправлены порт в [примере для Selenium](docs/automation/browsers-and-scrapers.ru.md), запуск [отдельной проверки комплектов](docs/proxies/offline-kit.md) и [пример кеша](docs/proxies/http-asset-cache.md).
+
+**Your home internet while travelling, a kit for the road, help in three questions and an app for Android 8. New functions stay off or wait until you choose them.**
+
+**The main things**
+
+- **[Your home internet while travelling](docs/start/home-exit.md).** A phone or laptop goes online through your computer at home, and sites see your home address. The app checks whether your home can be reached from outside, names the obstacle in plain words, opens a port on the router and gives each device a QR code. A lost phone is cut off with one button. The computer at home has to stay on.
+- **[A kit before a trip](docs/start/before-a-trip.md).** Choose a country, and the app puts fresh servers, installers, files for an iPhone and a short note in your language into a folder or an archive. You see the size before the download, signatures and checksums are checked. With it you can install the app from a USB stick even where the download page does not open.
+- **Televisions, TV boxes and old phones.** The app now also installs on [Android 8 and 9](docs/phone/old-android.md), as [somebody asked on GitHub](https://github.com/DavidVoitenko/proxy-workbench/issues/242). There the system does not tell an app whether the internet is closed without the VPN. The app says so and opens the Android settings for you to check. On a [television](docs/start/android-tv.md#allow-installation-and-connect-with-the-remote) you can paste the link of your own server on a phone, with a code from the screen. The arrows of the remote also reach the small buttons in a row.
+- **[Help in three questions](docs/start/it-does-not-work.md#tree).** The VPN does not connect? Choose the device, the words on the screen and the network, and the app names one next step. You find this under “How it works” and on the website, in 24 languages. [Every message of the app](docs/start/messages.md) can be found there by its words.
+- **Windows and Mac: the internet comes back by itself.** Before, sites could stay closed after you had turned the computer off with the VPN on, until you opened the app again. Now the previous settings come back when you shut down, restart or sign out, on [Windows](docs/start/free-vpn-windows.md#if-it-did-not-work) and on a [Mac](docs/start/mac.md). On a Mac a click on the app in the Dock opens a closed page again, and **Quit** ends the app.
+
+**Home, family and friends**
+
+- **[Family and friends](docs/start/family.md).** The address of your shared server has changed? Send everybody one signed message. People with Proxy Workbench or our Android app need no new invitation. Guests and their limits can be opened on a phone or tablet, and the last change can be taken back.
+- **[Finds on two devices](docs/start/family.md#share-finds-on-home-wi-fi).** A computer and an Android phone pass each other public servers that worked today. You need one home network and a one-time code.
+- **[Your home computer from another town](docs/start/home-pc-remote.md).** Choose the desktop, files, games or one port of your own in the window, and the app prepares WireGuard profiles for both computers. Add them to WireGuard and close the other ports in the firewall. Your home address has to be reachable from outside. Finished? Turn off the access in the window and the tunnel in WireGuard.
+- **[Minecraft with a friend](docs/start/minecraft-with-friend.md).** Choose Java or Bedrock under All ways and settings → Games, and the app makes a link and a QR code for your friend. You both connect through WireGuard. Your address has to be reachable from outside, and your friend will see it. Close the other ports in the firewall, and turn the tunnel off after the game.
+
+**Connection and updates**
+
+- **[A WireGuard file](docs/start/wireguard-linux-window.md).** The **Internet** tab has a new button, **I have a .conf file**. Choose or drop a WireGuard or AmneziaWG file, check the country and the address of the server, and connect. The keys are not shown on the screen.
+- **[The better way for each new site](docs/vpn/network-modes.md#the-better-way-for-each-new-site).** Switched on, the app asks for the front page of a new site directly and through the VPN, and remembers the better way for 6 hours. Your forms, files and passwords are not sent a second time. Sites from your lists and AI services are not compared, and sites that are often blocked only if you allow it.
+- **[A spare place for the lists of servers](docs/start/without-internet.md#backup-places-on-desktop-and-android).** GitHub does not answer? On a computer and on Android you can switch on spare places or name an address of your own, and the app looks for fresh lists there. It does not accept a foreign or changed file. New versions of the app are only on GitHub for now.
+- **[An update that does not cut the connection](docs/program/auto-update.md#without-a-break).** On Mac and Linux there is a switch under Updates. With it, downloads and open pages go on while the new version starts. It counts from the next connection. The mode for the whole computer and Tor connect again, as before.
+
+**Every day**
+
+- **[The window opens at once](docs/program/start-and-background.md#start-quickly-on-a-weak-computer).** The page with your settings comes first, and the connection and everything else load behind it. You notice it most on a weak computer.
+- **First steps.** The first screen says where to change the start page. When a list is empty or something did not work, a button with the next step stands beside it.
+- **Start at login** can be turned on again in the app itself, even after you switched it off in the Task Manager of Windows or moved the app on a Mac. If you open the Windows app inside its ZIP archive, a window explains what to do.
+- **An app that stays open for days** no longer collects old addresses and measurements in memory. [How we check this](docs/development/day-check.md).
+
+**Proxies**
+
+- **[Proxies of a country with one press](docs/start/find-free-proxies.md#from-the-country-table).** Press the proxy sign in the table of countries, and **Proxies** opens with that country. A search begins only when you press the button. On the [website](https://proxyworkbench.com/proxies-country.html) one button copies the ready addresses of a country.
+- **[The proxy lists were gone through again](docs/proxies/proxy-sources.md#why-some-lists-are-off).** 25 lists that had been abandoned long ago are off, and five new ones are renewed several times a day. If you chose the lists yourself, your choice stays.
+
+**Languages, website and extension**
+
+- **Clear words in 22 languages.** About 7,900 texts of the app were corrected. The guides name the buttons as they are written on the screen.
+- **[The website](https://proxyworkbench.com) is lighter.** When you open it on a phone, the first page loads 125 KB instead of 451 KB. Other pictures come as you scroll.
+- **[The browser extension](docs/start/extension.md)** asks for less: in Chrome and Edge it needs one address instead of four.
+
+**For automation and developers**
+
+- **[Home Assistant](docs/automation/home-assistant.md).** The options of both our apps are translated into 24 languages, and the guides install them in three steps.
+- **[n8n](docs/automation/n8n-proxy-workflow.md).** The example workflow keeps the page address and the port in one **Settings** node. Without working proxies it stops with a clear error, and the nodes name the next step.
+- **[A build that anybody can repeat](docs/development/repeat-build.md).** The source archive, the Python package, the extension and the AppImage come out the same from the same code. Build a file yourself or in your own copy of the project on GitHub and compare it with the published one. For Mac and Windows the guide explains why the files will not match.
+- **[The recipe for F-Droid](packaging/fdroid/README.md)** is ready for a request: Workbench VPN is built entirely from source.
+- **Commands in the guides** are now compared with the app in every check. The port in the [Selenium example](docs/automation/browsers-and-scrapers.md), the start of the [separate kit verifiers](docs/proxies/offline-kit.md) and the [cache example](docs/proxies/http-asset-cache.md) are repaired.
+
 ## [4.6.1] — 2026-12-30
 
 **Исправления для Docker, роутера, Android и Windows.**

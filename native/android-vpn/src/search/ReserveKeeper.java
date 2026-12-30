@@ -25,6 +25,7 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 
 /**
  * Keeps the reserve of this phone fresh while downloads still work: after the consent to strangers' servers, once
@@ -256,7 +257,8 @@ public final class ReserveKeeper {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 if (!allowGeneral) task.automatic();
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
-                List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"));
+                List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"),
+                    AutoUpdate.fallbackOn(context), AutoUpdate.mirror(context));
                 String country = Look.country(context).toLowerCase(java.util.Locale.ROOT);
                 List<PublicLists.Source> lists = allowGeneral
                     ? Reserve.prepareSources(all, country, small)

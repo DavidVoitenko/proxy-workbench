@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Confira você mesmo esta opção</string>
+    <string name="old_block">O Android 8 e o 9 não informam aos apps se “Bloquear conexões sem VPN” está ativado. Por isso, o app não tem como saber se os sites continuam fechados quando a VPN para. Abra as configurações do Android e confira.</string>
+</resources>

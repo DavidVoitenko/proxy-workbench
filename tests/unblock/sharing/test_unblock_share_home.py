@@ -561,7 +561,7 @@ class ServiceTests(base.Case):
         self.service.tick = .02
         self.service.private.set(phone_public=True)
         nodes, dead, tested = self.strangers('Old', 'New'), {'Old'}, []
-        found = SimpleNamespace(nodes=nodes, complete=True, removed=0, public=lambda: {})
+        found = SimpleNamespace(nodes=nodes, reports=(), complete=True, removed=0, public=lambda: {})
 
         def check(data, pool, *, on_result, **options):
             tested.append(len(pool))
@@ -700,7 +700,7 @@ class ServiceTests(base.Case):
     def test_servers_are_found_for_a_person_without_a_key(self):
         from proxy_workbench.unblock.nodes import public_nodes
         nodes = [stranger(name, 443 + index) for index, name in enumerate('ABC')]
-        found = SimpleNamespace(nodes=nodes, complete=True, removed=0, public=lambda: {})
+        found = SimpleNamespace(nodes=nodes, reports=(), complete=True, removed=0, public=lambda: {})
         self.assertEqual('consent_required', self.job('share.find')['code'])
         self.assertFalse(self.ok('state')['options']['allow_public'])
 

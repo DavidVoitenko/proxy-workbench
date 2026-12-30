@@ -137,8 +137,8 @@ class CatalogViewTests(unittest.TestCase):
         quick = next(item for item in view['sets'] if item['id'] == 'quick')
         self.assertTrue(quick['applied'])
         self.assertEqual(quick['applied_members'], 1)
-        self.assertIn('cur-06', quick['new_members'])
-        self.assertNotIn('cur-06', settings['source_selection']['selected_ids'])
+        self.assertIn('cur-32', quick['new_members'])
+        self.assertNotIn('cur-32', settings['source_selection']['selected_ids'])
 
     def test_the_custom_set_and_the_custom_state_are_the_same_own_sources(self):
         # The user's own lists are the "custom" set: it cannot be filled from a
@@ -746,11 +746,11 @@ class SourceCliTests(unittest.TestCase):
         self.assertIn('Nothing was added implicitly', out)
         self.assertEqual(self.stored()['source_selection']['selected_ids'],
                          list(source_catalog.DEFAULT_QUICK))
-        code, _, _ = self.run_cli(['sources', 'disable', 'cur-06'])
+        code, _, _ = self.run_cli(['sources', 'disable', 'cur-32'])
         self.assertEqual(code, 0)
-        self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], ['cur-06'])
-        self.assertIn('cur-06', self.stored()['source_selection']['selected_ids'])
-        code, out, _ = self.run_cli(['sources', 'enable', 'cur-06'])
+        self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], ['cur-32'])
+        self.assertIn('cur-32', self.stored()['source_selection']['selected_ids'])
+        code, out, _ = self.run_cli(['sources', 'enable', 'cur-32'])
         self.assertIn('Download enabled', out)
         self.assertEqual(self.stored()['source_selection']['download_disabled_ids'], [])
         code, out, _ = self.run_cli(['sources', 'remove', 'cur-22'])

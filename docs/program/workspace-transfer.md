@@ -14,7 +14,7 @@ encrypted archive file, without cloud services or background listeners.
    computer. Run `preview`, then confirm that same digest for `restore`.
    Use a new directory name in a private local folder. Even an empty
    existing directory is refused.
-4. **Source checkout.** Before first launch, run `verify` with the original
+4. Before first launch, run `verify` with the original
    archive and digest. If you transferred `personal.pwv`, add [`--check-vault`](#check-the-restored-personal-vault).
    Leave the destination closed until the check finishes.
 
@@ -38,7 +38,7 @@ password as a command argument.
 
 ## Verify a restored workspace
 
-**Source checkout.** If the terminal closed or `restore` lost its response
+If the terminal closed or `restore` lost its response
 after the final rename, the destination may already be complete. Keep the
 original and the archive. Stop all instances and run the same check as for
 a normal restore, using the transfer passphrase and the digest from `pack`.
@@ -100,7 +100,7 @@ alone cannot confirm that it opens.
 
 ## Scope
 
-**Source checkout.** Encrypted transfers created on schema 20 can restore
+Encrypted transfers created on schema 20 can restore
 their collections and memberships into a new schema 21 workspace.
 The same field allowlist, checksum and secret checks apply. The original
 workspace is left unchanged. Measured exits, provider estimates, pool

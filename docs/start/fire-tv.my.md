@@ -2,7 +2,7 @@
 layout: guide
 lang: my
 title: "Fire TV Stick: ကျွန်ုပ်တို့၏ VPN အက်ပ်ကို ထည့်သွင်းရန်"
-description: "Fire OS 8 သို့မဟုတ် ပိုသစ်သော Fire TV တွင် Workbench VPN ကို ထည့်သွင်းပြီး အဝေးထိန်းခလုတ်ဖြင့် သုံးကာ ပြန်ဖယ်ရှားနည်း။"
+description: "Fire OS 7 သို့မဟုတ် ပိုသစ်သော Fire TV တွင် Workbench VPN ကို ထည့်သွင်းပြီး အဝေးထိန်းခလုတ်ဖြင့် သုံးကာ ပြန်ဖယ်ရှားနည်း။"
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Settings → My Fire TV (သို့မဟုတ် Device & Software) → About ကို ဖွင့်ပြီး စနစ်ဗားရှင်းကို ရှာပါ။
 
-- **Fire OS 8 သို့မဟုတ် ပိုသစ်:** အက်ပ်ကို ထည့်သွင်းနိုင်သည်။ [Amazon ၏ စာရင်း](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) အရ ၎င်းတို့တွင် Fire TV Stick 4K (2023), 4K Max (2023) နှင့် 4K Plus (2025) တို့ ပါဝင်သည်။
-- **Fire OS 7 သို့မဟုတ် ပိုဟောင်း:** ထည့်သွင်းမရပါ၊ ကျွန်ုပ်တို့၏ အက်ပ်သည် Android 10 လိုအပ်ပြီး [Fire OS 7 သည် Android 9 ဖြစ်သည်](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)။ ၎င်းတွင် 3rd generation Stick, Stick Lite နှင့် ပထမ 4K Max တို့ ပါဝင်သည်။
+- **Fire OS 7 သို့မဟုတ် ပိုသစ်:** အက်ပ်ကို ထည့်သွင်းနိုင်သည်။ [Amazon ၏ စာရင်း](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html) အရ ၎င်းတို့တွင် Fire TV Stick 4K (2023), 4K Max (2023) နှင့် 4K Plus (2025) တို့ ပါဝင်သည်။ ၎င်းတွင် 3rd generation Stick, Stick Lite နှင့် ပထမ 4K Max တို့ ပါဝင်သည်။
+- **Fire OS 6 သို့မဟုတ် ပိုဟောင်း:** ထည့်သွင်းမရပါ၊ ကျွန်ုပ်တို့၏ အက်ပ်သည် Android 8 လိုအပ်ပြီး [Fire OS 6 သည် Android 7.1 ဖြစ်သည်](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html)။
 - **Vega OS:** ကျွန်ုပ်တို့၏ Android ဖိုင်ကို ထိုနေရာတွင် ထည့်သွင်းမရပါ။ ဥပမာ 4K Select နှင့် 2026 stick များ ဖြစ်သည်၊ [စာရင်းကို ကြည့်ပါ](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html)။
 
 မကိုက်ညီပါက ကွန်ပျူတာမှ HDMI ကြိုးကို သုံးပါ သို့မဟုတ် [ကိုယ်ပိုင်ဆာဗာပါသော ရောက်တာ](tv-console-router.my.md#အတွေ့အကြုံရှိသူများအတွက်-ရောက်တာ) ကို သုံးပါ။

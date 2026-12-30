@@ -36,7 +36,8 @@ from . import mobile_install, mobile_kit
 
 PACKAGE_ID = 'org.proxyworkbench.vpn'
 MAIN_ACTIVITY = 'org.proxyworkbench.vpn/.MainActivity'
-MIN_SDK = 29
+MIN_SDK = 26                     # Android 8
+V3_SDK = 28                      # Android 9 is the first that reads this kind of signature, Android 8 reads the older one
 # Matches native/android-vpn/release/certificate.sha256.
 ANDROID_CERT_SHA256 = '3ed7510d0b2e2af22d72f6940f709210cb58ca39e4b594cba25ffcf553f8445d'
 PLATFORM_TOOLS_URL = 'https://developer.android.com/tools/releases/platform-tools'
@@ -86,6 +87,7 @@ class CablePlan:
     adb_path: Path
     adb_stamp: tuple
     protocol: int
+    sdk: int = 29
 
     @property
     def action(self) -> str:
@@ -95,7 +97,7 @@ class CablePlan:
     def signature(self) -> tuple:
         return (self.serial, self.transport, self.fingerprint, self.abi, self.apk_name,
                 self.version, self.target_version_code, self.installed_version_code,
-                str(self.adb_path), self.adb_stamp, self.protocol)
+                str(self.adb_path), self.adb_stamp, self.protocol, self.sdk)
 
 
 @dataclass(frozen=True)
@@ -317,7 +319,7 @@ def _check_scheme_block(block: bytes, sections: tuple[bytes | memoryview, ...], 
         inner_min, inner_max = struct.unpack_from('<II', signed_data, sd_pos)
         sd_pos += 8
         if (inner_min != outer_min or inner_max != outer_max
-                or not inner_min <= MIN_SDK <= inner_max):
+                or not inner_min <= V3_SDK <= inner_max):
             raise UnblockError('apk_signature_failed')
     attrs_buf, sd_pos = _read_u32_lp(signed_data, sd_pos, sd_end)
     if sd_pos != sd_end:
@@ -731,13 +733,23 @@ def probe(version: str | None = None, *, find=None) -> ProbeResult:
         plan = CablePlan(serial=serial, transport=transport, fingerprint=fingerprint,
                          abi=abi, apk_name=name, version=target_version,
                          target_version_code=target_code, installed_version_code=current,
-                         adb_path=adb_path, adb_stamp=stamp, protocol=protocol)
+                         adb_path=adb_path, adb_stamp=stamp, protocol=protocol, sdk=sdk_int)
         return ProbeResult(state='ready', action=plan.action, abi=abi, apk_name=name,
                            version=target_version, installed_version_code=current,
                            target_version_code=target_code, model=model or None,
                            android_version=android_ver or None, plan=plan)
     except UnblockError as exc:
         return ProbeResult(state='failed', code=exc.code)
+
+
+def install_words(sdk: int, size: int, *, update: bool = False) -> tuple[str, ...]:
+    """The command that takes an APK of this size from its input and never replaces another copy by accident.
+
+    Since Android 9 a new copy replaces the old one unless -R forbids it, and Android 9 listens to -R only when it is the
+    first option. Android 8 replaces only with -r and does not know -R. The dash for the input came with Android 10, before it the size alone says where the file comes from.
+    """
+    return ('cmd', 'package', 'install', *(('-r',) if update else ('-R',) if sdk >= 28 else ()), '--user', '0',
+            '-S', str(size), *(('-',) if sdk >= 29 else ()))
 
 
 def install_apk(plan: CablePlan, apk_bytes: bytes, *, progress=None) -> dict:
@@ -764,13 +776,11 @@ def install_apk(plan: CablePlan, apk_bytes: bytes, *, progress=None) -> dict:
         stream.write(apk_bytes)
         stream.flush()
         stream.seek(0)
-        # -R refuses replacement. Only a higher version may use -r (keep data).
+        # Only a higher version may replace the app (and keeps its data).
         # Never uninstall, pass -d or -g.
-        flag = '-R' if plan.installed_version_code is None else '-r'
+        words = install_words(plan.sdk, len(apk_bytes), update=plan.installed_version_code is not None)
         status = _run_adb(plan.adb_path, plan.adb_stamp, plan.protocol,
-                          '-t', plan.transport, 'shell', '-T', '-e', 'none',
-                          'cmd', 'package', 'install', flag, '--user', '0',
-                          '-S', str(len(apk_bytes)), '-', apk_stream=stream)
+                          '-t', plan.transport, 'shell', '-T', '-e', 'none', *words, apk_stream=stream)
     if status != 'success':
         raise UnblockError(status)
     after_fp = _device_identity(plan.adb_path, plan.adb_stamp, plan.protocol,

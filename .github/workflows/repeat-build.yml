@@ -1,0 +1,199 @@
+name: Repeat the build
+
+# Builds the files of a release two times under different conditions and compares every byte. Nothing is published and
+# no secret is read, so it also runs in a copy of the repository on GitHub that belongs to somebody else. Started by
+# hand with the tag of a version, it builds that version once more and compares it with the published files.
+# docs/development/repeat-build.md explains the result.
+on:
+  push:
+    branches: [ci/repeat]
+  pull_request:
+    paths:
+      - .github/workflows/repeat-build.yml
+      - packaging/repeat_build.py
+      - packaging/build_*.py
+      - packaging/linux_portable.py
+      - packaging/notices.py
+      - packaging/pack_core.py
+      - packaging/package_files.py
+      - pyproject.toml
+      - requirements.txt
+  schedule:
+    - cron: '47 4 * * 3'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Compare with a published version, for example v4.7.0. Leave it empty for two builds of this branch.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repeat-build-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  small:
+    name: Two builds / ${{ matrix.name }}
+    if: ${{ !inputs.tag }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, name: linux}
+          - {os: macos-latest, name: macos}
+          - {os: windows-latest, name: windows}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+      - name: Build two times and compare every byte
+        run: python packaging/repeat_build.py twice source wheel extension --into builds
+      - name: Look into the wheel
+        run: python packaging/verify_wheel.py builds/first/files/*.whl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: built-on-${{ matrix.name }}
+          path: builds/first/files
+          if-no-files-found: error
+          retention-days: 1
+
+  systems:
+    name: The same files from three systems
+    needs: small
+    # At times GitHub has no free Mac. The other systems are compared all the same, and the run stays red.
+    if: ${{ !cancelled() && !inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: built-on-*
+          path: built
+      - name: The extension has the same bytes everywhere, also as the archives of the website
+        run: |
+          set -eu
+          for browser in chrome firefox; do
+            for system in built/built-on-*; do
+              python packaging/repeat_build.py compare "$(ls "$system"/proxy-workbench-extension-$browser-*.zip)" \
+                "docs/assets/extension/proxy-workbench-extension-$browser.zip"
+            done
+          done
+      - name: The wheel and the source archive hold the same files everywhere
+        run: |
+          set -eu
+          for system in built/built-on-*; do
+            for file in built/built-on-linux/*.whl built/built-on-linux/*.tar.gz; do
+              echo "$system"
+              python packaging/repeat_build.py compare --contents "$system/${file##*/}" "$file"
+            done
+          done
+
+  appimage:
+    name: Two builds / AppImage ${{ matrix.arch }}
+    if: ${{ !inputs.tag }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The images of linux-appimage in release.yml.
+        include:
+          - {os: ubuntu-22.04, arch: x86_64}
+          - {os: ubuntu-22.04-arm, arch: arm64}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+      - name: Build two times and compare every byte
+        run: python packaging/repeat_build.py twice appimage --into builds
+      - name: Name the versions that went in
+        run: python packaging/repeat_build.py versions builds/first/files/*.AppImage
+
+  published:
+    name: Published ${{ matrix.name }}
+    if: ${{ inputs.tag }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, name: source and wheel, kinds: source wheel, files: '*.tar.gz *.whl'}
+          - {os: ubuntu-22.04, name: AppImage x86_64, kinds: appimage, files: '*-linux-x86_64.AppImage'}
+          - {os: ubuntu-22.04-arm, name: AppImage arm64, kinds: appimage, files: '*-linux-arm64.AppImage'}
+    env:
+      TAG: ${{ inputs.tag }}
+      HOME_REPOSITORY: DavidVoitenko/proxy-workbench
+    steps:
+      # The own copy of somebody else may lack the tags, so the source comes from the project.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: DavidVoitenko/proxy-workbench
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Download the published files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ matrix.files }}
+        run: |
+          set -euf
+          for pattern in $FILES; do
+            gh release download "$TAG" --repo "$HOME_REPOSITORY" --pattern "$pattern" --dir published
+          done
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the versions of Python packages that the published file names
+        run: |
+          set -eu
+          python -m pip install --requirement requirements.txt setuptools==84.0.0 pyinstaller==6.22.3
+          for image in published/*.AppImage; do
+            [ -f "$image" ] || continue
+            python packaging/repeat_build.py versions "$image" | tee versions.txt
+            python -m pip install --requirement versions.txt
+          done
+      - name: Build this version and compare it
+        env:
+          KINDS: ${{ matrix.kinds }}
+        run: |
+          set -eu
+          python packaging/repeat_build.py build $KINDS --into mine
+          result=0
+          for file in published/*; do
+            python packaging/repeat_build.py compare "mine/${file##*/}" "$file" || result=1
+          done
+          exit $result

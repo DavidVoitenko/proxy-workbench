@@ -24,8 +24,8 @@ relative_links:
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
-  version: "4.6.1"
-  sources: 113
+  version: "4.7.0"
+  sources: 93
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.

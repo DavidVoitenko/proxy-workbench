@@ -180,7 +180,7 @@
     <string name="routes_hide">始终隐藏我的地址</string>
     <string name="routes_hide_hint">没有可用的服务器时，网站不会打开</string>
     <string name="share_app">正在分享：应用</string>
-    <string name="share_app_hint">适用于 Android 10 或更高版本的手机</string>
+    <string name="share_app_hint">适用于 Android 8 或更高版本的手机</string>
     <string name="share_both">正在分享：应用和服务器（%1$s）</string>
     <string name="share_change">更改</string>
     <string name="share_code">包含应用链接的二维码</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">已暂停，等待移动数据恢复。</string>
     <string name="note_wait_network">正在等待网络。</string>
     <string name="other_address">换一个地址</string>
-    <string name="page_app">下载应用并打开文件。Android 会询问是否允许浏览器安装应用。需要 Android 10 或更高版本的 ARM64 手机。</string>
+    <string name="page_app">下载应用并打开文件。Android 会询问是否允许浏览器安装应用。需要 Android 8 或更高版本的 ARM64 手机。</string>
     <string name="page_app_button">应用</string>
     <string name="page_keys">请下载服务器文件。在应用中打开，并输入机主告诉您的密码。</string>
     <string name="page_keys_button">服务器</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">已下载：%1$s</string>
     <string name="update_loading_start">正在下载应用…</string>
     <string name="update_mirror">备用下载地址，用于项目网站无法打开时</string>
+    <string name="update_fallback">备用下载位置</string>
+    <string name="update_fallback_hint">如果 GitHub 没有响应，则尝试 GitHub raw、jsDelivr、proxyworkbench.com 和你的地址。不使用 VPN 时，这些网站会看到你的 IP；所有来源都会检查签名和校验和。</string>
     <string name="update_new_ready">新版本已就绪</string>
     <string name="update_no_installer">Android 没有打开安装程序。请重试，或从文件安装应用。</string>
     <string name="update_none">没有比您的版本更新的版本。</string>

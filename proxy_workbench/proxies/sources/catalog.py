@@ -16,8 +16,8 @@ from urllib.parse import urlsplit
 
 CATALOG_SCHEMA_VERSION = 1
 CATALOG_ID = "proxy-workbench.sources"
-DEFAULT_REVISION = 2026122401
-DEFAULT_PUBLISHED_AT = "2026-12-24T00:00:00Z"
+DEFAULT_REVISION = 2026122901
+DEFAULT_PUBLISHED_AT = "2026-12-29T00:00:00Z"
 DEFAULT_MINIMUM_APP_VERSION = "2.3.0"
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,63}\Z")
 HEX_RE = re.compile(r"[0-9a-f]{16,64}\Z")
@@ -52,15 +52,21 @@ FRESH_PROXIES_ID = "proxy-workbench-fresh"
 #: Ordered by new working proxies per address to check, as measured on 2026-12-22: these 13 lists name 4,600
 #: addresses and 71 of the 83 that worked. The eight lists before them named 15,400 and 65 of the 83.
 #: The pre-checked list from GitHub is read first with the same rules and local verification.
+#: new-115 took the place of cur-06 on 2026-12-29: that file had not changed since 2026-11-14, and none of the 146
+#: addresses that it added to the quick ones was among those that the check on GitHub had found working.
 DEFAULT_QUICK = (FRESH_PROXIES_ID, "new-031", "new-055", "new-111", "new-112", "cur-32", "new-023", "new-110",
-                 "cur-06", "new-103", "new-086", "new-109", "new-101", "cur-22")
+                 "new-115", "new-103", "new-086", "new-109", "new-101", "cur-22")
 #: Read last, and an address that only these name is checked last. On 2026-12-22 no address that only they had
 #: worked, and they had 534,532 of 634,617. They repeat each other and older lists, so they are no witnesses either:
 #: counted like the others they would have doubled the addresses to check before the 50th working proxy.
-DEFAULT_LAST = ("new-024", "cur-42", "new-076", "cur-16", "cur-01", "cur-17", "cur-21", "cur-41",
-              "cur-47", "new-026", "new-038", "new-039", "new-081", "cur-05", "cur-25", "cur-26",
-              "cur-29", "cur-33", "cur-55", "new-035", "new-036", "new-056", "cur-43", "cur-52",
-              "cur-54", "new-010", "new-066", "new-067", "cur-18", "cur-38", "new-043", "new-063")
+DEFAULT_LAST = ("new-024", "cur-42", "cur-16", "cur-21", "cur-41", "cur-47", "cur-33", "cur-55", "cur-43", "cur-52",
+                "cur-54", "new-010", "new-066", "new-067", "cur-18", "cur-38", "new-043", "new-063")
+#: Off since 2026-12-29, the oldest first: their files had not changed for six weeks to almost four years, and each of
+#: their addresses that the check on GitHub had found working was also in a list that is still renewed. Whoever chose
+#: one of them by hand keeps it, and an address that only these name is checked last as well.
+DEFAULT_STOPPED = ("cur-05", "cur-25", "cur-26", "new-081", "cur-24", "cur-35", "new-085", "new-036", "new-038",
+                   "new-039", "cur-01", "new-034", "cur-17", "new-040", "new-056", "cur-29", "new-035", "new-026",
+                   "new-054", "new-025", "cur-10", "new-076", "cur-12", "cur-06", "cur-28")
 DEFAULT_EXTENDED = ()
 DEFAULT_SETS = {
     "quick": {
@@ -791,10 +797,11 @@ def default_members(catalog):
 
 
 #: The selections that earlier versions made on their own, as a digest of the sorted IDs: 106 lists up to 4.0,
-#: 80 lists in the builds before its release, and 112 lists before the pre-checked list was added.
+#: 80 lists in the builds before its release, 112 lists before the pre-checked list was added, and 113 up to 4.6.
 FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d88251e9a659dc9ee7',
                              'b4c18a1af7da9cb42486e07d1a36a8fc4254c12bf0f0814b000108a36d0468ec',
-                             'd4576e0b8aa0e4f71063693114f606f923d2992eb799d5dbb521c33d39bcece0'})
+                             'd4576e0b8aa0e4f71063693114f606f923d2992eb799d5dbb521c33d39bcece0',
+                             '326737a112aebaacc4888ff16227a9cf90c81be8d5215748bc8beb7f5a56d550'})
 
 
 def is_former_default(selection):

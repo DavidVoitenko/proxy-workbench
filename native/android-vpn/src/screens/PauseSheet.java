@@ -16,6 +16,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.PauseTimer;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** Small bottom sheet for timed pause and one-hour auto turn-off. */
@@ -42,6 +43,11 @@ public final class PauseSheet {
         if (win != null) {
             win.setBackgroundDrawableResource(android.R.color.transparent);
             win.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            if (ui.tv) { // the lower edge of the picture may be cut off
+                WindowManager.LayoutParams place = win.getAttributes();
+                place.y = ui.dp(Television.SAFE_Y);
+                win.setAttributes(place);
+            }
             win.setLayout(Math.min(ui.dp(520), app.getResources().getDisplayMetrics().widthPixels - ui.dp(16)),
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
@@ -55,6 +61,7 @@ public final class PauseSheet {
             PauseAlarm.autoOff(app, PauseTimer.ONE_HOUR_MS);
             app.top().refresh();
         });
+        if (!root.isInTouchMode()) root.requestFocus(); // the window was shown before it had anything to choose
     }
 
     private static boolean protectPause(MainActivity app) {

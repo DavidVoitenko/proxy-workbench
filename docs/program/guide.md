@@ -1,22 +1,22 @@
 # Proxy Workbench user guide
 
-[Release 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
+[Release 4.7.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [Quick start](#quick-start) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
-**The 4.6.1 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
+**The 4.7.0 installers have no publisher signature.** Check SHA-256 before opening a file. Back up your workspace before installing.
 
-**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
+**Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
 
-**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
+**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
 
-**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage)
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage)
 
 ## What it does
 
 Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:
 
-1. **Collect:** choose from a catalog of **163 entries**; all **113 feeds that the app can read** are enabled for new installations. You can also import your own list. Addresses are normalized and deduplicated.
+1. **Collect:** choose from a catalog of **168 entries**; **93 of the 118 feeds that the app can read** are enabled for new installations. You can also import your own list. Addresses are normalized and deduplicated.
 2. **Check:** make real requests through each candidate to one or more target URLs. Set accepted HTTP status codes, body text or hash, retry threshold, timeouts, and optional reputation or anonymity checks.
 3. **Use:** filter and export the results, connect to the local rotating gateway at `127.0.0.1:8899`, or read the latest published list from the API. Pools and schedules can refresh it.
 
@@ -216,15 +216,15 @@ The interface has dark and light themes and 24 languages. HTTP(S), SOCKS4, SOCKS
 
 ## Quick start
 
-**The 4.6.1 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
+**The 4.7.0 installers have no publisher signature.** Check SHA-256 before opening a file. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip) to a separate directory. | No Python needed |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip) | No Python needed |
-| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip) | No Python needed |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
-| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.6.1` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
+| **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip) to a separate directory. | No Python needed |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip) | No Python needed |
+| **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip) | No Python needed |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
+| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.7.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 
@@ -524,7 +524,11 @@ Set `history=true` for an optional recheck hint. For passing addresses the worke
 
 A JSON array of strings, one per source:
 
-Fresh installations select all 113 feeds that the app can read. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. 32 feeds had no working proxy that the others lack, or take up to a minute to read. They are read last, an address that only they name is checked last, and they do not count when addresses named by many lists are checked first. So they do not delay the first results. A full check of everything takes several times longer with them: they name five of every six addresses. You can switch off any feed in **Sources**. A default selection of an earlier version is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog **quick** selects 13 feeds for a shorter collection, and **all-supported** all 113 again (`./run.sh source set all-supported`). They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+Fresh installations select 93 of the 118 feeds that the app can read. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. 18 feeds had no working proxy that the others lack, or take up to a minute to read. They are read last, an address that only they name is checked last, and they do not count when addresses named by many lists are checked first. So they do not delay the first results. A full check of everything takes several times longer with them: they name almost nine of every ten addresses. You can switch off any feed in **Sources**. A default selection of an earlier version is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog **quick** selects 14 feeds for a shorter collection, and **all-supported** all 93 again (`./run.sh source set all-supported`). On 2026-12-22 the quick ones named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (134 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+
+On 2026-12-29 the feeds were looked through again. 25 of them had not changed for six weeks to almost four years, and they are off now. Every address of theirs that the [check on GitHub](../vpn/server-lists.md#pre-checked-list-from-github) had found working was also in a feed that is still renewed. If you chose such a feed yourself, the app goes on reading it. You can [switch it on again](../proxies/proxy-sources.md#why-some-lists-are-off) in **Sources**. In **quick** a new feed took the place of one that had stopped.
+
+Five feeds that are renewed several times a day were added then: [proxy-scraper](https://github.com/maximilianfeix/free-proxy-list), [proxy.monster](https://github.com/proxy-monster/free-proxy-list) and [Dahono](https://github.com/Dahono-com/free-proxy-list) under the MIT licence, and two official exports of [free-proxy-list.net](https://github.com/didsoft-ltd/free-proxy-list) under CC BY 4.0. On that day 4 to 7 of every 100 addresses in them were among those that the check on GitHub had found working.
 
 - `https://…/list.txt` — plain HTTP/CONNECT list (`IP:port` or `scheme://IP:port`);
 - `socks4 https://…/list.txt` / `socks5 https://…/list.txt` — SOCKS lists without a scheme;
@@ -812,6 +816,15 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 [AGPL-3.0-only](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
 
 ## Version history
+
+### New in 4.7.0
+
+- **[Your home internet while travelling](../start/home-exit.md)** and **[a kit before a trip](../start/before-a-trip.md)** are set up in the window of the app.
+- **[Android 8 and 9](../phone/old-android.md).** The app installs on old phones and TV boxes. On a [television](../start/android-tv.md) you can enter your own server from a phone.
+- **[Help in three questions](../start/it-does-not-work.md#tree)** and a search through the [messages of the app](../start/messages.md).
+- **[Family and friends](../start/family.md).** A new server address reaches the guests in one message. [Home computer](../start/home-pc-remote.md) · [Minecraft with a friend](../start/minecraft-with-friend.md)
+- **Connection.** [A WireGuard file](../start/wireguard-linux-window.md) · [The better way for a new site](../vpn/network-modes.md#the-better-way-for-each-new-site) · [Spare places for downloads](../start/without-internet.md#backup-places-on-desktop-and-android) · [An update without a break](auto-update.md#without-a-break)
+- **Windows and Mac.** After you shut down or sign out, the previous internet settings come back by themselves.
 
 ### New in 4.6.1
 

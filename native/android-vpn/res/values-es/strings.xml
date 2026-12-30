@@ -180,7 +180,7 @@
     <string name="routes_hide">Ocultar siempre mi dirección</string>
     <string name="routes_hide_hint">Sin un servidor que funcione no se abre ningún sitio</string>
     <string name="share_app">Se comparte: la aplicación</string>
-    <string name="share_app_hint">Para teléfonos con Android 10 o posterior</string>
+    <string name="share_app_hint">Para teléfonos con Android 8 o posterior</string>
     <string name="share_both">Se comparten: aplicación y servidores (%1$s)</string>
     <string name="share_change">Cambiar</string>
     <string name="share_code">Código con el enlace a la aplicación</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">En pausa hasta que vuelvan los datos móviles.</string>
     <string name="note_wait_network">Esperando una red.</string>
     <string name="other_address">Tomar otra dirección</string>
-    <string name="page_app">Descargue la aplicación y abra el archivo. Android le preguntará si el navegador puede instalar aplicaciones. Hace falta un teléfono ARM64 con Android 10 o posterior.</string>
+    <string name="page_app">Descargue la aplicación y abra el archivo. Android le preguntará si el navegador puede instalar aplicaciones. Hace falta un teléfono ARM64 con Android 8 o posterior.</string>
     <string name="page_app_button">La aplicación</string>
     <string name="page_keys">Descargue el archivo con los servidores. Ábralo en la aplicación y escriba la contraseña que le diga el dueño del teléfono.</string>
     <string name="page_keys_button">Servidores</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">Descargado: %1$s</string>
     <string name="update_loading_start">Descargando la aplicación…</string>
     <string name="update_mirror">Otra dirección de descarga, si el sitio del proyecto está cerrado</string>
+    <string name="update_fallback">Ubicaciones de descarga alternativas</string>
+    <string name="update_fallback_hint">Prueba GitHub raw, jsDelivr, proxyworkbench.com y tu dirección si GitHub no responde. Esos sitios ven tu IP sin VPN; las firmas y las sumas de verificación se comprueban en todas partes.</string>
     <string name="update_new_ready">Hay una versión nueva</string>
     <string name="update_no_installer">Android no abrió el instalador. Vuelva a intentarlo o instale la aplicación desde el archivo.</string>
     <string name="update_none">No hay nada más nuevo que su versión.</string>

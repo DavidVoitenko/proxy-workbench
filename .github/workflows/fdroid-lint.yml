@@ -1,12 +1,20 @@
 name: F-Droid recipe lint
 
+# Every change of the recipe is checked. Started by hand, the workflow also builds the recipe from this commit in the image of
+# the F-Droid build server, with the scanner of F-Droid. It sends nothing anywhere and keeps no package.
+
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - 'packaging/fdroid/**'
+      - 'packaging/stores/fdroid/**'
+      - 'packaging/android_repro.py'
       - 'native/android-vpn/AndroidManifest.xml'
-      - 'native/android-vpn/release/release.py'
+      - 'native/android-vpn/build.sh'
+      - 'native/android-vpn/engine/go.mod'
+      - 'native/android-vpn/release/**'
+      - 'native/android-vpn/src/update/Delivery.java'
       - '.github/workflows/fdroid-lint.yml'
 
 permissions:
@@ -15,19 +23,37 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    container: debian:trixie-slim  # the system of the F-Droid server, with its own package of the tools
+    steps:
+      - name: Install fdroidserver and git
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates fdroidserver git python3 yamllint
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate build script syntax and F-Droid recipe
+        run: |
+          git config --global --add safe.directory "$PWD"
+          bash -n packaging/fdroid/build.sh
+          bash -n packaging/fdroid/on_server.sh
+          python3 packaging/fdroid/check_recipe.py --run-lint
+
+  build:
+    name: Build as the F-Droid server does
+    if: github.event_name == 'workflow_dispatch'  # F-Droid fetches the commit from GitHub, and a proposal of a fork is not there
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Without a digest on purpose: the answer is what the server of F-Droid would say today.
+    container: registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Install fdroidserver
+      - name: Format, schema, lint, texts, scanner, build and a look into the package
+        shell: bash
         run: |
-          sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends fdroidserver
-      - name: Validate build script syntax and F-Droid recipe
-        run: |
-          bash -n packaging/fdroid/build.sh
-          python3 packaging/fdroid/check_recipe.py --run-lint
+          git config --global --add safe.directory "$PWD"
+          bash packaging/fdroid/on_server.sh "$GITHUB_SHA"

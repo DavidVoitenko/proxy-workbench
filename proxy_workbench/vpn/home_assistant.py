@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import stat
 import sys
 import tempfile
 import threading
@@ -36,23 +37,29 @@ ENTRYPOINT ["python", "-c", "from proxy_workbench.vpn.home_assistant import run;
 """
 
 
-def _cleanup_folder(folder, parent, created):
+def _cleanup_folder(folder, parent, created, dirs=()):
     for target, info in reversed(created):
         with suppress(OSError):
             if os.path.samestat(info, target.lstat()):
                 os.unlink(target)
+    for target, info in reversed(dirs):
+        with suppress(OSError):
+            if os.path.samestat(info, target.lstat()):
+                target.rmdir()
     with suppress(OSError):
         if os.path.samestat(parent, folder.lstat()):
             folder.rmdir()
 
 
 def build(destination):
+    from . import home_assistant_translations
+
     folder = local_path(destination)
     with Path(__file__).open('rb') as stream:
         source = stream.read(65537)
     if not source or len(source) > 65536:
         raise ValueError
-    created = []
+    created, dirs = [], []
     folder.mkdir(mode=0o700)
     parent = folder.lstat()
     try:
@@ -61,8 +68,32 @@ def build(destination):
             target = folder / name
             publish_private_file(target, body, expected_parent=parent)
             created.append((target, target.lstat()))
+        translations = folder / 'translations'
+        if os.name != 'nt':
+            fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                if not os.path.samestat(parent, os.fstat(fd)):
+                    raise ValueError
+                os.mkdir('translations', 0o700, dir_fd=fd)
+                tr_parent = os.stat('translations', dir_fd=fd, follow_symlinks=False)
+            finally:
+                os.close(fd)
+        else:
+            if not os.path.samestat(parent, folder.lstat()):
+                raise ValueError
+            translations.mkdir(mode=0o700)
+            tr_parent = translations.lstat()
+            if (not os.path.samestat(parent, folder.lstat())
+                    or not stat.S_ISDIR(tr_parent.st_mode)
+                    or (getattr(tr_parent, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)):
+                raise ValueError
+        dirs.append((translations, tr_parent))
+        for locale in home_assistant_translations.LOCALES:
+            target = translations / f'{locale}.yaml'
+            publish_private_file(target, home_assistant_translations.render_yaml(locale), expected_parent=tr_parent)
+            created.append((target, target.lstat()))
     except BaseException:
-        _cleanup_folder(folder, parent, created)
+        _cleanup_folder(folder, parent, created, dirs)
         raise
 
 
@@ -153,8 +184,8 @@ def main(argv=None):
         print(tr('Не удалось создать папку. Укажите новое имя.', 'Could not create the folder. Choose a new name.'),
               file=sys.stderr)
         return 1
-    print(tr('Папка готова. Скопируйте её в /addons на Home Assistant.',
-             'Folder ready. Copy it to /addons on Home Assistant.'))
+    print(tr('Папка готова. Скопируйте её в /local_apps (раньше /addons) на Home Assistant.',
+             'Folder ready. Copy it to /local_apps (formerly /addons) on Home Assistant.'))
     return 0
 
 

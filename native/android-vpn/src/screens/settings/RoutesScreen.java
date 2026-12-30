@@ -34,7 +34,7 @@ public final class RoutesScreen extends Screen {
         });
         PassingLine.add(this, p, page, Passing.Who.SITES);
         // The app can close the internet only while it runs itself.
-        if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
+        if (Model.alwaysHide(app) && !(TunnelService.tellsLockdown() && TunnelService.lockdown())) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
         p.note(more, Lang.join(t("routes_home"), TunnelService.lockdown() ? t("routes_home_locked") : ""));

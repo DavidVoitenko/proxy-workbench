@@ -173,7 +173,7 @@
     <string name="own_line">Havola yoki qatorni kiriting</string>
     <string name="own_paste">Havolani kiriting</string>
     <string name="own_yours">O‘z serverlaringiz</string>
-    <string name="review_add">Qo‘shish va ulash</string>
+    <string name="review_add">Qo‘shish va ulanish</string>
     <string name="review_checking">Ishlashini tekshirmoqda…</string>
     <string name="review_silent">Hozir javob bermayapti</string>
     <string name="review_works">Ishlaydi</string>
@@ -181,7 +181,7 @@
     <string name="routes_hide">Manzilimni doim yashirish</string>
     <string name="routes_hide_hint">Ishlaydigan serversiz saytlar ochilmaydi</string>
     <string name="share_app">Ulashilmoqda: ilova</string>
-    <string name="share_app_hint">Android 10 yoki undan yangiroq telefonlar uchun</string>
+    <string name="share_app_hint">Android 8 yoki undan yangiroq telefonlar uchun</string>
     <string name="share_both">Ulashilmoqda: ilova va serverlar (%1$s)</string>
     <string name="share_change">O‘zgartirish</string>
     <string name="share_code">Ilova havolasi bor kod</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Mobil internet qaytguncha pauzada.</string>
     <string name="note_wait_network">Tarmoq kutilmoqda.</string>
     <string name="other_address">Boshqa manzilni olish</string>
-    <string name="page_app">Ilovani yuklab olib, faylni oching. Android brauzerga ilova o‘rnatishga ruxsat berish-bermaslikni so‘raydi. Android 10 yoki yangiroq tizimli ARM64 telefon kerak.</string>
+    <string name="page_app">Ilovani yuklab olib, faylni oching. Android brauzerga ilova o‘rnatishga ruxsat berish-bermaslikni so‘raydi. Android 8 yoki yangiroq tizimli ARM64 telefon kerak.</string>
     <string name="page_app_button">Ilova</string>
     <string name="page_keys">Serverlar bor faylni yuklab oling. Uni ilovada ochib, telefon egasi aytgan parolni kiriting.</string>
     <string name="page_keys_button">Serverlar</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">Yuklab olindi: %1$s</string>
     <string name="update_loading_start">Ilova yuklab olinmoqda…</string>
     <string name="update_mirror">Loyiha sayti yopiq bo‘lsa, boshqa yuklab olish manzili</string>
+    <string name="update_fallback">Zaxira yuklab olish manzillari</string>
+    <string name="update_fallback_hint">GitHub javob bermasa, GitHub raw, jsDelivr, proxyworkbench.com va manzilingizni sinab ko‘radi. VPN bo‘lmasa, bu saytlar IP manzilingizni ko‘radi; imzolar va nazorat summalari hamma joyda tekshiriladi.</string>
     <string name="update_new_ready">Yangi versiya tayyor</string>
     <string name="update_no_installer">Android o‘rnatgichni ochmadi. Qayta urinib ko‘ring yoki ilovani fayldan o‘rnating.</string>
     <string name="update_none">Sizdagi versiyadan yangisi yo‘q.</string>

@@ -472,9 +472,12 @@ def render(summary, stamp, watch, last_success=None):
 <style>
 :root {{color-scheme:light dark;font:100%/1.5 system-ui,sans-serif}}
 body {{max-width:48rem;margin:auto;padding:clamp(1rem,5vw,3rem)}}
-h1 {{font-size:1.55rem}} h2 {{font-size:1.1rem}} dl div {{display:flex;align-items:center;
-justify-content:space-between;padding:.55rem 0;border-bottom:1px solid #8886}}
-dd {{font-weight:600;font-variant-numeric:tabular-nums}} dl div:first-child dd {{font-size:2rem}}
+h1 {{font-size:1.55rem}} h2 {{font-size:1.1rem}} dl div {{display:flex;align-items:baseline;
+justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.55rem 0;border-bottom:1px solid #8886}}
+dd {{margin:0;text-align:end;font-weight:600;font-variant-numeric:tabular-nums}}
+dl div:first-child dd {{font-size:1.15rem}}
+a {{color:#0b57d0;text-underline-offset:.15em}}
+@media (prefers-color-scheme:dark) {{a {{color:#8ab4f8}}}}
 footer {{margin-top:2rem;font-size:.9rem}}
 </style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2>{recovery}<dl>{_rows(metrics or [])}</dl>
 {extra}<h2>Проверка установки</h2><dl>{diagnostics}</dl>

@@ -152,6 +152,8 @@ class WindowsDesktop(unittest.TestCase):
         self.host = SimpleNamespace(
             platform="win32",
             _quitting=False,
+            _quit_lock=threading.Lock(),
+            _open_on_ready=False,
             _defer_gateway=False,
             observer=None,
             updater=None,

@@ -202,7 +202,7 @@ class WorkspacePlanTests(unittest.TestCase):
         sel = settings['source_selection']
         self.assertEqual(sel['custom_sources'], [])
         self.assertIn('cur-01', sel['selected_ids'])
-        self.assertIn('cur-06', sel['selected_ids'])
+        self.assertIn('cur-32', sel['selected_ids'])
         self.assertEqual(sel['download_disabled_ids'], ['cur-01'])
         self.assertGreater(len(settings['sources']), 0)
 

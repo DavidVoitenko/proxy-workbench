@@ -188,8 +188,10 @@ public final class AppsScreen extends Screen {
         if (end == found.size()) return;
         android.widget.Button[] more = new android.widget.Button[1];
         more[0] = p.quiet(list, t("keys_show_more"), () -> {
-            list.removeView(more[0]);
+            int from = group.getChildCount();
             portion(p, group, found);
+            app.more(group, from);
+            list.removeView(more[0]);
         });
     }
 

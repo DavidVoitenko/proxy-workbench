@@ -56,7 +56,7 @@ home:
   more_items: "{n}개 더 보기"
   caution_short: "무료 서버는 남이 운영해요. 비밀번호와 은행은 피하세요"
   cartridge_linux: "AppImage 단일 파일 · 또는 Python 패키지"
-  cartridge_android: "Workbench VPN 앱 · Android 10+ 및 TV"
+  cartridge_android: "Workbench VPN 앱 · Android 8+ 및 TV"
   copy_curl: "curl 명령 복사"
   copy_cli: "proxy-workbench 명령 복사"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "같은 버튼이 있는 별도 앱 Workbench VPN이에요. Android 10 이상과 Android TV, Google TV, Fire TV에서 쓸 수 있어요. 프로젝트 키로 서명된 파일이에요."
+    text: "같은 버튼이 있는 별도 앱 Workbench VPN이에요. Android 8 이상과 Android TV, Google TV, Fire TV에서 쓸 수 있어요. 프로젝트 키로 서명된 파일이에요."
     permission: "Android에서 브라우저의 앱 설치를 허용하라는 메시지가 표시돼요. 허용한 뒤 설치가 끝나면 권한을 다시 해제하세요."
     apk: "Android용 다운로드"
     most: "대부분의 휴대전화"
     trouble: "파일이 설치되지 않나요?"
-    old: "이 휴대전화는 Android {version}이에요. 앱에는 Android 10 이상이 필요해서 파일이 설치되지 않아요. 대신 컴퓨터를 거쳐 쓸 수 있어요."
+    old: "이 휴대전화는 Android {version}이에요. 앱에는 Android 8 이상이 필요해서 파일이 설치되지 않아요. 대신 컴퓨터를 거쳐 쓸 수 있어요."
     old_link: "방법 보기"
     tv_setup: "Android TV 설치 안내"
     other_summary: "오래된 휴대전화, TV 박스, Chromebook인가요?"
@@ -386,7 +386,7 @@ download:
     open:
       title: "열기"
       windows: "파일을 실행하세요. 파란 창에서 **추가 정보**, **실행**을 차례로 누르세요. 설치 창은 영어예요. **Next**, **Install**, **Finish**를 차례로 누르세요. 앱이 브라우저 페이지로 열리며 나중에는 시작 메뉴에서 찾을 수 있어요. 스마트 앱 컨트롤 때문에 **실행** 버튼이 없나요? 아래 링크를 확인하세요."
-      mac: "내려받은 이미지를 열고 Proxy Workbench를 **응용 프로그램** 폴더로 끌어다 놓은 뒤 그곳에서 실행하세요. 경고 창에서는 **휴지통으로 이동** 대신 **완료**를 누르세요. 그런 다음 **시스템 설정 → 개인정보 보호 및 보안**을 열어 아래로 내려 **그래도 열기**를 누르세요. 암호는 Mac이 묻는 것이고 앱은 볼 수 없어요."
+      mac: "내려받은 이미지를 열고 Proxy Workbench를 **응용 프로그램** 폴더로 끌어다 놓은 뒤 그곳에서 실행하세요. 경고 창에서는 **휴지통으로 이동** 대신 **완료**를 누르세요. 그런 다음 **시스템 설정 → 개인정보 보호 및 보안**을 열어 아래로 내려 **그래도 열기**를 누르세요. macOS 14 이하에서는 대신 **취소**를 누르고, Control 키를 누른 채 앱을 클릭해 **열기**를 선택하세요. 암호는 Mac이 묻는 것이고 앱은 볼 수 없어요."
       android: "내려받은 .apk 파일을 여세요. 휴대전화에서 묻는 대로 브라우저의 앱 설치를 허용해 Workbench VPN을 설치한 뒤, 그 권한을 다시 꺼 주세요. 휴대전화가 파일을 바이러스라고 경고하면 설치하지 말고 멈추세요."
       linux: "AppImage 파일 속성에서 실행을 허용한 다음 여세요. 앱이 브라우저 페이지로 열려요."
       more: "각 단계와 시스템에서 계속 허용하지 않을 때의 해결 방법"

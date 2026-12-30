@@ -27,7 +27,7 @@ from .tools import agreed
 STEPS = ('connection', 'sharing', 'dns', 'login')
 #: Shown only to a person who has let the application write its address into the settings of git, pip or npm.
 DEVELOPER = 'developer'
-_SHARING = ('sharing', 'volunteer', 'page', 'feed', 'wifi')
+_SHARING = ('sharing', 'homeexit', 'homepc', 'volunteer', 'page', 'feed', 'wifi', 'family', 'members')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
 
@@ -54,13 +54,25 @@ def _open_gateway(service):
     return getattr(getattr(service.application, 'gateway', None), 'lan', False) is True
 
 
+def _invited(service):
+    """The devices for the computer at home and for Minecraft that may still come in, or None. A list that cannot be
+    read lets nobody in."""
+    from proxy_workbench.vpn.exits import VpnError
+    with suppress(VpnError):
+        if (service.data / 'vpn-peers' / 'peers.json').exists() and (store := service.peers()).status()['enabled']:
+            return store
+    return None
+
+
 def _sharing_now(service):
-    if any(name in service.tools for name in _SHARING) or _open_gateway(service):
+    if any(name in service.tools for name in _SHARING) or _open_gateway(service) or _invited(service) is not None:
         return 'on', None
     if (service.folder / 'volunteer.json').exists() and service.volunteer().state()['enabled']:
         return 'on', None
+    if service.home_exit_wanted():
+        return 'on', None
     # A mark without a running tool is a port that the router has not confirmed as closed.
-    return ('on', 'port_map_failed') if service.marks.get('sharing') else ('off', None)
+    return ('on', 'port_map_failed') if service.marks.get('sharing') or service.marks.get('homeexit') else ('off', None)
 
 
 def _dns_of_administrator():
@@ -102,7 +114,9 @@ def _login_off(layout):
 def _login_now(service):
     layout = _layout(service)
     found = _login(layout)
-    if found.enabled:
+    # The system can hold our item back, or its program is gone: it starts nothing, and the file is still ours.
+    if (found.enabled or found.refused or found.supported and found.path is not None
+            and not found.path.is_symlink() and found.path.is_file()):
         return 'on', None
     if not found.supported and not layout.portable and found.path is not None and found.path.exists():
         return 'on', 'login_other'              # Another copy of the application starts there.
@@ -154,8 +168,13 @@ async def _connection(service):
 async def _sharing(service):
     if (service.folder / 'volunteer.json').exists():
         await blocking(service.volunteer().disable)
+    if service.home_exit_wanted():
+        await blocking(service.home_exit().stop)
     for name in _SHARING:
         await service.drop(name)
+    await blocking(service.game.close)
+    if (store := await blocking(_invited, service)) is not None:
+        await blocking(store.revoke_all)
     if _open_gateway(service):
         await blocking(service.application.toggle_gateway_lan, dict(enabled=False))
     await service.close_ports()

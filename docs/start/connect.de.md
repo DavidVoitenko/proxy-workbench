@@ -29,6 +29,8 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 
 ## Wenn es nicht funktioniert
 
+[Drei Fragen, ein Schritt](it-does-not-work.de.md#tree)
+
 - **„Noch nicht geklappt“.** Das Internet funktioniert, aber dieses Netzwerk blockiert alle Verbindungen, die die App gefunden hat. Drücken Sie **Erneut versuchen**.
 - **Es hat nicht geholfen.** Lassen Sie die App geöffnet und wechseln Sie zu einem anderen WLAN oder zum Hotspot eines Handys. Eineinhalb Stunden lang erkennt die App ein neues Netzwerk und sucht automatisch erneut. Passiert nichts? Klicken Sie auf **Erneut versuchen**.
 - **„Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung.“** Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.

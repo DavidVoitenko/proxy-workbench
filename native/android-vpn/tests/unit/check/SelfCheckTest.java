@@ -442,12 +442,34 @@ public final class SelfCheckTest {
         expect(!text.contains("4.2.0"), "no version string in status line");
     }
 
+    private static void checkSourceReporting() throws Exception {
+        Texts.use("en");
+        SelfCheck.Input in = cleanInput();
+        in.listsSource = "jsdelivr";
+        in.updateSource = "proxyworkbench";
+        SelfCheck.Report report = SelfCheck.evaluate(in);
+        expect(find(report, SelfCheck.Item.LISTS).message.contains("jsDelivr"), "lists source shown");
+        expect(find(report, SelfCheck.Item.UPDATE).message.contains("proxyworkbench.com"), "update source shown");
+        expect(report.plainText.contains("lists_source = jsdelivr\n"), "lists source in report");
+        expect(report.plainText.contains("update_source = proxyworkbench\n"), "update source in report");
+
+        in.listsSource = "https://private.example/secret";
+        in.updateSource = "custom";
+        report = SelfCheck.evaluate(in);
+        expect(!report.plainText.contains("private.example"), "no raw custom url in report");
+        expect(report.plainText.contains("update_source = custom\n"), "custom label in report");
+        Texts.use("zh");
+        expect(!find(SelfCheck.evaluate(in), SelfCheck.Item.UPDATE).message.contains("。 "), "no space between Chinese sentences");
+        Texts.use("en");
+    }
+
     public static void main(String[] args) throws Exception {
         Texts.use("en");
         checkOrderAndAllOk();
         checkEveryState();
         checkFirstAdvicePriority();
         checkPlainTextSanitization();
+        checkSourceReporting();
         checkRussianTexts();
         System.out.println("SelfCheck OK");
     }

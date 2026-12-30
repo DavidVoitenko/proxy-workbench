@@ -181,7 +181,7 @@
     <string name="routes_hide">Всегда скрывать мой адрес</string>
     <string name="routes_hide_hint">Без рабочего сервера сайты не откроются</string>
     <string name="share_app">Передаём: приложение</string>
-    <string name="share_app_hint">Для телефонов с Android 10 и новее</string>
+    <string name="share_app_hint">Для телефонов с Android 8 и новее</string>
     <string name="share_both">Передаём: приложение и серверы (%1$s)</string>
     <string name="share_change">Изменить</string>
     <string name="share_code">Код со ссылкой на приложение</string>
@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Пауза до появления мобильного интернета.</string>
     <string name="note_wait_network">Ожидание сети.</string>
     <string name="other_address">Взять другой адрес</string>
-    <string name="page_app">Скачайте приложение и откройте файл. Android спросит, можно ли ставить приложения из браузера. Нужен телефон ARM64 с Android 10 или новее.</string>
+    <string name="page_app">Скачайте приложение и откройте файл. Android спросит, можно ли ставить приложения из браузера. Нужен телефон ARM64 с Android 8 или новее.</string>
     <string name="page_app_button">Приложение</string>
     <string name="page_keys">Скачайте файл с серверами. Откройте его в приложении и введите пароль, который вам назовёт хозяин телефона.</string>
     <string name="page_keys_button">Серверы</string>
@@ -557,6 +557,8 @@
     <string name="update_loading">Скачано: %1$s</string>
     <string name="update_loading_start">Скачиваем приложение…</string>
     <string name="update_mirror">Другой адрес загрузки, если сайт проекта закрыт</string>
+    <string name="update_fallback">Запасные места для скачивания</string>
+    <string name="update_fallback_hint">Если GitHub не отвечает, пробует GitHub raw, jsDelivr, proxyworkbench.com и ваш адрес. Эти сайты увидят ваш IP без VPN; подпись и сумма проверяются везде.</string>
     <string name="update_new_ready">Новая версия готова</string>
     <string name="update_no_installer">Android не открыл установщик. Попробуйте ещё раз или установите приложение из файла.</string>
     <string name="update_none">Новее вашей версии нет.</string>

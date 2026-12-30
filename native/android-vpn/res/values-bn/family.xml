@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">পরিবার ও বন্ধুরা</string>
+    <string name="family_share">বাড়ির Wi-Fi দিয়ে খুঁজে পাওয়া সার্ভার শেয়ার করুন</string>
+    <string name="family_local">শুধু নিজের Wi-Fi-তে ব্যবহার করুন। দুই ডিভাইসেই পাবলিক সার্ভারের অনুমতি থাকতে হবে। তথ্য সরাসরি Wi-Fi দিয়ে VPN-এর বাইরে পাঠানো হয়। ব্যক্তিগত সার্ভার পাঠানো হয় না।</string>
+    <string name="family_how">গত ২৪ ঘণ্টায় পরীক্ষায় উত্তীর্ণ সর্বোচ্চ ৮টি পাবলিক সার্ভারের তালিকা ৫ মিনিটের জন্য শেয়ার করুন। একবার ব্যবহারযোগ্য কোডটি শুধু আপনার অন্য ডিভাইসে দিন।</string>
+    <string name="family_offer">একবার শেয়ার করুন</string>
+    <string name="family_receive">একবার গ্রহণ করে তালিকা দেখুন</string>
+    <string name="family_code">আপনার অন্য ডিভাইসের কোড</string>
+    <string name="family_left">শেয়ার করা সার্ভার: %1$s। বাকি সময়: %2$s সেকেন্ড। এই প্যানেল বন্ধ করলে তথ্য পাঠানো থেমে যাবে।</string>
+    <string name="family_undo">শেষবার যোগ করা সার্ভার সরান</string>
+    <string name="family_undone">শেষবার যোগ করা সার্ভার সরানো হয়েছে।</string>
+    <string name="family_none">গত ২৪ ঘণ্টায় উপযুক্ত কোনো পাবলিক সার্ভার পরীক্ষায় উত্তীর্ণ হয়নি।</string>
+    <string name="family_bad_code">নেটওয়ার্ক ও কোড পরীক্ষা করুন। কোডের মেয়াদ শেষ হলে বা আগে ব্যবহার করা হয়ে থাকলে নতুন কোড নিন।</string>
+    <string name="family_wifi">দুই ডিভাইসই বাড়ির একই Wi-Fi-তে সংযুক্ত করুন।</string>
+    <string name="family_protected">বর্তমান সুরক্ষা সেটিংসে এভাবে তথ্য পাঠানো যায় না।</string>
+    <string name="family_known">যোগ করার কিছু নেই। তালিকাটি অপরিবর্তিত।</string>
+    <string name="family_move">আপনার সার্ভারের মালিক নতুন ঠিকানা নিশ্চিত করেছেন: %1$s। অ্যাক্সেস, সীমা ও সুরক্ষা একই থাকবে।</string>
+    <string name="family_move_apply">ঠিকানা বদলান</string>
+    <string name="family_move_saved">ঠিকানা বদলেছে। ১০ মিনিটের মধ্যে আগের ঠিকানা ফিরিয়ে আনতে পারবেন।</string>
+    <string name="family_move_undo">আগের ঠিকানা ফিরিয়ে আনুন</string>
+    <string name="family_move_undone">আগের ঠিকানা ফিরে এসেছে।</string>
+    <string name="family_move_old">এই বার্তাটি পুরোনো। আপনার কাছে আগে থেকেই নতুন ঠিকানা আছে।</string>
+    <string name="family_move_foreign">এই বার্তাটি আপনার সার্ভার সম্পর্কে নয়, অথবা আপনার অ্যাক্সেস শেষ হয়েছে। মালিকের কাছে নতুন আমন্ত্রণ চান।</string>
+    <string name="family_need_public">খুঁজে পাওয়া সার্ভার শেয়ার করতে দুই ডিভাইসেই পাবলিক সার্ভারের অনুমতি দিন।</string>
+</resources>

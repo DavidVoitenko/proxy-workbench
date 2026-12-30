@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.proxyworkbench.vpn.acceptance">
-    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <application android:testOnly="true" android:allowBackup="false"
         android:label="Workbench VPN (acceptance)"/>
     <instrumentation android:name=".DeviceCheck"

@@ -1,40 +1,62 @@
+AntiFeatures:
+  NonFreeAssets:
+    en-US: The license of the code does not cover the name and the logo, the green
+      power button.
+  NonFreeNet:
+    en-US: Cloudflare WARP is one of the ways to connect that the app offers. Most
+      lists of public servers and proxies come from GitHub.
 Categories:
-  - Connectivity
-  - Internet
+  - VPN & Proxy
 License: GPL-3.0-only
 AuthorName: Proxy Workbench contributors
+AuthorEmail: contact@proxyworkbench.com
 WebSite: https://proxyworkbench.com
 SourceCode: https://github.com/DavidVoitenko/proxy-workbench
 IssueTracker: https://github.com/DavidVoitenko/proxy-workbench/issues
 Changelog: https://github.com/DavidVoitenko/proxy-workbench/blob/HEAD/CHANGELOG.md
 
 AutoName: Workbench VPN
-Summary: One-button free VPN and proxy client without an account
-Description: |-
-  Workbench VPN is a free, open-source VPN and proxy client for Android.
-  Connect to your own server or let the app check servers from public lists
-  on your network. Choose which apps use the VPN. You can also find free
-  proxies by country and check your connection.
-
-  Other people run public servers and proxies. We are not responsible for
-  them. Operators may see the sites you visit and read unencrypted traffic.
 
 RepoType: git
 Repo: https://github.com/DavidVoitenko/proxy-workbench.git
 
 Builds:
-  - versionName: 4.6.1
-    versionCode: 4006001
-    commit: v4.6.1
-    output: build/fdroid/workbench-vpn-arm64-unsigned.apk
-    prebuild: |
-      cd native/android-vpn/engine
-      go mod download
-      go mod verify
-    build: |
-      WITHOUT_TOR=1 OUT_DIR="$PWD/build/fdroid" bash packaging/fdroid/build.sh v4.6.1
+  - versionName: 4.7.0
+    versionCode: 4007000
+    commit: v4.7.0
+    subdir: packaging/stores/fdroid
+    sudo:
+      - apt-get update
+      - apt-get install -y -t trixie-backports golang-go
+    output: out/workbench-vpn-arm64-unsigned.apk
+    srclibs:
+      - go@go1.27.5
+    rm:
+      - docs
+      - examples
+      - extensions
+      - integrations
+      - native/android-vpn/engine/ads.gz
+      - packaging/stores/packages
+      - packaging/telegram-bot
+      - tests
+    prebuild:
+      - sdkmanager "platforms;android-35" "build-tools;35.0.1"
+      - git -C $$go$$ checkout -f go$(sed -n 's/^go //p' ../../../native/android-vpn/engine/go.mod)
+    build:
+      - export GOTOOLCHAIN=local CGO_ENABLED=0
+      - pushd $$go$$/src
+      - ./make.bash
+      - popd
+      - export PATH="$$go$$/bin:$PATH"
+      - go -C ../../../native/android-vpn/engine mod download
+      - go -C ../../../native/android-vpn/engine mod verify
+      - python3 ../../../native/android-vpn/release/ads.py
+      - WITHOUT_TOR=1 OUT_DIR="$PWD/out" bash ../../fdroid/build.sh v$$VERSION$$
 
-AutoUpdateMode: None
+AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 4.6.1
-CurrentVersionCode: 4006001
+UpdateCheckData: 
+  packaging/fdroid/metadata/org.proxyworkbench.vpn.yml|CurrentVersionCode:\s*(\d+)|.|CurrentVersion:\s*([\d.]+)
+CurrentVersion: 4.7.0
+CurrentVersionCode: 4007000

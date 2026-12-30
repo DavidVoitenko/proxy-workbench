@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Famille et amis</string>
+    <string name="family_share">Partager les serveurs trouvés via le Wi-Fi domestique</string>
+    <string name="family_local">Utilisez uniquement votre propre réseau Wi-Fi. Les serveurs publics doivent être autorisés sur les deux appareils. Le transfert passe directement par le Wi-Fi, hors VPN. Aucun serveur privé n’est transmis.</string>
+    <string name="family_how">Vous partagez pendant 5 minutes jusqu’à 8 serveurs publics qui ont réussi le test au cours des dernières 24 heures. Saisissez le code à usage unique uniquement sur votre autre appareil.</string>
+    <string name="family_offer">Partager une fois</string>
+    <string name="family_receive">Recevoir une fois et afficher la liste</string>
+    <string name="family_code">Code de votre autre appareil</string>
+    <string name="family_left">Serveurs partagés : %1$s. Temps restant : %2$s s. Fermer ce panneau arrête le transfert.</string>
+    <string name="family_undo">Annuler l’ajout</string>
+    <string name="family_undone">Ajout annulé.</string>
+    <string name="family_none">Aucun serveur public compatible n’a réussi le test au cours des dernières 24 heures.</string>
+    <string name="family_bad_code">Vérifiez le réseau et le code. Si le code a expiré ou a déjà servi, demandez-en un autre.</string>
+    <string name="family_wifi">Utilisez le même Wi-Fi domestique sur les deux appareils.</string>
+    <string name="family_protected">Votre protection actuelle empêche ce transfert.</string>
+    <string name="family_known">Rien à ajouter. La liste n’a pas changé.</string>
+    <string name="family_move">Le propriétaire de votre serveur a signé une nouvelle adresse : %1$s. L’accès, les limites et la protection restent identiques.</string>
+    <string name="family_move_apply">Changer l’adresse</string>
+    <string name="family_move_saved">L’adresse a changé. Vous pouvez rétablir l’ancienne pendant 10 minutes.</string>
+    <string name="family_move_undo">Rétablir l’ancienne adresse</string>
+    <string name="family_move_undone">L’ancienne adresse est rétablie.</string>
+    <string name="family_move_old">Ce message n’est plus à jour. Vous avez déjà une adresse plus récente.</string>
+    <string name="family_move_foreign">Ce message ne concerne pas vos serveurs, ou votre accès a pris fin. Demandez une nouvelle invitation au propriétaire.</string>
+    <string name="family_need_public">Pour partager les résultats, autorisez les serveurs publics sur les deux appareils.</string>
+</resources>

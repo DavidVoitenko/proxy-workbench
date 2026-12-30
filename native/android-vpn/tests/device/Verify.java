@@ -7,7 +7,7 @@ public final class Verify {
         File input = new File(args[0]);
         var v2 = new ApkVerifier.Builder(input).setMinCheckedPlatformVersion(24)
             .setMaxCheckedPlatformVersion(27).build().verify();
-        var v3 = new ApkVerifier.Builder(input).setMinCheckedPlatformVersion(29).build().verify();
+        var v3 = new ApkVerifier.Builder(input).setMinCheckedPlatformVersion(28).build().verify();
         if (!v2.isVerified() || !v2.isVerifiedUsingV2Scheme() ||
             !v3.isVerified() || !v3.isVerifiedUsingV3Scheme() ||
             v2.getSignerCertificates().size() != 1 ||

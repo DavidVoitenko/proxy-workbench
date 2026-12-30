@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Utiliser la connexion de chez soi en voyage"
-description: "Laissez l’ordinateur allumé. Remplacez HOST par une adresse joignable de l’extérieur. L’aperçu n’ouvre aucun port. En cas de CGNAT, un relais peut être nécessaire."
+description: "Le trafic IPv4 passe par votre domicile. IPv6 peut sortir directement. Configurez le transfert des paquets, le NAT et le DNS chez vous."
 entrance: open
 order: 34.3
 ---

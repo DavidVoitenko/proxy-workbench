@@ -95,7 +95,7 @@ class Service(unittest.TestCase):
 
     def test_near_devices_are_outside_the_open_mode_and_never_the_private_pool(self):
         # A TV or a printer. Under "Block connections without VPN" Android would close what is outside.
-        self.assertIn('if (request.open && !isLockdownEnabled()) TunnelRoutes.add(builder::addRoute);', self.source)
+        self.assertIn('if (request.open && !locks()) TunnelRoutes.add(builder::addRoute);', self.source)
 
     def test_a_session_does_not_go_on_without_its_key(self):
         update = self.method('        boolean update(OpenNodes next) {'.lstrip())

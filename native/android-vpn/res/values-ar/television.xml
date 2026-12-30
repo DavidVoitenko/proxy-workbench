@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">الكتابة من الهاتف</string>
+    <string name="tv_phone_hint">دون اختيار الحروف بجهاز التحكم</string>
+    <string name="tv_phone_wifi">صِل الهاتف بشبكة Wi-Fi نفسها التي يتصل بها هذا التلفاز</string>
+    <string name="tv_phone_paste">الصق خادمك في الصفحة ثم أرسله</string>
+    <string name="tv_phone_safe">ينتقل النص عبر Wi-Fi دون تشفير. افعل ذلك في شبكتك المنزلية فقط.</string>
+    <string name="tv_phone_send">إرسال إلى التلفاز</string>
+    <string name="tv_phone_sent">تم الإرسال. انظر إلى التلفاز.</string>
+</resources>

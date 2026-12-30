@@ -27,6 +27,7 @@ import secrets
 import sys
 import threading
 import time
+from urllib.parse import quote
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import serialization
@@ -155,6 +156,20 @@ PRESETS: dict[str, Preset] = {
     'single': Preset(
         id='single',
         default_ports=(),
+        custom_port_allowed=True,
+        full_tunnel=False,
+        default_ttl=24 * 3600,
+    ),
+    'desktop': Preset(
+        id='desktop',
+        default_ports=(PortRule('tcp', 3389),),
+        custom_port_allowed=True,
+        full_tunnel=False,
+        default_ttl=24 * 3600,
+    ),
+    'files': Preset(
+        id='files',
+        default_ports=(PortRule('tcp', 22),),
         custom_port_allowed=True,
         full_tunnel=False,
         default_ttl=24 * 3600,
@@ -301,9 +316,10 @@ def protection_conflicts(protection: dict | None, *, bypasses_vpn: bool = True) 
         found.append('kill_switch')
     if protection.get('always_hide') is True or protection.get('strict_network') is True:
         found.append('always_hide')
-    if protection.get('shield') == 'two' or bool(protection.get('chain')):
+    shield = protection.get('shield')
+    if shield in ('two', 'sealed') or bool(protection.get('chain')):
         found.append('double_protection')
-    if protection.get('use_tor') is True or protection.get('tor_active') is True:
+    if shield == 'tor' or protection.get('use_tor') is True or protection.get('tor_active') is True:
         found.append('tor')
     return tuple(sorted(set(found)))
 
@@ -436,6 +452,41 @@ def render_client_wg(
     except wg_profile.WireGuardProfileError:
         raise VpnError('invalid_wg_config') from None
     return config
+
+
+def render_client_link(
+    peer_private_key: str,
+    peer_ip: str,
+    host_public_key: str,
+    preshared_key: str,
+    endpoint: str,
+    *,
+    label: str = 'Minecraft',
+    full_tunnel: bool = False,
+    host_ip: str = HOST_TUNNEL_IP,
+    keepalive: int = 25,
+) -> str:
+    """Render a shareable wireguard:// link matching the generated client profile."""
+    if not _KEY_RE.fullmatch(peer_private_key) or not _KEY_RE.fullmatch(host_public_key) or not _KEY_RE.fullmatch(preshared_key):
+        raise VpnError('invalid_wg_config')
+    host, port = _parse_endpoint(endpoint)
+    ep = format_endpoint(host, port)
+    peer_addr = str(ipaddress.IPv4Address(peer_ip))
+    tunnel_host = str(ipaddress.IPv4Address(host_ip))
+    if type(keepalive) is not int or not 0 <= keepalive <= 65535:
+        raise VpnError('invalid_wg_config')
+    allowed_ips = '0.0.0.0/0' if full_tunnel else f'{tunnel_host}/32'
+    clean = _safe_label(label) or 'Minecraft'
+    keepalive_part = f"&keepalive={keepalive}" if keepalive > 0 else ''
+    return (
+        f"wireguard://{quote(peer_private_key, safe='')}@{ep}"
+        f"?publickey={quote(host_public_key, safe='')}"
+        f"&presharedkey={quote(preshared_key, safe='')}"
+        f"&address={peer_addr}/32"
+        f"&allowedips={quote(allowed_ips, safe='/')}"
+        f"{keepalive_part}"
+        f"#{quote(clean, safe='')}"
+    )
 
 
 def render_host_wg(
@@ -672,6 +723,7 @@ class ClaimedInvite:
     gate_token: str = field(repr=False)
     nat: dict = field(default_factory=dict)
     minecraft_lan_hint: str | None = None
+    client_link: str = field(default='', repr=False)
 
     def __reduce__(self):
         raise TypeError('ClaimedInvite cannot be serialized')
@@ -785,6 +837,7 @@ class PeerStore:
         self._journal: deque[dict] = deque(maxlen=JOURNAL_MAX)
         self._offer: _PreviewOffer | None = None
         self._revoke_listeners: list = []
+        self._stamp: tuple | None = None        # The file as this object has read or written it last.
         self._load()
 
     def __repr__(self) -> str:
@@ -821,7 +874,19 @@ class PeerStore:
         stamp = int(self._high_water if now is None else now)
         self._journal.append({'at': stamp, 'peer_id': peer_id, 'event': event})
 
+    def _stat(self) -> tuple | None:
+        try:
+            info = self.path.stat()
+        except OSError:
+            return None
+        return info.st_ino, info.st_mtime_ns, info.st_size
+
     def _load(self) -> None:
+        stamp = self._stat()                    # Before the reading: a change in between is noticed then.
+        self._read()
+        self._stamp = stamp
+
+    def _read(self) -> None:
         if self.path.exists() or self.path.is_symlink():
             try:
                 info = self.path.lstat()
@@ -975,9 +1040,77 @@ class PeerStore:
             'offer': self._offer.to_storage() if self._offer is not None else None,
         }
         try:
-            portmap.save_private(self.path, document)
+            portmap.save_private(self.path, document, owner_only=True)
         except UnblockError:
             raise VpnError('storage_failed') from None
+        self._stamp = self._stat()
+
+    def reload(self) -> None:
+        """Reload peer storage from disk without losing listeners or clock state."""
+        with self._lock:
+            if not (self.path.exists() or self.path.is_symlink()):
+                return
+            snapshot = (
+                self._high_water,
+                self._enabled,
+                self._host_private_key,
+                self._host_public_key,
+                self._listen_port,
+                self._peers,
+                self._pending,
+                self._consumed,
+                self._expired_tickets,
+                self._journal,
+                self._offer,
+            )
+            old_high_water = self._high_water
+            self._enabled = False
+            self._peers = {}
+            self._pending = {}
+            self._consumed = set()
+            self._expired_tickets = set()
+            self._journal = deque(maxlen=JOURNAL_MAX)
+            self._offer = None
+            try:
+                self._load()
+                if old_high_water > self._high_water:
+                    self._high_water = old_high_water
+            except Exception:
+                (
+                    self._high_water,
+                    self._enabled,
+                    self._host_private_key,
+                    self._host_public_key,
+                    self._listen_port,
+                    self._peers,
+                    self._pending,
+                    self._consumed,
+                    self._expired_tickets,
+                    self._journal,
+                    self._offer,
+                ) = snapshot
+                raise
+
+    def sync(self) -> None:
+        """Take over what another process has changed in the file. Whom it has shut out loses the connection now."""
+        with self._lock:
+            stamp = self._stat()
+            if stamp is None or stamp == self._stamp:
+                return
+            before = {pid for pid, record in self._peers.items() if record.state == 'active'}
+            try:
+                self.reload()
+            except VpnError:
+                if not self.in_use:
+                    raise
+                return                          # An open gate keeps the list it has: its time still ends, and it can be closed.
+            gone = [pid for pid in before if pid not in self._peers or self._peers[pid].state != 'active']
+        self._notify_revoked(gone)
+
+    @property
+    def in_use(self) -> bool:
+        """Whether a running gate asks this object who may come in."""
+        return bool(self._revoke_listeners)
 
     def add_revoke_listener(self, callback) -> None:
         with self._lock:
@@ -1035,6 +1168,8 @@ class PeerStore:
                 self._log(record.peer_id, 'expired', now=now)
                 changed = True
         if changed:
+            if self._live_count() == 0:
+                self._enabled = False
             self._save()
         return dropped
 
@@ -1062,6 +1197,7 @@ class PeerStore:
         mapped: bool = False,
         method: str | None = None,
         protection: dict | None = None,
+        persist: bool = True,
     ) -> dict:
         """Prepare a read-only preview and issue a single-use confirmation token."""
         if type(preset) is not str or preset not in PRESETS:
@@ -1119,7 +1255,8 @@ class PeerStore:
                 nat=nat,
                 conflicts=conflicts,
             )
-            self._save()
+            if persist:
+                self._save()
             return {
                 'confirm': token,
                 'expires_in': PREVIEW_TTL,
@@ -1302,6 +1439,16 @@ class PeerStore:
                 full_tunnel=bool(data['full_tunnel']),
                 host_ip=HOST_TUNNEL_IP,
             )
+            client_link = render_client_link(
+                data['peer_private_key'],
+                data['peer_ip'],
+                data['host_public_key'],
+                data['preshared_key'],
+                data['endpoint'],
+                label=record.label,
+                full_tunnel=bool(data['full_tunnel']),
+                host_ip=HOST_TUNNEL_IP,
+            )
 
             del self._pending[lookup_hex]
             self._consumed.add(lookup_hex)
@@ -1328,6 +1475,7 @@ class PeerStore:
                 gate_token=data['gate_token'],
                 nat=data.get('nat', {}),
                 minecraft_lan_hint=hint,
+                client_link=client_link,
             )
         self._notify_revoked(dropped)
         return claimed

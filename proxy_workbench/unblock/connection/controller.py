@@ -355,8 +355,25 @@ class Controller:
         """Close what a rule set has sent past everything else."""
         self.close_rows([row.id for row in self.connections() if row.rule == name])
 
-    def close_sites(self, suffixes):
-        """A new country rule must also reach pages already open on the old route."""
+    def pages(self):
+        """Private: the names behind the open TLS connections of programs: {name: whether no rule of the person names it}.
+
+        Questions of our own that bring a login, and what the core itself opens, are left out.
+        """
+        found = {}
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            if (type(about) is not dict or about.get('type') == 'Inner' or about.get('inboundUser')
+                    or about.get('network') != 'tcp' or str(about.get('destinationPort')) != '443'):
+                continue
+            name = about.get('host') if type(about.get('host')) is str and about.get('host') else about.get('sniffHost')
+            if type(name) is str and name:
+                name = name.lower().rstrip('.')
+                found[name] = found.get(name, True) and row.get('rule') == 'Match'
+        return found
+
+    def close_sites(self, suffixes, *, exact=False):
+        """A new country rule must also reach pages already open on the old route. `exact`: these names and none below them."""
         ids = []
         for row in self._object('/connections').get('connections') or []:
             about = row.get('metadata') if type(row) is dict else None
@@ -364,7 +381,8 @@ class Controller:
                 continue
             ident = row.get('id')
             if type(ident) is str and _ID.fullmatch(ident) and any(
-                    type(host) is str and _under(host.lower().rstrip('.'), suffixes)
+                    type(host) is str and (host.lower().rstrip('.') in suffixes if exact
+                                           else _under(host.lower().rstrip('.'), suffixes))
                     for host in (about.get('host'), about.get('sniffHost'))):
                 ids.append(ident)
         self.close_rows(ids)

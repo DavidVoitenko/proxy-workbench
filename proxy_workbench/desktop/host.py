@@ -30,7 +30,7 @@ import time
 
 # Keep the original desktop names available to callers and packaging tools.
 from . import control as desktop_control, profile as desktop_profile
-from proxy_workbench.base import i18n
+from proxy_workbench.base import i18n, startup_help
 from .control import (
     CONTROL_MAX_LINE as CONTROL_MAX_LINE,
     CONTROL_SOCKET_NAME as CONTROL_SOCKET_NAME,
@@ -151,6 +151,7 @@ from .commands import (
 )
 from proxy_workbench.base.branding import PROJECT_URL
 from proxy_workbench.base.i18n import tr
+from proxy_workbench.base.offers import built, offer, seen
 from proxy_workbench.base.paths import PACKAGE
 from .tray_texts import LANGUAGES, words
 
@@ -332,10 +333,19 @@ def published_url(layout):
 
 
 def unverified_gui():
-    return tr('Папка данных занята, но открытый интерфейс подтвердить не удалось. Повторите после запуска '
-              'приложения. Когда папка освободится, --port 0 выберет свободный порт.',
-              'The data folder is in use but the running interface could not be verified. Retry after startup. '
-              'Once the folder is free, --port 0 selects an available port.')
+    return tr('Proxy Workbench уже запущен, но не отвечает.\nПодождите минуту и откройте программу снова. '
+              'Если не помогло, перезагрузите компьютер.',
+              'Proxy Workbench is already running but does not answer.\nWait a minute and open it again. '
+              'If that does not help, restart the computer.')
+
+
+def forbidden_file(path):
+    """A start with sudo or a copied folder leaves files of another owner. Nobody runs then, and waiting changes nothing."""
+    return tr(f'Программа не может записывать в файл {path}.\nВозможно, его создал другой пользователь или запуск '
+              f'с sudo. Верните себе доступ к папке {path.parent}. Другую папку для данных задаёт переменная {DATA_ENV}.',
+              f'The application cannot write to the file {path}.\nAnother user or a start with sudo may have created it. '
+              f'Give yourself access to the folder {path.parent}. The variable {DATA_ENV} sets another folder for the '
+              f'data.')
 
 
 # --------------------------------------------------------------------------
@@ -385,6 +395,8 @@ class DesktopHost:
                                    network=list(network_fingerprint()), network_changed_at=None,
                                    network_state='')
         self._quitting = False
+        self._quit_lock = threading.Lock()
+        self._open_on_ready = False
         self.quit_reason, self.updater = '', None
         self._handover_lease = None
         self._pending_adoption = None
@@ -396,6 +408,7 @@ class DesktopHost:
         self._wake_lock = threading.Lock()
         self.tray_lock = threading.RLock()
         self._defer_gateway = False
+        self._released = threading.Event()
 
     def gui_arguments(self):
         """A silent Windows/Linux login has no API or shared listener."""
@@ -467,13 +480,14 @@ class DesktopHost:
                 closing = closing or url is False
             # The page of a closing copy still answers for a moment. Nobody should be sent there.
             url = '' if closing else published_url(self.layout)
-            if url or time.monotonic() >= deadline:
+            if url or self.lock.denied or time.monotonic() >= deadline:
                 break
             time.sleep(.2)                  # A second click came while the first copy is starting or closing.
             if self.claim():
                 return -1
         if not url:
-            print(unverified_gui(), file=sys.stderr, flush=True)
+            startup_help.tell(forbidden_file(self.lock.path) if self.lock.denied else unverified_gui(),
+                              quiet=self.background)
             return 2
         if not self.background and '--no-browser' not in self.argv:
             self.open_interface(url)
@@ -494,7 +508,7 @@ class DesktopHost:
             return -1
         url = published_url(self.layout)
         if not url:
-            print(unverified_gui(), file=sys.stderr, flush=True)
+            startup_help.tell(unverified_gui(), quiet=self.background)
             return 2
         if not self.background and '--no-browser' not in self.argv:
             self.open_interface(url)
@@ -516,6 +530,7 @@ class DesktopHost:
             self.control.stop()
         self.lock.release()
         journal(self.layout, 'instance.released', pid=os.getpid())
+        self._released.set()
 
     def keep_updated(self):
         """The part that keeps this application up to date. It asks nothing before the page is up."""
@@ -545,6 +560,9 @@ class DesktopHost:
             defer = getattr(self, 'updater', None) is not None
             if defer:
                 options['defer_updates'] = True
+                if getattr(self.updater, 'on_trial', False):
+                    # A version that has just been installed proves itself with everything loaded, or the old one returns.
+                    options['defer_start'] = False
             server = original(data, port, **options)
             try:
                 server.app._speak = self.speak      # The page names its language with each request.
@@ -589,7 +607,11 @@ class DesktopHost:
             return True
 
     def adopt(self, server):
-        self.server = server
+        with self._quit_lock:
+            self.server = server
+            already_quitting = self._quitting
+        if already_quitting:
+            threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
         # start_platform precedes GUI startup. Apply the baseline and any
         # outstanding native sleep before accepting a subsequent wake.
         with self.observer._native_lock if self.observer is not None else contextlib.nullcontext():
@@ -612,29 +634,25 @@ class DesktopHost:
                 vpn_wake.interrupt(self.app, 'sleep')
                 host_vpn_panel.power(self.app, 'sleep')
         if self.app is not None and self.platform in ('darwin', 'linux') and self.platform == sys.platform:
-            from proxy_workbench.vpn.wireguard.port_panel import Panel
-            self.app._wireguard_port = Panel(self)
+            offer(self.app, '_wireguard_port', self, _wireguard_panel)
             if self.platform == 'darwin' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
                 from proxy_workbench.vpn.macos.status_panel import Panel as MacTunPanel
                 self.app._macos_tun_panel = MacTunPanel(self)
             if self.platform == 'darwin' and frozen() and macos_bundle() and not self.layout.portable:
                 self.app.version_notice.catalog.bind_installer(self)
         if self.app is not None and self.platform in ('darwin', 'linux', 'win32') and self.platform == sys.platform:
-            from proxy_workbench.vpn.clients.node_port_panel import Panel as NodePanel
-            self.app._node_port = NodePanel(self)
-            from proxy_workbench.vpn.ssh.port_panel import Panel as SshPanel
-            self.app._ssh_port = SshPanel(self)
+            offer(self.app, '_node_port', self, _node_panel)
+            offer(self.app, '_ssh_port', self, _ssh_panel)
             from proxy_workbench.delivery import handover as delivery_handover
-            from .updates import handover as update_handover
             pending = None
             if self.layout is not None and os.path.lexists(self.layout.data / delivery_handover.TICKET_NAME):
+                from .updates import handover as update_handover
                 pending = update_handover.prepare_receive(self.layout.data, version=_product_version())
             if pending is not None:
                 self._pending_adoption = pending
                 self.app._unblock = update_handover.attach_panel(self, pending)
             else:
-                from proxy_workbench.unblock.service.service import Panel as UnblockPanel
-                self.app._unblock = UnblockPanel(self)
+                offer(self.app, '_unblock', self, _unblock_panel)
         if self.app is not None and self.platform in ('win32', 'linux'):
             self.app._desktop_host = self
             if self.platform == 'linux' and sys.platform == 'linux' and os.getenv('PROXY_WORKBENCH_HOST_VPN') == '1':
@@ -664,9 +682,15 @@ class DesktopHost:
                 started_at=self.started_at, tray_pid=(self.tray.process.pid if self.tray and self.tray.process else 0),
                 version=self.instance.version, platform=self.platform))
         journal(self.layout, 'instance.address', url=url)
-        tray = self.tray
-        if self.platform in ('linux', 'win32') and tray is not None:
-            tray.request_refresh()
+        if self._quitting:
+            if os.name == 'posix' and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN):
+                os.kill(os.getpid(), signal.SIGTERM)
+        elif self._open_on_ready:
+            self._open_on_ready = False
+            self.open_interface()
+        _refresh_tray(self)
+        if getattr(self.app, 'start_deferred', False) is True:
+            self.app.when_started = lambda: _refresh_tray(self)
 
     # -- status ------------------------------------------------------------
 
@@ -813,7 +837,7 @@ class DesktopHost:
                     result['available_version'] = local['version']
                 elif release.get('available'):
                     result['available_version'] = release['version']
-        opened = getattr(self.app, '_unblock', None)
+        opened = built(self.app, '_unblock')
         if opened is not None:
             with contextlib.suppress(Exception):
                 result['open_internet'] = opened.brief()
@@ -858,7 +882,7 @@ class DesktopHost:
         if action in ('status', 'hello'):
             return self.status()
         if action == 'activate':
-            if self._quitting or getattr(getattr(self.app, '_unblock', None), 'closed', False):
+            if self._quitting or getattr(seen(self.app, '_unblock'), 'closed', False):
                 return dict(ok=False, error='closing')      # The new launch takes over, see `forward`.
             if request.get('open_browser', True):
                 self.open_interface()
@@ -934,6 +958,31 @@ class DesktopHost:
             if not (opened.other() if action == 'open-internet-other' else opened.switch(on))['ok'] and self.url:
                 self.open_interface(self.url + '#unblock')
         return self.status()
+
+    def reopened(self):
+        """Somebody opened the running application once more: in the Dock, the Finder, Launchpad or Spotlight."""
+        journal(self.layout, 'instance.reopened', quitting=self._quitting)
+        if not self._quitting:
+            if not self.url and (self.background or '--no-browser' in self.argv):
+                self._open_on_ready = True
+            return self.open_interface()        # Without an address the page is about to open by itself.
+        if self.quit_reason not in ('menu', 'command', 'system') or not (bundle := macos_bundle()):
+            return None                         # After an update the page returns, after a removal nothing should.
+        # The system told a process that is about to end. A new one waits for that end, see `forward`.
+        from .updates.self_install import clean_environment
+        environment = clean_environment()
+        if self.layout.mode != 'environment':   # `main` has set these for its own child processes.
+            for name in (DATA_ENV, CACHE_ENV, LOGS_ENV):
+                environment.pop(name, None)
+        return subprocess.Popen(['/usr/bin/open', '-n', str(bundle)], stdin=subprocess.DEVNULL, env=environment,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def quit_by_system(self):
+        """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
+        self.quit('system')
+        if (self.server is None and os.name == 'posix'
+                and signal.getsignal(signal.SIGTERM) not in (signal.SIG_DFL, signal.SIG_IGN)):
+            os.kill(os.getpid(), signal.SIGTERM)
 
     def gateway_action(self, action):
         """A stale click can never switch direction or restore a LAN listener."""
@@ -1017,12 +1066,13 @@ class DesktopHost:
         has to do is count the clients that are about to lose their connection
         and ask the server to stop serving.
         """
-        if self._quitting:
-            return False
-        self._quitting, self.quit_reason = True, reason
+        with self._quit_lock:
+            if self._quitting:
+                return False
+            self._quitting, self.quit_reason = True, reason
         if (reason == 'update' and self.updater is not None and self.updater.keep_connection
                 and self.updater.wanted()):
-            session = getattr(getattr(getattr(getattr(self.app, '_unblock', None), 'service', None),
+            session = getattr(getattr(getattr(built(self.app, '_unblock'), 'service', None),
                                       'connection', None), 'session', None)
             if session is not None:
                 elig = session.handover_eligibility()
@@ -1046,11 +1096,17 @@ class DesktopHost:
               flush=True)
         if self.tray is not None:
             self.tray.stop()
-        server = self.server
+        with self._quit_lock:
+            server = self.server
         if server is None:
             return True
         threading.Thread(target=_shutdown, args=(server,), name='desktop-shutdown', daemon=True).start()
         return True
+
+    def session_over(self, seconds):
+        """Windows signs the person out or turns off: the ordinary exit, as far as it gets in this time."""
+        threading.Thread(target=self.quit, args=('session',), name='desktop-session-over', daemon=True).start()
+        self._released.wait(seconds)
 
     def connected_clients(self):
         """Who is talking to the application right now, before it goes away.
@@ -1077,6 +1133,12 @@ class DesktopHost:
         self.observer = PlatformObserver(self.on_sleep, self.on_wake, self.on_network,
                                          platform=self.platform, initial_network=self.platform_state['network'])
         self.observer.start()
+        if self.platform == sys.platform == 'win32':
+            from proxy_workbench.network.session_end_windows import SESSION
+            SESSION.watch(self.session_over)
+        if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
+            from .macos_events import listen
+            listen(dict(reopen=self.reopened, quit=self.quit_by_system))
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):
@@ -1253,6 +1315,33 @@ class DesktopHost:
             print(tr('Файлы, которые уже отличались в новой папке, оставлены как есть.',
                      'Files that already differed in the new folder were left alone.'), flush=True)
         return report
+
+
+# The parts of the application that wait until its page is open, see `web.later`. A test replaces the class where it stands.
+
+def _wireguard_panel(host):
+    from proxy_workbench.vpn.wireguard.port_panel import Panel
+    return Panel(host)
+
+
+def _node_panel(host):
+    from proxy_workbench.vpn.clients.node_port_panel import Panel
+    return Panel(host)
+
+
+def _ssh_panel(host):
+    from proxy_workbench.vpn.ssh.port_panel import Panel
+    return Panel(host)
+
+
+def _unblock_panel(host):
+    from proxy_workbench.unblock.service.service import Panel
+    return Panel(host)
+
+
+def _refresh_tray(host):
+    if host.platform in ('linux', 'win32') and host.tray is not None:
+        host.tray.request_refresh()
 
 
 def _shutdown(server):

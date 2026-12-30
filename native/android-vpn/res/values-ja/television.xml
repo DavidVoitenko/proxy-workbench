@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">スマホで入力</string>
+    <string name="tv_phone_hint">リモコンで文字を選ぶ必要はありません</string>
+    <string name="tv_phone_wifi">スマホをこのテレビと同じ Wi-Fi につなぎます</string>
+    <string name="tv_phone_paste">ページにサーバーを貼り付けて送信します</string>
+    <string name="tv_phone_safe">文字は暗号化されずに Wi-Fi を通ります。自宅のネットワークだけで使ってください。</string>
+    <string name="tv_phone_send">テレビに送信</string>
+    <string name="tv_phone_sent">送信しました。テレビを見てください。</string>
+</resources>

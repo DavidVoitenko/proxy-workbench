@@ -73,8 +73,6 @@ def _normalize_proxy(value, *, public_only):
 
 def _normalize_proxy_general(value, *, public_only):
     """The complete parser: IPv6, hostnames and every other spelling."""
-    from ..checks.engine import SCHEMES
-
     if not isinstance(value, str):
         return None
     raw = value.strip()
@@ -175,8 +173,6 @@ def _local_normalizer(allow_private, *, cache_canonical=True, batch=None):
 
 def normalize_custom_list(value):
     """Return a canonical, credential-free newline-separated import list."""
-    from ..checks.engine import normalize_custom
-
     if not isinstance(value, str):
         raise ValueError('Список прокси должен быть строкой.')
     result, seen = [], set()

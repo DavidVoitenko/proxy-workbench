@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Há uma versão mais recente disponível: %1$s.</string>
     <string name="health_msg_update_auto_off">A verificação automática de atualizações está desativada.</string>
     <string name="health_msg_update_ok">Nenhuma versão mais recente foi encontrada.</string>
+    <string name="health_source_from">Origem: %1$s.</string>
+    <string name="health_source_custom">o seu próprio endereço</string>
+    <string name="health_source_mirror">espelho</string>
     <string name="health_msg_crash_none">Nenhum erro recente foi registrado.</string>
     <string name="health_msg_crash_recorded">Um erro recente foi registrado neste celular.</string>
     <string name="health_btn_networks">Abrir configurações de rede</string>

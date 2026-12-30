@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">Daha yeni bir sürüm var: %1$s.</string>
     <string name="health_msg_update_auto_off">Otomatik güncelleme denetimi kapalı.</string>
     <string name="health_msg_update_ok">Daha yeni bir sürüm bulunamadı.</string>
+    <string name="health_source_from">Kaynak: %1$s.</string>
+    <string name="health_source_custom">kendi adresiniz</string>
+    <string name="health_source_mirror">ayna</string>
     <string name="health_msg_crash_none">Yakın zamanda uygulama çökmesi kaydedilmedi.</string>
     <string name="health_msg_crash_recorded">Bu telefonda yakın zamanda bir uygulama çökmesi kaydedildi.</string>
     <string name="health_btn_networks">Ağ ayarlarını aç</string>

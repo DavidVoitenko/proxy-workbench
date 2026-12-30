@@ -311,11 +311,15 @@ class Steps:
                 nodes, complete = await blocking(portion), True
             else:
                 away = await blocking(service_countries._banned_keys, service)
+                from proxy_workbench.delivery import fallback_sources
                 from ..nodes import opens as opens_mod
-                with public_nodes.seeded(service.spread_seed()), opens_mod.with_opens(service.opens):
+                with (public_nodes.seeded(service.spread_seed()),
+                      opens_mod.with_opens(service.opens),
+                      public_nodes.with_fallback(fallback_sources.list_backup_roots(service.data))):
                     found = await public_nodes.collect(service.fetch(partial=True), consent=True,
                                                        limit=LISTED_FOR_PAIRS if pairs else LISTED,
                                                        exclude=away, early=early)
+                fallback_sources.record_collected_lists(service.data, found.reports)
                 nodes, complete = found.nodes, found.complete
             # A complete download between the first successful probe and core start must keep its winner.
             async with self._public_write:

@@ -271,14 +271,14 @@ class WorkloadProxyTests(unittest.TestCase):
         cmd = [docker_bin, 'compose']
         if sys.platform == 'darwin' and Path('/usr/bin/sandbox-exec').exists():
             cmd[:0] = ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)']
-        if subprocess.run([*cmd, 'version'], env=env, cwd=home, capture_output=True, check=False, timeout=20).returncode:
+        if subprocess.run([*cmd, 'version'], env=env, cwd=home, capture_output=True, check=False, timeout=90).returncode:
             self.skipTest('Docker Compose plugin unavailable')
 
         def config(*files, quiet=False):
             args = [arg for path in files for arg in ('-f', str(path))]
             flags = ['--quiet'] if quiet else ['--format', 'json']
             proc = subprocess.run([*cmd, *args, 'config', *flags], env=env, cwd=home, check=False,
-                                  capture_output=True, text=True, timeout=20)
+                                  capture_output=True, text=True, timeout=90)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             return proc
 

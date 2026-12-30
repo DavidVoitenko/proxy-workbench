@@ -11,7 +11,7 @@
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
     'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
-  let preference = null, known = false, initialized = false, submitting = false, job = null;
+  let preference = null, known = false, initialized = false, submitting = false, job = null, nextAction = null;
   let borrowed = '';     // The advanced page that a tool has opened from the simple view.
   try {
     preference = localStorage.getItem(modeKey);
@@ -50,12 +50,22 @@
     return null;
   }
 
+  const isSimpleLayout = () => {
+    const layout = document.documentElement?.dataset?.shellLayout;
+    return layout ? layout !== 'advanced' : document.documentElement?.dataset?.shellMode === 'simple';
+  };
+
+  function syncNextAction() {
+    if (nextAction && !nextAction.hidden) {
+      nextAction.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+    }
+  }
+
   function describe() {
     const preset = target();
     const custom = Boolean(goal.value && !preset);
     $('quick-address').hidden = !custom;
-    const isSimple = document.documentElement?.dataset?.shellMode === 'simple';
-    address.required = custom && !isSimple;
+    address.required = custom && !isSimpleLayout();
     address.disabled = !custom;
     const hint = preset ? [preset.url, 'HTTP ' + preset.statuses.join(', ')] : [];
     if (goal.value === 'telegram') hint.push(t('scenario.telegramHint'));
@@ -63,6 +73,7 @@
     if (country.value.trim()) hint.push(t('geo.hint'));
     hint.push(word('permission'));
     $('quick-hint').textContent = hint.join(' · ');
+    syncNextAction();
   }
 
   // Both documents ship with the application. A link never preloads a
@@ -148,7 +159,7 @@
     let service = target();
     if (!service) {
       const raw = address.value.trim();
-      if (!raw && document.documentElement?.dataset?.shellMode === 'simple' && TARGET_PRESETS.length) {
+      if (!raw && isSimpleLayout() && TARGET_PRESETS.length) {
         service = TARGET_PRESETS[0];
       } else {
         let url;
@@ -168,6 +179,29 @@
     if (output.contains?.(document.activeElement)) status.focus();
     output.hidden = true;
     list.value = '';
+    if (nextAction) nextAction.hidden = true;
+  }
+
+  function ensureNextAction() {
+    if (nextAction) return nextAction;
+    if (typeof document.createElement !== 'function' || !status.after) return null;
+    nextAction = document.createElement('button');
+    nextAction.type = 'button';
+    nextAction.id = 'quick-next-action';
+    nextAction.className = 'button light compact';
+    nextAction.hidden = true;
+    nextAction.addEventListener('click', () => {
+      if (country.value.trim()) {
+        country.value = '';
+        nextAction.hidden = true;
+        country.dispatchEvent(new Event('change'));
+        $('quick-run')?.focus?.();
+      } else {
+        showTab('sources');
+      }
+    });
+    status.after(nextAction);
+    return nextAction;
   }
 
   function currentPublication(task, snapshot) {
@@ -225,7 +259,18 @@
     else if (!state.running && found < job.want) message += ' · ' + word('partial');
     if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
-    if (!valid || !found) { resetOutput(); return; }
+    if (!valid || !found) {
+      resetOutput();
+      if (!state.running && job.seen) {
+        const btn = ensureNextAction();
+        if (btn) {
+          btn.textContent = word(country.value.trim() ? 'tryAnyCountry' : 'openSources');
+          btn.hidden = false;
+        }
+      }
+      return;
+    }
+    if (nextAction) nextAction.hidden = true;
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
     if (!job.generation && state.downloads?.includes('proxies.txt')) {
       job.generation = state.export.generation;
@@ -235,6 +280,7 @@
 
   goal.addEventListener('change', describe);
   country.addEventListener('change', describe);
+  country.addEventListener('input', syncNextAction);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || state.running || !form.reportValidity()) return;

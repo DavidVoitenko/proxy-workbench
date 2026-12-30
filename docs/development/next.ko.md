@@ -10,7 +10,6 @@
 - Windows와 Mac 설치 파일에 디지털 서명을 하고 업데이트 후에도 설정이 유지되는지 확인합니다.
 - Google Play와 F-Droid에 Workbench VPN을 출시합니다.
 - 휴대폰에서 공유한 VPN 연결로 게임 콘솔에서 온라인 게임과 음성 채팅을 테스트합니다.
-- 가족이 함께 쓰는 서버의 주소를 한 번에 쉽게 바꿀 수 있도록 합니다.
 - 외부 전문 기관에 VPN과 Android 앱의 보안 점검을 의뢰하고 결과를 공개합니다.
 
 [우선순위 투표하기](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [아이디어 제안하기](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [러시아어로 된 대화형 로드맵 보기](https://proxyworkbench.com/roadmap.html)

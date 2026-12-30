@@ -52,6 +52,8 @@ Categories=Network;
 Terminal=false
 '''.encode()
 MACHINES = {62: 'x86_64', 183: 'aarch64'}
+#: 1980-01-01, the date of the files in all our packages.
+FILE_TIME = '315532800'
 CORES = {'x86_64': 'linux-amd64', 'aarch64': 'linux-arm64'}
 
 
@@ -129,7 +131,8 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     binaries.mkdir(parents=True)
     # Match the existing single-file build, with the portable entry point
     # used by workers too. Collect only data admitted by the source builder.
-    command = [sys.executable, '-I', '-B', '-m', 'PyInstaller', '--onefile', '--noupx',
+    # -P -s instead of -I, which would also ignore PYTHONHASHSEED below.
+    command = [sys.executable, '-P', '-s', '-B', '-m', 'PyInstaller', '--onefile', '--noupx',
                '--name', 'proxy-workbench', '--paths', str(payload), '--specpath', str(stage),
                '--workpath', str(stage / 'build'), '--distpath', str(binaries),
                '--hidden-import', 'keyring.backends.null',
@@ -149,8 +152,10 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':
             command.extend(('--add-data', f'{payload / relative}:{relative.parent}'))
+    # Python orders sets by a random number of each start. A fixed one gives the same program every time.
     subprocess.run([*command, launcher], cwd=payload, check=True, stdout=subprocess.DEVNULL,
-                   env={k: v for k, v in os.environ.items() if k not in ('PYTHONHOME', 'PYTHONPATH')})
+                   env={k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}
+                   | {'PYTHONHASHSEED': '1', 'PYTHONDONTWRITEBYTECODE': '1'})
     program = binaries / 'proxy-workbench'
     with program.open('rb') as stream:
         header = stream.read(20)
@@ -200,8 +205,12 @@ def build_image(destination, runtime, digest, *, gnome=False, publishers=None):
         for path in (folder, *folder.rglob('*')):
             path.chmod(0o755 if path.is_dir() or path.name in ('AppRun', 'proxy-workbench') else 0o644)
         squash = stage / 'payload.squashfs'
-        subprocess.run([programs['mksquashfs'], folder, squash, '-noappend', '-all-root',
-                        '-no-progress', '-comp', 'gzip'], check=True, stdout=subprocess.DEVNULL)
+        # Fixed dates, and no labels that some systems attach to files: everybody gets the same image. With the
+        # variable of the same purpose in the environment, mksquashfs refuses the options.
+        subprocess.run([programs['mksquashfs'], folder, squash, '-noappend', '-all-root', '-no-xattrs',
+                        '-mkfs-time', FILE_TIME, '-all-time', FILE_TIME, '-no-progress', '-comp', 'gzip'],
+                       check=True, stdout=subprocess.DEVNULL,
+                       env={k: v for k, v in os.environ.items() if k != 'SOURCE_DATE_EPOCH'})
         image = stage / 'result.AppImage'
         with image.open('xb') as output, squash.open('rb') as source_file:
             if source_file.read(4) != b'hsqs':
@@ -213,8 +222,9 @@ def build_image(destination, runtime, digest, *, gnome=False, publishers=None):
             os.fsync(output.fileno())
         # Read back the assembled image, without mounting it or executing it.
         restored = stage / 'restored'
+        # A strict umask of the user would take rights away from the copy, and the check of the rights below would fail.
         subprocess.run([programs['unsquashfs'], '-no-progress', '-offset', str(len(binary)),
-                        '-dest', restored, image], check=True, stdout=subprocess.DEVNULL)
+                        '-dest', restored, image], check=True, stdout=subprocess.DEVNULL, umask=0o022)
         members = {p.relative_to(folder) for p in folder.rglob('*')}
         if {p.relative_to(restored) for p in restored.rglob('*')} != members:
             raise ValueError('AppImage member mismatch')

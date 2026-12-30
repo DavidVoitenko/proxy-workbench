@@ -370,6 +370,10 @@
   border: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
 
+/* The chosen country stays readable. The field for one more gives way first. */
+.results-tb-country .country-chips-list:has(.country-chip) { min-width: 64px; }
+.results-tb-country .country-chips-list:has(.country-chip) ~ .country-typeahead-input { min-width: 0; text-overflow: ellipsis; }
+
 
 /* ═══════════════════════════════════════════════════════════════════════════
    4. GATEWAY PAGE (Glowing Pulse Ring, Terminal Address Box, Step Circles)

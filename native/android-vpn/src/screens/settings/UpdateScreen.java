@@ -79,9 +79,20 @@ public final class UpdateScreen extends Screen {
             return true;
         });
         LinearLayout more = p.details(page, false);
+        LinearLayout fbRow = p.tall(p.bare(more, null));
+        p.tile(fbRow, "globe", Parts.AZURE, p.large() ? 36 : Parts.TILE);
+        p.text(fbRow, t("update_fallback"), t("update_fallback_hint"));
+        p.toggle(fbRow, AutoUpdate.fallbackOn(app), on -> {
+            if (mirror[0] != null && !remember(mirror[0].text())) return false;
+            AutoUpdate.fallbackOn(app, on);
+            return true;
+        });
         p.note(more, t("update_mirror"));
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
         mirror[0].edit.setText(AutoUpdate.mirror(app));
+        p.second(more, t("save"), () -> {
+            if (remember(mirror[0].text())) app.say(t("saved"), Ui.GOOD);
+        });
         if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         // Android 11 and older always show a question of their own, so the tap on the notice leads straight to it.
         if (atOnce && ready != null && android.os.Build.VERSION.SDK_INT < 31) page.post(this::install);

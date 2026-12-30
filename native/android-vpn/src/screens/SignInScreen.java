@@ -7,8 +7,11 @@ import android.net.InetAddresses;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.Os;
+import android.system.OsConstants;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
@@ -21,6 +24,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import java.io.ByteArrayInputStream;
+import java.net.InetAddress;
 import java.util.Collections;
 import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
@@ -160,7 +164,7 @@ public final class SignInScreen extends Screen {
         // Browsers also accept short, octal and hexadecimal forms. Never resolve a name here.
         if (host.indexOf(':') < 0 && !host.matches("(?:[0-9]+|0x[0-9a-f]*)(?:\\.(?:[0-9]+|0x[0-9a-f]*)){0,3}")) return false;
         try {
-            byte[] addr = InetAddresses.parseNumericAddress(host).getAddress();
+            byte[] addr = literal(host).getAddress();
             if (addr.length == 16) {
                 boolean mapped = true;
                 for (int i = 0; i < 10; i++) if (addr[i] != 0) mapped = false;
@@ -180,6 +184,14 @@ public final class SignInScreen extends Screen {
             return true;
         }
         return false;
+    }
+
+    /** An address in digits. Neither of the two asks a resolver, and both refuse every short or octal form. */
+    private static InetAddress literal(String host) {
+        if (Build.VERSION.SDK_INT >= 29) return InetAddresses.parseNumericAddress(host);
+        InetAddress found = Os.inet_pton(host.indexOf(':') < 0 ? OsConstants.AF_INET : OsConstants.AF_INET6, host);
+        if (found == null) throw new IllegalArgumentException();
+        return found;
     }
 
     /** Nothing of such a page stays on the phone. */

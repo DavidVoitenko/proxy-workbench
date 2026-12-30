@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Fire TV Stick : installer notre application VPN"
-description: "Installez Workbench VPN sur un Fire TV avec Fire OS 8 ou plus récent, utilisez-le avec la télécommande et supprimez-le."
+description: "Installez Workbench VPN sur un Fire TV avec Fire OS 7 ou plus récent, utilisez-le avec la télécommande et supprimez-le."
 entrance: open
 order: 20.6
 ---
@@ -17,8 +17,8 @@ order: 20.6
 
 Ouvrez Paramètres → Ma Fire TV (ou Appareil et logiciels) → À propos et vérifiez la version du système.
 
-- **Fire OS 8 ou plus récent :** l’application peut être installée. D’après [la liste d’Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), cela inclut les Fire TV Stick 4K (2023), 4K Max (2023) et 4K Plus (2025).
-- **Fire OS 7 ou plus ancien :** elle ne s’installera pas, car notre application demande Android 10 et [Fire OS 7 repose sur Android 9](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html). Cela concerne la Stick de 3e génération, la Stick Lite et la première 4K Max.
+- **Fire OS 7 ou plus récent :** l’application peut être installée. D’après [la liste d’Amazon](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html), cela inclut les Fire TV Stick 4K (2023), 4K Max (2023) et 4K Plus (2025). Cela concerne la Stick de 3e génération, la Stick Lite et la première 4K Max.
+- **Fire OS 6 ou plus ancien :** elle ne s’installera pas, car notre application demande Android 8 et [Fire OS 6 repose sur Android 7.1](https://developer.amazon.com/docs/fire-tv/fire-os-overview.html).
 - **Vega OS :** notre fichier Android ne s’y installe pas. C’est le cas par exemple des 4K Select et des clés de 2026, voyez [la liste](https://developer.amazon.com/docs/device-specs/device-specifications-fire-tv-streaming-media-player.html).
 
 Si votre modèle n’est pas compatible, utilisez un câble HDMI depuis un ordinateur ou un [routeur avec votre propre serveur](tv-console-router.fr.md#pour-les-utilisateurs-avertis--un-routeur).

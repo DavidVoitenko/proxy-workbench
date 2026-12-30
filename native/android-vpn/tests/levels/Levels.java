@@ -12,7 +12,7 @@ import java.nio.file.Paths;
  */
 public final class Levels {
     public static void main(String[] args) throws Exception {
-        D8.run(D8Command.builder().setMode(CompilationMode.RELEASE).setMinApiLevel(29).addLibraryFiles(Paths.get(args[0]))
+        D8.run(D8Command.builder().setMode(CompilationMode.RELEASE).setMinApiLevel(26).addLibraryFiles(Paths.get(args[0]))
             .addProgramFiles(Paths.get(args[1])).setEnableExperimentalMissingLibraryApiModeling(true)
             .setOutput(Paths.get(args[2]), OutputMode.DexIndexed).build());
     }

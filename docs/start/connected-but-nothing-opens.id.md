@@ -13,26 +13,26 @@ order: 1.5
 
 Aplikasi mengatakan sudah terhubung, tetapi halaman tetap tidak dimuat. Ikuti daftar ini dan berhenti di alasan pertama yang cocok.
 
-**Tombol yang Anda perlukan: Speed and cleanliness (Kecepatan dan kebersihan)**
+**Tombol yang Anda perlukan: Kecepatan dan kebersihan**
 
 ## 1. Internet itu sendiri
 
-Tekan **Disconnect** (Putuskan), lalu buka situs apa saja.
+Tekan **Putuskan**, lalu buka situs apa saja.
 
 - Sekarang juga tidak ada yang terbuka? Periksa Wi-Fi, kabel, atau kuota paket Anda.
-- Jaringan kafe, hotel, atau stasiun mungkin meminta masuk atau pembayaran lebih dulu. Lakukan di peramban, lalu tekan **Connect** (Hubungkan) lagi.
+- Jaringan kafe, hotel, atau stasiun mungkin meminta masuk atau pembayaran lebih dulu. Lakukan di peramban, lalu tekan **Hubungkan** lagi.
 
 ## 2. Tanggal dan waktu
 
-Jika jam tidak tepat, situs dan server tidak merespons. Aplikasi memberitahukannya dan menampilkan **Open date and time** (Buka tanggal dan waktu). Atur waktunya, lalu hubungkan lagi.
+Jika jam tidak tepat, situs dan server tidak merespons. Aplikasi memberitahukannya dan menampilkan **Buka tanggal dan waktu**. Atur waktunya, lalu hubungkan lagi.
 
 ## 3. Server
 
 Baca baris besarnya. Server gratis bisa berfungsi saat baru terhubung lalu berhenti semenit kemudian.
 
-- **Weak connection (Koneksi lemah):** tunggu sebentar, aplikasi sedang memilih server lain.
-- **You are connected (Terhubung):** tekan **Speed and cleanliness** (Kecepatan dan kebersihan), lalu **Another server** (Server lain) di kartu yang hasilnya buruk. [Arti kartu-kartunya](check-connection.id.md).
-- **On, without a server (Aktif, tanpa server):** tidak ada server perantara, jadi hanya sebagian blokir yang dapat dilewati. Tekan **Connect through a server** (Hubungkan melalui server).
+- **Koneksi lemah:** tunggu sebentar, aplikasi sedang memilih server lain.
+- **Anda sudah terhubung:** tekan **Kecepatan dan kebersihan**, lalu **Server lain** di kartu yang hasilnya buruk. [Arti kartu-kartunya](check-connection.id.md).
+- **Aktif, tanpa server:** tidak ada server perantara, jadi hanya sebagian blokir yang dapat dilewati. Tekan **Hubungkan melalui server**.
 
 ## 4. VPN lain atau filter
 
@@ -40,8 +40,8 @@ Dua VPN saling mengganggu. [Matikan VPN lainnya](turn-off-vpn.id.md). VPN kantor
 
 ## 5. Hanya satu program atau satu situs
 
-- Satu program tidak terbuka, peramban bisa: aktifkan [**Entire computer** (Seluruh komputer)](whole-computer.id.md).
-- Satu situs tidak terbuka: tekan **All ways and settings** (Semua cara dan setelan), lalu **Find out why a site does not open** (Cari tahu alasan situs tidak terbuka). Situs itu mungkin menolak alamat server.
+- Satu program tidak terbuka, peramban bisa: aktifkan [**Seluruh komputer**](whole-computer.id.md).
+- Satu situs tidak terbuka: tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**. Situs itu mungkin menolak alamat server.
 - Peramban tidak terbuka, program lain bisa: matikan ekstensi proxy atau VPN di peramban.
 
 Di ponsel Android, buka **Lainnya → Bantuan → Apakah semuanya baik-baik saja**: aplikasi memberi tahu apa yang perlu diperbaiki lebih dulu. Pesan lain di layar? Cari di [Tidak berfungsi](it-does-not-work.id.md).

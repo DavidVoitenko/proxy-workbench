@@ -66,6 +66,38 @@ public final class LocalPageTest {
                 }
             }
         }
+        text(loop);
         System.out.println("Local file access checks OK");
+    }
+
+    private static String ask(InetAddress loop, URI url, String head, String body) throws Exception {
+        try (Socket peer = new Socket(loop, url.getPort())) {
+            peer.setSoTimeout(5000);
+            peer.getOutputStream().write((head + " HTTP/1.1\r\nHost: " + url.getAuthority() + "\r\nContent-Length: " + body.length() + "\r\n\r\n" + body)
+                .getBytes(StandardCharsets.US_ASCII));
+            return new String(peer.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** A phone sends the line of a server to a television. */
+    private static void text(InetAddress loop) throws Exception {
+        org.proxyworkbench.vpn.state.Texts.use("en");
+        java.util.concurrent.BlockingQueue<String> got = new java.util.concurrent.LinkedBlockingQueue<>();
+        try (LocalPage page = new LocalPage(loop, got::add, 60_000, new SecureRandom(), () -> { })) {
+            URI url = URI.create(page.url());
+            String form = ask(loop, url, "GET " + url.getPath(), "");
+            if (!form.startsWith("HTTP/1.1 200 ") || !form.contains("<form method=\"post\" action=\"" + url.getPath() + "\">")
+                    || !form.contains("<textarea id=\"t\" name=\"t\"") || !form.contains("form-action 'self'") || form.contains("<script"))
+                throw new AssertionError("The form: " + form);
+            String sent = ask(loop, url, "POST " + url.getPath(), "t=trojan%3A%2F%2Fpass%2Bword%40203.0.113.7%3A443%23One+two%0D%0A203.0.113.8%3A8000");
+            String text = got.poll(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (!sent.startsWith("HTTP/1.1 200 ") || !sent.contains("class=\"sent\" role") || sent.contains("203.0.113.7")
+                    || !"trojan://pass+word@203.0.113.7:443#One two\n203.0.113.8:8000".equals(text)) throw new AssertionError("The text: " + text + "\n" + sent);
+            // Without the random part of the address, without a text, or with something else than the form of this page.
+            if (!ask(loop, url, "POST /", "t=one").startsWith("HTTP/1.1 404 ")) throw new AssertionError("A text without the address");
+            for (String body : new String[]{"", "t=", "t=+%0D%0A", "t=%zz", "u=one", "t=one&t=two"})
+                if (!ask(loop, url, "POST " + url.getPath(), body).startsWith("HTTP/1.1 400 ")) throw new AssertionError("Taken: " + body);
+            if (got.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS) != null) throw new AssertionError("A text that nobody sent");
+        }
     }
 }

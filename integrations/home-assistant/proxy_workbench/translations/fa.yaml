@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: IPv4 داخلی Workbench
+    description: نشانی IPv4 خصوصی پوشش داده شده با گواهی HTTPS. فقط نشانی را وارد کنید.
+  port:
+    name: درگاه HTTPS
+    description: درگاه سرویس HTTPS فعلی Workbench.
+  minimum:
+    name: حداقل در دسترس
+    description: وقتی تعداد نتایج تازه کمتر از این مقدار است، کمبود را نشان می دهد.

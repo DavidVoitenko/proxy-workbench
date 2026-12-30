@@ -39,6 +39,7 @@ OPEN, AUTO, DESYNC, STOPPED = 'Open', 'Auto', 'Desync', 'Stopped'
 SPARE, SPARE_PLAIN = 'Spare', 'Spare-Plain'
 LOOPBACK = '127.0.0.1'
 MAX_TARGETS = 200_000
+MAX_FIRST = 200                     # names that go another way for a while, see `Options.first_direct`
 #: Names the core or this module already uses for something else.
 RESERVED = frozenset({OPEN, AUTO, DESYNC, STOPPED, SPARE, SPARE_PLAIN, 'DIRECT', 'REJECT', 'REJECT-DROP', 'COMPATIBLE', 'PASS',
                       'PASS-RULE', 'GLOBAL'})
@@ -164,6 +165,9 @@ class Options:
     trial: tuple = ()                  # One approved server and its temporary TLS settings.
     dns_guard: bool = False
     dns_search: tuple = ()             # Suffixes the system may append before asking the tunnel.
+    first_login: str = ''              # Our own two questions about a new site get in by it, see `service.first_way`.
+    first_direct: tuple = ()           # Exact names whose pages open better past the server, for now
+    first_vpn: tuple = ()              # The same for the other way, where only listed sites go through the server
 
     def __post_init__(self):
         for item in fields(self):
@@ -193,6 +197,15 @@ class Options:
                     or ':' in name or name.endswith('.') or name.rpartition('.')[2].isdigit() or name != host(name)):
                 raise UnblockError('invalid_option', 'site_paths')
             seen.add(name)
+        if type(self.first_login) is not str or self.first_login and not re.fullmatch('[a-z0-9-]{8,56}', self.first_login):
+            raise UnblockError('invalid_option', 'first_login')
+        if (self.first_login or self.first_direct or self.first_vpn) and (
+                self.pairs or self.chain or self.proving or self.gateway or self.lan):
+            raise UnblockError('invalid_option', 'first_login')
+        for name in ('first_direct', 'first_vpn'):
+            value = getattr(self, name)
+            if len(value) > MAX_FIRST or len(set(value)) != len(value) or not all(map(_page_name, value)):
+                raise UnblockError('invalid_option', name)
         object.__setattr__(self, 'site_countries', site_countries(self.site_countries))
         codes, keys = set(), set()
         for item in self.country_exits:
@@ -262,6 +275,15 @@ class Options:
             _private_cidrs(value)
         for value in self.gateway_dns:
             resolver(value, plain=True)
+
+
+def _page_name(name):
+    """One exact name of a site in the form in which the core sees it."""
+    try:
+        return (len(name) <= 253 and '.' in name and ':' not in name and not name.endswith('.')
+                and not name.rpartition('.')[2].isdigit() and name == name.lower() == host(name))
+    except UnblockError:
+        return False
 
 
 def _is_url(value):
@@ -1060,6 +1082,20 @@ class _Rules:
             guard = not options.allow_plain_http and _readable((link.node,), options.strangers)
             self.through(rule, target=group, guard=guard)
 
+    def first(self, names, target):
+        """Exact names that have answered better this way: their pages only, TLS on its own port, as they were compared.
+
+        QUIC is refused, so a browser takes the way that was compared. Datagrams never go directly for one more reason: the
+        core sends all of one local socket the way of the first.
+        """
+        if not names:
+            return
+        self.sets['first-sites'] = dict(type='inline', behavior='domain', payload=list(names))
+        page = '(DST-PORT,443),(RULE-SET,first-sites)'
+        self.lines += [f'AND,((NETWORK,UDP),{page}),REJECT', f'AND,((NETWORK,TCP),{page}),{target}']
+        if target != 'DIRECT':
+            self.lines.append(f'AND,((NETWORK,TCP),{page}),REJECT')
+
     def through(self, rule, tail='', paths=(), *, target=OPEN, guard=False):
         if self.guard_plain or guard:
             this, ports = '' if rule == 'MATCH' else f',({rule}{tail})', '/'.join(map(str, PLAIN_PORTS))
@@ -1154,6 +1190,8 @@ def _rules(route, options):
         rules.tunnel('tunnel', names=tunnel_names, networks=tunnel_networks, apps=options.apps)
         if only_apps:
             rules.through(PORT_TYPES)
+        elif options.desync_port is None:
+            rules.first(options.first_vpn, OPEN)
         if options.desync_port is not None:
             # The local bypass handles TCP only, and a blocked site usually has blocked QUIC as well.
             rules.lines += ['AND,((NETWORK,UDP),(DST-PORT,443)),REJECT', f'NETWORK,TCP,{DESYNC}']
@@ -1169,6 +1207,7 @@ def _rules(route, options):
     else:
         rules.direct('direct', apps=options.direct_apps)
         rules.sites(route, options)
+    rules.first(options.first_direct, 'DIRECT')     # After every list of the person: those have the last word.
     if past_a_closed_gateway(options):
         # The container itself looks for the next server, and with the adapter in place its questions come from there.
         for item in (TUN_NETWORKS[0], *spared(options)):
@@ -1317,6 +1356,11 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
     rules, (more, first) = _rules(route, options), guests(nodes, options, taken={link.name for link in route.links})
     if more and password is not None:
         config['authentication'] += [f'{login}:{login}' for login in (row.partition('>')[0] for row in options.guests)]
+    if options.first_login:
+        direct, vpn = (f'{options.first_login}-{way}' for way in ('direct', 'vpn'))
+        first += [f'IN-USER,{direct},DIRECT', f'IN-USER,{vpn},{OPEN}', f'IN-USER,{vpn},REJECT']
+        if password is not None:
+            config['authentication'] += [f'{login}:{login}' for login in (direct, vpn)]
     if options.proving:
         if not re.fullmatch('[a-z0-9-]{8,64}', options.proving):
             raise UnblockError('invalid_option', 'proving')
@@ -1336,7 +1380,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # the name in the connection itself counts.
         'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains or options.kid_devices
                                                                   or options.site_paths or country_sites(options)
-                                                                  or pinned_sites(options)),
+                                                                  or pinned_sites(options) or options.first_login
+                                                                  or options.first_direct or options.first_vpn),
                     'parse-pure-ip': True, 'force-dns-mapping': bool(options.kid_devices), 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},

@@ -89,6 +89,9 @@
     <string name="health_msg_update_available">새 버전을 사용할 수 있어요: %1$s.</string>
     <string name="health_msg_update_auto_off">자동 업데이트 확인이 꺼져 있어요.</string>
     <string name="health_msg_update_ok">새 버전이 없는 것으로 확인됐어요.</string>
+    <string name="health_source_from">출처: %1$s.</string>
+    <string name="health_source_custom">내 주소</string>
+    <string name="health_source_mirror">미러</string>
     <string name="health_msg_crash_none">최근 오류 기록이 없어요.</string>
     <string name="health_msg_crash_recorded">이 휴대전화에 최근 오류가 기록됐어요.</string>
     <string name="health_btn_networks">네트워크 설정 열기</string>

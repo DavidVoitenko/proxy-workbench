@@ -1,16 +1,24 @@
 Proxy Workbench
 
-Check the DMG checksum before opening the app.
-Drag Proxy Workbench into Applications. Eject this disk and open the copy in Applications.
-If Apple cannot verify the app, see Privacy & Security in System Settings.
+1. Check the DMG checksum before opening the app.
+2. Drag Proxy Workbench into Applications. Eject this disk and open the copy in Applications.
+3. If Apple cannot verify the app or its developer:
+   macOS 15 or later: click Done. Open System Settings > Privacy & Security, scroll down and click Open Anyway.
+   macOS 11 to 14: click Cancel. In Applications hold Control, click the app, choose Open, then Open again.
+4. The app opens as a page in your browser. Closed the page? Click the app in the Dock.
+
 Stop if macOS reports damage or malware. Leave Mac security on.
 https://proxyworkbench.com/download-warnings.html
 
 Need help? Ask AI or contact the project at https://proxyworkbench.com/
 
-Сверьте контрольную сумму DMG перед запуском.
-Перетащите Proxy Workbench в «Программы». Извлеките диск и откройте копию из «Программ».
-Если Apple не удалось проверить программу, откройте «Системные настройки» → «Конфиденциальность и безопасность».
+1. Сверьте контрольную сумму DMG перед запуском.
+2. Перетащите Proxy Workbench в «Программы». Извлеките диск и откройте копию из «Программ».
+3. Если Apple не удалось проверить программу или разработчика:
+   macOS 15 и новее: нажмите «Готово». Откройте «Системные настройки» → «Конфиденциальность и безопасность», прокрутите вниз и нажмите «Всё равно открыть».
+   macOS с 11 по 14: нажмите «Отменить». В «Программах» нажмите на программу, удерживая Control, выберите «Открыть» и ещё раз «Открыть».
+4. Программа откроется как страница в браузере. Закрыли страницу? Нажмите на программу в Dock.
+
 Если macOS сообщает о повреждении или угрозе, остановитесь. Оставьте защиту Mac включённой.
 https://proxyworkbench.com/download-warnings.ru.html
 

@@ -7,6 +7,7 @@ import secrets
 import sys
 import threading
 import time
+import weakref
 
 from . import system_proxy as sp
 
@@ -78,6 +79,17 @@ def _code(exc):
 #: Journals that a manager of this process is working with. The gateway page and the open-internet
 #: service have a manager each and share one journal: a record in use is not a record left by a crash.
 _working = {}
+_managers_lock = threading.Lock()
+_managers = weakref.WeakSet()
+
+
+def leave():
+    """The session of the person ends: give the settings back now and take none again. Blocks for some seconds at most."""
+    with _managers_lock:
+        managers = set(_managers)
+    managers.update(_working.values())
+    for manager in managers:
+        manager.close()
 
 
 class Manager:
@@ -102,6 +114,8 @@ class Manager:
         self._thread = self._review = self._choice = None
         self._stop = threading.Event()
         self._generation = 0
+        with _managers_lock:
+            _managers.add(self)
 
     def status(self):
         with self._lock:
@@ -232,6 +246,9 @@ class Manager:
         self._stop = threading.Event()
         self._state, self._code = ('starting' if choice else 'stopping'), ''
         self._choice = choice
+        if choice and sys.platform == 'win32':
+            from .session_end_windows import SESSION
+            SESSION.watch()
         self._thread = threading.Thread(target=self._work, args=(choice, reviewed), name='system-proxy', daemon=True)
         try:
             self._thread.start()

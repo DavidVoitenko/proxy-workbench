@@ -36,7 +36,7 @@ def write_apk(path, entries, *, duplicate=None, corrupt=False):
         raw[raw.index(next(iter(entries.values())))] ^= 0xFF
         path.write_bytes(raw)
 
-def make_badging(name='3.3.3', code=3_003_003, package=release.PACKAGE, activity=None, native_code='arm64-v8a', min_sdk='29', target_sdk='35'):
+def make_badging(name='3.3.3', code=3_003_003, package=release.PACKAGE, activity=None, native_code='arm64-v8a', min_sdk='26', target_sdk='35'):
     act = f'{package}.DiscreetDefault' if activity is None else activity
     return '\n'.join((f"package: name='{package}' versionCode='{code}' versionName='{name}'", f"minSdkVersion:'{min_sdk}'",
                       f"targetSdkVersion:'{target_sdk}'", f"launchable-activity: name='{act}' label='Workbench VPN'", f"native-code: '{native_code}'"))
@@ -103,7 +103,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual((root.get('package'), root.get(f'{ns}versionName'), root.get(f'{ns}versionCode'),
                           app.get(f'{ns}testOnly'), app.get(f'{ns}debuggable'), sdk.get(f'{ns}minSdkVersion'),
                           sdk.get(f'{ns}targetSdkVersion'), service.get(f'{ns}permission')),
-                         (release.PACKAGE, '3.3.3', '3003003', None, None, '29', '35', 'android.permission.BIND_VPN_SERVICE'))
+                         (release.PACKAGE, '3.3.3', '3003003', None, None, '26', '35', 'android.permission.BIND_VPN_SERVICE'))
     def test_rejects_test_only_and_wrong_package_manifest(self):
         src = (release.HERE.parent / 'AndroidManifest.xml').read_text(encoding='utf-8')
         cases = (('testOnly-true', '<application ', '<application android:testOnly="true" '),
@@ -168,7 +168,7 @@ class InspectAndSignTests(unittest.TestCase):
                  ('missing-vpn-permission', {}, {'permission': ''}), ('wrong-package', {'package': 'org.example.vpn'}, {}),
                  ('wrong-version-code', {'code': 3_003_002}, {}), ('wrong-version-name', {'name': '3.3.2'}, {}),
                  ('wrong-activity', {}, {'alias': '.DebugActivity'}),
-                 ('wrong-abi', {'native_code': 'armeabi-v7a'}, {}), ('wrong-min-sdk', {'min_sdk': '28'}, {}), ('wrong-target-sdk', {'target_sdk': '34'}, {}))
+                 ('wrong-abi', {'native_code': 'armeabi-v7a'}, {}), ('wrong-min-sdk', {'min_sdk': '29'}, {}), ('wrong-target-sdk', {'target_sdk': '34'}, {}))
         with tempfile.TemporaryDirectory() as work:
             apk = Path(work) / 'release-input.apk'
             write_apk(apk, ENTRIES)

@@ -1,33 +1,32 @@
 # Chrome Web Store: шаги для публикации
 
-Сверено с официальной документацией Chrome Web Store (`developer.chrome.com/docs/webstore`).
+Сверено с официальной документацией 29.12.2026: [регистрация](https://developer.chrome.com/docs/webstore/register), [описание](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [данные](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [картинки](https://developer.chrome.com/docs/webstore/images).
 
 ## Что уже готово
 
-- Архив: `../packages/proxy-workbench-extension-chrome-store.zip` (MV3, 24 языка, без тестовых адресов в CSP, прошёл проверку `lint_extension.py`).
-- Тексты (24 языка, имя до 75, краткое описание до 132, полное до 16 000 знаков): `listings.json`.
-- Картинки (PNG 24-bit RGB без прозрачности для скриншотов и промо-плиток):
-  - Иконка `128×128`: `../assets/extension/icon-128.png`
-  - Скриншоты `1280×800` (4 шт.): `../assets/extension/shot-01-connected-1280x800.png`, `shot-02-countries-1280x800.png`, `shot-03-site-rules-1280x800.png`, `shot-04-gateway-privacy-1280x800.png`
-  - Малая промо-плитка `440×280`: `../assets/extension/promo-small-440x280.png`
-  - Большой баннер `1400×560` (по желанию): `../assets/extension/promo-marquee-1400x560.png`
-- Ответы на вопросы формы: `answers.md`.
+- Архив `../packages/proxy-workbench-extension-chrome-store.zip`: Manifest V3, 24 языка, один обязательный адрес сайта.
+- Описания `listings.json`. Магазин показывает 19 языков из 24, поле `store_language` говорит, какой пункт выбрать. На азербайджанском, бирманском, казахском, узбекском и урду говорит только само расширение.
+- Картинки в `../assets/extension/`: `icon-128.png`, пять снимков `shot-01`…`shot-05` размером 1280×800, плитки `promo-small-440x280.png` и `promo-marquee-1400x560.png`. Русские снимки лежат в `ru/`.
+- Тексты всех полей на английском: `answers.md`.
 
-## Шаги в панели разработчика
+Удобнее всего собрать папку с кнопками «Скопировать»: `python3 packaging/stores/forms.py --ready dist/stores`, затем открыть `dist/stores/index.html`.
 
-1. Войдите в Chrome Web Store Developer Dashboard.
-2. Нажмите **New Item** и загрузите `../packages/proxy-workbench-extension-chrome-store.zip`.
-3. На вкладке **Store Listing**:
-   - Выберите категорию **Productivity** (или **Tools**).
-   - Для каждого нужного языка вставьте `title`, `short_description` и `description` из `listings.json`.
-   - Загрузите иконку `128×128`, 4 скриншота `1280×800` и малую плитку `440×280`.
-   - В поле Privacy policy URL укажите `https://proxyworkbench.com/privacy.html`.
-4. На вкладке **Privacy Practices**:
-   - Скопируйте формулировку Single Purpose из `answers.md`.
-   - Заполните обоснование каждого права и адреса из таблицы в `answers.md`.
-   - На вопрос **Remote code** выберите **No**.
-   - Для всех 9 категорий сбора данных оставьте отметку **No** (не собирается).
-   - Отметьте все 3 галочки сертификации Limited Use.
-5. На вкладке **Distribution** выберите видимость (**Public** или **Unlisted** для первой проверки) и нажмите **Submit for review**.
+## Учётная запись, один раз
+
+1. Выберите аккаунт Google для публикаций. Его почту потом не сменить. Включите в нём двухэтапную аутентификацию, без неё магазин не публикует.
+2. Откройте [панель разработчика](https://chrome.google.com/webstore/devconsole). Проверьте, что ваша страна есть в списке на странице регистрации. Прочитайте и примите соглашение, оплатите разовый взнос.
+3. В разделе **Account** укажите имя издателя `Proxy Workbench` и почту `contact@proxyworkbench.com`. Придёт письмо со ссылкой, нажмите её.
+4. Там же ответьте, торговец вы или нет (**Trader / Non-trader**). Для бесплатного проекта без продаж подходит **Non-trader**, но решаете и подтверждаете это вы.
+
+## Отправка
+
+1. **Add new item**, затем загрузите архив.
+2. **Store listing**: вставьте описание, выберите категорию **Privacy & Security** и язык English. Загрузите иконку, пять снимков и обе плитки. Внизу укажите сайт и адрес поддержки из `answers.md`.
+3. Вверху той же страницы переключите язык на Russian, вставьте описание и добавьте русские снимки в **Localized screenshots**. Остальные языки можно добавить позже.
+4. **Privacy**: вставьте цель, причину для каждого права и одну общую причину для адресов. Выберите **No, I am not using remote code**. Отметьте данные, как сказано в `answers.md`, и все три подтверждения. Вставьте адрес политики.
+5. **Distribution**: бесплатно, **Public**, все регионы.
+6. **Submit for review**. Если хотите сами выбрать день выхода, снимите галочку автоматической публикации: после проверки на неё есть 30 дней.
+
+Проверка обычно занимает несколько дней, иногда до нескольких недель. Вопросы проверяющих приходят на почту аккаунта.
 
 Если что-то не сработало, спросите ИИ или напишите проекту.

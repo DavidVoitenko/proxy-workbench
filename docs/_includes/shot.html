@@ -3,6 +3,7 @@ A screenshot of the application, only when the file exists: `name` is a file in 
 without its ending. A copy for another language is called <name>.<code>.webp.
 For main desktop screens (`open/connect`, `open/connected`), prefer the localized light/dark pair
 from `/assets/readme/<lang>/screen-{idle,done}-{light,dark}.webp` when available (else `en`).
+`shown` is how many points wide a computer shows the picture: small.html offers a smaller copy with it.
 For `open/{proxies,sources,proxy-details,gateway}`, prefer exact `.lang.webp`, then localized
 `/assets/readme/<lang>/screen-*.webp` so languages with app screenshots never show English UI.
 {%- endcomment -%}
@@ -40,11 +41,14 @@ For `open/{proxies,sources,proxy-details,gateway}`, prefer exact `.lang.webp`, t
   {%- capture own -%}|{{ folder }}{{ include.name }}.{{ lang }}.webp|{%- endcapture -%}
   {%- capture own_readme -%}|/assets/readme/{{ lang }}/{{ mapped_single }}|{%- endcapture -%}
   {%- capture main_check -%}|{{ folder }}{{ include.name }}.webp|{%- endcapture -%}
+  {%- assign shot_full = include.width | default: 1440 -%}{%- assign shot_tall = include.height | default: 900 -%}{%- assign shot_shown = include.shown | default: 560 -%}
   {%- if shots contains own -%}
-<img src="{{ folder | append: include.name | append: '.' | append: lang | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
+{%- assign shot_src = own | remove: "|" %}
+<img src="{{ shot_src | relative_url }}"{% include small.html src=shot_src full=shot_full tall=shot_tall shown=shot_shown %} alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- elsif mapped_single != "" and lang != "en" and shots contains own_readme -%}
 <img src="{{ '/assets/readme/' | append: lang | append: '/' | append: mapped_single | relative_url }}" alt="{{ include.alt | escape }}" width="520" height="792" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- elsif shots contains main_check -%}
-<img src="{{ folder | append: include.name | append: '.webp' | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
+{%- assign shot_src = main_check | remove: "|" %}
+<img src="{{ shot_src | relative_url }}"{% include small.html src=shot_src full=shot_full tall=shot_tall shown=shot_shown %} alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}"{% if include.loading == 'eager' %} fetchpriority="high"{% endif %} decoding="async">
   {%- endif -%}
 {%- endif -%}

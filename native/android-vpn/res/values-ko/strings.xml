@@ -180,7 +180,7 @@
     <string name="routes_hide">항상 내 주소 숨기기</string>
     <string name="routes_hide_hint">작동하는 서버가 없으면 사이트가 열리지 않아요</string>
     <string name="share_app">공유 중: 앱</string>
-    <string name="share_app_hint">Android 10 이상 휴대전화용</string>
+    <string name="share_app_hint">Android 8 이상 휴대전화용</string>
     <string name="share_both">공유 중: 앱과 서버 (%1$s)</string>
     <string name="share_change">변경</string>
     <string name="share_code">앱 링크 코드</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">모바일 데이터가 다시 연결될 때까지 일시 중지돼요.</string>
     <string name="note_wait_network">네트워크 기다리는 중.</string>
     <string name="other_address">다른 주소 사용</string>
-    <string name="page_app">앱을 다운로드하고 파일을 여세요. Android에서 브라우저의 앱 설치를 허용할지 물어봐요. ARM64 및 Android 10 이상 휴대전화가 필요해요.</string>
+    <string name="page_app">앱을 다운로드하고 파일을 여세요. Android에서 브라우저의 앱 설치를 허용할지 물어봐요. ARM64 및 Android 8 이상 휴대전화가 필요해요.</string>
     <string name="page_app_button">앱</string>
     <string name="page_keys">서버 파일을 다운로드하세요. 앱에서 파일을 열고 휴대전화 소유자가 알려준 비밀번호를 입력하세요.</string>
     <string name="page_keys_button">서버</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">다운로드 완료: %1$s</string>
     <string name="update_loading_start">앱 다운로드 중…</string>
     <string name="update_mirror">프로젝트 사이트가 열리지 않을 때 사용할 다른 다운로드 주소</string>
+    <string name="update_fallback">대체 다운로드 위치</string>
+    <string name="update_fallback_hint">GitHub가 응답하지 않으면 GitHub raw, jsDelivr, proxyworkbench.com 및 사용자 주소를 시도합니다. VPN이 없으면 이 사이트들이 사용자의 IP를 볼 수 있습니다. 서명과 체크섬은 모든 곳에서 확인합니다.</string>
     <string name="update_new_ready">새 버전을 설치할 수 있어요</string>
     <string name="update_no_installer">Android에서 설치 프로그램을 열지 못했어요. 다시 시도하거나 파일에서 앱을 설치하세요.</string>
     <string name="update_none">현재 버전보다 새 버전이 없어요.</string>

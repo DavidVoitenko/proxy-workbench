@@ -1,0 +1,108 @@
+{
+  "about": "Texts for the forms of the three extension stores. packaging/stores/forms.py checks them against the manifests and writes answers.md and the folder for sending. English goes into the form, Russian explains it.",
+  "links": {
+    "homepage": "https://proxyworkbench.com/",
+    "support": "https://github.com/DavidVoitenko/proxy-workbench/issues",
+    "privacy": "https://proxyworkbench.com/privacy.html#browser-extension",
+    "contact": "contact@proxyworkbench.com",
+    "source": "https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser"
+  },
+  "category": {
+    "chrome": "Privacy & Security",
+    "edge": "Productivity",
+    "firefox": "Privacy & Security"
+  },
+  "license": "GNU Affero General Public License v3.0 only (AGPL-3.0-only)",
+  "purpose": {
+    "en": "Route the traffic of this browser through one proxy that the person chooses: a free public proxy from a checked list, their own HTTP or SOCKS5 proxy, or the Proxy Workbench gateway on this computer. One button turns the proxy on and off. The site list, the country choice and the WebRTC limit only decide what goes through that proxy.",
+    "ru": "Направлять трафик этого браузера через один прокси, который выбрал человек. Список сайтов, страна и ограничение WebRTC только уточняют, что идёт через этот прокси."
+  },
+  "permissions": {
+    "proxy": {
+      "chrome": "This is the core of the extension. After the person clicks Connect, chrome.proxy.settings.set applies a PAC script built inside the extension from the chosen proxy, site list and exceptions. Disconnect calls chrome.proxy.settings.clear and the previous browser settings return. onProxyError shows when the browser cannot use the proxy.",
+      "firefox": "This is the core of the extension. After the person clicks Connect, browser.proxy.onRequest returns the chosen proxy for each request according to the site list, tab and country rules. Disconnect removes the listener. onError shows when Firefox cannot use the proxy.",
+      "ru": "Включает и выключает прокси только в этом браузере и только по кнопке."
+    },
+    "activeTab": {
+      "chrome": "When the person opens the popup, the extension reads the address of the current tab to offer the button Only this site with its domain. The address stays in the popup unless the person selects that site. We use activeTab so that we do not need the broader tabs permission.",
+      "ru": "Показывает домен открытой вкладки в кнопке «Только этот сайт». Более широкое право tabs не нужно."
+    },
+    "storage": {
+      "chrome": "Keeps the settings in this browser: proxy source, country, site list, exceptions, the person's own proxy, theme, language and the accepted warning. It also keeps a copy of the public proxy list for 30 minutes and the connection state, so the extension can restore them after its service worker sleeps. We do not use sync storage.",
+      "firefox": "Keeps the settings in this browser: proxy source, country, site list, exceptions, the person's own proxy, theme, language and the accepted warning. It also keeps a copy of the public proxy list for 30 minutes and the connection state. We do not use sync storage.",
+      "ru": "Хранит настройки, список прокси на полчаса и состояние подключения. Синхронизация не используется."
+    },
+    "alarms": {
+      "chrome": "While a proxy is connected, an alarm runs once a minute and checks that the proxy still answers. If a free proxy stops, the extension looks for a replacement or pauses the traffic instead of sending it directly. Disconnect removes the alarm. An alarm is required because a service worker cannot keep a timer.",
+      "firefox": "While a proxy is connected, an alarm runs once a minute and checks that the proxy still answers. If a free proxy stops, the extension looks for a replacement or pauses the traffic instead of sending it directly. Disconnect removes the alarm.",
+      "ru": "Раз в минуту проверяет, отвечает ли прокси, пока он подключён."
+    },
+    "privacy": {
+      "chrome": "Used for one setting, network.webRTCIPHandlingPolicy. While connected, the extension sets disable_non_proxied_udp so that WebRTC does not reveal the address outside the proxy. The popup has a checkbox for it. Disconnect clears the setting. No other privacy setting is read or changed.",
+      "firefox": "Used for two WebRTC settings. While connected, the extension sets network.webRTCIPHandlingPolicy so that WebRTC does not reveal the address outside the proxy. A second checkbox, off by default, turns network.peerConnectionEnabled off. Disconnect clears both. No other privacy setting is read or changed.",
+      "ru": "Ограничивает WebRTC на время подключения. В окне есть флажок, после отключения настройка возвращается."
+    },
+    "webRequest": {
+      "chrome": "Optional, not requested at install. Asked only when the person enters a login and password for their own HTTP proxy and clicks Allow proxy login. The extension listens to onAuthRequired and answers only the login request of that proxy host and port, once per request. It does not read or change pages or requests.",
+      "firefox": "Optional, not requested at install. Asked only when the person enters a login and password for their own HTTP proxy and clicks Allow proxy login. The extension answers only the login request of that proxy host and port, once per request. It does not read or change pages or requests.",
+      "ru": "Необязательное. Спрашивается по кнопке «Разрешить вход на прокси» и нужно только для входа на свой HTTP-прокси с паролем."
+    },
+    "webRequestAuthProvider": {
+      "chrome": "Optional, requested together with webRequest by the button Allow proxy login. In Manifest V3 this permission is required to answer onAuthRequired asynchronously with the login and password of the person's own HTTP proxy.",
+      "ru": "Необязательное. Без него расширение Manifest V3 не может ответить на запрос логина прокси."
+    },
+    "webRequestBlocking": {
+      "firefox": "Optional, requested together with webRequest by the button Allow proxy login. Firefox requires it to answer onAuthRequired with the login and password of the person's own HTTP proxy.",
+      "ru": "Необязательное. Без него Firefox не принимает ответ с логином и паролем прокси."
+    }
+  },
+  "hosts": {
+    "chrome": {
+      "https://www.gstatic.com/generate_204": "The only required address. The extension opens this small page through the chosen proxy to see that the proxy works. The answer has status 204 and no content, and reading that status needs access to the host.",
+      "<all_urls>": "Optional, not requested at install. Asked only with the button Allow proxy login, because the browser reports the login request of a proxy for the site being opened, whichever it is. The extension answers only the person's own proxy and reads no pages."
+    },
+    "firefox": {
+      "<all_urls>": "Firefox calls proxy.onRequest only for addresses that the extension has access to. The person can route any site through the proxy, so access to all addresses is required. The extension has no content scripts and does not read or change pages. It also uses this access to read the public proxy list and to open https://www.gstatic.com/generate_204 for the proxy check."
+    },
+    "ru": {
+      "https://www.gstatic.com/generate_204": "Единственный обязательный адрес. По нему видно, что прокси отвечает.",
+      "<all_urls>": "В Firefox без него прокси не работает вовсе. В Chrome и Edge это необязательное право, оно спрашивается вместе со входом на свой прокси."
+    }
+  },
+  "remote_code": {
+    "answer": "No, I am not using remote code",
+    "en": "All JavaScript is inside the package. The extension downloads only the public list of proxies as plain text and JSON and parses it as data. It does not use eval, new Function or scripts from other addresses.",
+    "ru": "Весь код лежит в архиве. Из сети приходит только список прокси, он читается как текст."
+  },
+  "data": {
+    "question": "What user data do you plan to collect from users now or in the future?",
+    "types": {
+      "Personally identifiable information": [false, "Расширение не спрашивает имя, почту и другие сведения о человеке."],
+      "Health information": [false, "Нет."],
+      "Financial and payment information": [false, "Нет."],
+      "Authentication information": [true, "Логин и пароль своего прокси лежат в профиле браузера и уходят только этому прокси."],
+      "Personal communications": [false, "Нет."],
+      "Location": [true, "Google относит сюда IP-адрес. Кнопка «Проверить IP и WebRTC» показывает его в окне и нигде не сохраняет."],
+      "Web history": [true, "Истории посещений расширение не ведёт. Но адреса сайтов идут через прокси, который выбрал человек, а его список сайтов хранится в браузере."],
+      "User activity": [false, "Расширение не следит за действиями человека."],
+      "Website content": [false, "Расширение не читает страницы."]
+    },
+    "certify": [
+      "I do not sell or transfer user data to third parties, outside of the approved use cases",
+      "I do not use or transfer user data for purposes that are unrelated to my item's single purpose",
+      "I do not use or transfer user data to determine creditworthiness or for lending purposes"
+    ],
+    "firefox": "none"
+  },
+  "notes": {
+    "chrome": "No account is needed. Open the popup and click Connect with the source Free checked. The extension first shows a warning that strangers run these proxies, and nothing goes through them until you click Got it, connect. It then tries up to 12 addresses. Free proxies come and go, so a search can end without a result. The public list is read by GET without cookies. To test without free proxies, choose My proxy and enter any HTTP proxy of yours. Disconnect restores the browser settings.",
+    "edge": "No account is needed. Open the popup and click Connect with the source Free checked. The extension first shows a warning that strangers run these proxies, and nothing goes through them until you click Got it, connect. It then tries up to 12 addresses. Free proxies come and go, so a search can end without a result. To test without free proxies, choose My proxy and enter any HTTP proxy of yours. Settings contains the site list, the exceptions and the import of rules. Disconnect restores the browser settings. Permissions: proxy applies the chosen proxy, activeTab reads the domain of the current tab when the popup opens, storage keeps the settings in the browser, alarms checks the proxy once a minute, privacy limits WebRTC while connected. The permissions for proxy login are optional.",
+    "firefox": "No account is needed. Open the popup and click Connect with the source Free checked. The add-on first shows a warning that strangers run these proxies, and nothing goes through them until you click Got it, connect. It then tries up to 12 addresses. Free proxies come and go, so a search can end without a result. To test without free proxies, choose My proxy and enter any HTTP proxy of yours. Disconnect restores the browser settings.\n\nAccess to all sites: proxy.onRequest is called only for addresses that the add-on has access to. There are no content scripts.\n\nData: we declare none because the add-on sends us nothing: no analytics, no crash reports, no identifiers, and the project has no servers. The browser sends its own traffic to the proxy that the person chose. The popup says so before the first free proxy, and the listing says so too. The button Check IP and WebRTC makes one request to https://api64.ipify.org/ without cookies and shows the answer in the popup. If you see this differently, tell us which data type to declare and we will add it.\n\nLinter warnings: the add-on supports Firefox 109. Older versions ignore data_collection_permissions, and where storage.session is missing the add-on keeps that state in memory.\n\nCode: the files are not minified or generated. The source is in extensions/browser of the public repository. The same archive can be built with: python3 packaging/build_extension.py --target firefox --store --out dist/extension-store"
+  },
+  "privacy_text": "Proxy Workbench collects nothing about you. The project has no servers, accounts, analytics or crash reports.\n\nThe extension keeps its settings in your browser: the proxy source, country, site list, exceptions, theme, language and, if you enter them, the address, login and password of your own proxy. The browser does not encrypt them separately. Removing the extension deletes them.\n\nWhile you are connected, your browser sends its traffic through the proxy that you chose. Strangers run the free proxies. The owner of a proxy sees your IP address and which sites you open. Through free proxies the extension sends only HTTPS and WSS.\n\nThe extension reads the public proxy list from raw.githubusercontent.com or, if it does not answer, from raw.githack.com and cdn.jsdelivr.net. It opens www.gstatic.com through the proxy to check that it works. The button Check IP and WebRTC asks api64.ipify.org for your address and shows it to you. These services see the address of the request.\n\nWe do not sell or transfer data to anyone and do not use it for advertising or credit decisions.\n\nFull text: https://proxyworkbench.com/privacy.html#browser-extension\nQuestions: contact@proxyworkbench.com",
+  "limits": {
+    "chrome": {"purpose": 1000, "permission": 1000, "remote_code": 1000, "notes": 500},
+    "edge": {"purpose": 1000, "permission": 1000, "remote_code": 1000, "notes": 2000},
+    "firefox": {"notes": 3000}
+  }
+}

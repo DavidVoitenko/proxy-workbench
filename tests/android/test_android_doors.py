@@ -18,7 +18,8 @@ DOORS = {
     'engine/tor.go': (1, 'subtle.ConstantTimeCompare([]byte(word), []byte(w.secret)) != 1'),
     # The check over the cable, one site and one client, with a new password of 32 random bytes each time.
     'src/usb/UsbProxy.java': (1, 'service.refusal(input, from.getOutputStream(), password)'),
-    # The page with files for a device beside the phone. It gives out these files and opens nothing.
+    # The page with files for a device beside the phone. It gives out these files and opens nothing. On a television it takes one text
+    # from a phone instead, which fills a page that asks the person, see TypeScreen.
     'src/servers/LocalPage.java': (1, 'token.append("abcdefghjkmnpqrstuvwxyz23456789".charAt(random.nextInt(31)))'),
     # The channel to our own engine, not a port. Another application is refused by its number.
     'src/session/CoreProcess.java': (1, 'peer.getPeerCredentials().getUid() != android.os.Process.myUid()'),

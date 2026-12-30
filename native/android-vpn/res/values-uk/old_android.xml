@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Перевірте цей перемикач самі</string>
+    <string name="old_block">Android 8 і 9 не повідомляють застосункам, чи увімкнено «Блокувати з’єднання без VPN». Тому застосунок не знає, чи залишаться сайти закритими, коли VPN зупиниться. Відкрийте налаштування Android і подивіться.</string>
+</resources>

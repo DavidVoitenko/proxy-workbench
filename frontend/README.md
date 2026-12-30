@@ -10,6 +10,7 @@ files.
 | --- | --- |
 | [app](app/entry.js) | Navigation, scan controls, results, jobs, diagnostics, [English](app/en.mjs) and [Russian](app/ru.mjs) |
 | [app/all-tools.js](app/all-tools.js) | The page with all tools and the one index it shares with the finder |
+| [app/help-tree-data.js](app/help-tree-data.js) | The help tree and the step for every message. After a change run `python packaging/help_tree.py --write`: it writes the same tree into the guides |
 | [personal](personal/entry.js) | Personal accounts, checks, history and address families |
 | [providers](providers/entry.js) | Quotas, invoices, home addresses and provider connections |
 | [vpn-preview](vpn-preview/entry.js) | Device access, installed tunnels, routes, subscriptions and export |

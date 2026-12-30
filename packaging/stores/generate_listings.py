@@ -3,6 +3,7 @@
 Reads (read-only):
   - copy.yml
   - extensions/browser/_locales/<code>/messages.json and shared/country-text.js
+  - docs/start/extension.<lang>.md
   - packaging/readme/<lang>.yml
   - docs/_data/site/<lang>.yml
 
@@ -57,10 +58,33 @@ LOCALES: tuple[tuple[str, str, str], ...] = (
     ('my', 'my', 'my-MM'),
 )
 
+# Languages in which a store shows a description. The other texts wait in listings.json: the package still speaks all 24.
+# Chrome: developer.chrome.com/docs/extensions/reference/api/i18n. Firefox: PROD_LANGUAGES in mozilla/addons-server.
+# Edge takes every language that the package has. Compared with these pages on 2026-12-29.
+CHROME_STORE_LANGUAGES = frozenset(('en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it', 'tr', 'ja', 'zh_CN', 'fa', 'ar',
+                                    'hi', 'id', 'vi', 'ko', 'bn'))
+FIREFOX_STORE_LANGUAGES = {
+    'en': 'en-US', 'ru': 'ru', 'uk': 'uk', 'pl': 'pl', 'de': 'de', 'fr': 'fr', 'es': 'es-ES', 'pt_BR': 'pt-BR', 'it': 'it',
+    'tr': 'tr', 'ja': 'ja', 'zh_CN': 'zh-CN', 'fa': 'fa', 'vi': 'vi', 'ko': 'ko',
+}
+EXTENSION_STORES = ('chrome-web-store', 'firefox-addons', 'edge-addons')
+# Rule 1.1.2 of the Edge store: a listing names no other browser.
+OTHER_BROWSERS_RE = re.compile(r'chrome|firefox|safari|opera\b|brave|vivaldi', re.I)
+
+# The Edge store refuses a shorter description.
+MINIMUMS = {'edge-addons': {'description': 250}}
+
 LIMITS: dict[str, dict[str, int]] = {
     'chrome-web-store': {'title': 75, 'short_description': 132, 'description': 16000},
     'firefox-addons': {'title': 50, 'summary': 250, 'description': 10000},
-    'edge-addons': {'title': 75, 'short_description': 132, 'description': 10000},
+    'edge-addons': {
+        'title': 75,
+        'short_description': 132,
+        'description': 10000,
+        'term_item': 30,
+        'terms_max': 7,
+        'term_words_max': 21,
+    },
     'microsoft-store': {
         'title': 200,
         'short_description': 1000,
@@ -129,24 +153,46 @@ def _load_locale_sources(readme_code: str, ext_code: str) -> tuple[dict, dict, d
     return ext, readme, site
 
 
-def _build_ext_description(ext: dict, copy: dict, readme: dict, *, include_tab: bool) -> str:
+def _guide(readme_code: str) -> tuple[str, list[str], list[str]]:
+    """The first paragraph, "How to use it" and "What to know" of the guide to the extension, as plain lines.
+
+    The guide says the same in the same order in every language, and people have read its translations already."""
+    name = 'extension.md' if readme_code == 'en' else f'extension.{readme_code}.md'
+    body = (ROOT / 'docs' / 'start' / name).read_text(encoding='utf-8').split('---', 2)[2]
+    intro, *sections = body.split('\n## ')
+    paragraphs = [part.strip() for part in intro.split('\n\n') if part.strip()]
+    lead = next(part for part in paragraphs if part[0] not in '#[*')
+    lists = []
+    for section, items in ((sections[3], 8), (sections[-3], 6)):
+        title, text = section.split('\n', 1)
+        found = [_clean(line) for line in re.findall(r'^ *(?:-|\d+\.) .+$', text, re.M)]
+        if len(found) != items:
+            raise ValueError(f'{name}: "{title}" has {len(found)} items instead of {items}')
+        lists.append([_clean(title), *found])
+    return _clean(lead), *lists
+
+
+def _build_ext_description(ext: dict, copy: dict, readme: dict, guide: tuple, *, include_tab: bool) -> str:
+    lead, use, know = guide
     countries = ext['extplus_sites']
     if include_tab:
         countries += ' / ' + ext['extplus_tab']
     return '\n'.join([
         _clean(ext['ext_description']),
-        _clean(ext['honest_browser_only']),
+        lead,
         '',
-        f"- {ext['mode_all']} / {ext['mode_sites']}",
-        f"- {ext['only_site']}" + (f" / {ext['only_tab']}" if include_tab else ''),
-        f"- {ext['source_free']}: {countries}",
+        *use,
+        '',
+        _clean(ext['details_toggle']),
+        f"- {ext['mode_all']} / {ext['mode_sites']} / {ext['only_site']}" + (f" / {ext['only_tab']}" if include_tab else ''),
+        f"- {countries}",
+        f"- {ext['bypass_label']}",
         f"- {ext['import_rules']} (SwitchyOmega / ZeroOmega / AutoProxy)",
         f"- {ext['rtc_limit']}",
+        f"- {ext['check_ip']}: {_clean(ext['check_note'])}",
         '',
-        f"{ext['source_gateway']}: {_clean(ext['gateway_hint'])}",
-        _clean(ext['honest_nothing_sent']),
-        _clean(ext['honest_webrtc_off']),
-        f"{ext['check_ip']}: {_clean(ext['check_note'])}",
+        # Without the line about countries.json: it explains a file, not the extension.
+        *know[:5], *know[6:],
         '',
         copy['warning'],
         '',
@@ -176,6 +222,11 @@ def _build_ms_keywords(site: dict) -> list[str]:
     return result
 
 
+def _build_edge_terms(ext: dict, site: dict) -> list[str]:
+    """Words for the search of the Edge store. No "VPN": the extension works in the browser only and says so."""
+    return ['Proxy Workbench', 'proxy', _clean(site['jobs']['proxies']), ext['source_own'], 'SOCKS5', 'WebRTC']
+
+
 def build_all_listings() -> dict[str, dict[str, dict]]:
     stores: dict[str, dict[str, dict]] = {name: {} for name in LIMITS}
 
@@ -187,28 +238,33 @@ def build_all_listings() -> dict[str, dict[str, dict]]:
         copy = texts[readme_code]
         ext, readme, site = _load_locale_sources(readme_code, ext_code)
         ext.update(labels[ext_code])
+        guide = _guide(readme_code)
         ext_title = _clean(ext['ext_name'])
         ext_desc_short = _clean(ext['ext_description'])
 
         stores['chrome-web-store'][ext_code] = {
             'bcp47': bcp47,
+            'store_language': ext_code if ext_code in CHROME_STORE_LANGUAGES else None,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, copy, readme, include_tab=False),
+            'description': _build_ext_description(ext, copy, readme, guide, include_tab=False),
         }
 
         stores['firefox-addons'][ext_code] = {
             'bcp47': bcp47,
+            'store_language': FIREFOX_STORE_LANGUAGES.get(ext_code),
             'title': ext_title,
             'summary': ext_desc_short,
-            'description': _build_ext_description(ext, copy, readme, include_tab=True),
+            'description': _build_ext_description(ext, copy, readme, guide, include_tab=True),
         }
 
         stores['edge-addons'][ext_code] = {
             'bcp47': bcp47,
+            'store_language': ext_code,
             'title': ext_title,
             'short_description': ext_desc_short,
-            'description': _build_ext_description(ext, copy, readme, include_tab=False),
+            'description': _build_ext_description(ext, copy, readme, guide, include_tab=False),
+            'search_terms': _build_edge_terms(ext, site),
         }
 
         ms_features = [_clean(readme[k]) for k in _DESKTOP_CAN_KEYS]
@@ -280,9 +336,25 @@ def validate_listings(store_name: str, listings: dict[str, dict]) -> list[str]:
         for field in ('short_description', 'summary', 'description', 'full_description'):
             if field in lim:
                 val = entry.get(field)
-                if not isinstance(val, str) or not 1 <= len(val) <= lim[field]:
+                least = MINIMUMS.get(store_name, {}).get(field, 1)
+                if not isinstance(val, str) or not least <= len(val) <= lim[field]:
                     got = len(val) if isinstance(val, str) else None
-                    errors.append(f'{store_name}/{loc}/{field}: length must be 1..{lim[field]}, got {got}')
+                    errors.append(f'{store_name}/{loc}/{field}: length must be {least}..{lim[field]}, got {got}')
+
+        if store_name in EXTENSION_STORES and entry.get('store_language', '') == '':
+            errors.append(f'{store_name}/{loc}/store_language: say which language of the store it is, or null')
+
+        if store_name == 'edge-addons':
+            terms = entry.get('search_terms')
+            if not isinstance(terms, list) or not 1 <= len(terms) <= lim['terms_max'] \
+                    or any(not isinstance(term, str) or not 1 <= len(term) <= lim['term_item'] for term in terms) \
+                    or sum(len(term.split()) for term in terms) > lim['term_words_max']:
+                errors.append(f'{store_name}/{loc}/search_terms: at most {lim["terms_max"]} terms of {lim["term_item"]} '
+                              f'characters and {lim["term_words_max"]} words, got {terms}')
+            for field in ('title', 'short_description', 'description'):
+                other = OTHER_BROWSERS_RE.search(str(entry.get(field)))
+                if other:
+                    errors.append(f'{store_name}/{loc}/{field}: the Edge store allows no other browser here, got {other[0]}')
 
         if store_name == 'microsoft-store':
             features = entry.get('features', [])

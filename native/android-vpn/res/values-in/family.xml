@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Keluarga dan teman</string>
+    <string name="family_share">Bagikan server yang ditemukan lewat Wi-Fi rumah</string>
+    <string name="family_local">Gunakan hanya di Wi-Fi Anda sendiri. Kedua perangkat harus mengizinkan server publik. Data dikirim langsung lewat Wi-Fi di luar VPN. Server pribadi tidak ikut dikirim.</string>
+    <string name="family_how">Bagikan daftar berisi hingga 8 server publik yang lolos pemeriksaan dalam 24 jam terakhir. Akses berlaku 5 menit. Masukkan kode sekali pakai hanya di perangkat Anda yang lain.</string>
+    <string name="family_offer">Bagikan sekali</string>
+    <string name="family_receive">Terima sekali dan tinjau daftarnya</string>
+    <string name="family_code">Kode dari perangkat Anda yang lain</string>
+    <string name="family_left">Jumlah server yang dibagikan: %1$s. Sisa waktu: %2$s detik. Transfer berakhir jika panel ini ditutup.</string>
+    <string name="family_undo">Batalkan penambahan</string>
+    <string name="family_undone">Penambahan dibatalkan.</string>
+    <string name="family_none">Tidak ada server publik yang memenuhi syarat dan lolos pemeriksaan dalam 24 jam terakhir.</string>
+    <string name="family_bad_code">Periksa jaringan dan kode Anda. Minta kode baru jika kode ini kedaluwarsa atau sudah digunakan.</string>
+    <string name="family_wifi">Gunakan Wi-Fi rumah yang sama di kedua perangkat.</string>
+    <string name="family_protected">Transfer ini tidak tersedia dengan setelan perlindungan saat ini.</string>
+    <string name="family_known">Tidak ada yang perlu ditambahkan. Daftar tidak berubah.</string>
+    <string name="family_move">Pemilik server Anda telah mengesahkan alamat baru: %1$s. Akses, batas, dan perlindungan tetap sama.</string>
+    <string name="family_move_apply">Ubah alamat</string>
+    <string name="family_move_saved">Alamat sudah berubah. Anda bisa mengembalikan yang lama dalam 10 menit.</string>
+    <string name="family_move_undo">Kembalikan alamat lama</string>
+    <string name="family_move_undone">Alamat lama sudah kembali.</string>
+    <string name="family_move_old">Pesan ini sudah usang. Anda sudah punya alamat yang lebih baru.</string>
+    <string name="family_move_foreign">Pesan ini bukan tentang server Anda, atau akses Anda sudah berakhir. Minta undangan baru kepada pemiliknya.</string>
+    <string name="family_need_public">Untuk berbagi hasil pencarian, izinkan server publik di kedua perangkat.</string>
+</resources>

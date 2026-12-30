@@ -1,4 +1,9 @@
-"""Local launch measurements on macOS. Run as python -m tests.web.measure_light."""
+"""Local launch measurements on macOS. Run as python -m tests.web.measure_light.
+
+The second line of a sample is the order that a person sees: the browser gets its address, the page answers, its form
+gets the settings and at last the state with the ports. `--start` measures only that, five times, with the compiled
+modules of a first run. An old checkout is measured with `--root FOLDER`.
+"""
 import argparse
 import ctypes
 import gzip
@@ -51,6 +56,50 @@ def get(port, path, tag=None):
             return data, len(raw), response.getheader('ETag')
     finally:
         connection.close()
+
+
+def order(home, root):
+    """Milliseconds from the start of the program to the address, the page, the settings and the state."""
+    env = dict(os.environ, HOME=home, PROXY_WORKBENCH_FETCH_URL='', PROXY_WORKBENCH_UPDATES='0', PYTHONDONTWRITEBYTECODE='',
+               PROXY_WORKBENCH_DATA=home, PROXY_WORKBENCH_CACHE=home, PROXY_WORKBENCH_LOGS=home)
+    # The function in the place of the browser names the moment, everything else is the start of a double-click.
+    code = """
+import sys, webbrowser
+webbrowser.open = lambda url: print(url, file=sys.stderr, flush=True) or True
+from proxy_workbench.__main__ import main
+main(['--no-tray', '--api-port=0', '--gateway-port=0'])
+"""
+    command = [sys.executable, '-X', 'pycache_prefix=' + home + '/bytecode', '-c', code]
+    start = time.perf_counter()
+    with subprocess.Popen(command, env=env, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
+        try:
+            if not select.select([process.stderr], [], [], 60)[0]:
+                raise TimeoutError('The browser was not asked')
+            port = int(re.search(rb'http://127\.0\.0\.1:(\d+)/', process.stderr.readline(4096))[1])
+            moments = [time.perf_counter()]
+            get(port, '/')
+            moments.append(time.perf_counter())
+            own = {'Host': f'127.0.0.1:{port}', 'Origin': f'http://127.0.0.1:{port}', 'X-Workbench-Request': 'gui',
+                   'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'same-origin', 'Sec-Fetch-Dest': 'empty'}
+            connection = HTTPConnection('127.0.0.1', port, timeout=60)
+            connection.request('POST', '/api/session', headers=own)
+            own['X-Workbench-Session'] = json.loads(connection.getresponse().read())['session']
+            for path in ('/api/settings', '/api/state'):
+                connection.request('GET', path, headers=own)
+                with connection.getresponse() as response:
+                    if response.status != 200:
+                        raise ValueError(f'{path} returned {response.status}')
+                    response.read()
+                moments.append(time.perf_counter())
+            connection.close()
+            return [round(1000 * (moment - start)) for moment in moments]
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                raise
 
 
 def sample(home, label, idle):
@@ -108,9 +157,17 @@ console.log("JS compile (ms):", (performance.now() - start).toFixed(2));
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--idle', action='store_true')
+    parser.add_argument('--start', action='store_true')
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args()
+    if args.start:
+        with tempfile.TemporaryDirectory() as profile:
+            order(profile, args.root)           # The first run compiles the modules.
+            rows = sorted(order(profile, args.root) for _ in range(5))
+        print('Browser, page, settings, state (ms), the median of five:', *rows[2])
+        raise SystemExit
     with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as profile:
         sample(profile, 'cold', False)
         sample(profile, 'warm', args.idle)

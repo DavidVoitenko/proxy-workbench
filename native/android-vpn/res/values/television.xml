@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Type on a phone</string>
+    <string name="tv_phone_hint">No letters to pick with the remote</string>
+    <string name="tv_phone_wifi">Connect the phone to the same Wi-Fi as this TV</string>
+    <string name="tv_phone_paste">Paste your server on the page and send it</string>
+    <string name="tv_phone_safe">The text goes over Wi-Fi without encryption. Do this only in your home network.</string>
+    <string name="tv_phone_send">Send to the TV</string>
+    <string name="tv_phone_sent">Sent. Look at the TV.</string>
+</resources>

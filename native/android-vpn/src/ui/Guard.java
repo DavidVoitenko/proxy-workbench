@@ -80,7 +80,8 @@ public final class Guard {
             LinearLayout row = p.tall(p.bare(page, null));
             p.tile(row, "check", Parts.GREEN, Parts.TILE);
             p.text(row, Lang.t("safe_locked"), Lang.t("safe_locked_hint"));
-        } else p.tall(p.row(page, "power", Parts.AMBER, Lang.t(locked == null ? "safe_unlocked_perhaps" : "safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
+        } else if (!TunnelService.tellsLockdown()) p.tall(p.row(page, "power", Parts.AMBER, Lang.t("old_title"), Lang.t("old_block"), "", app::vpnSettings));
+        else p.tall(p.row(page, "power", Parts.AMBER, Lang.t(locked == null ? "safe_unlocked_perhaps" : "safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
 
         LinearLayout more = p.details(page, false);
         p.section(more, Lang.t("safe_limits"));

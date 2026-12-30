@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Famiglia e amici</string>
+    <string name="family_share">Condividi i server trovati tramite il Wi-Fi di casa</string>
+    <string name="family_local">Solo sulla tua rete Wi-Fi. Entrambi i dispositivi devono consentire l’uso di server pubblici. Il trasferimento avviene direttamente tramite Wi-Fi, fuori dalla VPN. I server privati non vengono condivisi.</string>
+    <string name="family_how">Per 5 minuti sarà disponibile un elenco di massimo 8 server pubblici che hanno superato la verifica nelle ultime 24 ore. Inserisci il codice monouso solo sul tuo secondo dispositivo.</string>
+    <string name="family_offer">Condividi una volta</string>
+    <string name="family_receive">Ricevi una volta e visualizza l’elenco</string>
+    <string name="family_code">Codice dell’altro dispositivo</string>
+    <string name="family_left">Server condivisi: %1$s. Tempo rimasto: %2$s s. Se chiudi questo pannello, il trasferimento si interrompe.</string>
+    <string name="family_undo">Annulla l’aggiunta</string>
+    <string name="family_undone">Aggiunta annullata.</string>
+    <string name="family_none">Nessun server pubblico idoneo ha superato la verifica nelle ultime 24 ore.</string>
+    <string name="family_bad_code">Controlla la rete e il codice. Se il codice è scaduto o è già stato usato, richiedine uno nuovo.</string>
+    <string name="family_wifi">Collega entrambi i dispositivi alla stessa rete Wi-Fi di casa.</string>
+    <string name="family_protected">La tua protezione attuale impedisce questo trasferimento.</string>
+    <string name="family_known">Niente da aggiungere. L’elenco non è cambiato.</string>
+    <string name="family_move">Il proprietario del tuo server ha firmato un nuovo indirizzo: %1$s. Accesso, limiti e protezione restano uguali.</string>
+    <string name="family_move_apply">Cambia l’indirizzo</string>
+    <string name="family_move_saved">L’indirizzo è cambiato. Puoi ripristinare quello precedente per 10 minuti.</string>
+    <string name="family_move_undo">Ripristina l’indirizzo precedente</string>
+    <string name="family_move_undone">L’indirizzo precedente è stato ripristinato.</string>
+    <string name="family_move_old">Questo messaggio non è aggiornato. Hai già un indirizzo più recente.</string>
+    <string name="family_move_foreign">Questo messaggio non riguarda i tuoi server oppure il tuo accesso è terminato. Chiedi un nuovo invito al proprietario.</string>
+    <string name="family_need_public">Per condividere i risultati, consenti l’uso di server pubblici su entrambi i dispositivi.</string>
+</resources>

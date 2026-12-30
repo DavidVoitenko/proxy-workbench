@@ -22,6 +22,7 @@ from contextlib import closing, contextmanager, nullcontext as nullcontext, supp
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import secrets
+from socketserver import TCPServer
 import sqlite3
 import subprocess
 import sys
@@ -39,7 +40,7 @@ from proxy_workbench.base import admission
 from proxy_workbench.gateway import recovery as gateway_recovery
 from . import rechecks as gui_rechecks
 from proxy_workbench.base.i18n import tr, utf8_output, state_detail_text as state_detail_text
-from proxy_workbench.base import paths
+from proxy_workbench.base import offers, paths
 from proxy_workbench.base import project_sign
 from proxy_workbench.desktop.updates import desktop as desktop_updates
 from proxy_workbench.base import startup_help
@@ -92,6 +93,7 @@ from .local_gateway import GATEWAY_CONFIG_FILE, GatewayMixin
 from .http import BrowserSessionMixin, MAX_BODY as MAX_BODY, _GUI_CSP as _GUI_CSP
 from .static_cache import PageCache, StaticTags, read_asset
 from .jobs import JobsMixin, jobs_state_names as jobs_state_names
+from . import later
 from .keys import KeyManagementMixin
 from .measurements import (
     MeasurementsMixin, CurrentResultsChanged as CurrentResultsChanged,
@@ -263,7 +265,12 @@ class App(
     KeyManagementMixin, PoolsMixin, SchedulesMixin, DiagnosticsMixin,
     JobsMixin, DesktopHostMixin,
 ):
-    def __init__(self, data, *, execute_jobs=False):
+    # The desktop host offers these at the start and they are built when somebody needs them.
+    _unblock, _node_port, _ssh_port, _wireguard_port = offers.Later(), offers.Later(), offers.Later(), offers.Later()
+
+    def __init__(self, data, *, execute_jobs=False, defer_start=False):
+        #: The page of this application opens first, and `finish_start` does what works behind it.
+        self.start_deferred, self._execute_jobs, self.when_started = defer_start, execute_jobs, None
         self.data = data.resolve()
         project_sign.use(self.data)
         self.data.mkdir(parents=True, exist_ok=True)
@@ -293,9 +300,8 @@ class App(
         self._personal = None
         self._home_maintenance = None
         self._replacement_schedule = None
-        if (self.data / paths.PRIVATE_DB).is_file():
-            from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
-            self._replacement_schedule = ReplacementSchedule(self.data)
+        if not defer_start:
+            self._start_replacements()
         self.owner_fetch = None
         if os.environ.get('PROXY_WORKBENCH_FETCH_URL'):
             from proxy_workbench.sites.owner_fetch import OwnerFetch
@@ -380,10 +386,38 @@ class App(
         # page's "apply" acts on the exact object the page was shown.
         self._import_plans = []
         self._job_runner = None
-        if execute_jobs:
-            from proxy_workbench.proxies.jobs.runner import runner_for
-            self._job_runner = runner_for(self.data)
-            self._job_runner.start()
+        if execute_jobs and not defer_start:
+            self._start_jobs()
+
+    def _start_replacements(self):
+        if (self.data / paths.PRIVATE_DB).is_file():
+            from proxy_workbench.proxies.providers.replacement_schedule import ReplacementSchedule
+            self._replacement_schedule = ReplacementSchedule(self.data)
+
+    def _start_jobs(self):
+        from proxy_workbench.proxies.jobs.runner import runner_for
+        self._job_runner = runner_for(self.data)
+        self._job_runner.start()
+
+    def _start_sync(self):
+        if (self.data / paths.PRIVATE_DB).is_file():
+            from proxy_workbench.proxies.own.desk import PersonalError
+            with suppress(PersonalError, sqlite3.Error, OSError):
+                self.personal.sync.start()
+
+    def finish_start(self):
+        """What a deferred start has left: the same parts in the same order as without a delay."""
+        if not self.start_deferred:
+            return
+        self._start_replacements()
+        if self._execute_jobs:
+            self._start_jobs()
+        self._start_sync()
+        if offers.seen(self, '_unblock') is not None:
+            self._unblock                       # Reading it builds it. A connection from before a crash comes back now.
+        self.start_deferred = False
+        if self.when_started is not None:
+            self.when_started()
 
     @property
     def personal(self):
@@ -593,7 +627,7 @@ class App(
                          all_columns=list(ALL_COLUMNS))
             if getattr(self, 'system_proxy', None) is not None:
                 state['system_proxy'] = self.system_proxy.status()
-            if getattr(self, '_unblock', None) is not None:
+            if offers.seen(self, '_unblock') is not None:
                 state['line_check'] = True          # Speed and cleanliness of proxies are measured by that service.
             if getattr(self, 'damaged_files', None):
                 state['damaged_files'] = list(self.damaged_files)
@@ -752,9 +786,9 @@ class App(
             with self._vpn_session_lock:
                 self._vpn_session_start = None
                 self._tun_session = None
-        if getattr(self, '_unblock', None) is not None:
+        if offers.seen(self, '_unblock') is not None:
             # First of all: the system proxy must not outlive the port it points to.
-            self._unblock.close()
+            offers.seen(self, '_unblock').close()
         if getattr(self, '_home_maintenance', None) is not None:
             self._home_maintenance.close()
         if getattr(self, '_replacement_schedule', None) is not None:
@@ -767,12 +801,9 @@ class App(
                 self._host_vpn_closed = True
                 self._wireguard_review = None
                 self._host_vpn_review = None
-        if getattr(self, '_wireguard_port', None) is not None:
-            self._wireguard_port.close()
-        if getattr(self, '_node_port', None) is not None:
-            self._node_port.close()
-        if getattr(self, '_ssh_port', None) is not None:
-            self._ssh_port.close()
+        for name in ('_wireguard_port', '_node_port', '_ssh_port'):
+            if offers.seen(self, name) is not None:
+                offers.seen(self, name).close()
         if getattr(self, '_network_trust', None) is not None:
             from proxy_workbench.network import trust_panel as network_trust_panel
             network_trust_panel.close(self)
@@ -855,6 +886,7 @@ class Handler(
                   or path.path in UI_ASSETS or path.path.startswith('/i18n/'))
         if not self.allowed(auth=not public):
             return
+        self.wait_for_start(path.path)
         try:
             if path.path == '/connection-review-frame':
                 from proxy_workbench.sites.connection_review import serve_frame
@@ -1182,9 +1214,38 @@ class Handler(
 class _GuiHTTPServer(BoundedLocalHTTPServer):
     max_connections = 64
     client_timeout = 15
+    #: Set while the page is served already and the rest of the application is still on its way.
+    gate = None
+    _early = None
+    _stopped = False
+
+    def serve_early(self):
+        """Serve the page from a thread until the main thread is free for `serve_forever`."""
+        def serve():
+            with suppress(_RequestedStop):          # The main thread sees the same request and ends the start.
+                TCPServer.serve_forever(self, .05)
+        self.gate = later.Gate()
+        self._early = threading.Thread(target=serve, name='first-page', daemon=True)
+        self._early.start()
+
+    def end_early(self):
+        """End the early loop. Requests that still wait at the gate get no answer when the application ends here."""
+        early, self._early = self._early, None
+        if early is not None and early.is_alive():
+            super().shutdown()
+
+    def start_is_over(self):
+        """Let the waiting requests in. False when somebody has closed the application meanwhile."""
+        self.gate.open()
+        self.end_early()
+        return not self._stopped
+
+    def shutdown(self):
+        self._stopped = True            # Remembered: the early loop must not swallow the end of the application.
+        super().shutdown()
 
 
-def make_server(data, port=0, *, execute_jobs=False, defer_updates=False):
+def make_server(data, port=0, *, execute_jobs=False, defer_updates=False, defer_start=False):
     server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
     server.static_tags = StaticTags()
     server.page_cache = PageCache()
@@ -1199,17 +1260,15 @@ def make_server(data, port=0, *, execute_jobs=False, defer_updates=False):
                 server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         server.server_bind()
         server.server_activate()
-        server.app = App(data, execute_jobs=execute_jobs)
+        server.app = App(data, execute_jobs=execute_jobs, defer_start=defer_start)
         # BaseServer polls even when idle. No expiry worker may survive
         # shutdown and block the installer's single-process handoff.
         server.service_actions = server.app.expire_owner_receipts
         server.app._gui_port = server.server_port
         if not defer_updates:
             server.app.version_notice.start()
-        if (server.app.data / paths.PRIVATE_DB).is_file():
-            from proxy_workbench.proxies.own.desk import PersonalError
-            with suppress(PersonalError, sqlite3.Error, OSError):
-                server.app.personal.sync.start()
+        if not defer_start:
+            server.app._start_sync()
     except Exception:
         server.server_close()
         raise
@@ -1235,7 +1294,7 @@ def _start_gui(args):
     previous = 0 if port else _last_port(args.data)
     while True:
         try:
-            return make_server(args.data, previous or port, execute_jobs=True)
+            return make_server(args.data, previous or port, execute_jobs=True, defer_start=True)
         except OSError as exc:
             if startup_help.disk_full(exc):
                 raise                       # The launcher tells what to do.
@@ -1244,7 +1303,11 @@ def _start_gui(args):
             if (args.data / 'gui-instance.lock').exists() and desktop.interface_holder(args):
                 url = desktop.published_url(args)
                 if not url:
-                    raise SystemExit(desktop.unverified_gui()) from None
+                    message = desktop.unverified_gui()
+                    if args.port:
+                        message += tr('\nКогда папка освободится, --port 0 выберет свободный порт.',
+                                      '\nOnce the folder is free, --port 0 selects an available port.')
+                    raise SystemExit(message) from None
                 print(tr(f'Приложение уже запущено: {url}',
                          f'The application is already running: {url}'), flush=True)
                 if not args.no_browser:
@@ -1388,69 +1451,80 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     url = f'http://127.0.0.1:{server.server_port}/'
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None
-    if not args.no_api and not stop_requested():
-        from .api import server as api
-        try:
-            api_server = api.make_api_server(args.data, '127.0.0.1', args.api_port, execute_jobs=True)
-        except (OSError, ValueError):
-            print(tr(f'Локальное API не запущено: порт {args.api_port} занят.', f'Local API not started: port {args.api_port} is busy.'), flush=True)
-        else:
-            server.app.api_url = f'http://127.0.0.1:{api_server.server_port}'
-            server.app._api_port = api_server.server_port
-            threading.Thread(target=api_server.serve_forever, daemon=True).start()
-            # The old line named the deprecated `/proxies` and said nothing about
-            # `/v1` or about the key that door needs, so a user who launched the
-            # application without arguments was never told how to get in.
-            print(tr(f'API для своих программ: {server.app.api_url}/v1 '
-                     f'(ключ — на странице «Ключи» в интерфейсе, {url}#keys)',
-                     f'API for your programs: {server.app.api_url}/v1 '
-                     f'(get a key on the Keys page, {url}#keys)'), flush=True)
-            for line in server.app.api_key_banner():
-                print(line, flush=True)
-    if not args.no_gateway and not stop_requested():
-        from .api import server as api
-        from proxy_workbench.gateway import server as gateway
-        # A saved address or environment variable is not consent to share.
-        # Only the explicit --lan invocation applies for this process.
-        local = api.is_loopback(args.gateway_host)
-        host = args.gateway_host if local and args.gateway_host != 'localhost' else gateway.DEFAULT_HOST
-        server.app.gateway_bind = dict(host=host, port=args.gateway_port)
-        if not args.lan and (not local or args.gateway_interface):
-            print(tr('Доступ из сети выключен. Для включения требуется --lan.',
-                     'Network access is off. Use --lan to enable it.'), flush=True)
-        try:
-            with server.app.mutex:
-                if args.lan:
-                    addresses = server.app._gateway_addresses()
-                    if not addresses:
-                        raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
-                    interface = args.gateway_interface
-                    if not interface and not local and args.gateway_host not in ('0.0.0.0', '::', ''):
-                        interface = args.gateway_host
-                    server.app._open_gateway(addresses, interface=interface, password=gateway_token)
-                else:
-                    server.app._open_gateway()
-        except (OSError, ValueError) as exc:
-            print(tr(f'Ротирующий прокси не запущен: {exc}. Проверьте порт и адрес.',
-                     f'Rotating proxy not started: {exc}. Check the port and bind address.'), flush=True)
-        else:
-            gateway_state = server.app.gateway_state()
-            print(tr(f'Ротирующий прокси: {gateway_state["address"]} (HTTP и SOCKS5, только TCP)',
-                     f'Rotating proxy: {gateway_state["address"]} (HTTP and SOCKS5, TCP only)'), flush=True)
-            if gateway_state.get('lan'):
-                print(tr(f'Слушает на {gateway_state["listen_host"]}; доступен в локальной сети.',
-                         f'Listening on {gateway_state["listen_host"]}; reachable on the local network.'), flush=True)
-            if gateway_state['mobile_ready']:
-                print(tr('LAN-шлюз включён: QR содержит пароль; разрешите порт в брандмауэре.',
-                         'LAN gateway enabled: the QR contains the password; allow the port in the firewall.'), flush=True)
-    if not args.no_browser and not stop_requested():
-        webbrowser.open(url)
+    early = getattr(server.app, 'start_deferred', False) is True
     try:
-        if not stop_requested():
+        if early and not stop_requested():
+            # The browser needs a moment to come up. The rest of the application is loaded in that time.
+            server.serve_early()
+            if not args.no_browser:
+                webbrowser.open(url)
+            later.load_first_screen()
+            server.gate.screen.set()
+            server.app.finish_start()
+        if not args.no_api and not stop_requested():
+            from .api import server as api
+            try:
+                api_server = api.make_api_server(args.data, '127.0.0.1', args.api_port, execute_jobs=True)
+            except (OSError, ValueError):
+                print(tr(f'Локальное API не запущено: порт {args.api_port} занят.', f'Local API not started: port {args.api_port} is busy.'), flush=True)
+            else:
+                server.app.api_url = f'http://127.0.0.1:{api_server.server_port}'
+                server.app._api_port = api_server.server_port
+                threading.Thread(target=api_server.serve_forever, daemon=True).start()
+                # The old line named the deprecated `/proxies` and said nothing about
+                # `/v1` or about the key that door needs, so a user who launched the
+                # application without arguments was never told how to get in.
+                print(tr(f'API для своих программ: {server.app.api_url}/v1 '
+                         f'(ключ — на странице «Ключи» в интерфейсе, {url}#keys)',
+                         f'API for your programs: {server.app.api_url}/v1 '
+                         f'(get a key on the Keys page, {url}#keys)'), flush=True)
+                for line in server.app.api_key_banner():
+                    print(line, flush=True)
+        if not args.no_gateway and not stop_requested():
+            from .api import server as api
+            from proxy_workbench.gateway import server as gateway
+            # A saved address or environment variable is not consent to share.
+            # Only the explicit --lan invocation applies for this process.
+            local = api.is_loopback(args.gateway_host)
+            host = args.gateway_host if local and args.gateway_host != 'localhost' else gateway.DEFAULT_HOST
+            server.app.gateway_bind = dict(host=host, port=args.gateway_port)
+            if not args.lan and (not local or args.gateway_interface):
+                print(tr('Доступ из сети выключен. Для включения требуется --lan.',
+                         'Network access is off. Use --lan to enable it.'), flush=True)
+            try:
+                with server.app.mutex:
+                    if args.lan:
+                        addresses = server.app._gateway_addresses()
+                        if not addresses:
+                            raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
+                        interface = args.gateway_interface
+                        if not interface and not local and args.gateway_host not in ('0.0.0.0', '::', ''):
+                            interface = args.gateway_host
+                        server.app._open_gateway(addresses, interface=interface, password=gateway_token)
+                    else:
+                        server.app._open_gateway()
+            except (OSError, ValueError) as exc:
+                print(tr(f'Ротирующий прокси не запущен: {exc}. Проверьте порт и адрес.',
+                         f'Rotating proxy not started: {exc}. Check the port and bind address.'), flush=True)
+            else:
+                gateway_state = server.app.gateway_state()
+                print(tr(f'Ротирующий прокси: {gateway_state["address"]} (HTTP и SOCKS5, только TCP)',
+                         f'Rotating proxy: {gateway_state["address"]} (HTTP and SOCKS5, TCP only)'), flush=True)
+                if gateway_state.get('lan'):
+                    print(tr(f'Слушает на {gateway_state["listen_host"]}; доступен в локальной сети.',
+                             f'Listening on {gateway_state["listen_host"]}; reachable on the local network.'), flush=True)
+                if gateway_state['mobile_ready']:
+                    print(tr('LAN-шлюз включён: QR содержит пароль; разрешите порт в брандмауэре.',
+                             'LAN gateway enabled: the QR contains the password; allow the port in the firewall.'), flush=True)
+        if not early and not args.no_browser and not stop_requested():
+            webbrowser.open(url)
+        if (not early or server.start_is_over()) and not stop_requested():
             server.serve_forever()
     except (KeyboardInterrupt, _RequestedStop):
         pass
     finally:
+        if early:
+            server.end_early()
         if api_server:
             api_server.shutdown()
             api_server.server_close()

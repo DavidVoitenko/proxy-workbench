@@ -9,8 +9,6 @@ import time
 
 from proxy_workbench.base.branding import PRODUCT_NAME
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.vpn.exits import VpnError
-
 
 _ENV = 'PROXY_WORKBENCH_HOST_VPN'
 _PANELS = {'linux': '_linux_tun_panel', 'win32': '_windows_tun_panel', 'darwin': '_macos_tun_panel'}
@@ -18,6 +16,7 @@ _PANELS = {'linux': '_linux_tun_panel', 'win32': '_windows_tun_panel', 'darwin':
 
 def _confirm(platform):
     """Fixed local dialog only. Cancel is the default. No helper or system service runs."""
+    from proxy_workbench.vpn.exits import VpnError
     text = tr(
         'Показать панель установленного туннеля во всех локальных вкладках до выхода из Proxy Workbench?',
         'Show the installed tunnel panel in all local tabs until you quit Proxy Workbench?')
@@ -44,6 +43,7 @@ def _confirm(platform):
 
 
 def _panel(host, platform):
+    from proxy_workbench.vpn.exits import VpnError
     if platform == 'darwin':
         from proxy_workbench.vpn.macos.status_panel import Panel
         return Panel(host)
@@ -76,6 +76,7 @@ class Session:
                 and getattr(app, _PANELS[platform], None) is self._installed)
 
     def open(self, app, server, platform, payload):
+        from proxy_workbench.vpn.exits import VpnError
         if (type(payload) is not dict or set(payload) != {'action', 'confirm'}
                 or payload['action'] != 'enable' or payload['confirm'] is not True):
             raise VpnError('invalid_request')

@@ -56,13 +56,13 @@ def main(argv=None):
         # never taken.
         from proxy_workbench.proxies.checks import engine as proxytool
         return proxytool.main(argv)
-    from proxy_workbench.base import vault as os_vault
+    from proxy_workbench.base import startup_help, vault as os_vault
     os_vault.disable_core_dumps()
     layout = resolve_layout()
     try:
         ensure_layout(layout)
     except LayoutError as exc:
-        print(exc, file=sys.stderr, flush=True)
+        startup_help.tell(str(exc), quiet='--background' in argv)
         return 2
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
     try:
@@ -92,11 +92,13 @@ def main(argv=None):
             host.announce_migration()
         host.start_platform()
         passed = host.gui_arguments()
-        broken = False
+        broken, result = False, 0
         try:
-            with host.gui_handle():
-                from proxy_workbench.web import app as gui
-                result = gui.main(['--data', str(layout.data), *passed])
+            if not host._quitting:
+                with host.gui_handle():
+                    from proxy_workbench.web import app as gui
+                    if not host._quitting:
+                        result = gui.main(['--data', str(layout.data), *passed])
         except Exception as exc:
             if not (broken := updater.broken(exc)):
                 raise

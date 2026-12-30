@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">이 스위치는 직접 확인하세요</string>
+    <string name="old_block">Android 8과 9는 ‘VPN 없는 연결 차단’이 켜져 있는지 앱에 알려주지 않아요. 그래서 VPN이 멈췄을 때 사이트가 계속 닫혀 있을지 앱은 알 수 없어요. Android 설정을 열어 확인하세요.</string>
+</resources>

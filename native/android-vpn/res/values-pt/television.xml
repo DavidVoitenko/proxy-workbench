@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tv_phone">Digitar no celular</string>
+    <string name="tv_phone_hint">Sem escolher letras com o controle</string>
+    <string name="tv_phone_wifi">Conecte o celular ao mesmo Wi-Fi desta TV</string>
+    <string name="tv_phone_paste">Cole seu servidor na página e envie</string>
+    <string name="tv_phone_safe">O texto passa pelo Wi-Fi sem criptografia. Faça isso só na rede de casa.</string>
+    <string name="tv_phone_send">Enviar para a TV</string>
+    <string name="tv_phone_sent">Enviado. Olhe para a TV.</string>
+</resources>

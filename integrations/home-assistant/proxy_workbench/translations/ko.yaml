@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: 내부 Workbench IPv4
+    description: HTTPS 인증서에 포함된 사설 IPv4 주소입니다. 주소만 입력하세요.
+  port:
+    name: HTTPS 포트
+    description: 기존 Workbench HTTPS 서비스의 포트입니다.
+  minimum:
+    name: 최소 사용 가능 수
+    description: 사용 가능한 최신 결과가 이보다 적으면 부족 상태를 표시합니다.

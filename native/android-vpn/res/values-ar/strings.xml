@@ -180,7 +180,7 @@
     <string name="routes_hide">إخفاء عنواني دائمًا</string>
     <string name="routes_hide_hint">لن يفتح أي موقع دون خادم يعمل</string>
     <string name="share_app">مشاركة التطبيق</string>
-    <string name="share_app_hint">للهواتف التي تعمل بنظام Android 10 أو أحدث</string>
+    <string name="share_app_hint">للهواتف التي تعمل بنظام Android 8 أو أحدث</string>
     <string name="share_both">مشاركة التطبيق والخوادم (%1$s)</string>
     <string name="share_change">تغيير</string>
     <string name="share_code">رمز برابط التطبيق</string>
@@ -195,7 +195,7 @@
     <string name="share_what">ما الذي تريد مشاركته؟</string>
     <string name="share_wifi_hint">لا حاجة إلى الإنترنت</string>
     <string name="site_another">تحقق من موقع آخر</string>
-    <string name="site_blocked">تحظر شبكتك هذا الموقع</string>
+    <string name="site_blocked">تحجب شبكتك هذا الموقع</string>
     <string name="site_blocked_more">يفتح عادة عبر الاتصال</string>
     <string name="site_change">اختر بلدًا آخر ثم اتصل مجددًا.</string>
     <string name="site_few">لا تفتح كل المواقع هنا</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">متوقف مؤقتًا حتى عودة بيانات الهاتف.</string>
     <string name="note_wait_network">بانتظار الشبكة.</string>
     <string name="other_address">استخدم عنوانًا آخر</string>
-    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا لتثبيت التطبيقات عبر المتصفح. يلزم هاتف ARM64 يعمل بنظام Android 10 أو أحدث.</string>
+    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا لتثبيت التطبيقات عبر المتصفح. يلزم هاتف ARM64 يعمل بنظام Android 8 أو أحدث.</string>
     <string name="page_app_button">التطبيق</string>
     <string name="page_keys">نزّل ملف الخوادم. افتحه في التطبيق وأدخل كلمة المرور التي يخبرك بها مالك الهاتف.</string>
     <string name="page_keys_button">الخوادم</string>
@@ -521,6 +521,8 @@
     <string name="update_loading">تم التنزيل: %1$s</string>
     <string name="update_loading_start">جارٍ تنزيل التطبيق…</string>
     <string name="update_mirror">عنوان تنزيل آخر إذا تعذّر فتح موقع المشروع</string>
+    <string name="update_fallback">أماكن تنزيل احتياطية</string>
+    <string name="update_fallback_hint">تجرّب GitHub raw وjsDelivr وproxyworkbench.com وعنوانك إذا لم يستجب GitHub. ترى هذه المواقع عنوان IP الخاص بك من دون VPN؛ ويتم فحص التواقيع وقيم التحقق في كل مكان.</string>
     <string name="update_new_ready">الإصدار الجديد جاهز</string>
     <string name="update_no_installer">لم يفتح Android أداة التثبيت. حاول مجددًا أو ثبّت التطبيق من الملف.</string>
     <string name="update_none">لا يوجد إصدار أحدث من إصدارك.</string>
@@ -569,17 +571,17 @@
     <string name="why_added">يمر %1$s الآن عبر الخادم. أعد تحميل صفحة الموقع.</string>
     <string name="why_allowed">تحقق هل تُفتح هنا المواقع المسموح بها فقط</string>
     <string name="why_already">الاتصال مفعّل بالفعل. أعد تحميل صفحة الموقع.</string>
-    <string name="why_block_page">يعرض مزود الخدمة صفحة الحظر بدلًا من الموقع.</string>
+    <string name="why_block_page">يعرض مزود الخدمة صفحة الحجب بدلًا من الموقع.</string>
     <string name="why_check">معرفة السبب</string>
     <string name="why_checking">جارٍ فحص %1$s، وقد يستغرق دقيقة ونصف</string>
     <string name="why_dns_poisoned">تعطي الشبكة عنوانًا خاطئًا لهذا الموقع.</string>
     <string name="why_host">عنوان الموقع</string>
-    <string name="why_ip_blocked">تحظر الشبكة عنوان هذا الموقع. يمكن فتحه عبر خادم خارج البلد.</string>
+    <string name="why_ip_blocked">تحجب الشبكة عنوان هذا الموقع. يمكن فتحه عبر خادم خارج البلد.</string>
     <string name="why_likely">هذا هو الاحتمال الأكبر، لكن لا يمكن إثباته بهاتف واحد.</string>
     <string name="why_offline">لا يوجد إنترنت. تحقق من Wi-Fi أو بيانات الهاتف أو رصيدك، ثم حاول مجددًا.</string>
     <string name="why_ok">يفتح الموقع من هنا. إذا ظهر خطأ في المتصفح، أعد تحميل الصفحة أو جرّب متصفحًا آخر.</string>
     <string name="why_other">طرق أخرى</string>
-    <string name="why_quic_blocked">يفتح الموقع، لكن الشبكة تحظر اتصال QUIC السريع. قد يتأخر بدء الفيديو والمكالمات.</string>
+    <string name="why_quic_blocked">يفتح الموقع، لكن الشبكة تحجب اتصال QUIC السريع. قد يتأخر بدء الفيديو والمكالمات.</string>
     <string name="why_redirect">ينقلك الموقع إلى %1$s، لذا تخص النتيجة ذلك العنوان.</string>
     <string name="why_site_rate_limited">الشبكة تعمل: تلقى الموقع طلبات كثيرة من هذا العنوان. انتظر أو غيّر عنوان IP.</string>
     <string name="why_site_refused">الشبكة تعمل: الموقع نفسه يرفض عنوانك. غيّر عنوان IP.</string>

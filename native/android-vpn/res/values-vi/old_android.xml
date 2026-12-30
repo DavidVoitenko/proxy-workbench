@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="old_title">Hãy tự kiểm tra công tắc này</string>
+    <string name="old_block">Android 8 và 9 không cho ứng dụng biết “Chặn kết nối khi không có VPN” có đang bật hay không. Vì vậy, ứng dụng không thể biết các trang web có vẫn bị chặn khi VPN dừng hay không. Hãy mở cài đặt Android và xem.</string>
+</resources>

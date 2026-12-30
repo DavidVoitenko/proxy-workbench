@@ -1,7 +1,7 @@
 # Workbench VPN for Android
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
-The app is for **devices running Android 10 (API 29) or later**, with a package each for arm64-v8a, armeabi-v7a and x86_64,
+The app is for **devices running Android 8 (API 26) or later**, with a package each for arm64-v8a, armeabi-v7a and x86_64,
 also for [televisions](#television-and-other-processors), and speaks 24 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
 [Workbench VPN for Android](../../docs/phone/personal-vpn-android.md). It has three
@@ -148,6 +148,10 @@ the window calls it when it opens, at most once an hour. The file lies in the pr
   itself, and runs in a job that needs an idle phone. After two days without such an hour, on older phones and when Android
   wants an answer, one notification leads to the page. `Installed` receives the answer of Android.
 * **Never** while a connection is being made, while the window is open, or for the test build.
+
+A store that builds the app itself also updates it. `release/release.py store` writes the manifest without the two permissions to
+install and `Delivery.java` with `STORE = true`. That package never looks for a version, and its pages do not offer one. The
+[recipe for F-Droid](../../packaging/fdroid/README.md) uses it.
 
 **Always-on VPN** in the settings of Android starts this mode with the saved keys and rules
 after a restart of the phone, without the window of the app. Without keys it starts only if the
@@ -754,21 +758,32 @@ after a new page or after the light had to move to another control by itself, so
 servers and never cancels the search that it has started. With a finger on the screen it does nothing. New controls need no code for
 this as long as they come from `Ui` or `Parts`. On a television the window has margins of 48 and 27 dp.
 
-`tests/device/remote.py` walks through the app with keys on an emulator. The workflow `android-tv.yml` does it on images of
-Android TV, Google TV with memory pages of 16 KiB, and a phone with Android 10, all x86_64, and runs the tests of the core as a 32-bit program. The package
-for armeabi-v7a is only built there, because no emulator runs it.
+`tests/device/remote.py` walks through the app with keys on an emulator, `open_key.py` gives it a key and opens a page through its VPN. The workflow `android-tv.yml` does it on images of
+Android TV, Google TV with memory pages of 16 KiB, and phones with Android 8.0 (1 GB of memory), 8.1, 9, 10 and 16, all x86_64, and runs the tests of the core
+as a 32-bit program. No emulator for ARM runs on those machines. So `tests/device/old_arm.py` starts the core for arm64-v8a and Tor with QEMU
+and the linker and libraries of the real images of Android 8.0 and 9, and the core for armeabi-v7a with those of Android 7.1, the last image that has them
+for 32 bits.
 
-**Why not Android 8 and 9.** D8 names what is missing below API 29 (`tests/levels`, with another `setMinApiLevel`). For Android 9: `DnsResolver` (`Look.resolve`),
-`VpnService.Builder.setMetered` and `VpnService.isLockdownEnabled`, on which "always hide my address" and the words about a closed
-network rest. Android 8 adds `SigningInfo` for the certificate of an update, `ImageDecoder`, `Typeface.create` with a weight,
-`DisplayCutout` and headings for TalkBack. Below Java, the ARM64 core uses a place in the memory of a thread that Android keeps free for apps since version 10.
-Without the NDK it would overwrite somebody else's there.
+**Android 8 and 9.** `minSdkVersion` is 26. `tests/levels` lets D8 name every call that is newer, and the build ends when one has no question for the
+version around it. What stands in for the missing parts:
+
+| Missing below Android 10 | What the app does |
+| --- | --- |
+| `VpnService.isLockdownEnabled`, `isAlwaysOn` | `OldAndroid`: two rows of `Settings.Secure` decide what the app does (home network inside the tunnel, no pause). They are no promise to apps, so the screen never says that sites stay closed. It asks the person to look and opens the settings |
+| `NetworkCallback.onBlockedStatusChanged` | `LinkCallback`: the first word about the addresses of a network counts as "open". `getActiveNetwork` gives no network when this app may not use it |
+| `DnsResolver` | `Look.ask`: `Network.getAllByName` on up to six threads. The reason of a missing name is unknown then |
+| `VpnService.Builder.setMetered` | Nothing. Android 8 and 9 take that from the network below |
+| `MediaStore.RELATIVE_PATH` | The person chooses the place for a picture (`ACTION_CREATE_DOCUMENT`) |
+| `InetAddresses`, `BiometricPrompt` with a PIN, `Intent.setIdentifier` | `Os.inet_pton`, the window of the keyguard, an address in the intent |
+
+Android 8 also lacks `SigningInfo`, `ImageDecoder`, `Typeface.create` with a weight, `DisplayCutout` and headings for TalkBack. Below Java, the C
+code of Go looks for a free place in the memory of a thread by itself before Android 10 (armeabi-v7a, x86_64). The core for arm64-v8a has no C code and uses none.
 
 ## Private pool quick start
 
 1. **Requirements.** You need your own Trojan/TLS server(s), a public IPv4
    DNS resolver reachable from those servers over TCP and UDP port 53, and
-   an Android 10+ device.
+   an Android 8+ device.
 2. **App build.** Use
    [Build and test](#build-and-test),
    [Build a disposable test APK](#build-a-disposable-test-apk), or
@@ -777,7 +792,7 @@ Without the NDK it would overwrite somebody else's there.
    `release/certificate.sha256`; an arbitrary key is rejected). Never import
    real credentials into a disposable test build.
 3. **Export and check from Desktop (or CLI).** Use
-   [Desktop export](../../docs/phone/personal-vpn-android.md#quick-start-transfer-and-run-on-android-10-arm64)
+   [Desktop export](../../docs/phone/personal-vpn-android.md#quick-start-transfer-and-run-on-android-8-arm64)
    with **Encrypt the Android pool (pool.pwb)** or
    [`node-port --android-pool … --encrypt-android-pool`](../../docs/phone/personal-vpn-android.md#export-an-encrypted-pool).
    Plaintext `pool.txt` is accepted only for compatibility.
@@ -927,7 +942,7 @@ Use JDK 21 with `keytool` on PATH. The test build pins Google's `apksig`
 8.11.1, generates a disposable signing key in a temporary directory, and
 [verifies the APK](https://developer.android.com/tools/apksigner) against
 the test certificate using both v2 and v3. Checking v2 independently uses
-a verifier range below API 28. The app still requires API 29 or later.
+a verifier range below API 28. The app requires API 26 or later, and Android 8 reads only v2.
 A new build has a different identity and cannot update a previous test
 installation in place. Keep an independent copy of your own server settings
 before uninstalling any test build. No release key is used.
@@ -1315,7 +1330,7 @@ Check by hand before a release:
 * On the page of a task turn Wi-Fi off from the shade. The page must notice it by itself.
 * Open a `pwb-entry://task/` link and a `.pwopen` file from a messenger, a browser and the
   file manager. Share the text of a key to the app.
-* Install an older signed build, connect, and let it update from a release: on Android 10 or 11 by the notification, on 12 or newer
+* Install an older signed build, connect, and let it update from a release: on Android 8 to 11 by the notification, on 12 or newer
   while the phone lies idle on Wi-Fi. The VPN must come back, and the notification must not appear twice for one version.
 * Open every row of **More → About the project** and the button **Report on GitHub** after `adb shell am crash`: the browser
   must show the page or the filled form, and nothing may be posted. Install the app once from a browser and once from a file

@@ -37,7 +37,13 @@ class ProxyWorkbenchTrigger {
 	async poll() {
 		const port = this.getNodeParameter('apiPort');
 		const minimum = this.getNodeParameter('minimum');
-		const { counts } = await ProxyWorkbench.currentPool(port, minimum);
+		let counts;
+		try {
+			({ counts } = await ProxyWorkbench.currentPool(port, minimum));
+		} catch (error) {
+			if (error?.name !== 'MonitorError') throw error;
+			throw ProxyWorkbench.nodeError(this, error.code, undefined, error);
+		}
 		if (this.getMode() === 'manual') return [[{ json: { event: 'sample', ...counts } }]];
 
 		// Record only successful readings. An outage cannot re-arm a low alert.

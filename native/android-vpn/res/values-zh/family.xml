@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">亲友</string>
+    <string name="family_share">通过家庭 Wi-Fi 分享找到的服务器</string>
+    <string name="family_local">仅限您自己的 Wi-Fi。两台设备都须允许使用公共服务器。数据通过 Wi-Fi 直接传输，不经过 VPN。不会发送私人服务器信息。</string>
+    <string name="family_how">共享列表将在 5 分钟内有效，最多包含 8 台过去 24 小时内通过检查的公共服务器。请只在您自己的另一台设备上输入一次性配对码。</string>
+    <string name="family_offer">分享一次</string>
+    <string name="family_receive">接收一次并查看</string>
+    <string name="family_code">另一台设备上的配对码</string>
+    <string name="family_left">正在分享 %1$s 台服务器，剩余 %2$s 秒。关闭此面板将结束传输。</string>
+    <string name="family_undo">撤销添加</string>
+    <string name="family_undone">已撤销添加。</string>
+    <string name="family_none">过去 24 小时内，没有符合条件的公共服务器通过检查。</string>
+    <string name="family_bad_code">请检查网络和配对码。如果配对码已过期或已使用，请获取新码。</string>
+    <string name="family_wifi">请将两台设备连接到同一个家庭 Wi-Fi。</string>
+    <string name="family_protected">当前保护设置不允许此次传输。</string>
+    <string name="family_known">没有可添加的服务器，列表未更改。</string>
+    <string name="family_move">您的服务器所有者确认了新地址：%1$s。访问权限、限额和保护保持不变。</string>
+    <string name="family_move_apply">更改地址</string>
+    <string name="family_move_saved">地址已更改。10 分钟内可以恢复原来的地址。</string>
+    <string name="family_move_undo">恢复原来的地址</string>
+    <string name="family_move_undone">已恢复原来的地址。</string>
+    <string name="family_move_old">此消息已过时。您已有更新的地址。</string>
+    <string name="family_move_foreign">此消息与您的服务器无关，或者您的访问权限已结束。请向所有者索取新的邀请。</string>
+    <string name="family_need_public">要分享找到的服务器，请在两台设备上都允许使用公共服务器。</string>
+</resources>

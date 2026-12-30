@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
+<resources>
+    <string name="family_title">Отбасы мен достар</string>
+    <string name="family_share">Табылған серверлерді үйдегі Wi-Fi арқылы бөлісу</string>
+    <string name="family_local">Тек өз Wi-Fi желіңізде қолданыңыз. Екі құрылғыда да ашық серверлерге рұқсат беру керек. Деректер VPN-ді айналып өтіп, тікелей Wi-Fi арқылы беріледі. Жеке серверлер туралы деректер жіберілмейді.</string>
+    <string name="family_how">Соңғы 24 сағатта тексеруден өткен ең көбі 8 ашық сервердің тізімі 5 минутқа қолжетімді болады. Бір реттік кодты тек өзіңіздің екінші құрылғыңызға енгізіңіз.</string>
+    <string name="family_offer">Бір рет бөлісу</string>
+    <string name="family_receive">Бір рет қабылдап, қарап шығу</string>
+    <string name="family_code">Екінші құрылғыдағы код</string>
+    <string name="family_left">Тізімде %1$s сервер бар. %2$s секунд қалды. Осы панельді жапсаңыз, деректерді беру тоқтайды.</string>
+    <string name="family_undo">Соңғы қосуды болдырмау</string>
+    <string name="family_undone">Соңғы қосу кері қайтарылды.</string>
+    <string name="family_none">Соңғы 24 сағатта тексеруден өткен ашық серверлердің ішінде талапқа сай келетіні жоқ.</string>
+    <string name="family_bad_code">Желі мен кодты тексеріңіз. Ескі кодтың мерзімі өткен немесе қолданылған болса, жаңа код сұраңыз.</string>
+    <string name="family_wifi">Екі құрылғыны да үйдегі бір Wi-Fi желісіне қосыңыз.</string>
+    <string name="family_protected">Қазіргі қорғаныс баптауларымен деректерді беру мүмкін емес.</string>
+    <string name="family_known">Қосатын ештеңе жоқ. Тізім өзгерген жоқ.</string>
+    <string name="family_move">Серверіңіздің иесі жаңа мекенжайға қол қойды: %1$s. Кіру рұқсаты, шектеулер мен қорғаныс өзгермейді.</string>
+    <string name="family_move_apply">Мекенжайды өзгерту</string>
+    <string name="family_move_saved">Мекенжай өзгерді. Бұрынғысын 10 минут ішінде қайтаруға болады.</string>
+    <string name="family_move_undo">Бұрынғы мекенжайды қайтару</string>
+    <string name="family_move_undone">Бұрынғы мекенжай қайтарылды.</string>
+    <string name="family_move_old">Бұл хабар ескірген. Сізде одан жаңарақ мекенжай бар.</string>
+    <string name="family_move_foreign">Бұл хабар сіздің серверлеріңіз туралы емес немесе кіру рұқсатыңыз аяқталған. Иесінен жаңа шақыру сұраңыз.</string>
+    <string name="family_need_public">Табылған серверлерді бөлісу үшін екі құрылғыда да ашық серверлерге рұқсат беріңіз.</string>
+</resources>

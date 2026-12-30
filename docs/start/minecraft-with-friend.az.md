@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Dostla Minecraft oynamaq"
-description: "Kompüteri açıq saxlayın. HOST yerinə kənardan əlçatan ünvan yazın. Ön baxış port açmır. CGNAT üçün vasitəçi lazım ola bilər."
+description: "Dostla Minecraft oynamaq: Java, Bedrock, LAN. Kompüteri açıq saxlayın. CGNAT üçün vasitəçi lazım ola bilər."
 entrance: open
 order: 34.5
 ---

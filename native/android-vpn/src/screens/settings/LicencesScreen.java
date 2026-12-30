@@ -9,6 +9,7 @@ import android.widget.TextView;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Licences;
+import org.proxyworkbench.vpn.state.Television;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -88,9 +89,9 @@ public final class LicencesScreen extends Screen {
         // One long text would hold the page up while it is measured, so each paragraph is a line of the page.
         for (String paragraph : text.split("\n\\s*\n")) {
             TextView view = p.note(page, Licences.flow(paragraph));
-            view.setTextSize(13);
+            view.setTextSize(Television.letters(13, ui.tv));
             view.setTextDirection(View.TEXT_DIRECTION_LTR);
-            view.setTextIsSelectable(true);
+            if (!ui.tv) view.setTextIsSelectable(true); // the arrows would move a cursor through every line
         }
     }
 

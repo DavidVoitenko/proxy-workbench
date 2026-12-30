@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: Dahili Workbench IPv4
+    description: HTTPS sertifikasında yer alan özel IPv4 adresi. Yalnızca adresi girin.
+  port:
+    name: HTTPS bağlantı noktası
+    description: Mevcut Workbench HTTPS hizmetinin bağlantı noktası.
+  minimum:
+    name: En az kullanılabilir
+    description: Daha az güncel sonuç bulunduğunda eksikliği gösterir.

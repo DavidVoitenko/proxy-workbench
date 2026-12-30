@@ -1,0 +1,10 @@
+configuration:
+  workbench_ipv4:
+    name: IPv4 internal Workbench
+    description: Alamat IPv4 privat yang dicakup sertifikat HTTPS. Masukkan alamatnya saja.
+  port:
+    name: Port HTTPS
+    description: Port layanan HTTPS Workbench Anda yang sudah ada.
+  minimum:
+    name: Minimum tersedia
+    description: Tampilkan kekurangan saat hasil terbaru yang tersedia lebih sedikit.

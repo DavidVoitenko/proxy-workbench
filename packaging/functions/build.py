@@ -1,6 +1,6 @@
-"""One page with every function of the program, made from the lists in this folder.
+"""The pages with every function of the program, made from the lists in this folder.
 
-    python packaging/functions/build.py                    write docs/program/functions.md, functions.ru.md and the list for the map
+    python packaging/functions/build.py                    write docs/program/functions*.md and the list for the map
     python packaging/functions/build.py --check            fail when a page differs from the lists
     python packaging/functions/build.py --take FOLDER      take new lists from FOLDER, then write the pages
     python packaging/functions/build.py --missing FILE     also write the functions without a good guide to FILE
@@ -11,8 +11,13 @@ to publish the location in both languages. groups.json has the English names,
 guides.json the guides that were written after the lists: they count more than what a list says, edits.json doubles and
 better words. An unfinished function counts when the tree of its author is no longer in `waiting` there.
 A page is written only when all five areas are there: half a list would look like all of it.
+
+The functions for experienced people have a page of their own, functions-expert.md: one page with all of them was heavy on
+a slow network. functions.md keeps their headings, and _layouts/doc.html brings the lists in when a reader comes near them.
 """
 import argparse
+from functools import cache
+from itertools import product
 import json
 from pathlib import Path
 import re
@@ -23,13 +28,18 @@ HERE = Path(__file__).resolve().parent
 AREAS = ('vpn', 'proxies', 'gateway', 'phone', 'system')
 FIELDS = ('id', 'group', 'level', 'ru', 'en', 'what_ru', 'what_en', 'where', 'guide', 'guide_ok')
 PAGE = 'docs/program/functions'
+EXPERT = PAGE + '-expert'
 MAP = 'docs/development/functions-data.js'
 TEXT = {
     'en': dict(title='All functions', other='[Русский](functions.ru.md)', count='Version {version} includes {count:,} functions. Everyday tasks come first, followed by advanced tools.',
-               simple='For everybody', expert='For experienced people',
+               simple='For everybody', expert='For experienced people', other_expert='[Русский](functions-expert.ru.md)',
+               expert_title='Functions for experienced people', expert_page='{count} functions for experienced people', part='{count} functions in this part',
+               back='These are the advanced tools of version {version}: {count} functions. The everyday ones are on the page [All functions](functions.md).',
                areas=('VPN and connected devices', 'Proxies', 'The gateway and the API', 'The Android app', 'The program itself')),
     'ru': dict(title='Все функции', other='[English](functions.md)', count='В списке для версии {version} всего {count} {noun}. Сначала идут повседневные задачи, затем инструменты для опытных пользователей.',
-               simple='Для всех', expert='Для опытных',
+               simple='Для всех', expert='Для опытных', other_expert='[English](functions-expert.md)',
+               expert_title='Функции для опытных', expert_page='Функции для опытных ({count})', part='В этой части {count} {noun}',
+               back='Инструменты версии {version} для опытных пользователей: {count} {noun}. Повседневные задачи собраны на странице [Все функции](functions.ru.md).',
                areas=('VPN и другие устройства', 'Прокси', 'Шлюз и API', 'Приложение для Android', 'Сама программа')),
 }
 
@@ -59,6 +69,7 @@ def load(folder):
     return found
 
 
+@cache
 def guide(path, code):
     """The document in this language, else in the other one. The lists name it without its folder or with an earlier one."""
     if not path:
@@ -95,34 +106,46 @@ def function_word(count):
     return 'функции' if 2 <= count % 10 <= 4 else 'функций'
 
 
-def render(code, areas, groups, version):
+def render(code, areas, groups, version, page='all'):
+    """`all` has the everyday functions and the headings of the others, `expert` has the lists under those headings."""
     text, rows = TEXT[code], [row for area in AREAS for row in areas[area]]
-    noun = function_word(len(rows))
-    page_title = f'All {len(rows):,} functions' if code == 'en' else f'Все функции ({len(rows)})'
-    blocks = [f'---\ntitle: "{page_title}"\n---\n\n<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->', f'# {text["title"]}', text['other'],
-              text['count'].format(count=len(rows), version=version, noun=noun),
-              '\n'.join(f'- {text[level]}: ' + ' · '.join(f'[{title}](#{level}-{area})' for area, title in zip(AREAS, text['areas'])
-                                                          if any(row['level'] == level for row in areas[area])) for level in ('simple', 'expert'))]
-    for level in ('simple', 'expert'):
-        blocks.append(f'## {text[level]}')
+    level = 'simple' if page == 'all' else 'expert'
+    many = lambda rows: dict(count=len(rows), noun=function_word(len(rows)), version=version)
+    chosen = {name: {area: [row for row in areas[area] if row['level'] == name] for area in AREAS} for name in ('simple', 'expert')}
+    links = lambda name: ' · '.join(f'[{title}](#{name}-{area})' for area, title in zip(AREAS, text['areas']) if chosen[name][area])
+    opening = lambda title: [f'---\ntitle: "{title}"\n---\n\n<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->']
+    if page == 'all':
+        blocks = opening(f'All {len(rows):,} functions' if code == 'en' else f'Все функции ({len(rows)})')
+        blocks += [f'# {text["title"]}', text['other'], text['count'].format(**many(rows)),
+                   '\n'.join(f'- {text[name]}: {links(name)}' for name in ('simple', 'expert')), f'## {text["simple"]}']
+    else:
+        experts = [row for row in rows if row['level'] == 'expert']
+        blocks = opening(text['expert_page'].format(**many(experts)))
+        blocks += [f'# {text["expert_title"]}', text['other_expert'], text['back'].format(**many(experts)), f'- {links("expert")}']
+    for area, title in zip(AREAS, text['areas']):
+        mine = chosen[level][area]
+        if mine:
+            blocks += [f'<a id="{level}-{area}"></a>', f'{"###" if page == "all" else "##"} {title}']
+        for group in dict.fromkeys(row['group'] for row in mine):
+            lines = []
+            for row in mine:
+                if row['group'] == group:
+                    page_of = guide(row['guide'], code) if row['guide_ok'] else None
+                    name = f'[{row[code]}]({"../" + page_of.relative_to(ROOT / "docs").as_posix()})' if page_of else row[code]
+                    if page_of and code == 'en' and page_of.name.endswith('.ru.md'):
+                        name += ' (in Russian)'
+                    place = ''
+                    if row.get('where_en'):
+                        location = row['where_en'] if code == 'en' else row['where']
+                        place = f' · `{location}`'
+                    lines.append(f'- {name}. {row["what_" + code]}{place}')
+            blocks += [f'**{group if code == "ru" else groups[group]}**', '\n'.join(lines)]
+    if page == 'all':
+        blocks.append(f'## {text["expert"]}')
+        there = Path(EXPERT).name + ('.md' if code == 'en' else f'.{code}.md')
         for area, title in zip(AREAS, text['areas']):
-            mine = [row for row in areas[area] if row['level'] == level]
-            if mine:
-                blocks += [f'<a id="{level}-{area}"></a>', f'### {title}']
-            for group in dict.fromkeys(row['group'] for row in mine):
-                lines = []
-                for row in mine:
-                    if row['group'] == group:
-                        page = guide(row['guide'], code) if row['guide_ok'] else None
-                        name = f'[{row[code]}]({"../" + page.relative_to(ROOT / "docs").as_posix()})' if page else row[code]
-                        if page and code == 'en' and page.name.endswith('.ru.md'):
-                            name += ' (in Russian)'
-                        place = ''
-                        if row.get('where_en'):
-                            location = row['where_en'] if code == 'en' else row['where']
-                            place = f' · `{location}`'
-                        lines.append(f'- {name}. {row["what_" + code]}{place}')
-                blocks += [f'**{group if code == "ru" else groups[group]}**', '\n'.join(lines)]
+            if chosen['expert'][area]:
+                blocks += [f'<a id="expert-{area}"></a>', f'### {title}', f'[{text["part"].format(**many(chosen["expert"][area]))}]({there}#expert-{area})']
     return '\n\n'.join(blocks).replace('](../program/', '](') + '\n'
 
 
@@ -193,8 +216,8 @@ def main(argv=None):
         return 0
     stale = []
     version = catalog_version(PRODUCT_VERSION)
-    for code in TEXT:
-        path, text = ROOT / (PAGE + ('.md' if code == 'en' else f'.{code}.md')), render(code, areas, groups, version)
+    for code, (page, place) in product(TEXT, (('all', PAGE), ('expert', EXPERT))):
+        path, text = ROOT / (place + ('.md' if code == 'en' else f'.{code}.md')), render(code, areas, groups, version, page)
         if not path.is_file() or path.read_text(encoding='utf-8') != text:
             stale.append(path.name)
             if not args.check:
