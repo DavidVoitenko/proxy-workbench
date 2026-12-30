@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Мобильді интернет қайта қосылғанша кідіртілді.</string>
     <string name="note_wait_network">Желі күтілуде.</string>
     <string name="other_address">Басқа мекенжай таңдау</string>
-    <string name="page_app">Қолданбаны жүктеп алып, файлды ашыңыз. Android браузерден қолданба орнатуға рұқсат сұрайды. Android 10 не одан кейінгі нұсқасы бар ARM64 телефон қажет.</string>
+    <string name="page_app">Қолданбаны жүктеп алып, файлды ашыңыз. Android браузерден қолданба орнатуға рұқсат сұрайды. Android 8 не одан кейінгі нұсқасы бар ARM64 телефон қажет.</string>
     <string name="page_app_button">Қолданба</string>
     <string name="page_keys">Серверлері бар файлды жүктеп алыңыз. Оны қолданбада ашып, телефон иесі айтқан құпиясөзді енгізіңіз.</string>
     <string name="page_keys_button">Серверлер</string>

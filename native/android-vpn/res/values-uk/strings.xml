@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Пауза до появи мобільного інтернету.</string>
     <string name="note_wait_network">Очікування мережі.</string>
     <string name="other_address">Взяти іншу адресу</string>
-    <string name="page_app">Завантажте застосунок і відкрийте файл. Android запитає, чи можна встановлювати застосунки з браузера. Потрібен телефон ARM64 з Android 10 чи новішим.</string>
+    <string name="page_app">Завантажте застосунок і відкрийте файл. Android запитає, чи можна встановлювати застосунки з браузера. Потрібен телефон ARM64 з Android 8 чи новішим.</string>
     <string name="page_app_button">Застосунок</string>
     <string name="page_keys">Завантажте файл із серверами. Відкрийте його в застосунку й введіть пароль, який вам назве власник телефону.</string>
     <string name="page_keys_button">Сервери</string>

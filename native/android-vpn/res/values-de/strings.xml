@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Pause, bis mobile Daten wieder da sind.</string>
     <string name="note_wait_network">Warten auf ein Netz.</string>
     <string name="other_address">Andere Adresse nehmen</string>
-    <string name="page_app">Laden Sie die App herunter und öffnen Sie die Datei. Android fragt, ob der Browser Apps installieren darf. Nötig ist ein ARM64-Handy mit Android 10 oder neuer.</string>
+    <string name="page_app">Laden Sie die App herunter und öffnen Sie die Datei. Android fragt, ob der Browser Apps installieren darf. Nötig ist ein ARM64-Handy mit Android 8 oder neuer.</string>
     <string name="page_app_button">Die App</string>
     <string name="page_keys">Laden Sie die Datei mit den Servern. Öffnen Sie sie in der App und geben Sie das Passwort ein, das Ihnen der Besitzer des Handys nennt.</string>
     <string name="page_keys_button">Server</string>

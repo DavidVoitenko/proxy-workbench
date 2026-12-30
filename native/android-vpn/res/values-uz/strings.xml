@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">Mobil internet qaytguncha pauzada.</string>
     <string name="note_wait_network">Tarmoq kutilmoqda.</string>
     <string name="other_address">Boshqa manzilni olish</string>
-    <string name="page_app">Ilovani yuklab olib, faylni oching. Android brauzerga ilova o‘rnatishga ruxsat berish-bermaslikni so‘raydi. Android 10 yoki yangiroq tizimli ARM64 telefon kerak.</string>
+    <string name="page_app">Ilovani yuklab olib, faylni oching. Android brauzerga ilova o‘rnatishga ruxsat berish-bermaslikni so‘raydi. Android 8 yoki yangiroq tizimli ARM64 telefon kerak.</string>
     <string name="page_app_button">Ilova</string>
     <string name="page_keys">Serverlar bor faylni yuklab oling. Uni ilovada ochib, telefon egasi aytgan parolni kiriting.</string>
     <string name="page_keys_button">Serverlar</string>

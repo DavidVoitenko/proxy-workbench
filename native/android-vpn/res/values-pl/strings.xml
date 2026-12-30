@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Pauza do powrotu danych komórkowych.</string>
     <string name="note_wait_network">Oczekiwanie na sieć.</string>
     <string name="other_address">Weź inny adres</string>
-    <string name="page_app">Pobierz aplikację i otwórz plik. Android zapyta, czy przeglądarka może instalować aplikacje. Potrzebny jest telefon ARM64 z Androidem 10 lub nowszym.</string>
+    <string name="page_app">Pobierz aplikację i otwórz plik. Android zapyta, czy przeglądarka może instalować aplikacje. Potrzebny jest telefon ARM64 z Androidem 8 lub nowszym.</string>
     <string name="page_app_button">Aplikacja</string>
     <string name="page_keys">Pobierz plik z serwerami. Otwórz go w aplikacji i wpisz hasło, które poda ci właściciel telefonu.</string>
     <string name="page_keys_button">Serwery</string>

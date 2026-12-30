@@ -323,7 +323,7 @@
     <string name="note_wait_mobile">မိုဘိုင်းဒေတာ ပြန်ရမချင်း ခဏရပ်ထားသည်။</string>
     <string name="note_wait_network">ကွန်ရက်ကို စောင့်နေသည်။</string>
     <string name="other_address">အခြားလိပ်စာယူရန်</string>
-    <string name="page_app">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ပြီး ဖိုင်ကို ဖွင့်ပါ။ ဘရောက်ဇာမှ အက်ပ်ထည့်သွင်းခွင့်ပြုမပြု Android က မေးမည်။ Android 10 နှင့်အထက်ရှိသော ARM64 ဖုန်း လိုအပ်သည်။</string>
+    <string name="page_app">အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ပြီး ဖိုင်ကို ဖွင့်ပါ။ ဘရောက်ဇာမှ အက်ပ်ထည့်သွင်းခွင့်ပြုမပြု Android က မေးမည်။ Android 8 နှင့်အထက်ရှိသော ARM64 ဖုန်း လိုအပ်သည်။</string>
     <string name="page_app_button">အက်ပ်</string>
     <string name="page_keys">ဆာဗာများပါသော ဖိုင်ကို ဒေါင်းလုဒ်လုပ်ပါ။ အက်ပ်ထဲတွင် ဖွင့်ပြီး ဖုန်းပိုင်ရှင်ထံမှ စကားဝှက်ကို မေးထည့်ပါ။</string>
     <string name="page_keys_button">ဆာဗာများ</string>

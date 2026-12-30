@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">Tạm dừng đến khi có lại dữ liệu di động.</string>
     <string name="note_wait_network">Đang chờ mạng.</string>
     <string name="other_address">Dùng địa chỉ khác</string>
-    <string name="page_app">Tải ứng dụng xuống rồi mở tệp. Android sẽ hỏi bạn có cho phép trình duyệt cài ứng dụng không. Cần điện thoại dùng kiến trúc ARM64 và Android 10 trở lên.</string>
+    <string name="page_app">Tải ứng dụng xuống rồi mở tệp. Android sẽ hỏi bạn có cho phép trình duyệt cài ứng dụng không. Cần điện thoại dùng kiến trúc ARM64 và Android 8 trở lên.</string>
     <string name="page_app_button">Ứng dụng</string>
     <string name="page_keys">Tải tệp máy chủ xuống. Mở tệp trong ứng dụng rồi nhập mật khẩu do chủ điện thoại cung cấp.</string>
     <string name="page_keys_button">Máy chủ</string>

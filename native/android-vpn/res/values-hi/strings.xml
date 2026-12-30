@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">मोबाइल डेटा वापस आने तक रुका हुआ है।</string>
     <string name="note_wait_network">नेटवर्क का इंतज़ार है।</string>
     <string name="other_address">दूसरा पता लें</string>
-    <string name="page_app">ऐप डाउनलोड करके फ़ाइल खोलें। Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। इसके लिए ARM64 फ़ोन और Android 10 या नया वर्शन चाहिए।</string>
+    <string name="page_app">ऐप डाउनलोड करके फ़ाइल खोलें। Android पूछेगा कि ब्राउज़र ऐप इंस्टॉल कर सकता है या नहीं। इसके लिए ARM64 फ़ोन और Android 8 या नया वर्शन चाहिए।</string>
     <string name="page_app_button">ऐप</string>
     <string name="page_keys">सर्वर वाली फ़ाइल डाउनलोड करें। इसे ऐप में खोलें और फ़ोन के मालिक से मिला पासवर्ड डालें।</string>
     <string name="page_keys_button">सर्वर</string>
