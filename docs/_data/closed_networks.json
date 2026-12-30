@@ -1,0 +1,623 @@
+{
+ "schema": 1,
+ "date": "2026-12-23",
+ "kinds": {
+  "entropy-and-poison": {
+   "vless-reality · rare": "yes",
+   "vless-reality · hosting": "yes",
+   "vless-reality · approved": "yes",
+   "vless-reality-xhttp · rare": "yes",
+   "vless-reality-xhttp · hosting": "yes",
+   "vless-reality-xhttp · approved": "yes",
+   "vless-reality-grpc · rare": "yes",
+   "vless-reality-grpc · hosting": "yes",
+   "vless-reality-grpc · approved": "yes",
+   "vless-ws · cdn": "yes",
+   "vmess-ws · cdn": "yes",
+   "vless-ws · rare": "yes",
+   "vmess-ws · rare": "yes",
+   "trojan · hosting": "yes",
+   "ss-2022 · hosting": "chance",
+   "ss-aead · hosting": "chance",
+   "anytls · hosting": "yes",
+   "hysteria2 · hosting": "yes",
+   "hysteria2-obfs · hosting": "yes",
+   "tuic · hosting": "yes",
+   "http · hosting": "no",
+   "socks5 · hosting": "no",
+   "trojan · rare": "yes",
+   "ss-2022 · rare": "chance",
+   "ss-aead · rare": "chance",
+   "anytls · rare": "yes",
+   "hysteria2 · rare": "yes",
+   "hysteria2-obfs · rare": "yes",
+   "tuic · rare": "yes",
+   "http · rare": "no",
+   "socks5 · rare": "no",
+   "wireguard · rare": "no",
+   "amneziawg · rare": "yes"
+  },
+  "names-and-freeze": {
+   "vless-reality · rare": "yes",
+   "vless-reality · hosting": "cut",
+   "vless-reality · approved": "yes",
+   "vless-reality-xhttp · rare": "yes",
+   "vless-reality-xhttp · hosting": "cut",
+   "vless-reality-xhttp · approved": "yes",
+   "vless-reality-grpc · rare": "yes",
+   "vless-reality-grpc · hosting": "cut",
+   "vless-reality-grpc · approved": "yes",
+   "vless-ws · cdn": "cut",
+   "vmess-ws · cdn": "cut",
+   "vless-ws · rare": "yes",
+   "vmess-ws · rare": "yes",
+   "trojan · hosting": "cut",
+   "ss-2022 · hosting": "cut",
+   "ss-aead · hosting": "cut",
+   "anytls · hosting": "cut",
+   "hysteria2 · hosting": "no",
+   "hysteria2-obfs · hosting": "yes",
+   "tuic · hosting": "no",
+   "http · hosting": "no",
+   "socks5 · hosting": "no",
+   "trojan · rare": "yes",
+   "ss-2022 · rare": "yes",
+   "ss-aead · rare": "yes",
+   "anytls · rare": "yes",
+   "hysteria2 · rare": "no",
+   "hysteria2-obfs · rare": "yes",
+   "tuic · rare": "no",
+   "http · rare": "no",
+   "socks5 · rare": "no",
+   "wireguard · rare": "no",
+   "amneziawg · rare": "yes"
+  },
+  "names-and-freeze-mobile": {
+   "vless-reality · rare": "no",
+   "vless-reality · hosting": "no",
+   "vless-reality · approved": "yes",
+   "vless-reality-xhttp · rare": "no",
+   "vless-reality-xhttp · hosting": "no",
+   "vless-reality-xhttp · approved": "yes",
+   "vless-reality-grpc · rare": "no",
+   "vless-reality-grpc · hosting": "no",
+   "vless-reality-grpc · approved": "yes",
+   "vless-ws · cdn": "no",
+   "vmess-ws · cdn": "no",
+   "vless-ws · rare": "no",
+   "vmess-ws · rare": "no",
+   "trojan · hosting": "no",
+   "ss-2022 · hosting": "no",
+   "ss-aead · hosting": "no",
+   "anytls · hosting": "no",
+   "hysteria2 · hosting": "no",
+   "hysteria2-obfs · hosting": "no",
+   "tuic · hosting": "no",
+   "http · hosting": "no",
+   "socks5 · hosting": "no",
+   "trojan · rare": "no",
+   "ss-2022 · rare": "no",
+   "ss-aead · rare": "no",
+   "anytls · rare": "no",
+   "hysteria2 · rare": "no",
+   "hysteria2-obfs · rare": "no",
+   "tuic · rare": "no",
+   "http · rare": "no",
+   "socks5 · rare": "no",
+   "wireguard · rare": "no",
+   "amneziawg · rare": "no"
+  },
+  "open": {
+   "vless-reality · rare": "yes",
+   "vless-reality · hosting": "yes",
+   "vless-reality · approved": "yes",
+   "vless-reality-xhttp · rare": "yes",
+   "vless-reality-xhttp · hosting": "yes",
+   "vless-reality-xhttp · approved": "yes",
+   "vless-reality-grpc · rare": "yes",
+   "vless-reality-grpc · hosting": "yes",
+   "vless-reality-grpc · approved": "yes",
+   "vless-ws · cdn": "yes",
+   "vmess-ws · cdn": "yes",
+   "vless-ws · rare": "yes",
+   "vmess-ws · rare": "yes",
+   "trojan · hosting": "yes",
+   "ss-2022 · hosting": "yes",
+   "ss-aead · hosting": "yes",
+   "anytls · hosting": "yes",
+   "hysteria2 · hosting": "yes",
+   "hysteria2-obfs · hosting": "yes",
+   "tuic · hosting": "yes",
+   "http · hosting": "yes",
+   "socks5 · hosting": "yes",
+   "trojan · rare": "yes",
+   "ss-2022 · rare": "yes",
+   "ss-aead · rare": "yes",
+   "anytls · rare": "yes",
+   "hysteria2 · rare": "yes",
+   "hysteria2-obfs · rare": "yes",
+   "tuic · rare": "yes",
+   "http · rare": "yes",
+   "socks5 · rare": "yes",
+   "wireguard · rare": "yes",
+   "amneziawg · rare": "yes"
+  },
+  "reassembling": {
+   "vless-reality · rare": "yes",
+   "vless-reality · hosting": "yes",
+   "vless-reality · approved": "yes",
+   "vless-reality-xhttp · rare": "yes",
+   "vless-reality-xhttp · hosting": "yes",
+   "vless-reality-xhttp · approved": "yes",
+   "vless-reality-grpc · rare": "yes",
+   "vless-reality-grpc · hosting": "yes",
+   "vless-reality-grpc · approved": "yes",
+   "vless-ws · cdn": "no",
+   "vmess-ws · cdn": "no",
+   "vless-ws · rare": "yes",
+   "vmess-ws · rare": "yes",
+   "trojan · hosting": "yes",
+   "ss-2022 · hosting": "no",
+   "ss-aead · hosting": "no",
+   "anytls · hosting": "yes",
+   "hysteria2 · hosting": "no",
+   "hysteria2-obfs · hosting": "no",
+   "tuic · hosting": "no",
+   "http · hosting": "no",
+   "socks5 · hosting": "no",
+   "trojan · rare": "yes",
+   "ss-2022 · rare": "no",
+   "ss-aead · rare": "no",
+   "anytls · rare": "yes",
+   "hysteria2 · rare": "no",
+   "hysteria2-obfs · rare": "no",
+   "tuic · rare": "no",
+   "http · rare": "no",
+   "socks5 · rare": "no",
+   "wireguard · rare": "no",
+   "amneziawg · rare": "no"
+  },
+  "reassembling-hard": {
+   "vless-reality · rare": "no",
+   "vless-reality · hosting": "no",
+   "vless-reality · approved": "no",
+   "vless-reality-xhttp · rare": "no",
+   "vless-reality-xhttp · hosting": "no",
+   "vless-reality-xhttp · approved": "no",
+   "vless-reality-grpc · rare": "no",
+   "vless-reality-grpc · hosting": "no",
+   "vless-reality-grpc · approved": "no",
+   "vless-ws · cdn": "no",
+   "vmess-ws · cdn": "no",
+   "vless-ws · rare": "no",
+   "vmess-ws · rare": "no",
+   "trojan · hosting": "no",
+   "ss-2022 · hosting": "no",
+   "ss-aead · hosting": "no",
+   "anytls · hosting": "no",
+   "hysteria2 · hosting": "no",
+   "hysteria2-obfs · hosting": "no",
+   "tuic · hosting": "no",
+   "http · hosting": "no",
+   "socks5 · hosting": "no",
+   "trojan · rare": "no",
+   "ss-2022 · rare": "no",
+   "ss-aead · rare": "no",
+   "anytls · rare": "no",
+   "hysteria2 · rare": "no",
+   "hysteria2-obfs · rare": "no",
+   "tuic · rare": "no",
+   "http · rare": "no",
+   "socks5 · rare": "no",
+   "wireguard · rare": "no",
+   "amneziawg · rare": "no"
+  }
+ },
+ "presses": {
+  "entropy-and-poison": {
+   "computer": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 26,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 17,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "partly",
+     "way": "public",
+     "seconds": 22,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 2,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "partly",
+     "way": "public",
+     "seconds": 52,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    },
+    "none": {
+     "opens": "yes",
+     "way": "without_server",
+     "seconds": 76,
+     "hidden": false
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 0,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    }
+   }
+  },
+  "names-and-freeze": {
+   "computer": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 16,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 17,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 22,
+     "hidden": true
+    },
+    "none": {
+     "opens": "partly",
+     "way": "without_server",
+     "seconds": 56,
+     "hidden": false
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 2,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 56,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 3,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    },
+    "none": {
+     "opens": "yes",
+     "way": "without_server",
+     "seconds": 64,
+     "hidden": false
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 0,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 14,
+     "hidden": true
+    }
+   }
+  },
+  "names-and-freeze-mobile": {
+   "computer": {
+    "all": {
+     "opens": "no"
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 19,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 19,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "no"
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 19,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 12,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 12,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "no"
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "reserve",
+     "seconds": 12,
+     "hidden": true
+    }
+   }
+  },
+  "open": {
+   "computer": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 17,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 10,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 19,
+     "hidden": true
+    },
+    "none": {
+     "opens": "yes",
+     "way": "without_server",
+     "seconds": 47,
+     "hidden": false
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 3,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 35,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 3,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    },
+    "none": {
+     "opens": "yes",
+     "way": "without_server",
+     "seconds": 58,
+     "hidden": false
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 0,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 14,
+     "hidden": true
+    }
+   }
+  },
+  "reassembling": {
+   "computer": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 19,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 14,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 19,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 2,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 54,
+     "hidden": true
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 3,
+     "hidden": true
+    },
+    "closed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 2,
+     "hidden": true
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "yes",
+     "way": "own",
+     "seconds": 1,
+     "hidden": true
+    },
+    "packed": {
+     "opens": "yes",
+     "way": "public",
+     "seconds": 14,
+     "hidden": true
+    }
+   }
+  },
+  "reassembling-hard": {
+   "computer": {
+    "all": {
+     "opens": "no"
+    },
+    "closed": {
+     "opens": "no"
+    }
+   },
+   "computer-with-core": {
+    "all": {
+     "opens": "no"
+    },
+    "closed": {
+     "opens": "no"
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "no"
+    },
+    "packed": {
+     "opens": "no"
+    }
+   },
+   "phone": {
+    "all": {
+     "opens": "no"
+    },
+    "closed": {
+     "opens": "no"
+    },
+    "none": {
+     "opens": "no"
+    },
+    "own": {
+     "opens": "no"
+    },
+    "packed": {
+     "opens": "no"
+    }
+   }
+  }
+ }
+}
