@@ -63,7 +63,7 @@ Everybody who has sent changes for this version is named at the end of the relea
 Three things help most:
 
 1. **What you pressed and what you saw.** The exact words on the page are better than a description.
-2. **The version and the system**, for example "4.6.1, Windows 11".
+2. **The version and the system**, for example "4.7.0, Windows 11".
 3. **What you have already tried.** The guide [It does not work](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.md) solves the most common cases.
 
 Please leave out passwords, links to your servers, your address and the names of sites that you do not want to show. Everybody can read this page.
@@ -75,7 +75,7 @@ Did somebody help you? Press **Mark as answer**, and the next person finds it at
 Быстрее всего помогают три вещи:
 
 1. **Что вы нажали и что увидели.** Точные слова со страницы лучше пересказа.
-2. **Версия и система**, например «4.6.1, Windows 11».
+2. **Версия и система**, например «4.7.0, Windows 11».
 3. **Что вы уже пробовали.** Частые случаи разобраны в руководстве [«Не работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.ru.md).
 
 Не пишите пароли, ссылки на свои серверы, свой адрес и названия сайтов, которые не хотите показывать. Эту страницу видят все.
@@ -151,14 +151,14 @@ One step to install, and the system no longer warns about the file. In a comment
 
 Установка в один шаг, и система больше не предупреждает о файле. В комментарии назовите магазин, которым пользуетесь.
 
-## ideas: Older phones: 32-bit processors and Android below 10 / Старые телефоны: 32-битные процессоры и Android ниже 10
-The app needs Android 10 and a 64-bit processor today. Many phones in use are older.
+## ideas: Older phones: Android below 8 / Старые телефоны: Android ниже 8
+From version 4.7.0 the app runs on Android 8 and later, on 32-bit and 64-bit processors. Some phones in use are older.
 
 Press the arrow if you have such a phone. In a comment, name the model and the version of Android.
 
 ---
 
-Сейчас нужны Android 10 и 64-битный процессор. У многих телефоны старше.
+С версии 4.7.0 приложение работает на Android 8 и новее, на 32-битных и 64-битных процессорах. У некоторых телефоны старше.
 
 Нажмите стрелку, если у вас такой телефон. В комментарии назовите модель и версию Android.
 

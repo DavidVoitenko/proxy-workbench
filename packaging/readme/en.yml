@@ -9,8 +9,8 @@ intro.vpn: "**A site does not open?** Press **Connect**. The app finds a server 
 intro.proxies: "**Need proxies for your own program or script?** Type your site and press **Find**. You get the proxies that open it and copy them with one button."
 intro.check: "Windows, macOS, Linux and Android. On iPhone and iPad, use a VPN profile. No account, open source."
 intro.free: "**Why is it free?** The servers belong to strangers, the project has none of its own. So do not type passwords or open your bank through them."
-release.title: "What’s new in 4.6"
-release.highlights: "[Check your ping before a game](@game_mode) · [Share a server with family](@start_family) · [Set up OpenWrt](@start_openwrt_vpn) · [Add a proxy to Telegram](@start_tgproxy)"
+release.title: "What’s new in 4.7"
+release.highlights: "[Exit through your home while travelling](@start_home_exit) · [Travel kit before a trip](@start_before_a_trip) · [Share a server with family](@start_family)"
 # The first screen of the README, under the pictures of the app.
 top.sample: "The app with example data."
 top.short: "Example data."

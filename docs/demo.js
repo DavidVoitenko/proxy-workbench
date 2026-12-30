@@ -3714,7 +3714,7 @@ async function openScopeDialog() {
 'use strict';
 
 const $ = id => document.getElementById(id);
-const PRODUCT_VERSION = '4.6.0';
+const PRODUCT_VERSION = '4.7.0';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
 let state = {};
@@ -21525,7 +21525,9 @@ const appleHomeState = (() => {
     const turn = revision;
     poll = setTimeout(async () => {
       try {
-        await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        const result = await api('/api/unblock', {action: 'state'}, {timeoutMs: 10000});
+        if (turn !== revision) return;
+        if (result?.tools) apply(result.tools);
       } catch { /* The local service may come back before the link expires. */ }
       if (turn === revision) watch();
     }, 2000);
@@ -21618,13 +21620,15 @@ const appleHomeState = (() => {
       finish(result.ok ? 'stopped' : 'failed');
     } catch { if (turn === revision) say('failed'); }
   };
-  return tools => {
+  function apply(tools) {
     sharing = Boolean(tools.wifi?.running);
     el('stop').hidden = !sharing || mode !== 'wifi';
     if (delivery && tools.apple?.delivery === delivery && !tools.apple.running) {
+      delivery = '';
       finish(tools.apple.state === 'delivered' ? 'received' : 'ended');
     } else watch();
-  };
+  }
+  return apply;
 })();
 
 // The better way of each newly opened site: two ticks that are saved at once, and the list of ways.
@@ -44998,7 +45002,7 @@ document.addEventListener('pwb:language', () => {
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'wg-conf']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'vault', 'undo', 'torrents', 'safe', 'guard', 'wg-conf', 'nearby', 'repair']) el(id).hidden = false;
     sheets.get('country').parent = 'countries';
     sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
     sheets.get('how').parent = 'countries';

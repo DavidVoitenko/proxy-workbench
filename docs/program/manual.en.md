@@ -304,7 +304,7 @@ Open **All ways and settings** for these.
 - You can choose up to four countries for up to 20 sites. If you also pin a server for that site, both rules must select the same exit or the site will not open. Tor and stronger protection still take priority.
 - Under **Which sites go through the connection → More settings**, select a [network mode](../vpn/network-modes.md) and reconnect. Weak connection reduces background checks, Strict network looks for servers on ports 443 and 80, and Two paths compares two servers for required sites.
 - All three modes start off. If the app suggests a change, you can decline and it will remember your choice.
-- In versions after 4.7.0, the app can compare the direct way and the VPN when you first open a site and remember the better one for 6 hours. It starts off, and what you send goes out once. [The better way for each new site](../vpn/network-modes.md#the-better-way-for-each-new-site)
+- From version 4.7.0 the app can compare the direct way and the VPN when you first open a site and remember the better one for 6 hours. It starts off, and what you send goes out once. [The better way for each new site](../vpn/network-modes.md#the-better-way-for-each-new-site)
 - **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Asks for the addresses of sites over a protected channel. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
 

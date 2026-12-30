@@ -79,7 +79,7 @@ class FdroidRecipeTests(unittest.TestCase):
         text = check_recipe.submission(commit)
         self.assertEqual(check_recipe.parse_metadata(text)[0]['Builds'][-1]['commit'], commit)
         with self.assertRaisesRegex(ValueError, 'full commit'):
-            check_recipe.submission('v4.6.0')
+            check_recipe.submission('v4.7.0')
 
     def test_source_tree_has_nothing_that_the_scanner_refuses(self):
         found = check_recipe.tree_findings(
@@ -188,16 +188,16 @@ class PackageOfAStoreTests(unittest.TestCase):
     def test_manifest_and_source_of_a_store(self):
         with tempfile.TemporaryDirectory() as temp:
             build = Path(temp)
-            RELEASE['for_store']('v4.6.0', build)
+            RELEASE['for_store']('v4.7.0', build)
             store = (build / 'AndroidManifest.xml').read_text(encoding='utf-8')
             java = (build / 'Delivery.java').read_text(encoding='utf-8')
-            RELEASE['manifest']('v4.6.0', build / 'ours.xml')
+            RELEASE['manifest']('v4.7.0', build / 'ours.xml')
             ours = (build / 'ours.xml').read_text(encoding='utf-8')
         for word in RELEASE['SELF_UPDATE']:
             with self.subTest(word):
                 self.assertIn(f'"{word}"', ours)
                 self.assertNotIn(f'"{word}"', store)
-        for word in ('android.permission.BIND_VPN_SERVICE', 'android.permission.INTERNET', '".TunnelService"', '".Restarted"', '"4006000"'):
+        for word in ('android.permission.BIND_VPN_SERVICE', 'android.permission.INTERNET', '".TunnelService"', '".Restarted"', '"4007000"'):
             self.assertIn(word, store)
         self.assertIn('boolean STORE = true;', java)
         self.assertIn('boolean STORE = false;', (ANDROID / 'src/update/Delivery.java').read_text(encoding='utf-8'))
@@ -227,7 +227,7 @@ class PackageOfAStoreTests(unittest.TestCase):
     def test_finished_package_is_looked_into(self):
         names = RELEASE['contents']('arm64', tor=False)
         self.assertEqual(RELEASE['contents']('arm64') - names, {'lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt'})
-        badging = "package: name='org.proxyworkbench.vpn' versionCode='4006000' versionName='4.6.0'"
+        badging = "package: name='org.proxyworkbench.vpn' versionCode='4007000' versionName='4.7.0'"
         tree = 'A: android:permission="android.permission.BIND_VPN_SERVICE"'
 
         def look(files, badging=badging, tree=tree):
@@ -239,13 +239,13 @@ class PackageOfAStoreTests(unittest.TestCase):
                 with zipfile.ZipFile(apk, 'w') as archive:
                     for name in sorted(files):
                         archive.writestr(name, b'x')
-                return check_recipe.check_apk(apk, 'aapt2', 'v4.6.0', runner=aapt2)
+                return check_recipe.check_apk(apk, 'aapt2', 'v4.7.0', runner=aapt2)
 
         self.assertEqual(look(names), len(names))
         for label, files, extra, pattern in (
             ('Tor', names | {'lib/arm64-v8a/libtor.so'}, {}, 'libtor'),
             ('a missing file', names - {'classes.dex'}, {}, 'classes.dex'),
-            ('version', names, {'badging': badging.replace('4.6.0', '4.5.0')}, 'not 4.6.0'),
+            ('version', names, {'badging': badging.replace('4.7.0', '4.5.0')}, 'not 4.7.0'),
             ('may install', names, {'tree': tree + ' android.permission.REQUEST_INSTALL_PACKAGES'}, 'must not have'),
             ('daily look', names, {'tree': tree + ' ".UpdateJob"'}, 'must not have'),
         ):

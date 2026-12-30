@@ -1,7 +1,7 @@
 # Android 8 and 9: old phones and TV boxes
 [Русский](old-android.ru.md)
 
-Workbench VPN runs on Android 8.0, 8.1 and 9 from the version after 4.6.0. Version 4.6.0 and older need Android 10. The button, the search for servers and the other pages are the same as on a new phone. This page tells what an old Android does differently.
+Workbench VPN runs on Android 8.0, 8.1 and 9 from version 4.7.0. Version 4.6.1 and older need Android 10. The button, the search for servers and the other pages are the same as on a new phone. This page tells what an old Android does differently.
 
 ## Install the app
 

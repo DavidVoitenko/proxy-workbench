@@ -67,7 +67,7 @@ Other sites share the first server to answer the control request. The service do
 
 ## The better way for each new site
 
-Some sites open better past the VPN: they are near you, or they refuse the address of a server. Others open only through it. In versions after 4.6.0 the app can find this out by itself. The setting starts off.
+Some sites open better past the VPN: they are near you, or they refuse the address of a server. Others open only through it. From version 4.7.0 the app can find this out by itself. The setting starts off.
 
 1. Open **Internet → All ways and settings → Choose which sites go through the connection**.
 2. Under **The better way for each new site**, tick **Compare the direct way and the VPN**. It is saved at once, and you do not have to reconnect.

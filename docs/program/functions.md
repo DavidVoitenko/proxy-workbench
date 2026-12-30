@@ -8,7 +8,7 @@ title: "All 1,401 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.6.0 includes 1,401 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)

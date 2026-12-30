@@ -10,7 +10,6 @@
 - Windows と Mac のインストーラーに署名し、更新後も設定が引き継がれるか確認します。
 - Google Play と F-Droid で Workbench VPN を公開します。
 - スマートフォンの VPN 接続をゲーム機と共有して、オンライン対戦とボイスチャットを試します。
-- 家族で使うサーバーのアドレスをまとめて変更できるようにします。
 - VPN と Android アプリのセキュリティ監査を第三者に依頼し、結果を公開します。
 
 [優先する項目に投票する](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案する](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [ロシア語のロードマップを見る](https://proxyworkbench.com/roadmap.html)

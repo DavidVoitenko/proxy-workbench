@@ -21,9 +21,9 @@ RepoType: git
 Repo: https://github.com/DavidVoitenko/proxy-workbench.git
 
 Builds:
-  - versionName: 4.6.0
-    versionCode: 4006000
-    commit: v4.6.0
+  - versionName: 4.7.0
+    versionCode: 4007000
+    commit: v4.7.0
     subdir: packaging/stores/fdroid
     sudo:
       - apt-get update
@@ -58,5 +58,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: 
   packaging/fdroid/metadata/org.proxyworkbench.vpn.yml|CurrentVersionCode:\s*(\d+)|.|CurrentVersion:\s*([\d.]+)
-CurrentVersion: 4.6.0
-CurrentVersionCode: 4006000
+CurrentVersion: 4.7.0
+CurrentVersionCode: 4007000

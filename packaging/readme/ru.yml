@@ -8,8 +8,8 @@ intro.vpn: "**Не открывается сайт?** Нажмите **Подк�
 intro.proxies: "**Нужны прокси для своей программы или скрипта?** Впишите сайт и нажмите **Найти**. Вы получите прокси, которые его открывают, и скопируете их одной кнопкой."
 intro.check: "Windows, macOS, Linux и Android. На iPhone и iPad можно установить профиль VPN. Без регистрации, с открытым кодом."
 intro.free: "**Почему бесплатно?** Серверы держат незнакомые люди, своих у проекта нет. Поэтому не вводите через них пароли и не открывайте банк."
-release.title: "Что нового в 4.6"
-release.highlights: "[Проверить пинг перед игрой](@game_mode) · [Поделиться сервером с близкими](@start_family) · [Настроить OpenWrt](@start_openwrt_vpn) · [Добавить прокси в Telegram](@start_tgproxy)"
+release.title: "Что нового в 4.7"
+release.highlights: "[Выход через свой дом в поездке](@start_home_exit) · [Набор перед поездкой](@start_before_a_trip) · [Поделиться сервером с близкими](@start_family)"
 # The first screen of the README, under the pictures of the app.
 top.sample: "Программа с данными для примера."
 top.short: "Данные для примера."
