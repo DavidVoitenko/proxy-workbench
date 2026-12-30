@@ -68,6 +68,8 @@ class PlacesInGuides(unittest.TestCase):
                 self.assertIn(firewall, table['workspace.' + name], name)
             for name in ('unblock.homepc.stopped', 'unblock.homepc.disconnected', 'unblock.homepc.ends', 'gameUi.invite.closed', 'gameUi.invite.revoked'):
                 self.assertIn('WireGuard', table['workspace.' + name], name)
+            self.assertNotRegex(table['workspace.unblock.homepc.reviewTtl'], 'automatic|сам')         # A running tunnel stays.
+            self.assertNotRegex(table['workspace.unblock.homepc.tunnelStays'], r'\bports?\b|[Пп]орт')    # The line beside it says that.
         for guide, firewall in (('home-pc-remote.md', 'firewall'), ('home-pc-remote.ru.md', 'сетевом экране'),
                                 ('minecraft-with-friend.md', 'firewall'), ('minecraft-with-friend.ru.md', 'сетевом экране')):
             text = (ROOT / 'docs/start' / guide).read_text(encoding='utf-8')

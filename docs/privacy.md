@@ -20,7 +20,7 @@
 
 | Action | Destination and controls |
 | --- | --- |
-| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. If you turned on **Backup download places**, `raw.githubusercontent.com`, `cdn.jsdelivr.net`, `proxyworkbench.com` and your own address see the request too: on a computer when GitHub does not respond, on Android at every check. |
+| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. If you turned on **Backup download places**, `raw.githubusercontent.com`, `cdn.jsdelivr.net`, `proxyworkbench.com` and your own address see the request too when GitHub does not respond or does not give the file. On Android your own address is asked at every check. |
 | Links to GitHub | Discussions, releases and report forms open `github.com` in your browser. Nothing is posted until you submit it. |
 | Block ads and trackers | Only after you switch it on: downloads the public list from `adguardteam.github.io`, again once every 7 days while connected. |
 | Collect and check proxies | List hosts from your selected sources see your IP. Disable downloads or pass `--no-sources` to check local files only. Checks target `https://example.com/` by default; use `--no-gateway` to leave the local gateway off. |
