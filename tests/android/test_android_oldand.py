@@ -267,7 +267,11 @@ class OldAndroidApiGuardTests(unittest.TestCase):
             self.assertIn(f"system-images;android-{image};x86_64', device: pixel", workflow)
         self.assertEqual((workflow.count('key: yes}'), workflow.count('memory: 1024, ')), (3, 1))
         self.assertIn('tests/device/open_key.py packages/workbench-vpn-x86_64-test.apk', workflow)
-        self.assertIn("-memory ${{ matrix.memory || 3072 }}", workflow)
+        # boot.sh starts the emulator, and its third word is the memory.
+        self.assertIn("boot.sh \"$SERIAL\" ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.memory || 3072 }}", workflow)
+        boot = read('tests/device/boot.sh')
+        self.assertIn('memory=${3:-3072}', boot)
+        self.assertIn('-memory "$memory"', boot)
         self.assertIn('self.api in (26, 27, 28, 29, 36)', read('tests/device/leaktest.py'))
 
     def test_safe_api_28_and_29_calls_are_guarded(self):
