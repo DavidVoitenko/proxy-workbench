@@ -25864,7 +25864,10 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock.ob-ready :focus-visible:not(.pw-lens) {
   outline: 3px solid var(--pw-accent) !important; outline-offset: 3px;
 }
-#page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, #ob-main) { visibility: hidden; }
+#page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, .ob-section, #ob-main) { visibility: hidden; }
+/* The page opens before the connection is loaded. A wait that a person can notice is named, a short one shows nothing. */
+#page-unblock #ob-hero[data-phase="loading"] #ob-state { animation: ob-named 1ms .7s both; }
+@keyframes ob-named { from { visibility: hidden; } to { visibility: visible; } }
 #page-unblock[data-ob-disabled] #ob-home { display: none; }
 #page-unblock.ob-ready .page-heading { margin: 0 !important; padding: 0 !important; }
 #page-unblock.ob-ready #ob-main {
