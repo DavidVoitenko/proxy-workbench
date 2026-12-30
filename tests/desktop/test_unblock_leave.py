@@ -521,7 +521,7 @@ class PlaceTests(unittest.TestCase):
     def test_a_folder_of_the_persons_choice_keeps_his_files(self):
         found = layout(self.home, 'environment', 'Documents')
         ours = ('unblock/nodes.json', 'proxies.sqlite3-wal', 'gui-settings.json', 'desktop-preferences.json', 'personal.pwv',
-                'vpn-core/mihomo', 'logs/x', 'cache/y')
+                'vpn-core/mihomo', 'vpn-peers/peers.json', 'logs/x', 'cache/y')
         self.fill(found.data, *ours, 'thesis.docx', 'photos/1.jpg', 'personality.txt', 'guide.pdf')
         places = removal.places(found, home=self.home, environ={}, platform='linux')
         shown = removal.plan(places)
