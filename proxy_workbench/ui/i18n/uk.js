@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "Віддалений доступ зупинено, бо захист активний.",
     'workspace.unblock.homepc.hostProfile': "Профіль для цього комп’ютера",
     'workspace.unblock.homepc.hostHint': "Збережіть цей профіль на домашньому комп’ютері й застосуйте його у WireGuard. Перед підключенням обмежте доступ брандмауером.",
+    'workspace.unblock.homepc.tunnelStays': "Профіль цього комп’ютера працює у WireGuard сам по собі. Коли закриєте доступ або мине термін, вимкніть цей тунель і у WireGuard або застосуйте новий профіль. Порти WireGuard не обмежує, це робить лише брандмауер.",
     'workspace.unblock.homepc.turnOff': "Вимкнути доступ",
     'workspace.unblock.homepc.what': "Що відкрити",
     'workspace.unblock.homepc.s.desktop': "Робочий стіл (RDP)",

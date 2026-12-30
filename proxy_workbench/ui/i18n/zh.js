@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "保护功能已启用，远程访问已停止。",
     'workspace.unblock.homepc.hostProfile': "此电脑的配置",
     'workspace.unblock.homepc.hostHint': "将此配置保存在家用电脑上，并在 WireGuard 中应用。连接前请用防火墙限制访问。",
+    'workspace.unblock.homepc.tunnelStays': "此电脑的配置在 WireGuard 中独立运行。关闭访问或到期后，请在 WireGuard 中也关闭该隧道，或应用新配置。WireGuard 不限制端口，只有防火墙会限制。",
     'workspace.unblock.homepc.turnOff': "关闭访问",
     'workspace.unblock.homepc.what': "要开放什么",
     'workspace.unblock.homepc.s.desktop': "桌面（RDP）",

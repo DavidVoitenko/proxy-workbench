@@ -27,7 +27,7 @@ The short path is in **Internet → All ways and settings → Games → Invite a
 2. Confirm consent and press **Create invitation**. The window shows the in-game address (`10.66.0.1:port`), copy buttons for the `wireguard://` link and client config, and a WireGuard QR code for your friend (the link itself is kept off screen because it contains a private key). Your friend will see this computer's address; only the chosen game port is open, and other ports, your home network and the internet stay closed.
 3. Keep the host config on this computer and apply it in WireGuard together with your firewall rule. Send only the link, QR code or client config privately to your friend.
 4. When your friend connects through the local gate, the invitation list shows **Friend connected**.
-5. Press **Close access** to immediately revoke every Minecraft invitation and close the gate. Active protection modes (kill switch, Always hide my address, extra protection or Tor) always take priority and block invitations.
+5. Press **Close access** to immediately revoke every Minecraft invitation and close the gate. Active protection modes (kill switch, Always hide my address, extra protection or Tor) always take priority and block invitations. The profile for this computer works in WireGuard on its own. When you close access or the time is over, turn that tunnel off in WireGuard too, or apply the new profile. WireGuard does not limit ports, only your firewall does.
 
 ## 1. WireGuard · UDP 51820
 

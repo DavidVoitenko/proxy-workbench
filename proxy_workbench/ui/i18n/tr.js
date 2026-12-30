@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "Koruma etkin olduğu için uzaktan erişim durduruldu.",
     'workspace.unblock.homepc.hostProfile': "Bu bilgisayarın profili",
     'workspace.unblock.homepc.hostHint': "Bu profili ev bilgisayarında tutun ve WireGuard’da uygulayın. Bağlanmadan önce güvenlik duvarınızla erişimi sınırlayın.",
+    'workspace.unblock.homepc.tunnelStays': "Bu bilgisayarın profili WireGuard’da kendi başına çalışır. Erişimi kapattığınızda veya süre dolduğunda bu tüneli WireGuard’da da kapatın ya da yeni profili uygulayın. WireGuard portları sınırlamaz, bunu yalnızca güvenlik duvarınız yapar.",
     'workspace.unblock.homepc.turnOff': "Erişimi kapat",
     'workspace.unblock.homepc.what': "Ne açılsın",
     'workspace.unblock.homepc.s.desktop': "Masaüstü (RDP)",

@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "L’accès à distance a été arrêté, car la protection est active.",
     'workspace.unblock.homepc.hostProfile': "Profil pour cet ordinateur",
     'workspace.unblock.homepc.hostHint': "Gardez ce profil sur l’ordinateur personnel et appliquez-le dans WireGuard. Limitez l’accès avec votre pare-feu avant de vous connecter.",
+    'workspace.unblock.homepc.tunnelStays': "Le profil de cet ordinateur fonctionne seul dans WireGuard. Quand vous fermez l’accès ou que le délai expire, coupez aussi ce tunnel dans WireGuard ou appliquez le nouveau profil. WireGuard ne limite pas les ports, seul votre pare-feu le fait.",
     'workspace.unblock.homepc.turnOff': "Désactiver l’accès",
     'workspace.unblock.homepc.what': "Que faut-il ouvrir ?",
     'workspace.unblock.homepc.s.desktop': "Bureau (RDP)",

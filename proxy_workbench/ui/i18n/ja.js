@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "保護機能が有効なため、リモートアクセスを停止しました。",
     'workspace.unblock.homepc.hostProfile': "このパソコンのプロファイル",
     'workspace.unblock.homepc.hostHint': "このプロファイルを自宅のパソコンに保存し、WireGuardで適用してください。接続前にファイアウォールでアクセスを制限してください。",
+    'workspace.unblock.homepc.tunnelStays': "このパソコンのプロファイルはWireGuard内で単独で動作します。アクセスを閉じたとき、または期限が切れたときは、WireGuardでもこのトンネルをオフにするか、新しいプロファイルを適用してください。WireGuardはポートを制限しません。制限するのはファイアウォールだけです。",
     'workspace.unblock.homepc.turnOff': "アクセスをオフ",
     'workspace.unblock.homepc.what': "開く項目",
     'workspace.unblock.homepc.s.desktop': "デスクトップ（RDP）",

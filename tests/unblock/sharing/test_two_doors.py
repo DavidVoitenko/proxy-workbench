@@ -16,6 +16,9 @@ from proxy_workbench.unblock.service.service import Service
 from proxy_workbench.vpn import peer_tunnel, peers
 
 
+ROOT = Path(__file__).resolve().parents[3]
+
+
 def _echo(case):
     server = socket.create_server(('127.0.0.1', 0))
     case.addCleanup(server.close)
@@ -152,6 +155,13 @@ class TwoDoorsTests(unittest.TestCase):
         self.assertEqual(undo._sharing_now(self.service), ('off', None))
         self.assertFalse(self.service.game._peer_session.running)
         self.assertEqual(self.saved(), {laptop: 'revoked', friend: 'revoked'})
+
+    def test_both_windows_say_that_the_tunnel_itself_stays(self):
+        """The program writes the profile and does not run it, so its buttons cannot stop WireGuard."""
+        page = (ROOT / 'proxy_workbench' / 'ui' / 'index.html').read_text('utf-8')
+        for start, end in (('id="ob-homepc"', 'id="ob-homepc-form"'), ('id="ob-game-invite-card"', 'id="ob-game-invite-create"')):
+            part = page[page.index(start):]
+            self.assertIn('data-i18n="workspace.unblock.homepc.tunnelStays"', part[:part.index(end)])
 
 
 if __name__ == '__main__':

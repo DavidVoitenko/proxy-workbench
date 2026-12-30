@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "Dostęp zdalny został zatrzymany, ponieważ ochrona jest aktywna.",
     'workspace.unblock.homepc.hostProfile': "Profil dla tego komputera",
     'workspace.unblock.homepc.hostHint': "Zachowaj ten profil na komputerze domowym i zastosuj go w WireGuard. Przed połączeniem ogranicz dostęp za pomocą zapory.",
+    'workspace.unblock.homepc.tunnelStays': "Profil tego komputera działa w WireGuard samodzielnie. Gdy zamkniesz dostęp lub minie termin, wyłącz ten tunel także w WireGuard albo zastosuj nowy profil. WireGuard nie ogranicza portów, robi to tylko zapora.",
     'workspace.unblock.homepc.turnOff': "Wyłącz dostęp",
     'workspace.unblock.homepc.what': "Co otworzyć",
     'workspace.unblock.homepc.s.desktop': "Pulpit (RDP)",

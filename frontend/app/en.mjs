@@ -9575,6 +9575,7 @@ export default {
     'workspace.unblock.homepc.stoppedByProtection': "Remote access stopped because protection is active.",
     'workspace.unblock.homepc.hostProfile': "Profile for this computer",
     'workspace.unblock.homepc.hostHint': "Keep this profile on the home computer and apply it in WireGuard. Limit access with your firewall before connecting.",
+    'workspace.unblock.homepc.tunnelStays': "The profile for this computer works in WireGuard on its own. When you close access or the time is over, turn that tunnel off in WireGuard too, or apply the new profile. WireGuard does not limit ports, only your firewall does.",
     'workspace.unblock.homepc.turnOff': "Turn off access",
     'workspace.unblock.homepc.what': "What to open",
     'workspace.unblock.homepc.s.desktop': "Desktop (RDP)",

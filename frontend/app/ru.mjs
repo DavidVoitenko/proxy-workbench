@@ -9575,6 +9575,7 @@ export default {
     'workspace.unblock.homepc.stoppedByProtection': "Удалённый доступ остановлен, потому что включена защита.",
     'workspace.unblock.homepc.hostProfile': "Профиль для этого компьютера",
     'workspace.unblock.homepc.hostHint': "Оставьте этот профиль на домашнем компьютере и примените его в WireGuard. До подключения ограничьте доступ в сетевом экране.",
+    'workspace.unblock.homepc.tunnelStays': "Профиль для этого компьютера работает в WireGuard сам по себе. Когда закроете доступ или выйдет срок, выключите этот туннель и в WireGuard или примените новый профиль. Порты WireGuard не ограничивает, это делает только сетевой экран.",
     'workspace.unblock.homepc.turnOff': "Выключить доступ",
     'workspace.unblock.homepc.what': "Что открыть",
     'workspace.unblock.homepc.s.desktop': "Рабочий стол (RDP)",

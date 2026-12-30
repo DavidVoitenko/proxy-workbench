@@ -12141,6 +12141,7 @@
     'workspace.unblock.homepc.stoppedByProtection': "Se ha detenido el acceso remoto porque la protección está activa.",
     'workspace.unblock.homepc.hostProfile': "Perfil para este ordenador",
     'workspace.unblock.homepc.hostHint': "Guarde este perfil en el ordenador de casa y aplíquelo en WireGuard. Limite el acceso con el cortafuegos antes de conectarse.",
+    'workspace.unblock.homepc.tunnelStays': "El perfil de este ordenador funciona en WireGuard por su cuenta. Cuando cierre el acceso o termine el plazo, apague también ese túnel en WireGuard o aplique el perfil nuevo. WireGuard no limita los puertos, solo lo hace su cortafuegos.",
     'workspace.unblock.homepc.turnOff': "Desactivar acceso",
     'workspace.unblock.homepc.what': "Qué abrir",
     'workspace.unblock.homepc.s.desktop': "Escritorio (RDP)",
