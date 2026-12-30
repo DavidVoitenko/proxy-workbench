@@ -81,7 +81,7 @@ class Pause:
             return False
         if self.active:
             return True
-        return (connection.session is not None and connection.steady() and not connection.holding and not service.auto.running
+        return (connection.session is not None and not connection.holding and not service.auto.running
                 and connection.view()['phase'] == 'connected')
 
     def start(self, minutes, agree=False):
@@ -89,11 +89,10 @@ class Pause:
             raise UnblockError('invalid_minutes')
         if not self.possible():
             raise UnblockError('not_running')
-        asks = self._service.promise.closed_wish()
-        if asks and not agree:
+        if self._service.promise.closed_wish() and not agree:
             raise UnblockError('shows_address')
         self._left, self._back = False, None
-        self._keep(dict(kind='pause', until=self._wall() + minutes * 60, agreed=asks,
+        self._keep(dict(kind='pause', until=self._wall() + minutes * 60, agreed=self._wishes(),
                         way=self._service.private.get('resume') or dict(action='start')))
         self._service.event('paused')
         self._look()
@@ -134,9 +133,14 @@ class Pause:
         if self._record:
             self._keep({})
 
+    def _wishes(self):
+        """The promises that are wanted now, as short words."""
+        return [name if value is True else f'{name}:{value}'
+                for name, value in self._service.promise.options().items() if value not in (False, 'one')]
+
     def wished(self):
-        """A stronger protection was chosen during a pause that nobody was asked about. It counts from now on."""
-        if self.active and not self._record.get('agreed') and self._service.promise.closed_wish():
+        """The choices were saved. A protection that was not there when he agreed counts from now on, not after the pause."""
+        if self.active and {*self._wishes()} - {*(self._record.get('agreed') or ())}:
             self._over()
 
     # Time
@@ -188,7 +192,9 @@ class Pause:
         way = self._record.get('way')
         self._keep({})
         self._left, self._back = False, None if quiet else time.monotonic() + SOON
-        service.truth.forget()                  # What sites see is measured anew.
+        service.truth.forget()                  # What sites see is measured anew. Whoever hides waits for that behind a closed door.
+        service.auto.unmeasured()
+        service.exits.moved()
         service.event('pause_over')
         self._look()
         if connection.session is None and not (connection.starting or service.auto.running or self._waited):
