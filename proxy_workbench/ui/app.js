@@ -24614,7 +24614,7 @@ const messages = {
     'workspace.unblock.tripkit.item.memo': "Краткая памятка на вашем языке и список сумм",
     'workspace.unblock.tripkit.iphoneSkipped': "Файлы настройки для iPhone не удалось собрать для этих серверов — они пропущены.",
     'workspace.unblock.tripkit.publicRisk': "В набор входят общедоступные серверы, принадлежащие незнакомцам. Они могут видеть, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк. Перед включением VPN проверьте местные правила.",
-    'workspace.unblock.tripkit.ready': "Набор проверен и сохранён ({size}, серверов: {servers}, для {country}: {countryCount}).",
+    'workspace.unblock.tripkit.ready': "Набор проверен и сохранён ({size}, серверов: {servers}, {country}: {countryCount}).",
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
@@ -29438,7 +29438,10 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
     part('active').hidden = !hasActiveSection;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
-    part('summary').textContent = livePeers.length
+    // While access is open, the line above already says how many devices there are.
+    const told = !showProtected && state.running && livePeers.length > 0;
+    part('summary').hidden = told || !livePeers.length;
+    part('summary').textContent = livePeers.length && !told
       ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
       : '';
     if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
@@ -31424,7 +31427,8 @@ function setupGameUi(refresh) {
         const name = typeof silent.name === 'string' && silent.name ? silent.name : label('silent.unknownServer');
         write(silentText, label(silent.waiting ? 'silent.waiting' : 'silent.text', {name}));
         banner.hidden = false;
-        section.open = true;
+        // In the side sheet an open section is a shown one: there it must not stand over the section that a person opened.
+        if (!section.closest('#ob-panel-body')) section.open = true;
       } else {
         banner.hidden = true;
         write(silentText, '');
@@ -32514,6 +32518,8 @@ function findToolDestinations() {
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
+      // The tile of the same name already leads here.
+      if (entries.some(entry => entry.name && entry.target === target && entry.title === t(key))) continue;
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
       entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
     }

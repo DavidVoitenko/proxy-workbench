@@ -12126,7 +12126,7 @@
     'workspace.unblock.tripkit.item.memo': "Коротка пам’ятка вашою мовою і контрольні суми",
     'workspace.unblock.tripkit.iphoneSkipped': "Файли налаштування для iPhone не вдалося створити для цих серверів — їх пропущено.",
     'workspace.unblock.tripkit.publicRisk': "До набору входять публічні сервери, що належать незнайомцям. Вони можуть бачити, які сайти ви відкриваєте. Не вводьте через них паролі й не відкривайте банк. Перед увімкненням VPN перевірте місцеві правила.",
-    'workspace.unblock.tripkit.ready': "Набір перевірено і збережено ({size}, серверів: {servers}, для {country}: {countryCount}).",
+    'workspace.unblock.tripkit.ready': "Набір перевірено і збережено ({size}, серверів: {servers}, {country}: {countryCount}).",
     'workspace.unblock.tripkit.memoHint': "Пам’ятка всередині: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Виберіть країну зі списку.",
     'workspace.unblock.tripkit.err.noServers': "Не вдалося завантажити свіжий підписаний список серверів. Перевірте зв’язок і спробуйте ще раз.",

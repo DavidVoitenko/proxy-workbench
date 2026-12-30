@@ -12293,7 +12293,7 @@ export default {
     'workspace.unblock.tripkit.item.memo': "Краткая памятка на вашем языке и список сумм",
     'workspace.unblock.tripkit.iphoneSkipped': "Файлы настройки для iPhone не удалось собрать для этих серверов — они пропущены.",
     'workspace.unblock.tripkit.publicRisk': "В набор входят общедоступные серверы, принадлежащие незнакомцам. Они могут видеть, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк. Перед включением VPN проверьте местные правила.",
-    'workspace.unblock.tripkit.ready': "Набор проверен и сохранён ({size}, серверов: {servers}, для {country}: {countryCount}).",
+    'workspace.unblock.tripkit.ready': "Набор проверен и сохранён ({size}, серверов: {servers}, {country}: {countryCount}).",
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",

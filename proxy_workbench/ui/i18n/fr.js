@@ -12126,7 +12126,7 @@
     'workspace.unblock.tripkit.item.memo': "Court mémo dans votre langue et sommes de contrôle",
     'workspace.unblock.tripkit.iphoneSkipped': "Les fichiers de configuration pour iPhone n’ont pas pu être créés pour ces serveurs et ont été ignorés.",
     'workspace.unblock.tripkit.publicRisk': "La trousse inclut des serveurs publics gérés par des inconnus. Ils peuvent voir quels sites vous visitez. Ne les utilisez pas pour des mots de passe ni la banque. Vérifiez les règles locales avant d’activer un VPN.",
-    'workspace.unblock.tripkit.ready': "Trousse vérifiée et enregistrée ({size}, {servers} serveurs, {countryCount} pour {country}).",
+    'workspace.unblock.tripkit.ready': "Trousse vérifiée et enregistrée ({size}, {servers} serveurs, {country} : {countryCount}).",
     'workspace.unblock.tripkit.memoHint': "Mémo inclus : {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choisissez un code pays valide à deux lettres.",
     'workspace.unblock.tripkit.err.noServers': "Impossible de charger une liste signée de serveurs récents. Vérifiez votre connexion et réessayez.",
