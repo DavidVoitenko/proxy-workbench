@@ -15,6 +15,7 @@ import argparse
 import base64
 from collections import deque
 from dataclasses import dataclass, field
+from functools import wraps
 import hashlib
 import hmac
 import ipaddress
@@ -34,6 +35,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from proxy_workbench.base.maintenance import exclusive_lock
 from proxy_workbench.unblock.nodes.model import UnblockError
 from proxy_workbench.unblock.servers import portmap
 from .exits import VpnError
@@ -815,6 +817,27 @@ class _PreviewOffer:
             raise VpnError('storage_failed') from None
 
 
+def _alone(change):
+    """One change of the list at a time, also between the window and the terminal, made to what the file says now."""
+    @wraps(change)
+    def run(self, *args, **options):
+        # Looking and a refusal create nothing on the disk.
+        if getattr(self._holder, 'inside', False) or change.__name__ != 'create_invite' and not self.path.exists():
+            return change(self, *args, **options)
+        try:
+            self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with exclusive_lock(self.path.with_suffix('.lock'), blocking=True):
+                self._holder.inside = True
+                try:
+                    self.sync()
+                    return change(self, *args, **options)
+                finally:
+                    self._holder.inside = False
+        except OSError:
+            raise VpnError('storage_failed') from None
+    return run
+
+
 class PeerStore:
     """Private, persistent store for single-purpose peer access and sealed invites."""
 
@@ -823,7 +846,7 @@ class PeerStore:
         self.path = self.data_dir / _DIR / _FILE
         self._clock = clock
         self._monotonic = monotonic
-        self._lock = threading.RLock()
+        self._lock, self._holder = threading.RLock(), threading.local()
         self._last_clock: tuple[float, float] | None = None
         self._high_water: float = 0.0
         self._enabled: bool = False
@@ -1173,6 +1196,7 @@ class PeerStore:
             self._save()
         return dropped
 
+    @_alone
     def sweep(self) -> tuple[str, ...]:
         """Expire past-due pending invites and active peers, firing revocation hooks."""
         with self._lock:
@@ -1181,6 +1205,7 @@ class PeerStore:
         self._notify_revoked(dropped)
         return tuple(dropped)
 
+    @_alone
     def preview(
         self,
         preset: str,
@@ -1274,6 +1299,7 @@ class PeerStore:
                 'warnings': warnings,
             }
 
+    @_alone
     def create_invite(self, confirm_token: str, *, protection: dict | None = None) -> IssuedInvite:
         """Consume a preview confirmation token and issue a one-time sealed invitation."""
         if type(confirm_token) is not str or not _CONFIRM_RE.fullmatch(confirm_token):
@@ -1372,6 +1398,7 @@ class PeerStore:
             _ticket=ticket,
         )
 
+    @_alone
     def claim(self, ticket: str) -> ClaimedInvite:
         """Consume a one-time invitation ticket and return the friend's peer config."""
         if type(ticket) is not str or not _TICKET_RE.fullmatch(ticket):
@@ -1480,6 +1507,7 @@ class PeerStore:
         self._notify_revoked(dropped)
         return claimed
 
+    @_alone
     def revoke(self, peer_id: str) -> bool:
         """Immediately revoke one pending or active peer and fire drop listeners."""
         if type(peer_id) is not str or not _PEER_ID_RE.fullmatch(peer_id):
@@ -1504,6 +1532,7 @@ class PeerStore:
         self._notify_revoked([peer_id])
         return True
 
+    @_alone
     def revoke_all(self) -> int:
         """Revoke every pending and active peer and disable the store."""
         revoked: list[str] = []

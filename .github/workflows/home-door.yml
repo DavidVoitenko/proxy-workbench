@@ -1,0 +1,66 @@
+name: One port of a home computer
+
+# Both sides of an invitation with the pinned engine: a home behind miniupnpd in network namespaces of Linux, and both
+# computers in one on Windows and macOS. Nothing here reaches a server of anybody else, except for the engine itself.
+on:
+  push:
+    branches: [new48/homepc, ci/home-door]
+    paths:
+      - .github/workflows/home-door.yml
+      - packaging/native_checks/home_door_linux.py
+      - proxy_workbench/unblock/sharing/door*.py
+      - proxy_workbench/unblock/sharing/friend.py
+      - tests/unblock/sharing/test_home_door.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-door-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  home:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Behind a router, os: ubuntu-24.04}
+          - {name: Both sides on Windows, os: windows-2025}
+          - {name: Both sides on macOS, os: macos-15}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Both sides on this computer, with the engine
+        env:
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
+          NO_PROXY: 127.0.0.1,localhost
+        shell: bash
+        run: |
+          set -eu
+          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
+          python -m unittest -v tests.unblock.sharing.test_home_door
+      # A core in a folder of another user is refused, so root downloads its own.
+      - name: A home, its router, the internet and a guest
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends miniupnpd-nftables nftables openssl
+          sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+          sudo -E "$(command -v python)" -B packaging/native_checks/home_door_linux.py --core "$RUNNER_TEMP/core"
