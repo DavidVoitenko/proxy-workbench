@@ -29,7 +29,7 @@ import threading
 import time
 
 # Keep the original desktop names available to callers and packaging tools.
-from . import control as desktop_control, profile as desktop_profile
+from . import control as desktop_control, link_handler, profile as desktop_profile
 from proxy_workbench.base import i18n, startup_help
 from .control import (
     CONTROL_MAX_LINE as CONTROL_MAX_LINE,
@@ -887,6 +887,8 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == link_handler.ACTION:
+            return link_handler.received(self, request.get('link'))
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
@@ -976,6 +978,10 @@ class DesktopHost:
                 environment.pop(name, None)
         return subprocess.Popen(['/usr/bin/open', '-n', str(bundle)], stdin=subprocess.DEVNULL, env=environment,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def link_clicked(self, text):
+        """A server link of a web page or a chat, see `link_handler`."""
+        return link_handler.received(self, text, told=bool(self.url))
 
     def quit_by_system(self):
         """Quit in the Dock, a logout or a restart. macOS waits for the end of this process."""
@@ -1138,7 +1144,7 @@ class DesktopHost:
             SESSION.watch(self.session_over)
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
-            listen(dict(reopen=self.reopened, quit=self.quit_by_system))
+            listen(dict(reopen=self.reopened, quit=self.quit_by_system, link=self.link_clicked))
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

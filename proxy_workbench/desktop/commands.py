@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from . import control as desktop_control
+from . import control as desktop_control, link_handler
 from .control import QUIT_WAIT_S
 
 
@@ -32,8 +32,9 @@ def main(argv=None):
         CACHE_ENV, DATA_ENV, LOGS_ENV, DesktopHost, LayoutError, ensure_layout, frozen, resolve_layout, sys,
     )
 
-    argv = list(sys.argv[1:] if argv is None else argv)
+    argv, link = link_handler.split(sys.argv[1:] if argv is None else argv)
     given, environment = list(argv), dict(os.environ)
+    clicked = [link_handler.FLAG, link] if link else []     # A start after an update gets it once more.
     # Resolve --data before taking the instance lock. Otherwise two folders
     # share one host, while its interface and journal point at different data.
     data_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
@@ -73,14 +74,19 @@ def main(argv=None):
     from .updates import self_update
     if self_update.wait_for_install(layout) and frozen():
         # This is still the program from before the exchange.
-        return self_update.start_again(given, environment)
-    if not host.claim() and (forwarded := host.forward()) >= 0:
-        return forwarded
+        return self_update.start_again([*given, *clicked], environment)
+    if not host.claim():
+        if link and link_handler.hand_over(layout, link):
+            return 0
+        if (forwarded := host.forward()) >= 0:
+            return forwarded
     updater = host.keep_updated()
     before = updater.before_start(quiet=host.background)
     if before is not None:
         host.release()
-        return before(given, environment)
+        return before([*given, *clicked], environment)
+    if link and link_handler.enabled(layout):
+        link_handler.WAITING.put(link, told=False)          # The page that opens now asks about it.
     try:
         deferred = host.defer_to_interface()
         if deferred >= 0:

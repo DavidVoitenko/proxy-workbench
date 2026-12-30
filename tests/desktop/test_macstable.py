@@ -216,7 +216,7 @@ class Icon(unittest.TestCase):
                 with patch.object(desktop, 'frozen', return_value=frozen), \
                         patch.object(desktop, 'macos_bundle', return_value=bundle):
                     self.host.start_platform()
-        listen.assert_called_once_with({'reopen': self.host.reopened, 'quit': self.host.quit_by_system})
+        listen.assert_called_once_with({'reopen': self.host.reopened, 'quit': self.host.quit_by_system, 'link': self.host.link_clicked})
 
 
 @unittest.skipUnless(sys.platform == 'darwin', 'Apple events')
@@ -225,21 +225,25 @@ class AppleEvents(unittest.TestCase):
         # The process sends them to itself, so macOS asks nobody for permission and no other program takes part.
         done = subprocess.run([sys.executable, '-c', SENDER], capture_output=True, text=True, timeout=60,
                               cwd=Path(__file__).resolve().parents[2])
-        self.assertEqual(done.stdout.split(), ['reopen', 'reopen', 'quit'], done.stderr[-1500:])
+        self.assertEqual(done.stdout.split(), ['reopen', 'reopen', 'quit', LINK], done.stderr[-1500:])
 
 
-SENDER = '''
+LINK = 'vless://11111111-2222-4333-8444-555555555555@192.0.2.1:443#Дом'
+SENDER = f'LINK = {LINK!r}' + '''
 import ctypes as c, os, queue
 from proxy_workbench.desktop import macos_events as events
 seen = queue.Queue()
-assert events.listen({name: (lambda name=name: seen.put(name)) for name in events.EVENTS})
+assert events.listen({name: seen.put if name == 'link' else (lambda name=name: seen.put(name)) for name in events.EVENTS})
 services = c.CDLL(events._SERVICES)
 number = lambda text: c.c_uint32(int.from_bytes(text, 'big'))
-for name in ('reopen', 'reopen', 'quit'):
+for name in ('reopen', 'reopen', 'quit', 'link'):
     pid, target, event, reply = c.c_int32(os.getpid()), *(c.create_string_buffer(32) for _ in range(3))
     assert not services.AECreateDesc(number(b'kpid'), c.byref(pid), c.c_long(4), target)
-    assert not services.AECreateAppleEvent(number(b'aevt'), c.c_uint32(events.EVENTS[name]), target, c.c_int16(-1),
-                                           c.c_int32(0), event)
+    kind, ident = events.EVENTS[name]
+    assert not services.AECreateAppleEvent(c.c_uint32(kind), c.c_uint32(ident), target, c.c_int16(-1), c.c_int32(0), event)
+    if name == 'link':
+        text = LINK.encode()
+        assert not services.AEPutParamPtr(event, number(b'----'), number(b'utf8'), text, c.c_long(len(text)))
     assert not services.AESendMessage(event, reply, c.c_int32(1), c.c_long(-1))
     print(seen.get(timeout=20), flush=True)
 '''

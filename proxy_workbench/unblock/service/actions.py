@@ -25,6 +25,7 @@ from . import (
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,
+    open_link as service_open_link, openvpn_file as service_openvpn_file,
 )
 from ..nodes import vault_actions as service_vault
 from ..nodes.model import MAX_NAME, UnblockError
@@ -46,6 +47,7 @@ def state(service):
     if service.application is not None:
         service.warm_up()
     result = service.state()
+    result['tools']['links'] = service_open_link.view()
     if sys.platform == 'win32' and service.application is not None:
         from proxy_workbench.vpn.windows.hotspot import panel
         if spot := panel(service):
@@ -106,6 +108,8 @@ def add(service, text, kind):
         try:
             found = service.store.add_text(rest)
         except UnblockError as exc:
+            if str(exc.detail).startswith('ovpn_'):         # A pasted OpenVPN file. Its reason says what to do.
+                raise UnblockError(exc.detail) from None
             if exc.code != 'nothing_recognized' or not rows and not refused:
                 raise
         else:

@@ -38,6 +38,7 @@ import pack_core
 import package_files
 import tray_helper
 from build_macos import cryptography_binaries
+from proxy_workbench.desktop import link_handler
 from proxy_workbench.reports import local_explanation
 
 arch = os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower())
@@ -130,5 +131,9 @@ app = BUNDLE(
         # The menu bar is a separate helper process with its own accessory
         # activation policy; this key says nothing about it either way.
         'LSUIElement': False,
+        # A click on a link of a server. The app reads none of them until the person turns that on, see `link_handler`, and
+        # `Alternate` leaves the links of a program that was there before to it.
+        'CFBundleURLTypes': [{'CFBundleURLName': 'org.proxyworkbench.server', 'CFBundleTypeRole': 'Viewer',
+                              'LSHandlerRank': 'Alternate', 'CFBundleURLSchemes': list(link_handler.SCHEMES)}],
     },
 )
