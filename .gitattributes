@@ -3,6 +3,8 @@
 packaging/fdroid/metadata/*.yml text eol=lf
 *.command text eol=lf
 *.py text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
 *.bat text eol=crlf
 *.png binary
 frontend/**/*.js text eol=lf

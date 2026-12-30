@@ -32,6 +32,14 @@ class FdroidRecipeTests(unittest.TestCase):
         script = check_recipe.check_build_script()
         self.assertIn('WITHOUT_TOR', script)
 
+    def test_its_files_have_lf_endings_on_every_computer(self):
+        if not (ROOT / '.git').exists():
+            self.skipTest('Not a git checkout')
+        files = [str(path.relative_to(ROOT)) for path in (
+            check_recipe.METADATA_PATH, check_recipe.BUILD_SCRIPT, ANDROID / 'build.sh', ANDROID / 'engine/go.mod')]
+        done = subprocess.run(['git', 'check-attr', 'eol', '--', *files], cwd=ROOT, capture_output=True, text=True, check=True)
+        self.assertEqual([line.rsplit(': ', 1)[1] for line in done.stdout.splitlines()], ['lf'] * len(files), done.stdout)
+
     def test_rejects_bad_metadata_cases(self):
         base = check_recipe.METADATA_PATH.read_text(encoding='utf-8')
         version = check_recipe.branding.PRODUCT_VERSION

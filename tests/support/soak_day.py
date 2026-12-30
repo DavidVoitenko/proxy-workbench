@@ -144,8 +144,11 @@ def port_clients(home, note):
             if sys.platform == 'linux':                 # Only there every address of 127.0.0.0/8 is this computer.
                 first = minute * FRESH + 65536
                 fresh = [f'http://127.{n >> 16}.{n >> 8 & 255}.{n & 255}:9' for n in range(first, first + FRESH)]
+            # The new ones are dead, and the port gives up after eight. So the live ones stand in two pairs: the round goes
+            # past every dead one between them, it cannot step over a pair, and each connection has to find its way.
+            pair, half = len(live) // 2, len(fresh) // 2
             write_export(home, (), generation=f'.generation-soak000{minute % 2}', profile=f'p{minute % 2}',
-                         rows=[export_row(proxy) for proxy in (*live, *fresh)])
+                         rows=[export_row(proxy) for proxy in (*live[:pair], *fresh[:half], *live[pair:], *fresh[half:])])
 
         publish(0)
         front = gateway.Background(home, port=0)

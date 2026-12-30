@@ -94,10 +94,11 @@ def ours(words):
 def script_of(name, page):
     """The file of our repository behind python some/where/name.py, '' for a file of the reader."""
     name = ELSEWHERE.get(name.removeprefix('./'), name.removeprefix('./'))
-    if (ROOT / page).parent.joinpath(name).is_file() and not name.startswith('/'):
+    if not name.startswith('/') and (ROOT / page).parent.joinpath(name).is_file():
         return os.path.relpath((ROOT / page).parent / name, ROOT)
     parts = name.split('/')
-    for start in range(len(parts)):
+    # A place from the root is on the computer of the reader. Nobody looks for it on this one: /root/ is closed on Linux.
+    for start in range(name.startswith('/'), len(parts)):
         rest = '/'.join(parts[start:])
         if (ROOT / rest).is_file():
             return rest

@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from proxy_workbench.vpn.exits import VpnError
+from proxy_workbench.base.errors import VpnError
 
 
 _DWORD = ct.c_uint32

@@ -268,8 +268,8 @@ async def _held(service, *, changing):
     """Wait briefly for background rule updates holding `_turn` instead of reporting `not_running`."""
     connection = service.connection
     session, generation = connection.session, connection.generation
-    # Read-only checks are already offered while start() records a working connection.
-    if changing or not connection.starting or connection.view()['phase'] != 'connected':
+    # The page already says "connected" and offers all of this while start() records the working connection.
+    if not connection.starting or connection.view()['phase'] != 'connected':
         _current(service, changing=changing)
     try:
         async with asyncio.timeout(5):
