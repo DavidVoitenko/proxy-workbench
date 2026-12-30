@@ -113,6 +113,8 @@ class Manifest(unittest.TestCase):
     def test_a_page_comes_back_after_android_stopped_the_app(self):
         # A page with somebody's keys must not, and every other one has to be in the list that restores them.
         restored = set(re.findall(r'case "(\w+)": return new \1\(', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
+        # The help has many answers, and the name says which one was open.
+        restored |= set(re.findall(r'default: return (\w+)\.restored\(name\);', (PHONE / 'src/screens/MoreScreen.java').read_text(encoding='utf-8')))
         for path in (PHONE / 'src').rglob('*Screen.java'):
             code = path.read_text(encoding='utf-8')
             if path.stem in ('Screen', 'HomeScreen') or 'String saved() { return null; }' in code:

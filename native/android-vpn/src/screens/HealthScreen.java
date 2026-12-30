@@ -57,6 +57,7 @@ public final class HealthScreen extends Screen {
         p.main(page, t("health_run"), this::startChecks);
         if (report == null) {
             p.note(page, t("polish_health_next"));
+            HelpTreeScreen.offer(p, p.group(page));
             return;
         }
 
@@ -71,6 +72,7 @@ public final class HealthScreen extends Screen {
         }
 
         p.hint(page, icon(report.overall), report.summary, tint(report.overall));
+        HelpTreeScreen.offer(p, p.group(page));
         p.second(page, t("health_copy"), () -> app.copy(report.plainText));
         p.quiet(page, t("write_button"), () -> app.open(new WriteScreen(null, "health", report)));
 

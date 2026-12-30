@@ -32,6 +32,38 @@ class HelpTreeTests(unittest.TestCase):
         stale = [path.name for path, text in TOOL['pages']() if not path.is_file() or path.read_text(encoding='utf-8') != text]
         self.assertEqual(stale, [], 'run: python packaging/help_tree.py --write')
 
+    def test_the_phone_shows_the_same_tree_and_every_step_has_its_screen(self):
+        """pages() above also holds native/android-vpn/help_tree.json, so that the copy cannot fall behind."""
+        self.assertIn(TOOL['PHONE'], [path for path, _ in TOOL['pages']()])
+        copy_ = json.loads(TOOL['PHONE'].read_text(encoding='utf-8'))
+        self.assertEqual([device['id'] for device in copy_['tree']], [device['id'] for device in self.data['tree']])
+        self.assertEqual(len(copy_['words']), 24)
+        screen = (ROOT / 'native/android-vpn/src/screens/HelpTreeScreen.java').read_text(encoding='utf-8')
+        known = set(re.findall(r'case "([a-z-]+)":', screen[screen.index('private static Screen screen('):]))
+        android = json.loads(TOOL['ANDROID'].read_text(encoding='utf-8'))
+        wanted = {name for found in android['open'].values() for name in (found.values() if isinstance(found, dict) else [found])}
+        self.assertEqual(wanted - known - {''}, set())
+        self.assertEqual({name for name in android['open'] if not name.startswith('android-')}, set(android) - {'open', 'fine'})
+        # An icon without a file would close the app.
+        icons = set(re.findall(r'(?:return|\?|:) "([a-z]+)"', screen[screen.index('private void see('):screen.index('private void step(')])) - {'home', 'cafe', 'work'}
+        self.assertGreater(len(icons), 5)
+        for icon in icons | {'help', 'list'}:
+            self.assertTrue((ROOT / f'native/android-vpn/res/drawable/line_{icon}.xml').is_file(), icon)
+        for name in ('native/android-vpn/build.sh', 'native/android-vpn/release/release.py', 'packaging/fdroid/build.sh'):
+            self.assertIn('assets/help_tree.json', (ROOT / name).read_text(encoding='utf-8'), name)
+
+    def test_the_phone_leads_there_from_an_error_from_help_and_from_the_self_check(self):
+        screens = ROOT / 'native/android-vpn/src/screens'
+        home = (screens / 'HomeScreen.java').read_text(encoding='utf-8')
+        self.assertIn('HelpTreeScreen.about(app,"trouble_" + now.reason', home[home.index('private void trouble()'):])
+        for name in ('SupportScreen', 'HealthScreen', 'HowScreen'):
+            self.assertIn('HelpTreeScreen.offer(p, ', (screens / f'{name}.java').read_text(encoding='utf-8'), name)
+        page = (screens / 'HelpTreeScreen.java').read_text(encoding='utf-8')
+        # Nothing here asks the network. Only a guide does, in the browser and after a tap.
+        for word in ('Look.Download', 'HttpURLConnection', 'java.net', 'WebView'):
+            self.assertNotIn(word, page)
+        self.assertEqual(page.count('Pages.open('), 1)
+
     def test_every_message_has_a_step_or_is_a_calm_state(self):
         self.assertEqual(TOOL['gaps'](self.data, self.catalogs['en'], self.phone), [],
                          'a new message needs a place in frontend/app/help-tree-data.js or packaging/help_tree_android.json')

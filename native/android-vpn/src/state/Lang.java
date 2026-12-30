@@ -61,7 +61,7 @@ public final class Lang {
      * The first letter of a text decides from which side it is read. An Arabic sentence that begins with "VPN" would be laid out
      * like an English one, so an invisible mark stands before it. A text without a letter of its own language stays as it is.
      */
-    private static String side(String text) {
+    static String side(String text) {
         if (!leftwards) return text;
         boolean foreign = false;
         for (int i = 0; i < text.length(); i++) {

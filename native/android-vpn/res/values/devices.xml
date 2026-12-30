@@ -12,4 +12,7 @@
     <string name="give_space">The other device needs about %1$s of free space.</string>
     <string name="page_app_other">Take this file only if Android says that the first one does not fit or cannot be read.</string>
     <string name="page_app_space">It needs about %1$s of free space.</string>
+    <string name="help_tree">Help in three questions</string>
+    <string name="help_tree_hint">Works without internet</string>
+    <string name="help_tree_guide">The guide opens only with internet.</string>
 </resources>
